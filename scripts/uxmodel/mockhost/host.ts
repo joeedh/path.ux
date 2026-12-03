@@ -1,4 +1,5 @@
-import { normalizeChord } from "../check";
+import { normalizeChord } from "../keys";
+import { MachineRunner, type MachineDef, type MachineStep } from "../machine";
 import {
   commandKey,
   Model,
@@ -10,8 +11,10 @@ import {
   type Rule,
   type ScopeDef,
   type Snapshot,
+  type Waiver,
 } from "../model";
-import { evalPred, predText, type Pred, type Term } from "../predicate";
+import { always, evalPred, predText, type Pred, type Term } from "../predicate";
+import { type TraceEvent, type TraceState } from "../trace";
 import { type Kind } from "../types";
 
 export interface Refusal {
@@ -29,7 +32,10 @@ export interface ToolDef<CTX> {
   /** An availability check in code. The model can see only the reads declared for it. */
   readonly canRun?: (ctx: CTX) => true | Refusal;
   readonly reads?: readonly Term[];
-  readonly run: (ctx: CTX) => void;
+  /** The state the tool may change. A trace is checked against it. */
+  readonly writes?: readonly Term[];
+  /** Runs the tool. A press on a member of a node family passes the member's id. */
+  readonly run: (ctx: CTX, subject?: string) => void;
   readonly note?: string;
 }
 
@@ -71,11 +77,21 @@ export class TextField {
   }
 }
 
+export interface StateOptions {
+  /** True when the application tells the host each time the state changes. */
+  readonly watched?: boolean;
+}
+
 export interface ToolOptions {
   /** Tells two controls for one command apart within a scope. */
   readonly as?: string;
   /** Names the state the control acts on. It is recorded beside the key and is not part of it. */
   readonly on?: Term;
+}
+
+interface Control<CTX> {
+  readonly scope: string;
+  readonly tool: ToolDef<CTX>;
 }
 
 /** Builds the controls of one scope. Each call makes a working control and records its node. */
@@ -114,6 +130,32 @@ export interface ImplementOptions<CTX> {
   readonly kind?: Kind;
   readonly state: Readonly<Record<string, Term>>;
   readonly actions: Readonly<Record<string, ToolDef<CTX>>>;
+  /** Tells two claims of one protocol in one editor apart. */
+  readonly as?: string;
+}
+
+/** The handlers a machine's rows name, each given the event the application passed in. */
+export type Handlers<E> = Readonly<Record<string, (event: E) => void>>;
+
+export interface SurfaceOptions<E> {
+  /** Computes the facts of one pointer event, which the guards of the machines read. */
+  readonly facts: (event: E) => ReadonlyMap<Term, unknown>;
+  /** The machines that may take the pointer, first to last, each with its handlers. */
+  readonly machines: readonly (readonly [MachineDef, Handlers<E>])[];
+}
+
+interface Surface<CTX> {
+  readonly node: string;
+  readonly editor: Editor<CTX>;
+  readonly facts: (event: unknown) => ReadonlyMap<Term, unknown>;
+  readonly runners: MachineRunner<unknown>[];
+  readonly raw: ((name: string, event: unknown) => boolean)[];
+}
+
+interface Family<CTX> {
+  readonly prefix: string;
+  readonly members: Term;
+  readonly tool?: ToolDef<CTX>;
 }
 
 /** What an editor uses, while it builds, to describe itself and install its behaviour. */
@@ -123,9 +165,20 @@ export class EditorBuilder<CTX> {
     private readonly editor: Editor<CTX>
   ) {}
 
+  /** The application context that tools and handlers act on. */
+  get ctx(): CTX {
+    return this.app.ctx;
+  }
+
   /** Exposes a piece of the editor's state to the model under a declared name. */
-  state(term: Term, read: () => unknown, watched = false): this {
-    this.app.model.bind(term, read, watched);
+  state(term: Term, read: () => unknown, options: StateOptions = {}): this {
+    this.app.model.bind(term, read, options.watched ?? false);
+    return this;
+  }
+
+  /** Exempts one subject from one rule, and says why. */
+  waive(waiver: Waiver): this {
+    this.app.model.waivers.push(waiver);
     return this;
   }
 
@@ -137,23 +190,101 @@ export class EditorBuilder<CTX> {
   /** Adds a menu. It is a popup scope of its own, opened by a control in the editor. */
   menu(id: string, title: string): Bar<CTX> {
     const popup = scope(`${this.editor.scope.id}.menu.${id}`, title, "popup", this.editor.scope.id);
+    const opener = { scope: this.editor.scope.id, key: `open:${popup.id}` };
     this.app.model.addScope(popup);
-    this.app.model.addNode({
-      scope: this.editor.scope.id,
-      key  : `open:${popup.id}`,
-      roles: ["menu-opener"],
-      label: title,
-    });
+    this.app.model.addNode({ ...opener, roles: ["menu-opener"], label: title, opens: popup.id });
+    this.app.openers.set(nodeId(opener), popup.id);
     return new Bar(this.app, popup.id, "menu-row", "menu");
   }
 
   /** Adds a text input to the editor. */
-  textField(id: string, label: string): TextField {
+  textField(id: string, label: string, role?: string): TextField {
     const node = { scope: this.editor.scope.id, key: `field:${id}` };
-    this.app.model.addNode({ ...node, roles: ["text-input"], label });
+    const roles = role === undefined ? ["text-input"] : ["text-input", role];
+    this.app.model.addNode({ ...node, roles, label });
     const field = new TextField(nodeId(node));
     this.app.fields.set(field.node, field);
     return field;
+  }
+
+  /**
+   * Adds a region that takes pointer input. Every way the region responds is a declared
+   * machine, and a row that runs a command is recorded as a gesture route to it.
+   */
+  surface<E>(id: string, options: SurfaceOptions<E>): string {
+    const node = { scope: this.editor.scope.id, key: `surface:${id}` };
+    const name = nodeId(node);
+    this.app.model.addNode({ ...node, roles: ["pointer-surface"] });
+
+    const runners: MachineRunner<unknown>[] = [];
+    for (const [def, handlers] of options.machines) {
+      this.app.model.addMachine(def);
+      runners.push(new MachineRunner(def, handlers as Handlers<unknown>));
+      for (const t of def.transitions) {
+        if (t.command !== undefined) {
+          this.app.model.addRoute({
+            command: t.command,
+            via    : "gesture",
+            scope  : this.editor.scope.id,
+            node   : name,
+            machine: def.id,
+          });
+        }
+        if (t.does !== undefined && handlers[t.does] === undefined) {
+          this.app.model.problems.push(`machine ${def.id} names the missing handler ${t.does}`);
+        }
+      }
+    }
+    this.app.surfaces.set(name, {
+      node  : name,
+      editor: this.editor,
+      facts : options.facts as (event: unknown) => ReadonlyMap<Term, unknown>,
+      runners,
+      raw: [],
+    });
+    this.app.syncSurface(name);
+    return name;
+  }
+
+  /**
+   * Installs a pointer handler written as plain code. The model learns only that it exists. It
+   * runs after the declared machines, and returns true when it took the event.
+   */
+  rawPointer<E>(surface: string, handler: (name: string, event: E) => boolean): this {
+    this.app.surfaces.get(surface)?.raw.push(handler as (name: string, event: unknown) => boolean);
+    this.app.syncSurface(surface);
+    return this;
+  }
+
+  /**
+   * Adds one control for each member of a set in state, such as the rows of a list. A press on
+   * a member runs the tool with the member's id.
+   */
+  items(of: Kind, members: Term, click?: ToolDef<CTX>): this {
+    const pattern = `item:${of.name}/*`;
+    if (click !== undefined) {
+      this.app.registerTool(click);
+      this.app.model.addRoute({
+        command: click.id,
+        via    : "button",
+        scope  : this.editor.scope.id,
+        node   : `${this.editor.scope.id}/${pattern}`,
+      });
+    }
+    this.app.model.addKind(of);
+    this.app.model.addFamily({
+      scope: this.editor.scope.id,
+      pattern,
+      roles: ["item"],
+      members,
+      command: click?.id,
+    });
+    this.app.families.push({
+      prefix: `${this.editor.scope.id}/${pattern.slice(0, -1)}`,
+      members,
+      tool: click,
+    });
+    return this;
   }
 
   /** Claims a protocol for this editor. The checker verifies the claim. */
@@ -169,6 +300,7 @@ export class EditorBuilder<CTX> {
     this.app.model.implement({
       protocol,
       scope: this.editor.scope.id,
+      as   : options.as,
       args : { kind: options.kind },
       state: options.state,
       actions,
@@ -186,7 +318,7 @@ export class EditorBuilder<CTX> {
 export abstract class Editor<CTX> {
   abstract readonly scope: ScopeDef;
 
-  /** The keymaps the global key handler tries for this editor, first to last. */
+  /** The keymaps the global key handler tries for this editor, first to last. Read once. */
   keymaps(): KeymapSpec<CTX>[] {
     return [];
   }
@@ -194,37 +326,58 @@ export abstract class Editor<CTX> {
   abstract build(ux: EditorBuilder<CTX>): void;
 }
 
-/** What the host did with one input, kept so that a test or a checker can read it back. */
-export interface TraceEvent {
-  readonly input: string;
-  /** The part of the dispatch that took the input. */
-  readonly takenBy: string;
-  readonly command?: string;
-  readonly ran: boolean;
-  readonly refusal?: string;
+/** What one dispatch did, before the host adds the state around it. */
+type Outcome = Pick<TraceEvent, "takenBy" | "ran"> &
+  Partial<Pick<TraceEvent, "command" | "refusal" | "step" | "facts">>;
+
+function copy(value: unknown): unknown {
+  if (value instanceof Set) {
+    return new Set(value);
+  }
+  if (Array.isArray(value)) {
+    return [...value];
+  }
+  return typeof value === "object" && value !== null ? { ...value } : value;
 }
 
 /**
- * A headless stand-in for path.ux. It owns the editors, runs tools, and dispatches keys the way
- * path.ux does: a focused text field first, then one global handler over the active editor's
- * keymaps.
+ * A headless stand-in for path.ux. It owns the editors, runs tools, and dispatches input the way
+ * path.ux does. A key goes to a focused text field, else to a gesture in progress, else to one
+ * global handler over the active editor's keymaps. A matched binding takes the key even when
+ * its command refuses.
  */
 export class App<CTX> {
   readonly model = new Model();
   readonly editors: Editor<CTX>[] = [];
   readonly tools = new Map<string, ToolDef<CTX>>();
-  readonly controls = new Map<string, { scope: string; tool: ToolDef<CTX> }>();
+  readonly controls = new Map<string, Control<CTX>>();
+  readonly openers = new Map<string, string>();
   readonly fields = new Map<string, TextField>();
+  readonly surfaces = new Map<string, Surface<CTX>>();
+  readonly families: Family<CTX>[] = [];
   readonly openPopups = new Set<string>();
   readonly trace: TraceEvent[] = [];
   active?: Editor<CTX>;
   focus?: TextField;
+  private readonly keymapSpecs = new Map<string, KeymapSpec<CTX>>();
+  private readonly chains = new Map<Editor<CTX>, KeymapSpec<CTX>[]>();
   private screenKeymap?: KeymapSpec<CTX>;
   private tryOtherEditors = false;
+  private notified: string[] = [];
 
-  constructor(readonly ctx: CTX) {}
+  constructor(readonly ctx: CTX) {
+    this.model.hostNotes.push(
+      "keys: the first binding whose keymap applies takes the key, even when its command refuses",
+      "pointer: a machine away from its start state takes every pointer event and every key",
+      "pointer: otherwise the first machine that applies and has a matching row takes the event"
+    );
+  }
 
   registerTool(def: ToolDef<CTX>) {
+    const known = this.tools.get(def.id);
+    if (known !== undefined && known !== def) {
+      this.model.problems.push(`two different tools share the id ${def.id}`);
+    }
     this.tools.set(def.id, def);
     this.model.addCommand({
       id      : def.id,
@@ -232,11 +385,17 @@ export class App<CTX> {
       requires: def.requires,
       opaque  : def.canRun !== undefined,
       reads   : def.reads ?? [],
+      writes  : def.writes,
       note    : def.note,
     });
   }
 
   private registerKeymap(spec: KeymapSpec<CTX>, scopeId: string) {
+    const known = this.keymapSpecs.get(spec.id);
+    if (known !== undefined && known !== spec) {
+      this.model.problems.push(`two different keymaps share the id ${spec.id}`);
+    }
+    this.keymapSpecs.set(spec.id, spec);
     this.model.addKeymap({
       id      : spec.id,
       when    : spec.when,
@@ -254,10 +413,38 @@ export class App<CTX> {
     }
   }
 
+  /** Copies what the host knows about a surface into the model. */
+  syncSurface(node: string) {
+    const surface = this.surfaces.get(node);
+    if (surface !== undefined) {
+      this.model.setSurface({
+        node,
+        scope      : surface.editor.scope.id,
+        machines   : surface.runners.map((runner) => runner.def.id),
+        rawHandlers: surface.raw.length,
+      });
+    }
+  }
+
   /** Exposes application state that no single editor owns to the model. */
-  state(term: Term, read: () => unknown, watched = false): this {
-    this.model.bind(term, read, watched);
+  state(term: Term, read: () => unknown, options: StateOptions = {}): this {
+    this.model.bind(term, read, options.watched ?? false);
     return this;
+  }
+
+  /**
+   * Declares a boolean state as a closed predicate over other state. The host computes it from
+   * the predicate, and the checker may reason through it.
+   */
+  derive(term: Term, is: Pred): this {
+    this.model.bind(term, () => evalPred(is, this.model.env));
+    this.model.definitions.push({ term, is });
+    return this;
+  }
+
+  /** Tells the watchers of a piece of state that it changed. */
+  notify(term: Term) {
+    this.notified.push(term.path);
   }
 
   /** Adds an editor: declares its scope, lets it build, and records its keymap chain. */
@@ -268,6 +455,7 @@ export class App<CTX> {
     editor.build(new EditorBuilder(this, editor));
 
     const chain = editor.keymaps();
+    this.chains.set(editor, chain);
     for (const spec of chain) {
       this.registerKeymap(spec, editor.scope.id);
     }
@@ -300,19 +488,61 @@ export class App<CTX> {
     return answer === true ? undefined : answer;
   }
 
-  private exec(def: ToolDef<CTX>, input: string, takenBy: string): boolean {
-    const refused = this.refusal(def);
-    if (refused === undefined) {
-      def.run(this.ctx);
+  /** The machine that holds the input, if a gesture is in progress. */
+  private owner(): { surface: Surface<CTX>; runner: MachineRunner<unknown> } | undefined {
+    for (const surface of this.surfaces.values()) {
+      const runner = surface.runners.find((candidate) => !candidate.idle);
+      if (runner !== undefined) {
+        return { surface, runner };
+      }
     }
+    return undefined;
+  }
+
+  private observe(): TraceState {
+    const values = new Map<Term, unknown>();
+    for (const binding of this.model.bindings.values()) {
+      values.set(binding.term, copy(binding.read()));
+    }
+    const enabled = new Map<string, boolean>();
+    for (const def of this.tools.values()) {
+      enabled.set(def.id, this.refusal(def) === undefined);
+    }
+    return { values, enabled, focus: this.focus?.node, owner: this.owner()?.runner.def.id };
+  }
+
+  /** Runs one dispatch and records it with the state on either side. */
+  private record(input: string, body: () => Outcome): boolean {
+    const before = this.observe();
+    const scopeId = this.active?.scope.id;
+    this.notified = [];
+    const outcome = body();
     this.trace.push({
       input,
-      takenBy,
-      command: def.id,
-      ran    : refused === undefined,
-      refusal: refused?.reason,
+      scope: scopeId,
+      ...outcome,
+      before,
+      after   : this.observe(),
+      notified: this.notified,
     });
-    return refused === undefined;
+    return outcome.ran;
+  }
+
+  private exec(def: ToolDef<CTX>, takenBy: string, subject?: string): Outcome {
+    const refused = this.refusal(def);
+    if (refused === undefined) {
+      def.run(this.ctx, subject);
+    }
+    return { takenBy, command: def.id, ran: refused === undefined, refusal: refused?.reason };
+  }
+
+  /** Fires a matched row and runs the command it names. */
+  private fire(runner: MachineRunner<unknown>, index: number, event: unknown): Outcome {
+    const step: MachineStep = runner.fire(index, event);
+    const takenBy = `machine ${runner.def.id}`;
+    const command = runner.def.transitions[index].command;
+    const def = command === undefined ? undefined : this.tools.get(command);
+    return def === undefined ? { takenBy, ran: true, step } : { ...this.exec(def, takenBy), step };
   }
 
   private matchIn(specs: readonly KeymapSpec<CTX>[], chord: string) {
@@ -329,69 +559,117 @@ export class App<CTX> {
     return undefined;
   }
 
-  /**
-   * Dispatches a key. A focused text field takes it outright. Otherwise the first matching
-   * binding wins, tried over the active editor's chain, then the screen keymap, then the other
-   * editors when that fallback is on.
-   */
+  /** Dispatches a key in the order the class comment gives. */
   pressKey(chord: string): boolean {
     const name = normalizeChord(chord);
-    const input = `key ${name}`;
-
-    if (this.focus !== undefined) {
-      const field = this.focus;
-      if (!field.key(name)) {
-        this.focus = undefined;
+    return this.record(`key ${name}`, () => {
+      if (this.focus !== undefined) {
+        const field = this.focus;
+        if (!field.key(name)) {
+          this.focus = undefined;
+        }
+        return { takenBy: `field ${field.node}`, ran: true };
       }
-      this.trace.push({ input, takenBy: `field ${field.node}`, ran: true });
-      return true;
-    }
 
-    const chains: KeymapSpec<CTX>[][] = [this.active?.keymaps() ?? []];
-    if (this.screenKeymap !== undefined) {
-      chains.push([this.screenKeymap]);
-    }
-    if (this.tryOtherEditors) {
-      for (const editor of this.editors) {
-        if (editor !== this.active) {
-          chains.push(editor.keymaps());
+      const held = this.owner();
+      if (held !== undefined) {
+        const index = held.runner.match(`key:${name}`, this.model.env);
+        return index < 0
+          ? { takenBy: `machine ${held.runner.def.id}`, ran: false }
+          : this.fire(held.runner, index, undefined);
+      }
+
+      const chains = [this.active === undefined ? [] : (this.chains.get(this.active) ?? [])];
+      if (this.screenKeymap !== undefined) {
+        chains.push([this.screenKeymap]);
+      }
+      if (this.tryOtherEditors) {
+        for (const editor of this.editors) {
+          if (editor !== this.active) {
+            chains.push(this.chains.get(editor) ?? []);
+          }
         }
       }
-    }
-
-    for (const chain of chains) {
-      const match = this.matchIn(chain, name);
-      if (match !== undefined) {
-        return this.exec(match.def, input, `keymap ${match.spec.id}`);
+      for (const chain of chains) {
+        const match = this.matchIn(chain, name);
+        if (match !== undefined) {
+          return this.exec(match.def, `keymap ${match.spec.id}`);
+        }
       }
-    }
-    this.trace.push({ input, takenBy: "nothing", ran: false });
-    return false;
+      return { takenBy: "nothing", ran: false };
+    });
+  }
+
+  /**
+   * Sends a pointer event to a surface. A machine away from its initial state takes every
+   * event. Otherwise the machines that apply are tried in order, then the raw handlers.
+   */
+  pointer(node: string, name: string, event?: unknown): boolean {
+    return this.record(`pointer ${name} ${node}`, () => {
+      const surface = this.surfaces.get(node);
+      if (surface === undefined) {
+        return { takenBy: "nothing", ran: false };
+      }
+      const facts = surface.facts(event);
+      const env = (term: Term) => (facts.has(term) ? facts.get(term) : this.model.env(term));
+
+      const held = surface.runners.find((runner) => !runner.idle);
+      const candidates =
+        held !== undefined
+          ? [held]
+          : surface.runners.filter((runner) => evalPred(runner.def.when ?? always, env));
+      for (const runner of candidates) {
+        const index = runner.match(name, env);
+        if (index >= 0) {
+          return { ...this.fire(runner, index, event), facts };
+        }
+      }
+      if (held !== undefined) {
+        return { takenBy: `machine ${held.def.id}`, ran: false, facts };
+      }
+      if (surface.raw.some((handler) => handler(name, event))) {
+        return { takenBy: `raw ${node}`, ran: true, facts };
+      }
+      return { takenBy: "nothing", ran: false, facts };
+    });
   }
 
   /** Presses a control by its node id. */
   click(node: string): boolean {
-    const input = `click ${node}`;
-    const field = this.fields.get(node);
-    if (field !== undefined) {
-      this.focus = field;
-      this.trace.push({ input, takenBy: "focus", ran: true });
-      return true;
-    }
-    const control = this.controls.get(node);
-    if (control === undefined || !this.isOpen(control.scope)) {
-      this.trace.push({ input, takenBy: "nothing", ran: false });
-      return false;
-    }
-    return this.exec(control.tool, input, `control ${node}`);
-  }
+    return this.record(`click ${node}`, () => {
+      const field = this.fields.get(node);
+      if (field !== undefined) {
+        this.focus = field;
+        return { takenBy: "focus", ran: true };
+      }
 
-  openPopup(scopeId: string) {
-    this.openPopups.add(scopeId);
-  }
+      const popup = this.openers.get(node);
+      if (popup !== undefined) {
+        if (!this.openPopups.delete(popup)) {
+          this.openPopups.add(popup);
+        }
+        return { takenBy: `opener ${node}`, ran: true };
+      }
 
-  closePopup(scopeId: string) {
-    this.openPopups.delete(scopeId);
+      const family = this.families.find((entry) => node.startsWith(entry.prefix));
+      if (family !== undefined) {
+        const member = node.slice(family.prefix.length);
+        const members = this.model.env(family.members);
+        const exists = members instanceof Set && members.has(member);
+        return exists && family.tool !== undefined
+          ? this.exec(family.tool, `control ${node}`, member)
+          : { takenBy: "nothing", ran: false };
+      }
+
+      const control = this.controls.get(node);
+      if (control === undefined || !this.isOpen(control.scope)) {
+        return { takenBy: "nothing", ran: false };
+      }
+      const outcome = this.exec(control.tool, `control ${node}`);
+      // a menu shuts once one of its rows is pressed
+      this.openPopups.delete(control.scope);
+      return outcome;
+    });
   }
 
   private isOpen(scopeId: string): boolean {
@@ -400,10 +678,7 @@ export class App<CTX> {
 
   /** Takes one emission of live state. */
   snapshot(): Snapshot {
-    const values = new Map<Term, unknown>();
-    for (const binding of this.model.bindings.values()) {
-      values.set(binding.term, binding.read());
-    }
+    const { values } = this.observe();
 
     const commands = new Map<string, CommandState>();
     for (const def of this.tools.values()) {
@@ -413,10 +688,9 @@ export class App<CTX> {
 
     const nodes = new Map<string, NodeState>();
     for (const [id, node] of this.model.nodes) {
-      const present = this.isOpen(node.scope);
       const state = node.command === undefined ? undefined : commands.get(node.command);
       nodes.set(id, {
-        present,
+        present: this.isOpen(node.scope),
         enabled: state?.enabled ?? true,
         refusal: state?.refusal,
       });

@@ -1,3 +1,4 @@
+import { type MachineDef } from "./machine";
 import { type Pred, type Term } from "./predicate";
 import { type Kind, type StateType } from "./types";
 
@@ -35,6 +36,8 @@ export interface CommandDef {
   readonly opaque: boolean;
   /** The state an opaque availability check says it reads. */
   readonly reads: readonly Term[];
+  /** The state the command may change. Absent means the command does not say. */
+  readonly writes?: readonly Term[];
   readonly note?: string;
 }
 
@@ -48,7 +51,32 @@ export interface NodeDef {
   /** The state the control acts on, kept out of the key. */
   readonly subject?: string;
   readonly label?: string;
+  /** The popup scope a press on this node opens. */
+  readonly opens?: string;
   readonly note?: string;
+}
+
+/**
+ * A family of nodes, one for each member of a set in state. Its members are not listed in the
+ * schema; a member's node id is the family's pattern with the member's own id in place of `*`.
+ */
+export interface FamilyDef {
+  readonly scope: string;
+  /** The key pattern, such as `item:Shape/*`. */
+  readonly pattern: string;
+  readonly roles: readonly string[];
+  readonly members: Term;
+  /** The command a press on a member runs, with the member as its subject. */
+  readonly command?: string;
+}
+
+/** A region that takes pointer input, with the machines that may claim it, first to last. */
+export interface SurfaceDef {
+  readonly node: string;
+  readonly scope: string;
+  readonly machines: readonly string[];
+  /** Counts handlers the host installed from code the model cannot read. */
+  readonly rawHandlers: number;
 }
 
 export function nodeId(node: Pick<NodeDef, "scope" | "key">): string {
@@ -69,6 +97,8 @@ export interface RouteDef {
   /** The key chord and its keymap, for a hotkey. */
   readonly chord?: string;
   readonly keymap?: string;
+  /** The machine whose row runs the command, for a gesture. */
+  readonly machine?: string;
 }
 
 export interface KeyBinding {
@@ -120,9 +150,16 @@ export interface ProtocolDef {
 export interface Implementation {
   readonly protocol: ProtocolDef;
   readonly scope: string;
+  /** Tells two claims of one protocol in one scope apart. */
+  readonly as?: string;
   readonly args: ProtocolArgs;
   readonly state: Readonly<Record<string, Term>>;
   readonly actions: Readonly<Record<string, string>>;
+}
+
+/** Names one protocol claim, as its scope plus the label that tells it from a sibling claim. */
+export function implId(impl: Pick<Implementation, "scope" | "as">): string {
+  return impl.as === undefined ? impl.scope : `${impl.scope}#${impl.as}`;
 }
 
 export type CommandSelector =
@@ -136,6 +173,8 @@ export type Rule =
       readonly why: string;
       readonly commands: CommandSelector;
       readonly anyOf: readonly Via[];
+      /** Counts only routes a user can take from this scope. Absent counts every route. */
+      readonly scope?: string;
     }
   | {
       readonly kind: "enabled";
@@ -156,7 +195,47 @@ export type Rule =
       readonly protocol: string;
       readonly action: string;
     }
-  | { readonly kind: "valid-state"; readonly id: string; readonly why: string };
+  | { readonly kind: "valid-state"; readonly id: string; readonly why: string }
+  | { readonly kind: "machines-sound"; readonly id: string; readonly why: string }
+  | { readonly kind: "surfaces-declared"; readonly id: string; readonly why: string }
+  | {
+      readonly kind: "press-covered";
+      readonly id: string;
+      readonly why: string;
+      /** The presses the rule speaks about, as a predicate over the event's facts. */
+      readonly within: Pred;
+    }
+  | { readonly kind: "no-borrowed-keys"; readonly id: string; readonly why: string }
+  | {
+      /** A check written as code, for what the other kinds cannot say. It cannot be transformed. */
+      readonly kind: "custom";
+      readonly id: string;
+      readonly why: string;
+      /** The rule in words, for the text form. */
+      readonly text: string;
+      readonly check: (model: Model) => readonly CustomResult[];
+    };
+
+/** One result of a custom rule. A custom rule reads the model only, so it can prove or refute. */
+export interface CustomResult {
+  readonly ok: boolean;
+  readonly subject: string;
+  readonly message: string;
+}
+
+/** An exemption from one rule for one subject, with the reason the application gives. */
+export interface Waiver {
+  readonly rule: string;
+  /** The subject of the finding to waive, such as a command id. */
+  readonly subject: string;
+  readonly why: string;
+}
+
+/** A boolean state whose value is a closed predicate over other state. */
+export interface Definition {
+  readonly term: Term;
+  readonly is: Pred;
+}
 
 /** Reads one piece of live state for a snapshot. */
 export interface Binding {
@@ -188,14 +267,25 @@ export class Model {
   readonly routes: RouteDef[] = [];
   readonly keymaps = new Map<string, KeymapDef>();
   readonly chains = new Map<string, KeyChainDef>();
+  readonly machines = new Map<string, MachineDef>();
+  readonly surfaces = new Map<string, SurfaceDef>();
+  readonly families: FamilyDef[] = [];
   readonly implementations: Implementation[] = [];
   /** Guarantees the application states about itself, next to the code they constrain. */
   readonly guarantees: Rule[] = [];
+  readonly waivers: Waiver[] = [];
+  readonly definitions: Definition[] = [];
+  /** Facts about how the host dispatches input, stated once for a reader of the model. */
+  readonly hostNotes: string[] = [];
   /** Every problem met while registering, such as a key used twice in one scope. */
   readonly problems: string[] = [];
   keyFallbacks: KeyFallbacks = { otherEditors: false };
 
   addKind(k: Kind) {
+    const known = this.kinds.get(k.name);
+    if (known !== undefined && known !== k) {
+      this.problems.push(`two different kinds share the name ${k.name}`);
+    }
     this.kinds.set(k.name, k);
   }
 
@@ -244,6 +334,33 @@ export class Model {
 
   setChain(def: KeyChainDef) {
     this.chains.set(def.scope, def);
+  }
+
+  addMachine(def: MachineDef) {
+    this.machines.set(def.id, def);
+  }
+
+  setSurface(def: SurfaceDef) {
+    this.surfaces.set(def.node, def);
+  }
+
+  addFamily(def: FamilyDef) {
+    this.families.push(def);
+    this.addTerm(def.members);
+  }
+
+  /** True when a user in `from` can take a route recorded against `scopeId`. */
+  reaches(from: string, scopeId: string): boolean {
+    for (
+      let at = this.scopes.get(scopeId);
+      at !== undefined;
+      at = this.scopes.get(at.parent ?? "")
+    ) {
+      if (at.id === from || at.kind === "header") {
+        return true;
+      }
+    }
+    return false;
   }
 
   implement(impl: Implementation) {

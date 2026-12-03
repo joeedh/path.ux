@@ -1,19 +1,37 @@
+import { judgeBindings } from "./keys";
+import { DESKTOP, hasEvent, machineIssues, type Profile } from "./machine";
 import {
+  implId,
   type CommandSelector,
   type Implementation,
   type Model,
+  type RouteDef,
   type Rule,
   type Snapshot,
+  type Waiver,
 } from "./model";
-import { always, evalPred, not, predText, type Pred, type Term } from "./predicate";
-import { implies, witnessText } from "./solve";
+import {
+  always,
+  and,
+  eq,
+  evalPred,
+  never,
+  not,
+  or,
+  predText,
+  type Pred,
+  type Term,
+} from "./predicate";
+import { implies, relevantTo, satisfiable, witnessText } from "./solve";
+import { traceFindings, type TraceEvent } from "./trace";
 import { typeText, validateValue, type StateType } from "./types";
 
 /**
  * The outcome of one check. `proved` holds in every state and needed no running app. `observed`
- * holds on the evidence supplied and is not a proof. `unverified` could not be decided.
+ * holds on the evidence supplied and is not a proof. `unverified` could not be decided. `waived`
+ * is a violation the application exempted itself from, with a reason.
  */
-export type Status = "proved" | "observed" | "violated" | "unverified";
+export type Status = "proved" | "observed" | "violated" | "unverified" | "waived";
 
 export type Tier = "static" | "snapshot" | "trace";
 
@@ -24,23 +42,41 @@ export interface Finding {
   /** The command, node, term or scope the finding is about. */
   readonly subject: string;
   readonly message: string;
+  /** The ids of the invariants a proof rests on. The proof is only as good as they are. */
+  readonly given?: readonly string[];
 }
 
+/** Rules as data, plus the input platform they are checked under. */
 export interface RuleSet {
   readonly name: string;
   readonly rules: readonly Rule[];
+  readonly profile?: Profile;
 }
 
 export interface Evidence {
   readonly snapshot?: Snapshot;
+  readonly trace?: readonly TraceEvent[];
 }
 
-/** Puts a key chord into one spelling, so that `Ctrl+a` and `ctrl+A` compare equal. */
-export function normalizeChord(chord: string): string {
-  const parts = chord.split("+").map((part) => part.trim());
-  const key = parts.pop() ?? "";
-  const mods = parts.map((mod) => mod.toLowerCase()).sort();
-  return [...mods, key.length === 1 ? key.toUpperCase() : key].join("+");
+/** An invariant in use as an assumption, with the rule it came from. */
+interface Assumption {
+  readonly id: string;
+  readonly pred: Pred;
+}
+
+/** What every rule is checked against. */
+interface Frame {
+  readonly model: Model;
+  readonly profile: Profile;
+  readonly assumptions: readonly Assumption[];
+  readonly assume: readonly Pred[];
+  readonly evidence: Evidence;
+}
+
+/** Names the invariants that bear on a question, so that a proof can say what it rests on. */
+function restsOn(frame: Frame, preds: readonly Pred[]): string[] {
+  const used = new Set(relevantTo(preds, frame.assume));
+  return frame.assumptions.filter((entry) => used.has(entry.pred)).map((entry) => entry.id);
 }
 
 function sameType(a: StateType, b: StateType): boolean {
@@ -72,10 +108,11 @@ export function rulesOfImplementation(impl: Implementation): Rule[] {
     }
     rules.push({
       kind    : "route",
-      id      : `${impl.protocol.name}.${name}.route@${impl.scope}`,
+      id      : `${impl.protocol.name}.${name}.route@${implId(impl)}`,
       why     : action.why,
       commands: { ids: [command] },
       anyOf   : action.anyOf,
+      scope   : impl.scope,
     });
   }
   rules.push(...(impl.protocol.rules?.(impl) ?? []));
@@ -105,7 +142,7 @@ function selected(model: Model, selector: CommandSelector): string[] {
 
 function checkImplementation(model: Model, impl: Implementation): Finding[] {
   const out: Finding[] = [];
-  const rule = `protocol:${impl.protocol.name}@${impl.scope}`;
+  const rule = `protocol:${impl.protocol.name}@${implId(impl)}`;
 
   for (const [name, slot] of Object.entries(impl.protocol.slots)) {
     const term = impl.state[name];
@@ -121,7 +158,19 @@ function checkImplementation(model: Model, impl: Implementation): Finding[] {
       }
       continue;
     }
-    const expected = slot.type(impl.args);
+    let expected: StateType;
+    try {
+      expected = slot.type(impl.args);
+    } catch (error) {
+      out.push({
+        rule,
+        status : "violated",
+        tier   : "static",
+        subject: name,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      continue;
+    }
     const ok = sameType(term.type, expected);
     out.push({
       rule,
@@ -159,31 +208,34 @@ function checkImplementation(model: Model, impl: Implementation): Finding[] {
   return out;
 }
 
-function checkEnabled(
-  model: Model,
-  rule: Extract<Rule, { kind: "enabled" }>,
-  assume: readonly Pred[],
-  evidence: Evidence
-): Finding {
-  const command = model.commands.get(rule.command);
+function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled" }>): Finding {
+  const command = frame.model.commands.get(rule.command);
   const base = { rule: rule.id, subject: rule.command };
   const wanted = rule.expect ? "enabled" : "disabled";
 
   if (command === undefined) {
     return { ...base, status: "violated", tier: "static", message: "the command is not known" };
   }
+  if (satisfiable(rule.when, frame.assume).status === "no") {
+    return {
+      ...base,
+      status : "unverified",
+      tier   : "static",
+      message: `${predText(rule.when)} can never hold, so the rule says nothing`,
+    };
+  }
 
   if (!command.opaque) {
     const requires = command.requires ?? always;
     const goal = rule.expect ? requires : not(requires);
-    const result = implies(rule.when, goal, assume);
+    const proved = { ...base, status: "proved", tier: "static" } as const;
+    const message = `${wanted} whenever ${predText(rule.when)}`;
+    if (implies(rule.when, goal).status === "holds") {
+      return { ...proved, message };
+    }
+    const result = implies(rule.when, goal, frame.assume);
     if (result.status === "holds") {
-      return {
-        ...base,
-        status : "proved",
-        tier   : "static",
-        message: `${wanted} whenever ${predText(rule.when)}`,
-      };
+      return { ...proved, message, given: restsOn(frame, [rule.when, goal]) };
     }
     if (result.status === "fails") {
       return {
@@ -197,7 +249,7 @@ function checkEnabled(
   }
 
   // an opaque availability check can only be compared with what a running app reports
-  const snapshot = evidence.snapshot;
+  const snapshot = frame.evidence.snapshot;
   if (snapshot === undefined) {
     return {
       ...base,
@@ -227,64 +279,124 @@ function checkEnabled(
   };
 }
 
+/**
+ * Tells whether a route exists on the platform a rule set is checked under. A hotkey needs key
+ * events, a button or a menu row needs a press, and a gesture needs a row that can still fire.
+ */
+function routeWorks(frame: Frame, route: RouteDef): boolean {
+  const { model, profile } = frame;
+  switch (route.via) {
+    case "hotkey":
+      return hasEvent(profile, `key:${route.chord ?? ""}`);
+    case "gesture": {
+      const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
+      return (
+        def !== undefined &&
+        !machineIssues(def, profile, frame.assume).some(
+          (issue) => issue.kind === "unreachable-command" && issue.subject === route.command
+        )
+      );
+    }
+    default:
+      return hasEvent(profile, "press");
+  }
+}
+
+function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Finding[] {
+  const { model, profile } = frame;
+  return selected(model, rule.commands).map((id): Finding => {
+    const routes = model
+      .routesTo(id)
+      .filter((route) => rule.scope === undefined || model.reaches(rule.scope, route.scope));
+    const working = routes.filter((route) => routeWorks(frame, route));
+    const ok = working.some((route) => rule.anyOf.includes(route.via));
+    const have = [...new Set(working.map((route) => route.via))].join(", ") || "none";
+    const lost = routes.length - working.length;
+    const where = rule.scope === undefined ? "" : ` from ${rule.scope}`;
+    return {
+      rule   : rule.id,
+      status : ok ? "proved" : "violated",
+      tier   : "static",
+      subject: id,
+      message: ok
+        ? `reachable${where} by ${have}`
+        : `needs a route${where} by ${rule.anyOf.join(" or ")}; has ${have}${
+            lost > 0 ? `, and ${lost} route(s) that ${profile.name} input cannot take` : ""
+          }`,
+    };
+  });
+}
+
 function checkDeadBindings(
-  model: Model,
-  rule: Extract<Rule, { kind: "no-dead-bindings" }>,
-  assume: readonly Pred[]
+  frame: Frame,
+  rule: Extract<Rule, { kind: "no-dead-bindings" }>
 ): Finding[] {
   const out: Finding[] = [];
-  for (const chain of model.chains.values()) {
-    const order = [...chain.keymaps];
-    if (model.keyFallbacks.screenKeymap !== undefined) {
-      order.push(model.keyFallbacks.screenKeymap);
-    }
-    const seen: { chord: string; keymap: string; command: string; when: Pred }[] = [];
-    let dead = 0;
-
-    for (const id of order) {
-      const keymap = model.keymaps.get(id);
-      if (keymap === undefined) {
+  for (const chain of frame.model.chains.values()) {
+    const verdicts = judgeBindings(frame.model, chain.scope, frame.assume).filter(
+      (entry) => entry.candidate.borrowedFrom === undefined
+    );
+    for (const { candidate, verdict, hiddenBy, reason } of verdicts) {
+      const subject = `${chain.scope}: ${candidate.chord}`;
+      if (verdict === "dead") {
+        const by = hiddenBy
+          .map((other) => `keymap ${other.keymap} binds ${other.chord} to ${other.command}`)
+          .join(", and ");
         out.push({
-          rule   : rule.id,
-          status : "violated",
-          tier   : "static",
-          subject: chain.scope,
-          message: `the chain names the unknown keymap ${id}`,
+          rule  : rule.id,
+          status: "violated",
+          tier  : "static",
+          subject,
+          message: `${candidate.command} in keymap ${candidate.keymap} can never run: ${by} first`,
         });
-        continue;
-      }
-      const when = keymap.when ?? always;
-      for (const binding of keymap.bindings) {
-        const chord = normalizeChord(binding.chord);
-        for (const earlier of seen) {
-          if (earlier.chord !== chord) {
-            continue;
-          }
-          // the later binding is dead when the earlier keymap applies in every state it does
-          const result = implies(when, earlier.when, assume);
-          if (result.status === "holds") {
-            dead++;
-            out.push({
-              rule   : rule.id,
-              status : "violated",
-              tier   : "static",
-              subject: `${chain.scope}: ${chord}`,
-              message: `${binding.command} in keymap ${id} can never run: keymap ${earlier.keymap} binds ${chord} to ${earlier.command} first`,
-            });
-            break;
-          }
-        }
-        seen.push({ chord, keymap: id, command: binding.command, when });
+      } else if (verdict === "unknown") {
+        out.push({
+          rule  : rule.id,
+          status: "unverified",
+          tier  : "static",
+          subject,
+          message: `could not decide whether ${candidate.command} in keymap ${candidate.keymap} can run: ${reason}`,
+        });
       }
     }
-
-    if (dead === 0) {
+    if (verdicts.every((entry) => entry.verdict === "live")) {
       out.push({
         rule   : rule.id,
         status : "proved",
         tier   : "static",
         subject: chain.scope,
-        message: `every binding in the chain ${order.join(" > ")} can run`,
+        message: `each of ${verdicts.length} binding(s) reachable from ${chain.scope} can run`,
+      });
+    }
+  }
+  return out;
+}
+
+function checkBorrowedKeys(
+  frame: Frame,
+  rule: Extract<Rule, { kind: "no-borrowed-keys" }>
+): Finding[] {
+  const out: Finding[] = [];
+  for (const chain of frame.model.chains.values()) {
+    const borrowed = judgeBindings(frame.model, chain.scope, frame.assume).filter(
+      (entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead"
+    );
+    for (const { candidate } of borrowed) {
+      out.push({
+        rule   : rule.id,
+        status : "violated",
+        tier   : "static",
+        subject: `${chain.scope}: ${candidate.chord}`,
+        message: `${candidate.chord} pressed in ${chain.scope} runs ${candidate.command} from the keymap of ${candidate.borrowedFrom}`,
+      });
+    }
+    if (borrowed.length === 0) {
+      out.push({
+        rule   : rule.id,
+        status : "proved",
+        tier   : "static",
+        subject: chain.scope,
+        message: `no key pressed in ${chain.scope} reaches another editor's keymap`,
       });
     }
   }
@@ -292,21 +404,21 @@ function checkDeadBindings(
 }
 
 function checkConsistentChords(
-  model: Model,
+  frame: Frame,
   rule: Extract<Rule, { kind: "consistent-chords" }>
 ): Finding[] {
   const chordsByScope = new Map<string, string>();
-  for (const impl of model.implementations) {
+  for (const impl of frame.model.implementations) {
     const command = impl.actions[rule.action];
     if (impl.protocol.name !== rule.protocol || command === undefined) {
       continue;
     }
-    const screen = model.keyFallbacks.screenKeymap;
-    const chords = model
-      .routesTo(command)
-      .filter((route) => route.via === "hotkey")
-      .filter((route) => route.scope === impl.scope || route.keymap === screen)
-      .map((route) => normalizeChord(route.chord ?? ""))
+    // only a binding that can run from the editor counts as the editor's key for the action
+    const chords = judgeBindings(frame.model, impl.scope, frame.assume)
+      .filter((entry) => entry.verdict !== "dead" && entry.candidate.borrowedFrom === undefined)
+      .filter((entry) => entry.candidate.command === command)
+      .filter((entry) => hasEvent(frame.profile, `key:${entry.candidate.chord}`))
+      .map((entry) => entry.candidate.chord)
       .sort();
     chordsByScope.set(impl.scope, [...new Set(chords)].join(", ") || "(no hotkey)");
   }
@@ -336,44 +448,162 @@ function checkConsistentChords(
   ];
 }
 
-function checkRule(
-  model: Model,
-  rule: Rule,
-  assume: readonly Pred[],
-  evidence: Evidence
+function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound" }>): Finding[] {
+  const { model, profile } = frame;
+  const out: Finding[] = [];
+  for (const def of model.machines.values()) {
+    const before = out.length;
+    for (const issue of machineIssues(def, profile, frame.assume)) {
+      out.push({
+        rule   : rule.id,
+        status : "violated",
+        tier   : "static",
+        subject: `${def.id}: ${issue.subject}`,
+        message: issue.message,
+      });
+    }
+
+    // a row that runs a command must not be able to fire while the command refuses
+    for (const t of def.transitions) {
+      const command = t.command === undefined ? undefined : model.commands.get(t.command);
+      if (t.command === undefined) {
+        continue;
+      }
+      const subject = `${def.id}: ${t.from} --${t.on}--> ${t.to}`;
+      if (command === undefined) {
+        out.push({
+          rule  : rule.id,
+          status: "violated",
+          tier  : "static",
+          subject,
+          message: `the row runs the unknown command ${t.command}`,
+        });
+      } else if (command.opaque) {
+        out.push({
+          rule  : rule.id,
+          status: "unverified",
+          tier  : "static",
+          subject,
+          message: `the row runs ${command.id}, whose availability is decided in opaque code`,
+        });
+      } else {
+        const fires = and(def.when ?? always, t.when ?? always);
+        const result = implies(fires, command.requires ?? always, [
+          ...profile.assume,
+          ...frame.assume,
+        ]);
+        if (result.status !== "holds") {
+          out.push({
+            rule  : rule.id,
+            status: result.status === "fails" ? "violated" : "unverified",
+            tier  : "static",
+            subject,
+            message:
+              result.status === "fails"
+                ? `the row can fire while ${command.id} refuses: ${witnessText(result.witness)}`
+                : result.reason,
+          });
+        }
+      }
+    }
+
+    if (out.length === before) {
+      out.push({
+        rule   : rule.id,
+        status : "proved",
+        tier   : "static",
+        subject: def.id,
+        message: `${def.transitions.length} rows: none is dead, every state is reachable and can return, and every held state can be cancelled with ${profile.name} events`,
+      });
+    }
+  }
+  return out;
+}
+
+function checkSurfaces(
+  frame: Frame,
+  rule: Extract<Rule, { kind: "surfaces-declared" }>
 ): Finding[] {
+  return [...frame.model.surfaces.values()].map((surface): Finding => {
+    const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
+    if (surface.rawHandlers > 0) {
+      return {
+        ...base,
+        status : "unverified",
+        message: `${surface.rawHandlers} pointer handler(s) here are code the model cannot read`,
+      };
+    }
+    if (surface.machines.length === 0) {
+      return {
+        ...base,
+        status : "violated",
+        message: "takes pointer input and declares no machine",
+      };
+    }
+    return {
+      ...base,
+      status : "proved",
+      message: `every pointer handler is a declared machine: ${surface.machines.join(" > ")}`,
+    };
+  });
+}
+
+function checkPressCovered(
+  frame: Frame,
+  rule: Extract<Rule, { kind: "press-covered" }>
+): Finding[] {
+  const { model, profile } = frame;
+  return [...model.surfaces.values()].map((surface): Finding => {
+    const handled = surface.machines.map((id) => {
+      const def = model.machines.get(id);
+      const guards = (def?.transitions ?? [])
+        .filter((t) => t.from === def?.initial && t.on === "press")
+        .map((t) => t.when ?? always);
+      return and(def?.when ?? always, guards.length === 0 ? never : or(...guards));
+    });
+    const result = implies(rule.within, handled.length === 0 ? never : or(...handled), [
+      ...profile.assume,
+      ...frame.assume,
+    ]);
+    const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
+    if (result.status === "holds") {
+      return { ...base, status: "proved", message: "every press has a declared row" };
+    }
+    if (result.status === "fails") {
+      const facts = witnessText(result.witness);
+      return {
+        ...base,
+        status : "violated",
+        message: `no declared row takes or ignores a press${facts ? ` with ${facts}` : ""}`,
+      };
+    }
+    return { ...base, status: "unverified", message: result.reason };
+  });
+}
+
+function checkRule(frame: Frame, rule: Rule): Finding[] {
+  const { model, evidence } = frame;
   switch (rule.kind) {
     case "route":
-      return selected(model, rule.commands).map((id): Finding => {
-        const routes = model.routesTo(id);
-        const ok = routes.some((route) => rule.anyOf.includes(route.via));
-        const have = [...new Set(routes.map((route) => route.via))].join(", ") || "none";
-        return {
-          rule   : rule.id,
-          status : ok ? "proved" : "violated",
-          tier   : "static",
-          subject: id,
-          message: ok
-            ? `reachable by ${have}`
-            : `needs a route by ${rule.anyOf.join(" or ")}; has ${have}`,
-        };
-      });
+      return checkRoute(frame, rule);
 
     case "enabled":
-      return [checkEnabled(model, rule, assume, evidence)];
+      return [checkEnabled(frame, rule)];
 
     case "invariant": {
       const snapshot = evidence.snapshot;
       if (snapshot === undefined) {
-        return [
-          {
-            rule   : rule.id,
-            status : "unverified",
-            tier   : "static",
-            subject: predText(rule.holds),
-            message: "an invariant is an assumption until a snapshot or a trace tests it",
-          },
-        ];
+        return evidence.trace !== undefined
+          ? []
+          : [
+              {
+                rule   : rule.id,
+                status : "unverified",
+                tier   : "static",
+                subject: predText(rule.holds),
+                message: "an invariant is an assumption until a snapshot or a trace tests it",
+              },
+            ];
       }
       const ok = evalPred(rule.holds, (term) => snapshot.values.get(term));
       return [
@@ -410,15 +640,44 @@ function checkRule(
     }
 
     case "no-dead-bindings":
-      return checkDeadBindings(model, rule, assume);
+      return checkDeadBindings(frame, rule);
+
+    case "no-borrowed-keys":
+      return checkBorrowedKeys(frame, rule);
 
     case "consistent-chords":
-      return checkConsistentChords(model, rule);
+      return checkConsistentChords(frame, rule);
+
+    case "machines-sound":
+      return checkMachines(frame, rule);
+
+    case "surfaces-declared":
+      return checkSurfaces(frame, rule);
+
+    case "press-covered":
+      return checkPressCovered(frame, rule);
+
+    case "custom":
+      return rule.check(model).map((result) => ({
+        rule   : rule.id,
+        status : result.ok ? "proved" : "violated",
+        tier   : "static",
+        subject: result.subject,
+        message: result.message,
+      }));
 
     case "valid-state": {
       const snapshot = evidence.snapshot;
       if (snapshot === undefined) {
-        return [];
+        return [
+          {
+            rule   : rule.id,
+            status : "unverified",
+            tier   : "static",
+            subject: "state",
+            message: "declared types are tested against values only when a snapshot is supplied",
+          },
+        ];
       }
       const out: Finding[] = [];
       for (const term of model.terms.values()) {
@@ -449,9 +708,29 @@ function checkRule(
   }
 }
 
-/** Runs a rule set against a model, and against a snapshot when one is supplied. */
+/**
+ * Runs a rule set against a model, and against a snapshot or a trace when one is supplied.
+ * Invariants in the rule set are assumptions for the static proofs. A proof that rests on an
+ * invariant the evidence breaks is reported as unverified.
+ */
 export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Finding[] {
-  const assume = rules.rules.flatMap((rule) => (rule.kind === "invariant" ? [rule.holds] : []));
+  const assumptions: Assumption[] = model.definitions.map(({ term, is }) => ({
+    id  : `definition:${term.path}`,
+    pred: or(and(eq(term, true), is), and(eq(term, false), not(is))),
+  }));
+  for (const rule of rules.rules) {
+    const known = assumptions.some((entry) => predText(entry.pred) === predTextOf(rule));
+    if (rule.kind === "invariant" && !known) {
+      assumptions.push({ id: rule.id, pred: rule.holds });
+    }
+  }
+  const frame: Frame = {
+    model,
+    profile: rules.profile ?? DESKTOP,
+    assumptions,
+    assume: assumptions.map((entry) => entry.pred),
+    evidence,
+  };
   const out: Finding[] = [];
 
   for (const problem of model.problems) {
@@ -465,13 +744,72 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       });
     }
   }
+  for (const popup of model.scopes.values()) {
+    const opened = [...model.nodes.values()].some((node) => node.opens === popup.id);
+    if (popup.kind === "popup" && !opened) {
+      out.push({
+        rule   : "well-formed",
+        status : "violated",
+        tier   : "static",
+        subject: popup.id,
+        message: "no declared control opens this popup, so nothing in it can be reached",
+      });
+    }
+  }
   for (const impl of model.implementations) {
     out.push(...checkImplementation(model, impl));
   }
   for (const rule of rules.rules) {
-    out.push(...checkRule(model, rule, assume, evidence));
+    out.push(...checkRule(frame, rule));
   }
-  return out;
+  if (evidence.trace !== undefined) {
+    const invariants = rules.rules.flatMap((rule) =>
+      rule.kind === "invariant" ? [{ id: rule.id, pred: rule.holds }] : []
+    );
+    out.push(...traceFindings(model, invariants, evidence.trace));
+  }
+
+  const broken = new Set(
+    out.filter((finding) => finding.status === "violated").map((finding) => finding.rule)
+  );
+  const used = new Set<Waiver>();
+  const settled = out.map((finding): Finding => {
+    const lost = finding.given?.find((id) => broken.has(id));
+    if (finding.status === "proved" && lost !== undefined) {
+      return {
+        ...finding,
+        status : "unverified",
+        message: `${finding.message}, but only given ${lost}, which the evidence breaks`,
+      };
+    }
+    const waiver = model.waivers.find(
+      (entry) => entry.rule === finding.rule && entry.subject === finding.subject
+    );
+    if (finding.status === "violated" && waiver !== undefined) {
+      used.add(waiver);
+      return { ...finding, status: "waived", message: `${finding.message}; waived: ${waiver.why}` };
+    }
+    return finding;
+  });
+
+  // a waiver that exempts nothing is stale, and is reported so that it gets removed
+  const ruleIds = new Set(rules.rules.map((rule) => rule.id));
+  for (const waiver of model.waivers) {
+    if (!used.has(waiver) && ruleIds.has(waiver.rule)) {
+      settled.push({
+        rule   : waiver.rule,
+        status : "violated",
+        tier   : "static",
+        subject: waiver.subject,
+        message: "a waiver names this subject, and the rule does not report it",
+      });
+    }
+  }
+  return settled;
+}
+
+function predTextOf(rule: Rule): string | undefined {
+  return rule.kind === "invariant" ? predText(rule.holds) : undefined;
 }
 
 export function count(findings: readonly Finding[], status: Status): number {
@@ -480,7 +818,7 @@ export function count(findings: readonly Finding[], status: Status): number {
 
 /** Renders findings as text, with the violations first. */
 export function reportText(findings: readonly Finding[]): string {
-  const order: Status[] = ["violated", "unverified", "observed", "proved"];
+  const order: Status[] = ["violated", "unverified", "waived", "observed", "proved"];
   const lines: string[] = [];
   for (const status of order) {
     const group = findings.filter((finding) => finding.status === status);
@@ -489,7 +827,10 @@ export function reportText(findings: readonly Finding[]): string {
     }
     lines.push(`${status} (${group.length})`);
     for (const finding of group) {
-      lines.push(`  [${finding.tier}] ${finding.rule}: ${finding.subject}: ${finding.message}`);
+      const given = finding.given?.length ? ` (given ${finding.given.join(", ")})` : "";
+      lines.push(
+        `  [${finding.tier}] ${finding.rule}: ${finding.subject}: ${finding.message}${given}`
+      );
     }
   }
   return lines.join("\n");

@@ -1,4 +1,5 @@
 import { type Rule } from "../model";
+import { always } from "../predicate";
 
 /** The rules every mock application is held to, whatever protocols it claims. */
 export const houseRules: Rule[] = [
@@ -32,6 +33,27 @@ export const houseRules: Rule[] = [
     why     : "Clearing the selection must be the same key in every editor that has a selection.",
     protocol: "Selection",
     action  : "selectNone",
+  },
+  {
+    kind: "no-borrowed-keys",
+    id  : "house.no-borrowed-keys",
+    why: "A key that acts on an editor the user is not in changes something they are not looking at.",
+  },
+  {
+    kind: "surfaces-declared",
+    id  : "house.surfaces-declared",
+    why : "A pointer handler the model cannot read is behaviour no rule can hold to account.",
+  },
+  {
+    kind  : "press-covered",
+    id    : "house.press-covered",
+    why   : "A press that nothing declares is either a gap or a handler nobody wrote down.",
+    within: always,
+  },
+  {
+    kind: "machines-sound",
+    id  : "house.machines-sound",
+    why : "A gesture the user cannot finish or cancel leaves the pointer stuck.",
   },
   {
     kind: "valid-state",

@@ -15,6 +15,7 @@ import {
   state,
   within,
 } from "../../scripts/uxmodel/predicate";
+import { never } from "../../scripts/uxmodel/predicate";
 import { implies, satisfiable, witnessText } from "../../scripts/uxmodel/solve";
 import {
   bool,
@@ -113,5 +114,34 @@ describe("solver", () => {
   it("treats an open scalar as the constants named plus one other value", () => {
     expect(satisfiable(and(not(eq(name, "a")), not(eq(name, "b")))).status).toBe("yes");
     expect(implies(eq(name, "a"), not(eq(name, "b"))).status).toBe("holds");
+  });
+});
+
+describe("solver: soundness cases from review", () => {
+  const a = state("r.a", setOf(ref(Item)));
+  const b = state("r.b", setOf(ref(Item)));
+
+  it("sizes the universe the same whatever order the atoms come in", () => {
+    const apart = not(within(a, b));
+    expect(satisfiable(and(apart, atLeast(a, 2), atLeast(b, 2))).status).toBe("yes");
+    expect(satisfiable(and(atLeast(a, 2), atLeast(b, 2), apart)).status).toBe("yes");
+    expect(implies(and(apart, atLeast(a, 2)), not(atLeast(b, 2))).status).toBe("fails");
+  });
+
+  it("lets a reference to a sub-kind be a member of a set of its parent kind", () => {
+    const Sub = kind("SubItem", Item);
+    const one = state("r.one", optional(ref(Sub)));
+    expect(implies(and(eq(one, "r1"), memberOf(one, items)), never).status).toBe("fails");
+  });
+
+  it("declines a type it has no abstraction for", () => {
+    const nested = state("r.nested", optional(setOf(ref(Item))));
+    expect(satisfiable(atLeast(nested, 2)).status).toBe("unknown");
+  });
+
+  it("ignores an assumption that shares no state with the question", () => {
+    const unrelated = eq(state("r.flag", bool), true);
+    expect(implies(nonEmpty(a), nonEmpty(a), [unrelated, never]).status).toBe("holds");
+    expect(implies(nonEmpty(a), nonEmpty(b), [unrelated]).status).toBe("fails");
   });
 });

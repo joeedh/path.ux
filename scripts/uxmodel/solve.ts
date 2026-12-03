@@ -1,11 +1,11 @@
-import { and, atomsOf, evalPred, not, termsOf, type Pred, type Term } from "./predicate";
-import { typeText, type StateType } from "./types";
+import { and, atomsOf, evalPred, not, predText, termsOf, type Pred, type Term } from "./predicate";
+import { type StateType } from "./types";
 
-/** Marks a stand-in element that no predicate names. */
+/** Prefixes every stand-in element, which no predicate names. */
 const ANON = "\u0000";
 
-const MAX_STATES = 200_000;
-const MAX_UNIVERSE = 6;
+const MAX_STATES = 400_000;
+const MAX_UNIVERSE = 7;
 
 export type Assignment = ReadonlyMap<Term, unknown>;
 
@@ -35,44 +35,83 @@ function closedDomain(type: StateType): unknown[] | undefined {
   }
 }
 
-/** The type of the elements an open term ranges over, or undefined for a closed term. */
-function elementType(type: StateType): StateType | undefined {
-  if (type.t === "set" || type.t === "optional") {
-    return closedDomain(type.of) === undefined ? type.of : undefined;
-  }
-  return closedDomain(type) === undefined ? type : undefined;
+/** The type a term's elements have: the member type of a set or an optional, else its own. */
+function memberType(type: StateType): StateType {
+  return type.t === "set" || type.t === "optional" ? type.of : type;
 }
 
 /**
- * Builds one finite universe of elements for each open element type. Terms of one element type
- * share a universe, so that containment and membership between them can be decided.
+ * Names the universe an open element type draws from, or undefined for a closed type. Every
+ * kind shares its root kind's universe, so a reference to a sub-kind ranges over more elements
+ * than it really can. That keeps a proof sound, and it can make a refutation spurious.
+ */
+function universeKey(element: StateType): string | undefined {
+  switch (element.t) {
+    case "ref": {
+      let root = element.kind;
+      while (root.parent !== undefined) {
+        root = root.parent;
+      }
+      return `ref ${root.name}`;
+    }
+    case "number":
+    case "string":
+      return element.t;
+    default:
+      return undefined;
+  }
+}
+
+/** A set of sets, or an optional set, has no abstraction here and is reported as unknown. */
+function unsupported(type: StateType): boolean {
+  const member = memberType(type);
+  return member !== type && (member.t === "set" || member.t === "optional");
+}
+
+/**
+ * Builds one finite universe for each open element type. Terms of one element type share a
+ * universe, so that containment and membership between them can be decided.
  *
- * A universe holds the constants the predicates name, plus enough unnamed elements to reach the
- * largest size any predicate asks about and to tell two sets apart once for each containment
- * or membership test.
+ * A universe holds the constants the predicates name plus unnamed elements. Any real state can
+ * be cut down to the named constants and one witness for each thing an atom can demand: n
+ * members for a size test, one for a containment test, one for an emptiness test, and the value
+ * of each optional or scalar term. Every atom keeps its truth under that cut, so searching a
+ * universe with that many unnamed elements misses no state that matters.
  */
 function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, unknown[]> {
   const named = new Map<string, Set<unknown>>();
   const extra = new Map<string, number>();
+  const bump = (key: string, by: number) => extra.set(key, (extra.get(key) ?? 0) + by);
 
+  const scalars = new Set<string>();
   for (const term of terms) {
-    const element = elementType(term.type);
-    if (element !== undefined) {
-      const key = typeText(element);
-      named.set(key, named.get(key) ?? new Set());
-      extra.set(key, extra.get(key) ?? 1);
+    const key = universeKey(memberType(term.type));
+    if (key === undefined) {
+      continue;
+    }
+    named.set(key, named.get(key) ?? new Set());
+    if (term.type.t === "optional") {
+      bump(key, 1);
+    } else if (term.type.t !== "set") {
+      scalars.add(key);
     }
   }
+  for (const key of scalars) {
+    bump(key, 1);
+  }
 
+  const seen = new Set<string>();
   for (const atom of atoms) {
-    if (!("term" in atom)) {
+    const text = predText(atom);
+    if (!("term" in atom) || seen.has(text)) {
       continue;
     }
-    const element = elementType(atom.term.type);
-    if (element === undefined) {
+    seen.add(text);
+    const key = universeKey(memberType(atom.term.type));
+    if (key === undefined) {
       continue;
     }
-    const key = typeText(element);
+    const isSet = atom.term.type.t === "set";
     if (atom.op === "eq" || atom.op === "contains") {
       named.get(key)!.add(atom.value);
     } else if (atom.op === "in") {
@@ -80,16 +119,17 @@ function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, 
         named.get(key)!.add(value);
       }
     } else if (atom.op === "atLeast") {
-      extra.set(key, Math.max(extra.get(key)!, atom.n));
-    } else if (atom.op === "within" || atom.op === "member") {
-      extra.set(key, extra.get(key)! + 1);
+      bump(key, atom.n);
+    } else if (atom.op === "within" || (atom.op === "empty" && isSet)) {
+      bump(key, 1);
     }
   }
 
   const out = new Map<string, unknown[]>();
   for (const [key, constants] of named) {
     const universe = [...constants];
-    for (let i = 0; i < extra.get(key)!; i++) {
+    const count = Math.max(1, extra.get(key) ?? 0);
+    for (let i = 0; i < count; i++) {
       universe.push(`${ANON}${i}`);
     }
     out.set(key, universe);
@@ -97,32 +137,35 @@ function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, 
   return out;
 }
 
-function domainOf(term: Term, all: Map<string, unknown[]>): unknown[] | undefined {
+function domainOf(term: Term, all: Map<string, unknown[]>): unknown[] | string {
   const type = term.type;
+  if (unsupported(type)) {
+    return `${term.path} nests a set or an optional, which the solver does not model`;
+  }
   const closed = closedDomain(type);
   if (closed !== undefined) {
     return closed;
   }
 
-  const element = elementType(type);
-  const universe = element === undefined ? undefined : all.get(typeText(element));
+  const member = memberType(type);
+  const key = universeKey(member);
+  const members = closedDomain(member) ?? (key === undefined ? [] : all.get(key)!);
 
   if (type.t === "optional") {
-    return [undefined, ...(closedDomain(type.of) ?? universe ?? [])];
+    return [undefined, ...members];
   }
   if (type.t === "set") {
-    const members = closedDomain(type.of) ?? universe ?? [];
     if (members.length > MAX_UNIVERSE) {
-      return undefined;
+      return `${term.path} needs ${members.length} elements, which is too many to enumerate`;
     }
     return subsets(members).map((subset) => new Set(subset));
   }
-  return universe;
+  return members;
 }
 
 /**
- * Searches for an assignment of abstract values that makes every predicate true. The search is
- * exhaustive over the terms the predicates mention, so a miss is a proof that none exists.
+ * Searches for an assignment of abstract values that makes every predicate true. The search
+ * covers every value of each term the predicates mention, within the universes built above.
  */
 function findModel(preds: readonly Pred[]): SolveResult {
   const all = and(...preds);
@@ -133,8 +176,8 @@ function findModel(preds: readonly Pred[]): SolveResult {
   let states = 1;
   for (const term of terms) {
     const domain = domainOf(term, shared);
-    if (domain === undefined) {
-      return { status: "unknown", reason: `${term.path} has too many values to enumerate` };
+    if (typeof domain === "string") {
+      return { status: "unknown", reason: domain };
     }
     domains.push(domain);
     states *= domain.length;
@@ -144,7 +187,7 @@ function findModel(preds: readonly Pred[]): SolveResult {
   }
 
   const index = new Map(terms.map((term, i) => [term, i]));
-  const current: unknown[] = domains.map((domain) => domain[0]);
+  const current = domains.map((domain) => domain[0]);
   const env = (term: Term) => current[index.get(term)!];
 
   const walk = (depth: number): boolean => {
@@ -166,6 +209,29 @@ function findModel(preds: readonly Pred[]): SolveResult {
   return { status: "holds" };
 }
 
+/**
+ * Picks the assumptions that can bear on a question: those that share a term with it, directly
+ * or through another assumption. Leaving the rest out keeps the search small and cannot turn a
+ * failed proof into a successful one.
+ */
+export function relevantTo(preds: readonly Pred[], assume: readonly Pred[]): Pred[] {
+  const terms = new Set(preds.flatMap((pred) => termsOf(pred)));
+  const picked = new Set<Pred>();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const pred of assume) {
+      const own = termsOf(pred);
+      if (!picked.has(pred) && own.some((term) => terms.has(term))) {
+        picked.add(pred);
+        own.forEach((term) => terms.add(term));
+        grew = true;
+      }
+    }
+  }
+  return assume.filter((pred) => picked.has(pred));
+}
+
 /** Decides whether p can be true in some state that satisfies the assumptions. */
 export function satisfiable(
   p: Pred,
@@ -174,7 +240,7 @@ export function satisfiable(
   | { readonly status: "yes"; readonly witness: Assignment }
   | { readonly status: "no" }
   | { readonly status: "unknown"; readonly reason: string } {
-  const result = findModel([...assume, p]);
+  const result = findModel([...relevantTo([p], assume), p]);
   if (result.status === "fails") {
     return { status: "yes", witness: result.witness };
   }
@@ -186,7 +252,7 @@ export function satisfiable(
  * a state where p holds and q does not.
  */
 export function implies(p: Pred, q: Pred, assume: readonly Pred[] = []): SolveResult {
-  return findModel([...assume, p, not(q)]);
+  return findModel([...relevantTo([p, q], assume), p, not(q)]);
 }
 
 function isAnon(value: unknown): boolean {

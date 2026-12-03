@@ -129,7 +129,7 @@ describe("protocol claims", () => {
     });
     expect(violated(run(missing))).toEqual([
       "protocol:Selection@a: the required action selectNone is not bound to a command",
-      "Selection.selectAll.route@a: needs a route by hotkey or menu or button; has none",
+      "Selection.selectAll.route@a: needs a route from a by hotkey or menu or button; has none",
     ]);
   });
 
@@ -159,5 +159,54 @@ describe("node keys", () => {
       ux.toolbar().tool(Edit).tool(Edit, { as: "footer" });
     });
     expect(violated(run(told))).toEqual([]);
+  });
+});
+
+describe("cases from review", () => {
+  const select = (ux: EditorBuilder<null>) => {
+    ux.implement(Selection, {
+      kind   : Row,
+      state  : { items: rows },
+      actions: { selectAll: All, selectNone: None },
+    });
+  };
+
+  it("counts a protocol's routes only from the editor that makes the claim", () => {
+    const first = new Probe("first", [], (ux) => {
+      ux.toolbar().tool(All).tool(None);
+      select(ux);
+    });
+    const second = new Probe("second", [], select);
+    expect(violated(run(first, second))).toEqual([
+      "Selection.selectAll.route@second: needs a route from second by hotkey or menu or button; has none",
+      "Selection.selectNone.route@second: needs a route from second by hotkey or menu or button; has none",
+    ]);
+  });
+
+  it("reports two different tools registered under one id", () => {
+    const twin = tool({ id: "list.edit", name: "Edit again", run: noop });
+    const editor = new Probe("a", [keymap("a", [["E", twin]])], (ux) => {
+      ux.toolbar().tool(Edit);
+    });
+    expect(violated(run(editor))).toEqual([
+      "well-formed: two different tools share the id list.edit",
+    ]);
+  });
+
+  it("reports a claim that leaves out the kind, where it used to throw", () => {
+    const editor = new Probe("a", [], (ux) => {
+      ux.toolbar().tool(All).tool(None);
+      ux.implement(Selection, {
+        state  : { items: rows },
+        actions: { selectAll: All, selectNone: None },
+      });
+    });
+    expect(violated(run(editor))).toEqual(["protocol:Selection@a: Selection needs a kind"]);
+  });
+
+  it("says that types went untested when no snapshot was supplied", () => {
+    const findings = run(new Probe("a", [], noop));
+    const untested = findings.filter((finding) => finding.rule === "house.valid-state");
+    expect(untested.map((finding) => finding.status)).toEqual(["unverified"]);
   });
 });

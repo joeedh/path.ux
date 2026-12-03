@@ -1,5 +1,7 @@
-import { normalizeChord, type RuleSet } from "./check";
-import { type Model, type Rule, type Snapshot } from "./model";
+import { type RuleSet } from "./check";
+import { keyOrderText, normalizeChord } from "./keys";
+import { transitionText } from "./machine";
+import { implId, type Model, type Rule, type Snapshot } from "./model";
 import { predText } from "./predicate";
 import { namedTypesIn, typeDefinitionText, typeText } from "./types";
 
@@ -58,7 +60,12 @@ export function schemaText(model: Model): string {
         : binding.watched
           ? "watched"
           : "polled";
-    lines.push(`state ${term.path}: ${typeText(term.type)} (${how})`);
+    const definition = model.definitions.find((entry) => entry.term === term);
+    lines.push(
+      definition === undefined
+        ? `state ${term.path}: ${typeText(term.type)} (${how})`
+        : `state ${term.path}: ${typeText(term.type)} = ${predText(definition.is)}`
+    );
   }
 
   for (const s of byKey(model.scopes.values(), (item) => item.id)) {
@@ -75,9 +82,16 @@ export function schemaText(model: Model): string {
       const reads = command.reads.map((term) => term.path).sort();
       lines.push(`  available when (opaque) reads ${reads.join(", ") || "nothing declared"}`);
     }
+    if (command.writes !== undefined) {
+      const writes = command.writes.map((term) => term.path).sort();
+      lines.push(`  writes ${writes.join(", ") || "nothing"}`);
+    }
     const routes = model.routesTo(command.id).map((route) => {
       if (route.via === "hotkey") {
         return `  route hotkey ${normalizeChord(route.chord ?? "")} in ${route.scope} (keymap ${route.keymap})`;
+      }
+      if (route.via === "gesture") {
+        return `  route gesture on ${route.node} (machine ${route.machine})`;
       }
       return `  route ${route.via} ${route.node ?? route.scope}`;
     });
@@ -87,7 +101,15 @@ export function schemaText(model: Model): string {
   for (const node of byKey(model.nodes.values(), (item) => `${item.scope}/${item.key}`)) {
     const roles = node.roles.length > 0 ? ` roles ${node.roles.join(", ")}` : "";
     const subject = node.subject ? ` on ${node.subject}` : "";
-    lines.push(`node ${node.scope}/${node.key}${roles}${subject}`);
+    const opens = node.opens ? ` opens ${node.opens}` : "";
+    lines.push(`node ${node.scope}/${node.key}${roles}${subject}${opens}`);
+  }
+
+  for (const family of byKey(model.families, (item) => `${item.scope}/${item.pattern}`)) {
+    const runs = family.command ? ` runs ${family.command}` : "";
+    lines.push(
+      `nodes ${family.scope}/${family.pattern} roles ${family.roles.join(", ")} for each of ${family.members.path}${runs}`
+    );
   }
 
   for (const keymap of byKey(model.keymaps.values(), (item) => item.id)) {
@@ -99,28 +121,38 @@ export function schemaText(model: Model): string {
   }
 
   for (const chain of byKey(model.chains.values(), (item) => item.scope)) {
-    const tail: string[] = [];
-    if (model.keyFallbacks.screenKeymap !== undefined) {
-      tail.push(model.keyFallbacks.screenKeymap);
-    }
-    if (model.keyFallbacks.otherEditors) {
-      tail.push("(every other editor)");
-    }
-    lines.push(`keys ${chain.scope}: ${[...chain.keymaps, ...tail].join(" > ")}`);
+    lines.push(`keys ${chain.scope}: ${keyOrderText(model, chain.scope)}`);
+  }
+
+  lines.push(...model.hostNotes.map((note) => `dispatch ${note}`));
+
+  for (const def of byKey(model.machines.values(), (item) => item.id)) {
+    const when = def.when ? ` when ${predText(def.when)}` : "";
+    lines.push(`machine ${def.id} starts ${def.initial}${when}`);
+    lines.push(...def.transitions.map((t) => `  ${transitionText(t)}`));
+  }
+
+  for (const surface of byKey(model.surfaces.values(), (item) => item.node)) {
+    const raw = surface.rawHandlers > 0 ? ` > (${surface.rawHandlers} undeclared handler)` : "";
+    lines.push(`pointer ${surface.node}: ${surface.machines.join(" > ") || "(none)"}${raw}`);
   }
 
   for (const impl of byKey(
     model.implementations,
-    (item) => `${item.scope} ${item.protocol.name}`
+    (item) => `${implId(item)} ${item.protocol.name}`
   )) {
     const of = impl.args.kind ? `<${impl.args.kind.name}>` : "";
-    lines.push(`implements ${impl.protocol.name}${of} in ${impl.scope}`);
+    lines.push(`implements ${impl.protocol.name}${of} in ${implId(impl)}`);
     for (const [slot, term] of Object.entries(impl.state)) {
       lines.push(`  ${slot} = ${term.path}`);
     }
     for (const [action, command] of Object.entries(impl.actions)) {
       lines.push(`  ${action} = ${command}`);
     }
+  }
+
+  for (const waiver of model.waivers) {
+    lines.push(`waive ${waiver.rule} for ${waiver.subject}`, `  why ${waiver.why}`);
   }
 
   return lines.join("\n");
@@ -133,7 +165,8 @@ function ruleText(rule: Rule): string {
         "ids" in rule.commands
           ? rule.commands.ids.join(", ")
           : `every command${rule.commands.except?.length ? ` except ${rule.commands.except.join(", ")}` : ""}`;
-      return `require route by ${rule.anyOf.join(" | ")} for ${who}`;
+      const from = rule.scope === undefined ? "" : ` from ${rule.scope}`;
+      return `require route by ${rule.anyOf.join(" | ")}${from} for ${who}`;
     }
     case "enabled":
       return `${rule.expect ? "require" : "forbid"} enabled ${rule.command} when ${predText(rule.when)}`;
@@ -147,12 +180,28 @@ function ruleText(rule: Rule): string {
       return `require the same hotkey for ${rule.protocol}.${rule.action} in every editor`;
     case "valid-state":
       return "require every bound state to fit its declared type";
+    case "machines-sound":
+      return "require every machine to be free of dead rows, traps and held states with no cancel";
+    case "surfaces-declared":
+      return "require every pointer surface to respond only through declared machines";
+    case "press-covered":
+      return `require a declared row for every press where ${predText(rule.within)}`;
+    case "no-borrowed-keys":
+      return "forbid a key pressed in one editor from running another editor's binding";
+    case "custom":
+      return `${rule.text} (checked in code)`;
   }
 }
 
 /** Renders a rule set, one rule to a line with its reason beneath. */
 export function rulesText(rules: RuleSet): string {
-  const lines = [`ruleset ${rules.name}`];
+  const lines = [`ruleset ${rules.name}${rules.profile ? ` for ${rules.profile.name} input` : ""}`];
+  if (rules.profile !== undefined && rules.profile.lacks.length > 0) {
+    lines.push(`  lacks ${rules.profile.lacks.join(", ")}`);
+  }
+  for (const pred of rules.profile?.assume ?? []) {
+    lines.push(`  assume ${predText(pred)}`);
+  }
   for (const rule of rules.rules) {
     lines.push(`rule ${rule.id}: ${ruleText(rule)}`, `  why ${rule.why}`);
   }

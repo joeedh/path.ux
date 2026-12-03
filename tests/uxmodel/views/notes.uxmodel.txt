@@ -1,0 +1,162 @@
+kind Note
+type PageMode = Read | Write
+state app.hasClipboard: bool (polled)
+state notes.all: set<ref Note> (polled)
+state notes.open: ref Note? (polled)
+state notes.selection: ordered set<ref Note> (polled)
+state page.mode: PageMode (polled)
+state page.writing: bool = page.mode is Write
+scope list editor "Notes"
+scope list.menu.select popup of list "Select"
+scope page editor "Note"
+scope page.menu.edit popup of page "Edit"
+command notes.delete "Delete"
+  requires notes.selection is not empty
+  route button list/cmd:notes.delete
+  route hotkey Delete in list (keymap list)
+command notes.new "New Note"
+  route button list/cmd:notes.new
+  route hotkey ctrl+N in list (keymap list)
+command notes.open "Open"
+  route button list/item:Note/*
+command notes.select_all "Select All"
+  requires notes.all is not empty
+  route hotkey ctrl+A in list (keymap list)
+  route menu list.menu.select/cmd:notes.select_all
+command notes.select_none "Select None"
+  requires notes.selection is not empty
+  route hotkey Escape in list (keymap list)
+  route menu list.menu.select/cmd:notes.select_none
+command page.copy "Copy"
+  requires notes.open is not empty
+  route hotkey ctrl+C in page (keymap page)
+  route menu page.menu.edit/cmd:page.copy
+command page.done "Done"
+  requires page.mode is Write
+  route button page/cmd:page.done
+  route hotkey Escape in page (keymap page.writing)
+command page.paste "Paste"
+  requires app.hasClipboard = true and page.mode is Write
+  route hotkey ctrl+V in page (keymap page)
+  route menu page.menu.edit/cmd:page.paste
+command page.write "Edit"
+  requires notes.open is not empty and page.mode is Read
+  route button page/cmd:page.write
+  route hotkey Enter in page (keymap page)
+node list.menu.select/cmd:notes.select_all roles menu-row
+node list.menu.select/cmd:notes.select_none roles menu-row
+node list/cmd:notes.delete roles tool-button
+node list/cmd:notes.new roles tool-button
+node list/field:search roles text-input, search-field
+node list/open:list.menu.select roles menu-opener opens list.menu.select
+node page.menu.edit/cmd:page.copy roles menu-row
+node page.menu.edit/cmd:page.paste roles menu-row
+node page/cmd:page.done roles tool-button
+node page/cmd:page.write roles tool-button
+node page/open:page.menu.edit roles menu-opener opens page.menu.edit
+nodes list/item:Note/* roles item for each of notes.all runs notes.open
+keymap list
+  ctrl+N -> notes.new
+  ctrl+A -> notes.select_all
+  Escape -> notes.select_none
+  Delete -> notes.delete
+keymap page
+  Enter -> page.write
+  ctrl+C -> page.copy
+  ctrl+V -> page.paste
+keymap page.writing when page.mode is Write
+  Escape -> page.done
+keys list: focused text input > gesture in progress > list
+keys page: focused text input > gesture in progress > page.writing > page
+dispatch keys: the first binding whose keymap applies takes the key, even when its command refuses
+dispatch pointer: a machine away from its start state takes every pointer event and every key
+dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
+implements Searchable in list
+implements Selection<Note> in list
+  items = notes.selection
+  all = notes.all
+  selectAll = notes.select_all
+  selectNone = notes.select_none
+implements Clipboard in page
+  holds = app.hasClipboard
+  copy = page.copy
+  paste = page.paste
+implements Modal in page
+  on = page.writing
+  leave = page.done
+
+ruleset desktop
+rule house.unique-keys: require unique node keys in each scope
+  why A key that names two controls in one scope cannot be pointed at.
+rule house.no-dead-bindings: forbid key bindings that can never run
+  why A binding that an earlier keymap always takes is a shortcut the user cannot use.
+rule house.every-command-is-visible: require route by menu | button for every command
+  why A command reachable only by a hotkey cannot be discovered by looking.
+rule house.select-all-key: require the same hotkey for Selection.selectAll in every editor
+  why Select All must be the same key in every editor that has a selection.
+rule house.select-none-key: require the same hotkey for Selection.selectNone in every editor
+  why Clearing the selection must be the same key in every editor that has a selection.
+rule house.no-borrowed-keys: forbid a key pressed in one editor from running another editor's binding
+  why A key that acts on an editor the user is not in changes something they are not looking at.
+rule house.surfaces-declared: require every pointer surface to respond only through declared machines
+  why A pointer handler the model cannot read is behaviour no rule can hold to account.
+rule house.press-covered: require a declared row for every press where always
+  why A press that nothing declares is either a gap or a handler nobody wrote down.
+rule house.machines-sound: require every machine to be free of dead rows, traps and held states with no cancel
+  why A gesture the user cannot finish or cancel leaves the pointer stuck.
+rule house.valid-state: require every bound state to fit its declared type
+  why A value that does not fit its declared type makes every check that reads it meaningless.
+rule Selection.selectAll.route@list: require route by hotkey | menu | button from list for notes.select_all
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@list: require route by hotkey | menu | button from list for notes.select_none
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.items-exist@list: invariant notes.selection within notes.all
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule Searchable.has-a-field@list: require a node with the role search-field in list (checked in code)
+  why A list that claims to be searchable needs somewhere to type the search.
+rule Modal.leave.route@page: require route by hotkey from page for page.done
+  why A state the keyboard cannot leave traps anyone who is not using a pointer.
+rule Modal.can-always-leave@page: require enabled page.done when page.writing = true
+  why A state the user cannot leave is a dead end.
+rule Modal.escape-leaves@page: require Escape to run page.done in page (checked in code)
+  why Escape is the key people try first when they want out.
+rule Clipboard.copy.route@page: require route by hotkey | menu from page for page.copy
+  why Copying is done too often to sit behind a pointer alone.
+rule Clipboard.paste.route@page: require route by hotkey | menu from page for page.paste
+  why Pasting is done too often to sit behind a pointer alone.
+rule Clipboard.no-paste-from-nothing@page: forbid enabled page.paste when app.hasClipboard = false
+  why A paste that does nothing reads as a paste that failed.
+
+unverified (2)
+  [static] house.valid-state: state: declared types are tested against values only when a snapshot is supplied
+  [static] Selection.items-exist@list: notes.selection within notes.all: an invariant is an assumption until a snapshot or a trace tests it
+proved (29)
+  [static] protocol:Selection@list: notes.selection: items is bound to notes.selection: ordered set<ref Note>
+  [static] protocol:Selection@list: notes.all: all is bound to notes.all: set<ref Note>
+  [static] protocol:Modal@page: page.writing: on is bound to page.writing: bool
+  [static] protocol:Clipboard@page: app.hasClipboard: holds is bound to app.hasClipboard: bool
+  [static] house.unique-keys: nodes: 11 node keys are unique within their scopes
+  [static] house.no-dead-bindings: list: each of 4 binding(s) reachable from list can run
+  [static] house.no-dead-bindings: page: each of 4 binding(s) reachable from page can run
+  [static] house.every-command-is-visible: notes.new: reachable by button, hotkey
+  [static] house.every-command-is-visible: notes.delete: reachable by button, hotkey
+  [static] house.every-command-is-visible: notes.select_all: reachable by menu, hotkey
+  [static] house.every-command-is-visible: notes.select_none: reachable by menu, hotkey
+  [static] house.every-command-is-visible: notes.open: reachable by button
+  [static] house.every-command-is-visible: page.write: reachable by button, hotkey
+  [static] house.every-command-is-visible: page.done: reachable by button, hotkey
+  [static] house.every-command-is-visible: page.copy: reachable by menu, hotkey
+  [static] house.every-command-is-visible: page.paste: reachable by menu, hotkey
+  [static] house.select-all-key: Selection.selectAll: 1 editor(s) agree on ctrl+A
+  [static] house.select-none-key: Selection.selectNone: 1 editor(s) agree on Escape
+  [static] house.no-borrowed-keys: list: no key pressed in list reaches another editor's keymap
+  [static] house.no-borrowed-keys: page: no key pressed in page reaches another editor's keymap
+  [static] Selection.selectAll.route@list: notes.select_all: reachable from list by menu, hotkey
+  [static] Selection.selectNone.route@list: notes.select_none: reachable from list by menu, hotkey
+  [static] Searchable.has-a-field@list: list: has a search field
+  [static] Modal.leave.route@page: page.done: reachable from page by button, hotkey
+  [static] Modal.can-always-leave@page: page.done: enabled whenever page.writing = true (given definition:page.writing)
+  [static] Modal.escape-leaves@page: page.done: Escape leaves the state
+  [static] Clipboard.copy.route@page: page.copy: reachable from page by menu, hotkey
+  [static] Clipboard.paste.route@page: page.paste: reachable from page by menu, hotkey
+  [static] Clipboard.no-paste-from-nothing@page: page.paste: disabled whenever app.hasClipboard = false

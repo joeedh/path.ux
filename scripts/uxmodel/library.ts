@@ -1,4 +1,4 @@
-import { type ProtocolDef, type Rule } from "./model";
+import { implId, type ProtocolDef, type Rule } from "./model";
 import { isEmpty, memberOf, or, within } from "./predicate";
 import { optional, orderedSet, ref, setOf, type Kind } from "./types";
 
@@ -40,7 +40,7 @@ export const Selection: ProtocolDef = {
     if (items !== undefined && active !== undefined) {
       rules.push({
         kind : "invariant",
-        id   : `Selection.active-is-selected@${impl.scope}`,
+        id   : `Selection.active-is-selected@${implId(impl)}`,
         why  : "An active element that is not selected cannot be shown as part of the selection.",
         holds: or(isEmpty(active), memberOf(active, items)),
       });
@@ -48,7 +48,7 @@ export const Selection: ProtocolDef = {
     if (items !== undefined && all !== undefined) {
       rules.push({
         kind : "invariant",
-        id   : `Selection.items-exist@${impl.scope}`,
+        id   : `Selection.items-exist@${implId(impl)}`,
         why  : "A selected id that names nothing makes every command on the selection unsafe.",
         holds: within(items, all),
       });

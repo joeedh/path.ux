@@ -1,30 +1,35 @@
 kind Shape
 type ShapeType = rect | ellipse
 type ToolMode = Select | Draw { shape: ShapeType }
-state doc.active: ref Shape? (polled)
+state doc.active: ref Shape? (watched)
 state doc.hasClipboard: bool (polled)
 state doc.mode: ToolMode (polled)
-state doc.selection: ordered set<ref Shape> (polled)
+state doc.selection: ordered set<ref Shape> (watched)
 state doc.shapes: set<ref Shape> (polled)
 scope canvas editor "Canvas"
 scope canvas.menu.edit popup of canvas "Edit"
+scope canvas.menu.file popup of canvas "File"
 scope canvas.menu.select popup of canvas "Select"
 scope outline editor "Outline"
 scope screen header "Screen"
 command diagram.copy "Copy"
   requires doc.selection is not empty
+  writes doc.hasClipboard
   route hotkey ctrl+C in canvas (keymap canvas)
   route menu canvas.menu.edit/cmd:diagram.copy
 command diagram.delete "Delete"
   requires doc.selection is not empty
+  writes doc.active, doc.selection, doc.shapes
   route button canvas/cmd:diagram.delete
   route hotkey Delete in canvas (keymap canvas)
   route hotkey Delete in outline (keymap outline)
   route menu canvas.menu.edit/cmd:diagram.delete
 command diagram.draw_ellipse "Draw Ellipse"
+  writes doc.mode
   route button canvas/cmd:diagram.draw_ellipse
   route hotkey E in canvas (keymap canvas)
 command diagram.draw_rect "Draw Rectangle"
+  writes doc.mode
   route button canvas/cmd:diagram.draw_rect
   route hotkey R in canvas (keymap canvas)
 command diagram.duplicate "Duplicate"
@@ -33,9 +38,12 @@ command diagram.duplicate "Duplicate"
   route menu canvas.menu.edit/cmd:diagram.duplicate
 command diagram.exit_draw "Stop Drawing"
   requires doc.mode is Draw
+  writes doc.mode
+  route button canvas/cmd:diagram.exit_draw
   route hotkey Escape in canvas (keymap canvas.draw)
 command diagram.invert_selection "Invert Selection"
   requires doc.shapes is not empty
+  writes doc.active, doc.selection
   route menu canvas.menu.select/cmd:diagram.invert_selection
 command diagram.paste "Paste"
   available when (opaque) reads doc.hasClipboard
@@ -43,11 +51,15 @@ command diagram.paste "Paste"
   route menu canvas.menu.edit/cmd:diagram.paste
 command diagram.place_shape "Place Shape"
   requires doc.mode is Draw
+  route gesture on canvas/surface:view (machine canvas.draw)
   route hotkey Enter in canvas (keymap canvas.draw)
 command diagram.save "Save"
+  writes nothing
   route hotkey ctrl+S in screen (keymap screen)
+  route menu canvas.menu.file/cmd:diagram.save
 command diagram.select_all "Select All"
   requires doc.shapes is not empty
+  writes doc.active, doc.selection
   route button canvas/cmd:diagram.select_all
   route button outline/cmd:diagram.select_all
   route hotkey ctrl+A in canvas (keymap canvas)
@@ -55,28 +67,38 @@ command diagram.select_all "Select All"
   route menu canvas.menu.select/cmd:diagram.select_all
 command diagram.select_none "Select None"
   requires doc.selection is not empty
+  writes doc.active, doc.selection
   route button canvas/cmd:diagram.select_none
   route button outline/cmd:diagram.select_none
+  route gesture on canvas/surface:view (machine canvas.pick)
   route hotkey Escape in canvas (keymap canvas)
   route hotkey Escape in outline (keymap outline)
   route menu canvas.menu.select/cmd:diagram.select_none
+command diagram.select_only "Select"
+  writes doc.active, doc.selection
+  route button outline/item:Shape/*
 node canvas.menu.edit/cmd:diagram.copy roles menu-row
 node canvas.menu.edit/cmd:diagram.delete roles menu-row
 node canvas.menu.edit/cmd:diagram.duplicate roles menu-row
 node canvas.menu.edit/cmd:diagram.paste roles menu-row
+node canvas.menu.file/cmd:diagram.save roles menu-row
 node canvas.menu.select/cmd:diagram.invert_selection roles menu-row
 node canvas.menu.select/cmd:diagram.select_all roles menu-row
 node canvas.menu.select/cmd:diagram.select_none roles menu-row
 node canvas/cmd:diagram.delete roles tool-button
 node canvas/cmd:diagram.draw_ellipse roles tool-button
 node canvas/cmd:diagram.draw_rect roles tool-button
+node canvas/cmd:diagram.exit_draw roles tool-button
 node canvas/cmd:diagram.select_all roles tool-button
 node canvas/cmd:diagram.select_none roles tool-button
 node canvas/field:label roles text-input
-node canvas/open:canvas.menu.edit roles menu-opener
-node canvas/open:canvas.menu.select roles menu-opener
+node canvas/open:canvas.menu.edit roles menu-opener opens canvas.menu.edit
+node canvas/open:canvas.menu.file roles menu-opener opens canvas.menu.file
+node canvas/open:canvas.menu.select roles menu-opener opens canvas.menu.select
+node canvas/surface:view roles pointer-surface
 node outline/cmd:diagram.select_all roles tool-button
 node outline/cmd:diagram.select_none roles tool-button
+nodes outline/item:Shape/* roles item for each of doc.shapes runs diagram.select_only
 keymap canvas
   ctrl+A -> diagram.select_all
   Escape -> diagram.select_none
@@ -95,8 +117,26 @@ keymap outline
   Delete -> diagram.delete
 keymap screen
   ctrl+S -> diagram.save
-keys canvas: canvas.draw > canvas > screen
-keys outline: outline > screen
+keys canvas: focused text input > gesture in progress > canvas.draw > canvas > screen
+keys outline: focused text input > gesture in progress > outline > screen
+dispatch keys: the first binding whose keymap applies takes the key, even when its command refuses
+dispatch pointer: a machine away from its start state takes every pointer event and every key
+dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
+machine canvas.draw starts idle when doc.mode is Draw
+  idle --press--> idle [pointer.button = left]: run diagram.place_shape
+machine canvas.pick starts idle
+  idle --press--> idle [pointer.button = left and pointer.target = shape and pointer.mods contains shift]: toggle
+  idle --press--> pressed [pointer.button = left and pointer.target = shape]: pick
+  idle --press--> idle [pointer.button = left and pointer.target = empty and doc.selection is not empty]: run diagram.select_none
+  idle --press--> idle [pointer.button = left and pointer.target = empty]
+  idle --press--> idle [not pointer.button = left]
+  pressed --move--> dragging: beginMove
+  pressed --release--> idle
+  pressed --key:Escape--> idle: restore (restores)
+  dragging --move--> dragging: moveBy
+  dragging --release--> idle
+  dragging --key:Escape--> idle: restore (restores)
+pointer canvas/surface:view: canvas.draw > canvas.pick
 implements Selection<Shape> in canvas
   items = doc.selection
   active = doc.active
@@ -109,6 +149,8 @@ implements Selection<Shape> in outline
   all = doc.shapes
   selectAll = diagram.select_all
   selectNone = diagram.select_none
+waive house.every-command-is-visible for diagram.place_shape
+  why Placing a shape is the press itself; the drawing tools that arm it are buttons.
 
 ruleset desktop
 rule house.unique-keys: require unique node keys in each scope
@@ -121,19 +163,27 @@ rule house.select-all-key: require the same hotkey for Selection.selectAll in ev
   why Select All must be the same key in every editor that has a selection.
 rule house.select-none-key: require the same hotkey for Selection.selectNone in every editor
   why Clearing the selection must be the same key in every editor that has a selection.
+rule house.no-borrowed-keys: forbid a key pressed in one editor from running another editor's binding
+  why A key that acts on an editor the user is not in changes something they are not looking at.
+rule house.surfaces-declared: require every pointer surface to respond only through declared machines
+  why A pointer handler the model cannot read is behaviour no rule can hold to account.
+rule house.press-covered: require a declared row for every press where always
+  why A press that nothing declares is either a gap or a handler nobody wrote down.
+rule house.machines-sound: require every machine to be free of dead rows, traps and held states with no cancel
+  why A gesture the user cannot finish or cancel leaves the pointer stuck.
 rule house.valid-state: require every bound state to fit its declared type
   why A value that does not fit its declared type makes every check that reads it meaningless.
-rule Selection.selectAll.route@canvas: require route by hotkey | menu | button for diagram.select_all
+rule Selection.selectAll.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_all
   why Selecting everything must not depend on a drag or a hidden gesture.
-rule Selection.selectNone.route@canvas: require route by hotkey | menu | button for diagram.select_none
+rule Selection.selectNone.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_none
   why Clearing the selection must not depend on finding empty space to click.
 rule Selection.active-is-selected@canvas: invariant doc.active is empty or doc.active in doc.selection
   why An active element that is not selected cannot be shown as part of the selection.
 rule Selection.items-exist@canvas: invariant doc.selection within doc.shapes
   why A selected id that names nothing makes every command on the selection unsafe.
-rule Selection.selectAll.route@outline: require route by hotkey | menu | button for diagram.select_all
+rule Selection.selectAll.route@outline: require route by hotkey | menu | button from outline for diagram.select_all
   why Selecting everything must not depend on a drag or a hidden gesture.
-rule Selection.selectNone.route@outline: require route by hotkey | menu | button for diagram.select_none
+rule Selection.selectNone.route@outline: require route by hotkey | menu | button from outline for diagram.select_none
   why Clearing the selection must not depend on finding empty space to click.
 rule Selection.active-is-selected@outline: invariant doc.active is empty or doc.active in doc.selection
   why An active element that is not selected cannot be shown as part of the selection.
@@ -166,20 +216,77 @@ command diagram.place_shape disabled: Pick a drawing tool first.
 command diagram.save enabled
 command diagram.select_all enabled
 command diagram.select_none enabled
+command diagram.select_only enabled
 node canvas.menu.edit/cmd:diagram.copy absent
 node canvas.menu.edit/cmd:diagram.delete absent
 node canvas.menu.edit/cmd:diagram.duplicate absent
 node canvas.menu.edit/cmd:diagram.paste absent
+node canvas.menu.file/cmd:diagram.save absent
 node canvas.menu.select/cmd:diagram.invert_selection absent
 node canvas.menu.select/cmd:diagram.select_all absent
 node canvas.menu.select/cmd:diagram.select_none absent
 node canvas/cmd:diagram.delete present enabled
 node canvas/cmd:diagram.draw_ellipse present enabled
 node canvas/cmd:diagram.draw_rect present enabled
+node canvas/cmd:diagram.exit_draw present disabled: No drawing tool is active.
 node canvas/cmd:diagram.select_all present enabled
 node canvas/cmd:diagram.select_none present enabled
 node canvas/field:label present enabled
 node canvas/open:canvas.menu.edit present enabled
+node canvas/open:canvas.menu.file present enabled
 node canvas/open:canvas.menu.select present enabled
+node canvas/surface:view present enabled
 node outline/cmd:diagram.select_all present enabled
 node outline/cmd:diagram.select_none present enabled
+
+unverified (1)
+  [snapshot] canvas.paste-works-with-a-clipboard: diagram.paste: the snapshot is not in a state the rule speaks about
+waived (1)
+  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, hotkey; waived: Placing a shape is the press itself; the drawing tools that arm it are buttons.
+observed (9)
+  [snapshot] house.valid-state: doc.mode: fits ToolMode
+  [snapshot] house.valid-state: doc.shapes: fits set<ref Shape>
+  [snapshot] house.valid-state: doc.selection: fits ordered set<ref Shape>
+  [snapshot] house.valid-state: doc.active: fits ref Shape?
+  [snapshot] house.valid-state: doc.hasClipboard: fits bool
+  [snapshot] Selection.active-is-selected@canvas: doc.active is empty or doc.active in doc.selection: holds in this snapshot
+  [snapshot] Selection.items-exist@canvas: doc.selection within doc.shapes: holds in this snapshot
+  [snapshot] Selection.active-is-selected@outline: doc.active is empty or doc.active in doc.selection: holds in this snapshot
+  [snapshot] Selection.items-exist@outline: doc.selection within doc.shapes: holds in this snapshot
+proved (36)
+  [static] protocol:Selection@canvas: doc.selection: items is bound to doc.selection: ordered set<ref Shape>
+  [static] protocol:Selection@canvas: doc.active: active is bound to doc.active: ref Shape?
+  [static] protocol:Selection@canvas: doc.shapes: all is bound to doc.shapes: set<ref Shape>
+  [static] protocol:Selection@outline: doc.selection: items is bound to doc.selection: ordered set<ref Shape>
+  [static] protocol:Selection@outline: doc.active: active is bound to doc.active: ref Shape?
+  [static] protocol:Selection@outline: doc.shapes: all is bound to doc.shapes: set<ref Shape>
+  [static] house.unique-keys: nodes: 21 node keys are unique within their scopes
+  [static] house.no-dead-bindings: canvas: each of 11 binding(s) reachable from canvas can run
+  [static] house.no-dead-bindings: outline: each of 4 binding(s) reachable from outline can run
+  [static] house.every-command-is-visible: diagram.select_all: reachable by button, menu, hotkey
+  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture, hotkey
+  [static] house.every-command-is-visible: diagram.delete: reachable by button, menu, hotkey
+  [static] house.every-command-is-visible: diagram.draw_rect: reachable by button, hotkey
+  [static] house.every-command-is-visible: diagram.draw_ellipse: reachable by button, hotkey
+  [static] house.every-command-is-visible: diagram.exit_draw: reachable by button, hotkey
+  [static] house.every-command-is-visible: diagram.save: reachable by menu, hotkey
+  [static] house.every-command-is-visible: diagram.invert_selection: reachable by menu
+  [static] house.every-command-is-visible: diagram.copy: reachable by menu, hotkey
+  [static] house.every-command-is-visible: diagram.paste: reachable by menu, hotkey
+  [static] house.every-command-is-visible: diagram.duplicate: reachable by menu, hotkey
+  [static] house.every-command-is-visible: diagram.select_only: reachable by button
+  [static] house.select-all-key: Selection.selectAll: 2 editor(s) agree on ctrl+A
+  [static] house.select-none-key: Selection.selectNone: 2 editor(s) agree on Escape
+  [static] house.no-borrowed-keys: canvas: no key pressed in canvas reaches another editor's keymap
+  [static] house.no-borrowed-keys: outline: no key pressed in outline reaches another editor's keymap
+  [static] house.surfaces-declared: canvas/surface:view: every pointer handler is a declared machine: canvas.draw > canvas.pick
+  [static] house.press-covered: canvas/surface:view: every press has a declared row
+  [static] house.machines-sound: canvas.draw: 1 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
+  [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
+  [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu, hotkey
+  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey
+  [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button, hotkey
+  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button, hotkey
+  [static] canvas.delete-works-on-a-selection: diagram.delete: enabled whenever doc.selection is not empty
+  [static] canvas.select-all-works-on-a-selection: diagram.select_all: enabled whenever doc.selection is not empty (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
+  [static] canvas.no-placing-outside-a-drawing-tool: diagram.place_shape: disabled whenever doc.mode is Select

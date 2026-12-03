@@ -53,7 +53,7 @@ What the stage showed:
 - **The linter found three real faults in the first mock app without being aimed at them.** Stop Drawing, Place Shape and Save are reachable only by a hotkey.
 - **Two things to revisit.** Two editors that share one selection each contribute the same invariant, so it is reported twice. A hotkey in the screen keymap needed a scope of its own to be recorded against.
 
-### Stage 2: experiments on the open questions — todo
+### Stage 2: experiments on the open questions — done
 
 Each experiment records what was built, what was observed and what it says about the question.
 
@@ -70,6 +70,7 @@ Each experiment records what was built, what was observed and what it says about
 | X9  | 17, the library split                   | Write a second mock app whose host defines its own protocols outside the library. Record anything the core had to learn about the host's domain.    |
 
 - **Review 2** follows this stage.
+- Every experiment is done. Each has tests in tests/uxmodel/experiments.test.ts, except X8 (two reading agents) and X9 (tests/uxmodel/notes.test.ts). The results are under Findings.
 
 ### Stage 3: the mobile test — todo
 
@@ -83,6 +84,94 @@ Each experiment records what was built, what was observed and what it says about
 - Findings for each experiment are written into this file.
 - Decisions the findings support are proposed in the language plan, each marked as a proposal.
 
+## Reviews
+
+### Review 1, after stage 1
+
+An agent reviewed the stage 1 commit and reported thirteen findings. All were fixed, and each fix that changes behaviour has a regression test.
+
+- **The solver could report a false proof.** The number of stand-in elements in a universe depended on the order of the atoms, and each kind had a universe of its own, so a reference to a sub-kind could never be a member of a set of its parent kind. The universe is now sized by a stated argument: any real state can be cut down to the named constants plus one witness for each thing an atom can demand. Every kind now shares its root kind's universe.
+- **The dead-binding check compared bindings in pairs.** A binding hidden by two conditional keymaps that cover every state between them went unreported. The check now asks whether the later condition implies the union of the earlier ones.
+- **A proof could be vacuous, or rest on an untested invariant, without saying so.** A rule whose condition can never hold is now `unverified`. A proof names the invariants it rests on, and is withdrawn when the evidence breaks one of them.
+- **A protocol's route rules ignored scope.** An editor passed because another editor had a button for the same command. Route rules that come from a claim now count only routes a user can take from the claiming editor.
+- **The model and the host could disagree.** Two tools with one id overwrote each other silently, a menu opener was recorded and could not be pressed, and the host re-read an editor's keymap list on every key while the model had recorded it once.
+- **Smaller fixes.** A solver that gives up now produces `unverified` in place of a pass, a claim with a missing kind produces a finding in place of an exception, and `valid-state` says that it tested nothing when no snapshot was supplied.
+- **Design points taken forward.** Rule kinds are a closed union that three modules switch on. A matched key binding takes the key even when its command refuses, and the model now states that as a host fact.
+
 ## Findings
 
-Filled in as the stages complete.
+### X1, question 13: state with no datapath
+
+- A state source needs three things from the host: a declared type, a reader, and whether changes are announced. That is option B from the discussion of question 13, and nothing else was needed to register state that has no datapath.
+- A snapshot validates every value against its declared type. A wrong value is a finding in its own right, since every check that reads it is meaningless.
+- **A watched source can be held to its word.** The trace records which watchers were told during each input. A watched source that changed without telling them is a violation. A polled source cannot fail this way, so marking a source as watched is a claim the checker tests.
+- **State computed by an accessor is a hole in every proof that reads it.** The guarantee "Clear is offered whenever there are items" is refuted when `hasItems` is an accessor, because the solver must treat it as free.
+- **Declaring the same state as a closed predicate closes the hole.** With `derive(hasItems, nonEmpty(items))` the host computes the value from the predicate, and the same guarantee is proved, with the definition named as what the proof rests on. The notes app uses this for `page.writing`.
+- Proposal: keep both forms. An accessor with declared reads is the escape, and a closed definition is the form to prefer.
+
+### X2, question 16: a selection over several kinds
+
+- **Two claims, one for each kind, keep preconditions closed.** "Delete Nodes needs a selected node" is `nonEmpty(nodes)`, the guarantee is proved, and "one kind at a time" is an ordinary invariant between the two sets. This needed one addition, a label that tells two claims of one protocol in one editor apart.
+- **One claim over the parent kind pushes the same precondition into opaque code.** The predicate language has no test for the kind of a member, so the tool has to decide in code and the guarantee stays unverified.
+- The solver handles a parent kind soundly: a reference to a sub-kind ranges over its root kind's universe. A refutation that depends on two sub-kinds being disjoint can be spurious, since the abstraction does not know they are disjoint.
+- Proposal: model a selection over several kinds as one claim for each kind, and do not add a kind test to the predicate language yet.
+
+### X3, question 18: formal preconditions
+
+- A tool states a closed `requires` and the host derives its refusal from it. In the diagram app three of four guarantees are proved with no running app, and the fourth, over Paste's coded check, is `unverified` until a snapshot reaches a state the rule speaks about.
+- **A row of a machine that runs a command is checked against that command's precondition.** A probe whose row runs a command with an unmet precondition is reported with the state that breaks it. The diagram's pick machine clears the selection on a press on empty canvas, and that row carries a guard that mixes a pointer fact with state, because Select None refuses when nothing is selected.
+- **An opaque check can still be tested for honesty.** The trace records every command's answer before and after each input. An opaque check whose answer flips while none of its declared reads changed has an undeclared read.
+- **A command can declare what it writes.** A trace then catches a command that changed something else. Most tools in the diagram app declare their writes in one line.
+- Proposal: adopt closed preconditions as the default, keep the coded check with declared reads as the escape, and add declared writes.
+
+### X4, question 14: uncovered handlers
+
+- **Coverage is defined by declaration.** A pointer surface responds only through declared machines. `surfaces-declared` reports a surface with no machine as a violation, and a surface with a handler in plain code as `unverified`.
+- **Every press is either handled or ignored by a declared row.** `press-covered` asks the solver for a press that no row takes, and reports its facts. Doing nothing has to be written down as a row with no effect, and the diagram app has two such rows.
+- **What stays invisible statically shows up in a trace.** State that changed during an input nothing declared took is a violation. State that changed between two inputs is a violation. State that changed inside a registered plain-code handler is `unverified`, with the paths that changed.
+- What no tier sees: code that changes only state the model was never told about.
+
+### X5, question 15: input precedence
+
+- **The model states the whole key order for each editor.** A focused text input, then a gesture in progress, then the editor's keymaps, then the screen keymap, then other editors when that fallback is on. `resolveKey` answers who takes a key in a given state from the model alone.
+- **Shadowing is decided over that order with the solver**, including keymaps that apply only in some states. A binding hidden by two conditional keymaps that between them cover every state is found.
+- **The other-editors fallback is a separate rule.** `no-borrowed-keys` reports each key that, pressed in one editor, runs another editor's binding.
+- **A trace is checked against the declared order.** For every recorded key the model's answer has to match what the host did. A host that dispatches differently from its own declaration is caught.
+- How a mode departs from the editor's pointer order was left open by the owner. In the prototype a mode contributes a machine with a condition, listed before the editor's own machine. The diagram's drawing tool works this way and nothing else was needed.
+
+### X6: machines
+
+- A machine is a table of rows that the host both runs and records. Static checks under a profile: rows an earlier row always takes, states nothing leads to, states with no way back, held states with no restoring exit, commands no row can run, and rows that can fire while their command refuses.
+- **A machine away from its start state owns the pointer and the keyboard.** Escape during a drag goes to the machine and never to a keymap. The model states this as a host fact.
+- **A trace is checked against the table.** Each recorded step has to be the first row that matches the recorded facts. A row marked as restoring has to leave declared state as it was when the machine left its start state, and a cancel that forgets to is caught.
+- A row's handler is a name. The model knows when it runs and nothing about what it does, which the readability test below also ran into.
+
+### X7: anchors
+
+- `resolveAnchor` looks an id up in a snapshot and returns one of six outcomes: ready, disabled with the refusal, closed with the controls to press in order, unreachable, no such member, or unknown with the scopes where the same key now lives.
+- `anchorMap` lists every anchor and how to reach it with no running app, including a family of rows as one pattern.
+- A popup that no declared control opens is reported as a fault in the model.
+- This needed two additions to the model: a node records the popup it opens, and a family of nodes is declared once over a set in state.
+
+### X8: the readability goal
+
+Two agents answered the same fifteen questions about the diagram editor. One read only the app's frontend file, the other only the emitted text.
+
+| Reader        | Correct | Answers marked as guesses | Wrong |
+| ------------- | ------- | ------------------------- | ----- |
+| Frontend code | 14      | 6                         | 1     |
+| Emitted text  | 15      | 5                         | 0     |
+
+- **The frontend code answers what the app declares.** Which commands have no shortcut, what a press on empty canvas does, when a command refuses, what a row of a machine does: all answered from the file and marked as stated.
+- **Every guess by the code reader was about the host.** Whether a focused field takes keys, whether a gesture outranks a keymap, whether the screen keymap applies in every editor, which of two machines goes first. The one wrong answer was that R starts a drawing tool in the middle of a drag.
+- **The emitted text states those host facts**, so its reader got them right. Its guesses were about what a named handler does and what a refused key press does next.
+- Two changes came out of this. A bare `true` argument became `{ watched: true }`, and the model now carries the host's dispatch facts as plain sentences, which the emitted text prints.
+- Proposal: the surface syntax can stay plain TypeScript declarations at module level. A reader needs the host's dispatch order once, and it belongs in the toolkit's documentation and in every emitted model.
+
+### X9, question 17: the library split
+
+- The notes app defines three protocols of its own (`Clipboard`, `Modal`, `Searchable`) with the same API the library's `Selection` uses, and the checker holds it to them and to the house rules alike.
+- **The core learned nothing about notes.** No kind, state or command of the app is named outside the app's two files.
+- **The core did have to grow a general escape.** Two obligations could not be written with the existing rule kinds: "Escape runs this command here" and "this editor holds a node with this role". They are `custom` rules, written as code over the model. A custom rule prints its own sentence and cannot be transformed.
+- A protocol slot states one exact type. `Modal` wanted "any variant" for its mode and got a derived boolean instead, which worked and is arguably clearer.
+- Proposal: the core holds the mechanism and a short list of protocols any office app would claim. `Selection` is the only one the prototype needed there.
