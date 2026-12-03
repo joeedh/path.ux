@@ -1,0 +1,154 @@
+## put 	example of ux model code here
+
+## metadata code
+
+```ts
+interface UXAnchor {
+	name: string
+	type: 'screen' | '3d'
+	bounds: [number, number]
+	screenBounds: [number, number]
+	shape: 'rect' | 'circle' | 'oval' // etc 
+	owner: UXModel 
+}
+
+interface UXModel {
+	// whatever goes here
+}
+
+class 3DViewport extends Editor {
+    anchors() : UXAnchor[] {
+		// 2d widget tree is included automatically 
+		return [
+			this.toolMode.anchors(),
+			this.viewport.anchors(),
+			this.gizmoes.forEach(g => g.anchors())
+		]
+	}
+	
+	describe() : UXModel {
+	  // the 2d widget tree is included automatically, describe 
+	  // the 3d scene tree 
+	  
+	  return {
+		  children: [
+			// the tool mode which might own a selection behaviour
+			this.toolMode.describe(),
+			// pan/tilt/zoom/etc/behaviours
+			this.viewport.describe(),
+			// 3d gizmos
+			...this.gizmoes.forEach(g => g.describe())
+		]
+	  }
+	}
+	
+	createToolBar(container: Container<CTX>) {
+	    // creates button to invoke command, 
+		// button will have its own anchor and metadata 
+		container.tool("tools.select_all")
+		
+		container.pathlabel({datapath: 'viewport.toolmode.type', label : 'mode'})
+	}
+}
+```
+
+## Context requirements 
+
+We could have the language include a state machine based on context.
+
+## Example 
+
+Example modeling language (completely hypothetical grammar)
+that would be emitted at runtime when requested to describe 
+currrent ux and behavioural state:
+
+```
+declare state ToolModeSelectState {
+	type: 'select' // literal string 
+	selectionMode: // some selection mode 
+}
+declare state ToolModePaintState {
+	type: 'paint' // literal string 
+	brush: string 
+}
+
+declare state ViewportState {
+	// in practice toolMode would be a describe child with its own state 
+	// not directly in viewport, this is just for demonstration purposes.
+	toolMode: ToolModeState
+}
+
+let roleFor<a extends string, b extends string> = `roles.${a}.${b}`
+
+describe Viewport {
+	// whatever metadata tags roles types etc go here 
+	id: // unique id, possibly created at emission time
+	debugTag: 'viewport'
+	llmNotes: 'any notes for llms'
+	state: ViewportState 
+	roles: 'viewport', 'editor'
+	
+	children: [
+		describe: {
+			roles: 'label',
+			id: label id, 
+			debugTag: 'tool mode label'
+			// whatever else 
+		},
+		describe: {
+		    id: tool button id,
+			debugTag: 'select all button',
+			roles: 'tool button', roleFor<'toolmode', ToolModeSelectState.type>
+			anchors: {...},
+			children: {...},
+			// inline rules
+			rules: [
+				{
+					// note: in practice we likely wouldn't embedd this granularity of rules 
+					
+					// we could do disable state in multiple ways
+					getParent<Viewport>.state.toolMode.type != 'select' => this.isDisabled
+					// or tags
+					getParent<Viewport>.state.toolMode.type != 'select' => this.hasTag('disabled')
+					// or whatever
+				}
+			]
+		}
+		anchors: {
+		  //anchors go here 
+		}, 
+		rules: {
+		}
+	]
+}
+
+// global rule version of the above inline rule 
+// note: in practice we likely wouldn't embedd this granularity of rules 
+declare rule<v exends ViewportState> {
+    // match/selector expression
+	IfRole<roleFor<'toolmode', ToolModeSelectState.type>> {
+		getParent<Viewport>.state.toolMode.type != 'select' => this.isDisabled
+	}
+}
+
+// ideas for selection mode rules 
+// SelectRule is a rule that selects whoever owns keyboard input
+// e.g. Selects<IfRole<'viewport'>>
+
+ruleset Selects<SelectRule> = [
+	rule {
+	    // rule fails if hotkey doesn't exist 
+		// second argument is hotkey role 
+		hotKey<SelectRule, 'select-all'>
+		hotKey<SelectRule, 'select-none'>
+	}
+]
+
+rule Selects<IfRole<'viewport'>>
+
+// We might need namespacing for roles 
+```
+
+
+
+
