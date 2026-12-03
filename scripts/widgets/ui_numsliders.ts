@@ -141,6 +141,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
    */
   static deferDrawsToLayout: boolean | undefined = undefined;
 
+  /** Every path that fires on_change passes the slider itself, never the bare number. */
+  declare on_change: ((slider: NumSlider<CTX>) => void) | null;
+
   /** The canvas has had a non-zero layout since it was last hidden. */
   _laidOut = false;
   /** A redraw was deferred until the canvas is laid out. */
@@ -371,10 +374,6 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
           this.flash(ui_base.ErrorColors.ERROR);
         } else {
           this.setValue(val as number);
-
-          if (this.on_change) {
-            this.on_change(this);
-          }
         }
       }
     };
@@ -607,7 +606,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     }
 
     if (fire_onchange && this.on_change) {
-      this.on_change(this.value);
+      this.on_change(this);
     }
 
     this._redraw(false);
@@ -1192,6 +1191,8 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   _focus: boolean;
   modal: unknown;
   _last_slider_key: string;
+  /** Receives the slider, like NumSlider's on_change. */
+  declare on_change: ((slider: NumSliderSimpleBase<CTX>) => void) | null;
 
   constructor() {
     super();
@@ -1267,7 +1268,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       this._redraw();
 
       if (this.on_change && fire_onchange) {
-        this.on_change(val);
+        this.on_change(this);
       }
 
       if (setDataPath && this.getAttribute("datapath")) {
@@ -1744,6 +1745,8 @@ export class SliderWithTextbox<
   _last_label_on_top: boolean | undefined;
   container: Container<CTX>;
   declare _numslider: NumSlider<CTX>;
+  /** Receives this widget, like the slider inside it. */
+  declare on_change: ((slider: SliderWithTextbox<CTX, SELF>) => void) | null;
   _last_value: number | undefined;
   declare l: Label<CTX>;
   _textbox: TextBox<CTX>;
