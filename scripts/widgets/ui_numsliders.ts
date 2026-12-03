@@ -665,16 +665,17 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     const cancel = (restore_value: boolean) => {
       this._pressed = false;
 
+      // every exit fires on_change exactly once, below
       if (restore_value) {
-        this.setValue(startvalue, true, true, true);
+        this.setValue(startvalue, false, true, true);
       } else if (!this.realtime) {
-        this.setValue(this.value, true, true, true);
+        this.setValue(this.value, false, true, true);
       }
 
       if (!this.realtime || restore_value) {
         this.updateWidth();
-        fire();
       }
+      fire();
 
       this.dom._background = last_background; //ui_base.getDefault("background-color");
       this._redraw(false);
@@ -761,7 +762,6 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
         this.undoBreakPoint();
         cancel(false);
-        fire();
 
         e.preventDefault();
         e.stopPropagation();
