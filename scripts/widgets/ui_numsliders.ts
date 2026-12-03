@@ -782,15 +782,21 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       },
 
       on_pointerdown: (e: PointerEvent) => {
-        // a second press ends the drag the way a release does
+        // a second press ends the drag the way a release does; cancel() fires
+        // on_change itself when it writes the final value
         this.undoBreakPoint();
         cancel(false);
-        fire();
       },
     };
 
     //events.pushModal(this.getScreen(), handlers);
-    this.pushModal(handlers);
+    try {
+      this.pushModal(handlers);
+    } catch (error) {
+      // no modal, so no exit will end the drag begun above
+      this.endPathInteractive(false);
+      throw error;
+    }
   }
 
   get _pressed() {
@@ -1408,7 +1414,13 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       );
     }
 
-    this.pushModal(handlers as unknown);
+    try {
+      this.pushModal(handlers as unknown);
+    } catch (error) {
+      // no modal, so no exit will end the drag begun above
+      this.endPathInteractive(false);
+      throw error;
+    }
   }
 
   init() {

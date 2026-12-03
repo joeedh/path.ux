@@ -210,3 +210,41 @@ test("removing a slider mid-drag ends its drag as committed", () => {
   ns.remove();
   expect(log).toEqual(["begin x", "end 1 committed"]);
 });
+
+test("a second press fires on_change as often as Enter does", () => {
+  const firesOnExit = (exit: (h: Handlers) => void) => {
+    const { slider, modal } = mount<NumSlider>("numslider-x", makeModel());
+    slider.realtime = false;
+    let fired = 0;
+    slider.on_change = () => {
+      fired++;
+    };
+    slider.dragStart(ev({ x: 10 }) as PointerEvent);
+    (slider as unknown as { last_time: number }).last_time = 0;
+    modal.handlers!.on_pointermove(ev({ x: 60 }));
+    fired = 0;
+    exit(modal.handlers!);
+    expect(log.at(-1)).toMatch(/^end \d+ committed$/);
+    return fired;
+  };
+  expect(firesOnExit((h) => h.on_pointerdown(ev()))).toBe(firesOnExit((h) => h.on_keydown(ev({ keyCode: 13 }))));
+});
+
+test("a drag whose modal fails to start is ended", () => {
+  const { slider: ns } = mount<NumSlider>("numslider-x", makeModel());
+  ns.pushModal = () => {
+    throw new Error("no modal");
+  };
+  log = [];
+  expect(() => ns.dragStart(ev({ x: 10 }) as PointerEvent)).toThrow("no modal");
+  expect(log).toEqual(["begin x", "end 1 committed"]);
+  expect(ns._pathInteractive).toBeUndefined();
+
+  const { slider: simple } = mount<NumSliderSimpleBase>("numslider-simple-base-x", makeModel());
+  simple.pushModal = () => {
+    throw new Error("no modal");
+  };
+  log = [];
+  expect(() => simple._startModal(undefined)).toThrow("no modal");
+  expect(log).toEqual(["begin x", "end 1 committed"]);
+});
