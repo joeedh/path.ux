@@ -284,12 +284,8 @@ export class UIBase<
   /**
    * Widgets should emit normal html change events (but still invoke
    * this for backwards compatibility).
-   *
-   * A method type, so its parameter is checked bivariantly for every widget: a handler
-   * or override may take a subtype or supertype of VALUE, which the sliders need to pass
-   * themselves. An unrelated parameter type is still an error.
    */
-  declare on_change: { on_change(val: VALUE): void }["on_change"] | null;
+  declare on_change: ((val: VALUE) => void) | null;
 
   _reflagGraph = false;
 

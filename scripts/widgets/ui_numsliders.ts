@@ -142,6 +142,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   static deferDrawsToLayout: boolean | undefined = undefined;
 
   /** Every path that fires on_change passes the slider itself, never the bare number. */
+  // @ts-expect-error narrows UIBase's (val: VALUE) parameter, which sliders never pass
   declare on_change: ((slider: NumSlider<CTX>) => void) | null;
 
   /** The canvas has had a non-zero layout since it was last hidden. */
@@ -664,8 +665,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     const cancel = (restore_value: boolean) => {
       this._pressed = false;
 
-      // every exit fires on_change once, below; a realtime slider too, so the end of a
-      // drag always reaches listeners, inside the drag like its moves
+      // every exit fires on_change once below, realtime sliders included, so a realtime
+      // Enter now fires once with the last move's value; a realtime release already did
       if (restore_value) {
         this.setValue(startvalue, false, true, true);
       } else if (!this.realtime) {
@@ -1193,6 +1194,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   modal: unknown;
   _last_slider_key: string;
   /** Receives the slider, like NumSlider's on_change. */
+  // @ts-expect-error narrows UIBase's (val: VALUE) parameter, which sliders never pass
   declare on_change: ((slider: NumSliderSimpleBase<CTX>) => void) | null;
 
   constructor() {
@@ -1746,8 +1748,6 @@ export class SliderWithTextbox<
   _last_label_on_top: boolean | undefined;
   container: Container<CTX>;
   declare _numslider: NumSlider<CTX>;
-  /** Receives this widget, like the slider inside it. */
-  declare on_change: ((slider: SliderWithTextbox<CTX, SELF>) => void) | null;
   _last_value: number | undefined;
   declare l: Label<CTX>;
   _textbox: TextBox<CTX>;
@@ -2095,10 +2095,10 @@ export class SliderWithTextbox<
     this.updateTextBox();
 
     const onchange = this.numslider.on_change!;
-    this.numslider.on_change = (e: any) => {
-      this._value = e.value;
+    this.numslider.on_change = (slider) => {
+      this._value = slider.value as number;
       this.updateTextBox();
-      onchange(e);
+      onchange(slider);
     };
   }
 
