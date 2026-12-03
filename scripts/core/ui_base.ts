@@ -197,6 +197,8 @@ export class UIBase<
   _tooltip_timer: number | undefined;
   pathUndoGen!: number;
   _useDataPathUndo: boolean | undefined;
+  /** The drag this widget has told its model about (beginPathInteractive), until it ends. */
+  _pathInteractive: datapath.PathInteractiveState<CTX> | undefined;
   _active_animations!: Animator[];
   _screenStyleTag!: HTMLStyleElement;
   _screenStyleUpdateHash!: number;
@@ -907,6 +909,20 @@ export class UIBase<
 
   setPathValueUndo(ctx: CTX, path: string, val: unknown): Promise<void> {
     return datapath.setPathValueUndo(this, ctx, path, val);
+  }
+
+  /**
+   * Tells the model (`ctx.api`) that a drag on this widget's datapath starts, when the
+   * model has `beginInteractive` (see InteractiveModel). Call it at press, before the
+   * drag's first write.
+   */
+  beginPathInteractive(ctx: CTX | undefined = this.ctx): void {
+    datapath.beginPathInteractive(this, ctx);
+  }
+
+  /** Ends the drag beginPathInteractive started, after its last write. */
+  endPathInteractive(cancelled = false): void {
+    datapath.endPathInteractive(this, cancelled);
   }
 
   loadNumConstraints(

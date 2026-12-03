@@ -641,6 +641,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       return;
     }
 
+    // before the drag's first write, so the model can make the drag one step
+    this.beginPathInteractive();
+
     this.last_time = util.time_ms();
 
     let last_background = this.dom._background;
@@ -677,6 +680,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       this._redraw(false);
 
       this.popModal();
+      // after the last write: a cancel has written startvalue back inside the drag
+      this.endPathInteractive(restore_value);
     };
 
     const handlers = {
@@ -778,6 +783,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
       on_pointerdown: (e: PointerEvent) => {
         this.popModal();
+        this.endPathInteractive(false);
       },
     };
 
@@ -1304,6 +1310,12 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       return;
     }
 
+    if (!this.modal) {
+      // before the drag's first write (the press sets the value), so the model can
+      // make the drag one step
+      this.beginPathInteractive();
+    }
+
     if (e !== undefined) {
       this._setFromMouse(e);
     }
@@ -1327,6 +1339,8 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       if (!this.realtime) {
         this.setValue(this._value, true, true, true);
       }
+
+      this.endPathInteractive(false);
     };
 
     handlers = {
