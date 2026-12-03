@@ -1,0 +1,246 @@
+import { type Scalar, type StateType, type VariantValue } from "./types";
+
+/**
+ * A named, typed piece of state that a predicate can test. A term is declared once at module
+ * level and carries no value; a model binds a reader to it.
+ */
+export interface Term {
+  readonly path: string;
+  readonly type: StateType;
+  /** A fact is computed by the host for one input event and has no reader of its own. */
+  readonly fact: boolean;
+}
+
+/** Declares application state the model can see. */
+export function state(path: string, type: StateType): Term {
+  return { path, type, fact: false };
+}
+
+/** Declares a fact the host computes for an input event, such as what a press landed on. */
+export function fact(path: string, type: StateType): Term {
+  return { path, type, fact: true };
+}
+
+/** The closed predicate language: no arithmetic, no calls, and comparison only to constants. */
+export type Pred =
+  | { readonly op: "const"; readonly value: boolean }
+  | { readonly op: "and"; readonly args: readonly Pred[] }
+  | { readonly op: "or"; readonly args: readonly Pred[] }
+  | { readonly op: "not"; readonly arg: Pred }
+  | { readonly op: "eq"; readonly term: Term; readonly value: Scalar }
+  | { readonly op: "in"; readonly term: Term; readonly values: readonly Scalar[] }
+  | { readonly op: "is"; readonly term: Term; readonly tag: string }
+  | { readonly op: "empty"; readonly term: Term }
+  | { readonly op: "atLeast"; readonly term: Term; readonly n: number }
+  | { readonly op: "contains"; readonly term: Term; readonly value: Scalar }
+  | { readonly op: "within"; readonly term: Term; readonly of: Term }
+  | { readonly op: "member"; readonly term: Term; readonly of: Term };
+
+export const always: Pred = { op: "const", value: true };
+export const never: Pred = { op: "const", value: false };
+
+export function and(...args: Pred[]): Pred {
+  return { op: "and", args };
+}
+
+export function or(...args: Pred[]): Pred {
+  return { op: "or", args };
+}
+
+export function not(arg: Pred): Pred {
+  return { op: "not", arg };
+}
+
+/** True when the term holds exactly this constant. */
+export function eq(term: Term, value: Scalar): Pred {
+  return { op: "eq", term, value };
+}
+
+/** True when the term holds one of these constants. */
+export function oneOf(term: Term, ...values: Scalar[]): Pred {
+  return { op: "in", term, values };
+}
+
+/** True when a variant term currently has this tag. */
+export function is(term: Term, tag: string): Pred {
+  return { op: "is", term, tag };
+}
+
+/** True when a set term has no members, or an optional term is unset. */
+export function isEmpty(term: Term): Pred {
+  return { op: "empty", term };
+}
+
+export function nonEmpty(term: Term): Pred {
+  return not(isEmpty(term));
+}
+
+/** True when a set term has at least n members. */
+export function atLeast(term: Term, n: number): Pred {
+  return { op: "atLeast", term, n };
+}
+
+/** True when a set term has this constant as a member. */
+export function contains(term: Term, value: Scalar): Pred {
+  return { op: "contains", term, value };
+}
+
+/** True when every member of one set term is a member of another. */
+export function within(term: Term, of: Term): Pred {
+  return { op: "within", term, of };
+}
+
+/** True when a term is set and its value is a member of a set term. */
+export function memberOf(term: Term, of: Term): Pred {
+  return { op: "member", term, of };
+}
+
+/** Reads the current value of a term. */
+export type Env = (term: Term) => unknown;
+
+function sizeOf(value: unknown): number {
+  if (value === undefined || value === null) {
+    return 0;
+  }
+  if (value instanceof Set || value instanceof Map) {
+    return value.size;
+  }
+  if (Array.isArray(value)) {
+    return value.length;
+  }
+  if (typeof value === "object" && Symbol.iterator in value) {
+    return [...(value as Iterable<unknown>)].length;
+  }
+  return 1;
+}
+
+function membersOf(value: unknown): unknown[] {
+  if (typeof value === "object" && value !== null && Symbol.iterator in value) {
+    return [...(value as Iterable<unknown>)];
+  }
+  return [];
+}
+
+function hasMember(value: unknown, member: unknown): boolean {
+  return value instanceof Set ? value.has(member) : membersOf(value).includes(member);
+}
+
+export function evalPred(pred: Pred, env: Env): boolean {
+  switch (pred.op) {
+    case "const":
+      return pred.value;
+    case "and":
+      return pred.args.every((arg) => evalPred(arg, env));
+    case "or":
+      return pred.args.some((arg) => evalPred(arg, env));
+    case "not":
+      return !evalPred(pred.arg, env);
+    case "eq":
+      return env(pred.term) === pred.value;
+    case "in":
+      return pred.values.includes(env(pred.term) as Scalar);
+    case "is":
+      return (env(pred.term) as VariantValue | undefined)?.tag === pred.tag;
+    case "empty":
+      return sizeOf(env(pred.term)) === 0;
+    case "atLeast":
+      return sizeOf(env(pred.term)) >= pred.n;
+    case "contains":
+      return hasMember(env(pred.term), pred.value);
+    case "within": {
+      const of = env(pred.of);
+      return membersOf(env(pred.term)).every((member) => hasMember(of, member));
+    }
+    case "member": {
+      const value = env(pred.term);
+      return value !== undefined && value !== null && hasMember(env(pred.of), value);
+    }
+  }
+}
+
+/** Collects every term a predicate tests, without duplicates. */
+export function termsOf(pred: Pred, out: Term[] = []): Term[] {
+  switch (pred.op) {
+    case "const":
+      break;
+    case "and":
+    case "or":
+      for (const arg of pred.args) {
+        termsOf(arg, out);
+      }
+      break;
+    case "not":
+      termsOf(pred.arg, out);
+      break;
+    default:
+      if (!out.includes(pred.term)) {
+        out.push(pred.term);
+      }
+      if ("of" in pred && !out.includes(pred.of)) {
+        out.push(pred.of);
+      }
+  }
+  return out;
+}
+
+/** Collects the atoms of a predicate, which are its tests on single terms. */
+export function atomsOf(pred: Pred, out: Pred[] = []): Pred[] {
+  switch (pred.op) {
+    case "const":
+      break;
+    case "and":
+    case "or":
+      for (const arg of pred.args) {
+        atomsOf(arg, out);
+      }
+      break;
+    case "not":
+      atomsOf(pred.arg, out);
+      break;
+    default:
+      out.push(pred);
+  }
+  return out;
+}
+
+function operandText(pred: Pred, parent: "and" | "or" | "not"): string {
+  const text = predText(pred);
+  const nested = pred.op === "and" || pred.op === "or";
+  return nested && pred.op !== parent ? `(${text})` : text;
+}
+
+/** Renders a predicate the way the canonical text form spells it. */
+export function predText(pred: Pred): string {
+  switch (pred.op) {
+    case "const":
+      return pred.value ? "always" : "never";
+    case "and":
+      return pred.args.length === 0
+        ? "always"
+        : pred.args.map((arg) => operandText(arg, "and")).join(" and ");
+    case "or":
+      return pred.args.length === 0
+        ? "never"
+        : pred.args.map((arg) => operandText(arg, "or")).join(" or ");
+    case "not":
+      return pred.arg.op === "empty"
+        ? `${pred.arg.term.path} is not empty`
+        : `not ${operandText(pred.arg, "not")}`;
+    case "eq":
+      return `${pred.term.path} = ${String(pred.value)}`;
+    case "in":
+      return `${pred.term.path} in {${pred.values.map(String).join(", ")}}`;
+    case "is":
+      return `${pred.term.path} is ${pred.tag}`;
+    case "empty":
+      return `${pred.term.path} is empty`;
+    case "atLeast":
+      return `${pred.term.path} has at least ${pred.n}`;
+    case "contains":
+      return `${pred.term.path} contains ${String(pred.value)}`;
+    case "within":
+      return `${pred.term.path} within ${pred.of.path}`;
+    case "member":
+      return `${pred.term.path} in ${pred.of.path}`;
+  }
+}

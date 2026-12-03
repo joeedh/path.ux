@@ -1,0 +1,185 @@
+kind Shape
+type ShapeType = rect | ellipse
+type ToolMode = Select | Draw { shape: ShapeType }
+state doc.active: ref Shape? (polled)
+state doc.hasClipboard: bool (polled)
+state doc.mode: ToolMode (polled)
+state doc.selection: ordered set<ref Shape> (polled)
+state doc.shapes: set<ref Shape> (polled)
+scope canvas editor "Canvas"
+scope canvas.menu.edit popup of canvas "Edit"
+scope canvas.menu.select popup of canvas "Select"
+scope outline editor "Outline"
+scope screen header "Screen"
+command diagram.copy "Copy"
+  requires doc.selection is not empty
+  route hotkey ctrl+C in canvas (keymap canvas)
+  route menu canvas.menu.edit/cmd:diagram.copy
+command diagram.delete "Delete"
+  requires doc.selection is not empty
+  route button canvas/cmd:diagram.delete
+  route hotkey Delete in canvas (keymap canvas)
+  route hotkey Delete in outline (keymap outline)
+  route menu canvas.menu.edit/cmd:diagram.delete
+command diagram.draw_ellipse "Draw Ellipse"
+  route button canvas/cmd:diagram.draw_ellipse
+  route hotkey E in canvas (keymap canvas)
+command diagram.draw_rect "Draw Rectangle"
+  route button canvas/cmd:diagram.draw_rect
+  route hotkey R in canvas (keymap canvas)
+command diagram.duplicate "Duplicate"
+  requires doc.selection is not empty
+  route hotkey ctrl+D in canvas (keymap canvas)
+  route menu canvas.menu.edit/cmd:diagram.duplicate
+command diagram.exit_draw "Stop Drawing"
+  requires doc.mode is Draw
+  route hotkey Escape in canvas (keymap canvas.draw)
+command diagram.invert_selection "Invert Selection"
+  requires doc.shapes is not empty
+  route menu canvas.menu.select/cmd:diagram.invert_selection
+command diagram.paste "Paste"
+  available when (opaque) reads doc.hasClipboard
+  route hotkey ctrl+V in canvas (keymap canvas)
+  route menu canvas.menu.edit/cmd:diagram.paste
+command diagram.place_shape "Place Shape"
+  requires doc.mode is Draw
+  route hotkey Enter in canvas (keymap canvas.draw)
+command diagram.save "Save"
+  route hotkey ctrl+S in screen (keymap screen)
+command diagram.select_all "Select All"
+  requires doc.shapes is not empty
+  route button canvas/cmd:diagram.select_all
+  route button outline/cmd:diagram.select_all
+  route hotkey ctrl+A in canvas (keymap canvas)
+  route hotkey ctrl+A in outline (keymap outline)
+  route menu canvas.menu.select/cmd:diagram.select_all
+command diagram.select_none "Select None"
+  requires doc.selection is not empty
+  route button canvas/cmd:diagram.select_none
+  route button outline/cmd:diagram.select_none
+  route hotkey Escape in canvas (keymap canvas)
+  route hotkey Escape in outline (keymap outline)
+  route menu canvas.menu.select/cmd:diagram.select_none
+node canvas.menu.edit/cmd:diagram.copy roles menu-row
+node canvas.menu.edit/cmd:diagram.delete roles menu-row
+node canvas.menu.edit/cmd:diagram.duplicate roles menu-row
+node canvas.menu.edit/cmd:diagram.paste roles menu-row
+node canvas.menu.select/cmd:diagram.invert_selection roles menu-row
+node canvas.menu.select/cmd:diagram.select_all roles menu-row
+node canvas.menu.select/cmd:diagram.select_none roles menu-row
+node canvas/cmd:diagram.delete roles tool-button
+node canvas/cmd:diagram.draw_ellipse roles tool-button
+node canvas/cmd:diagram.draw_rect roles tool-button
+node canvas/cmd:diagram.select_all roles tool-button
+node canvas/cmd:diagram.select_none roles tool-button
+node canvas/field:label roles text-input
+node canvas/open:canvas.menu.edit roles menu-opener
+node canvas/open:canvas.menu.select roles menu-opener
+node outline/cmd:diagram.select_all roles tool-button
+node outline/cmd:diagram.select_none roles tool-button
+keymap canvas
+  ctrl+A -> diagram.select_all
+  Escape -> diagram.select_none
+  Delete -> diagram.delete
+  ctrl+D -> diagram.duplicate
+  ctrl+C -> diagram.copy
+  ctrl+V -> diagram.paste
+  R -> diagram.draw_rect
+  E -> diagram.draw_ellipse
+keymap canvas.draw when doc.mode is Draw
+  Escape -> diagram.exit_draw
+  Enter -> diagram.place_shape
+keymap outline
+  ctrl+A -> diagram.select_all
+  Escape -> diagram.select_none
+  Delete -> diagram.delete
+keymap screen
+  ctrl+S -> diagram.save
+keys canvas: canvas.draw > canvas > screen
+keys outline: outline > screen
+implements Selection<Shape> in canvas
+  items = doc.selection
+  active = doc.active
+  all = doc.shapes
+  selectAll = diagram.select_all
+  selectNone = diagram.select_none
+implements Selection<Shape> in outline
+  items = doc.selection
+  active = doc.active
+  all = doc.shapes
+  selectAll = diagram.select_all
+  selectNone = diagram.select_none
+
+ruleset desktop
+rule house.unique-keys: require unique node keys in each scope
+  why A key that names two controls in one scope cannot be pointed at.
+rule house.no-dead-bindings: forbid key bindings that can never run
+  why A binding that an earlier keymap always takes is a shortcut the user cannot use.
+rule house.every-command-is-visible: require route by menu | button for every command
+  why A command reachable only by a hotkey cannot be discovered by looking.
+rule house.select-all-key: require the same hotkey for Selection.selectAll in every editor
+  why Select All must be the same key in every editor that has a selection.
+rule house.select-none-key: require the same hotkey for Selection.selectNone in every editor
+  why Clearing the selection must be the same key in every editor that has a selection.
+rule house.valid-state: require every bound state to fit its declared type
+  why A value that does not fit its declared type makes every check that reads it meaningless.
+rule Selection.selectAll.route@canvas: require route by hotkey | menu | button for diagram.select_all
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@canvas: require route by hotkey | menu | button for diagram.select_none
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.active-is-selected@canvas: invariant doc.active is empty or doc.active in doc.selection
+  why An active element that is not selected cannot be shown as part of the selection.
+rule Selection.items-exist@canvas: invariant doc.selection within doc.shapes
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule Selection.selectAll.route@outline: require route by hotkey | menu | button for diagram.select_all
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@outline: require route by hotkey | menu | button for diagram.select_none
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.active-is-selected@outline: invariant doc.active is empty or doc.active in doc.selection
+  why An active element that is not selected cannot be shown as part of the selection.
+rule Selection.items-exist@outline: invariant doc.selection within doc.shapes
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule canvas.delete-works-on-a-selection: require enabled diagram.delete when doc.selection is not empty
+  why Delete must never refuse while something is selected.
+rule canvas.select-all-works-on-a-selection: require enabled diagram.select_all when doc.selection is not empty
+  why If something is selected then something exists, so Select All must be offered.
+rule canvas.no-placing-outside-a-drawing-tool: forbid enabled diagram.place_shape when doc.mode is Select
+  why Enter must not create shapes while the user is selecting.
+rule canvas.paste-works-with-a-clipboard: require enabled diagram.paste when doc.hasClipboard = true
+  why Paste must be offered whenever the clipboard holds something.
+
+snapshot active canvas open canvas, outline, screen
+state doc.active = s1
+state doc.hasClipboard = false
+state doc.mode = Select
+state doc.selection = {s1}
+state doc.shapes = {s1, s2}
+command diagram.copy enabled
+command diagram.delete enabled
+command diagram.draw_ellipse enabled
+command diagram.draw_rect enabled
+command diagram.duplicate enabled
+command diagram.exit_draw disabled: No drawing tool is active.
+command diagram.invert_selection enabled
+command diagram.paste disabled: The clipboard is empty.
+command diagram.place_shape disabled: Pick a drawing tool first.
+command diagram.save enabled
+command diagram.select_all enabled
+command diagram.select_none enabled
+node canvas.menu.edit/cmd:diagram.copy absent
+node canvas.menu.edit/cmd:diagram.delete absent
+node canvas.menu.edit/cmd:diagram.duplicate absent
+node canvas.menu.edit/cmd:diagram.paste absent
+node canvas.menu.select/cmd:diagram.invert_selection absent
+node canvas.menu.select/cmd:diagram.select_all absent
+node canvas.menu.select/cmd:diagram.select_none absent
+node canvas/cmd:diagram.delete present enabled
+node canvas/cmd:diagram.draw_ellipse present enabled
+node canvas/cmd:diagram.draw_rect present enabled
+node canvas/cmd:diagram.select_all present enabled
+node canvas/cmd:diagram.select_none present enabled
+node canvas/field:label present enabled
+node canvas/open:canvas.menu.edit present enabled
+node canvas/open:canvas.menu.select present enabled
+node outline/cmd:diagram.select_all present enabled
+node outline/cmd:diagram.select_none present enabled

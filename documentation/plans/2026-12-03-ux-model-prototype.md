@@ -32,16 +32,26 @@ Status values: `todo`, `in progress`, `done`.
 - Sibling worktree created, submodule initialised, dependencies installed.
 - Pressure-test rule removed from CLAUDE.md.
 
-### Stage 1: minimum viable implementation — todo
+### Stage 1: minimum viable implementation — done
 
 - State types, state sources and the closed predicate language, with evaluation and a text form.
 - A model registry: declared scopes, nodes keyed by what they do, tools, routes, keymap chains.
 - The mock host, with tool buttons that disable from `canRun`.
-- One mock app: a diagram editor.
+- One mock app: a diagram editor with a canvas and an outline that share one selection.
 - A protocol mechanism and a first `Selection` protocol.
-- A checker that reports `proved`, `violated` or `unverified`, with a first handful of lint rules.
-- A canonical text emission of the schema and of a snapshot.
+- A checker with a first handful of lint rules, held as data.
+- A canonical text emission of the schema, the rule set and a snapshot.
 - **Review 1** follows this stage.
+
+What the stage showed:
+
+- **A small solver makes the checks formal.** It enumerates the abstract states of the terms that two predicates mention, and so proves or refutes an implication between them. A refutation comes with the state that breaks it.
+- **Invariants do two jobs.** A protocol's invariant is tested on every snapshot, and it is also an assumption for static proofs. The guarantee "Select All is offered whenever something is selected" is refuted on the tool's precondition alone and proved once `Selection` contributes "the selection is within the shapes".
+- **The checker needed a fourth result.** `proved` means true in every state. `observed` means true of the snapshot supplied, which is weaker. The language plan has only `proved`, `violated` and `unverified`.
+- **The predicate language needed containment and membership between two pieces of state.** The language plan lists both; the first cut here had left them out, and neither Selection invariant could be written without them.
+- **Most of the schema is declared at module level.** State, tools and keymaps are constants, so the code reads as a list of declarations. Nodes and state readers still need an editor instance.
+- **The linter found three real faults in the first mock app without being aimed at them.** Stop Drawing, Place Shape and Save are reachable only by a hotkey.
+- **Two things to revisit.** Two editors that share one selection each contribute the same invariant, so it is reported twice. A hotkey in the screen keymap needed a scope of its own to be recorded against.
 
 ### Stage 2: experiments on the open questions — todo
 

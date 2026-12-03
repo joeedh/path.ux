@@ -1,0 +1,2 @@
+# Emitted model views are compared byte for byte by a test, so they keep LF on every platform.
+tests/uxmodel/views/*.txt text eol=lf
