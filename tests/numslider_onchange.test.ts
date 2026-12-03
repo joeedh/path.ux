@@ -1,7 +1,8 @@
 import { test, expect, beforeAll, afterEach } from "vitest";
 import { iconmanager } from "../scripts/core/ui_base";
 import "../scripts/pathux";
-import { NumSlider } from "../scripts/widgets/ui_numsliders";
+import { NumSlider, NumSliderSimpleBase } from "../scripts/widgets/ui_numsliders";
+import type { TextBox } from "../scripts/widgets/ui_textbox";
 
 /** The value the model holds at `x`. */
 let value = 1;
@@ -20,9 +21,10 @@ function makeModel() {
 
 type Handlers = Record<string, (e: unknown) => void>;
 
-/** Mounts a NumSlider on `datapath="x"` and captures the modal handlers its drag pushes. */
-function mount() {
-  const slider = document.createElement("numslider-x") as unknown as NumSlider & {
+/** Mounts a slider on `datapath="x"` and captures the modal handlers its drag pushes. */
+function mount<T extends HTMLElement = NumSlider>(tag = "numslider-x") {
+  const slider = document.createElement(tag) as unknown as T & {
+    checkInit(): void;
     ctx: unknown;
     useDataPathUndo: boolean;
     pushModal(h: Handlers): void;
@@ -70,6 +72,14 @@ afterEach(() => {
   value = 1;
 });
 
+/** Checks that on_change fired `n` times, each time with `slider` itself. */
+function expectFiredWith(args: unknown[], slider: unknown, n: number) {
+  expect(args.length).toBe(n);
+  for (const arg of args) {
+    expect(arg).toBe(slider);
+  }
+}
+
 const exits: [string, (h: Handlers) => void][] = [
   ["release", (h) => h.on_pointerup(ev())],
   ["Enter", (h) => h.on_keydown(ev({ keyCode: 13 }))],
@@ -79,39 +89,39 @@ const exits: [string, (h: Handlers) => void][] = [
 
 /**
  * Drags a NumSlider with two moves past the 35 ms throttle, then ends the drag with
- * `exit`. Returns how often on_change fired during the moves and during the exit.
+ * `exit`. Returns what on_change received during the moves and during the exit.
  */
 function drag(realtime: boolean, exit: (h: Handlers) => void) {
   const { slider, modal } = mount();
   slider.realtime = realtime;
   const start = slider.value as number;
-  let fired = 0;
-  slider.on_change = () => {
-    fired++;
+  let args: unknown[] = [];
+  slider.on_change = (arg) => {
+    args.push(arg);
   };
   slider.dragStart(ev({ x: 10 }) as PointerEvent);
   for (const x of [40, 80]) {
     (slider as unknown as { last_time: number }).last_time = 0;
     modal.handlers!.on_pointermove(ev({ x }));
   }
-  const duringMoves = fired;
-  fired = 0;
+  const duringMoves = args;
+  args = [];
   exit(modal.handlers!);
   expect(modal.handlers).toBeUndefined();
-  return { slider, start, duringMoves, onExit: fired };
+  return { slider, start, duringMoves, onExit: args };
 }
 
 for (const realtime of [false, true]) {
   for (const [name, exit] of exits) {
-    test(`${name} fires on_change once when realtime is ${realtime}`, () => {
-      const { onExit } = drag(realtime, exit);
-      expect(onExit).toBe(1);
+    test(`${name} fires on_change once, with the slider, when realtime is ${realtime}`, () => {
+      const { slider, onExit } = drag(realtime, exit);
+      expectFiredWith(onExit, slider, 1);
     });
   }
 
-  test(`moves fire on_change only when realtime (realtime ${realtime})`, () => {
-    const { duringMoves } = drag(realtime, exits[0][1]);
-    expect(duringMoves).toBe(realtime ? 2 : 0);
+  test(`moves fire on_change only when realtime, with the slider (realtime ${realtime})`, () => {
+    const { slider, duringMoves } = drag(realtime, exits[0][1]);
+    expectFiredWith(duringMoves, slider, realtime ? 2 : 0);
   });
 
   test(`a release leaves the dragged value in the model (realtime ${realtime})`, () => {
@@ -126,3 +136,32 @@ for (const realtime of [false, true]) {
     expect(value).toBe(start);
   });
 }
+
+test("setValue fires on_change with the slider", () => {
+  const { slider } = mount();
+  const args: unknown[] = [];
+  slider.on_change = (arg) => args.push(arg);
+  slider.setValue(3);
+  expectFiredWith(args, slider, 1);
+});
+
+test("a simple slider's setValue fires on_change with the slider", () => {
+  const { slider } = mount<NumSliderSimpleBase>("numslider-simple-base-x");
+  const args: unknown[] = [];
+  slider.on_change = (arg) => args.push(arg);
+  slider.setValue(3);
+  expectFiredWith(args, slider, 1);
+});
+
+test("typing a value fires on_change once, with the slider", () => {
+  const { slider } = mount();
+  const args: unknown[] = [];
+  slider.on_change = (arg) => args.push(arg);
+  slider.swapWithTextbox();
+  const tbox = slider.previousSibling as unknown as TextBox & { text: string; onend(ok: boolean): void };
+  tbox.text = "3";
+  tbox.onend(true);
+  expect(slider.value).toBe(3);
+  expect(value).toBe(3);
+  expectFiredWith(args, slider, 1);
+});
