@@ -9,12 +9,12 @@ let value = 1;
 
 function makeModel() {
   return {
-    getValue: () => value,
+    getValue      : () => value,
     setValue: (_ctx: unknown, _path: string, v: number) => {
       value = v;
     },
-    resolvePath: () => undefined,
-    getMeta: () => undefined,
+    resolvePath   : () => undefined,
+    getMeta       : () => undefined,
     getDescription: () => "",
   };
 }
@@ -158,7 +158,10 @@ test("typing a value fires on_change once, with the slider", () => {
   const args: unknown[] = [];
   slider.on_change = (arg) => args.push(arg);
   slider.swapWithTextbox();
-  const tbox = slider.previousSibling as unknown as TextBox & { text: string; onend(ok: boolean): void };
+  const tbox = slider.previousSibling as unknown as TextBox & {
+    text: string;
+    onend(ok: boolean): void;
+  };
   tbox.text = "3";
   tbox.onend(true);
   expect(slider.value).toBe(3);

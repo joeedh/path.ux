@@ -185,6 +185,13 @@ The datapath itself may be omitted (`slider(undefined, {…})`) for a slider tha
 bound to the model; it then reports changes through `callback` / `on_change` and holds its
 own value.
 
+`callback` and `on_change` receive the slider widget, never the bare number, so read
+`.value` from the argument. This holds for every slider element and every change: drags,
+typed values, keyboard and wheel steps, and `setValue()`. Older versions passed the number
+from `setValue()`, so a handler written as `(v) => (model.x = v)` must now read `v.value`.
+A drag fires once when it ends, whichever way it ends, and a realtime slider also fires on
+every move.
+
 ## Other path-taking methods
 
 Each of these creates one widget bound to `datapath`, and each reads the property for its
