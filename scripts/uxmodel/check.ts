@@ -448,6 +448,95 @@ function checkConsistentChords(
   ];
 }
 
+function checkConsistentVia(
+  frame: Frame,
+  rule: Extract<Rule, { kind: "consistent-via" }>
+): Finding[] {
+  const { model } = frame;
+  const viasByScope = new Map<string, Set<string>>();
+  for (const impl of model.implementations) {
+    const command = impl.actions[rule.action];
+    if (impl.protocol.name !== rule.protocol || command === undefined) {
+      continue;
+    }
+    const vias = model
+      .routesTo(command)
+      .filter((route) => model.reaches(impl.scope, route.scope) && routeWorks(frame, route))
+      .map((route) => route.via);
+    viasByScope.set(impl.scope, new Set(vias));
+  }
+
+  const all = [...viasByScope.values()];
+  const common = [...(all[0] ?? [])].filter((via) => all.every((vias) => vias.has(via)));
+  const subject = `${rule.protocol}.${rule.action}`;
+  const base = { rule: rule.id, tier: "static", subject } as const;
+  if (all.length === 0 || common.length > 0) {
+    return [
+      {
+        ...base,
+        status : "proved",
+        message: `${all.length} editor(s) all offer it by ${common.join(", ") || "(none)"}`,
+      },
+    ];
+  }
+  const detail = [...viasByScope]
+    .map(([scope, vias]) => `${scope}: ${[...vias].join(", ") || "no route"}`)
+    .join("; ");
+  return [{ ...base, status: "violated", message: `editors share no kind of route: ${detail}` }];
+}
+
+function checkMinTarget(frame: Frame, rule: Extract<Rule, { kind: "min-target" }>): Finding[] {
+  const sized = [
+    ...[...frame.model.nodes.values()].map((node) => ({
+      id  : `${node.scope}/${node.key}`,
+      size: node.size,
+    })),
+    ...frame.model.families.map((family) => ({
+      id  : `${family.scope}/${family.pattern}`,
+      size: family.size,
+    })),
+  ].filter((entry) => entry.size !== undefined);
+
+  const small = sized.filter((entry) => entry.size! < rule.min);
+  if (small.length === 0) {
+    return [
+      {
+        rule   : rule.id,
+        status : "proved",
+        tier   : "static",
+        subject: "nodes",
+        message: `each of ${sized.length} pressable control(s) is at least ${rule.min} pixels`,
+      },
+    ];
+  }
+  return small.map((entry) => ({
+    rule   : rule.id,
+    status : "violated",
+    tier   : "static",
+    subject: entry.id,
+    message: `is ${entry.size} pixels on its shorter side, and needs ${rule.min}`,
+  }));
+}
+
+function checkMaxControls(frame: Frame, rule: Extract<Rule, { kind: "max-controls" }>): Finding[] {
+  const counts = new Map<string, number>();
+  for (const node of frame.model.nodes.values()) {
+    if (node.roles.includes(rule.role)) {
+      counts.set(node.scope, (counts.get(node.scope) ?? 0) + 1);
+    }
+  }
+  return [...counts].map(([scope, count]): Finding => {
+    const ok = count <= rule.max;
+    return {
+      rule   : rule.id,
+      status : ok ? "proved" : "violated",
+      tier   : "static",
+      subject: scope,
+      message: `holds ${count} control(s) with the role ${rule.role}${ok ? "" : `, and ${rule.max} fit`}`,
+    };
+  });
+}
+
 function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound" }>): Finding[] {
   const { model, profile } = frame;
   const out: Finding[] = [];
@@ -656,6 +745,15 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
 
     case "press-covered":
       return checkPressCovered(frame, rule);
+
+    case "consistent-via":
+      return checkConsistentVia(frame, rule);
+
+    case "min-target":
+      return checkMinTarget(frame, rule);
+
+    case "max-controls":
+      return checkMaxControls(frame, rule);
 
     case "custom":
       return rule.check(model).map((result) => ({

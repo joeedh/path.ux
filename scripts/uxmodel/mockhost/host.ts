@@ -82,6 +82,11 @@ export interface StateOptions {
   readonly watched?: boolean;
 }
 
+export interface SizeOptions {
+  /** The shorter side of the area of each control that takes a press, in CSS pixels. */
+  readonly size?: number;
+}
+
 export interface ToolOptions {
   /** Tells two controls for one command apart within a scope. */
   readonly as?: string;
@@ -100,7 +105,8 @@ export class Bar<CTX> {
     private readonly app: App<CTX>,
     private readonly scopeId: string,
     private readonly role: string,
-    private readonly via: "button" | "menu"
+    private readonly via: "button" | "menu",
+    private readonly size: number
   ) {}
 
   /** Adds a control that runs a tool, and that disables itself while the tool refuses. */
@@ -114,6 +120,7 @@ export class Bar<CTX> {
       command: def.id,
       subject: options.on?.path,
       label  : def.name,
+      size   : this.size,
     });
     this.app.model.addRoute({
       command: def.id,
@@ -183,25 +190,32 @@ export class EditorBuilder<CTX> {
   }
 
   /** The editor's own strip of buttons. */
-  toolbar(): Bar<CTX> {
-    return new Bar(this.app, this.editor.scope.id, "tool-button", "button");
+  toolbar(options: SizeOptions = {}): Bar<CTX> {
+    return new Bar(this.app, this.editor.scope.id, "tool-button", "button", options.size ?? 28);
   }
 
   /** Adds a menu. It is a popup scope of its own, opened by a control in the editor. */
-  menu(id: string, title: string): Bar<CTX> {
+  menu(id: string, title: string, options: SizeOptions = {}): Bar<CTX> {
+    const size = options.size ?? 24;
     const popup = scope(`${this.editor.scope.id}.menu.${id}`, title, "popup", this.editor.scope.id);
     const opener = { scope: this.editor.scope.id, key: `open:${popup.id}` };
     this.app.model.addScope(popup);
-    this.app.model.addNode({ ...opener, roles: ["menu-opener"], label: title, opens: popup.id });
+    this.app.model.addNode({
+      ...opener,
+      roles: ["menu-opener"],
+      label: title,
+      opens: popup.id,
+      size,
+    });
     this.app.openers.set(nodeId(opener), popup.id);
-    return new Bar(this.app, popup.id, "menu-row", "menu");
+    return new Bar(this.app, popup.id, "menu-row", "menu", size);
   }
 
   /** Adds a text input to the editor. */
-  textField(id: string, label: string, role?: string): TextField {
+  textField(id: string, label: string, options: SizeOptions & { role?: string } = {}): TextField {
     const node = { scope: this.editor.scope.id, key: `field:${id}` };
-    const roles = role === undefined ? ["text-input"] : ["text-input", role];
-    this.app.model.addNode({ ...node, roles, label });
+    const roles = options.role === undefined ? ["text-input"] : ["text-input", options.role];
+    this.app.model.addNode({ ...node, roles, label, size: options.size ?? 24 });
     const field = new TextField(nodeId(node));
     this.app.fields.set(field.node, field);
     return field;
@@ -260,7 +274,7 @@ export class EditorBuilder<CTX> {
    * Adds one control for each member of a set in state, such as the rows of a list. A press on
    * a member runs the tool with the member's id.
    */
-  items(of: Kind, members: Term, click?: ToolDef<CTX>): this {
+  items(of: Kind, members: Term, click?: ToolDef<CTX>, options: SizeOptions = {}): this {
     const pattern = `item:${of.name}/*`;
     if (click !== undefined) {
       this.app.registerTool(click);
@@ -278,6 +292,7 @@ export class EditorBuilder<CTX> {
       roles: ["item"],
       members,
       command: click?.id,
+      size   : options.size ?? 22,
     });
     this.app.families.push({
       prefix: `${this.editor.scope.id}/${pattern.slice(0, -1)}`,

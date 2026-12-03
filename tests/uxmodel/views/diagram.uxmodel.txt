@@ -77,28 +77,28 @@ command diagram.select_none "Select None"
 command diagram.select_only "Select"
   writes doc.active, doc.selection
   route button outline/item:Shape/*
-node canvas.menu.edit/cmd:diagram.copy roles menu-row
-node canvas.menu.edit/cmd:diagram.delete roles menu-row
-node canvas.menu.edit/cmd:diagram.duplicate roles menu-row
-node canvas.menu.edit/cmd:diagram.paste roles menu-row
-node canvas.menu.file/cmd:diagram.save roles menu-row
-node canvas.menu.select/cmd:diagram.invert_selection roles menu-row
-node canvas.menu.select/cmd:diagram.select_all roles menu-row
-node canvas.menu.select/cmd:diagram.select_none roles menu-row
-node canvas/cmd:diagram.delete roles tool-button
-node canvas/cmd:diagram.draw_ellipse roles tool-button
-node canvas/cmd:diagram.draw_rect roles tool-button
-node canvas/cmd:diagram.exit_draw roles tool-button
-node canvas/cmd:diagram.select_all roles tool-button
-node canvas/cmd:diagram.select_none roles tool-button
-node canvas/field:label roles text-input
-node canvas/open:canvas.menu.edit roles menu-opener opens canvas.menu.edit
-node canvas/open:canvas.menu.file roles menu-opener opens canvas.menu.file
-node canvas/open:canvas.menu.select roles menu-opener opens canvas.menu.select
+node canvas.menu.edit/cmd:diagram.copy roles menu-row size 24
+node canvas.menu.edit/cmd:diagram.delete roles menu-row size 24
+node canvas.menu.edit/cmd:diagram.duplicate roles menu-row size 24
+node canvas.menu.edit/cmd:diagram.paste roles menu-row size 24
+node canvas.menu.file/cmd:diagram.save roles menu-row size 24
+node canvas.menu.select/cmd:diagram.invert_selection roles menu-row size 24
+node canvas.menu.select/cmd:diagram.select_all roles menu-row size 24
+node canvas.menu.select/cmd:diagram.select_none roles menu-row size 24
+node canvas/cmd:diagram.delete roles tool-button size 28
+node canvas/cmd:diagram.draw_ellipse roles tool-button size 28
+node canvas/cmd:diagram.draw_rect roles tool-button size 28
+node canvas/cmd:diagram.exit_draw roles tool-button size 28
+node canvas/cmd:diagram.select_all roles tool-button size 28
+node canvas/cmd:diagram.select_none roles tool-button size 28
+node canvas/field:label roles text-input size 24
+node canvas/open:canvas.menu.edit roles menu-opener opens canvas.menu.edit size 24
+node canvas/open:canvas.menu.file roles menu-opener opens canvas.menu.file size 24
+node canvas/open:canvas.menu.select roles menu-opener opens canvas.menu.select size 24
 node canvas/surface:view roles pointer-surface
-node outline/cmd:diagram.select_all roles tool-button
-node outline/cmd:diagram.select_none roles tool-button
-nodes outline/item:Shape/* roles item for each of doc.shapes runs diagram.select_only
+node outline/cmd:diagram.select_all roles tool-button size 28
+node outline/cmd:diagram.select_none roles tool-button size 28
+nodes outline/item:Shape/* roles item for each of doc.shapes runs diagram.select_only size 22
 keymap canvas
   ctrl+A -> diagram.select_all
   Escape -> diagram.select_none
@@ -171,6 +171,8 @@ rule house.press-covered: require a declared row for every press where always
   why A press that nothing declares is either a gap or a handler nobody wrote down.
 rule house.machines-sound: require every machine to be free of dead rows, traps and held states with no cancel
   why A gesture the user cannot finish or cancel leaves the pointer stuck.
+rule house.min-target: require every pressable control to be at least 20 pixels on its shorter side
+  why A control smaller than the pointer can reliably hit gets missed.
 rule house.valid-state: require every bound state to fit its declared type
   why A value that does not fit its declared type makes every check that reads it meaningless.
 rule Selection.selectAll.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_all
@@ -253,7 +255,7 @@ observed (9)
   [snapshot] Selection.items-exist@canvas: doc.selection within doc.shapes: holds in this snapshot
   [snapshot] Selection.active-is-selected@outline: doc.active is empty or doc.active in doc.selection: holds in this snapshot
   [snapshot] Selection.items-exist@outline: doc.selection within doc.shapes: holds in this snapshot
-proved (36)
+proved (37)
   [static] protocol:Selection@canvas: doc.selection: items is bound to doc.selection: ordered set<ref Shape>
   [static] protocol:Selection@canvas: doc.active: active is bound to doc.active: ref Shape?
   [static] protocol:Selection@canvas: doc.shapes: all is bound to doc.shapes: set<ref Shape>
@@ -283,6 +285,7 @@ proved (36)
   [static] house.press-covered: canvas/surface:view: every press has a declared row
   [static] house.machines-sound: canvas.draw: 1 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
   [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
+  [static] house.min-target: nodes: each of 21 pressable control(s) is at least 20 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu, hotkey
   [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey
   [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button, hotkey

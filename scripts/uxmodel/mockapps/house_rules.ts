@@ -56,6 +56,12 @@ export const houseRules: Rule[] = [
     why : "A gesture the user cannot finish or cancel leaves the pointer stuck.",
   },
   {
+    kind: "min-target",
+    id  : "house.min-target",
+    why : "A control smaller than the pointer can reliably hit gets missed.",
+    min : 20,
+  },
+  {
     kind: "valid-state",
     id  : "house.valid-state",
     why: "A value that does not fit its declared type makes every check that reads it meaningless.",

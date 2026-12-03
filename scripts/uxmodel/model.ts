@@ -53,6 +53,8 @@ export interface NodeDef {
   readonly label?: string;
   /** The popup scope a press on this node opens. */
   readonly opens?: string;
+  /** The shorter side of the area that takes a press, in CSS pixels. */
+  readonly size?: number;
   readonly note?: string;
 }
 
@@ -68,6 +70,8 @@ export interface FamilyDef {
   readonly members: Term;
   /** The command a press on a member runs, with the member as its subject. */
   readonly command?: string;
+  /** The shorter side of the area of one member that takes a press, in CSS pixels. */
+  readonly size?: number;
 }
 
 /** A region that takes pointer input, with the machines that may claim it, first to last. */
@@ -206,6 +210,23 @@ export type Rule =
       readonly within: Pred;
     }
   | { readonly kind: "no-borrowed-keys"; readonly id: string; readonly why: string }
+  | {
+      /** Every editor that claims the protocol offers the action by at least one common route. */
+      readonly kind: "consistent-via";
+      readonly id: string;
+      readonly why: string;
+      readonly protocol: string;
+      readonly action: string;
+    }
+  | { readonly kind: "min-target"; readonly id: string; readonly why: string; readonly min: number }
+  | {
+      readonly kind: "max-controls";
+      readonly id: string;
+      readonly why: string;
+      /** The role counted, such as `tool-button`. */
+      readonly role: string;
+      readonly max: number;
+    }
   | {
       /** A check written as code, for what the other kinds cannot say. It cannot be transformed. */
       readonly kind: "custom";

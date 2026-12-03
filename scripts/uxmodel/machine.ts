@@ -96,8 +96,10 @@ export function deadRows(def: MachineDef, assume: readonly Pred[]): Set<Transiti
       .slice(0, i)
       .filter((other) => other.from === later.from && other.on === later.on)
       .map((other) => other.when ?? always);
+    // a row whose own guard can never hold is reported as unfireable, not as hidden
     if (
       earlier.length > 0 &&
+      satisfiable(later.when ?? always, assume).status !== "no" &&
       implies(later.when ?? always, or(...earlier), assume).status === "holds"
     ) {
       dead.add(later);
@@ -148,7 +150,12 @@ export function canReturn(def: MachineDef, profile: Profile, assume: readonly Pr
 
 export interface MachineIssue {
   readonly kind:
-    "dead-row" | "unreachable-state" | "trap-state" | "no-cancel" | "unreachable-command";
+    | "dead-row"
+    | "unfireable-row"
+    | "unreachable-state"
+    | "trap-state"
+    | "no-cancel"
+    | "unreachable-command";
   readonly subject: string;
   readonly message: string;
 }
@@ -175,6 +182,18 @@ export function machineIssues(
       subject: transitionText(t),
       message: "an earlier row for the same state and event always fires first",
     });
+  }
+
+  for (const t of rows) {
+    if (!dead.has(t) && !live.includes(t)) {
+      issues.push({
+        kind   : "unfireable-row",
+        subject: transitionText(t),
+        message: hasEvent(profile, t.on)
+          ? `the guard can never hold with ${profile.name} input`
+          : `${profile.name} input has no ${t.on} event`,
+      });
+    }
   }
 
   const reach = reachable(def, profile, assume);

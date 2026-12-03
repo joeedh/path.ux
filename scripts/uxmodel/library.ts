@@ -1,6 +1,24 @@
 import { implId, type ProtocolDef, type Rule } from "./model";
-import { isEmpty, memberOf, or, within } from "./predicate";
-import { optional, orderedSet, ref, setOf, type Kind } from "./types";
+import { type Profile } from "./machine";
+import { eq, fact, isEmpty, memberOf, or, within } from "./predicate";
+import { enumOf, optional, orderedSet, ref, setOf, type Kind } from "./types";
+
+/** The facts of a pointer event that every host computes the same way. */
+export const Pointer = {
+  button: fact("pointer.button", enumOf("Button", "left", "middle", "right")),
+  mods  : fact("pointer.mods", setOf(enumOf("Mod", "shift", "ctrl", "alt"))),
+};
+
+/**
+ * Touch input with no keyboard: no key events, no hover and no wheel, one button, and no
+ * modifier keys. A long press arrives as the event `hold`, and the system taking the touch
+ * away arrives as `cancel`.
+ */
+export const TOUCH: Profile = {
+  name  : "touch",
+  lacks : ["key:*", "hover", "wheel"],
+  assume: [eq(Pointer.button, "left"), isEmpty(Pointer.mods)],
+};
 
 function kindOf(args: { kind?: Kind }): Kind {
   if (args.kind === undefined) {

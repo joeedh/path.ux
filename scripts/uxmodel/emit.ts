@@ -102,11 +102,13 @@ export function schemaText(model: Model): string {
     const roles = node.roles.length > 0 ? ` roles ${node.roles.join(", ")}` : "";
     const subject = node.subject ? ` on ${node.subject}` : "";
     const opens = node.opens ? ` opens ${node.opens}` : "";
-    lines.push(`node ${node.scope}/${node.key}${roles}${subject}${opens}`);
+    const size = node.size === undefined ? "" : ` size ${node.size}`;
+    lines.push(`node ${node.scope}/${node.key}${roles}${subject}${opens}${size}`);
   }
 
   for (const family of byKey(model.families, (item) => `${item.scope}/${item.pattern}`)) {
-    const runs = family.command ? ` runs ${family.command}` : "";
+    const size = family.size === undefined ? "" : ` size ${family.size}`;
+    const runs = `${family.command ? ` runs ${family.command}` : ""}${size}`;
     lines.push(
       `nodes ${family.scope}/${family.pattern} roles ${family.roles.join(", ")} for each of ${family.members.path}${runs}`
     );
@@ -188,6 +190,12 @@ function ruleText(rule: Rule): string {
       return `require a declared row for every press where ${predText(rule.within)}`;
     case "no-borrowed-keys":
       return "forbid a key pressed in one editor from running another editor's binding";
+    case "consistent-via":
+      return `require one common kind of route for ${rule.protocol}.${rule.action} in every editor`;
+    case "min-target":
+      return `require every pressable control to be at least ${rule.min} pixels on its shorter side`;
+    case "max-controls":
+      return `forbid more than ${rule.max} controls with the role ${rule.role} in one scope`;
     case "custom":
       return `${rule.text} (checked in code)`;
   }

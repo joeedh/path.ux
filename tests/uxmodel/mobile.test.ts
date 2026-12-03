@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest";
+import { check, reportText, rulesFor } from "../../scripts/uxmodel/check";
+import { rulesText, schemaText } from "../../scripts/uxmodel/emit";
+import { makeDiagramApp } from "../../scripts/uxmodel/mockapps/diagram";
+import { makeTouchDiagramApp } from "../../scripts/uxmodel/mockapps/diagram_touch";
+import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
+import { makeNotesApp } from "../../scripts/uxmodel/mockapps/notes";
+import { toTouch, transformText } from "../../scripts/uxmodel/transform";
+import { Selection } from "../../scripts/uxmodel/library";
+import { keymap, tool, type EditorBuilder } from "../../scripts/uxmodel/mockhost/host";
+import { state } from "../../scripts/uxmodel/predicate";
+import { kind, orderedSet, ref } from "../../scripts/uxmodel/types";
+import { appOf, listed, Probe } from "./probe";
+
+const touch = { minTarget: 44, maxToolButtons: 5 };
+
+describe("mobile test: the desktop diagram editor under touch rules", () => {
+  it("records the transformation and what the unchanged app fails", async () => {
+    const { app } = makeDiagramApp();
+    const { rules, log } = toTouch(rulesFor(app.model, "desktop", houseRules), touch);
+    const findings = check(app.model, rules);
+    const failing = findings.filter((finding) => finding.status === "violated");
+
+    const text = [transformText(log), rulesText(rules), reportText(failing)].join("\n\n");
+    await expect(text + "\n").toMatchFileSnapshot("./views/diagram.touch-before.txt");
+  });
+
+  it("fails for four different reasons", () => {
+    const { app } = makeDiagramApp();
+    const { rules } = toTouch(rulesFor(app.model, "desktop", houseRules), touch);
+    const violated = listed(check(app.model, rules), "violated");
+    const count = (text: string) => violated.filter((line) => line.includes(text)).length;
+
+    expect(violated).toHaveLength(28);
+    expect(count("pixels on its shorter side")).toBe(21);
+    expect(count("touch.toolbar-fits")).toBe(1);
+    expect(count("the guard can never hold with touch input")).toBe(2);
+    expect(count("touch input has no key:Escape event")).toBe(2);
+    expect(count("no touch event that restores")).toBe(2);
+  });
+
+  it("still passes the desktop rules it was written for", () => {
+    const { app } = makeDiagramApp();
+    const findings = check(app.model, rulesFor(app.model, "desktop", houseRules));
+    expect(listed(findings, "violated")).toEqual([]);
+  });
+});
+
+describe("mobile test: the reworked copy", () => {
+  it("passes the touch rules", async () => {
+    const { app } = makeTouchDiagramApp();
+    const { rules } = toTouch(rulesFor(app.model, "desktop", houseRules), touch);
+    const findings = check(app.model, rules);
+    expect(listed(findings, "violated")).toEqual([]);
+
+    const text = [schemaText(app.model), reportText(findings)].join("\n\n");
+    await expect(text + "\n").toMatchFileSnapshot("./views/diagram.touch-after.txt");
+  });
+
+  it("offers every command by touch alone", () => {
+    const { app } = makeTouchDiagramApp();
+    const { rules } = toTouch(
+      {
+        name : "reach",
+        rules: [
+          {
+            kind    : "route",
+            id      : "reach.by-touch",
+            why     : "With no keyboard, a command with only a hotkey does not exist.",
+            commands: { all: true },
+            anyOf   : ["button", "menu", "gesture"],
+          },
+        ],
+      },
+      touch
+    );
+    expect(listed(check(app.model, rules), "violated")).toEqual([]);
+  });
+
+  it("taps to pick, holds to add, drags to move, and calls a drag off over the cancel zone", () => {
+    const { app, doc, canvas } = makeTouchDiagramApp();
+    const { rules } = toTouch(rulesFor(app.model, "desktop", houseRules), touch);
+    doc.add("rect");
+    doc.add("ellipse");
+
+    app.pointer(canvas.view, "press", { shape: "s1" });
+    app.pointer(canvas.view, "release", { shape: "s1" });
+    expect([...doc.selection]).toEqual(["s1"]);
+
+    app.pointer(canvas.view, "press", { shape: "s2" });
+    app.pointer(canvas.view, "hold", { shape: "s2" });
+    expect([...doc.selection]).toEqual(["s1", "s2"]);
+
+    app.pointer(canvas.view, "press", { shape: "s1" });
+    app.pointer(canvas.view, "move", { dx: 7 });
+    expect(doc.shapes.get("s2")?.x).toBe(7);
+    app.pointer(canvas.view, "release", { overCancelZone: true });
+    expect(doc.shapes.get("s2")?.x).toBe(0);
+
+    app.pointer(canvas.view, "press", { shape: "s2" });
+    app.pointer(canvas.view, "move", { dx: 4 });
+    app.pointer(canvas.view, "cancel", {});
+    expect(doc.shapes.get("s2")?.x).toBe(0);
+    expect([...doc.selection]).toEqual(["s1", "s2"]);
+
+    app.click("canvas/open:canvas.menu.draw");
+    app.click("canvas.menu.draw/cmd:diagram.draw_rect");
+    app.pointer(canvas.view, "press", {});
+    app.click("canvas/cmd:diagram.exit_draw");
+    expect(doc.shapes.size).toBe(3);
+    expect(doc.mode.tag).toBe("Select");
+
+    const fromTrace = check(app.model, rules, { trace: app.trace }).filter(
+      (finding) => finding.tier === "trace"
+    );
+    expect(listed(fromTrace, "violated")).toEqual([]);
+    expect(listed(fromTrace, "unverified")).toEqual([]);
+  });
+});
+
+describe("mobile test: what the transformation could not decide", () => {
+  it("hands the notes app's keyboard-shaped rules to a person", () => {
+    const { app } = makeNotesApp();
+    const { log } = toTouch(rulesFor(app.model, "desktop", houseRules), touch);
+    expect(log.filter((entry) => entry.action === "judgement")).toEqual([
+      {
+        rule  : "Searchable.has-a-field@list",
+        action: "judgement",
+        note  : "checked in code, so the transformation cannot read what it asks",
+      },
+      {
+        rule  : "Modal.leave.route@page",
+        action: "judgement",
+        note  : "asked for a hotkey and nothing else; any pointer route now counts",
+      },
+      {
+        rule  : "Modal.escape-leaves@page",
+        action: "judgement",
+        note  : "checked in code, so the transformation cannot read what it asks",
+      },
+    ]);
+  });
+});
+
+describe("mobile test: rules that pull against each other", () => {
+  it("reports a selection action that moved into a menu in one editor only", () => {
+    const Row = kind("TouchRow");
+    const rows = state("touch.rows", orderedSet(ref(Row)));
+    const All = tool({ id: "touch.all", name: "All", run: () => {} });
+    const None = tool({ id: "touch.none", name: "None", run: () => {} });
+    const claim = (ux: EditorBuilder<null>) =>
+      ux.implement(Selection, {
+        kind   : Row,
+        state  : { items: rows },
+        actions: { selectAll: All, selectNone: None },
+      });
+    const keys = (id: string) => [keymap(id, [["ctrl+A", All]])];
+
+    const app = appOf(
+      null,
+      new Probe<null>("canvas", keys("canvas"), (ux) => {
+        ux.toolbar().tool(None);
+        ux.menu("select", "Select").tool(All);
+        claim(ux);
+      }),
+      new Probe<null>("outline", keys("outline"), (ux) => {
+        ux.toolbar().tool(All).tool(None);
+        claim(ux);
+      })
+    );
+    const desktop = rulesFor(app.model, "desktop", houseRules);
+    expect(listed(check(app.model, desktop), "violated")).toEqual([]);
+
+    const moved = check(app.model, toTouch(desktop, { minTarget: 20, maxToolButtons: 5 }).rules);
+    expect(listed(moved, "violated")).toEqual([
+      "house.select-all-key: editors share no kind of route: canvas: menu; outline: button",
+    ]);
+  });
+});

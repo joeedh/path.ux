@@ -43,18 +43,18 @@ command page.write "Edit"
   requires notes.open is not empty and page.mode is Read
   route button page/cmd:page.write
   route hotkey Enter in page (keymap page)
-node list.menu.select/cmd:notes.select_all roles menu-row
-node list.menu.select/cmd:notes.select_none roles menu-row
-node list/cmd:notes.delete roles tool-button
-node list/cmd:notes.new roles tool-button
-node list/field:search roles text-input, search-field
-node list/open:list.menu.select roles menu-opener opens list.menu.select
-node page.menu.edit/cmd:page.copy roles menu-row
-node page.menu.edit/cmd:page.paste roles menu-row
-node page/cmd:page.done roles tool-button
-node page/cmd:page.write roles tool-button
-node page/open:page.menu.edit roles menu-opener opens page.menu.edit
-nodes list/item:Note/* roles item for each of notes.all runs notes.open
+node list.menu.select/cmd:notes.select_all roles menu-row size 24
+node list.menu.select/cmd:notes.select_none roles menu-row size 24
+node list/cmd:notes.delete roles tool-button size 28
+node list/cmd:notes.new roles tool-button size 28
+node list/field:search roles text-input, search-field size 24
+node list/open:list.menu.select roles menu-opener opens list.menu.select size 24
+node page.menu.edit/cmd:page.copy roles menu-row size 24
+node page.menu.edit/cmd:page.paste roles menu-row size 24
+node page/cmd:page.done roles tool-button size 28
+node page/cmd:page.write roles tool-button size 28
+node page/open:page.menu.edit roles menu-opener opens page.menu.edit size 24
+nodes list/item:Note/* roles item for each of notes.all runs notes.open size 22
 keymap list
   ctrl+N -> notes.new
   ctrl+A -> notes.select_all
@@ -104,6 +104,8 @@ rule house.press-covered: require a declared row for every press where always
   why A press that nothing declares is either a gap or a handler nobody wrote down.
 rule house.machines-sound: require every machine to be free of dead rows, traps and held states with no cancel
   why A gesture the user cannot finish or cancel leaves the pointer stuck.
+rule house.min-target: require every pressable control to be at least 20 pixels on its shorter side
+  why A control smaller than the pointer can reliably hit gets missed.
 rule house.valid-state: require every bound state to fit its declared type
   why A value that does not fit its declared type makes every check that reads it meaningless.
 rule Selection.selectAll.route@list: require route by hotkey | menu | button from list for notes.select_all
@@ -130,7 +132,7 @@ rule Clipboard.no-paste-from-nothing@page: forbid enabled page.paste when app.ha
 unverified (2)
   [static] house.valid-state: state: declared types are tested against values only when a snapshot is supplied
   [static] Selection.items-exist@list: notes.selection within notes.all: an invariant is an assumption until a snapshot or a trace tests it
-proved (29)
+proved (30)
   [static] protocol:Selection@list: notes.selection: items is bound to notes.selection: ordered set<ref Note>
   [static] protocol:Selection@list: notes.all: all is bound to notes.all: set<ref Note>
   [static] protocol:Modal@page: page.writing: on is bound to page.writing: bool
@@ -151,6 +153,7 @@ proved (29)
   [static] house.select-none-key: Selection.selectNone: 1 editor(s) agree on Escape
   [static] house.no-borrowed-keys: list: no key pressed in list reaches another editor's keymap
   [static] house.no-borrowed-keys: page: no key pressed in page reaches another editor's keymap
+  [static] house.min-target: nodes: each of 12 pressable control(s) is at least 20 pixels
   [static] Selection.selectAll.route@list: notes.select_all: reachable from list by menu, hotkey
   [static] Selection.selectNone.route@list: notes.select_none: reachable from list by menu, hotkey
   [static] Searchable.has-a-field@list: list: has a search field

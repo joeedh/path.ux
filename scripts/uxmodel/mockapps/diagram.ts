@@ -1,4 +1,4 @@
-import { Selection } from "../library";
+import { Pointer, Selection } from "../library";
 import { machine, row } from "../machine";
 import { App, Editor, keymap, tool, type EditorBuilder, type TextField } from "../mockhost/host";
 import { scope } from "../model";
@@ -32,8 +32,7 @@ export const S = {
 /** What the canvas works out about one pointer event before any machine sees it. */
 export const P = {
   target: fact("pointer.target", enumOf("CanvasTarget", "shape", "empty")),
-  button: fact("pointer.button", enumOf("Button", "left", "middle", "right")),
-  mods  : fact("pointer.mods", setOf(enumOf("Mod", "shift", "ctrl", "alt"))),
+  ...Pointer,
 };
 
 export interface ShapeData {

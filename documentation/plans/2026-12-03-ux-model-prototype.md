@@ -72,12 +72,13 @@ Each experiment records what was built, what was observed and what it says about
 - **Review 2** follows this stage.
 - Every experiment is done. Each has tests in tests/uxmodel/experiments.test.ts, except X8 (two reading agents) and X9 (tests/uxmodel/notes.test.ts). The results are under Findings.
 
-### Stage 3: the mobile test — todo
+### Stage 3: the mobile test — done
 
 - Take the diagram editor's rule set and transform it into a mobile-friendly form. Record which rules translate mechanically, which need judgement and which are new.
 - Copy the mock app and run the transformed rules against the copy.
 - Change the copy's UX until the rules pass. Record each change and the finding that asked for it.
 - **Review 3** follows this stage.
+- Done. The transformation is scripts/uxmodel/transform.ts, the reworked copy is scripts/uxmodel/mockapps/diagram_touch.ts, and tests/uxmodel/mobile.test.ts holds both. The results are under Findings.
 
 ### Stage 4: write-up — todo
 
@@ -175,3 +176,51 @@ Two agents answered the same fifteen questions about the diagram editor. One rea
 - **The core did have to grow a general escape.** Two obligations could not be written with the existing rule kinds: "Escape runs this command here" and "this editor holds a node with this role". They are `custom` rules, written as code over the model. A custom rule prints its own sentence and cannot be transformed.
 - A protocol slot states one exact type. `Modal` wanted "any variant" for its mode and got a derived boolean instead, which worked and is arguably clearer.
 - Proposal: the core holds the mechanism and a short list of protocols any office app would claim. `Selection` is the only one the prototype needed there.
+
+### The mobile test
+
+The rule set of the diagram editor was moved to touch input with no keyboard, and a copy of the app was reworked until it passed.
+
+**How the rule set was transformed.** `toTouch` goes through the rules one at a time and logs what it did to each. The checked-in log is tests/uxmodel/views/diagram.touch-before.txt.
+
+| What happened             | Rules | Which                                                                                                              |
+| ------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
+| Kept as written           | 14    | Invariants, guarantees about enabled state, unique keys, declared surfaces, press coverage, machine soundness      |
+| Changed by a fixed recipe | 7     | A route rule loses its hotkey; "the same key in every editor" becomes "the same kind of route"; the minimum size   |
+| Dropped                   | 2     | The two rules that speak only about key bindings                                                                   |
+| Added                     | 1     | How many tool buttons fit in one editor                                                                            |
+| Handed to a person        | 0     | None for the diagram editor. Three for the notes app: both custom rules, and a route rule that named only a hotkey |
+
+- **Most of the change is in the profile and not in the rules.** A profile says which events a platform lacks and what holds of every event's facts. Touch lacks key events, hover and the wheel, has one button and has no modifier keys. Fourteen rules are kept word for word and still report new faults, because a hotkey stops counting as a route and a row that needs a key or a modifier can no longer fire.
+- **Rules held as data are what made the recipe possible.** The two custom rules of the notes app are code, so the transformation can only flag them.
+- The standard pointer facts (button and modifiers) had to move into the library, since a profile that speaks about them has to mean the same thing in every app.
+
+**What the unchanged app failed.** 28 violations, of four kinds:
+
+- 21 controls are smaller than 44 pixels.
+- The canvas toolbar holds six buttons and five fit.
+- Two rows can never fire: shift-press to add to the selection, and the row that ignores the other mouse buttons.
+- Both held states of the pick machine can be cancelled only with Escape, so on touch nothing restores a drag.
+
+**What changed in the copy**, each with the finding that asked for it:
+
+| Change                                                                                             | Asked for by                                   |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Every toolbar, menu, text field and outline row declares a size of 48                              | The minimum target size                        |
+| The two drawing tools move from the toolbar into a Draw menu; Stop Drawing stays on the toolbar    | The toolbar limit                              |
+| The row for the other mouse buttons is removed                                                     | A row that cannot fire                         |
+| The shift-press row is removed; a long press on a shape now adds it to the selection or removes it | A row that cannot fire                         |
+| A press changes nothing until the finger lifts, holds or moves                                     | Needed so that a long press can mean something |
+| Letting go over a cancel zone calls a drag off, and so does the system taking the touch away       | A held state with no restoring exit            |
+
+- The copy differs from the original in 62 added and 51 removed lines of about 440. State, tools, preconditions, keymaps, guarantees and the waiver are untouched.
+- The reworked copy passes the transformed rules, every command is reachable by touch alone, and a touch-only session conforms to the declared machines, including both ways of calling a drag off.
+- The unchanged app still passes the desktop rules, so one model serves both rule sets.
+
+**What the rules did not catch.** These needed judgement the checker did not supply.
+
+- **Deleting the shift-press row would have passed.** The rules reported that the row could not fire. They had nothing to say about losing the ability to extend a selection, because the model knows that ability only as the name of a handler. Had it been a command, the rule that every command needs a route would have refused the deletion. Behaviour worth protecting should be a command.
+- **The rule about cancelling is satisfied by the system event alone.** A user cannot make the system take a touch away. The cancel zone was a design decision the rule allowed and did not require. A sharper rule would ask for a restoring exit by an event the user can cause.
+- **No rule asked for the keymaps to be removed, so the copy keeps them.** A tablet with a keyboard can still use them. A rule set for a phone might forbid them.
+- The toolbar limit and the rule that both editors offer Select All the same way pull against each other. Moving Select All into a menu on the canvas alone fixes the first and breaks the second. A probe confirms that the checker reports it, so the drawing tools moved instead.
+- A focused text field on touch brings up a keyboard. The profile has no way to say that typing exists while hotkeys do not.

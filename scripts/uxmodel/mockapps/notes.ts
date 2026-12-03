@@ -152,7 +152,7 @@ export class NoteList extends Editor<NotesDoc> {
     ux.toolbar().tool(NewNote).tool(DeleteNotes);
     ux.menu("select", "Select").tool(SelectAllNotes).tool(SelectNoNotes);
     ux.items(Note, N.notes, OpenNote);
-    this.search = ux.textField("search", "Search", "search-field");
+    this.search = ux.textField("search", "Search", { role: "search-field" });
 
     ux.implement(Selection, {
       kind   : Note,

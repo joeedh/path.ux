@@ -1,0 +1,107 @@
+kept (14)
+  house.unique-keys: does not depend on the input device
+  house.every-command-is-visible: names no hotkey
+  house.surfaces-declared: does not depend on the input device
+  house.press-covered: same rule; the touch profile changes which events and facts exist
+  house.machines-sound: same rule; the touch profile changes which events and facts exist
+  house.valid-state: does not depend on the input device
+  Selection.active-is-selected@canvas: does not depend on the input device
+  Selection.items-exist@canvas: does not depend on the input device
+  Selection.active-is-selected@outline: does not depend on the input device
+  Selection.items-exist@outline: does not depend on the input device
+  canvas.delete-works-on-a-selection: does not depend on the input device
+  canvas.select-all-works-on-a-selection: does not depend on the input device
+  canvas.no-placing-outside-a-drawing-tool: does not depend on the input device
+  canvas.paste-works-with-a-clipboard: does not depend on the input device
+changed (7)
+  house.select-all-key: one key in every editor becomes one kind of route in every editor
+  house.select-none-key: one key in every editor becomes one kind of route in every editor
+  house.min-target: the smallest target grows from 20 to 44
+  Selection.selectAll.route@canvas: a hotkey no longer counts; still needs menu or button
+  Selection.selectNone.route@canvas: a hotkey no longer counts; still needs menu or button
+  Selection.selectAll.route@outline: a hotkey no longer counts; still needs menu or button
+  Selection.selectNone.route@outline: a hotkey no longer counts; still needs menu or button
+dropped (2)
+  house.no-dead-bindings: speaks only about key bindings
+  house.no-borrowed-keys: speaks only about key bindings
+added (1)
+  touch.toolbar-fits: a consequence of the larger targets on a narrow screen
+
+ruleset desktop for touch input
+  lacks key:*, hover, wheel
+  assume pointer.button = left
+  assume pointer.mods is empty
+rule house.unique-keys: require unique node keys in each scope
+  why A key that names two controls in one scope cannot be pointed at.
+rule house.every-command-is-visible: require route by menu | button for every command
+  why A command reachable only by a hotkey cannot be discovered by looking.
+rule house.select-all-key: require one common kind of route for Selection.selectAll in every editor
+  why Select All must be the same key in every editor that has a selection. Without keys, the same holds for where the control is found.
+rule house.select-none-key: require one common kind of route for Selection.selectNone in every editor
+  why Clearing the selection must be the same key in every editor that has a selection. Without keys, the same holds for where the control is found.
+rule house.surfaces-declared: require every pointer surface to respond only through declared machines
+  why A pointer handler the model cannot read is behaviour no rule can hold to account.
+rule house.press-covered: require a declared row for every press where always
+  why A press that nothing declares is either a gap or a handler nobody wrote down.
+rule house.machines-sound: require every machine to be free of dead rows, traps and held states with no cancel
+  why A gesture the user cannot finish or cancel leaves the pointer stuck.
+rule house.min-target: require every pressable control to be at least 44 pixels on its shorter side
+  why A control smaller than the pointer can reliably hit gets missed.
+rule house.valid-state: require every bound state to fit its declared type
+  why A value that does not fit its declared type makes every check that reads it meaningless.
+rule Selection.selectAll.route@canvas: require route by menu | button from canvas for diagram.select_all
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@canvas: require route by menu | button from canvas for diagram.select_none
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.active-is-selected@canvas: invariant doc.active is empty or doc.active in doc.selection
+  why An active element that is not selected cannot be shown as part of the selection.
+rule Selection.items-exist@canvas: invariant doc.selection within doc.shapes
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule Selection.selectAll.route@outline: require route by menu | button from outline for diagram.select_all
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@outline: require route by menu | button from outline for diagram.select_none
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.active-is-selected@outline: invariant doc.active is empty or doc.active in doc.selection
+  why An active element that is not selected cannot be shown as part of the selection.
+rule Selection.items-exist@outline: invariant doc.selection within doc.shapes
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule canvas.delete-works-on-a-selection: require enabled diagram.delete when doc.selection is not empty
+  why Delete must never refuse while something is selected.
+rule canvas.select-all-works-on-a-selection: require enabled diagram.select_all when doc.selection is not empty
+  why If something is selected then something exists, so Select All must be offered.
+rule canvas.no-placing-outside-a-drawing-tool: forbid enabled diagram.place_shape when doc.mode is Select
+  why Enter must not create shapes while the user is selecting.
+rule canvas.paste-works-with-a-clipboard: require enabled diagram.paste when doc.hasClipboard = true
+  why Paste must be offered whenever the clipboard holds something.
+rule touch.toolbar-fits: forbid more than 5 controls with the role tool-button in one scope
+  why Buttons large enough to press leave room for few of them in one row.
+
+violated (28)
+  [static] house.machines-sound: canvas.pick: idle --press--> idle [pointer.button = left and pointer.target = shape and pointer.mods contains shift]: toggle: the guard can never hold with touch input
+  [static] house.machines-sound: canvas.pick: idle --press--> idle [not pointer.button = left]: the guard can never hold with touch input
+  [static] house.machines-sound: canvas.pick: pressed --key:Escape--> idle: restore (restores): touch input has no key:Escape event
+  [static] house.machines-sound: canvas.pick: dragging --key:Escape--> idle: restore (restores): touch input has no key:Escape event
+  [static] house.machines-sound: canvas.pick: pressed: the machine holds the input in pressed with no touch event that restores what it changed
+  [static] house.machines-sound: canvas.pick: dragging: the machine holds the input in dragging with no touch event that restores what it changed
+  [static] house.min-target: canvas/cmd:diagram.select_all: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/cmd:diagram.select_none: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/cmd:diagram.delete: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/cmd:diagram.draw_rect: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/cmd:diagram.draw_ellipse: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/cmd:diagram.exit_draw: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/open:canvas.menu.file: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.file/cmd:diagram.save: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/open:canvas.menu.select: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.select/cmd:diagram.select_all: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.select/cmd:diagram.select_none: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.select/cmd:diagram.invert_selection: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/open:canvas.menu.edit: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.edit/cmd:diagram.copy: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.edit/cmd:diagram.paste: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.edit/cmd:diagram.duplicate: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas.menu.edit/cmd:diagram.delete: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: canvas/field:label: is 24 pixels on its shorter side, and needs 44
+  [static] house.min-target: outline/cmd:diagram.select_all: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: outline/cmd:diagram.select_none: is 28 pixels on its shorter side, and needs 44
+  [static] house.min-target: outline/item:Shape/*: is 22 pixels on its shorter side, and needs 44
+  [static] touch.toolbar-fits: canvas: holds 6 control(s) with the role tool-button, and 5 fit
