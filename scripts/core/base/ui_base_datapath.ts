@@ -44,6 +44,79 @@ export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
   await elem.ctx.toolstack.foldOrExec(elem.ctx, toolop);
 }
 
+/**
+ * Optional model hooks for an interactive edit: a slider drag, from press to release.
+ * A model that has them hears when the drag starts and ends, so it can make the drag's
+ * writes one undo step, or revert them all on cancel. A model without them sees only
+ * the writes, as before. `ctx.api` is checked for them at drag start.
+ */
+export interface InteractiveModel<CTX extends ContextLike = ContextLike> {
+  /** A drag on `path` starts. Whatever it returns is passed back to endInteractive. */
+  beginInteractive?(ctx: CTX, path: string): unknown;
+  /**
+   * The drag ended. Every write of the drag happens between the two calls. `cancelled`
+   * is true when the user cancelled (Escape); the widget has then already written the
+   * value the drag started from, inside the drag, so a model may revert the whole drag
+   * or keep it as a step that changes nothing.
+   */
+  endInteractive?(ctx: CTX, token: unknown, cancelled: boolean): void;
+}
+
+/** The drag a widget has told its model about, until it ends. */
+export interface PathInteractiveState<CTX extends ContextLike = ContextLike> {
+  api: InteractiveModel<CTX>;
+  ctx: CTX;
+  token: unknown;
+}
+
+/**
+ * Tells the model a drag on the widget's datapath starts, if the model has the hook.
+ * A drag the widget never ended is ended first, as committed.
+ */
+export function beginPathInteractive<CTX extends ContextLike = ContextLike>(
+  elem: AnyUIBase<CTX>,
+  ctx: CTX | undefined = elem.ctx
+): void {
+  if (elem._pathInteractive) {
+    endPathInteractive(elem, false);
+  }
+
+  const path = elem.getAttribute("datapath");
+  const api = ctx?.api as InteractiveModel<CTX> | undefined;
+
+  if (!ctx || !path || typeof api?.beginInteractive !== "function") {
+    return;
+  }
+
+  try {
+    const token = api.beginInteractive(ctx, path);
+    elem._pathInteractive = { api, ctx, token };
+  } catch (error) {
+    util.print_stack(error as Error);
+    console.error(`beginInteractive failed for datapath "${path}"`);
+  }
+}
+
+/** Tells the model the widget's drag ended. Does nothing when no drag was begun. */
+export function endPathInteractive<CTX extends ContextLike = ContextLike>(
+  elem: AnyUIBase<CTX>,
+  cancelled: boolean
+): void {
+  const state = elem._pathInteractive as PathInteractiveState<CTX> | undefined;
+  if (!state) {
+    return;
+  }
+
+  elem._pathInteractive = undefined;
+
+  try {
+    state.api.endInteractive?.(state.ctx, state.token, cancelled);
+  } catch (error) {
+    util.print_stack(error as Error);
+    console.error("endInteractive failed");
+  }
+}
+
 export function loadNumConstraints<CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
   prop: toolprop.ToolProperty | undefined,
