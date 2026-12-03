@@ -664,7 +664,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     const cancel = (restore_value: boolean) => {
       this._pressed = false;
 
-      // every exit fires on_change exactly once, below
+      // every exit fires on_change once, below; a realtime slider too, so the end of a
+      // drag always reaches listeners, inside the drag like its moves
       if (restore_value) {
         this.setValue(startvalue, false, true, true);
       } else if (!this.realtime) {
