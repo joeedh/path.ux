@@ -161,3 +161,52 @@ test("beginning a drag ends one the widget never ended, as committed", () => {
   slider.endPathInteractive(false);
   expect(log).toEqual(["begin x", "end 1 committed", "begin x", "end 2 committed"]);
 });
+
+test("a second press ends a NumSlider drag the way a release does", async () => {
+  const slider = await dragNumSlider(makeModel(), (h) => h.on_pointerdown(ev()));
+  expect(log.at(-1)).toBe("end 1 committed");
+  expect(slider.pathUndoGen).toBe(1);
+});
+
+/** Starts a simple slider drag with one move, without ending it. */
+function startSimpleDrag() {
+  const { slider, modal } = mount<NumSliderSimpleBase>("numslider-simple-base-x", makeModel());
+  (slider as unknown as { _setFromMouse(e: unknown): void })._setFromMouse = (e: unknown) => {
+    slider.setValue((e as { x: number }).x, true, true);
+  };
+  log = [];
+  start = slider.value as number;
+  slider._startModal(ev({ x: 5 }) as PointerEvent);
+  modal.handlers!.pointermove(ev({ x: 6 }));
+  return { slider, modal };
+}
+
+test("Escape on a simple slider writes the start value inside the drag, then ends it cancelled", () => {
+  const { modal } = startSimpleDrag();
+  modal.handlers!.keydown(ev({ keyCode: 27 }));
+  expect(modal.handlers).toBeUndefined();
+  expect(log[0]).toBe("begin x");
+  expect(log.at(-2)).toBe(`set x ${start}`);
+  expect(log.at(-1)).toBe("end 1 cancelled");
+});
+
+test("Enter on a simple slider ends the drag committed", () => {
+  const { modal } = startSimpleDrag();
+  modal.handlers!.keydown(ev({ keyCode: 13 }));
+  expect(log.at(-1)).toBe("end 1 committed");
+  expect(log.slice(1, -1).every((s) => s.startsWith("set x "))).toBe(true);
+});
+
+test("removing a slider mid-drag ends its drag as committed", () => {
+  const { slider } = startSimpleDrag();
+  slider.remove();
+  expect(log.at(-1)).toBe("end 1 committed");
+  expect(slider._pathInteractive).toBeUndefined();
+
+  const { slider: ns, modal } = mount<NumSlider>("numslider-x", makeModel());
+  log = [];
+  ns.dragStart(ev({ x: 10 }) as PointerEvent);
+  expect(modal.handlers).toBeDefined();
+  ns.remove();
+  expect(log).toEqual(["begin x", "end 1 committed"]);
+});

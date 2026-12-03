@@ -782,8 +782,10 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       },
 
       on_pointerdown: (e: PointerEvent) => {
-        this.popModal();
-        this.endPathInteractive(false);
+        // a second press ends the drag the way a release does
+        this.undoBreakPoint();
+        cancel(false);
+        fire();
       },
     };
 
@@ -930,6 +932,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
   disconnectedCallback(): void {
     this._laidOut = false;
+    // removed mid-drag: the writes so far stand, so the model's step is committed
+    this.endPathInteractive(false);
 
     if (this._watchingLayout) {
       this._watchingLayout = false;
@@ -1305,10 +1309,19 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this.setValue(val, fire, fire);
   }
 
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    // removed mid-drag: the writes so far stand, so the model's step is committed
+    this.endPathInteractive(false);
+  }
+
   _startModal(e: PointerEvent | undefined) {
     if (this.disabled) {
       return;
     }
+
+    // what Escape restores
+    const startValue = this._value;
 
     if (!this.modal) {
       // before the drag's first write (the press sets the value), so the model can
@@ -1328,7 +1341,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this.ma = new util.MovingAvg(e && eventWasTouch(e) ? 4 : 2);
     let handlers: unknown;
 
-    const end = () => {
+    const end = (cancelled = false) => {
       if (handlers === undefined) {
         return;
       }
@@ -1336,11 +1349,14 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       this.popModal();
       handlers = undefined;
 
-      if (!this.realtime) {
+      if (cancelled) {
+        // inside the drag, like NumSlider's Escape
+        this.setValue(startValue, true, true, true);
+      } else if (!this.realtime) {
         this.setValue(this._value, true, true, true);
       }
 
-      this.endPathInteractive(false);
+      this.endPathInteractive(cancelled);
     };
 
     handlers = {
@@ -1364,8 +1380,11 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
         switch (e.keyCode) {
           case keymap["Enter"]:
           case keymap["Space"]:
-          case keymap["Escape"]:
             end();
+            break;
+          case keymap["Escape"]:
+            end(true);
+            break;
         }
       },
     } as Record<string, (e: Event | KeyboardEvent | PointerEvent) => void>;
