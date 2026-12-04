@@ -11,7 +11,7 @@ Design under test: [the UX model language plan](2026-12-03-ux-model-language.md)
 
 ## Ground rules for this run (owner, 2026-12-03)
 
-- No pressure tests. The rule is removed from this worktree's CLAUDE.md.
+- No pressure tests. The rule was taken out of the worktree's CLAUDE.md for the run and put back before the branch landed, so it never left master.
 - Three code reviews of the worktree by an agent, at points chosen during the run.
 - One mobile test: a mock app's rules are transformed into a mobile-friendly form, the app is copied, and the copy's UX is changed until it meets the new rules.
 - Mock apps only. The prototype does not touch path.ux's widgets.
@@ -30,7 +30,7 @@ Status values: `todo`, `in progress`, `done`.
 ### Stage 0: worktree — done
 
 - Sibling worktree created, submodule initialised, dependencies installed.
-- Pressure-test rule removed from CLAUDE.md.
+- Pressure-test rule removed from the worktree's CLAUDE.md for the length of the run.
 
 ### Stage 1: minimum viable implementation — done
 
@@ -84,7 +84,14 @@ Each experiment records what was built, what was observed and what it says about
 
 - Findings for each experiment are written into this file.
 - Decisions the findings support are proposed in the language plan, each marked as a proposal.
-- Done. The proposals are section 12 of the language plan.
+- Done. The proposals were written as section 12 of the language plan. Stage 5 has since moved them into its body.
+
+### Stage 5: apply the lessons to the language plan — done
+
+- The owner asked for the lessons to be applied to the language plan.
+- Sections 0 to 10 of the language plan now carry them, each marked _prototype_. Input profiles became its section 3.8.
+- Its section 12 is now a record: where each lesson went, what the reviews found and the limits of the evidence.
+- Its open questions 19 to 26 are the ones this run raised and did not answer.
 
 ## Reviews
 
