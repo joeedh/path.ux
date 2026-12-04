@@ -1,8 +1,8 @@
 /*
- * Launches the example/ app under Electron with the Chrome DevTools Protocol
+ * Launches an app folder (example/ by default) under Electron with the Chrome DevTools Protocol
  * enabled, for use via `pnpm electron`.
  *
- *   pnpm electron [--port=9222] [--no-wait] [-- <extra chromium args>]
+ *   pnpm electron [--app=example] [--port=9222] [--no-wait] [-- <extra chromium args>]
  *
  * The CDP endpoint is http://127.0.0.1:<port>. Drive it with
  * `pnpm cdp <command>` (see buildtools/cdp.mjs).
@@ -13,14 +13,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const appDir = path.join(root, "example");
+let appName = "example";
 
 let port = 9222;
 let wait = true;
 const extraArgs = [];
 
 for (const arg of process.argv.slice(2)) {
-  if (arg.startsWith("--port=")) {
+  if (arg.startsWith("--app=")) {
+    appName = arg.slice("--app=".length);
+  } else if (arg.startsWith("--port=")) {
     port = parseInt(arg.slice("--port=".length));
   } else if (arg === "--no-wait") {
     wait = false;
@@ -34,9 +36,16 @@ if (isNaN(port)) {
   process.exit(1);
 }
 
-/* The example bundle is produced by the main build. */
+const appDir = path.join(root, appName);
+
+if (!fs.existsSync(path.join(appDir, "package.json"))) {
+  console.error(`No app folder at ${appDir}`);
+  process.exit(1);
+}
+
+/* The app bundle is produced by the main build. */
 if (!fs.existsSync(path.join(appDir, "dist", "app.js"))) {
-  console.log("example/dist/app.js missing; running build...");
+  console.log(`${appName}/dist/app.js missing; running build...`);
   const res = spawnSync(process.execPath, [path.join(root, "buildtools", "esbuild.mjs")], {
     cwd  : root,
     stdio: "inherit",
