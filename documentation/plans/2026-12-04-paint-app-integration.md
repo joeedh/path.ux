@@ -1,6 +1,6 @@
 # Paint app: the next integration test for the UX model
 
-Status: **rough high-level plan, pressure-tested once. Stages 0 and 1 are done, and stage 2 is in progress.** Date: 2026-12-04. Owner's direction of the same date.
+Status: **rough high-level plan, pressure-tested once. Stages 0 to 2 are done, and stage 3 is in progress.** Date: 2026-12-04. Owner's direction of the same date.
 Related: [the UX model language plan](2026-12-03-ux-model-language.md), [the master task list](ux-model-lint-tasklist.md), [the prototype run](2026-12-03-ux-model-prototype.md), [the smartphone UX report](../research/smartphone-productivity-ux.md).
 
 This plan is deliberately rough. Nothing below fixes an API or a file layout. Stage 1 wrote the detailed documents for the desktop app, and the agent that builds the app reads those and not this file:
@@ -180,9 +180,9 @@ Done on 2026-12-04. The four documents are listed at the top of this file.
 - **Two agents with fresh context pressure-tested the documents.** One checked the designs against the library's source, and the other checked coverage of this plan, leaks of the UX model, and whether the plan can be carried out. Section 10 of the implementation plan lists what changed.
 - **The documents were split** to stay under 35 KB each.
 
-### Stage 2: library and build work the app needs first — in progress
+### Stage 2: library and build work the app needs first — done
 
-Started on 2026-12-04. The planning session made the worktree `C:\dev\path.ux-paint-app` on branch `paint-app` and wrote its Claude settings. The builder marks each task's status in the implementation plan on that branch, so this file does not repeat it.
+Started and finished on 2026-12-04, in the session `pathux-paint-app`. The planning session made the worktree `C:\dev\path.ux-paint-app` on branch `paint-app` and wrote its Claude settings. The builder marks each task's status in the implementation plan on that branch, so this file does not repeat it.
 
 The tasks are in section 5 of the implementation plan. In outline:
 
@@ -192,7 +192,15 @@ The tasks are in section 5 of the implementation plan. In outline:
 - Undo and redo are ToolOps with toolpaths.
 - `example/` keeps working until the owner retires it.
 
-### Stage 3: the desktop app — todo
+What the builder reported, as 16 commits on `paint-app` from `b2c6bae1` to `4220d0d4`:
+
+- Tasks T1 to T7, L1 to L5, L10 and L11 are each one commit.
+- One library gap was not in the notes: `IContextBase` was not exported from the entry point. The fix adds a name to the public surface.
+- Six of the 26 tests in playwright/richtext/forms.spec.ts fail, before and after the change to their URL. The fault is older than this work and nobody has looked into it.
+- happy-dom cannot hold a whole screen, so the load hooks of task L2 were checked in NW.js and not in a unit test.
+- The planning session checked that no commit touches a path on the reading ban and that the settings file is not committed. It did not run the tests again.
+
+### Stage 3: the desktop app — in progress
 
 Built by an agent in milestones, each one runnable and committed. Section 6 of the implementation plan gives each milestone's contents and its done conditions. The builder stops for a code review after milestones 3 and 6. In outline:
 
