@@ -1,0 +1,115 @@
+# UX model language: open questions and claims to falsify
+
+Part of [the UX model language plan](2026-12-03-ux-model-language.md), which holds the status, the goals, the decisions and the list of parts.
+Sections 9 to 10. Section numbers are shared by every part, and the list of parts says which file holds each.
+
+## 9. Open questions
+
+1. **Surface syntax of the emitted text.** TS-flavoured generics (as the sketch) or a flatter form? Emission is by machine, so the choice is about LLM and human reading only, and canonical formatting.
+   - Applied from the prototype: the frontend form is plain TypeScript declarations (6.1).
+   - The text the prototype emits is a flat form with one declaration to a line, and its reader answered 15 of 15 questions (6.5). The choice between that and a TS-flavoured form is still open.
+2. **Type-system power.** Do protocols need parametric kinds (`Selection<K>`) as a real generic mechanism, or is a template expanded before checking enough? Parametric roles (`toolmode(m)`) assume at least simple parameters.
+   - _Prototype:_ a protocol took its kind as an ordinary argument of the claim, with no generic mechanism (3.7). Parametric roles were not exercised.
+3. **Expression language.** Decided for now: the closed predicate form is enough. Revisit if a surveyed rule needs arithmetic; facts computed by the host remain the escape.
+   - _Prototype:_ no rule in either mock app needed arithmetic. `atLeast` compares the size of a set with a constant. A test for the kind of a member was wanted once and left out (question 16).
+4. **Who evaluates `derive`.** Decided: the installing call evaluates closed predicates and emits them; `opaque(fn, {reads})` covers the rest (3.5, 6.2). Remaining detail: how `reads` is verified in debug mode, and whether path.ux datapath observation supplies change notification for closed predicates.
+   - _Prototype:_ a trace verifies `reads` by looking for an answer that flips while no declared read changed (3.5). That finds an undeclared read only when a trace happens to exercise it.
+5. **Per-object modes and multi-object edit** (Blender). Decided in part: multi-object edit is in version 1 as a `participants` set on the mode variant (section 4). Deferred: a mode stored on each object, and gizmos owned by objects. Remaining detail:
+   - How `items` binds when each participant keeps its own selection store: a union of several paths, or one store the host supplies.
+   - Whether `active` is one element, or an active object plus an active element in each participant.
+   - Whether keyed state can be added later without changing ids or existing `implements` bindings. Deferring per-object modes is only safe if it can.
+6. **Where the language implementation lives and in what language.** It must run headless in Node and inside forgedcc; path.ux (TS) is the likely host, with coredcc supplying kinds and commands. Any coredcc change is for `forge-planner`. Grounding found that path.ux and coredcc each already expose a command catalog, refusal reasons and watched datapaths to TypeScript without a window (11.2, 11.5).
+7. **Snapshot cost on large scenes.** Sampling policy for families, and what an LLM actually needs from a 3D snapshot.
+8. **Generated model view files:** checked in (stable, reviewable, can drift) or generated on demand (always current, needs a runnable build)?
+   - _Prototype:_ the view files were checked in and a test compares them with a fresh emission, so they could not drift. That worked for two mock apps that build with no DOM, and it does not settle the question for a host whose builders need one.
+9. **Migration:** existing `StdUXMeta` records and Visualnovel `uxmodel` records as the first emitters; which protocols to write first, to test the language against a real editor?
+   - _Prototype:_ nothing was tried against `StdUXMeta` or a real widget (question 19).
+
+Raised by the grounding pass (section 11):
+
+10. **Ids.** Decided: a scope the author declares, a key that says what the control does, and the thing it acts on as a separate field (3.3). The alternative was to add a key to every builder and derive the scope from container nesting; no builder takes a key today, and Visualnovel tried tree-shaped paths and dropped them (11.1 item 2).
+    - Remaining detail: whether to split Visualnovel's `on` into two fields from the start, one a discriminator the author picks and one the subject. Proposed, not agreed.
+    - Visualnovel uses the decided scheme (read in its renderer/rules/anchors.ts and toolmeta.ts):
+      - The scope is a "home" from a closed, declared list: an editor id, the header, or one of the toolbar popups. Nothing derives it from the widget tree.
+      - A control's key says what it does: `cmd:<command id>` or `fx:<effect id>`, with an optional `#<on>` that the author supplies to tell two controls apart. A row that selects something is `item:<kind>/<key>`, where the key is a domain id and never an index or a label.
+      - The props a control acts on stay out of the identity, because they differ between a fixture and the live screen.
+      - A test asserts that no key appears twice in one home.
+      - Its remaining trouble is `on`, which serves as both the discriminator and (often) the subject. That is the source of the 72-of-295 mismatch in 11.1 item 2.
+11. **A fixture tier.** Decided: fixtures are left out altogether for now. The aim is checks that are more formal than the ones Visualnovel has, and a fixture system is added later only if that turns out not to be possible (section 2).
+12. **Tool-button disabling.** Decided: `c.tool` disables its button from `canRun`, and the check may be asynchronous. Inputs are covered by `container.toolPanel`.
+    - `toolPanel` builds one widget for each input, bound to `toolDefaults.<toolpath>.<input>`, and then the tool's button. The default `ToolOp.invoke` loads those saved defaults, so an op built through `api.createTool` carries them. Menu rows already build the op for their check that way.
+    - The inputs are therefore datapaths. A change to one can be watched and can trigger a new check.
+    - Remaining detail: what triggers a new check when state other than the inputs changes (polling, or a watch on the declared reads), and what the button shows while an answer is pending. Menu rows stay disabled until the answer settles.
+13. **State with no datapath.** May `implements` bind to a host accessor function as well as to a path, and where does the type of that state come from?
+    - Applied from the prototype: a binding may be an accessor, and the type comes from a term declared once at module level (3.1).
+    - Remaining detail: how a term whose type is a variant, a reference or a set binds to a path.ux datapath, since the data API has none of those (11.1 item 4).
+14. **Uncovered handlers.** Drop the automatic report and define coverage by what is declared, or add a lint for raw listeners in application code?
+    - Applied from the prototype: coverage is defined by declaration (section 2).
+    - A lint for raw listeners in application code was not tried. It would cover part of what no tier sees.
+15. **Input precedence.** Decided: the model states the precedence explicitly. It has to respect how path.ux already divides keyboard handling, and must not describe or introduce a second dispatch path.
+    - **Keys reach one of two places.** An element that holds input focus (a text box) captures its own keyboard events. Every other key goes to the single global handler, which resolves an ordered list of keymaps from the active editor and then the screen keymap.
+    - The model's keyboard chain for an editor is therefore the list its `getKeyMaps()` returns, in order. A mode or a gizmo contributes keymaps to that list. Neither handles keys itself.
+    - A focused input element is declared as an owner of the keyboard while it has focus (3.6). It sits outside the keymap chain.
+    - **The pointer has its own chain,** separate from the keyboard's: modal capture first, then the order the editor gives its gizmos, its mode and its navigation.
+    - The keyboard chain includes the two fallbacks the global handler has today: `testAllKeyMaps`, which tries every other area, and the area's `on_keydown` (decided).
+    - Applied from the prototype: a mode contributes a machine with a condition, listed before the editor's own machine on the same surface (3.6). The diagram app's drawing tool needed nothing else.
+    - Not tested: the order among gizmos, a mode and navigation.
+16. **Selection over several kinds.** One `Selection` over a sum of kinds, or two instances with declared clearing rules between them?
+    - Applied from the prototype: one claim for each kind, each with a label, and an ordinary invariant between them (3.7).
+    - Open: whether to add a test for the kind of a member to the predicate language, and how to tell the solver that two sub-kinds are disjoint (section 7).
+17. **DCC terms in the core language.** Decided: a space is a name the host declares, `view dependent` means that bounds depend on a view transform, and `emitSnapshot` takes a named view where it took a `camera` (3.4, 6.3).
+    - Applied from the prototype: the resolution query and the static anchor map (3.4).
+    - Still awaiting agreement: the split of the library in section 4. The prototype supports it and tested only `Selection`.
+18. **Formal preconditions for tools.** With fixtures out, a `require enabled when P` guarantee over a tool button can be tested only against live snapshots and traces, because `canRun` is opaque code. Should a tool be able to state its precondition as a closed predicate, from which its `canRun` is derived, so that the guarantee can be proved from the schema?
+    - Applied from the prototype: yes, with declared writes as well (3.5). A coded check with declared reads stays as the escape.
+
+Raised by the prototype (section 12):
+
+19. **A real host.** Everything ran on a mock host of about 700 lines. Which path.ux slice comes first, given what 11.4 lists as needed before NodeEditor can be described?
+    - A machine table has to be run and recorded by modal ToolOps, which is where path.ux's gestures live.
+    - Nodes have to come from builders that need a DOM (11.1 item 10).
+20. **Measured sizes, and targets that are not nodes.** A size rule needs sizes that a host measured. On a canvas the targets a finger presses most are shapes, and a shape is not a node. Do canvas elements enter the model as an anchor family that carries a size?
+21. **Handlers that carry behaviour.** A behaviour the model knows only as a handler name is protected only while some row still names it, and deleting those rows passes every rule. Should a handler that changes declared state have to be a command?
+    - path.ux's convention for modal gestures already commits a document change through a separate undoable op, and that op would be the command.
+22. **What a profile can say.** A profile lists missing events and facts that always hold. It cannot say that typing exists while hotkeys do not, and it cannot tell a phone from a tablet with a keyboard.
+23. **Consistency across editors without keys.** "The same kind of route in every editor" asks for much less than "the same key in every editor". Two editors with unrelated gestures both pass it. What should a touch rule set ask for in its place?
+24. **Rules that count controls.** The toolbar limit counts one role. Moving two tools into a new menu costs nothing under it, although the menu's opener takes as much room as a button. Does a space budget belong among the rule kinds?
+25. **Proofs withdrawn too readily.** A proof lists every invariant that shares state with the predicates it used. The list can include an invariant the proof did not need, so a proof may be withdrawn that could have stood. Is tracking the invariants a proof really used worth its cost?
+26. **Rules that conflict.** The toolbar limit and "both editors offer Select All the same way" could not both be met by the obvious fix, and the checker reported the second when the first was fixed. Should a rule set be checked for rules that no model can meet together?
+
+## 10. Claims to falsify in the pressure test
+
+A fresh agent, given the files of this plan and the code but not the reasoning. The grounding pass (section 11) has already answered some of these as written; each such claim carries a note. Sections 0 to 10 were revised from the prototype on 2026-12-03, and each claim below also says what the prototype did and did not show. The prototype was not a pressure test, and it ran on a mock host.
+
+- Protocols (obligations + invariants + `implements`) are expressive enough to define Selection, Mode, Gesture and Request without engine primitives, for every behaviour in the survey.
+  - Grounding: `Selection<K>` as written does not fit NodeEditor (11.1 item 7), and `Mode` as written is smaller than a real toolmode (item 12).
+  - Prototype: `Selection` and three protocols of an app were written with no engine primitive. Two obligations needed a rule written as code. `Mode`, `Gesture` and `Request` were not written as protocols.
+- Static, snapshot and trace tiers cover the checks in section 7 without needing a fourth.
+  - Grounding: Visualnovel's state fixtures were a candidate fourth. They are left out for now (question 11).
+  - Prototype: three tiers were enough for two mock apps. The results needed two more values, `observed` and `waived`.
+- A closed predicate language plus small machines expresses the sketch's rules and the survey's keymap layering without escaping to code.
+  - Grounding: false for NodeEditor's double press (elapsed time), its click slop (distance on each axis) and its link pick (nearest within a radius). Each needs a fact the host computes.
+  - Prototype: true for both mock apps, with pointer facts that the host computes and with conditional keymaps for layering. Neither app has a double press, click slop or a nearest pick.
+- Registration-is-description can be added to path.ux's builders without breaking existing widgets, and `StdUXMeta` can emit nodes of this form. Verify against `ui_meta_tags.ts`, `ui_meta_walk.ts`, and the NodeEditor selection code.
+  - Grounding: most widgets carry no tag, and builders cannot run without a DOM (11.1 items 1, 10 and 11).
+  - Prototype: not tested. The mock host is not path.ux.
+- Anchor families with layer and order give a total pick order for a viewport with gizmos, scene elements and widgets over it.
+  - Grounding: the one 3D editor read has no such order in code (11.1 item 13).
+  - Prototype: not tested.
+- Emission of a 3D editor with 100k elements stays small with families and sampling.
+  - Prototype: not tested.
+- A tool's `canRun` and refusal can be wrapped as `opaque(fn, {reads})` by `container.tool` with honest `reads`, and `require enabled when P` can be checked from the node's actual flag. Verify against path.ux `ToolOp.canRun`, `Refusal` and the meta walk.
+  - Grounding: no tool button reads `canRun` today, and reads are observable only at the context and datapath boundary (11.1 items 1 and 3).
+  - Prototype: a closed `requires` replaces the wrapper for most tools (3.5). The wrapper was used for one tool, on a mock host where every read is observable.
+- An id made of a declared scope and a key for what the control does is unique within its scope and survives a rebuild, a reorder and a change of data prefix. (This replaces the earlier claim about structural ids, which grounding answered; see question 10.)
+  - Prototype: a rule checks that keys are unique in a scope, and both mock apps pass it. Rebuilds, reorders and data prefixes were not tested.
+- Multi-object edit fits as a `participants` set on one mode variant, with no keyed state and no quantifier beyond the `all` form invariants already use.
+  - Prototype: not tested.
+
+Claims the prototype adds:
+
+- The solver never reports a false proof. Reviews found three after its own tests passed (section 7).
+- A proof is withdrawn whenever evidence breaks something it rests on, for every rule kind that uses the solver.
+- One model of a real editor can pass a desktop rule set and a touch rule set. The prototype showed it for a mock app that was reworked with that aim.
+- A machine table can be both run and recorded by path.ux's modal ToolOps.
+- Coverage by declaration leaves nothing unseen that changes declared state, given a trace that exercises it.
