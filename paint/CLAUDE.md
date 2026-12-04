@@ -63,7 +63,7 @@ The `--app` flag, the `paint` part of `typecheck` and `gen:paths:paint` exist on
 
 ## Undo
 
-- An op holds ids, never references to layers or shapes.
+- An op holds ids, never references to layers or shapes still in the document. It may keep an object it removed from the document, as `layer.delete` does, since that object is its undo data.
 - An op records the ids it acted on and undoes from that record.
 - An op that makes a layer or a shape keeps the ids it made, and a redo uses them again.
 - A widget that edits a layer or a shape binds to the path with the id in it, such as `doc.layers[7].opacity`, and never to a path through the active item.

@@ -229,7 +229,7 @@ Status: `done`.
   - Checked in NW.js over CDP: the layer rows, the toggles, the brush list following `brush.add` and `brush.delete`, and the Properties body scrolling.
 - Review fixes, 2026-12-04:
   - Groups A and B of the planning session's review are done. The faults it found in the library are in the section 9 table, and the choices it asked to have written down are under "Choices recorded".
-  - A10 asked for an edit to the first bullet under "Undo" in paint/CLAUDE.md. Design 4.5 is changed, and the edit to paint/CLAUDE.md is left for the owner.
+  - A10: the first bullet under "Undo" in paint/CLAUDE.md and design 4.5 both say an op may keep an object it removed from the document as its undo data. The owner approved the paint/CLAUDE.md edit.
   - Group C (C1 and C2) is left for the owner.
   - Milestone 4 waits for the owner.
 
