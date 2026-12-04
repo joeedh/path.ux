@@ -7,6 +7,8 @@ export { compile, mount } from "./jsx/mount";
 // Side-effect import: pulls the global JSX namespace declaration into the program.
 import "./jsx/intrinsics";
 
+// The context type every widget's CTX parameter extends
+export type { IContextBase } from "./core/context_base";
 export * from "./core/datapath_registry";
 export * from "./core/widget_registry";
 export * from "./core/ui_base";

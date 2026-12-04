@@ -688,6 +688,7 @@
     "HotKeyCallback",
     "IAreaDef",
     "IBaseVector",
+    "IContextBase",
     "ILockableCtx",
     "INumVectorLimited",
     "IOpenNumVector",
