@@ -72,7 +72,11 @@ export function getMime(path: string) {
 }
 
 export class PlatformAPI {
-  static writeFile(data: ArrayBuffer | string, handle: FilePath, mime: string): Promise<unknown> {
+  static writeFile(
+    data: ArrayBuffer | Uint8Array | string,
+    handle: FilePath,
+    mime: string
+  ): Promise<unknown> {
     throw new Error("implement me");
   }
 
@@ -137,6 +141,11 @@ export class PlatformAPI {
   static readFile(path: string | FilePath, mime?: string): Promise<string | ArrayBuffer> {
     throw new Error("implement me");
   }
+}
+
+/** File data as Node's fs takes it, which refuses a bare ArrayBuffer. */
+export function toNodeFileData(data: unknown): unknown {
+  return data instanceof ArrayBuffer ? new Uint8Array(data) : data;
 }
 
 export class FileDialogArgs {

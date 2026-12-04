@@ -284,3 +284,14 @@ by that.
 - **Fix.** Run it again. The cache is complete after the first run, and later runs pass.
 - **What it is not.** The `pathux/valid-datapath` catalogue. A missing `generated/` makes that
   rule a no-op, so `gen:paths` is not needed for lint to pass.
+
+## A test that starts a simple app fails inside happy-dom
+
+- **Symptom.** `AppState.start()` in a vitest file throws `Cannot read properties of null
+(reading 'translate')` from `initSplineTemplates`. With spline templates off, it throws
+  `sheet.rules is not iterable` from `Screen.update_intern` instead.
+- **Cause.** happy-dom has no 2D canvas, so `getContext("2d")` answers null, and its
+  `CSSStyleSheet` has no `rules`. A whole screen needs both.
+- **What to do.** Test the app state, the data API and the file format without a screen:
+  `saveFileSync` and `loadFileSync` take `doScreen: false`. Check anything that needs the
+  screen in a real browser, through Playwright or `pnpm cdp`.

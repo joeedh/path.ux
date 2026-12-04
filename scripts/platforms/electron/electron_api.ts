@@ -550,7 +550,7 @@ export function initMenuBar<CTX extends IContextBase>(
   //win.setMenu(menu);
 }
 
-import { PlatformAPI, isMimeText } from "../platform_base";
+import { PlatformAPI, isMimeText, toNodeFileData } from "../platform_base";
 import { IContextBase } from "../../core/context_base";
 
 interface DialogResult {
@@ -658,14 +658,13 @@ export class platform extends PlatformAPI {
           reject("cancel");
         } else {
           const path = result.filePath!;
-          let filedata = filedata_cb();
 
-          if (filedata instanceof ArrayBuffer) {
-            filedata = new Uint8Array(filedata);
+          try {
+            (require("fs") as NodeFS).writeFileSync(path, toNodeFileData(filedata_cb()));
+          } catch (error) {
+            reject(error);
+            return;
           }
-
-          (require("fs") as NodeFS).writeFileSync(path, filedata);
-          console.log("saved file", filedata);
 
           accept(new FilePath(path, getFilename(path)));
         }
@@ -696,11 +695,17 @@ export class platform extends PlatformAPI {
     });
   }
 
-  static writeFile(data: ArrayBuffer | string, handle: FilePath, mime: string) {
+  static writeFile(data: ArrayBuffer | Uint8Array | string, handle: FilePath, mime: string) {
     return new Promise<FilePath>((accept, reject) => {
       const fs = require("fs") as NodeFS;
 
-      fs.writeFileSync(handle.data as string, data);
+      try {
+        fs.writeFileSync(handle.data as string, toNodeFileData(data));
+      } catch (error) {
+        reject(error);
+        return;
+      }
+
       accept(handle);
     });
   }

@@ -615,6 +615,17 @@ export class AppState {
 
     const startArgs = args as StartArgs;
 
+    // One flag: the start argument only seeds it, and reads and writes through either name agree
+    this.saveFilesInJSON = this.saveFilesInJSON || startArgs.saveFilesInJSON;
+    Object.defineProperty(startArgs, "saveFilesInJSON", {
+      configurable: true,
+      enumerable  : true,
+      get         : () => this.saveFilesInJSON,
+      set: (value: boolean) => {
+        this.saveFilesInJSON = value;
+      },
+    });
+
     if (startArgs.registerSaveOpenOps) {
       register();
     }

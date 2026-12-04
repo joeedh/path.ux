@@ -52,7 +52,7 @@ export class SimpleAppSaveOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
   exec(ctx: unknown) {
     const appstate = appStateOf(ctx);
     const ext = appstate.fileExt;
-    const useJSON = appstate.startArgs!.saveFilesInJSON;
+    const useJSON = appstate.saveFilesInJSON;
 
     appstate
       .saveFile(undefined, {
@@ -108,7 +108,7 @@ export class SimpleAppOpenOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
   exec(ctx: unknown) {
     const appstate = appStateOf(ctx);
     const ext = appstate.fileExt;
-    const useJSON = appstate.startArgs!.saveFilesInJSON;
+    const useJSON = appstate.saveFilesInJSON;
     const mime = useJSON ? "text/json" : "application/x-octet-stream";
 
     getPlatform()

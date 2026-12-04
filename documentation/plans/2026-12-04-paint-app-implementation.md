@@ -104,7 +104,7 @@ The root `tsconfig.json` already includes `tests/**/*.ts` and `playwright/**/*.t
 Library, needed before milestone 1:
 
 - `done` **L1. No global in `app_ops.ts`.** The three ops reach the app state through `ctx.state`.
-- `todo` **L2. Binary files in `file.ts`.**
+- `done` **L2. Binary files in `file.ts`.**
   - Write through a `BinWriter` and return a `Uint8Array` of the exact size. `BinWriter.finish()` returns a view over a larger buffer, and the web save path writes the whole of a view's buffer.
   - Accept a `Uint8Array` and respect the byte offset of any view. This covers Electron's `Buffer` too.
   - Electron's and NW.js's `writeFile` accept a `Uint8Array`.
@@ -112,6 +112,7 @@ Library, needed before milestone 1:
   - Run `afterSTRUCT` and `on_fileload` on every load, and make the area bookkeeping forget editors of the screen that was replaced.
   - Make the two `saveFilesInJSON` flags one.
   - A test saves and loads a 4 MB byte field and compares it.
+  - Done. `tests/simpleApp.test.ts` covers the byte field, an exact-size save, a view with an offset and the version. happy-dom cannot carry a screen, so the load hooks, the reset of the area bookkeeping and the one flag were checked in NW.js over CDP.
 - `todo` **L3. The web file dialogs.** Confirm each fault in the notes, then fix it.
   - A cancelled picker rejects its promise.
   - `write` and `close` are awaited.

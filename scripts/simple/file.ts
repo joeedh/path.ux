@@ -1,6 +1,7 @@
 import nstructjs from "../path-controller/util/struct";
 
 import { UIBase } from "../core/ui_base";
+import { contextWrangler } from "../screen/area_wrangler";
 
 export class FileHeader {
   static STRUCT = nstructjs.inlineRegister(
@@ -137,11 +138,52 @@ export function saveFile(
   if (fargs.useJSON) {
     return nstructjs.writeJSON(file);
   } else {
-    const data: number[] = [];
-    nstructjs.writeObject(data, file);
-    return new Uint8Array(data).buffer;
+    const writer = new nstructjs.BinWriter();
+    nstructjs.writeObject(writer, file);
+    // finish() is a view over a larger buffer, and a save path may write a view's whole buffer
+    return writer.toBytes();
   }
 }
+
+/** The bytes of a binary file as a DataView, keeping the offset of any view it was given. */
+function toDataView(data: unknown): DataView {
+  if (data instanceof DataView) {
+    return data;
+  }
+  if (Array.isArray(data)) {
+    return new DataView(new Uint8Array(data as number[]).buffer);
+  }
+  if (data instanceof ArrayBuffer) {
+    return new DataView(data);
+  }
+  // a Uint8Array, or Node's Buffer, which is one
+  if (ArrayBuffer.isView(data)) {
+    return new DataView(data.buffer, data.byteOffset, data.byteLength);
+  }
+
+  throw new Error("a binary file must be an ArrayBuffer, a typed array or a DataView");
+}
+
+/** The single number nstructjs takes as a file version, as its own file helper computes it. */
+function fileVersionInt(header: FileHeader): number {
+  return nstructjs.filehelper.versionToInt([
+    header.version_major,
+    header.version_minor,
+    header.version_micro,
+  ]);
+}
+
+type LoadedArea = {
+  afterSTRUCT(): void;
+  on_fileload(isActiveEditor: boolean): void;
+};
+
+type LoadedScreen = {
+  ctx: unknown;
+  sareas: { area?: LoadedArea; editors: LoadedArea[] }[];
+  afterSTRUCT(): void;
+  listen(): void;
+};
 
 export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
   if (args.useJSON === undefined) {
@@ -153,18 +195,7 @@ export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
   let header: FileHeader;
 
   if (!fargs.useJSON) {
-    if (data instanceof Array) {
-      data = new Uint8Array(data).buffer;
-    }
-
-    if (data instanceof Uint8Array) {
-      data = data.buffer;
-    }
-
-    if (data instanceof ArrayBuffer) {
-      data = new DataView(data);
-    }
-
+    data = toDataView(data);
     header = nstructjs.readObject(data as DataView, FileHeader) as FileHeader;
   } else {
     if (typeof data === "string") {
@@ -178,13 +209,14 @@ export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
     throw new Error("invalid file");
   }
 
+  const version = fileVersionInt(header);
   const istruct = new nstructjs.STRUCT();
-  istruct.parse_structs(header.schema);
+  istruct.parse_structs(header.schema, undefined, version);
 
   let ret: FileFull;
 
   if (!fargs.useJSON) {
-    ret = istruct.readObject(data as DataView, FileFull);
+    ret = istruct.readObject(data as DataView, FileFull, undefined, version);
   } else {
     ret = istruct.readJSON(data as Record<string, unknown>, FileFull);
   }
@@ -207,13 +239,8 @@ export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
       const newScreen = UIBase.createElement(screenClass.define().tagname) as UIBase;
       newScreen.ctx = appstate.ctx as typeof newScreen.ctx;
 
-      for (const sarea of (
-        ret.screen as { sareas: { area: { afterSTRUCT(): void; on_fileload(): void } }[] }
-      ).sareas) {
+      for (const sarea of (ret.screen as LoadedScreen).sareas) {
         newScreen.appendChild(sarea as unknown as Node);
-
-        sarea.area.afterSTRUCT();
-        sarea.area.on_fileload();
       }
 
       ret.screen = newScreen;
@@ -221,8 +248,19 @@ export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
 
     appstate.screen = ret.screen;
 
+    // context getters must not find an editor of the screen just replaced
+    contextWrangler.reset();
+
+    const loaded = ret.screen as LoadedScreen;
     document.body.appendChild(ret.screen as Node);
-    (ret.screen as { listen(): void }).listen();
+    loaded.listen();
+
+    loaded.afterSTRUCT();
+    for (const sarea of loaded.sareas) {
+      for (const area of sarea.editors) {
+        area.on_fileload(area === sarea.area);
+      }
+    }
   }
 
   return ret;

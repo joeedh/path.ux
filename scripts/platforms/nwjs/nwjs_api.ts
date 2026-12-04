@@ -62,7 +62,7 @@ import cconst from "../../config/const";
 
 import { FileDialogArgs, FilePath } from "../platform_base";
 import { mimeMap } from "../platform_base";
-import { PlatformAPI, isMimeText } from "../platform_base";
+import { PlatformAPI, isMimeText, toNodeFileData } from "../platform_base";
 import { IContextBase } from "../../core/context_base";
 
 function getFilename(filepath: string) {
@@ -442,13 +442,8 @@ export class platform extends PlatformAPI {
       nwsaveas: defaultName,
     }).then((paths) => {
       const path = paths[0];
-      let filedata = filedata_cb();
 
-      if (filedata instanceof ArrayBuffer) {
-        filedata = new Uint8Array(filedata);
-      }
-
-      (myRequire("fs") as NodeFS).writeFileSync(path, filedata);
+      (myRequire("fs") as NodeFS).writeFileSync(path, toNodeFileData(filedata_cb()));
       return new FilePath(path, getFilename(path));
     });
   }
@@ -467,11 +462,17 @@ export class platform extends PlatformAPI {
     });
   }
 
-  static writeFile(data: ArrayBuffer | string, handle: FilePath, mime: string) {
-    return new Promise<FilePath>((accept) => {
+  static writeFile(data: ArrayBuffer | Uint8Array | string, handle: FilePath, mime: string) {
+    return new Promise<FilePath>((accept, reject) => {
       const fs = myRequire("fs") as NodeFS;
 
-      fs.writeFileSync(handle.data as string, data);
+      try {
+        fs.writeFileSync(handle.data as string, toNodeFileData(data));
+      } catch (error) {
+        reject(error);
+        return;
+      }
+
       accept(handle);
     });
   }
