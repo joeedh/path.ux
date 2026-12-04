@@ -29,7 +29,6 @@ export class SideBar<CTX extends IContextBase = IContextBase> extends Container<
     this._closed = false;
 
     this.closeIcon = this.header.iconbutton(Icons.RIGHT_ARROW, "Close/Open sidebar", () => {
-      console.log("click!");
       this.closed = !this._closed;
     });
 
@@ -59,7 +58,6 @@ export class SideBar<CTX extends IContextBase = IContextBase> extends Container<
       this._openWidth = this.width;
     }
 
-    console.log("animate!");
     const w = val ? 50 : this._openWidth;
     const anim = this.animateOld();
     if (anim instanceof Animator) {
