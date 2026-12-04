@@ -2,6 +2,10 @@
 
 HTML5 UI library with Blender RNA-style data binding.
 
+## File Sizes
+- **Source file size:** when a source file exceeds **35 KB**, split it, using an
+  intelligent subdirectory layout as needed. This does not apply to auto-generated files.
+
 ## Debugging
 
 - Keep a running debugging guide/lessons-learned in documentation/debugging.md
