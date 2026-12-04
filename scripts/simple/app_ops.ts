@@ -3,10 +3,13 @@ import type { FilePath, PlatformAPI } from "../platforms/platform_base";
 
 import {
   ToolOp,
+  ToolRefusedError,
   UndoFlags,
   type CanRunResult,
   type PropertySlots,
 } from "../path-controller/toolsys/toolop";
+import { defaultRegistry } from "../path-controller/toolsys/toolregistry";
+import { reportIfRefused } from "../path-controller/toolsys/refusal";
 import type { ToolStack } from "../path-controller/toolsys/toolstack";
 import { BoolProperty } from "../path-controller/toolsys/toolprop";
 
@@ -33,7 +36,15 @@ function getPlatform() {
 export type FilePlatform = Pick<
   typeof PlatformAPI,
   "showOpenDialog" | "showSaveDialog" | "readFile" | "writeFile"
->;
+> &
+  Partial<Pick<typeof PlatformAPI, "canWriteFile">>;
+
+const SAVE_RUNNING = "A save is already running.";
+
+/** Refuses a save while another one runs. */
+function saveRefusal(appstate: AppState): CanRunResult {
+  return appstate.saveRunning ? { reason: SAVE_RUNNING } : true;
+}
 
 function fileMime(appstate: AppState) {
   return appstate.saveFilesInJSON ? "text/json" : "application/x-octet-stream";
@@ -88,33 +99,48 @@ function serialize(appstate: AppState) {
 /**
  * Saves the app's file. Without `saveAs` it writes to the remembered file when there is
  * one and the platform can write to it, and asks for a file otherwise. Resolves with the
- * file written, or undefined when the dialog was dismissed.
+ * file written, or undefined when the dialog was dismissed. A save while another runs is
+ * refused.
  */
 export async function saveAppFile(
   appstate: AppState,
   saveAs: boolean,
   platform: FilePlatform = getPlatform()
 ): Promise<FilePath | undefined> {
+  if (appstate.saveRunning) {
+    throw new ToolRefusedError(SAVE_RUNNING);
+  }
+
+  appstate.saveRunning = true;
+  try {
+    return await saveOnce(appstate, saveAs, platform);
+  } finally {
+    appstate.saveRunning = false;
+  }
+}
+
+async function saveOnce(appstate: AppState, saveAs: boolean, platform: FilePlatform) {
+  // a document opened while the dialog is up keeps its own remembered file
+  const generation = appstate.fileGeneration;
   const data = await serialize(appstate);
   const remembered = appstate.currentFileRef as FilePath | undefined;
+  const canWrite = remembered && (platform.canWriteFile?.(remembered) ?? true);
 
-  if (!saveAs && remembered) {
-    try {
-      await platform.writeFile(
-        data as ArrayBuffer | Uint8Array | string,
-        remembered,
-        fileMime(appstate)
-      );
-      notify(appstate, "File saved");
-      return remembered;
-    } catch {
-      // the platform cannot write to the remembered file, so ask for one
-    }
+  if (!saveAs && remembered && canWrite) {
+    await platform.writeFile(
+      data as ArrayBuffer | Uint8Array | string,
+      remembered,
+      fileMime(appstate)
+    );
+    notify(appstate, "File saved");
+    return remembered;
   }
 
   try {
     const path = await platform.showSaveDialog("Save As", () => data, dialogArgs(appstate));
-    appstate.currentFileRef = path;
+    if (appstate.fileGeneration === generation) {
+      appstate.currentFileRef = path;
+    }
     notify(appstate, "File saved");
     return path;
   } catch (err) {
@@ -150,8 +176,12 @@ export async function openAppFile(
     useJSON   : appstate.saveFilesInJSON,
     doScreen  : true,
     fromFileOp: true,
+    fileRef   : path,
   });
-  appstate.currentFileRef = path;
+  // an app whose loadFileSync does not reach the base still remembers the file
+  if (appstate.currentFileRef !== path) {
+    appstate.documentReplaced(path);
+  }
 
   return path;
 }
@@ -169,7 +199,10 @@ export class SimpleAppNewOp extends ToolOp<PropertySlots, PropertySlots> {
   exec(ctx: unknown) {
     const appstate = appStateOf(ctx);
     appstate.createNewFile();
-    appstate.currentFileRef = undefined;
+    // an override of createNewFile may not reach the base, which forgets the file
+    if (appstate.currentFileRef !== undefined) {
+      appstate.documentReplaced();
+    }
   }
 }
 
@@ -185,6 +218,10 @@ export class SimpleAppSaveOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
       },
       undoflag   : UndoFlags.NO_UNDO,
     };
+  }
+
+  static canRun(ctx: unknown): CanRunResult {
+    return saveRefusal(appStateOf(ctx));
   }
 
   exec(ctx: unknown) {
@@ -207,6 +244,10 @@ export class SimpleAppSaveAsOp extends ToolOp<PropertySlots, PropertySlots> {
       inputs     : {},
       undoflag   : UndoFlags.NO_UNDO,
     };
+  }
+
+  static canRun(ctx: unknown): CanRunResult {
+    return saveRefusal(appStateOf(ctx));
   }
 
   exec(ctx: unknown) {
@@ -256,7 +297,11 @@ export function canRedo(toolstack: ToolStack | undefined) {
   return !!toolstack && toolstack.cur + 1 < toolstack.length;
 }
 
-function reportStepError(err: unknown) {
+/** A refused step goes to the refusal reporter; anything else is logged. */
+function reportStepError(err: unknown, ctx: unknown) {
+  if (reportIfRefused(err, ctx)) {
+    return;
+  }
   console.error(err instanceof Error ? (err.stack ?? err.message) : err);
 }
 
@@ -279,11 +324,11 @@ export class SimpleAppUndoOp extends ToolOp<PropertySlots, PropertySlots> {
   exec(ctx: unknown) {
     const toolstack = toolstackOf(ctx)!;
     if (!canUndo(toolstack)) {
-      return;
+      throw new ToolRefusedError("Nothing to undo", this);
     }
 
     // queued, not awaited: this op holds the toolstack's lock, which is not reentrant
-    toolstack.undo().catch(reportStepError);
+    toolstack.undo().catch((err: unknown) => reportStepError(err, ctx));
   }
 }
 
@@ -306,18 +351,33 @@ export class SimpleAppRedoOp extends ToolOp<PropertySlots, PropertySlots> {
   exec(ctx: unknown) {
     const toolstack = toolstackOf(ctx)!;
     if (!canRedo(toolstack)) {
-      return;
+      throw new ToolRefusedError("Nothing to redo", this);
     }
 
-    toolstack.redo().catch(reportStepError);
+    toolstack.redo().catch((err: unknown) => reportStepError(err, ctx));
   }
 }
 
-/** Registers app.undo and app.redo. Every simple app has them. */
+/** Whether a class other than `cls` is already registered under `cls`'s toolpath. */
+function toolpathTakenByOther(cls: { tooldef(): { toolpath?: string } }) {
+  const path = cls.tooldef().toolpath;
+  return defaultRegistry.classes.some((other) => {
+    if ((other as unknown) === cls || !Object.prototype.hasOwnProperty.call(other, "tooldef")) {
+      return false;
+    }
+    return (other as unknown as typeof cls).tooldef().toolpath === path;
+  });
+}
+
+/**
+ * Registers app.undo and app.redo. Every simple app has them, but an app that registered
+ * its own under either toolpath keeps it.
+ */
 export function registerUndoRedo() {
   for (const cls of [SimpleAppUndoOp, SimpleAppRedoOp]) {
-    if (!ToolOp.isRegistered(cls as unknown as Parameters<typeof ToolOp.isRegistered>[0])) {
-      ToolOp.register(cls as unknown as Parameters<typeof ToolOp.register>[0]);
+    const asTool = cls as unknown as Parameters<typeof ToolOp.register>[0];
+    if (!ToolOp.isRegistered(asTool) && !toolpathTakenByOther(cls)) {
+      ToolOp.register(asTool);
     }
   }
 }

@@ -150,6 +150,12 @@ export class platform extends PlatformAPI {
       .then((handles) => handles.map((handle) => new FilePath(handle, handle.name)));
   }
 
+  /** A handle from the old download fallback has nothing to write through. */
+  static canWriteFile(handle: FilePath): boolean {
+    const fileHandle = handle?.data as FileHandle | undefined;
+    return typeof fileHandle?.createWritable === "function";
+  }
+
   /** Writes to a file handle from a picker. A downloaded file has none, and is refused. */
   static writeFile(data: ArrayBuffer | Uint8Array | string, handle: FilePath, mime: string) {
     const fileHandle = handle?.data as FileHandle | undefined;

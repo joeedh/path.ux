@@ -292,6 +292,10 @@ export class AppState {
   _ctxClass: Function;
   startArgs: StartArgs | undefined;
   currentFileRef: unknown;
+  /** Counts each replacement of the document, so work started before one can tell. */
+  fileGeneration = 0;
+  /** True while a save runs; a second save is refused until it ends. */
+  saveRunning = false;
   api: DataAPI;
   ctx: Context;
   toolstack: ToolStack;
@@ -383,6 +387,8 @@ export class AppState {
 
     state.toolstack = this.toolstack;
     state.toolstack.reset();
+    state.fileGeneration = this.fileGeneration;
+    state.saveRunning = this.saveRunning;
 
     this.screen!.unlisten();
     this.screen!.remove();
@@ -394,6 +400,17 @@ export class AppState {
     }
 
     this.makeScreen();
+    this.documentReplaced();
+  }
+
+  /**
+   * Records that the document was replaced, by the one in `file` or by one no file holds.
+   * Without a file the remembered one is forgotten, so a save cannot write over it. An
+   * override of `createNewFile` or `loadFileSync` that does not call the base calls this.
+   */
+  documentReplaced(file?: unknown) {
+    this.currentFileRef = file;
+    this.fileGeneration++;
   }
 
   saveFileSync(objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
@@ -423,6 +440,7 @@ export class AppState {
     const fileArgs = this._makeFileArgs(args);
 
     const ret = loadFile(this, fileArgs, data);
+    this.documentReplaced(args.fileRef);
 
     if (fileArgs.doScreen) {
       try {
@@ -580,6 +598,22 @@ export class AppState {
     }
   }
 
+  /**
+   * Makes `saveFilesInJSON` one flag: the start argument only seeds it, and reads and writes
+   * through either name agree afterwards.
+   */
+  _linkStartArgs(startArgs: StartArgs) {
+    this.saveFilesInJSON = this.saveFilesInJSON || startArgs.saveFilesInJSON;
+    Object.defineProperty(startArgs, "saveFilesInJSON", {
+      configurable: true,
+      enumerable  : true,
+      get         : () => this.saveFilesInJSON,
+      set: (value: boolean) => {
+        this.saveFilesInJSON = value;
+      },
+    });
+  }
+
   start(args: StartArgs | Record<string, unknown> = new StartArgs()) {
     nstructjs.validateStructs();
 
@@ -612,16 +646,7 @@ export class AppState {
 
     const startArgs = args as StartArgs;
 
-    // One flag: the start argument only seeds it, and reads and writes through either name agree
-    this.saveFilesInJSON = this.saveFilesInJSON || startArgs.saveFilesInJSON;
-    Object.defineProperty(startArgs, "saveFilesInJSON", {
-      configurable: true,
-      enumerable  : true,
-      get         : () => this.saveFilesInJSON,
-      set: (value: boolean) => {
-        this.saveFilesInJSON = value;
-      },
-    });
+    this._linkStartArgs(startArgs);
 
     registerUndoRedo();
     if (startArgs.registerSaveOpenOps) {

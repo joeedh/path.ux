@@ -1,14 +1,16 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { AppState } from "../scripts/simple/app";
+import { AppState, StartArgs } from "../scripts/simple/app";
 import {
   openAppFile,
   register,
   registerUndoRedo,
   saveAppFile,
+  SimpleAppUndoOp,
   type FilePlatform,
 } from "../scripts/simple/app_ops";
+import { setRefusalReporter } from "../scripts/path-controller/toolsys/refusal";
 import { ToolOp, type PropertySlots } from "../scripts/path-controller/toolsys/toolop";
-import { ToolRefusedError } from "../scripts/path-controller/toolsys/toolstack";
+import { ToolRefusedError } from "../scripts/path-controller/toolsys/toolop";
 import { FilePath } from "../scripts/platforms/platform_base";
 import { FileFull } from "../scripts/simple/file";
 import type { DataAPI } from "../scripts/path-controller/controller/controller";
@@ -185,18 +187,23 @@ class FakePlatform {
   nextSavePath: FilePath | "cancel" = new FilePath("/files/picture.data", "picture.data");
   nextOpenPath: FilePath | "cancel" = new FilePath("/files/opened.data", "opened.data");
   writable = true;
+  // a write that fails for a reason other than the platform being unable to write here
+  failWrite = false;
+  // while set, a save dialog waits for it before answering
+  saveGate: Promise<void> | undefined;
   files = new Map<unknown, unknown>();
 
   api(): FilePlatform {
     return {
-      showSaveDialog: (_title: string, getData: () => unknown) => {
+      showSaveDialog: async (_title: string, getData: () => unknown) => {
         this.calls.push("showSaveDialog");
+        await this.saveGate;
         const path = this.nextSavePath;
         if (path === "cancel") {
-          return Promise.reject("cancel");
+          throw "cancel";
         }
         this.written.set(path.data, getData());
-        return Promise.resolve(path);
+        return path;
       },
       showOpenDialog: () => {
         this.calls.push("showOpenDialog");
@@ -207,10 +214,11 @@ class FakePlatform {
         this.calls.push("readFile");
         return Promise.resolve(this.files.get((path as FilePath).data) as ArrayBuffer);
       },
+      canWriteFile  : () => this.writable,
       writeFile: (data: unknown, handle: FilePath) => {
         this.calls.push("writeFile");
-        if (!this.writable) {
-          return Promise.reject(new Error("read-only"));
+        if (this.failWrite) {
+          return Promise.reject(new Error("disk full"));
         }
         this.written.set(handle.data, data);
         return Promise.resolve(handle);
@@ -265,8 +273,63 @@ describe("app.save and app.save_as", () => {
 
     await saveAppFile(state, false, fake.api());
 
-    expect(fake.calls).toEqual(["writeFile", "showSaveDialog"]);
+    expect(fake.calls).toEqual(["showSaveDialog"]);
     expect(state.currentFileRef).toBe(fake.nextSavePath);
+  });
+
+  test("a write that fails for another reason is reported, and no dialog opens", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    const remembered = new FilePath("/files/old.data", "old.data");
+    state.currentFileRef = remembered;
+    fake.failWrite = true;
+
+    await expect(saveAppFile(state, false, fake.api())).rejects.toThrow("disk full");
+    expect(fake.calls).toEqual(["writeFile"]);
+    expect(state.currentFileRef).toBe(remembered);
+    expect(state.saveRunning).toBe(false);
+  });
+
+  test("a second save while one runs is refused", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    let open!: () => void;
+    fake.saveGate = new Promise((resolve) => (open = resolve));
+
+    const first = saveAppFile(state, true, fake.api());
+    await expect(saveAppFile(state, true, fake.api())).rejects.toThrow(ToolRefusedError);
+    await expect(state.api.execTool(state.ctx as unknown as AnyCtx, "app.save()")).rejects.toThrow(
+      ToolRefusedError
+    );
+
+    open();
+    await first;
+    expect(fake.calls).toEqual(["showSaveDialog"]);
+    expect(state.saveRunning).toBe(false);
+  });
+
+  test("a save that finishes after an open leaves the opened file remembered", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+    let open!: () => void;
+    fake.saveGate = new Promise((resolve) => (open = resolve));
+
+    const saving = saveAppFile(state, true, fake.api());
+    await openAppFile(state, fake.api());
+    open();
+    await saving;
+
+    expect(state.currentFileRef).toBe(fake.nextOpenPath);
+  });
+
+  test("a document loaded or made another way forgets the remembered file", () => {
+    const state = new FileAppState(TestContext);
+    const data = state.saveFileSync([], { doScreen: false });
+
+    state.currentFileRef = new FilePath("/files/old.data", "old.data");
+    state.loadFileSync(data, { doScreen: false });
+    expect(state.currentFileRef).toBeUndefined();
   });
 
   test("a dismissed dialog saves nothing and forgets nothing", async () => {
@@ -314,6 +377,45 @@ describe("app.undo and app.redo", () => {
     await expect(state.api.execTool(ctx, "app.redo()")).rejects.toThrow("Nothing to redo");
   });
 
+  test("a refused step goes to the refusal reporter", async () => {
+    const state = new TestAppState(TestContext);
+    const ctx = state.ctx as unknown as AnyCtx;
+    await state.api.execTool(ctx, "simple_app_test.count()");
+
+    const reported: string[] = [];
+    setRefusalReporter((refusal) => reported.push(refusal.reason));
+    state.toolstack.undo = () => Promise.reject(new ToolRefusedError("the head is locked"));
+    try {
+      await state.api.execTool(ctx, "app.undo()");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      setRefusalReporter(undefined);
+    }
+
+    expect(reported).toEqual(["the head is locked"]);
+  });
+
+  test("an app's own app.undo is left registered", () => {
+    class AppUndo extends ToolOp<PropertySlots, PropertySlots> {
+      static tooldef() {
+        return { uiname: "Undo", toolpath: "app.undo", inputs: {} };
+      }
+    }
+    const asTool = (cls: unknown) => cls as Parameters<typeof ToolOp.register>[0];
+
+    ToolOp.unregister(asTool(SimpleAppUndoOp));
+    ToolOp.register(asTool(AppUndo));
+    try {
+      registerUndoRedo();
+      expect(ToolOp.isRegistered(asTool(SimpleAppUndoOp))).toBe(false);
+      expect(ToolOp.isRegistered(asTool(AppUndo))).toBe(true);
+    } finally {
+      ToolOp.unregister(asTool(AppUndo));
+      registerUndoRedo();
+    }
+    expect(ToolOp.isRegistered(asTool(SimpleAppUndoOp))).toBe(true);
+  });
+
   test("they step the toolstack, and are not on it themselves", async () => {
     const state = new TestAppState(TestContext);
     const ctx = state.ctx as unknown as AnyCtx;
@@ -333,5 +435,29 @@ describe("app.undo and app.redo", () => {
     expect(state.toolstack.length).toBe(1);
 
     await expect(state.api.execTool(ctx, "app.redo()")).rejects.toThrow("Nothing to redo");
+  });
+});
+
+describe("saveFilesInJSON", () => {
+  test("either flag turns it on, and after start both names read and write one flag", () => {
+    const state = new TestAppState(TestContext);
+    const args = new StartArgs();
+    args.saveFilesInJSON = true;
+
+    state._linkStartArgs(args);
+    expect(state.saveFilesInJSON).toBe(true);
+
+    state.saveFilesInJSON = false;
+    expect(args.saveFilesInJSON).toBe(false);
+    args.saveFilesInJSON = true;
+    expect(state.saveFilesInJSON).toBe(true);
+  });
+
+  test("an app that set it before start keeps it when the start argument is off", () => {
+    const state = new TestAppState(TestContext);
+    state.saveFilesInJSON = true;
+
+    state._linkStartArgs(new StartArgs());
+    expect(state.saveFilesInJSON).toBe(true);
   });
 });

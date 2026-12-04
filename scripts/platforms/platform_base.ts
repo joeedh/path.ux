@@ -80,6 +80,12 @@ export class PlatformAPI {
     throw new Error("implement me");
   }
 
+  /** Whether `writeFile` can write to `handle`. Save asks for a file when it cannot. */
+  static canWriteFile(handle: FilePath): boolean {
+    void handle;
+    return true;
+  }
+
   static resolveURL(path: string, base = location.href) {
     base = base.trim();
 
