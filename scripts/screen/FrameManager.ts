@@ -2834,6 +2834,7 @@ _setScreenClass(Screen);
 
 let get_screen_cb: () => Screen;
 let _on_keydown: ((e: KeyboardEvent) => void) | undefined;
+let _on_keyup: ((e: KeyboardEvent) => void) | undefined;
 
 const start_cbs = [] as (() => void)[];
 const stop_cbs = [] as (() => void)[];
@@ -2864,6 +2865,9 @@ export function startEvents(getScreenFunc: () => Screen | undefined) {
 
   window.addEventListener("keydown", _on_keydown, key_event_opts);
 
+  _on_keyup = (e: KeyboardEvent) => get_screen_cb()?.on_keyup(e);
+  window.addEventListener("keyup", _on_keyup, key_event_opts);
+
   for (const cb of start_cbs) {
     cb();
   }
@@ -2871,7 +2875,9 @@ export function startEvents(getScreenFunc: () => Screen | undefined) {
 
 export function stopEvents() {
   window.removeEventListener("keydown", _on_keydown!, key_event_opts);
+  window.removeEventListener("keyup", _on_keyup!, key_event_opts);
   _on_keydown = undefined;
+  _on_keyup = undefined;
   _events_started = false;
 
   for (const cb of stop_cbs) {

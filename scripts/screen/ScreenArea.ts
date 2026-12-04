@@ -713,7 +713,6 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
   switcher?: AreaDocker<CTX>;
   switcherData?: any;
 
-  on_keyup?: (e: KeyboardEvent) => void | boolean;
   on_keypress?: (e: KeyboardEvent) => void | boolean;
 
   constructor() {
@@ -1009,6 +1008,16 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
       this.area!.push_ctx_active();
       (this.area as Area<CTX> & { on_keydown: (e: KeyboardEvent) => void }).on_keydown(e);
       this.area!.pop_ctx_active();
+    }
+  }
+
+  /** Hands a key release to the active editor, as on_keydown does a press. */
+  on_keyup(e: KeyboardEvent) {
+    const area = this.area as (Area<CTX> & { on_keyup?: (e: KeyboardEvent) => void }) | undefined;
+    if (area?.on_keyup) {
+      area.push_ctx_active();
+      area.on_keyup(e);
+      area.pop_ctx_active();
     }
   }
 
