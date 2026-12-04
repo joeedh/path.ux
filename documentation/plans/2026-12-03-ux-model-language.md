@@ -423,18 +423,18 @@ Raised by the grounding pass (section 11):
     - `toolPanel` builds one widget for each input, bound to `toolDefaults.<toolpath>.<input>`, and then the tool's button. The default `ToolOp.invoke` loads those saved defaults, so an op built through `api.createTool` carries them. Menu rows already build the op for their check that way.
     - The inputs are therefore datapaths. A change to one can be watched and can trigger a new check.
     - Remaining detail: what triggers a new check when state other than the inputs changes (polling, or a watch on the declared reads), and what the button shows while an answer is pending. Menu rows stay disabled until the answer settles.
-13. **State with no datapath.** May `implements` bind to a host accessor function as well as to a path, and where does the type of that state come from?
-14. **Uncovered handlers.** Drop the automatic report and define coverage by what is declared, or add a lint for raw listeners in application code?
+13. **State with no datapath.** May `implements` bind to a host accessor function as well as to a path, and where does the type of that state come from? Proposal from the prototype in 12.1.
+14. **Uncovered handlers.** Drop the automatic report and define coverage by what is declared, or add a lint for raw listeners in application code? Proposal from the prototype in 12.2.
 15. **Input precedence.** Decided: the model states the precedence explicitly. It has to respect how path.ux already divides keyboard handling, and must not describe or introduce a second dispatch path.
     - **Keys reach one of two places.** An element that holds input focus (a text box) captures its own keyboard events. Every other key goes to the single global handler, which resolves an ordered list of keymaps from the active editor and then the screen keymap.
     - The model's keyboard chain for an editor is therefore the list its `getKeyMaps()` returns, in order. A mode or a gizmo contributes keymaps to that list. Neither handles keys itself.
     - A focused input element is declared as an owner of the keyboard while it has focus (3.6). It sits outside the keymap chain.
     - **The pointer has its own chain,** separate from the keyboard's: modal capture first, then the order the editor gives its gizmos, its mode and its navigation.
     - The keyboard chain includes the two fallbacks the global handler has today: `testAllKeyMaps`, which tries every other area, and the area's `on_keydown` (decided).
-    - Deferred: how a mode declares a departure from its editor's pointer order.
-16. **Selection over several kinds.** One `Selection` over a sum of kinds, or two instances with declared clearing rules between them?
-17. **DCC terms in the core language.** Decided: a space is a name the host declares, `view dependent` means that bounds depend on a view transform, and `emitSnapshot` takes a named view where it took a `camera` (3.4, 6.3). Still awaiting agreement: the split of the library in section 4, and the additions from Visualnovel's anchor layer in 3.4.
-18. **Formal preconditions for tools.** With fixtures out, a `require enabled when P` guarantee over a tool button can be tested only against live snapshots and traces, because `canRun` is opaque code. Should a tool be able to state its precondition as a closed predicate, from which its `canRun` is derived, so that the guarantee can be proved from the schema? Proposed, not agreed.
+    - Deferred: how a mode declares a departure from its editor's pointer order. Proposal from the prototype in 12.5.
+16. **Selection over several kinds.** One `Selection` over a sum of kinds, or two instances with declared clearing rules between them? Proposal from the prototype in 12.3.
+17. **DCC terms in the core language.** Decided: a space is a name the host declares, `view dependent` means that bounds depend on a view transform, and `emitSnapshot` takes a named view where it took a `camera` (3.4, 6.3). Still awaiting agreement: the split of the library in section 4, and the additions from Visualnovel's anchor layer in 3.4. Proposals from the prototype in 12.7 and 12.8.
+18. **Formal preconditions for tools.** With fixtures out, a `require enabled when P` guarantee over a tool button can be tested only against live snapshots and traces, because `canRun` is opaque code. Should a tool be able to state its precondition as a closed predicate, from which its `canRun` is derived, so that the guarantee can be proved from the schema? Proposed, not agreed. The prototype's evidence is in 12.4.
 
 ## 10. Claims to falsify in the pressure test
 
@@ -589,3 +589,76 @@ Facts only; nothing here proposes a change to either.
 - Picking runs on the CPU over the last evaluated scene. The forgedcc renderer writes an id target that nothing reads back for picking.
 - Tools, modals and gizmos exist in coredcc. Neither repository has an editing mode or a toolmode, in code or in docs.
 - Scene, commands, undo and datapaths run under plain Node. Rendering needs a GPU or a software adapter.
+
+## 12. Proposals from the prototype (2026-12-03)
+
+A prototype of this language was built in the worktree branch `uxmodel-prototype`, with a mock host, two mock apps and a checker. Its plan, [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md), holds the experiments, the three code reviews and the limits of each result. Everything in this section is a proposal for the owner to accept or reject. None of it is decided.
+
+The prototype is a mock. Its host is about 700 lines that imitate path.ux's dispatch, and nothing here has been tried against a real path.ux widget.
+
+### 12.1 State with no datapath (question 13)
+
+- Proposal: a state term is declared once at module level with its type, and a host binds it to a reader. The reader may be a datapath or an accessor function. The type comes from the declaration and never from the binding.
+- Proposal: a binding may say that its source announces changes. A trace then tests that claim.
+- Proposal: computed state has two forms, and the closed one is preferred.
+  - `derive(term, predicate)` defines the term in the predicate language. The host computes it, and a proof can go through it.
+  - An accessor is the escape. A snapshot and a trace can test it. No proof can go through it.
+- Evidence: the same guarantee was refuted with an accessor and proved with a closed definition (prototype plan, X1).
+
+### 12.2 Uncovered handlers (question 14)
+
+- Proposal: define coverage by declaration and drop the automatic report.
+  - A pointer surface responds through declared machines. A handler in plain code on a surface makes the surface `unverified`.
+  - Every press has to be taken by a declared row. Ignoring a press is written as a row with no effect.
+- A trace catches declared state that changed during an input no declaration took.
+- Not covered by any tier: code that changes only state the model does not declare (X4).
+
+### 12.3 Selection over several kinds (question 16)
+
+- Proposal: one claim of `Selection` for each kind, each with a label, and an ordinary invariant between them for "one kind at a time".
+- Proposal: do not add a test for the kind of a member to the predicate language yet. A single claim over a parent kind needed one, and without it the precondition went into opaque code (X2).
+
+### 12.4 Formal preconditions (question 18)
+
+- Proposal: a tool states a closed `requires`, and its `canRun` and refusal are derived from it. A coded check with declared reads stays as the escape.
+- Proposal: a tool may declare the state it writes. A trace reports a write outside the list.
+- Evidence: in the diagram app three of four guarantees about enabled state were proved with no running app. The fourth rests on a coded check and stays `unverified` until a snapshot reaches the state (X3).
+- A proof names the invariants it rests on, and evidence that breaks one of them withdraws the proof. Invariants that contradict each other are reported. The reviews found both of these missing at first, and a checker without them reports proofs that are not proofs.
+
+### 12.5 Input precedence and machines (question 15)
+
+- Proposal: the model carries the whole key order for each editor as data, and carries the host's dispatch facts as plain sentences that the emitted text prints. The readability test found that every guess by a reader of the frontend code was about the host's dispatch order (X8).
+- Proposal: a pointer machine is a table of rows that the host both runs and records. The row format is `from, event, to` with an optional guard, handler name, command and a mark that the row restores.
+- Proposal for the deferred point: a mode contributes a machine with a condition, listed before the editor's own machine on the same surface. The diagram app's drawing tool needed nothing else (X5).
+- Proposal: a handler that carries behaviour worth protecting should be a command. The model knows a handler only by name, so no rule can ask for it to stay reachable (mobile test).
+
+### 12.6 Input profiles
+
+This is new. The language plan has nothing on it.
+
+- Proposal: a rule set is checked under a named profile. A profile lists the events a platform lacks and predicates that hold of every event's facts.
+- Proposal: a row that a platform cannot fire is not a fault. The checker reports what the platform loses through such rows: a handler no row can run, a held state with no restoring exit, a command with no route left.
+- Proposal: the standard pointer facts (button, modifiers) and the event names belong to the core, and the host supplies them. An app declares only the facts it works out itself, such as what is under the pointer. The prototype left the facts to the app, and a review showed that an app with a button fact of its own escapes the profile.
+- Evidence: moving the diagram app's rules to touch kept 18 of 23 rules as written, changed one by a fixed recipe, dropped two and handed two to a person, and one copy of the app passes both the desktop and the touch rule sets.
+- Open: sizes in the prototype are declared numbers. A real host would have to report measured sizes in a snapshot.
+
+### 12.7 Anchors (section 3.4, question 17)
+
+- Proposal: a node records the popup it opens, and a family of nodes is declared once over a set in state. With those two, an anchor resolves from a snapshot to one of six outcomes, including the controls to press in order when it is inside a closed popup (X7).
+- A popup that no declared control opens is a fault in the model.
+
+### 12.8 The library split (section 4, question 17)
+
+- Proposal: the core holds the mechanism and a short list of protocols any office app would claim. `Selection` is the only protocol the prototype needed in the core.
+- An app defines its own protocols with the same API. The notes app defined three, and the core named nothing of the app's (X9).
+- Proposal: keep a rule kind written as code as the escape for obligations the closed rule kinds cannot say. Such a rule cannot be transformed or printed as anything but its own sentence, so each one is a candidate for a new closed kind.
+
+### 12.9 Rules as data
+
+- Proposal: house rules and protocol obligations are data, in a closed set of kinds. This is what let a rule set be moved to another platform rule by rule, with a log of what happened to each.
+- The transformation handed three kinds of rule to a person: a rule written as code, a route rule that named only a hotkey, and "the same key in every editor", whose touch counterpart asks for much less.
+
+### 12.10 Surface syntax (question 1)
+
+- Proposal: the frontend form is plain TypeScript declarations at module level: state terms, tools, keymaps and machines as constants, and builder calls in `build`. A reader answered 14 of 15 questions from one such file (X8).
+- The emitted text was checked in as a view file in the prototype and compared in a test. That bears on question 8 and does not settle it.

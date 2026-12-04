@@ -80,10 +80,11 @@ Each experiment records what was built, what was observed and what it says about
 - **Review 3** follows this stage.
 - Done. The transformation is scripts/uxmodel/transform.ts, the reworked copy is scripts/uxmodel/mockapps/diagram_touch.ts, and tests/uxmodel/mobile.test.ts holds both. The results are under Findings.
 
-### Stage 4: write-up — todo
+### Stage 4: write-up — done
 
 - Findings for each experiment are written into this file.
 - Decisions the findings support are proposed in the language plan, each marked as a proposal.
+- Done. The proposals are section 12 of the language plan.
 
 ## Reviews
 
