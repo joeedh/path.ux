@@ -1,0 +1,88 @@
+import { simple } from "path.ux";
+
+import { LibraryIconOverrides, PaintIcons } from "./icon_ids";
+
+export { LibraryIconOverrides, PaintIcons };
+
+const TILE = 32;
+const TILES_PER_ROW = 16;
+
+const LINE = `fill="none" stroke="#262626" stroke-linecap="round" stroke-linejoin="round"`;
+const STROKE = `${LINE} stroke-width="2"`;
+const HEAVY = `${LINE} stroke-width="3"`;
+const SOLID = `fill="#262626" stroke="none"`;
+
+/** Each icon's SVG body, drawn in a 32 × 32 tile. */
+const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
+  PAINT_MODE: `
+    <path ${HEAVY} d="M25 5 L16 16"/>
+    <path ${SOLID} d="M15 15 C11 15 8.5 18 8.5 21.5 C8.5 24 7 25.5 5 27 C11 27.5 17 25 18 19.5 Z"/>`,
+  SHAPE_MODE: `
+    <rect ${STROKE} x="5" y="12" width="14" height="14" rx="1"/>
+    <circle ${STROKE} cx="20" cy="12" r="7"/>`,
+  TOOL_SELECT: `
+    <path ${STROKE} d="M10 5 L10 25 L15 20.5 L18.5 27.5 L21.5 26 L18 19 L24.5 19 Z"/>`,
+  TOOL_RECT: `
+    <rect ${STROKE} x="6" y="8" width="20" height="16" rx="1"/>`,
+  TOOL_ELLIPSE: `
+    <ellipse ${STROKE} cx="16" cy="16" rx="11" ry="8"/>`,
+  TOOL_LINE: `
+    <path ${STROKE} d="M8 24 L24 8"/>
+    <circle ${SOLID} cx="8" cy="24" r="2.5"/>
+    <circle ${SOLID} cx="24" cy="8" r="2.5"/>`,
+  LAYER_RASTER: `
+    <rect ${STROKE} x="5" y="7" width="22" height="18" rx="1"/>
+    <path ${STROKE} d="M5 22 L12 15 L17 20 L20 17 L27 23"/>
+    <circle ${SOLID} cx="21" cy="12" r="2"/>`,
+  LAYER_VECTOR: `
+    <path ${STROKE} d="M7 24 C10 8 22 24 25 8"/>
+    <rect ${SOLID} x="4.5" y="21.5" width="5" height="5"/>
+    <rect ${SOLID} x="22.5" y="5.5" width="5" height="5"/>`,
+  LAYER_VISIBLE: `
+    <path ${STROKE} d="M4 16 C8 9.5 24 9.5 28 16 C24 22.5 8 22.5 4 16 Z"/>
+    <circle ${SOLID} cx="16" cy="16" r="4"/>`,
+  LAYER_HIDDEN: `
+    <path ${STROKE} d="M4 15 C9 21 23 21 28 15"/>
+    <path ${STROKE} d="M9 19 L7 22 M16 20.5 L16 24 M23 19 L25 22"/>`,
+  LAYER_LOCKED: `
+    <rect ${SOLID} x="9" y="15" width="14" height="11" rx="2"/>
+    <path ${STROKE} d="M12 15 V11 A4 4 0 0 1 20 11 V15"/>`,
+  LAYER_UNLOCKED: `
+    <rect ${STROKE} x="9" y="15" width="14" height="11" rx="2"/>
+    <path ${STROKE} d="M12 15 V10 A4 4 0 0 1 20 10"/>`,
+  UNDO_NEUTRAL: `
+    <path ${STROKE} d="M8 13 H19 A6.5 6.5 0 0 1 19 26 H12"/>
+    <path ${STROKE} d="M13 8 L8 13 L13 18"/>`,
+  REDO_NEUTRAL: `
+    <path ${STROKE} d="M24 13 H13 A6.5 6.5 0 0 0 13 26 H20"/>
+    <path ${STROKE} d="M19 8 L24 13 L19 18"/>`,
+};
+
+/** The app's tiles as one SVG group, each placed at its number's spot on the sheet. */
+function appTiles() {
+  const out: string[] = [];
+  for (const key of Object.keys(PaintIcons) as (keyof typeof PaintIcons)[]) {
+    const n = PaintIcons[key];
+    const x = (n % TILES_PER_ROW) * TILE;
+    const y = Math.floor(n / TILES_PER_ROW) * TILE;
+    out.push(`<g transform="translate(${x} ${y})">${ICON_SVG[key]}</g>`);
+  }
+  return `<g id="paint-icons">${out.join("")}</g>`;
+}
+
+/** The library's default sheet with the app's tiles drawn into it, as SVG text. */
+export function composeIconSheetSvg() {
+  const prefix = "base64,";
+  const base = simple.iconSvg;
+  const text = atob(base.slice(base.indexOf(prefix) + prefix.length));
+
+  const end = text.lastIndexOf("</svg>");
+  return text.slice(0, end) + appTiles() + text.slice(end);
+}
+
+/** The composed sheet as an image, for the simple framework's `iconsheet` start argument. */
+export function loadIconSheet() {
+  const img = document.createElement("img");
+  img.src = "data:image/svg+xml;base64," + btoa(composeIconSheetSvg());
+  return img;
+}

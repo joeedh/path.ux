@@ -1,14 +1,79 @@
 import { simple } from "path.ux";
 
 import { PaintContext } from "./context";
-import "../editors/canvas/canvas_editor";
+import { buildDefaultLayout } from "./layout";
+import { PaintDocument } from "../model/document";
+import { ToolSettings } from "../model/toolsettings";
+import { CanvasEditor } from "../editors/canvas/canvas_editor";
+import "../editors/properties/properties_editor";
+import "../editors/layers/layers_editor";
 
-/** The paint app's state: the data API, the context, the toolstack and the screen. */
+type FileObjects = { objects: unknown[] };
+
+/** The document and tool settings a file holds, or a reason the file cannot be opened. */
+function readObjects(file: FileObjects): { doc: PaintDocument; tools: ToolSettings } {
+  const doc = file.objects.find((ob) => ob instanceof PaintDocument);
+  const tools = file.objects.find((ob) => ob instanceof ToolSettings);
+
+  if (!doc) {
+    throw new Error("the file holds no document");
+  }
+  const bad = doc.checkPixels();
+  if (bad) {
+    throw new Error("the file is damaged: " + bad);
+  }
+
+  return { doc, tools: tools ?? ToolSettings.create() };
+}
+
+/** The paint app's state: the document, the tool settings, the data API, the toolstack and the screen. */
 export class PaintAppState extends simple.AppState {
+  doc: PaintDocument;
+  tools: ToolSettings;
+
   constructor() {
     super(PaintContext);
 
     this.fileMagic = "PXPT";
     this.fileExt = "pxpaint";
+    this.defaultEditorClass = CanvasEditor as unknown as typeof simple.Editor;
+
+    this.doc = PaintDocument.create();
+    this.tools = ToolSettings.create();
+  }
+
+  /** A new document and new tool settings. The layout is kept and the undo stack emptied. */
+  override createNewFile() {
+    this.doc = PaintDocument.create();
+    this.tools = ToolSettings.create();
+    this.reset();
+    this.api.notifyChange();
+  }
+
+  /** Saves the document and the tool settings, whatever list the caller passes. */
+  override saveFileSync(_objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
+    return super.saveFileSync([this.doc, this.tools], args);
+  }
+
+  /**
+   * Loads a file. It is read once without touching the app to check it, so a file that
+   * is refused leaves the document, the undo stack and the screen as they were.
+   */
+  override loadFileSync(data: unknown, args: Record<string, unknown> = {}) {
+    readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
+
+    const file = super.loadFileSync(data, args);
+    const { doc, tools } = readObjects(file);
+
+    this.doc = doc;
+    this.tools = tools;
+    this.api.notifyChange();
+
+    return file;
+  }
+
+  override makeScreen() {
+    super.makeScreen();
+    buildDefaultLayout(this.screen!);
   }
 }

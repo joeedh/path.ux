@@ -1,0 +1,138 @@
+import { simple, nstructjs, Vector4, type DataAPI, type DataStruct } from "path.ux";
+import { Brush, BrushTypes } from "./brush";
+import { PaintIcons } from "../core/icon_ids";
+
+/** The tool modes. The mode registry in paint/toolmodes holds one mode for each. */
+export const ToolModes = {
+  PAINT: 0,
+  SHAPE: 1,
+} as const;
+
+export const ShapeTools = {
+  SELECT : 0,
+  RECT   : 1,
+  ELLIPSE: 2,
+  LINE   : 3,
+} as const;
+
+/**
+ * The tool mode, the brushes and the shape tool, with the defaults for a new shape.
+ * Saved in the file and kept off the undo stack. Each mode keeps its own active tool.
+ */
+export class ToolSettings extends simple.DataModel {
+  static STRUCT = nstructjs.inlineRegister(
+    this,
+    `
+paint.ToolSettings {
+  mode        : int;
+  brushes     : array(paint.Brush);
+  activeBrush : int;
+  shapeTool   : int;
+  fill        : vec4;
+  stroke      : vec4;
+  strokeWidth : double;
+  useFill     : bool;
+  useStroke   : bool;
+  idgen       : int;
+}
+`
+  );
+
+  mode: number = ToolModes.PAINT;
+  brushes: Brush[] = [];
+  activeBrush = -1;
+  shapeTool: number = ShapeTools.SELECT;
+  fill = new Vector4([0.85, 0.85, 0.85, 1]);
+  stroke = new Vector4([0.1, 0.1, 0.1, 1]);
+  strokeWidth = 2;
+  useFill = true;
+  useStroke = true;
+  idgen = 1;
+
+  /** The settings a new file starts with: one draw brush and one blur brush. */
+  static create() {
+    const tools = new ToolSettings();
+
+    const draw = tools.addBrush("Draw", BrushTypes.DRAW);
+    const blur = tools.addBrush("Blur", BrushTypes.BLUR);
+    blur.radius = 24;
+    blur.strength = 0.5;
+
+    tools.activeBrush = draw.id;
+    return tools;
+  }
+
+  addBrush(name: string, type: number) {
+    const brush = new Brush();
+    brush.id = this.idgen++;
+    brush.name = name;
+    brush.type = type;
+    this.brushes.push(brush);
+    return brush;
+  }
+
+  getBrush(id: number) {
+    return this.brushes.find((brush) => brush.id === id);
+  }
+
+  /** The active brush. A file always holds at least one. */
+  get brush(): Brush {
+    return this.getBrush(this.activeBrush) ?? this.brushes[0];
+  }
+
+  static defineAPI(api: DataAPI, st: DataStruct) {
+    st.enum("mode", "mode", ToolModes, "Mode")
+      .uiNames({ PAINT: "Paint", SHAPE: "Shape" })
+      .descriptions({ PAINT: "Paint with brushes", SHAPE: "Draw and edit shapes" })
+      .icons({ PAINT: PaintIcons.PAINT_MODE, SHAPE: PaintIcons.SHAPE_MODE })
+      .noUndo();
+    st.enum("shapeTool", "shapeTool", ShapeTools, "Shape Tool")
+      .uiNames({ SELECT: "Select", RECT: "Rectangle", ELLIPSE: "Ellipse", LINE: "Line" })
+      .icons({
+        SELECT : PaintIcons.TOOL_SELECT,
+        RECT   : PaintIcons.TOOL_RECT,
+        ELLIPSE: PaintIcons.TOOL_ELLIPSE,
+        LINE   : PaintIcons.TOOL_LINE,
+      })
+      .noUndo();
+    st.int("activeBrush", "activeBrush", "Active Brush").noUndo();
+
+    st.color4("fill", "fill", "Fill").noUndo();
+    st.color4("stroke", "stroke", "Stroke").noUndo();
+    st.float("strokeWidth", "strokeWidth", "Stroke Width")
+      .range(0, 64)
+      .step(0.5)
+      .decimalPlaces(1)
+      .noUnits()
+      .noUndo();
+    st.bool("useFill", "useFill", "Fill").noUndo();
+    st.bool("useStroke", "useStroke", "Stroke").noUndo();
+
+    const brushStruct = api.mapStruct(Brush, true);
+    st.struct("brush", "brush", "Brush", brushStruct);
+
+    st.list<ToolSettings, number, Brush | undefined>("", "brushes", {
+      getStruct() {
+        return brushStruct;
+      },
+      get(_api: DataAPI, tools: ToolSettings, key: number) {
+        return tools.getBrush(key);
+      },
+      getKey(_api: DataAPI, _tools: ToolSettings, brush: Brush | undefined) {
+        return brush?.id;
+      },
+      getActive(_api: DataAPI, tools: ToolSettings) {
+        return tools.brush;
+      },
+      getIter(_api: DataAPI, tools: ToolSettings) {
+        return tools.brushes;
+      },
+      getLength(_api: DataAPI, tools: ToolSettings) {
+        return tools.brushes.length;
+      },
+    });
+
+    return st;
+  }
+}
+simple.DataModel.register(ToolSettings);

@@ -1,0 +1,344 @@
+import { BoxBorder, CSSFont, getVars, instanceThemeVars } from "path.ux";
+import type { ThemeRecordWithVar, VarKeys } from "path.ux";
+
+// the paint app's theme; paint/documentation/design.md gives the reason for each value
+
+const FONT = 'system-ui, "Segoe UI", "Helvetica Neue", sans-serif';
+
+export const themeVars = {
+  // text
+  ink       : "rgba(28, 28, 28, 1)",
+  // secondary text: hotkeys, the status line, disabled controls
+  inkDim    : "rgba(102, 102, 102, 1)",
+  // text on the dark fill that marks the selected item
+  inkOnDark : "rgba(240, 240, 240, 1)",
+  // the panels
+  chrome    : "rgba(214, 214, 214, 1)",
+  // area headers and the tab bar, one step darker than the panels
+  chromeDark: "rgba(198, 198, 198, 1)",
+  // the gutter between areas
+  gutter    : "rgba(150, 150, 150, 1)",
+  // buttons
+  control   : "rgba(228, 228, 228, 1)",
+  // text fields, slider tracks and lists, the lightest surface
+  field     : "rgba(242, 242, 242, 1)",
+  // edges of controls
+  edge      : "rgba(160, 160, 160, 1)",
+  // a control under the pointer
+  hover     : "rgba(246, 246, 246, 1)",
+  // a control being pressed
+  pressed   : "rgba(176, 176, 176, 1)",
+  // the fill of the selected item: the active layer, the open tab's marker, a checked tool
+  selected  : "rgba(46, 46, 46, 1)",
+  // the neutral grey the document lies on
+  well      : "rgba(128, 128, 128, 1)",
+  // corner rounding of controls, in pixels
+  radius    : 3,
+  bodyFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(28, 28, 28, 1)" }),
+  labelFont : new CSSFont({ font: FONT, size: 12, color: "rgba(28, 28, 28, 1)" }),
+  titleFont : new CSSFont({ font: FONT, size: 12, weight: "600", color: "rgba(28, 28, 28, 1)" }),
+  dimFont   : new CSSFont({ font: FONT, size: 12, color: "rgba(102, 102, 102, 1)" }),
+  darkFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
+} as const;
+
+const vars = getVars(themeVars);
+
+export const theme = {
+  base: {
+    AreaHeaderBG        : vars.chromeDark,
+    BoxDepressed        : vars.pressed,
+    BoxHighlight        : vars.hover,
+    DefaultText         : vars.bodyFont,
+    LabelText           : vars.labelFont,
+    TitleText           : vars.titleFont,
+    "background-color"  : vars.chrome,
+    "border-color"      : vars.edge,
+    "border-radius"     : vars.radius,
+    "focus-border-width": 2,
+    oneAxisPadding      : 2,
+    padding             : 1,
+  },
+  propLabels: {
+    font: vars.labelFont,
+  },
+  button: {
+    DefaultText        : vars.bodyFont,
+    "background-color" : vars.control,
+    border: BoxBorder.withVars({ color: vars.edge, radius: vars.radius, style: "solid", width: 1 }),
+    height             : 24,
+    width              : 24,
+    margin             : 2,
+    "margin-left"      : 2,
+    "margin-right"     : 2,
+    padding            : 1,
+    highlight: {
+      DefaultText       : vars.bodyFont,
+      "background-color": vars.hover,
+      border: BoxBorder.withVars({
+        color : vars.edge,
+        radius: vars.radius,
+        style : "solid",
+        width : 1,
+      }),
+    },
+    pressed: {
+      DefaultText       : vars.bodyFont,
+      "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+    },
+    "highlight-pressed": {
+      DefaultText       : vars.bodyFont,
+      "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+    },
+    disabled: {
+      DefaultText       : vars.dimFont,
+      "background-color": vars.chrome,
+      "border-color"    : vars.edge,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+    },
+  },
+  checkbox: {
+    "background-color": vars.field,
+    height            : 24,
+    width             : 24,
+  },
+  dropbox: {
+    dropTextBG: vars.field,
+    GlyphColor: vars.inkDim,
+    height    : 24,
+    width     : 32,
+  },
+  iconbutton: {
+    "background-color": "rgba(0, 0, 0, 0)",
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-width"    : 0,
+    height            : 28,
+    width             : 28,
+    "margin-bottom"   : 1,
+    "margin-left"     : 1,
+    "margin-right"    : 1,
+    "margin-top"      : 1,
+    padding           : 2,
+    highlight: {
+      "background-color": vars.hover,
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-width"    : 1,
+      height            : 28,
+      width             : 28,
+      "margin-bottom"   : 1,
+      "margin-left"     : 1,
+      "margin-right"    : 1,
+      "margin-top"      : 1,
+      padding           : 2,
+    },
+    depressed: {
+      "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-width"    : 1,
+      height            : 28,
+      width             : 28,
+      "margin-bottom"   : 1,
+      "margin-left"     : 1,
+      "margin-right"    : 1,
+      "margin-top"      : 1,
+      padding           : 2,
+    },
+  },
+  iconcheck: {
+    "background-color": "rgba(0, 0, 0, 0)",
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-width"    : 0,
+    drawCheck         : true,
+    height            : 28,
+    width             : 28,
+    "margin-bottom"   : 1,
+    "margin-left"     : 1,
+    "margin-right"    : 1,
+    "margin-top"      : 1,
+    padding           : 2,
+    highlight: {
+      "background-color": vars.hover,
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-width"    : 1,
+      height            : 28,
+      width             : 28,
+      "margin-bottom"   : 1,
+      "margin-left"     : 1,
+      "margin-right"    : 1,
+      "margin-top"      : 1,
+      padding           : 2,
+    },
+    depressed: {
+      "background-color": vars.field,
+      "border-color"    : vars.selected,
+      "border-radius"   : vars.radius,
+      "border-width"    : 1,
+      height            : 28,
+      width             : 28,
+      "margin-bottom"   : 1,
+      "margin-left"     : 1,
+      "margin-right"    : 1,
+      "margin-top"      : 1,
+      padding           : 2,
+    },
+  },
+  label: {
+    LabelText: vars.labelFont,
+  },
+  listbox: {
+    ListActive         : vars.selected,
+    ListActiveHighlight: vars.selected,
+    ListHighlight      : vars.hover,
+    ItemHeight         : 24,
+  },
+  menu: {
+    MenuBG          : vars.field,
+    MenuBorder      : "1px solid rgba(160, 160, 160, 1)",
+    MenuHighlight   : vars.chromeDark,
+    MenuTextDisabled: vars.inkDim,
+    MenuSeparator: {
+      width             : "100%",
+      height            : 1,
+      padding           : 0,
+      margin            : 0,
+      border            : "none",
+      "background-color": vars.edge,
+    },
+    "box-shadow"    : "0px 4px 14px rgba(0, 0, 0, 0.28)",
+    MenuSpacing     : 4,
+    MenuText        : vars.bodyFont,
+    HotkeyText      : vars.dimFont,
+    HotkeyTextColor : vars.inkDim,
+    "padding-top"   : 4,
+    "padding-left"  : 0,
+    "padding-right" : 0,
+    "padding-bottom": 4,
+    item: {
+      "padding-right" : 14,
+      "padding-left"  : 14,
+      "padding-top"   : 4,
+      "padding-bottom": 4,
+      border: BoxBorder.withVars({ color: "transparent", radius: 0, style: "none", width: 0 }),
+    },
+    "highlight-item": {
+      "padding-right" : 14,
+      "padding-left"  : 14,
+      "padding-top"   : 4,
+      "padding-bottom": 4,
+      border: BoxBorder.withVars({ color: "transparent", radius: 0, style: "none", width: 0 }),
+    },
+  },
+  notification: {
+    DefaultText       : vars.bodyFont,
+    "background-color": vars.field,
+    "border-radius"   : vars.radius,
+    "border-color"    : vars.edge,
+    "border-width"    : 1,
+    "border-style"    : "solid",
+  },
+  numslider: {
+    "arrow-color"     : "50%",
+    "background-color": vars.field,
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    height            : 22,
+    width             : 120,
+    highlight: {
+      DefaultText       : vars.bodyFont,
+      "background-color": vars.hover,
+      "border-color"    : vars.edge,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+    },
+    pressed: {
+      DefaultText       : vars.bodyFont,
+      "arrow-color"     : vars.ink,
+      "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+    },
+  },
+  numslider_simple: {
+    "background-color": vars.field,
+  },
+  numslider_textbox: {
+    "background-color": vars.field,
+  },
+  panel: {
+    TitleBackground   : vars.chromeDark,
+    TitleBorder       : vars.edge,
+    TitleText         : vars.titleFont,
+    "background-color": vars.chrome,
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 1,
+    "margin-left"     : 0,
+  },
+  screenborder: {
+    "border-inner": vars.gutter,
+    "border-outer": vars.gutter,
+    "border-width": 2,
+  },
+  strip: {
+    "background-color": "rgba(0, 0, 0, 0.06)",
+    "border-color"    : "rgba(0, 0, 0, 0)",
+    "border-radius"   : vars.radius,
+    "border-width"    : 0,
+    margin            : 2,
+  },
+  tabs: {
+    TabActive         : vars.chrome,
+    TabInactive       : vars.chromeDark,
+    TabHighlight      : "rgba(0, 0, 0, 0.08)",
+    TabStrokeStyle1   : vars.edge,
+    TabStrokeStyle2   : vars.edge,
+    TabText           : vars.bodyFont,
+    TabBarRadius      : vars.radius,
+    "background-color": vars.chromeDark,
+  },
+  textbox: {
+    DefaultText       : vars.bodyFont,
+    "background-color": vars.field,
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 1,
+  },
+  tooltip: {
+    ToolTipText       : vars.labelFont,
+    "background-color": vars.field,
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 1,
+    padding           : 5,
+  },
+
+  // the app's own editors and widgets
+
+  paintpanel: {
+    BodyPadding: 8,
+  },
+  paintcanvas: {
+    WellColor    : vars.well,
+    DocumentEdge : "rgba(0, 0, 0, 0.55)",
+    StatusText   : vars.dimFont,
+    StatusBG     : vars.chromeDark,
+    StatusPadding: 3,
+  },
+} satisfies ThemeRecordWithVar<VarKeys<typeof vars>>;
+
+export const instancedTheme = instanceThemeVars(theme, themeVars);

@@ -49,6 +49,11 @@ function buildTemplate(menu) {
 
       const key = item.click;
       entry.click = () => invokeCallback(key, []);
+
+      // the renderer draws each icon to a PNG file and sends its path
+      if (typeof item.icon === "string") {
+        entry.icon = item.icon;
+      }
     }
 
     template.push(entry);

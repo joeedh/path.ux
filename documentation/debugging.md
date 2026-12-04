@@ -295,3 +295,30 @@ by that.
 - **What to do.** Test the app state, the data API and the file format without a screen:
   `saveFileSync` and `loadFileSync` take `doScreen: false`. Check anything that needs the
   screen in a real browser, through Playwright or `pnpm cdp`.
+
+## A widget built with `UIBase.createElement` has none of its methods
+
+- **Symptom.** The app stops at start-up with `TypeError: view.getDefault is not a function`.
+  The element exists in the DOM under its tag name, but it is a plain `HTMLElement`.
+- **Cause.** The module that defines and registers the widget class was imported only for its
+  type. TypeScript and esbuild drop an import whose names are used only as types, so the module
+  never ran and the tag was never registered. `createElement` then made an unknown element.
+- **Fix.** Import the module for its side effect as well: `import "./canvas_view";` next to
+  `import type { CanvasView } from "./canvas_view";`.
+- **How to tell.** `customElements.get("<tag>")` is undefined in the running page.
+
+## A value saved and loaded comes back slightly different
+
+- **Symptom.** A round-trip test finds `0.15` saved and `0.15000000596046448` loaded.
+- **Cause.** nstructjs's `float` is 32 bits wide. A number a person types rarely fits in one.
+- **Fix.** Declare the field `double` in the `STRUCT` for any value a person sets by number.
+  `float` is fine for values that are already approximate, such as pixel positions.
+
+## An app's icon sheet draws nothing
+
+- **Symptom.** Every icon button is blank, the library's own icons included, and
+  `window.iconsheet.naturalWidth` is 0 although the image is `complete`.
+- **Cause.** The composed SVG sheet does not parse. One cause seen: an attribute written twice on
+  one element, such as `stroke-width` from a shared attribute string and again by hand.
+- **How to tell.** Decode the image's data URL and parse it with an XML parser. A browser gives
+  no error for an SVG image that fails to load.

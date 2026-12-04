@@ -154,9 +154,11 @@ Stage 2 is done when:
 
 ## 6. Stage 3: the app in six milestones
 
-Status of each milestone: `todo`.
+Each milestone's status follows its heading.
 
 ### Milestone 1: the shell
+
+Status: `done`.
 
 - The app state, the context, the data API, the document with one raster layer, the tool settings.
 - The four editors registered, each with real structure and placeholder content, and the default layout.
@@ -171,8 +173,16 @@ Status of each milestone: `todo`.
   - A matched hotkey stops the browser's own action for Ctrl+S, Ctrl+O, Ctrl+D and Ctrl+A.
   - The app starts in Chromium, NW.js and Electron, checked through CDP.
   - The choice between the two ways of adding icons in 4.13 is recorded.
+- Done on 2026-12-04.
+  - `tests/paint/file.test.ts` builds the app state without a screen and round-trips a new document and an edited one, field by field. It also finds a damaged file refused with the app unchanged.
+  - None of the three snags of a headless app state bit. The tests pass `doScreen: false`, and nothing reached the context's message functions or the toolstack's placeholder context.
+  - `playwright/paint/shell.spec.ts` passes. The hotkey case binds Ctrl+D and Ctrl+A on the screen's keymap itself, since the shape mode that owns them comes in milestone 5.
+  - The app starts in Chromium, NW.js and Electron, checked through CDP.
+  - Scalar fields a person sets by number are saved as `double`. nstructjs's `float` is 32 bits, and 0.15 came back as 0.15000000596.
 
 ### Milestone 2: the canvas and the draw brush
+
+Status: `todo`.
 
 - The render layer, the frame loop, pan, zoom and the view commands.
 - The tool mode base class and `PaintMode`.
@@ -188,6 +198,8 @@ Status of each milestone: `todo`.
 
 ### Milestone 3: the Properties and Layers editors
 
+Status: `todo`.
+
 - The Tool tab for paint mode and the Document tab.
 - The layer list widget, the layer commands, and the layer properties by datapath.
 - The check of the tab widget's theming in 4.13.
@@ -201,6 +213,8 @@ Status of each milestone: `todo`.
 
 ### Milestone 4: the blur brush
 
+Status: `todo`.
+
 - The blur dab, and the brush type in the Tool tab.
 - Done when:
   - Unit tests find that a blur dab lowers the contrast of a hard edge, leaves a flat area unchanged, and keeps a fully transparent area transparent.
@@ -208,6 +222,8 @@ Status of each milestone: `todo`.
   - The speed in 4.4 is measured and written into section 9.
 
 ### Milestone 5: vector layers, shapes and the shape mode
+
+Status: `todo`.
 
 - The vector layer, the three shapes, hit testing and drawing.
 - `ShapeMode`, the three modal gestures and every shape command in 4.8.
@@ -223,6 +239,8 @@ Status of each milestone: `todo`.
   - Alt+A is checked in all three runtimes.
 
 ### Milestone 6: files, export and finish
+
+Status: `todo`.
 
 - A file with raster and vector layers, a selection, several brushes and a split layout survives a round trip.
 - Export PNG.
@@ -264,15 +282,25 @@ Filled in as the work goes.
 
 ### Library faults found and fixed
 
-| Fault                                                | Where             | Commit   |
-| ---------------------------------------------------- | ----------------- | -------- |
-| `IContextBase` was not exported from the entry point | scripts/pathux.ts | b2c6bae1 |
+| Fault                                                                                                                                                                                           | Where                                      | Commit   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------- |
+| `IContextBase` was not exported from the entry point                                                                                                                                            | scripts/pathux.ts                          | b2c6bae1 |
+| `app.undo` and `app.redo` had no icon, so a tool button built with `USE_ICONS` showed text                                                                                                      | scripts/simple/app_ops.ts                  | bb72a6df |
+| Under Electron, a menu row with an icon threw: `getNativeIcon` required an `icogen.cjs` beside the page that it never used. It also wrote every icon to one `myicon2.png` in the working folder | scripts/platforms/electron/electron_api.ts | 82c942f0 |
 
 ### Library faults seen and left
 
 - A hotkey bound with `"meta"` never matches (scripts/path-controller/util/simple_events.ts:994). The app binds none.
 - The library's undoable set op reports no memory to the undo stack.
 - Touch reaches a modal op as mouse events, and a system cancel of a touch arrives as a release. Touch is out of scope here.
+
+### Choices recorded
+
+- **Icons (4.13).** The app composes one sheet at start-up: the library's SVG sheet with the app's tiles drawn into it from tile 32 (paint/core/icons.ts). `IconManager.addCustomIcon` was not used, for three reasons read in scripts/core/base/ui_icons.ts.
+  - It draws the icon once per sheet, at the sheet's size and without the pixel ratio, so it blurs at a ratio of 1.25.
+  - It fills the sheet's slot from a `toBlob` callback, so a widget built before the callback shows nothing, and nothing redraws it.
+  - It draws the image at once, so an SVG image that has not loaded yet draws blank.
+- **The library's undo and redo tiles are coloured.** The app draws neutral ones and points the names `UNDO` and `REDO` at them through the `icons` start argument. The library's tiles are unchanged.
 
 ### Limits accepted
 
