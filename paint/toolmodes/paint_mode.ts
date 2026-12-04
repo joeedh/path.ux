@@ -36,10 +36,7 @@ export class PaintMode extends ToolMode {
 
   /** The brush list with its commands, then the active brush's settings. */
   buildProperties(con: Container<ContextLike>) {
-    const list = con.listbox("tools.brushes");
-    // the list's init sets a fixed width from the theme; this one fills the column
-    list.checkInit();
-    list.style.width = "100%";
+    con.listbox("tools.brushes");
 
     const row = con.row();
     row.tool(`${ToolPaths.BRUSH_NEW}|New`);

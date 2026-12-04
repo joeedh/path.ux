@@ -1,4 +1,10 @@
-import { ToolOp, type ContextLike, type PropertySlots } from "path.ux";
+import {
+  ToolOp,
+  ToolRefusedError,
+  type CanRunResult,
+  type ContextLike,
+  type PropertySlots,
+} from "path.ux";
 
 import type { PaintDocument } from "../model/document";
 import type { ToolSettings } from "../model/toolsettings";
@@ -27,6 +33,18 @@ interface SelectionState {
  * selection before the op runs and restores them on undo; a subclass undoes its own change in
  * `undoDoc`, which runs first.
  */
+/**
+ * Throws a refusal when `result` is one. An op's `exec` passes its own `canRun` through this,
+ * so a run that skipped the check is refused for the same reason.
+ */
+export function checkAgain(op: ToolOp, result: CanRunResult): void {
+  if (result === true) {
+    return;
+  }
+  const reason = result === false ? "This command cannot run now." : result.reason;
+  throw new ToolRefusedError(reason, op);
+}
+
 export abstract class DocOp<
   Inputs extends PropertySlots = {},
   Outputs extends PropertySlots = {},

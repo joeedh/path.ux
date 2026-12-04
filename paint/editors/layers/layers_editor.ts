@@ -5,11 +5,15 @@ import {
   type DataStruct,
   type Container,
   type IContextBase,
+  type KeyMap,
 } from "path.ux";
 
 import { makeEditorBody } from "../editor_body";
 import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
+import type { ToolSettings } from "../../model/toolsettings";
+import { getToolMode } from "../../toolmodes/toolmode";
+import "../../toolmodes/paint_mode";
 import type { LayerList } from "./layer_list";
 import "./layer_list";
 
@@ -57,12 +61,20 @@ paint.LayersEditor {
     return (this.ctx as unknown as { doc?: PaintDocument } | undefined)?.doc;
   }
 
+  /** The active mode's keymap, so its keys work with the pointer over the layers (4.9). */
+  getKeyMaps() {
+    const tools = (this.ctx as unknown as { tools?: ToolSettings } | undefined)?.tools;
+    const mode = tools ? getToolMode(tools.mode) : undefined;
+    const maps: KeyMap[] = mode ? [mode.keymap] : [];
+    return maps as ReturnType<simple.Editor<CTX>["getKeyMaps"]>;
+  }
+
   init() {
     super.init();
 
     const body = makeEditorBody(this, this.container);
 
-    this.list = UIBase.createElement("paint-layer-list-x") as LayerList<CTX>;
+    this.list = UIBase.constructElement<LayerList<CTX>>("paint-layer-list-x", this.ctx);
     body.add(this.list);
 
     this._activeProps = body.col();

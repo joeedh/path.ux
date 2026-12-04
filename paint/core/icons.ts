@@ -1,16 +1,19 @@
 import { simple } from "path.ux";
 
 import { LibraryIconOverrides, PaintIcons } from "./icon_ids";
+import { themeVars } from "./theme";
 
 export { LibraryIconOverrides, PaintIcons };
 
 const TILE = 32;
 const TILES_PER_ROW = 16;
 
-const LINE = `fill="none" stroke="#262626" stroke-linecap="round" stroke-linejoin="round"`;
+// icons are drawn in the theme's text colour
+const INK = themeVars.ink;
+const LINE = `fill="none" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round"`;
 const STROKE = `${LINE} stroke-width="2"`;
 const HEAVY = `${LINE} stroke-width="3"`;
-const SOLID = `fill="#262626" stroke="none"`;
+const SOLID = `fill="${INK}" stroke="none"`;
 
 /** Each icon's SVG body, drawn in a 32 × 32 tile. */
 const ICON_SVG: Record<keyof typeof PaintIcons, string> = {

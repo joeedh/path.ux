@@ -129,7 +129,7 @@ Library, needed before milestone 1:
   - They are registered whether or not `registerSaveOpenOps` is set.
   - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.
   - `exec` queues the step and catches its rejection.
-  - `SimpleScreen` binds them by toolpath. The keys and what they do stay the same.
+  - `SimpleScreen` binds them by toolpath. The keys stay the same. With nothing to step, a key is now refused with a reason, where it used to do nothing (review item C1, left for the owner).
   - Done. `registerUndoRedo()` runs in every `start()`. `canUndo` and `canRedo` are exported from `app_ops.ts` and read `cur`, `length` and the head's undo flag. A hotkey with nothing to step is now a refusal rather than a silent no-op, so until L6 it logs a warning.
 - `done` **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
   - Done. `menubar.ts` imports the module. Checked in Electron with a throwaway app menu: the native File and Edit menus appeared through `paint/electron_app.cjs`.
@@ -138,14 +138,14 @@ Library, needed before milestone 1:
 Library, done in the milestone that first needs it:
 
 - `done` **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
-  - Done. `reportRefusal` in the submodule's toolsys hands a refusal to the app's reporter (`setRefusalReporter`) or to the default, which ui_noteframe sets to show the reason as a warning on the context's screen. The hotkey, the `container.tool` button and `ContextAPI.execTool`'s unawaited run all report through it. The barrel gains `reportRefusal`, `reportIfRefused`, `setRefusalReporter` and the type `RefusalReporter`. `tests/refusalReporter.test.ts`.
+  - Done. `reportRefusal` in the submodule's toolsys hands a refusal to the app's reporter (`setRefusalReporter`) or to the default, which ui_noteframe sets to show the reason as a warning on the context's screen. The hotkey, the `container.tool` button and `ContextAPI.execTool`'s unawaited run all report through it. A refused undo or redo step still went to the console until review item B4 sent it through the reporter as well. The barrel gains `reportRefusal`, `reportIfRefused`, `setRefusalReporter` and the type `RefusalReporter`. `tests/refusalReporter.test.ts`.
   - A refused hotkey used to only log. It now also shows the reason on screen, which every app sees.
 - `done` **L7. Key-up reaches the active area** (milestone 2). The screen listens for `keydown` only.
   - Done. The screen listens for `keyup` on the window, and `ScreenArea.on_keyup` hands the release to its editor inside the editor's context. `tests/screenKeyup.test.ts`.
 - `done` **L8. Two faults in the toolstack** (milestone 2, in the submodule).
   - Cancelling a modal op drops the redo entries that were there before it started. The other two cancel paths put them back.
   - An op's memory size is cached the first time it is asked for. A modal op's size is asked for while it is still small. Clear the cached size when a modal op ends.
-  - Done in the submodule's `paint-app` branch. The cancel path restores the redo entries it saved when the op started, and the cached size is cleared when the modal op settles. `tests/toolstackModalCancel.test.ts` drives a real `modalStart` and `modalEnd`.
+  - Done in the submodule's `paint-app` branch. The cancel path restores the redo entries it saved when the op started. The cached size is cleared when the modal op settles, and the next call measures it. `tests/toolstackModalCancel.test.ts` drives a real `modalStart` and `modalEnd`.
 - `done` **L9. `FloatArrayProperty` keeps its value when copied** (milestone 2, in the submodule).
   - Done. The class gained a `copyTo` that copies the array. `tests/floatArrayPropertyCopy.test.ts`.
 - `todo` **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
@@ -227,6 +227,11 @@ Status: `done`.
   - The app's refusal reporter (paint/app.ts) stores the reason in `state.lastRefusal`, and every canvas's status line shows it.
   - The tab widget's states checked against the theme: the active tab takes `TabActive` and `TabStrokeStyle2`, an inactive tab sits on `TabInactive` with `TabStrokeStyle1` dividers, and the text takes `TabText`. The hover highlight stuck and the active outline was uneven, and both were fixed (section 9).
   - Checked in NW.js over CDP: the layer rows, the toggles, the brush list following `brush.add` and `brush.delete`, and the Properties body scrolling.
+- Review fixes, 2026-12-04:
+  - Groups A and B of the planning session's review are done. The faults it found in the library are in the section 9 table, and the choices it asked to have written down are under "Choices recorded".
+  - A10 asked for an edit to the first bullet under "Undo" in paint/CLAUDE.md. Design 4.5 is changed, and the edit to paint/CLAUDE.md is left for the owner.
+  - Group C (C1 and C2) is left for the owner.
+  - Milestone 4 waits for the owner.
 
 ### Milestone 4: the blur brush
 
@@ -311,6 +316,13 @@ Filled in as the work goes.
 | An active list item could not be given light text, so a theme with a dark active fill made it unreadable. `ListBox` also always showed both scrollbars                                          | scripts/widgets/ui_listbox.ts                  | ed027ed3                           |
 | Tabs (4.13): the hover highlight never cleared once the pointer left a tab, and one corner of the active tab's outline was 2 px off                                                             | scripts/widgets/ui_tabs.ts                     | 4caa498d                           |
 | A `Curve1D` had no snapshot, so a path watcher on one could not see an edit made in place and warned at start-up                                                                                | scripts/path-controller/curve/curve1d.ts       | submodule 10bcf1b, parent e497a6b9 |
+| A modal cancel undid whatever op was at the head of the stack, and put the redo entries back on top of it                                                                                       | scripts/path-controller/toolsys/toolstack.ts   | submodule 89d2392, parent 2bdddc0d |
+| An editor received the key-up of a key typed into a text box, though never its key-down                                                                                                         | scripts/screen/FrameManager.ts                 | 42f086a7                           |
+| `ListBox` took its theme width and height in pixels only, so a list could not fill its column                                                                                                   | scripts/widgets/ui_listbox.ts                  | 5cc91901                           |
+| The web platform threw on a bare list of extensions as a file filter, which the other platforms accept                                                                                          | scripts/platforms/web/web_api.ts               | 757a42d6                           |
+| Save kept the remembered file when a document was replaced another way, opened Save As on any failed write, and ran twice at once                                                               | scripts/simple/app.ts, app_ops.ts              | d832a239                           |
+| A refused undo or redo step was logged with a stack rather than reported, and `registerUndoRedo` replaced an app's own `app.undo` or `app.redo`                                                 | scripts/simple/app_ops.ts                      | d832a239                           |
+| A generic `Editor` subclass needed a cast for `findEditor`, `defaultEditorClass` and `ToolOp.isRegistered`                                                                                      | scripts/simple/editor.ts, app.ts, toolop.ts    | submodule de1798f, parent f7c338ae |
 
 ### Library faults seen and left
 
@@ -329,9 +341,11 @@ Filled in as the work goes.
 - **A refusal reaches the status line through the library's reporter (L6).** The app's reporter stores the reason on the app state, and every canvas shows it. A press on the canvas passes its rejection to `reportIfRefused` like any other.
 - **The layer list is the app's own widget, not a `ListBox`.** A row holds two toggles, an icon and a name that renames in place, and a `ListBox` row holds a label.
 - **The opacity slider binds to `doc.layers[<id>].opacity` and is rebuilt when the active layer changes,** so an undo of an opacity change lands on the layer it changed (the undo rule in paint/CLAUDE.md).
-- **The brush list fills its column by setting its width after `checkInit`.** `ListBox` reads its width from the theme in pixels only.
 - **The Tool tab is built by the active mode's `buildProperties`,** and rebuilt when the mode changes.
 - **The tool mode enum stays the fixed `ToolModes` table,** and the registry maps each value to its mode's one instance. Building the enum from the registry would gain nothing with two modes.
+- **The editors' `copy()` builds the new editor with `createElement`, not `constructElement`.** The library's `Area.copy` protocol returns an element that is not initialised yet, and the caller sets its `ctx` and `parentWidget` before its first update.
+- **Wheel zoom runs `view.zoom`** (review item A6). The op takes the step's direction and an optional point to zoom about.
+- **Two tests import from `scripts/` directly** (review item A11). `tests/paint/layers.test.ts` imports `getDataPathToolOp` to find the op an opacity set pushed. An app sets values through the exported `setPathValue` and never needs the op, so the entry point stays as it is. `tests/paint/stroke.test.ts` imports `_setModalAreaClass`, a test hook that the screen module normally calls.
 - **The library's undo and redo tiles are coloured.** The app draws neutral ones and points the names `UNDO` and `REDO` at them through the `icons` start argument. The library's tiles are unchanged.
 
 ### Limits accepted
@@ -342,6 +356,7 @@ Filled in as the work goes.
 ### Measurements
 
 - Blur speed: not measured yet.
+- A `Curve1D` snapshot (review item B9) costs 2.8 µs for the default curve, which holds seven generators and serializes to 757 characters. That is cheap enough per poll, so the snapshot is left as `JSON.stringify(toJSON())`.
 
 ### Notes corrected
 

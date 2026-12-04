@@ -20,7 +20,7 @@ import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import type { ViewTransform } from "../../render/view_render";
-import { ViewPanOp, type ViewHost } from "../../ops/view_ops";
+import { ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
 import type { StrokeHost } from "../../ops/stroke";
 import { getToolMode, type PickTarget, type ToolMode } from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
@@ -70,6 +70,17 @@ paint.CanvasEditor {
   hoverView: [number, number] | undefined;
 
   private _spaceDown = false;
+  // a modal op swallows the key-ups the editor would get, so Space's release and a window
+  // blur are heard from the window directly
+  private _spaceWatch = {
+    keyup: (e: KeyboardEvent) => {
+      if (e.code === "Space") {
+        this._setSpace(false);
+      }
+    },
+    blur : () => this._setSpace(false),
+    on   : false,
+  };
   // the document the view was last placed for; a new document is fitted again
   private _placedDoc: PaintDocument | undefined;
 
@@ -133,13 +144,14 @@ paint.CanvasEditor {
 
   init() {
     super.init();
+    this._watchSpace(true);
 
     const container = this.container;
     container.style.height = "100%";
     container.style.display = "flex";
     container.style.flexDirection = "column";
 
-    this.view = UIBase.createElement("paint-canvas-view-x") as CanvasView<CTX>;
+    this.view = UIBase.constructElement<CanvasView<CTX>>("paint-canvas-view-x", this.ctx);
     this.view.host = this;
     container.add(this.view);
 
@@ -147,7 +159,7 @@ paint.CanvasEditor {
     statusRow.noMarginsOrPadding();
     statusRow.setCSSAfter(() => (statusRow.background = this.getDefault("StatusBG") as string));
     statusRow.style.padding = `${this.getDefault("StatusPadding") as number}px`;
-    statusRow.style.gap = "16px";
+    statusRow.style.gap = `${this.getDefault("StatusGap") as number}px`;
     this.status = {
       zoom   : statusRow.label(""),
       pos    : statusRow.label(""),
@@ -268,7 +280,8 @@ paint.CanvasEditor {
       return;
     }
     e.preventDefault();
-    this.zoomAbout(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP, this.view.eventToView(e));
+    const [x, y] = this.view.eventToView(e);
+    this.runTool(ViewZoomOp.about(e.deltaY < 0 ? 1 : -1, x, y));
   }
 
   onViewResize(width: number, height: number) {
@@ -359,6 +372,33 @@ paint.CanvasEditor {
       (height - FIT_MARGIN * 2) / doc.height
     );
     this.setView((width - doc.width * zoom) / 2, (height - doc.height * zoom) / 2, zoom);
+  }
+
+  on_area_active() {
+    super.on_area_active();
+    this._watchSpace(true);
+  }
+
+  on_area_inactive() {
+    super.on_area_inactive();
+    this._watchSpace(false);
+    this._setSpace(false);
+  }
+
+  private _watchSpace(on: boolean) {
+    const watch = this._spaceWatch;
+    if (watch.on === on) {
+      return;
+    }
+
+    watch.on = on;
+    if (on) {
+      window.addEventListener("keyup", watch.keyup, { capture: true });
+      window.addEventListener("blur", watch.blur);
+    } else {
+      window.removeEventListener("keyup", watch.keyup, { capture: true });
+      window.removeEventListener("blur", watch.blur);
+    }
   }
 
   private _setSpace(down: boolean) {

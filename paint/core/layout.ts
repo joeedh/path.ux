@@ -10,12 +10,8 @@ import { LayersEditor } from "../editors/layers/layers_editor";
 const CANVAS_WIDTH = 0.75;
 const PROPERTIES_HEIGHT = 0.55;
 
-type EditorClass = Parameters<ScreenArea["switchEditor"]>[0];
-
-function findArea(screen: Screen, cls: EditorClass): ScreenArea | undefined {
-  return screen.sareas.find(
-    (sarea) => sarea.area instanceof (cls as unknown as typeof simple.Editor)
-  );
+function findArea(screen: Screen, cls: new () => simple.Editor): ScreenArea | undefined {
+  return screen.sareas.find((sarea) => sarea.area instanceof cls);
 }
 
 /**
@@ -23,17 +19,17 @@ function findArea(screen: Screen, cls: EditorClass): ScreenArea | undefined {
  * the Properties editor above the Layers editor. The menu bar is added by the library.
  */
 export function buildDefaultLayout(screen: Screen) {
-  const canvas = findArea(screen, CanvasEditor as unknown as EditorClass);
+  const canvas = findArea(screen, CanvasEditor);
   if (!canvas) {
     throw new Error("the default layout needs a screen that holds a canvas");
   }
 
   // splitArea copies the whole area, so each new area arrives holding a canvas as well
   const right = screen.splitArea(canvas, CANVAS_WIDTH, false);
-  right.switchEditor(PropertiesEditor as unknown as EditorClass, { deleteExisting: true });
+  right.switchEditor(PropertiesEditor, { deleteExisting: true });
 
   const bottom = screen.splitArea(right, PROPERTIES_HEIGHT, true);
-  bottom.switchEditor(LayersEditor as unknown as EditorClass, { deleteExisting: true });
+  bottom.switchEditor(LayersEditor, { deleteExisting: true });
 
   screen.solveAreaConstraints();
   screen.completeSetCSS();

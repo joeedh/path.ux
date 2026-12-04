@@ -4,6 +4,11 @@ import { Layer, RasterLayer } from "./layer";
 export const DEFAULT_WIDTH = 1024;
 export const DEFAULT_HEIGHT = 768;
 
+/** One entry of the shape selection as the data API shows it: the selected shape's id. */
+export class SelectedShape {
+  constructor(readonly id: number) {}
+}
+
 /**
  * The picture: its size, its background and its layers, bottom first. Ids are unique in
  * the document and never reused. `activeLayer` and the shape selection are written only
@@ -113,6 +118,36 @@ paint.PaintDocument {
     st.color4("background", "background", "Background");
     st.int("activeLayer", "activeLayer", "Active Layer").readOnly();
     st.int("activeShape", "activeShape", "Active Shape").readOnly();
+
+    // the shape selection: its size, and one entry a selected id (doc.selection[7].id)
+    st.int("", "selectionCount", "Selected Shapes")
+      .customGet<PaintDocument>(function () {
+        return this.dataref.selection.length;
+      })
+      .readOnly();
+
+    const selected = api.mapStruct(SelectedShape, true);
+    selected.int("id", "id", "Shape").readOnly();
+    st.list<PaintDocument | undefined, number, SelectedShape | undefined>("", "selection", {
+      getStruct() {
+        return selected;
+      },
+      get(_api: DataAPI, doc: PaintDocument, key: number) {
+        return doc.selection.includes(key) ? new SelectedShape(key) : undefined;
+      },
+      getKey(_api: DataAPI, _doc: PaintDocument, entry: SelectedShape | undefined) {
+        return entry?.id;
+      },
+      getActive(_api: DataAPI, doc: PaintDocument) {
+        return doc.activeShape >= 0 ? new SelectedShape(doc.activeShape) : undefined;
+      },
+      getIter(_api: DataAPI, doc: PaintDocument) {
+        return doc.selection.map((id) => new SelectedShape(id));
+      },
+      getLength(_api: DataAPI, doc: PaintDocument) {
+        return doc.selection.length;
+      },
+    });
 
     const layers = st.list<PaintDocument | undefined, number, Layer | undefined>("", "layers", {
       getStruct(api: DataAPI, doc: PaintDocument | undefined, key: number) {

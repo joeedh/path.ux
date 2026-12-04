@@ -351,3 +351,13 @@ by that.
   A bar built alone has no attribute, so the first redraw makes it vertical, and the hit test
   then compares `y` instead of `x`. A `TabContainer` always sets the attribute.
 - **Fix.** Give a bar built in a test `bar.setAttribute("bar_pos", "top")` before using it.
+
+## `ToolRefusedError is not a constructor` in a test
+
+- **Symptom.** A test that builds `new ToolRefusedError(...)` throws `TypeError: ToolRefusedError
+is not a constructor`.
+- **Cause.** The test imported it from scripts/path-controller/toolsys/toolstack.ts, which imports
+  the class but does not export it. The import is `undefined` at run time, and `tests/` is not
+  type-checked, so nothing flagged it. `expect(...).rejects.toThrow(undefined)` passes on any
+  error, so an assertion written that way checked nothing.
+- **Fix.** Import it from scripts/path-controller/toolsys/toolop.ts, or from `path.ux` in app code.

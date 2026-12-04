@@ -138,3 +138,39 @@ test("the New button adds a layer above, and clicking a row makes it active", as
   await expect.poll(active).toBe(first.id);
   await expect(row(page, first.id)).toHaveAttribute("aria-selected", "true");
 });
+
+test("the paint mode's keys work with the pointer over the Layers editor", async ({ page }) => {
+  await openApp(page);
+  const box = (await page.locator("paint-layer-list-x").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 5);
+
+  const radius = () =>
+    page.evaluate(() => (window as unknown as LayersWindow).C.tools.brush.radius);
+  const before = await radius();
+  await page.keyboard.press("]");
+  await expect.poll(radius).toBeGreaterThan(before);
+});
+
+test("Ctrl+Shift+N adds a raster layer", async ({ page }) => {
+  await openApp(page);
+  const at = await docToPage(page, 300, 200);
+  await page.mouse.move(at.x, at.y);
+
+  await page.keyboard.press("Control+Shift+N");
+  await expect.poll(async () => (await layers(page)).length).toBe(2);
+});
+
+test("a refused tool button shows its reason in the canvas's status line", async ({ page }) => {
+  await openApp(page);
+
+  await page.locator('paint-layers-editor-x button-x[title^="Delete the active layer"]').click();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { C: { state: { lastRefusal: string } } }).C.state.lastRefusal
+      )
+    )
+    .toBe("The last layer cannot be deleted.");
+  await expect(page.getByText("The last layer cannot be deleted.")).toBeVisible();
+});

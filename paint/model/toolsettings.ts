@@ -75,12 +75,12 @@ paint.ToolSettings {
     return this.brushes.find((brush) => brush.id === id);
   }
 
-  /** The active brush. A file always holds at least one. */
   /** What the brush list shows, so a watcher on `tools.brushes` sees a brush added or renamed. */
   [CreateSnapshot](): string {
     return [this.activeBrush, ...this.brushes.map((b) => `${b.id}:${b.name}`)].join("|");
   }
 
+  /** The active brush. A file always holds at least one. */
   get brush(): Brush {
     return this.getBrush(this.activeBrush) ?? this.brushes[0];
   }

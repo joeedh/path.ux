@@ -1,7 +1,8 @@
-import { simple } from "path.ux";
+import { HotKey, simple, type KeyMap } from "path.ux";
 
 import { PaintContext } from "./context";
 import { buildDefaultLayout } from "./layout";
+import { ToolPaths } from "./toolpaths";
 import { PaintDocument } from "../model/document";
 import { ToolSettings } from "../model/toolsettings";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
@@ -42,7 +43,7 @@ export class PaintAppState extends simple.AppState {
 
     this.fileMagic = "PXPT";
     this.fileExt = "pxpaint";
-    this.defaultEditorClass = CanvasEditor as unknown as typeof simple.Editor;
+    this.defaultEditorClass = CanvasEditor;
 
     this.toolstack.enforceMemLimit = true;
     this.toolstack.memLimit = UNDO_MEMORY_LIMIT;
@@ -51,11 +52,15 @@ export class PaintAppState extends simple.AppState {
     this.tools = ToolSettings.create();
   }
 
-  /** A new document and new tool settings. The layout is kept and the undo stack emptied. */
+  /**
+   * A new document and new tool settings. The layout is kept, the undo stack emptied and
+   * the remembered file forgotten.
+   */
   override createNewFile() {
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
     this.reset();
+    this.documentReplaced();
     this.api.notifyChange();
   }
 
@@ -73,6 +78,8 @@ export class PaintAppState extends simple.AppState {
 
     const file = super.loadFileSync(data, args);
     const { doc, tools } = readObjects(file);
+    // a file that brings its own screen brings the library's keymap with it
+    bindScreenKeys(this.screen);
 
     this.doc = doc;
     this.tools = tools;
@@ -84,5 +91,25 @@ export class PaintAppState extends simple.AppState {
   override makeScreen() {
     super.makeScreen();
     buildDefaultLayout(this.screen!);
+    bindScreenKeys(this.screen);
+  }
+}
+
+/** The app's keys on the screen's keymap, beside the library's undo, redo, save and open. */
+function screenKeys() {
+  return [new HotKey("N", ["ctrl", "shift"], ToolPaths.LAYER_NEW_RASTER)];
+}
+
+/** Adds the app's screen keys to `screen`'s keymap, once each. */
+function bindScreenKeys(screen: { keymap?: KeyMap } | undefined) {
+  const keymap = screen?.keymap;
+  if (!keymap) {
+    return;
+  }
+
+  for (const hotkey of screenKeys()) {
+    if (!keymap.some((hk) => hk.action === hotkey.action)) {
+      keymap.add(hotkey);
+    }
   }
 }

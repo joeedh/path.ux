@@ -1,9 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { ContextLike, ToolOp } from "path.ux";
 
+import { ToolRefusedError } from "path.ux";
 import { getDataPathToolOp } from "../../scripts/path-controller/controller/controller";
 import { PaintAppState } from "../../paint/core/appstate";
 import { LayerTypes, RasterLayer } from "../../paint/model/layer";
+import { AddBrushOp, DeleteBrushOp } from "../../paint/ops/brush_ops";
+import { BrushTypes } from "../../paint/model/brush";
 import {
   AddLayerOp,
   ClearLayerOp,
@@ -36,6 +39,15 @@ function setup(layerCount = 3) {
 
 type Setup = ReturnType<typeof setup>;
 
+/** FNV-1a over a layer's bytes, so two snapshots compare every pixel cheaply. */
+function pixelHash(pixels: Uint8ClampedArray) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < pixels.length; i++) {
+    h = Math.imul(h ^ pixels[i], 0x01000193);
+  }
+  return h >>> 0;
+}
+
 function snapshot({ doc }: Setup) {
   return {
     layers: doc.layers.map((layer) => ({
@@ -43,7 +55,9 @@ function snapshot({ doc }: Setup) {
       name   : layer.name,
       cls    : layer.constructor.name,
       visible: layer.visible,
+      locked : layer.locked,
       opacity: layer.opacity,
+      pixels : layer instanceof RasterLayer ? pixelHash(layer.pixels) : 0,
       painted: layer instanceof RasterLayer ? layer.pixels.some((v) => v !== 0) : false,
     })),
     active     : doc.activeLayer,
@@ -82,12 +96,15 @@ describe("layer commands", () => {
     expect(after.selection).toEqual([]);
   });
 
-  test("layer.add refuses a vector layer for now", () => {
+  test("layer.add refuses a vector layer for now, in canRun and again in exec", () => {
     const s = setup();
     const op = new AddLayerOp();
     op.inputs.type.setValue(LayerTypes.VECTOR);
+    const before = snapshot(s);
 
     expect(AddLayerOp.canRun(s.ctx, op)).toMatchObject({ reason: expect.any(String) });
+    expect(() => op.exec(s.ctx)).toThrow(ToolRefusedError);
+    expect(snapshot(s)).toEqual(before);
   });
 
   test("layer.delete removes the active layer, and undo puts it back in its place", async () => {
@@ -111,22 +128,37 @@ describe("layer commands", () => {
     const { after } = await roundTrip(s, new DuplicateLayerOp());
 
     expect(after.layers[2]).toMatchObject({ name: "L2 copy", painted: true, id: after.active });
+    expect(after.layers[2].pixels).toBe(after.layers[1].pixels);
   });
 
-  test("layer.move moves the active layer up and down, and refuses at either end", async () => {
+  test("layer.move up moves the active layer up, and refuses at the top", async () => {
     const s = setup();
     const up = new MoveLayerOp();
     up.inputs.dir.setValue(1);
     const { after } = await roundTrip(s, up);
     expect(after.layers[2].id).toBe(after.active);
     expect(MoveLayerOp.canRun(s.ctx, up)).toMatchObject({ reason: expect.stringContaining("top") });
+  });
 
+  test("layer.move down moves the active layer down, and refuses at the bottom", async () => {
+    const s = setup();
     const down = new MoveLayerOp();
     down.inputs.dir.setValue(-1);
-    s.doc.setActiveLayer(s.doc.layers[0].id);
+    const { after } = await roundTrip(s, down);
+    expect(after.layers[0].id).toBe(after.active);
     expect(MoveLayerOp.canRun(s.ctx, down)).toMatchObject({
       reason: expect.stringContaining("bottom"),
     });
+  });
+
+  test("layer.move with no direction is refused, and leaves no undo entry", async () => {
+    const s = setup();
+    const still = new MoveLayerOp();
+    still.inputs.dir.setValue(0);
+
+    expect(MoveLayerOp.canRun(s.ctx, still)).toMatchObject({ reason: expect.any(String) });
+    await expect(s.toolstack.execTool(s.ctx, still)).rejects.toThrow();
+    expect(s.toolstack.length).toBe(0);
   });
 
   test("layer.set_active changes the active layer, and undo restores it and the selection", async () => {
@@ -181,5 +213,54 @@ describe("a layer's properties by datapath", () => {
     await s.toolstack.redo();
     expect(s.doc.getLayer(id)!.opacity).toBeCloseTo(0.25);
     expect(s.state.api.getValue(s.ctx as never, path)).toBeCloseTo(0.25);
+  });
+});
+
+describe("the shape selection by datapath", () => {
+  test("doc.selectionCount and doc.selection[id] read the selection", () => {
+    const s = setup();
+    const api = s.state.api;
+    const ctx = s.ctx as never;
+    s.doc.setSelection([4, 7], 7);
+
+    expect(api.getValue(ctx, "doc.selectionCount")).toBe(2);
+    expect(api.getValue(ctx, "doc.selection[7].id")).toBe(7);
+    expect(api.getValue(ctx, "doc.activeShape")).toBe(7);
+
+    s.doc.setSelection([]);
+    expect(api.getValue(ctx, "doc.selectionCount")).toBe(0);
+  });
+});
+
+describe("brush commands", () => {
+  test("brush.add adds a brush of the type asked for and makes it active", async () => {
+    const s = setup();
+    const tools = s.state.tools;
+    const count = tools.brushes.length;
+
+    const op = new AddBrushOp();
+    op.inputs.type.setValue(BrushTypes.BLUR);
+    await s.toolstack.execTool(s.ctx, op);
+
+    expect(tools.brushes.length).toBe(count + 1);
+    expect(tools.brush.type).toBe(BrushTypes.BLUR);
+    expect(tools.activeBrush).toBe(tools.brushes[count].id);
+  });
+
+  test("brush.delete removes the active brush, the next one becomes active, and the last is refused", async () => {
+    const s = setup();
+    const tools = s.state.tools;
+    const [first, second] = tools.brushes;
+    tools.activeBrush = first.id;
+
+    await s.toolstack.execTool(s.ctx, new DeleteBrushOp());
+    expect(tools.brushes.map((b) => b.id)).not.toContain(first.id);
+    expect(tools.activeBrush).toBe(second.id);
+
+    while (tools.brushes.length > 1) {
+      await s.toolstack.execTool(s.ctx, new DeleteBrushOp());
+    }
+    expect(DeleteBrushOp.canRun(s.ctx)).toMatchObject({ reason: expect.stringContaining("last") });
+    expect(() => new DeleteBrushOp().exec(s.ctx)).toThrow();
   });
 });

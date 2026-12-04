@@ -30,13 +30,11 @@ export const paintOps = [
   ViewActualSizeOp,
 ] as const;
 
-type Registrable = Parameters<typeof ToolOp.register>[0];
-
 /** Registers the app's ops. Safe to call more than once. */
 export function registerOps() {
   for (const cls of paintOps) {
-    if (!ToolOp.isRegistered(cls as unknown as Parameters<typeof ToolOp.isRegistered>[0])) {
-      ToolOp.register(cls as Registrable);
+    if (!ToolOp.isRegistered(cls)) {
+      ToolOp.register(cls);
     }
   }
 }

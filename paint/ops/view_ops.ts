@@ -1,6 +1,14 @@
-import { IntProperty, ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
+import {
+  BoolProperty,
+  FloatProperty,
+  IntProperty,
+  ToolOp,
+  UndoFlags,
+  type CanRunResult,
+  type ContextLike,
+} from "path.ux";
 
-import { paintCtx } from "./op_base";
+import { checkAgain, paintCtx } from "./op_base";
 
 /** What the view commands need from a canvas editor. */
 export interface ViewHost {
@@ -21,18 +29,46 @@ function needsCanvas(ctx: ContextLike): CanRunResult {
   return viewOf(ctx) ? true : { reason: "There is no canvas to change the view of." };
 }
 
+/** The canvas a view command acts on; refuses when there is none. */
+function viewFor(op: ToolOp, ctx: ContextLike): ViewHost {
+  checkAgain(op, needsCanvas(ctx));
+  return viewOf(ctx)!;
+}
+
 /** The view commands share these settings: none is on the undo stack. */
 function viewDef(toolpath: string, uiname: string, description: string) {
   return { toolpath, uiname, description, undoflag: UndoFlags.NO_UNDO, outputs: {} };
 }
 
-/** Zooms one canvas in (`dir` 1) or out (`dir` -1) by a step. */
-export class ViewZoomOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> {
+/**
+ * Zooms one canvas in (`dir` 1) or out (`dir` -1) by a step, about the view's centre or,
+ * with `atPoint`, about the view point `x`, `y` in CSS pixels (the pointer, for the wheel).
+ */
+export class ViewZoomOp extends ToolOp<
+  { dir: IntProperty; atPoint: BoolProperty; x: FloatProperty; y: FloatProperty },
+  {},
+  ContextLike
+> {
   static tooldef() {
     return {
       ...viewDef("view.zoom", "Zoom", "Zoom the view in or out"),
-      inputs: { dir: new IntProperty(1).ignoreLastValue() },
+      inputs: {
+        dir    : new IntProperty(1).ignoreLastValue(),
+        atPoint: new BoolProperty(false).ignoreLastValue(),
+        x      : new FloatProperty(0).ignoreLastValue(),
+        y      : new FloatProperty(0).ignoreLastValue(),
+      },
     };
+  }
+
+  /** A zoom by one step about a point of the view. */
+  static about(dir: number, x: number, y: number) {
+    const op = new ViewZoomOp();
+    op.inputs.dir.setValue(dir);
+    op.inputs.atPoint.setValue(true);
+    op.inputs.x.setValue(x);
+    op.inputs.y.setValue(y);
+    return op;
   }
 
   static canRun(ctx: ContextLike): CanRunResult {
@@ -40,7 +76,8 @@ export class ViewZoomOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> {
   }
 
   exec(ctx: ContextLike) {
-    viewOf(ctx)?.zoomStep(this.inputs.dir.getValue());
+    const { dir, atPoint, x, y } = this.getInputs();
+    viewFor(this, ctx).zoomStep(dir, atPoint ? [x, y] : undefined);
   }
 }
 
@@ -55,7 +92,7 @@ export class ViewFitOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   exec(ctx: ContextLike) {
-    viewOf(ctx)?.fitView();
+    viewFor(this, ctx).fitView();
   }
 }
 
@@ -73,7 +110,7 @@ export class ViewActualSizeOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   exec(ctx: ContextLike) {
-    viewOf(ctx)?.actualSize();
+    viewFor(this, ctx).actualSize();
   }
 }
 

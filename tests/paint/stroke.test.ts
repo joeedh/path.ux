@@ -5,6 +5,8 @@ import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_ev
 import { PaintAppState, UNDO_MEMORY_LIMIT } from "../../paint/core/appstate";
 import { RasterLayer } from "../../paint/model/layer";
 import { StrokeOp } from "../../paint/ops/stroke";
+import { drawDab } from "../../paint/brush/draw";
+import { sampleFalloff } from "../../paint/brush/falloff";
 import { StepRadiusOp, steppedRadius } from "../../paint/ops/brush_ops";
 import { paintOps } from "../../paint/ops/index";
 
@@ -83,9 +85,57 @@ describe("paint.stroke", () => {
     op.modalEnd(false);
     await toolstack.idle();
 
-    const i = (60 * 1024 + 50) * 4;
-    expect(layer.pixels[i + 3]).toBeGreaterThan(0);
-    expect(layer.pixels[(700 * 1024 + 900) * 4 + 3]).toBe(0);
+    // one dab drawn by hand with the same settings gives the same bytes; two would not
+    const expected = new Uint8ClampedArray(layer.pixels.length);
+    const inputs = op.inputs;
+    drawDab({ pixels: expected, width: 1024, height: layer.pixels.length / 4 / 1024 }, 50, 60, {
+      radius  : inputs.radius.getValue(),
+      strength: inputs.strength.getValue(),
+      color   : inputs.color.getValue(),
+      falloff : sampleFalloff(inputs.falloff.getValue()),
+    });
+    expect(samePixels(layer.pixels, expected)).toBe(true);
+  });
+
+  test("a stroke ignores another pointer, and ends on its own pointer's release", async () => {
+    const { ctx, layer, toolstack } = setup();
+    const op = StrokeOp.fromBrush(ctx, 40, 40);
+    op.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
+
+    await toolstack.execTool(ctx, op);
+    op._pointerId = 1;
+    const afterPress = layer.pixels.slice();
+
+    const other = { pointerId: 2, clientX: 600, clientY: 600 };
+    op.on_pointermove(new PointerEvent("pointermove", other));
+    op.on_pointerup(new PointerEvent("pointerup", other));
+    expect(op.modalRunning).toBe(true);
+    expect(samePixels(layer.pixels, afterPress)).toBe(true);
+
+    op.on_pointerup(new PointerEvent("pointerup", { pointerId: 1 }));
+    await toolstack.idle();
+    expect(op.modalRunning).toBe(false);
+    expect(op.host).toBeUndefined();
+    expect(toolstack.length).toBe(1);
+  });
+
+  test("a pointer cancel restores the pixels and clears the host", async () => {
+    const { ctx, layer, toolstack } = setup();
+    const before = layer.pixels.slice();
+    const op = StrokeOp.fromBrush(ctx, 40, 40);
+    op.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
+
+    await toolstack.execTool(ctx, op);
+    op._pointerId = 1;
+    op.on_pointermove(new PointerEvent("pointermove", { pointerId: 1, clientX: 200, clientY: 40 }));
+    expect(samePixels(layer.pixels, before)).toBe(false);
+
+    op.on_pointercancel(new PointerEvent("pointercancel", { pointerId: 1 }));
+    await toolstack.idle();
+
+    expect(samePixels(layer.pixels, before)).toBe(true);
+    expect(op.host).toBeUndefined();
+    expect(toolstack.cur).toBe(-1);
   });
 
   test("a cancelled modal stroke leaves the pixels and the redo entries as they were", async () => {

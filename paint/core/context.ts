@@ -24,8 +24,7 @@ export class PaintContext {
 
   /** The canvas editor the library counts as current, if there is one. */
   get canvas(): CanvasEditor | undefined {
-    const cls = CanvasEditor as unknown as Parameters<typeof simple.Editor.findEditor>[0];
-    return simple.Editor.findEditor(cls) as CanvasEditor | undefined;
+    return simple.Editor.findEditor(CanvasEditor);
   }
 
   static defineAPI(api: DataAPI, st: DataStruct): DataStruct {

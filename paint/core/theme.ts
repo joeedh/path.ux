@@ -206,6 +206,8 @@ export const theme = {
     ItemHeight         : 24,
     // four rows; the list scrolls past that
     height             : 96,
+    // fills the Properties editor's column
+    width              : "100%",
     overflow           : "auto",
   },
   menu: {
@@ -363,6 +365,8 @@ export const theme = {
     StatusText      : vars.dimFont,
     StatusBG        : vars.chromeDark,
     StatusPadding   : 3,
+    // between the status line's zoom, position and refusal
+    StatusGap       : 16,
     // the squares shown where the document is transparent
     CheckerLight    : "rgba(204, 204, 204, 1)",
     CheckerDark     : "rgba(170, 170, 170, 1)",

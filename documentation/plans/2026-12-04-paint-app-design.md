@@ -63,7 +63,7 @@ Plain functions over a pixel array, in `paint/brush`.
 
 Rules for every op that is on the undo stack:
 
-- **An op holds ids and never references** to layers or shapes.
+- **An op holds ids, never references to layers or shapes still in the document.** It may keep an object it removed from the document, as `layer.delete` does, since that object is its undo data.
 - **An op records the ids it acted on** when it runs, and its undo uses that record. It never reads the selection at undo time.
 - **Every op that changes the document saves `activeLayer`, `selection` and `activeShape` beforehand** and restores them on undo. A shared base class does this.
 - **An op that removes a layer or a shape keeps its place in the list,** and undo puts it back there.

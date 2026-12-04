@@ -9,7 +9,7 @@ import {
 
 import { BrushTypes } from "../model/brush";
 
-import { paintCtx } from "./op_base";
+import { checkAgain, paintCtx } from "./op_base";
 
 /** The smallest and largest brush radius, in document pixels. */
 export const MIN_RADIUS = 1;
@@ -50,6 +50,8 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, StepRadiusOp.canRun(ctx, this));
+
     const brush = paintCtx(ctx).tools.brush;
     brush.radius = steppedRadius(brush.radius, this.inputs.dir.getValue());
     ctx.api.notifyChange("tools.brush.radius");
@@ -102,11 +104,13 @@ export class DeleteBrushOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, DeleteBrushOp.canRun(ctx));
+
     const tools = paintCtx(ctx).tools;
-    const index = tools.brushes.findIndex((b) => b.id === tools.activeBrush);
-    if (index < 0 || tools.brushes.length <= 1) {
-      throw new Error("The last brush cannot be deleted.");
-    }
+    const index = Math.max(
+      0,
+      tools.brushes.findIndex((b) => b.id === tools.activeBrush)
+    );
 
     tools.brushes.splice(index, 1);
     tools.activeBrush = tools.brushes[Math.min(index, tools.brushes.length - 1)].id;

@@ -3,7 +3,7 @@ import { EnumProperty, IntProperty, type CanRunResult, type ContextLike } from "
 import type { PaintDocument } from "../model/document";
 import { LayerTypes, RasterLayer, type Layer } from "../model/layer";
 import { TileStore } from "../brush/tiles";
-import { DocOp, paintCtx } from "./op_base";
+import { DocOp, checkAgain, paintCtx } from "./op_base";
 
 function docOf(ctx: ContextLike): PaintDocument {
   return paintCtx(ctx).doc;
@@ -61,6 +61,8 @@ export class AddLayerOp extends DocOp<{ type: EnumProperty }> {
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, AddLayerOp.canRun(ctx, this));
+
     const doc = docOf(ctx);
     const layer = doc.makeRasterLayer(this._id);
     this._id = layer.id;
@@ -110,11 +112,10 @@ export class DeleteLayerOp extends DocOp {
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, DeleteLayerOp.canRun(ctx));
+
     const doc = docOf(ctx);
     const index = indexOf(doc, doc.activeLayer);
-    if (index < 0 || doc.layers.length <= 1) {
-      throw new Error("There is no layer to delete.");
-    }
 
     // the removed layer is out of the document, so holding it holds no live reference
     const [layer] = doc.layers.splice(index, 1);
@@ -159,11 +160,10 @@ export class DuplicateLayerOp extends DocOp {
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, DuplicateLayerOp.canRun(ctx));
+
     const doc = docOf(ctx);
-    const source = doc.active;
-    if (!source) {
-      throw new Error("There is no active layer.");
-    }
+    const source = doc.active!;
 
     const id = this._id ?? doc.newId();
     doc.reserveId(id);
@@ -212,6 +212,9 @@ export class MoveLayerOp extends DocOp<{ dir: IntProperty }> {
     }
 
     const dir = toolop?.inputs.dir.getValue() ?? 1;
+    if (dir === 0) {
+      return { reason: "Moving a layer needs a direction, up or down." };
+    }
     if (dir > 0 && index === doc.layers.length - 1) {
       return { reason: "The active layer is already at the top." };
     }
@@ -228,12 +231,11 @@ export class MoveLayerOp extends DocOp<{ dir: IntProperty }> {
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, MoveLayerOp.canRun(ctx, this));
+
     const doc = docOf(ctx);
     const from = indexOf(doc, doc.activeLayer);
     const to = from + Math.sign(this.inputs.dir.getValue());
-    if (from < 0 || to < 0 || to >= doc.layers.length) {
-      throw new Error("The active layer cannot move further.");
-    }
 
     const [layer] = doc.layers.splice(from, 1);
     doc.layers.splice(to, 0, layer);
@@ -285,13 +287,9 @@ export class SetActiveLayerOp extends DocOp<{ id: IntProperty }> {
   }
 
   exec(ctx: ContextLike) {
-    const id = this.inputs.id.getValue();
-    const doc = docOf(ctx);
-    if (!doc.getLayer(id)) {
-      throw new Error("That layer no longer exists.");
-    }
+    checkAgain(this, SetActiveLayerOp.canRun(ctx, this));
 
-    doc.setActiveLayer(id);
+    docOf(ctx).setActiveLayer(this.inputs.id.getValue());
     notifyLayers(ctx);
   }
 
@@ -337,11 +335,10 @@ export class ClearLayerOp extends DocOp {
   }
 
   exec(ctx: ContextLike) {
+    checkAgain(this, ClearLayerOp.canRun(ctx));
+
     const doc = docOf(ctx);
-    const layer = doc.active;
-    if (!layer || layer.locked) {
-      throw new Error("The active layer cannot be cleared.");
-    }
+    const layer = doc.active!;
     this._id = layer.id;
 
     if (layer instanceof RasterLayer && this._tiles) {
