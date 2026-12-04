@@ -11,6 +11,32 @@ interface FileFilter {
   extensions: string[];
 }
 
+/** The parts of the File System Access API this backend uses. */
+interface WritableFileStream {
+  write(data: unknown): Promise<void>;
+  close(): Promise<void>;
+}
+
+interface FileHandle {
+  name: string;
+  getFile(): Promise<File>;
+  createWritable(): Promise<WritableFileStream>;
+}
+
+interface PickerWindow {
+  showOpenFilePicker?(options: unknown): Promise<FileHandle[]>;
+  showSaveFilePicker?(options: unknown): Promise<FileHandle>;
+}
+
+function pickerWindow() {
+  return window as unknown as PickerWindow;
+}
+
+/** An extension with exactly one leading dot, whether it was given with one or not. */
+function dotted(ext: string) {
+  return "." + ext.replace(/^\.+/, "");
+}
+
 export function getWebFilters(filters: FileFilter[] = []) {
   const types: { description: string; accept: Record<string, string[]> }[] = [];
 
@@ -18,8 +44,8 @@ export function getWebFilters(filters: FileFilter[] = []) {
     let mime = item.mime;
     const exts: string[] = [];
 
-    for (let ext of item.extensions) {
-      ext = "." + ext;
+    for (const ext0 of item.extensions) {
+      const ext = dotted(ext0);
       if (ext.toLowerCase() in mimeMap) {
         mime = mime !== undefined ? mime : (mimeMap as Record<string, string>)[ext.toLowerCase()];
       }
@@ -42,114 +68,135 @@ export function getWebFilters(filters: FileFilter[] = []) {
   return types;
 }
 
-export class platform extends PlatformAPI {
-  //returns a promise
-  static showOpenDialog(title: string, args = new FileDialogArgs()) {
-    const types = getWebFilters(args.filters);
+/** The `accept` attribute of a file input for the given filters. */
+function acceptFromFilters(filters: FileFilter[] = []) {
+  const exts = new Set<string>();
+  for (const item of filters) {
+    for (const ext of item.extensions) {
+      exts.add(dotted(ext));
+    }
+  }
+  return Array.from(exts).join(",");
+}
 
-    return new Promise<FilePath[]>((accept, reject) => {
-      try {
-        (window as any)
-          .showOpenFilePicker({
-            multiple: args.multi,
-            types,
-          })
-          .then((arg: any[]) => {
-            const paths: FilePath[] = [];
+/** The first extension of the first filter, for naming a download. */
+function firstExtension(filters: FileFilter[] = []) {
+  const ext = filters[0]?.extensions[0];
+  return ext ? dotted(ext) : "";
+}
 
-            for (const file of arg) {
-              paths.push(new FilePath(file, file.name));
-            }
+/**
+ * Picks files with a hidden `<input type="file">`, for a browser without
+ * `showOpenFilePicker`. Rejects with "cancel" when the picker is dismissed.
+ */
+function pickWithInput(accept: string, multiple: boolean): Promise<File[]> {
+  return new Promise<File[]>((resolve, reject) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.style.display = "none";
+    input.multiple = multiple;
+    if (accept) {
+      input.accept = accept;
+    }
 
-            accept(paths);
-          });
-      } catch (error) {
-        reject(error);
+    const finish = () => input.remove();
+
+    input.addEventListener("change", () => {
+      const files = Array.from(input.files ?? []);
+      finish();
+      if (files.length === 0) {
+        reject("cancel");
+      } else {
+        resolve(files);
       }
     });
+    input.addEventListener("cancel", () => {
+      finish();
+      reject("cancel");
+    });
+
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
+/** Writes data to a file handle, finishing only once the file is closed. */
+async function writeToHandle(handle: FileHandle, data: unknown) {
+  const writable = await handle.createWritable();
+  await writable.write(data);
+  await writable.close();
+}
+
+export class platform extends PlatformAPI {
+  static showOpenDialog(title: string, args = new FileDialogArgs()): Promise<FilePath[]> {
+    const win = pickerWindow();
+
+    if (!win.showOpenFilePicker) {
+      return pickWithInput(acceptFromFilters(args.filters), args.multi).then((files) =>
+        files.map((file) => new FilePath(file, file.name))
+      );
+    }
+
+    return win
+      .showOpenFilePicker({ multiple: args.multi, types: getWebFilters(args.filters) })
+      .then((handles) => handles.map((handle) => new FilePath(handle, handle.name)));
   }
 
-  static writeFile(data: any, handle: any, mime: string) {
-    handle = handle.data;
+  /** Writes to a file handle from a picker. A downloaded file has none, and is refused. */
+  static writeFile(data: ArrayBuffer | Uint8Array | string, handle: FilePath, mime: string) {
+    const fileHandle = handle?.data as FileHandle | undefined;
 
-    return handle.createWritable().then((file: any) => {
-      file.write(data);
-      file.close();
-    });
+    if (typeof fileHandle?.createWritable !== "function") {
+      return Promise.reject(new Error("this file cannot be written to in a browser"));
+    }
+
+    return writeToHandle(fileHandle, data).then(() => handle);
   }
 
   static showSaveDialog(
     title: string,
-    savedata_cb: () => any,
+    savedata_cb: () => unknown,
     args = new FileDialogArgs()
   ): Promise<FilePath> {
-    if (!(window as any).showSaveFilePicker) {
+    const win = pickerWindow();
+
+    if (!win.showSaveFilePicker) {
       return this.showSaveDialog_old(title, savedata_cb, args);
     }
 
-    const types = getWebFilters(args.filters);
+    return win.showSaveFilePicker({ types: getWebFilters(args.filters) }).then(async (handle) => {
+      await writeToHandle(handle, savedata_cb());
+      return new FilePath(handle, handle.name);
+    });
+  }
 
-    return new Promise((accept, reject) => {
-      let fname: string;
-      let saveHandle: any;
+  /**
+   * Saves by downloading, for a browser without `showSaveFilePicker`. The FilePath it
+   * resolves with holds no handle, so the file cannot be written to again.
+   */
+  static showSaveDialog_old(
+    title: string,
+    savedata_cb: () => unknown,
+    args = new FileDialogArgs()
+  ): Promise<FilePath> {
+    return new Promise<FilePath>((accept, reject) => {
+      const filters = args.filters as FileFilter[];
+      const name = "untitled" + firstExtension(filters);
+      const mime = filters[0]?.mime ?? "application/x-octet-stream";
 
       try {
-        saveHandle = (window as any).showSaveFilePicker({ types });
+        saveFile(savedata_cb() as BlobPart, name, [], mime);
       } catch (error) {
         reject(error);
+        return;
       }
 
-      let handle: any;
-
-      saveHandle
-        .then((handle1: any) => {
-          handle = handle1;
-
-          fname = handle.name;
-          console.log("saveHandle", handle);
-          return handle.createWritable();
-        })
-        .then((file: any) => {
-          let savedata: any = savedata_cb();
-
-          if (savedata instanceof Uint8Array || savedata instanceof DataView) {
-            savedata = savedata.buffer;
-          }
-
-          file.write(savedata);
-          file.close();
-
-          const path = new FilePath(handle, fname);
-          accept(path);
-        });
+      accept(new FilePath(undefined, name));
     });
   }
 
-  //returns a promise
-  static showSaveDialog_old(title: string, savedata: any, args = new FileDialogArgs()) {
-    const exts: string[] = [];
-
-    for (let list of args.filters as any[]) {
-      if (!Array.isArray(list) && list.filters) {
-        list = list.filters;
-      }
-
-      for (const ext of list) {
-        exts.push(ext);
-      }
-    }
-
-    return new Promise<FilePath>((accept, reject) => {
-      saveFile(savedata);
-
-      window.setTimeout(() => {
-        accept(undefined as unknown as FilePath);
-      });
-    });
-  }
-
-  //path is a FilePath instance, for web this is the actual file data
-  static readFile(path: any, mime = ""): Promise<string | ArrayBuffer> {
+  /** Reads a file from a picker's handle, or from a File the fallback input gave. */
+  static async readFile(path: FilePath, mime = ""): Promise<string | ArrayBuffer> {
     if (mime === "") {
       mime = path.filename;
       let i = mime.length - 1;
@@ -164,22 +211,9 @@ export class platform extends PlatformAPI {
       }
     }
 
-    return new Promise((accept, reject) => {
-      path.data.getFile().then((file: any) => {
-        console.log("file!", file);
+    const source = path.data as FileHandle | Blob;
+    const file = source instanceof Blob ? source : await source.getFile();
 
-        let promise;
-
-        if (isMimeText(mime)) {
-          promise = file.text();
-        } else {
-          promise = file.arrayBuffer();
-        }
-
-        promise.then((data: any) => {
-          accept(data);
-        });
-      });
-    });
+    return isMimeText(mime) ? file.text() : file.arrayBuffer();
   }
 }

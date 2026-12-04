@@ -113,11 +113,12 @@ Library, needed before milestone 1:
   - Make the two `saveFilesInJSON` flags one.
   - A test saves and loads a 4 MB byte field and compares it.
   - Done. `tests/simpleApp.test.ts` covers the byte field, an exact-size save, a view with an offset and the version. happy-dom cannot carry a screen, so the load hooks, the reset of the area bookkeeping and the one flag were checked in NW.js over CDP.
-- `todo` **L3. The web file dialogs.** Confirm each fault in the notes, then fix it.
+- `done` **L3. The web file dialogs.** Confirm each fault in the notes, then fix it.
   - A cancelled picker rejects its promise.
   - `write` and `close` are awaited.
   - The file filter gets one dot in front of the extension and not two.
   - A browser without the file pickers falls back to a download for save and to an `<input type="file">` for open. Test this in Chromium with the picker functions removed from `window`.
+  - Done. `playwright/platform/web_dialogs.spec.ts` has a test for each fault, and all six failed against the old code. On the web, `writeFile` now refuses a FilePath with no handle, such as a download leaves, so L4 can fall back to Save As.
 - `todo` **L4. `app.save` and `app.save_as`.** There is no `app.save_as` today, and `app.save` has a `forceDialog` input that nothing reads.
   - Save reuses the remembered file, and Save As always asks.
   - A remembered file is a file handle on the web and a path under NW.js and Electron.
