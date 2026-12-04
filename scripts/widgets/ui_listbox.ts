@@ -121,6 +121,16 @@ export interface ListBoxChange<
 }
 
 /** Dispatched by {@link ListBox} whenever the active entry changes. */
+/** A theme length as CSS: a number is pixels, and a string is any CSS length, such as "100%". */
+function cssLength(value: unknown): string {
+  return typeof value === "number" ? value + "px" : String(value);
+}
+
+/** A size in pixels: the style's own when it is in pixels, the measured one otherwise. */
+function pixelSize(css: string, measured: number): number {
+  return css.trim().endsWith("px") ? parsepx(css) : measured;
+}
+
 export class ListBoxChangeEvent<
   CTX extends IContextBase = IContextBase,
   IDTYPE extends string | number = string | number,
@@ -353,8 +363,9 @@ export class ListBox<
 
     const startX = e.x;
     const startY = e.y;
-    const startW = parsepx(this.style.width) || (this.getDefault("width") as number);
-    const startH = parsepx(this.style.height) || (this.getDefault("height") as number);
+    const rect = this.getBoundingClientRect();
+    const startW = pixelSize(this.style.width, rect.width);
+    const startH = pixelSize(this.style.height, rect.height);
     const axes = this._resizeAxes;
 
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
@@ -426,8 +437,9 @@ export class ListBox<
     this.minHeight = 2 * (this.getDefault("ItemHeight") as number);
 
     if (!this._userSized) {
-      this.style.width = this.getDefault("width") + "px";
-      this.style.height = this.getDefault("height") + "px";
+      // a theme may give either as a CSS length, so a list can fill its column
+      this.style.width = cssLength(this.getDefault("width"));
+      this.style.height = cssLength(this.getDefault("height"));
     }
     //themes that want scrollbars only when the items overflow set this to "auto"
     this.style.overflow = (this.getDefault("overflow", undefined, "scroll") as string) ?? "scroll";

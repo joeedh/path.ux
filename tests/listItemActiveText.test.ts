@@ -18,6 +18,8 @@ beforeAll(() => {
 
 afterEach(() => {
   delete listTheme.listbox.ListActiveText;
+  delete listTheme.listbox.overflow;
+  listTheme.listbox.width = 110;
 });
 
 function makeList() {
@@ -49,4 +51,26 @@ test("with ListActiveText the active item takes it, and gives it back when desel
   list.setActive(b);
   expect((b.textLabel!.font as CSSFont).color).toBe(red.color);
   expect((a.textLabel!.font as CSSFont).color).toBe((plain as CSSFont).color);
+});
+
+test("the list scrolls on both axes unless the theme's overflow says otherwise", () => {
+  const plain = UIBase.createElement("listbox-x") as ListBox;
+  plain.init();
+  expect(plain.style.overflow).toBe("scroll");
+
+  listTheme.listbox.overflow = "auto";
+  const themed = UIBase.createElement("listbox-x") as ListBox;
+  themed.init();
+  expect(themed.style.overflow).toBe("auto");
+});
+
+test("a theme width in pixels or as a CSS length sizes the list", () => {
+  const fixed = UIBase.createElement("listbox-x") as ListBox;
+  fixed.init();
+  expect(fixed.style.width).toBe("110px");
+
+  listTheme.listbox.width = "100%";
+  const filling = UIBase.createElement("listbox-x") as ListBox;
+  filling.init();
+  expect(filling.style.width).toBe("100%");
 });
