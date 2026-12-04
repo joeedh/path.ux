@@ -20,6 +20,9 @@ node_modules/
 .playwright-mcp
 .turbo
 dist/example
+dist/paint
+paint/dist/
+paint/artifacts/
 
 # Declaration output of `pnpm run emitTypes` and the scratch decl configs; the package
 # build regenerates it and nothing reads a committed copy.

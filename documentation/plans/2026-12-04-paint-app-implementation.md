@@ -95,7 +95,7 @@ Tooling:
   - `eslint.config.js` gives `paint/**` its own `catalogPath`, and adds `paint/*.cjs` to the block of Node globals.
   - The factory builds the app state and returns its api. `makeAPI` sets the root struct the generator needs.
   - Done. `resolve-struct-imports.mjs` takes its file from the generator, so only its comment changed. It finds `mapStruct` calls in the factory's own module, so `struct-catalog.ts` is written only once `api_define.ts` maps structs itself.
-- `todo` **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
+- `done` **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
 - `todo` **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Seven specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
 
 The root `tsconfig.json` already includes `tests/**/*.ts` and `playwright/**/*.ts`, so the app's tests are type-checked by the first pass of `typecheck` with nothing added.
