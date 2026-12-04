@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { AppState } from "../scripts/simple/app";
-import { register } from "../scripts/simple/app_ops";
+import { openAppFile, register, saveAppFile, type FilePlatform } from "../scripts/simple/app_ops";
+import { FilePath } from "../scripts/platforms/platform_base";
 import { FileFull } from "../scripts/simple/file";
 import type { DataAPI } from "../scripts/path-controller/controller/controller";
 import * as nstructjs from "../scripts/path-controller/util/nstructjs";
@@ -129,5 +130,148 @@ describe("binary files", () => {
       nstructjs.filehelper.versionToInt({ major: 2, minor: 3, micro: 4 }),
     ]);
     expect(ByteBlock.versionsRead[0]).toBeGreaterThan(0);
+  });
+});
+
+/** An app state whose files hold no screen, since these tests have none. */
+class FileAppState extends AppState {
+  loads: unknown[] = [];
+
+  override createNewFile() {}
+
+  override saveFile(_objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
+    return super.saveFile([], { ...args, doScreen: false });
+  }
+
+  override loadFile(data: unknown, args: Record<string, unknown> = {}) {
+    this.loads.push(data);
+    return super.loadFile(data, { ...args, doScreen: false });
+  }
+}
+
+/** A platform that records the calls the file ops make. */
+class FakePlatform {
+  calls: string[] = [];
+  written = new Map<unknown, unknown>();
+  nextSavePath: FilePath | "cancel" = new FilePath("/files/picture.data", "picture.data");
+  nextOpenPath: FilePath | "cancel" = new FilePath("/files/opened.data", "opened.data");
+  writable = true;
+  files = new Map<unknown, unknown>();
+
+  api(): FilePlatform {
+    return {
+      showSaveDialog: (_title: string, getData: () => unknown) => {
+        this.calls.push("showSaveDialog");
+        const path = this.nextSavePath;
+        if (path === "cancel") {
+          return Promise.reject("cancel");
+        }
+        this.written.set(path.data, getData());
+        return Promise.resolve(path);
+      },
+      showOpenDialog: () => {
+        this.calls.push("showOpenDialog");
+        const path = this.nextOpenPath;
+        return path === "cancel" ? Promise.reject("cancel") : Promise.resolve([path]);
+      },
+      readFile: (path: string | FilePath) => {
+        this.calls.push("readFile");
+        return Promise.resolve(this.files.get((path as FilePath).data) as ArrayBuffer);
+      },
+      writeFile: (data: unknown, handle: FilePath) => {
+        this.calls.push("writeFile");
+        if (!this.writable) {
+          return Promise.reject(new Error("read-only"));
+        }
+        this.written.set(handle.data, data);
+        return Promise.resolve(handle);
+      },
+    } as unknown as FilePlatform;
+  }
+}
+
+describe("app.save and app.save_as", () => {
+  test("the first save asks for a file and remembers it", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+
+    const path = await saveAppFile(state, false, fake.api());
+
+    expect(fake.calls).toEqual(["showSaveDialog"]);
+    expect(path).toBe(fake.nextSavePath);
+    expect(state.currentFileRef).toBe(fake.nextSavePath);
+    expect(fake.written.get("/files/picture.data")).toBeInstanceOf(Uint8Array);
+  });
+
+  test("a later save writes to the remembered file without a dialog", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    await saveAppFile(state, false, fake.api());
+    fake.calls = [];
+
+    await saveAppFile(state, false, fake.api());
+
+    expect(fake.calls).toEqual(["writeFile"]);
+  });
+
+  test("save as asks even when a file is remembered", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    await saveAppFile(state, false, fake.api());
+    fake.calls = [];
+    const second = new FilePath("/files/copy.data", "copy.data");
+    fake.nextSavePath = second;
+
+    await saveAppFile(state, true, fake.api());
+
+    expect(fake.calls).toEqual(["showSaveDialog"]);
+    expect(state.currentFileRef).toBe(second);
+  });
+
+  test("save behaves as save as where the platform cannot write the remembered file", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    state.currentFileRef = new FilePath(undefined, "downloaded.data");
+    fake.writable = false;
+
+    await saveAppFile(state, false, fake.api());
+
+    expect(fake.calls).toEqual(["writeFile", "showSaveDialog"]);
+    expect(state.currentFileRef).toBe(fake.nextSavePath);
+  });
+
+  test("a dismissed dialog saves nothing and forgets nothing", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    const remembered = new FilePath("/files/old.data", "old.data");
+    state.currentFileRef = remembered;
+    fake.nextSavePath = "cancel";
+
+    expect(await saveAppFile(state, true, fake.api())).toBeUndefined();
+    expect(state.currentFileRef).toBe(remembered);
+  });
+
+  test("open remembers the file it read, and save then writes to it", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+
+    await openAppFile(state, fake.api());
+    fake.calls = [];
+    await saveAppFile(state, false, fake.api());
+
+    expect(state.loads).toHaveLength(1);
+    expect(state.currentFileRef).toBe(fake.nextOpenPath);
+    expect(fake.calls).toEqual(["writeFile"]);
+    expect(fake.written.has("/files/opened.data")).toBe(true);
+  });
+
+  test("app.new forgets the remembered file", async () => {
+    const state = new FileAppState(TestContext);
+    state.currentFileRef = new FilePath("/files/old.data", "old.data");
+
+    await state.api.execTool(state.ctx as unknown as AnyCtx, "app.new()");
+
+    expect(state.currentFileRef).toBeUndefined();
   });
 });

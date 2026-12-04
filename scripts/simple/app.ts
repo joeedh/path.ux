@@ -277,6 +277,7 @@ export class SimpleScreen extends Screen<IContextBase, "SimpleScreen"> {
     const state = (this.ctx as unknown as Record<string, unknown>).state as Record<string, unknown>;
     if ((state.startArgs as StartArgs).registerSaveOpenOps) {
       this.keymap!.add(new HotKey("S", ["ctrl"], "app.save()"));
+      this.keymap!.add(new HotKey("S", ["ctrl", "shift"], "app.save_as()"));
       this.keymap!.add(new HotKey("O", ["ctrl"], "app.open()"));
     }
   }

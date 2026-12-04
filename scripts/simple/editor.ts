@@ -219,7 +219,7 @@ export class Editor<CTX extends IContextBase = IContextBase> extends Area<CTX> {
    *    "app.new()",
    *    simple.Menu.SEP,
    *    "app.save()",
-   *    "app.save(forceDialog=true)|Save As",
+   *    "app.save_as()",
    *    "app.open"
    *  ]);
    * }

@@ -1,5 +1,5 @@
 import * as platform_mod from "../platforms/platform";
-import type { PlatformAPI } from "../platforms/platform_base";
+import type { FilePath, PlatformAPI } from "../platforms/platform_base";
 
 import { ToolOp, UndoFlags, type PropertySlots } from "../path-controller/toolsys/toolop";
 import { BoolProperty } from "../path-controller/toolsys/toolprop";
@@ -22,6 +22,133 @@ function getPlatform() {
   return platform_mod.platform as unknown as typeof PlatformAPI;
 }
 
+/** The platform calls the file ops make; a test passes its own. */
+export type FilePlatform = Pick<
+  typeof PlatformAPI,
+  "showOpenDialog" | "showSaveDialog" | "readFile" | "writeFile"
+>;
+
+function fileMime(appstate: AppState) {
+  return appstate.saveFilesInJSON ? "text/json" : "application/x-octet-stream";
+}
+
+function dialogArgs(appstate: AppState) {
+  return {
+    multi          : false,
+    addToRecentList: true,
+    filters: [
+      {
+        name      : "File",
+        mime      : fileMime(appstate),
+        extensions: [appstate.fileExt.toLowerCase()],
+      },
+    ],
+  };
+}
+
+/** True for the rejection a dismissed file dialog gives, which is not an error. */
+function isCancel(err: unknown) {
+  return err === "cancel" || (err instanceof DOMException && err.name === "AbortError");
+}
+
+function notify(appstate: AppState, text: string) {
+  if (appstate.screen) {
+    message(appstate.screen, text);
+  }
+}
+
+function reportError(appstate: AppState, prefix: string, err: unknown) {
+  if (isCancel(err)) {
+    return;
+  }
+
+  const text = prefix + (err instanceof Error ? err.message : String(err));
+  if (appstate.screen) {
+    error(appstate.screen, text);
+  } else {
+    console.error(text);
+  }
+}
+
+function serialize(appstate: AppState) {
+  return appstate.saveFile(undefined, {
+    doScreen  : true,
+    useJSON   : appstate.saveFilesInJSON,
+    fromFileOp: true,
+  });
+}
+
+/**
+ * Saves the app's file. Without `saveAs` it writes to the remembered file when there is
+ * one and the platform can write to it, and asks for a file otherwise. Resolves with the
+ * file written, or undefined when the dialog was dismissed.
+ */
+export async function saveAppFile(
+  appstate: AppState,
+  saveAs: boolean,
+  platform: FilePlatform = getPlatform()
+): Promise<FilePath | undefined> {
+  const data = await serialize(appstate);
+  const remembered = appstate.currentFileRef as FilePath | undefined;
+
+  if (!saveAs && remembered) {
+    try {
+      await platform.writeFile(
+        data as ArrayBuffer | Uint8Array | string,
+        remembered,
+        fileMime(appstate)
+      );
+      notify(appstate, "File saved");
+      return remembered;
+    } catch {
+      // the platform cannot write to the remembered file, so ask for one
+    }
+  }
+
+  try {
+    const path = await platform.showSaveDialog("Save As", () => data, dialogArgs(appstate));
+    appstate.currentFileRef = path;
+    notify(appstate, "File saved");
+    return path;
+  } catch (err) {
+    if (isCancel(err)) {
+      return undefined;
+    }
+    throw err;
+  }
+}
+
+/** Asks for a file and loads it. Resolves with the file read, or undefined when dismissed. */
+export async function openAppFile(
+  appstate: AppState,
+  platform: FilePlatform = getPlatform()
+): Promise<FilePath | undefined> {
+  let paths: FilePath[];
+  try {
+    paths = await platform.showOpenDialog("Open File", dialogArgs(appstate));
+  } catch (err) {
+    if (isCancel(err)) {
+      return undefined;
+    }
+    throw err;
+  }
+
+  const path = paths[0];
+  if (!path) {
+    return undefined;
+  }
+
+  const data = await platform.readFile(path, fileMime(appstate));
+  await appstate.loadFile(data, {
+    useJSON   : appstate.saveFilesInJSON,
+    doScreen  : true,
+    fromFileOp: true,
+  });
+  appstate.currentFileRef = path;
+
+  return path;
+}
+
 export class SimpleAppNewOp extends ToolOp<PropertySlots, PropertySlots> {
   static tooldef() {
     return {
@@ -33,63 +160,54 @@ export class SimpleAppNewOp extends ToolOp<PropertySlots, PropertySlots> {
   }
 
   exec(ctx: unknown) {
-    appStateOf(ctx).createNewFile();
+    const appstate = appStateOf(ctx);
+    appstate.createNewFile();
+    appstate.currentFileRef = undefined;
   }
 }
 
+/** Saves to the remembered file, or asks for one. `forceDialog` makes it Save As. */
 export class SimpleAppSaveOp extends ToolOp<{ forceDialog: BoolProperty }, PropertySlots> {
   static tooldef() {
     return {
-      uiname  : "Save",
-      toolpath: "app.save",
+      uiname     : "Save",
+      toolpath   : "app.save",
+      description: "Save to the file this document came from, or ask for one",
       inputs: {
-        forceDialog: new BoolProperty(),
+        forceDialog: new BoolProperty(false).ignoreLastValue(),
       },
-      undoflag: UndoFlags.NO_UNDO,
+      undoflag   : UndoFlags.NO_UNDO,
     };
   }
 
   exec(ctx: unknown) {
     const appstate = appStateOf(ctx);
-    const ext = appstate.fileExt;
-    const useJSON = appstate.saveFilesInJSON;
+    const { forceDialog } = this.getInputs();
 
-    appstate
-      .saveFile(undefined, {
-        doScreen: true,
-        useJSON,
-        fromFileOp: true,
-      })
-      .then((data) => {
-        function save() {
-          return data;
-        }
+    // not awaited: the toolstack stays free while a dialog is open
+    saveAppFile(appstate, forceDialog).catch((err: unknown) =>
+      reportError(appstate, "Failed to save file: ", err)
+    );
+  }
+}
 
-        getPlatform()
-          .showSaveDialog("Save As", save, {
-            multi          : false,
-            addToRecentList: true,
-            filters: [
-              {
-                name      : "File",
-                mime      : useJSON ? "text/json" : "application/x-octet-stream",
-                extensions: ["." + ext.toLowerCase()],
-              },
-            ],
-          })
-          .then((path: unknown) => {
-            appstate.currentFileRef = path;
-            message(appstate.screen!, "File saved");
-          })
-          .catch((err: unknown) => {
-            let msg: unknown = err;
-            if (typeof err === "object" && err !== null && "message" in err) {
-              msg = (err as { message: string }).message;
-            }
+export class SimpleAppSaveAsOp extends ToolOp<PropertySlots, PropertySlots> {
+  static tooldef() {
+    return {
+      uiname     : "Save As",
+      toolpath   : "app.save_as",
+      description: "Ask for a file and save to it",
+      inputs     : {},
+      undoflag   : UndoFlags.NO_UNDO,
+    };
+  }
 
-            error(appstate.screen!, "Failed to save file " + String(msg));
-          });
-      });
+  exec(ctx: unknown) {
+    const appstate = appStateOf(ctx);
+
+    saveAppFile(appstate, true).catch((err: unknown) =>
+      reportError(appstate, "Failed to save file: ", err)
+    );
   }
 }
 
@@ -107,45 +225,14 @@ export class SimpleAppOpenOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
 
   exec(ctx: unknown) {
     const appstate = appStateOf(ctx);
-    const ext = appstate.fileExt;
-    const useJSON = appstate.saveFilesInJSON;
-    const mime = useJSON ? "text/json" : "application/x-octet-stream";
 
-    getPlatform()
-      .showOpenDialog("Open File", {
-        multi          : false,
-        addToRecentList: true,
-        filters: [
-          {
-            name: "File",
-            mime,
-            extensions: ["." + ext.toLowerCase()],
-          },
-        ],
-      })
-      .then((paths: unknown) => {
-        for (const path of paths as Iterable<unknown>) {
-          getPlatform()
-            .readFile(path as string, mime)
-            .then((data: unknown) => {
-              console.log("got data!", data);
-
-              appstate
-                .loadFile(data, { useJSON, doScreen: true, fromFileOp: true })
-                .catch((err: unknown) => {
-                  error(appstate.screen!, "File error: " + (err as Error).message);
-                });
-            });
-        }
-      })
-      .catch((loadError: unknown) => {
-        (ctx as { error(msg: string): void }).error((loadError as Error).message);
-      });
+    openAppFile(appstate).catch((err: unknown) => reportError(appstate, "File error: ", err));
   }
 }
 
 export function register() {
   ToolOp.register(SimpleAppSaveOp as unknown as Parameters<typeof ToolOp.register>[0]);
+  ToolOp.register(SimpleAppSaveAsOp as unknown as Parameters<typeof ToolOp.register>[0]);
   ToolOp.register(SimpleAppOpenOp as unknown as Parameters<typeof ToolOp.register>[0]);
   ToolOp.register(SimpleAppNewOp as unknown as Parameters<typeof ToolOp.register>[0]);
 }

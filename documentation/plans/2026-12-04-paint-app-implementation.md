@@ -119,11 +119,12 @@ Library, needed before milestone 1:
   - The file filter gets one dot in front of the extension and not two.
   - A browser without the file pickers falls back to a download for save and to an `<input type="file">` for open. Test this in Chromium with the picker functions removed from `window`.
   - Done. `playwright/platform/web_dialogs.spec.ts` has a test for each fault, and all six failed against the old code. On the web, `writeFile` now refuses a FilePath with no handle, such as a download leaves, so L4 can fall back to Save As.
-- `todo` **L4. `app.save` and `app.save_as`.** There is no `app.save_as` today, and `app.save` has a `forceDialog` input that nothing reads.
+- `done` **L4. `app.save` and `app.save_as`.** There is no `app.save_as` today, and `app.save` has a `forceDialog` input that nothing reads.
   - Save reuses the remembered file, and Save As always asks.
   - A remembered file is a file handle on the web and a path under NW.js and Electron.
   - Where a platform cannot write to a remembered file, Save behaves as Save As.
   - This changes what `app.save` does in other apps. The owner agreed to it on 2026-12-04.
+  - Done. The work is in `saveAppFile` and `openAppFile`, which take the platform as an argument so a test can pass a stub. The ops do not await them, so the toolstack stays free while a dialog is open. `forceDialog` still makes `app.save` a Save As, and no longer sticks as a saved default. `SimpleScreen` binds Ctrl+Shift+S to `app.save_as()`, and a dismissed dialog shows no error.
 - `todo` **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
   - They are registered whether or not `registerSaveOpenOps` is set.
   - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.
