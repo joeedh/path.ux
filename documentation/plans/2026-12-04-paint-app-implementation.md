@@ -140,9 +140,10 @@ Library, done in the milestone that first needs it:
 - `todo` **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
 - `done` **L7. Key-up reaches the active area** (milestone 2). The screen listens for `keydown` only.
   - Done. The screen listens for `keyup` on the window, and `ScreenArea.on_keyup` hands the release to its editor inside the editor's context. `tests/screenKeyup.test.ts`.
-- `todo` **L8. Two faults in the toolstack** (milestone 2, in the submodule).
+- `done` **L8. Two faults in the toolstack** (milestone 2, in the submodule).
   - Cancelling a modal op drops the redo entries that were there before it started. The other two cancel paths put them back.
   - An op's memory size is cached the first time it is asked for. A modal op's size is asked for while it is still small. Clear the cached size when a modal op ends.
+  - Done in the submodule's `paint-app` branch. The cancel path restores the redo entries it saved when the op started, and the cached size is cleared when the modal op settles. `tests/toolstackModalCancel.test.ts` drives a real `modalStart` and `modalEnd`.
 - `todo` **L9. `FloatArrayProperty` keeps its value when copied** (milestone 2, in the submodule).
 - `todo` **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
 
