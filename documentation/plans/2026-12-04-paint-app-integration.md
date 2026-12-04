@@ -219,6 +219,19 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - A code review by an agent follows the stage, as in the prototype run.
 - **A review of the UX follows as well, before any rule is written.** It records what is inconsistent or awkward in the running app. Stage 4 compares its rules against that record.
 - Faults found in path.ux are listed in this plan and fixed in the library.
+
+**The review stop after milestone 3** (2026-12-04). Two agents with fresh context read the branch `paint-app` at `f3787906`, one the library and tooling changes and one the app. Both were held to the reading ban.
+
+- Typecheck, 1475 unit tests, eslint and the 12 Playwright specs of the app pass. Undo and redo were traced for every op and found right.
+- The fix list went to the builder: 11 items in the app and 12 in the library. The worst are a save that can overwrite the wrong file, a failed write that is hidden, and a Space key that stays held.
+- Two changes wait for the owner: a refused hotkey now shows a warning in every app, and the merged `saveFilesInJSON` flag can change another app's file format or extension.
+- The session's transcripts are in `paint/artifacts/transcripts/2026-12-04-milestone-3` in the builder's worktree. They move to the main checkout when the branch lands.
+- **Faults in the UX that the code review found.** Stage 4 checks whether a rule can state each one.
+  - The canvas kept treating Space as held after a pan, because the pan op took the key-up. The next drag panned and painted nothing.
+  - The mode's hotkeys did nothing with the pointer over the Layers editor.
+  - The command that adds a raster layer had menu rows and no hotkey, against the design.
+  - A refused hotkey repeats its warning for as long as the key is held.
+  - The wheel zoom changed the view without a command.
 - Tasks B1, B4, B6 and B7 of the task list can run on the mock while this stage runs.
 
 ### Stage 4: the UX model on the desktop app — todo
