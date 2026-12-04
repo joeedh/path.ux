@@ -1,5 +1,6 @@
 packages:
   - example
+  - paint
 
 onlyBuiltDependencies:
   - comment-lint

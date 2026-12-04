@@ -89,7 +89,7 @@ Tooling:
   - Done: `paint/tsconfig.json` extends the root one and includes `*.cjs`, because ESLint's project service needs a project for `electron_app.cjs`. The Node globals for `paint/*.cjs` moved here from T5 for the same reason. The app needed `IContextBase` from the entry point, which was a library gap (section 9).
 - `done` **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
 - `done` **T3. The launchers** take `--app=<dir>`, default `example`. `pnpm nwjs --app=paint` and `pnpm electron --app=paint` run the new app.
-- `todo` **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
+- `done` **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
 - `todo` **T5. The datapath catalogue.**
   - `gen:paths:paint` runs `gen-datapaths.mjs` on `paint/core/api_define.ts` and writes to `generated/paint/`. `buildtools/resolve-struct-imports.mjs` has the same default path and takes the same argument.
   - `eslint.config.js` gives `paint/**` its own `catalogPath`, and adds `paint/*.cjs` to the block of Node globals.
@@ -256,8 +256,8 @@ Filled in as the work goes.
 
 ### Library faults found and fixed
 
-| Fault | Where | Commit |
-| ----- | ----- | ------ |
+| Fault                                                | Where             | Commit   |
+| ---------------------------------------------------- | ----------------- | -------- |
 | `IContextBase` was not exported from the entry point | scripts/pathux.ts | 4e5b1f93 |
 
 ### Library faults seen and left
