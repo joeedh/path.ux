@@ -1,0 +1,78 @@
+import { KeyMap, type Container, type ContextLike, type ToolOp } from "path.ux";
+
+import type { StrokeHost } from "../ops/stroke";
+
+/** What lies under a point of a canvas, as the canvas editor's `pick` finds it. */
+export type PickTarget = { kind: "none" } | { kind: "canvas"; x: number; y: number };
+
+/** What a mode may use of the canvas editor it acts in. */
+export interface ModeEditor extends StrokeHost {
+  readonly ctx: unknown;
+  /** CSS pixels of view for each document pixel. */
+  readonly zoom: number;
+  /** The pointer's position in the view, in CSS pixels, while it is over the view. */
+  readonly hoverView: [number, number] | undefined;
+  /** Runs a tool, showing the reason in the status line if it is refused. */
+  runTool(op: ToolOp, e?: PointerEvent): void;
+  /** Reads a theme value of the canvas's style class. */
+  getDefault(key: string): unknown;
+}
+
+/** A mode's name, its label and its icon. */
+export interface ToolModeDef {
+  name: string;
+  uiname: string;
+  icon: number;
+}
+
+/**
+ * A tool mode decides what a press on the canvas starts, and adds its own hotkeys, overlay
+ * and controls. There is one instance of each mode for the app, so a mode keeps no state
+ * about one editor.
+ */
+export abstract class ToolMode {
+  /** The mode's hotkeys, live only while it is the active mode. */
+  readonly keymap: KeyMap;
+
+  constructor() {
+    this.keymap = new KeyMap([], "toolmode." + this.def().name);
+    this.buildKeymap(this.keymap);
+  }
+
+  abstract def(): ToolModeDef;
+
+  /** Adds the mode's hotkeys. */
+  buildKeymap(_keymap: KeyMap) {}
+
+  /** Starts a modal op for a press, if the mode has one. Returns true when it handled the press. */
+  abstract onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget): boolean;
+
+  /** Called when the pointer moves over a canvas without a button held. */
+  onHover(_editor: ModeEditor, _target: PickTarget) {}
+
+  /** The CSS cursor over `target`. */
+  cursor(_editor: ModeEditor, _target: PickTarget) {
+    return "default";
+  }
+
+  /** Draws over the document, in view (CSS pixel) coordinates. */
+  drawOverlay(_g: CanvasRenderingContext2D, _editor: ModeEditor) {}
+
+  /** Adds the mode's controls to the canvas header. */
+  buildHeader(_row: Container<ContextLike>) {}
+
+  /** Adds the mode's controls to the Tool tab of the Properties editor. */
+  buildProperties(_container: Container<ContextLike>) {}
+}
+
+const modes = new Map<number, ToolMode>();
+
+/** Registers the one instance of a mode under its value in `ToolModes`. */
+export function registerToolMode(value: number, mode: ToolMode) {
+  modes.set(value, mode);
+}
+
+/** The mode registered for a value of `ToolModes`, if any. */
+export function getToolMode(value: number): ToolMode | undefined {
+  return modes.get(value);
+}

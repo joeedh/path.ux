@@ -1,30 +1,85 @@
 import {
   simple,
+  HotKey,
+  KeyMap,
   PackFlags,
   UIBase,
   type Container,
+  type ContextLike,
   type DataAPI,
   type DataStruct,
   type IContextBase,
   type Label,
+  type ToolOp,
 } from "path.ux";
 
-import type { CanvasView } from "./canvas_view";
+import type { CanvasView, CanvasViewHost } from "./canvas_view";
 import "./canvas_view";
 import { ToolPaths } from "../../core/toolpaths";
+import type { PaintDocument } from "../../model/document";
+import type { ToolSettings } from "../../model/toolsettings";
+import type { ViewTransform } from "../../render/view_render";
+import { ViewPanOp, type ViewHost } from "../../ops/view_ops";
+import type { StrokeHost } from "../../ops/stroke";
+import { getToolMode, type PickTarget, type ToolMode } from "../../toolmodes/toolmode";
+import "../../toolmodes/paint_mode";
+
+/** Space kept between the document and the edge of the view when it is fitted, in CSS pixels. */
+const FIT_MARGIN = 24;
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 32;
+/** One step of the zoom commands, and of one notch of the wheel. */
+const ZOOM_STEP = 1.25;
+
+type PaintEditorCtx = IContextBase & { doc?: PaintDocument; tools?: ToolSettings };
 
 /**
  * The canvas editor: a header with undo, redo and the tool mode, the view, and a status
- * line. Each instance keeps its own view of the document.
+ * line. Each instance keeps its own pan and zoom, saved with the screen.
  */
-export class CanvasEditor<CTX extends IContextBase = IContextBase> extends simple.Editor<CTX> {
+export class CanvasEditor<CTX extends IContextBase = IContextBase>
+  extends simple.Editor<CTX>
+  implements CanvasViewHost, ViewHost, StrokeHost
+{
   static STRUCT = `
 paint.CanvasEditor {
+  panX    : double;
+  panY    : double;
+  zoom    : double;
+  viewSet : bool;
 }
 `;
 
   view: CanvasView<CTX> | undefined;
-  status: Label<CTX> | undefined;
+  status: { zoom: Label<CTX>; pos: Label<CTX>; refusal: Label<CTX> } | undefined;
+
+  /** Where the document's top left corner sits in the view, in CSS pixels. */
+  panX = 0;
+  panY = 0;
+  /** CSS pixels of view for each document pixel. */
+  zoom = 1;
+  /** False until the view has been placed once, so the first layout fits the document. */
+  viewSet = false;
+
+  /** The pointer's position in the view, in CSS pixels, while it is over the view. */
+  hoverView: [number, number] | undefined;
+  /** The reason the last command started here was refused, or an empty string. */
+  lastRefusal = "";
+
+  private _spaceDown = false;
+  // the document the view was last placed for; a new document is fitted again
+  private _placedDoc: PaintDocument | undefined;
+
+  constructor() {
+    super();
+
+    this.keymap = new KeyMap([
+      new HotKey("=", [], ToolPaths.ZOOM_IN),
+      new HotKey("-", [], ToolPaths.ZOOM_OUT),
+      new HotKey("Home", [], ToolPaths.FIT),
+      new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
+    ]) as typeof this.keymap;
+  }
 
   static define() {
     return {
@@ -38,7 +93,28 @@ paint.CanvasEditor {
   }
 
   static defineAPI(_api: DataAPI, st: DataStruct) {
+    st.float("zoom", "zoom", "Zoom").readOnly().noUnits().noUndo();
+    st.float("panX", "panX", "Pan X").readOnly().noUnits().noUndo();
+    st.float("panY", "panY", "Pan Y").readOnly().noUnits().noUndo();
     return st;
+  }
+
+  get paintCtx() {
+    return this.ctx as unknown as PaintEditorCtx | undefined;
+  }
+
+  get doc(): PaintDocument | undefined {
+    return this.paintCtx?.doc;
+  }
+
+  /** The active tool mode. */
+  get mode(): ToolMode | undefined {
+    const tools = this.paintCtx?.tools;
+    return tools ? getToolMode(tools.mode) : undefined;
+  }
+
+  get viewTransform(): ViewTransform {
+    return { panX: this.panX, panY: this.panY, zoom: this.zoom };
   }
 
   makeHeader(container: Container<CTX>, addNoteArea = true) {
@@ -47,6 +123,7 @@ paint.CanvasEditor {
     row.tool(ToolPaths.UNDO, PackFlags.USE_ICONS);
     row.tool(ToolPaths.REDO, PackFlags.USE_ICONS);
     row.prop("tools.mode", PackFlags.USE_ICONS);
+    this.mode?.buildHeader(row as unknown as Container<ContextLike>);
 
     return row;
   }
@@ -60,28 +137,237 @@ paint.CanvasEditor {
     container.style.flexDirection = "column";
 
     this.view = UIBase.createElement("paint-canvas-view-x") as CanvasView<CTX>;
+    this.view.host = this;
     container.add(this.view);
 
     const statusRow = container.row();
     statusRow.noMarginsOrPadding();
     statusRow.setCSSAfter(() => (statusRow.background = this.getDefault("StatusBG") as string));
     statusRow.style.padding = `${this.getDefault("StatusPadding") as number}px`;
-    this.status = statusRow.label("");
+    statusRow.style.gap = "16px";
+    this.status = {
+      zoom   : statusRow.label(""),
+      pos    : statusRow.label(""),
+      refusal: statusRow.label(""),
+    };
   }
 
   update() {
     super.update();
 
-    if (this.view && this.status) {
-      const text = `${Math.round(this.view.zoom * 100)}%`;
-      if (this.status.text !== text) {
-        this.status.text = text;
-      }
+    const doc = this.doc;
+    if (doc && doc !== this._placedDoc && this.view && this.view.width > 0) {
+      this._placeView(doc);
+    }
+
+    if (this.status) {
+      const hover = this.hoverView && this.pick(this.hoverView[0], this.hoverView[1]);
+      setText(this.status.zoom, `${Math.round(this.zoom * 100)}%`);
+      setText(
+        this.status.pos,
+        hover?.kind === "canvas" ? `${Math.floor(hover.x)}, ${Math.floor(hover.y)}` : ""
+      );
+      setText(this.status.refusal, this.lastRefusal);
     }
   }
 
+  getKeyMaps() {
+    const maps: KeyMap[] = [];
+    const mode = this.mode;
+    if (mode) {
+      maps.push(mode.keymap);
+    }
+    if (this.keymap) {
+      maps.push(this.keymap as unknown as KeyMap);
+    }
+    return maps as ReturnType<simple.Editor<CTX>["getKeyMaps"]>;
+  }
+
+  on_keydown(e: KeyboardEvent) {
+    if (e.code === "Space") {
+      e.preventDefault();
+      this._setSpace(true);
+    }
+  }
+
+  on_keyup(e: KeyboardEvent) {
+    if (e.code === "Space") {
+      this._setSpace(false);
+    }
+  }
+
+  /** What lies under a point of the view, given in CSS pixels. Hover and press both use it. */
+  pick(x: number, y: number): PickTarget {
+    if (!this.doc) {
+      return { kind: "none" };
+    }
+    return { kind: "canvas", x: (x - this.panX) / this.zoom, y: (y - this.panY) / this.zoom };
+  }
+
+  /** The point under a pointer event, in document pixels. */
+  eventToDoc(e: PointerEvent): [number, number] {
+    if (!this.view) {
+      return [0, 0];
+    }
+    const [x, y] = this.view.eventToView(e);
+    return [(x - this.panX) / this.zoom, (y - this.panY) / this.zoom];
+  }
+
+  /** Runs a tool started here, and shows the reason in the status line if it is refused. */
+  runTool(op: ToolOp, e?: PointerEvent) {
+    const ctx = this.ctx as unknown as ContextLike;
+    this.lastRefusal = "";
+
+    ctx.toolstack.execTool(ctx, op, e).catch((err: unknown) => {
+      this.lastRefusal = err instanceof Error ? err.message : String(err);
+    });
+  }
+
+  onViewPointerDown(e: PointerEvent) {
+    if (!this.ctx || !this.view) {
+      return;
+    }
+
+    if (e.button === 1 || (e.button === 0 && this._spaceDown)) {
+      e.preventDefault();
+      this.runTool(ViewPanOp.fromEvent(this, e), e);
+      return;
+    }
+
+    const [x, y] = this.view.eventToView(e);
+    this.mode?.onPointerDown(e, this, this.pick(x, y));
+  }
+
+  onViewPointerMove(e: PointerEvent) {
+    if (!this.view) {
+      return;
+    }
+
+    this.hoverView = this.view.eventToView(e);
+    const target = this.pick(this.hoverView[0], this.hoverView[1]);
+    const mode = this.mode;
+
+    if (e.buttons === 0) {
+      mode?.onHover(this, target);
+    }
+    this.view.canvas.style.cursor = this._spaceDown
+      ? "grab"
+      : (mode?.cursor(this, target) ?? "default");
+  }
+
+  onViewPointerLeave() {
+    this.hoverView = undefined;
+  }
+
+  onViewWheel(e: WheelEvent) {
+    if (!this.view) {
+      return;
+    }
+    e.preventDefault();
+    this.zoomAbout(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP, this.view.eventToView(e));
+  }
+
+  onViewResize(width: number, height: number) {
+    const doc = this.doc;
+    if (doc && width > 0 && height > 0 && doc !== this._placedDoc) {
+      this._placeView(doc);
+    }
+  }
+
+  overlayKey() {
+    const tools = this.paintCtx?.tools;
+    const hover = this.hoverView;
+    return [tools?.mode, tools?.brush.radius, hover ? hover.join() : "", this._spaceDown].join(" ");
+  }
+
+  drawOverlay(g: CanvasRenderingContext2D) {
+    if (!this._spaceDown) {
+      this.mode?.drawOverlay(g, this);
+    }
+  }
+
+  getView() {
+    return { panX: this.panX, panY: this.panY, zoom: this.zoom };
+  }
+
+  setView(panX: number, panY: number, zoom: number) {
+    this.panX = panX;
+    this.panY = panY;
+    this.zoom = Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM);
+    this.viewSet = true;
+  }
+
+  /** Zooms by `factor` keeping the view point `center` over the same document point. */
+  zoomAbout(factor: number, center: [number, number]) {
+    const zoom = Math.min(Math.max(this.zoom * factor, MIN_ZOOM), MAX_ZOOM);
+    const k = zoom / this.zoom;
+    this.setView(
+      center[0] - (center[0] - this.panX) * k,
+      center[1] - (center[1] - this.panY) * k,
+      zoom
+    );
+  }
+
+  zoomStep(dir: number, center?: [number, number]) {
+    this.zoomAbout(Math.pow(ZOOM_STEP, dir), center ?? this._viewCenter());
+  }
+
+  fitView() {
+    const doc = this.doc;
+    if (doc) {
+      this._fit(doc, Infinity);
+    }
+  }
+
+  actualSize() {
+    this.zoomAbout(1 / this.zoom, this._viewCenter());
+  }
+
   copy() {
-    return UIBase.createElement(CanvasEditor.define().tagname) as CanvasEditor<CTX>;
+    const editor = UIBase.createElement(CanvasEditor.define().tagname) as CanvasEditor<CTX>;
+    editor.setView(this.panX, this.panY, this.zoom);
+    editor.viewSet = this.viewSet;
+    return editor;
+  }
+
+  private _viewCenter(): [number, number] {
+    return [(this.view?.width ?? 0) / 2, (this.view?.height ?? 0) / 2];
+  }
+
+  private _placeView(doc: PaintDocument) {
+    // a view loaded with the screen keeps its place for the first document it shows
+    if (!this.viewSet || this._placedDoc !== undefined) {
+      this._fit(doc, 1);
+    }
+    this._placedDoc = doc;
+  }
+
+  private _fit(doc: PaintDocument, maxZoom: number) {
+    const width = this.view?.width ?? 0;
+    const height = this.view?.height ?? 0;
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+
+    const zoom = Math.min(
+      maxZoom,
+      (width - FIT_MARGIN * 2) / doc.width,
+      (height - FIT_MARGIN * 2) / doc.height
+    );
+    this.setView((width - doc.width * zoom) / 2, (height - doc.height * zoom) / 2, zoom);
+  }
+
+  private _setSpace(down: boolean) {
+    this._spaceDown = down;
+    if (this.view) {
+      this.view.canvas.style.cursor = down ? "grab" : "";
+    }
+  }
+}
+
+function setText(label: Label<IContextBase>, text: string) {
+  if (label.text !== text) {
+    label.text = text;
   }
 }
 

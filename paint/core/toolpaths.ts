@@ -8,4 +8,12 @@ export const ToolPaths = {
   SAVE_AS: "app.save_as()",
   UNDO   : "app.undo()",
   REDO   : "app.redo()",
+
+  BRUSH_LARGER : "brush.step_radius(dir=1)",
+  BRUSH_SMALLER: "brush.step_radius(dir=-1)",
+
+  ZOOM_IN    : "view.zoom(dir=1)",
+  ZOOM_OUT   : "view.zoom(dir=-1)",
+  FIT        : "view.fit()",
+  ACTUAL_SIZE: "view.actual_size()",
 } as const;

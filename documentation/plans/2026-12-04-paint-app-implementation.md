@@ -185,7 +185,7 @@ Status: `done`.
 
 ### Milestone 2: the canvas and the draw brush
 
-Status: `todo`.
+Status: `done`.
 
 - The render layer, the frame loop, pan, zoom and the view commands.
 - The tool mode base class and `PaintMode`.
@@ -198,6 +198,11 @@ Status: `todo`.
   - A test cancels a modal stroke and finds the pixels unchanged and the redo entries still there. It runs in vitest if a modal op can be driven there, and in Playwright if not.
   - A Playwright spec drags on the canvas and finds changed pixels, presses Ctrl+Z and finds them restored, clicks once and finds one dab, and finds a stroke in one canvas drawn in a second.
   - A Playwright spec holds Space, drags and finds the view moved, then releases Space and finds that a drag paints again.
+- Done on 2026-12-04.
+  - `tests/paint/brush.test.ts` covers the falloff table, spacing, compositing and the tile store. `tests/paint/stroke.test.ts` runs `paint.stroke` from points through undo and redo, cancels a modal stroke in vitest, and checks the refusals and `brush.step_radius`.
+  - `playwright/paint/canvas.spec.ts` covers the drag, Ctrl+Z, the single dab, the second canvas and Space.
+  - A drag, undo and redo were also checked in NW.js and Electron over CDP, and the canvas hotkeys in NW.js.
+  - `B` and `V` are not bound yet. They run `toolmode.set`, which arrives with the second mode in milestone 5.
 
 ### Milestone 3: the Properties and Layers editors
 
@@ -285,11 +290,14 @@ Filled in as the work goes.
 
 ### Library faults found and fixed
 
-| Fault                                                                                                                                                                                           | Where                                      | Commit   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------- |
-| `IContextBase` was not exported from the entry point                                                                                                                                            | scripts/pathux.ts                          | b2c6bae1 |
-| `app.undo` and `app.redo` had no icon, so a tool button built with `USE_ICONS` showed text                                                                                                      | scripts/simple/app_ops.ts                  | bb72a6df |
-| Under Electron, a menu row with an icon threw: `getNativeIcon` required an `icogen.cjs` beside the page that it never used. It also wrote every icon to one `myicon2.png` in the working folder | scripts/platforms/electron/electron_api.ts | 82c942f0 |
+| Fault                                                                                                                                                                                           | Where                                          | Commit                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------- |
+| `IContextBase` was not exported from the entry point                                                                                                                                            | scripts/pathux.ts                              | b2c6bae1                           |
+| `app.undo` and `app.redo` had no icon, so a tool button built with `USE_ICONS` showed text                                                                                                      | scripts/simple/app_ops.ts                      | bb72a6df                           |
+| Under Electron, a menu row with an icon threw: `getNativeIcon` required an `icogen.cjs` beside the page that it never used. It also wrote every icon to one `myicon2.png` in the working folder | scripts/platforms/electron/electron_api.ts     | 82c942f0                           |
+| L7: no editor received a key-up                                                                                                                                                                 | scripts/screen/FrameManager.ts, ScreenArea.ts  | b2a9dbc0                           |
+| L8: a cancelled modal op dropped the redo entries, and its memory size was cached while it was small                                                                                            | scripts/path-controller/toolsys/toolstack.ts   | submodule e55c10c, parent 18793e9a |
+| L9: a copy of a `FloatArrayProperty` came back empty                                                                                                                                            | scripts/path-controller/toolsys/props/array.ts | submodule 7fd2452, parent 48e55038 |
 
 ### Library faults seen and left
 
@@ -303,6 +311,10 @@ Filled in as the work goes.
   - It draws the icon once per sheet, at the sheet's size and without the pixel ratio, so it blurs at a ratio of 1.25.
   - It fills the sheet's slot from a `toBlob` callback, so a widget built before the callback shows nothing, and nothing redraws it.
   - It draws the image at once, so an SVG image that has not loaded yet draws blank.
+- **Layer caches are keyed by the layer object, not its id (4.11).** A new document starts its ids again from the same number, so an id would find the old document's cache.
+- **The canvas editor keeps `panX`, `panY` and `zoom` as its own fields (4.11).** Its `STRUCT` saves them with the screen as plain doubles, and the zoom-about-a-point arithmetic is three lines. `PanZoomTransform` would need converting on save and load, for no gain.
+- **Until L6 lands, the canvas editor shows a refusal itself.** It catches the rejected `execTool` of a press it started and writes the reason in its status line. L6 replaces this with the library's hook.
+- **The tool mode enum stays the fixed `ToolModes` table,** and the registry maps each value to its mode's one instance. Building the enum from the registry would gain nothing with two modes.
 - **The library's undo and redo tiles are coloured.** The app draws neutral ones and points the names `UNDO` and `REDO` at them through the `icons` start argument. The library's tiles are unchanged.
 
 ### Limits accepted

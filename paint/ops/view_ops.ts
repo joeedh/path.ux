@@ -1,0 +1,158 @@
+import { IntProperty, ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
+
+import { paintCtx } from "./op_base";
+
+/** What the view commands need from a canvas editor. */
+export interface ViewHost {
+  /** The view's pan in CSS pixels and its zoom. */
+  getView(): { panX: number; panY: number; zoom: number };
+  setView(panX: number, panY: number, zoom: number): void;
+  /** Zooms by one step in or out about a point in the view, or its centre. */
+  zoomStep(dir: number, center?: [number, number]): void;
+  fitView(): void;
+  actualSize(): void;
+}
+
+function viewOf(ctx: ContextLike): ViewHost | undefined {
+  return paintCtx(ctx).canvas;
+}
+
+function needsCanvas(ctx: ContextLike): CanRunResult {
+  return viewOf(ctx) ? true : { reason: "There is no canvas to change the view of." };
+}
+
+/** The view commands share these settings: none is on the undo stack. */
+function viewDef(toolpath: string, uiname: string, description: string) {
+  return { toolpath, uiname, description, undoflag: UndoFlags.NO_UNDO, outputs: {} };
+}
+
+/** Zooms one canvas in (`dir` 1) or out (`dir` -1) by a step. */
+export class ViewZoomOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> {
+  static tooldef() {
+    return {
+      ...viewDef("view.zoom", "Zoom", "Zoom the view in or out"),
+      inputs: { dir: new IntProperty(1).ignoreLastValue() },
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return needsCanvas(ctx);
+  }
+
+  exec(ctx: ContextLike) {
+    viewOf(ctx)?.zoomStep(this.inputs.dir.getValue());
+  }
+}
+
+/** Fits the whole document in one canvas. */
+export class ViewFitOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return { ...viewDef("view.fit", "Fit", "Fit the whole picture in the view"), inputs: {} };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return needsCanvas(ctx);
+  }
+
+  exec(ctx: ContextLike) {
+    viewOf(ctx)?.fitView();
+  }
+}
+
+/** Shows one document pixel per CSS pixel in one canvas. */
+export class ViewActualSizeOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      ...viewDef("view.actual_size", "Actual Size", "Show the picture at 100%"),
+      inputs: {},
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return needsCanvas(ctx);
+  }
+
+  exec(ctx: ContextLike) {
+    viewOf(ctx)?.actualSize();
+  }
+}
+
+/**
+ * Drags one canvas's view. Escape puts the view back where it was. Every other key is
+ * ignored, since the library's default would end the drag on the first repeat of Space.
+ */
+export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
+  host: ViewHost | undefined;
+
+  private _start: { panX: number; panY: number; zoom: number } | undefined;
+  private _lastX = 0;
+  private _lastY = 0;
+
+  static tooldef() {
+    return {
+      ...viewDef("view.pan", "Pan", "Drag the view"),
+      is_modal: true,
+      inputs  : {},
+    };
+  }
+
+  /** A pan of `host` from the press `e`. */
+  static fromEvent(host: ViewHost, e: PointerEvent): ViewPanOp {
+    const op = new ViewPanOp();
+    op.host = host;
+    op._start = host.getView();
+    op._lastX = e.clientX;
+    op._lastY = e.clientY;
+    return op;
+  }
+
+  on_pointermove(e: PointerEvent) {
+    const host = this.host;
+    if (!host || !this._ownPointer(e)) {
+      return;
+    }
+
+    const view = host.getView();
+    host.setView(
+      view.panX + e.clientX - this._lastX,
+      view.panY + e.clientY - this._lastY,
+      view.zoom
+    );
+    this._lastX = e.clientX;
+    this._lastY = e.clientY;
+  }
+
+  on_pointerup(e: PointerEvent) {
+    if (this._ownPointer(e)) {
+      this.modalEnd(false);
+    }
+  }
+
+  on_pointercancel(e: PointerEvent) {
+    if (this._ownPointer(e)) {
+      this.modalEnd(true);
+    }
+  }
+
+  on_keydown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      this.modalEnd(true);
+    }
+  }
+
+  on_keyup(_e: KeyboardEvent) {}
+
+  modalEnd(wasCancelled?: boolean) {
+    const start = this._start;
+    if (wasCancelled && this.host && start) {
+      this.host.setView(start.panX, start.panY, start.zoom);
+    }
+
+    this.host = undefined;
+    super.modalEnd(wasCancelled);
+  }
+
+  private _ownPointer(e: PointerEvent) {
+    return this._pointerId === undefined || e.pointerId === this._pointerId;
+  }
+}

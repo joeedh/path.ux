@@ -333,11 +333,17 @@ export const theme = {
     BodyPadding: 8,
   },
   paintcanvas: {
-    WellColor    : vars.well,
-    DocumentEdge : "rgba(0, 0, 0, 0.55)",
-    StatusText   : vars.dimFont,
-    StatusBG     : vars.chromeDark,
-    StatusPadding: 3,
+    WellColor       : vars.well,
+    DocumentEdge    : "rgba(0, 0, 0, 0.55)",
+    StatusText      : vars.dimFont,
+    StatusBG        : vars.chromeDark,
+    StatusPadding   : 3,
+    // the squares shown where the document is transparent
+    CheckerLight    : "rgba(204, 204, 204, 1)",
+    CheckerDark     : "rgba(170, 170, 170, 1)",
+    // the brush's outline: a dark ring inside a light one, so it shows on any colour
+    BrushOutline    : "rgba(0, 0, 0, 0.75)",
+    BrushOutlineHalo: "rgba(255, 255, 255, 0.75)",
   },
 } satisfies ThemeRecordWithVar<VarKeys<typeof vars>>;
 

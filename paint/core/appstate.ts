@@ -7,6 +7,10 @@ import { ToolSettings } from "../model/toolsettings";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import "../editors/properties/properties_editor";
 import "../editors/layers/layers_editor";
+import "../ops/index";
+
+/** The undo stack's memory limit. Older entries are dropped past it. */
+export const UNDO_MEMORY_LIMIT = 256 * 1024 * 1024;
 
 type FileObjects = { objects: unknown[] };
 
@@ -37,6 +41,9 @@ export class PaintAppState extends simple.AppState {
     this.fileMagic = "PXPT";
     this.fileExt = "pxpaint";
     this.defaultEditorClass = CanvasEditor as unknown as typeof simple.Editor;
+
+    this.toolstack.enforceMemLimit = true;
+    this.toolstack.memLimit = UNDO_MEMORY_LIMIT;
 
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();

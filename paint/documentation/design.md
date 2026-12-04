@@ -26,6 +26,8 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 
 - **States step by value.** Hover is one step lighter than the control (`hover`), pressed is darker (`pressed`). Text stays `ink` in both, so every library widget stays readable.
 - **The selected item is inverted:** a dark fill with light text. It is used where the app draws the row itself, such as the active layer, so the mark does not depend on hue.
+- **Transparency shows as grey squares** of 8 CSS pixels, rgb(204, 204, 204) and rgb(170, 170, 170). Both are close to the well's value, so the pattern reads as "nothing here" without drawing the eye.
+- **The brush outline is two rings,** a dark one and a light one outside it, each at 75% opacity. One of the two shows against any colour.
 - **Icons are drawn in `ink`.** The library's undo and redo tiles are coloured, so the app draws neutral ones and points the names `UNDO` and `REDO` at them.
 
 ## Type

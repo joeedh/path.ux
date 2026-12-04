@@ -1,0 +1,48 @@
+import { IntProperty, ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
+
+import { paintCtx } from "./op_base";
+
+/** The smallest and largest brush radius, in document pixels. */
+export const MIN_RADIUS = 1;
+export const MAX_RADIUS = 256;
+
+/** The next radius one step up (`dir` 1) or down (`dir` -1): about 15 percent, and never less than 1 pixel. */
+export function steppedRadius(radius: number, dir: number) {
+  const next = dir > 0 ? Math.max(radius * 1.15, radius + 1) : Math.min(radius / 1.15, radius - 1);
+  return Math.min(Math.max(Math.round(next), MIN_RADIUS), MAX_RADIUS);
+}
+
+/** Makes the active brush larger or smaller by a step. Tool settings are not on the undo stack. */
+export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Brush Size",
+      toolpath   : "brush.step_radius",
+      description: "Make the brush larger or smaller",
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs: {
+        dir: new IntProperty(1).ignoreLastValue(),
+      },
+      outputs    : {},
+    };
+  }
+
+  static canRun(ctx: ContextLike, toolop?: ToolOp): CanRunResult {
+    const brush = paintCtx(ctx).tools.brush;
+    const dir = (toolop as StepRadiusOp | undefined)?.inputs.dir.getValue() ?? 1;
+
+    if (dir > 0 && brush.radius >= MAX_RADIUS) {
+      return { reason: `The brush is at its largest size, ${MAX_RADIUS} pixels.` };
+    }
+    if (dir < 0 && brush.radius <= MIN_RADIUS) {
+      return { reason: "The brush is at its smallest size, 1 pixel." };
+    }
+    return true;
+  }
+
+  exec(ctx: ContextLike) {
+    const brush = paintCtx(ctx).tools.brush;
+    brush.radius = steppedRadius(brush.radius, this.inputs.dir.getValue());
+    ctx.api.notifyChange("tools.brush.radius");
+  }
+}

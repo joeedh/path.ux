@@ -1,0 +1,286 @@
+import {
+  Curve1DProperty,
+  FloatArrayProperty,
+  FloatProperty,
+  IntProperty,
+  Vec4Property,
+  type CanRunResult,
+  type ContextLike,
+} from "path.ux";
+
+import { RasterLayer, type PixelRect } from "../model/layer";
+import type { PaintDocument } from "../model/document";
+import { BrushTypes } from "../model/brush";
+import { DabSpacer, dabStep } from "../brush/spacing";
+import { sampleFalloff } from "../brush/falloff";
+import { dabRect, drawDab, type PixelBuffer } from "../brush/draw";
+import { TileStore } from "../brush/tiles";
+import { DocOp, paintCtx } from "./op_base";
+
+/** What the stroke needs from the editor it was started in, while it is modal. */
+export interface StrokeHost {
+  /** The point under a pointer event, in document pixels. */
+  eventToDoc(e: PointerEvent): [number, number];
+}
+
+/** Why a brush cannot paint on the active layer, or undefined when it can. */
+export function strokeRefusal(doc: PaintDocument): string | undefined {
+  const layer = doc.active;
+
+  if (!layer) {
+    return "There is no active layer to paint on.";
+  }
+  if (!(layer instanceof RasterLayer)) {
+    return "The active layer holds shapes. Brushes paint on raster layers.";
+  }
+  if (!layer.visible) {
+    return "The active layer is hidden. Show it to paint on it.";
+  }
+  if (layer.locked) {
+    return "The active layer is locked. Unlock it to paint on it.";
+  }
+  return undefined;
+}
+
+type StrokeInputs = {
+  layer: IntProperty;
+  points: FloatArrayProperty;
+  brushType: IntProperty;
+  radius: FloatProperty;
+  spacing: FloatProperty;
+  strength: FloatProperty;
+  color: Vec4Property;
+  falloff: Curve1DProperty;
+};
+
+/**
+ * A brush stroke on one raster layer. Started by a press it is modal and follows the pointer;
+ * a test may instead set `is_modal = false`, fill `points` and run the whole stroke at once.
+ * It undoes and redoes from 64-pixel tiles, so a redo never runs the brush again.
+ */
+export class StrokeOp extends DocOp<StrokeInputs> {
+  /** The editor the stroke was started in. Held only while it is modal. */
+  host: StrokeHost | undefined;
+
+  private _tiles: TileStore | undefined;
+  private _spacer: DabSpacer | undefined;
+  private _falloff: Float32Array | undefined;
+  // index into points of the first pair not yet placed
+  private _placed = 0;
+
+  static tooldef() {
+    return {
+      uiname     : "Brush Stroke",
+      toolpath   : "paint.stroke",
+      description: "Paint with the active brush",
+      is_modal   : true,
+      inputs: {
+        layer    : new IntProperty(-1).ignoreLastValue(),
+        points   : new FloatArrayProperty().ignoreLastValue(),
+        brushType: new IntProperty(BrushTypes.DRAW).ignoreLastValue(),
+        radius   : new FloatProperty(12).ignoreLastValue(),
+        spacing  : new FloatProperty(0.15).ignoreLastValue(),
+        strength : new FloatProperty(1).ignoreLastValue(),
+        color    : new Vec4Property([0, 0, 0, 1]).ignoreLastValue(),
+        falloff  : new Curve1DProperty().ignoreLastValue(),
+      },
+      outputs    : {},
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    const reason = strokeRefusal(paintCtx(ctx).doc);
+    return reason ? { reason } : true;
+  }
+
+  /** A stroke with the active brush's settings, on the active layer, starting at (x, y). */
+  static fromBrush(ctx: ContextLike, x: number, y: number): StrokeOp {
+    const { doc, tools } = paintCtx(ctx);
+    const brush = tools.brush;
+    const op = new StrokeOp();
+    const inputs = op.inputs;
+
+    inputs.layer.setValue(doc.activeLayer);
+    inputs.points.setValue([x, y]);
+    inputs.brushType.setValue(brush.type);
+    inputs.radius.setValue(brush.radius);
+    inputs.spacing.setValue(brush.spacing);
+    inputs.strength.setValue(brush.strength);
+    inputs.color.setValue(brush.color);
+    inputs.falloff.setValue(brush.falloff);
+
+    return op;
+  }
+
+  undoPreDoc(ctx: ContextLike) {
+    const doc = paintCtx(ctx).doc;
+    this._tiles = new TileStore(doc.width, doc.height);
+  }
+
+  calcUndoMem(_ctx: ContextLike) {
+    return this._tiles?.memSize() ?? 0;
+  }
+
+  exec(ctx: ContextLike) {
+    this._begin(ctx);
+    this._placePoints(ctx);
+    this._finish(ctx);
+  }
+
+  modalStart(ctx: ContextLike) {
+    this._begin(ctx);
+    const promise = super.modalStart(ctx);
+
+    // the press itself leaves a dab, so a click without movement paints
+    this._placePoints(ctx);
+    return promise;
+  }
+
+  on_pointermove(e: PointerEvent) {
+    const host = this.host;
+    const ctx = this.modal_ctx;
+    if (!host || !ctx || !this._ownPointer(e)) {
+      return;
+    }
+
+    const events = e.getCoalescedEvents?.() ?? [];
+    for (const ev of events.length > 0 ? events : [e]) {
+      const [x, y] = host.eventToDoc(ev);
+      this.inputs.points.push(x);
+      this.inputs.points.push(y);
+    }
+
+    this._placePoints(ctx);
+  }
+
+  on_pointerup(e: PointerEvent) {
+    if (this._ownPointer(e)) {
+      this.modalEnd(false);
+    }
+  }
+
+  on_pointercancel(e: PointerEvent) {
+    if (this._ownPointer(e)) {
+      this.modalEnd(true);
+    }
+  }
+
+  on_keydown(e: KeyboardEvent) {
+    // every other key is ignored; the library's default would end the stroke on Space
+    if (e.key === "Escape") {
+      this.modalEnd(true);
+    }
+  }
+
+  modalEnd(wasCancelled?: boolean) {
+    const ctx = this.modal_ctx;
+    if (!wasCancelled && ctx) {
+      this._finish(ctx);
+    }
+
+    this.host = undefined;
+    super.modalEnd(wasCancelled);
+  }
+
+  undoDoc(ctx: ContextLike) {
+    this._restore(ctx, (tiles, buf) => tiles.restoreBefore(buf));
+  }
+
+  redo(ctx: ContextLike) {
+    this._was_redo = true;
+    this._restore(ctx, (tiles, buf) => tiles.restoreAfter(buf));
+  }
+
+  private _ownPointer(e: PointerEvent) {
+    return this._pointerId === undefined || e.pointerId === this._pointerId;
+  }
+
+  private _target(ctx: ContextLike): { layer: RasterLayer; buf: PixelBuffer } | undefined {
+    const doc = paintCtx(ctx).doc;
+    const layer = doc.getLayer(this.inputs.layer.getValue());
+
+    if (!(layer instanceof RasterLayer)) {
+      return undefined;
+    }
+    return { layer, buf: { pixels: layer.pixels, width: doc.width, height: doc.height } };
+  }
+
+  private _begin(ctx: ContextLike) {
+    const doc = paintCtx(ctx).doc;
+    const layer = doc.getLayer(this.inputs.layer.getValue());
+
+    // checked again here, since a hotkey or a script can reach exec past a disabled control
+    const reason = layer === doc.active ? strokeRefusal(doc) : "The stroke's layer is gone.";
+    if (reason) {
+      throw new Error(reason);
+    }
+
+    const { radius, spacing } = this.getInputs();
+    this._falloff = sampleFalloff(this.inputs.falloff.getValue());
+    this._spacer = new DabSpacer(dabStep(radius, spacing));
+    this._placed = 0;
+    this._tiles ??= new TileStore(doc.width, doc.height);
+  }
+
+  private _placePoints(ctx: ContextLike) {
+    const target = this._target(ctx);
+    const spacer = this._spacer;
+    const tiles = this._tiles;
+    if (!target || !spacer || !tiles) {
+      return;
+    }
+
+    const points = this.inputs.points.getValue();
+    const settings = {
+      radius  : this.inputs.radius.getValue(),
+      strength: this.inputs.strength.getValue(),
+      color   : this.inputs.color.getValue(),
+      falloff : this._falloff!,
+    };
+
+    for (; this._placed + 1 < points.length; this._placed += 2) {
+      const dabs = spacer.add(points[this._placed], points[this._placed + 1]);
+
+      for (let i = 0; i < dabs.length; i += 2) {
+        const rect = dabRect(target.buf, dabs[i], dabs[i + 1], settings.radius);
+        if (!rect) {
+          continue;
+        }
+
+        tiles.touch(target.buf, rect);
+        const changed = drawDab(target.buf, dabs[i], dabs[i + 1], settings);
+        if (changed) {
+          target.layer.markDirty(changed);
+        }
+      }
+    }
+  }
+
+  private _finish(ctx: ContextLike) {
+    const target = this._target(ctx);
+    if (target && this._tiles) {
+      this._tiles.finish(target.buf);
+    }
+    this._notify(ctx);
+  }
+
+  private _restore(
+    ctx: ContextLike,
+    write: (tiles: TileStore, buf: PixelBuffer) => PixelRect | undefined
+  ) {
+    const target = this._target(ctx);
+    if (!target || !this._tiles) {
+      return;
+    }
+
+    const rect = write(this._tiles, target.buf);
+    if (rect) {
+      target.layer.markDirty(rect);
+    }
+    this._notify(ctx);
+  }
+
+  private _notify(ctx: ContextLike) {
+    ctx.api.notifyChange(`doc.layers[${this.inputs.layer.getValue()}].revision`);
+  }
+}

@@ -322,3 +322,21 @@ by that.
   one element, such as `stroke-width` from a shared attribute string and again by hand.
 - **How to tell.** Decode the image's data URL and parse it with an XML parser. A browser gives
   no error for an SVG image that fails to load.
+
+## A vitest test of pixel arrays times out
+
+- **Symptom.** A test that compares a document's pixels with `toEqual` takes 20 seconds and
+  times out, though the code under test runs in milliseconds.
+- **Cause.** `toEqual` walks a typed array element by element and builds a diff as it goes. A
+  1024 × 768 layer holds 3 MB.
+- **Fix.** Compare with a loop that stops at the first difference, and assert on its boolean.
+
+## A modal op settles the moment it starts in vitest
+
+- **Symptom.** In a unit test, `toolstack.modal_running` is false straight after `execTool` of a
+  modal op, and the op's `modalEnd` has no effect.
+- **Cause.** `modalStart` pushes the op on the modal stack, which locks the active area through a
+  class the screen module registers. Without a screen that class is undefined, the push throws
+  inside the promise, and the promise rejects at once.
+- **Fix.** Call `_setModalAreaClass({ lock() {}, unlock() {} })` from
+  scripts/path-controller/util/simple_events.ts before the test starts a modal op.

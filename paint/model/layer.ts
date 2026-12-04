@@ -6,7 +6,7 @@ export const LayerTypes = {
   VECTOR: 1,
 } as const;
 
-/** A rectangle in document pixels, `x1` and `y1` exclusive. */
+/** A rectangle in document pixels. `x1` and `y1` are inside it; `x2` and `y2` are the first column and row past it. */
 export interface PixelRect {
   x1: number;
   y1: number;
