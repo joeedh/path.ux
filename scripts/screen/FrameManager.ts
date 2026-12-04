@@ -2747,6 +2747,11 @@ export class Screen<
   }
 
   on_keyup(e: KeyboardEvent) {
+    // a key typed into a text box gave the editor no key-down, so it gets no key-up either
+    if (checkForTextBox(this, this.mpos[0], this.mpos[1])) {
+      return;
+    }
+
     if (!haveModal() && this.sareas.active?.on_keyup) {
       return this.sareas.active.on_keyup(e);
     }

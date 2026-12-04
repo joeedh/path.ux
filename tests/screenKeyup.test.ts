@@ -1,9 +1,16 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { Screen, startEvents, stopEvents } from "../scripts/screen/FrameManager";
 import { ScreenArea } from "../scripts/screen/ScreenArea";
 
 // A key release reaches the editor of the active area, as a key press does
+
+// whether the pointer is over a text box, as the screen's check reports it
+const textbox = vi.hoisted(() => ({ over: false }));
+vi.mock("../scripts/widgets/ui_textbox", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  checkForTextBox: () => textbox.over,
+}));
 
 type KeyUp = (e: KeyboardEvent) => void;
 
@@ -24,7 +31,10 @@ describe("key-up", () => {
 
   test("the screen hands it to the active area", () => {
     const seen: string[] = [];
-    const fakeScreen = { sareas: { active: { on_keyup: (e: KeyboardEvent) => seen.push(e.key) } } };
+    const fakeScreen = {
+      mpos  : [0, 0],
+      sareas: { active: { on_keyup: (e: KeyboardEvent) => seen.push(e.key) } },
+    };
 
     Screen.prototype.on_keyup.call(
       fakeScreen as unknown as Screen,
@@ -32,6 +42,26 @@ describe("key-up", () => {
     );
 
     expect(seen).toEqual(["a"]);
+  });
+
+  test("a key-up over a text box does not reach the area, as its key-down did not", () => {
+    const seen: string[] = [];
+    const fakeScreen = {
+      mpos  : [0, 0],
+      sareas: { active: { on_keyup: (e: KeyboardEvent) => seen.push(e.key) } },
+    };
+
+    textbox.over = true;
+    try {
+      Screen.prototype.on_keyup.call(
+        fakeScreen as unknown as Screen,
+        new KeyboardEvent("keyup", { key: "a" })
+      );
+    } finally {
+      textbox.over = false;
+    }
+
+    expect(seen).toEqual([]);
   });
 
   test("the area hands it to its editor inside the editor's context", () => {
