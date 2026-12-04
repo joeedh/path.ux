@@ -29,14 +29,13 @@ function one(rule: Rule, options: TouchOptions): { rules: Rule[]; entry: Transfo
 
   switch (rule.kind) {
     case "route": {
-      const usable = rule.anyOf.filter((via) => via !== "hotkey");
-      if (usable.length === rule.anyOf.length) {
+      if (!rule.anyOf.includes("hotkey")) {
         return { rules: [rule], entry: entry("kept", "names no hotkey") };
       }
-      if (usable.length > 0) {
+      if (rule.anyOf.length > 1) {
         return {
-          rules: [{ ...rule, anyOf: usable }],
-          entry: entry("changed", `a hotkey no longer counts; still needs ${usable.join(" or ")}`),
+          rules: [rule],
+          entry: entry("kept", "names a hotkey, which the touch profile stops counting"),
         };
       }
       return {
@@ -60,8 +59,8 @@ function one(rule: Rule, options: TouchOptions): { rules: Rule[]; entry: Transfo
           },
         ],
         entry: entry(
-          "changed",
-          "one key in every editor becomes one kind of route in every editor"
+          "judgement",
+          "one key in every editor becomes one kind of route in every editor, which asks for less"
         ),
       };
 
@@ -70,13 +69,26 @@ function one(rule: Rule, options: TouchOptions): { rules: Rule[]; entry: Transfo
       return { rules: [], entry: entry("dropped", "speaks only about key bindings") };
 
     case "min-target":
-      return {
-        rules: [{ ...rule, min: options.minTarget }],
-        entry: entry(
-          "changed",
-          `the smallest target grows from ${rule.min} to ${options.minTarget}`
-        ),
-      };
+      return rule.min >= options.minTarget
+        ? { rules: [rule], entry: entry("kept", `already asks for ${rule.min}`) }
+        : {
+            rules: [{ ...rule, min: options.minTarget }],
+            entry: entry(
+              "changed",
+              `the smallest target grows from ${rule.min} to ${options.minTarget}`
+            ),
+          };
+
+    case "max-controls":
+      return rule.role !== "tool-button" || rule.max <= options.maxToolButtons
+        ? { rules: [rule], entry: entry("kept", "does not depend on the input device") }
+        : {
+            rules: [{ ...rule, max: options.maxToolButtons }],
+            entry: entry(
+              "changed",
+              `the most tool buttons drops from ${rule.max} to ${options.maxToolButtons}`
+            ),
+          };
 
     case "machines-sound":
     case "press-covered":
@@ -102,7 +114,7 @@ function one(rule: Rule, options: TouchOptions): { rules: Rule[]; entry: Transfo
 /**
  * Moves a rule set to touch input with no keyboard. The result is checked under the touch
  * profile, which is what makes a hotkey stop counting as a route and makes a gesture that needs
- * a key or a modifier unreachable.
+ * a key or a modifier unreachable. Any profile the set already named is replaced.
  */
 export function toTouch(
   rules: RuleSet,
@@ -129,18 +141,32 @@ export function toTouch(
       note  : "the desktop set had no size rule",
     });
   }
-  out.push({
-    kind: "max-controls",
-    id  : "touch.toolbar-fits",
-    why : "Buttons large enough to press leave room for few of them in one row.",
-    role: "tool-button",
-    max : options.maxToolButtons,
-  });
-  log.push({
-    rule  : "touch.toolbar-fits",
-    action: "added",
-    note  : "a consequence of the larger targets on a narrow screen",
-  });
+  if (!rules.rules.some((rule) => rule.kind === "max-controls" && rule.role === "tool-button")) {
+    out.push({
+      kind: "max-controls",
+      id  : "touch.toolbar-fits",
+      why : "Buttons large enough to press leave room for few of them in one row.",
+      role: "tool-button",
+      max : options.maxToolButtons,
+    });
+    log.push({
+      rule  : "touch.toolbar-fits",
+      action: "added",
+      note  : "a consequence of the larger targets on a narrow screen",
+    });
+  }
+  if (!rules.rules.some((rule) => rule.kind === "quiet-press")) {
+    out.push({
+      kind: "quiet-press",
+      id  : "touch.quiet-press",
+      why : "The system can take a touch away at any moment, so a press alone must change nothing.",
+    });
+    log.push({
+      rule  : "touch.quiet-press",
+      action: "added",
+      note  : "a mouse press is never taken away, so the desktop set did not ask",
+    });
+  }
 
   return { rules: { name: rules.name, rules: out, profile: TOUCH }, log };
 }

@@ -383,7 +383,7 @@ describe("X6: machines", () => {
       "sound: an earlier row for the same state and event always fires first",
       "sound: no sequence of desktop events leads from held back to idle",
       "sound: the machine holds the input in held with no desktop event that restores what it changed",
-      "sound: no sequence of desktop events leads to the state never",
+      "sound: no sequence of events leads to the state never",
       "sound: no sequence of desktop events leads from stuck back to idle",
       "sound: the machine holds the input in stuck with no desktop event that restores what it changed",
     ]);

@@ -148,10 +148,41 @@ export function canReturn(def: MachineDef, profile: Profile, assume: readonly Pr
   return ok;
 }
 
+/** The rows that can fire on a platform, given what always holds of the app's state. */
+export function firingRows(
+  def: MachineDef,
+  profile: Profile,
+  invariants: readonly Pred[]
+): TransitionDef[] {
+  return liveRows(def, profile, [...profile.assume, ...invariants, def.when ?? always]);
+}
+
+/** Tells whether some row that runs a command can fire on a platform, from a state it can reach. */
+export function commandReachable(
+  def: MachineDef,
+  command: string,
+  profile: Profile,
+  invariants: readonly Pred[]
+): boolean {
+  const assume = [...profile.assume, ...invariants, def.when ?? always];
+  const reach = reachable(def, profile, assume);
+  return liveRows(def, profile, assume).some((t) => t.command === command && reach.has(t.from));
+}
+
+const POINTER_EVENTS = ["press", "release", "move", "hold", "cancel", "hover", "wheel"];
+
+/** Tells whether a name is one of the events a host sends to a machine. */
+export function knownEvent(name: string): boolean {
+  return POINTER_EVENTS.includes(name) || (name.startsWith("key:") && name.length > 4);
+}
+
 export interface MachineIssue {
   readonly kind:
+    | "unknown-event"
     | "dead-row"
     | "unfireable-row"
+    | "inert-row"
+    | "lost-behaviour"
     | "unreachable-state"
     | "trap-state"
     | "no-cancel"
@@ -160,10 +191,14 @@ export interface MachineIssue {
   readonly message: string;
 }
 
+const ANY_INPUT: Profile = { name: "any", lacks: [], assume: [] };
+
 /**
- * Checks the structure of one machine under a profile: rows an earlier row always takes, states
- * nothing leads to, states with no way back, held states with no restoring exit, and commands
- * whose every row has become unreachable.
+ * Checks the structure of one machine under a profile. A fault in the table itself is reported
+ * whatever the platform: a row an earlier row always takes, a guard that can never hold, a state
+ * nothing leads to. A row that only this platform cannot fire is `inert-row`, which is not a
+ * fault. What the platform loses through such rows is a fault: a handler no row can run any
+ * longer, a state with no way back, a held state with no restoring exit.
  */
 export function machineIssues(
   def: MachineDef,
@@ -172,39 +207,62 @@ export function machineIssues(
 ): MachineIssue[] {
   const issues: MachineIssue[] = [];
   const rows = def.transitions;
-  const assume = [...profile.assume, ...invariants, def.when ?? always];
-
-  const dead = deadRows(def, assume);
-  const live = liveRows(def, profile, assume);
-  for (const t of dead) {
-    issues.push({
-      kind   : "dead-row",
-      subject: transitionText(t),
-      message: "an earlier row for the same state and event always fires first",
-    });
-  }
+  const base = [...invariants, def.when ?? always];
+  const assume = [...profile.assume, ...base];
 
   for (const t of rows) {
-    if (!dead.has(t) && !live.includes(t)) {
+    if (!knownEvent(t.on)) {
       issues.push({
-        kind   : "unfireable-row",
+        kind   : "unknown-event",
         subject: transitionText(t),
-        message: hasEvent(profile, t.on)
-          ? `the guard can never hold with ${profile.name} input`
-          : `${profile.name} input has no ${t.on} event`,
+        message: `${t.on} is not an event a host sends, so no profile can say whether it occurs`,
       });
     }
   }
 
+  const dead = deadRows(def, base);
+  const sound = liveRows(def, ANY_INPUT, base);
+  const live = liveRows(def, profile, assume);
+  for (const t of rows) {
+    if (dead.has(t)) {
+      issues.push({
+        kind   : "dead-row",
+        subject: transitionText(t),
+        message: "an earlier row for the same state and event always fires first",
+      });
+    } else if (!sound.includes(t)) {
+      issues.push({
+        kind   : "unfireable-row",
+        subject: transitionText(t),
+        message: "the guard can never hold",
+      });
+    } else if (!live.includes(t)) {
+      issues.push({
+        kind   : "inert-row",
+        subject: transitionText(t),
+        message: !hasEvent(profile, t.on)
+          ? `${profile.name} input has no ${t.on} event`
+          : satisfiable(t.when ?? always, assume).status === "no"
+            ? `the guard can never hold with ${profile.name} input`
+            : `with ${profile.name} input an earlier row always fires first`,
+      });
+    }
+  }
+
+  const soundReach = reachable(def, ANY_INPUT, base);
   const reach = reachable(def, profile, assume);
   const back = canReturn(def, profile, assume);
   for (const state of statesOf(def)) {
-    if (!reach.has(state)) {
+    if (!soundReach.has(state)) {
       issues.push({
         kind   : "unreachable-state",
         subject: state,
-        message: `no sequence of ${profile.name} events leads to the state ${state}`,
+        message: `no sequence of events leads to the state ${state}`,
       });
+      continue;
+    }
+    // a state only this platform cannot get to holds nothing on it
+    if (!reach.has(state)) {
       continue;
     }
     if (!back.has(state)) {
@@ -224,13 +282,26 @@ export function machineIssues(
     }
   }
 
+  const handlers = new Set(rows.flatMap((t) => (t.does === undefined ? [] : [t.does])));
+  for (const name of handlers) {
+    const anywhere = sound.some((t) => t.does === name && soundReach.has(t.from));
+    const here = live.some((t) => t.does === name && reach.has(t.from));
+    if (anywhere && !here) {
+      issues.push({
+        kind   : "lost-behaviour",
+        subject: name,
+        message: `no row that does ${name} can fire with ${profile.name} input`,
+      });
+    }
+  }
+
   const commands = new Set(rows.flatMap((t) => (t.command === undefined ? [] : [t.command])));
   for (const command of commands) {
-    if (!live.some((t) => t.command === command && reach.has(t.from))) {
+    if (!sound.some((t) => t.command === command && soundReach.has(t.from))) {
       issues.push({
         kind   : "unreachable-command",
         subject: command,
-        message: `no row that runs ${command} can fire with ${profile.name} events`,
+        message: `no row that runs ${command} can fire`,
       });
     }
   }

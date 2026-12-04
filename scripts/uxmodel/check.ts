@@ -1,5 +1,13 @@
 import { judgeBindings, normalizeChord } from "./keys";
-import { DESKTOP, hasEvent, machineIssues, type Profile } from "./machine";
+import {
+  commandReachable,
+  DESKTOP,
+  firingRows,
+  hasEvent,
+  machineIssues,
+  transitionText,
+  type Profile,
+} from "./machine";
 import {
   implId,
   type CommandSelector,
@@ -23,7 +31,7 @@ import {
   type Term,
 } from "./predicate";
 import { implies, relevantTo, satisfiable, witnessText } from "./solve";
-import { traceFindings, type TraceEvent } from "./trace";
+import { changedPaths, traceFindings, type TraceEvent } from "./trace";
 import { typeText, validateValue, type StateType } from "./types";
 
 /**
@@ -305,16 +313,24 @@ function routeWorks(frame: Frame, route: RouteDef, from?: string): boolean {
     }
     case "gesture": {
       const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
-      return (
-        def !== undefined &&
-        !machineIssues(def, profile, frame.assume).some(
-          (issue) => issue.kind === "unreachable-command" && issue.subject === route.command
-        )
-      );
+      return def !== undefined && commandReachable(def, route.command, profile, frame.assume);
     }
     default:
-      return hasEvent(profile, "press");
+      return hasEvent(profile, "press") && canOpen(model, route.scope);
   }
+}
+
+/** Tells whether a scope can be brought up: any scope but a popup that no control opens. */
+function canOpen(model: Model, scopeId: string, seen: readonly string[] = []): boolean {
+  if (model.scopes.get(scopeId)?.kind !== "popup") {
+    return true;
+  }
+  return (
+    !seen.includes(scopeId) &&
+    [...model.nodes.values()].some(
+      (node) => node.opens === scopeId && canOpen(model, node.scope, [...seen, scopeId])
+    )
+  );
 }
 
 function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Finding[] {
@@ -503,36 +519,115 @@ function checkConsistentVia(
 }
 
 function checkMinTarget(frame: Frame, rule: Extract<Rule, { kind: "min-target" }>): Finding[] {
-  const sized = [
-    ...[...frame.model.nodes.values()].map((node) => ({
-      id  : `${node.scope}/${node.key}`,
-      size: node.size,
-    })),
+  // what is pressed inside a pointer surface is not a node, so a surface is left out
+  const controls = [
+    ...[...frame.model.nodes.values()]
+      .filter((node) => !node.roles.includes("pointer-surface"))
+      .map((node) => ({ id: `${node.scope}/${node.key}`, size: node.size })),
     ...frame.model.families.map((family) => ({
       id  : `${family.scope}/${family.pattern}`,
       size: family.size,
     })),
-  ].filter((entry) => entry.size !== undefined);
+  ];
 
-  const small = sized.filter((entry) => entry.size! < rule.min);
-  if (small.length === 0) {
-    return [
-      {
-        rule   : rule.id,
-        status : "proved",
-        tier   : "static",
-        subject: "nodes",
-        message: `each of ${sized.length} pressable control(s) is at least ${rule.min} pixels`,
-      },
-    ];
+  const out = controls.flatMap((entry): Finding[] => {
+    const base = { rule: rule.id, tier: "static", subject: entry.id } as const;
+    if (entry.size === undefined) {
+      return [{ ...base, status: "unverified", message: "declares no size" }];
+    }
+    return entry.size < rule.min
+      ? [
+          {
+            ...base,
+            status : "violated",
+            message: `is ${entry.size} pixels on its shorter side, and needs ${rule.min}`,
+          },
+        ]
+      : [];
+  });
+  if (out.length > 0) {
+    return out;
   }
-  return small.map((entry) => ({
-    rule   : rule.id,
-    status : "violated",
-    tier   : "static",
-    subject: entry.id,
-    message: `is ${entry.size} pixels on its shorter side, and needs ${rule.min}`,
-  }));
+  return [
+    {
+      rule   : rule.id,
+      status : "proved",
+      tier   : "static",
+      subject: "nodes",
+      message: `each of ${controls.length} control(s) declares at least ${rule.min} pixels`,
+    },
+  ];
+}
+
+/**
+ * A press that changes something leaves nothing to call off. A row that runs a command on the
+ * press is a violation as written. A row that runs a handler is judged from a trace, since only
+ * running it shows whether the handler changes declared state.
+ */
+function checkQuietPress(frame: Frame, rule: Extract<Rule, { kind: "quiet-press" }>): Finding[] {
+  const { model, profile, evidence } = frame;
+  const out: Finding[] = [];
+  for (const def of model.machines.values()) {
+    for (const t of firingRows(def, profile, frame.assume)) {
+      if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
+        continue;
+      }
+      const base = { rule: rule.id, tier: "static", subject: `${def.id}: ${transitionText(t)}` };
+      if (t.command !== undefined) {
+        out.push({
+          ...base,
+          status : "violated",
+          tier   : "static",
+          message: `runs ${t.command} on the press itself, so nothing can call it off`,
+        });
+      } else if (evidence.trace === undefined) {
+        out.push({
+          ...base,
+          status : "unverified",
+          tier   : "static",
+          message: `runs the handler ${t.does} on the press, and only a trace shows whether that changes declared state`,
+        });
+      }
+    }
+  }
+
+  let presses = 0;
+  evidence.trace?.forEach((event, i) => {
+    if (event.step?.on !== "press") {
+      return;
+    }
+    presses++;
+    const changed = changedPaths(event.before, event.after);
+    if (changed.length > 0) {
+      out.push({
+        rule   : rule.id,
+        status : "violated",
+        tier   : "trace",
+        subject: `input ${i} (${event.input})`,
+        message: `the press changed ${changed.join(", ")}`,
+      });
+    }
+  });
+  if (out.length > 0) {
+    return out;
+  }
+  return [
+    evidence.trace === undefined
+      ? {
+          rule   : rule.id,
+          status : "proved",
+          tier   : "static",
+          subject: "machines",
+          message: "no press row runs a command or a handler",
+        }
+      : {
+          rule   : rule.id,
+          status : "observed",
+          tier   : "trace",
+          subject: "machines",
+          message: `${presses} press(es) were recorded, and none changed declared state`,
+        },
+  ];
 }
 
 function checkMaxControls(frame: Frame, rule: Extract<Rule, { kind: "max-controls" }>): Finding[] {
@@ -559,7 +654,13 @@ function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound
   const out: Finding[] = [];
   for (const def of model.machines.values()) {
     const before = out.length;
-    for (const issue of machineIssues(def, profile, frame.assume)) {
+    const issues = machineIssues(def, profile, frame.assume);
+    const inert = issues.filter((issue) => issue.kind === "inert-row").length;
+    for (const issue of issues) {
+      // a row that only this platform cannot fire is no fault of the table
+      if (issue.kind === "inert-row") {
+        continue;
+      }
       out.push({
         rule   : rule.id,
         status : "violated",
@@ -619,7 +720,9 @@ function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound
         status : "proved",
         tier   : "static",
         subject: def.id,
-        message: `${def.transitions.length} rows: none is dead, every state is reachable and can return, and every held state can be cancelled with ${profile.name} events`,
+        message: `${def.transitions.length} rows: none is dead, every state is reachable and can return, and every held state can be cancelled with ${profile.name} events${
+          inert > 0 ? `; ${inert} row(s) cannot fire with ${profile.name} input` : ""
+        }`,
       });
     }
   }
@@ -756,6 +859,9 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
 
     case "machines-sound":
       return checkMachines(frame, rule);
+
+    case "quiet-press":
+      return checkQuietPress(frame, rule);
 
     case "surfaces-declared":
       return checkSurfaces(frame, rule);
@@ -985,6 +1091,7 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
     case "consistent-chords":
       return [...model.keymaps.values()].flatMap((keymap) => (keymap.when ? [keymap.when] : []));
     case "machines-sound":
+    case "quiet-press":
       return ofMachine(subject.split(":")[0]);
     case "press-covered":
       return [...(model.surfaces.get(subject)?.machines ?? []).flatMap(ofMachine), rule.within];

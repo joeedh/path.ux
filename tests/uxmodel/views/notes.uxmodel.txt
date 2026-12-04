@@ -153,7 +153,7 @@ proved (30)
   [static] house.select-none-key: Selection.selectNone: 1 editor(s) agree on Escape (given definition:page.writing)
   [static] house.no-borrowed-keys: list: no key pressed in list reaches another editor's keymap (given definition:page.writing)
   [static] house.no-borrowed-keys: page: no key pressed in page reaches another editor's keymap (given definition:page.writing)
-  [static] house.min-target: nodes: each of 12 pressable control(s) is at least 20 pixels
+  [static] house.min-target: nodes: each of 12 control(s) declares at least 20 pixels
   [static] Selection.selectAll.route@list: notes.select_all: reachable from list by menu, hotkey
   [static] Selection.selectNone.route@list: notes.select_none: reachable from list by menu, hotkey (given definition:page.writing)
   [static] Searchable.has-a-field@list: list: has a search field

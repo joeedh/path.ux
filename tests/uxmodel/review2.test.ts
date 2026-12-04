@@ -320,9 +320,9 @@ describe("review 2: waivers", () => {
       null,
       new Probe<null>("a", [], (ux) => {
         ux.waive({
-          rule: "well-formed",
+          rule   : "well-formed",
           subject: "nothing",
-          why: "left over from an earlier fault",
+          why    : "left over from an earlier fault",
         });
       })
     );
@@ -336,9 +336,9 @@ describe("review 2: waivers", () => {
       null,
       new Probe<null>("a", [], (ux) => {
         ux.waive({
-          rule: "some.other-rule",
+          rule   : "some.other-rule",
           subject: "nothing",
-          why: "belongs to another rule set",
+          why    : "belongs to another rule set",
         });
       })
     );

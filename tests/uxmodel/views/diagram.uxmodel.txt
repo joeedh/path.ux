@@ -285,7 +285,7 @@ proved (37)
   [static] house.press-covered: canvas/surface:view: every press has a declared row (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.machines-sound: canvas.draw: 1 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
   [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
-  [static] house.min-target: nodes: each of 21 pressable control(s) is at least 20 pixels
+  [static] house.min-target: nodes: each of 21 control(s) declares at least 20 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu, hotkey
   [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button, hotkey

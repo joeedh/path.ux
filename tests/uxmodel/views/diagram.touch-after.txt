@@ -125,19 +125,32 @@ dispatch keys: the first binding whose keymap applies takes the key, even when i
 dispatch pointer: a machine away from its start state takes every pointer event and every key
 dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
 machine canvas.draw starts idle when doc.mode is Draw
-  idle --press--> idle: run diagram.place_shape
+  idle --press--> placing [pointer.button = left]
+  placing --release--> idle: run diagram.place_shape
+  placing --cancel--> idle (restores)
+  placing --key:Escape--> idle (restores)
 machine canvas.pick starts idle
-  idle --press--> pressed [pointer.target = shape]: remember
-  idle --press--> idle [not pointer.target = shape and doc.selection is not empty]: run diagram.select_none
-  idle --press--> idle [not pointer.target = shape]
+  idle --press--> pressed [pointer.button = left and pointer.target = shape]: remember
+  idle --press--> pressedEmpty [pointer.button = left and not pointer.target = shape]
+  idle --press--> idle [not pointer.button = left]
+  pressed --release--> idle [pointer.mods contains shift]: toggle
   pressed --release--> idle: pick
-  pressed --hold--> idle: toggle
+  pressed --hold--> held: toggle
   pressed --move--> dragging: beginMove
   pressed --cancel--> idle (restores)
+  pressed --key:Escape--> idle (restores)
+  held --release--> idle
+  held --cancel--> idle: restore (restores)
+  held --key:Escape--> idle: restore (restores)
+  pressedEmpty --release--> idle [doc.selection is not empty]: run diagram.select_none
+  pressedEmpty --release--> idle
+  pressedEmpty --cancel--> idle (restores)
+  pressedEmpty --key:Escape--> idle (restores)
   dragging --move--> dragging: moveBy
   dragging --release--> idle [pointer.target = cancelZone]: restore (restores)
   dragging --release--> idle
   dragging --cancel--> idle: restore (restores)
+  dragging --key:Escape--> idle: restore (restores)
 pointer canvas/surface:view: canvas.draw > canvas.pick
 implements Selection<Shape> in canvas
   items = doc.selection
@@ -152,17 +165,18 @@ implements Selection<Shape> in outline
   selectAll = diagram.select_all
   selectNone = diagram.select_none
 waive house.every-command-is-visible for diagram.place_shape
-  why Placing a shape is the press itself; the drawing tools that arm it are buttons.
+  why Placing a shape is a touch on the canvas; the drawing tools that arm it are in a menu.
 
-unverified (6)
+unverified (7)
   [static] house.valid-state: state: declared types are tested against values only when a snapshot is supplied
   [static] Selection.active-is-selected@canvas: doc.active is empty or doc.active in doc.selection: an invariant is an assumption until a snapshot or a trace tests it
   [static] Selection.items-exist@canvas: doc.selection within doc.shapes: an invariant is an assumption until a snapshot or a trace tests it
   [static] Selection.active-is-selected@outline: doc.active is empty or doc.active in doc.selection: an invariant is an assumption until a snapshot or a trace tests it
   [static] Selection.items-exist@outline: doc.selection within doc.shapes: an invariant is an assumption until a snapshot or a trace tests it
   [static] canvas.paste-works-with-a-clipboard: diagram.paste: availability is decided in opaque code, and no snapshot was supplied
+  [static] touch.quiet-press: canvas.pick: idle --press--> pressed [pointer.button = left and pointer.target = shape]: remember: runs the handler remember on the press, and only a trace shows whether that changes declared state
 waived (1)
-  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that never work with touch input; waived: Placing a shape is the press itself; the drawing tools that arm it are buttons.
+  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that never work with touch input; waived: Placing a shape is a touch on the canvas; the drawing tools that arm it are in a menu.
 proved (35)
   [static] protocol:Selection@canvas: doc.selection: items is bound to doc.selection: ordered set<ref Shape>
   [static] protocol:Selection@canvas: doc.active: active is bound to doc.active: ref Shape?
@@ -187,9 +201,9 @@ proved (35)
   [static] house.select-none-key: Selection.selectNone: 2 editor(s) all offer it by button (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.surfaces-declared: canvas/surface:view: every pointer handler is a declared machine: canvas.draw > canvas.pick
   [static] house.press-covered: canvas/surface:view: every press has a declared row (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
-  [static] house.machines-sound: canvas.draw: 1 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events
-  [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
-  [static] house.min-target: nodes: each of 22 pressable control(s) is at least 44 pixels
+  [static] house.machines-sound: canvas.draw: 4 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events; 1 row(s) cannot fire with touch input
+  [static] house.machines-sound: canvas.pick: 21 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events; 6 row(s) cannot fire with touch input (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
+  [static] house.min-target: nodes: each of 22 control(s) declares at least 44 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu
   [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button

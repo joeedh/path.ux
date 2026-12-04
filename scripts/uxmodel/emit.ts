@@ -186,6 +186,8 @@ function ruleText(rule: Rule): string {
       return "require every machine to be free of dead rows, traps and held states with no cancel";
     case "surfaces-declared":
       return "require every pointer surface to respond only through declared machines";
+    case "quiet-press":
+      return "forbid a press from changing anything before the pointer lifts, holds or moves";
     case "press-covered":
       return `require a declared row for every press where ${predText(rule.within)}`;
     case "no-borrowed-keys":

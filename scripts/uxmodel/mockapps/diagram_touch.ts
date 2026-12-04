@@ -1,8 +1,8 @@
-import { Selection } from "../library";
+import { Pointer, Selection } from "../library";
 import { machine, row } from "../machine";
 import { App, Editor, keymap, tool, type EditorBuilder, type TextField } from "../mockhost/host";
 import { scope } from "../model";
-import { and, eq, fact, is, nonEmpty, not, state, type Term } from "../predicate";
+import { and, contains, eq, fact, is, nonEmpty, not, state, type Term } from "../predicate";
 import {
   bool,
   enumOf,
@@ -30,11 +30,12 @@ export const S = {
 };
 
 /**
- * What the canvas works out about one touch before any machine sees it. The cancel zone is a
- * strip drawn while a drag is under way; letting go over it calls the drag off.
+ * What the canvas works out about one pointer event before any machine sees it. The cancel zone
+ * is a strip drawn while a drag is under way, and letting go over it calls the drag off.
  */
 export const P = {
   target: fact("pointer.target", enumOf("CanvasTarget", "shape", "empty", "cancelZone")),
+  ...Pointer,
 };
 
 export interface ShapeData {
@@ -242,42 +243,67 @@ const ScreenKeys = keymap("screen", [["ctrl+S", Save]]);
 /** Every control a finger presses is this large on its shorter side. */
 const TOUCH_SIZE = { size: 48 };
 
-/** One touch event on the canvas, as the test or the windowing layer supplies it. */
+/** One pointer event on the canvas, as the test or the windowing layer supplies it. */
 export interface CanvasEvent {
-  /** The shape under the finger. */
+  /** The shape under the pointer. */
   readonly shape?: string;
-  /** True when the finger is over the cancel zone. */
+  /** True when the pointer is over the cancel zone. */
   readonly overCancelZone?: boolean;
-  /** How far the finger moved since the last event. */
+  readonly button?: "left" | "middle" | "right";
+  readonly shift?: boolean;
+  /** How far the pointer moved since the last event. */
   readonly dx?: number;
 }
 
-const onShape = eq(P.target, "shape");
+const left = eq(P.button, "left");
+const onShape = and(left, eq(P.target, "shape"));
+const offShape = and(left, not(eq(P.target, "shape")));
 
-/** While a drawing tool is active, a touch places a shape wherever it lands. */
+/**
+ * While a drawing tool is active, a press followed by a release places a shape. The shape is
+ * placed on the release, so a press that is taken away places nothing.
+ */
 export const DrawMachine = machine(
   "canvas.draw",
   "idle",
-  [row("idle", "press", "idle", { command: PlaceShape.id })],
+  [
+    row("idle", "press", "placing", { when: left }),
+    row("placing", "release", "idle", { command: PlaceShape.id }),
+    row("placing", "cancel", "idle", { restores: true }),
+    row("placing", "key:Escape", "idle", { restores: true }),
+  ],
   is(S.mode, "Draw")
 );
 
 /**
- * Picking and moving by touch. A tap picks one shape and a long press adds a shape to the
- * selection or takes it out. A drag moves the selection, and letting go over the cancel zone
- * puts it back. Nothing changes until the finger lifts, holds or moves.
+ * Picks and moves shapes for a finger and for a mouse. A tap picks one shape, and a long press
+ * or a release with shift held adds a shape to the selection or takes it out. A drag moves the
+ * selection. A press alone changes nothing, and every held state can be called off.
  */
 export const PickMachine = machine("canvas.pick", "idle", [
   row("idle", "press", "pressed", { when: onShape, does: "remember" }),
-  row("idle", "press", "idle", {
-    when   : and(not(onShape), nonEmpty(S.selection)),
-    command: SelectNone.id,
-  }),
-  row("idle", "press", "idle", { when: not(onShape) }),
+  row("idle", "press", "pressedEmpty", { when: offShape }),
+  row("idle", "press", "idle", { when: not(left) }),
+
+  row("pressed", "release", "idle", { when: contains(P.mods, "shift"), does: "toggle" }),
   row("pressed", "release", "idle", { does: "pick" }),
-  row("pressed", "hold", "idle", { does: "toggle" }),
+  row("pressed", "hold", "held", { does: "toggle" }),
   row("pressed", "move", "dragging", { does: "beginMove" }),
   row("pressed", "cancel", "idle", { restores: true }),
+  row("pressed", "key:Escape", "idle", { restores: true }),
+
+  row("held", "release", "idle"),
+  row("held", "cancel", "idle", { does: "restore", restores: true }),
+  row("held", "key:Escape", "idle", { does: "restore", restores: true }),
+
+  row("pressedEmpty", "release", "idle", {
+    when   : nonEmpty(S.selection),
+    command: SelectNone.id,
+  }),
+  row("pressedEmpty", "release", "idle"),
+  row("pressedEmpty", "cancel", "idle", { restores: true }),
+  row("pressedEmpty", "key:Escape", "idle", { restores: true }),
+
   row("dragging", "move", "dragging", { does: "moveBy" }),
   row("dragging", "release", "idle", {
     when    : eq(P.target, "cancelZone"),
@@ -286,6 +312,7 @@ export const PickMachine = machine("canvas.pick", "idle", [
   }),
   row("dragging", "release", "idle"),
   row("dragging", "cancel", "idle", { does: "restore", restores: true }),
+  row("dragging", "key:Escape", "idle", { does: "restore", restores: true }),
 ]);
 
 /** The drawing surface: shapes, a toolbar, four menus and a field for the active shape's label. */
@@ -327,6 +354,8 @@ export class CanvasEditor extends Editor<DiagramDoc> {
             P.target,
             event.overCancelZone ? "cancelZone" : event.shape === undefined ? "empty" : "shape",
           ],
+          [P.button, event.button ?? "left"],
+          [P.mods, new Set(event.shift ? ["shift"] : [])],
         ]),
       machines: [
         [DrawMachine, {}],
@@ -377,7 +406,7 @@ export class CanvasEditor extends Editor<DiagramDoc> {
     ux.waive({
       rule   : "house.every-command-is-visible",
       subject: PlaceShape.id,
-      why    : "Placing a shape is the press itself; the drawing tools that arm it are buttons.",
+      why: "Placing a shape is a touch on the canvas; the drawing tools that arm it are in a menu.",
     });
 
     ux.guarantee({
