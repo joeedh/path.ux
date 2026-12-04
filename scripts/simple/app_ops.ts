@@ -6,9 +6,16 @@ import { BoolProperty } from "../path-controller/toolsys/toolprop";
 
 import { error, message } from "../widgets/ui_noteframe";
 
-import { getLastAppState, type AppState } from "./app";
+import type { AppState } from "./app";
 
-declare const _appstate: AppState;
+/** The app state behind a context; the simple framework's context carries it as `state`. */
+export function appStateOf(ctx: unknown): AppState {
+  const state = (ctx as { state?: AppState } | undefined)?.state;
+  if (!state) {
+    throw new Error("the context has no app state");
+  }
+  return state;
+}
 
 /** Cast the lazily-loaded platform singleton to its typed API. */
 function getPlatform() {
@@ -25,8 +32,8 @@ export class SimpleAppNewOp extends ToolOp<PropertySlots, PropertySlots> {
     };
   }
 
-  exec(_ctx: unknown) {
-    _appstate.createNewFile();
+  exec(ctx: unknown) {
+    appStateOf(ctx).createNewFile();
   }
 }
 
@@ -42,11 +49,12 @@ export class SimpleAppSaveOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
     };
   }
 
-  exec(_ctx: unknown) {
-    const ext = _appstate.fileExt;
-    const useJSON = _appstate.startArgs!.saveFilesInJSON;
+  exec(ctx: unknown) {
+    const appstate = appStateOf(ctx);
+    const ext = appstate.fileExt;
+    const useJSON = appstate.startArgs!.saveFilesInJSON;
 
-    _appstate
+    appstate
       .saveFile(undefined, {
         doScreen: true,
         useJSON,
@@ -70,8 +78,8 @@ export class SimpleAppSaveOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
             ],
           })
           .then((path: unknown) => {
-            _appstate.currentFileRef = path;
-            message(getLastAppState()!.screen!, "File saved");
+            appstate.currentFileRef = path;
+            message(appstate.screen!, "File saved");
           })
           .catch((err: unknown) => {
             let msg: unknown = err;
@@ -79,7 +87,7 @@ export class SimpleAppSaveOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
               msg = (err as { message: string }).message;
             }
 
-            error(getLastAppState()!.screen!, "Failed to save file " + String(msg));
+            error(appstate.screen!, "Failed to save file " + String(msg));
           });
       });
   }
@@ -98,8 +106,9 @@ export class SimpleAppOpenOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
   }
 
   exec(ctx: unknown) {
-    const ext = _appstate.fileExt;
-    const useJSON = _appstate.startArgs!.saveFilesInJSON;
+    const appstate = appStateOf(ctx);
+    const ext = appstate.fileExt;
+    const useJSON = appstate.startArgs!.saveFilesInJSON;
     const mime = useJSON ? "text/json" : "application/x-octet-stream";
 
     getPlatform()
@@ -121,10 +130,10 @@ export class SimpleAppOpenOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
             .then((data: unknown) => {
               console.log("got data!", data);
 
-              _appstate
+              appstate
                 .loadFile(data, { useJSON, doScreen: true, fromFileOp: true })
                 .catch((err: unknown) => {
-                  error(getLastAppState()!.screen!, "File error: " + (err as Error).message);
+                  error(appstate.screen!, "File error: " + (err as Error).message);
                 });
             });
         }

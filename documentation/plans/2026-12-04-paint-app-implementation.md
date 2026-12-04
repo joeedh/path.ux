@@ -103,7 +103,7 @@ The root `tsconfig.json` already includes `tests/**/*.ts` and `playwright/**/*.t
 
 Library, needed before milestone 1:
 
-- `todo` **L1. No global in `app_ops.ts`.** The three ops reach the app state through `ctx.state`.
+- `done` **L1. No global in `app_ops.ts`.** The three ops reach the app state through `ctx.state`.
 - `todo` **L2. Binary files in `file.ts`.**
   - Write through a `BinWriter` and return a `Uint8Array` of the exact size. `BinWriter.finish()` returns a view over a larger buffer, and the web save path writes the whole of a view's buffer.
   - Accept a `Uint8Array` and respect the byte offset of any view. This covers Electron's `Buffer` too.
