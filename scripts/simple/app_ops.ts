@@ -11,6 +11,7 @@ import type { ToolStack } from "../path-controller/toolsys/toolstack";
 import { BoolProperty } from "../path-controller/toolsys/toolprop";
 
 import { error, message } from "../widgets/ui_noteframe";
+import { Icons } from "../icon_enum";
 
 import type { AppState } from "./app";
 
@@ -264,6 +265,7 @@ export class SimpleAppUndoOp extends ToolOp<PropertySlots, PropertySlots> {
     return {
       uiname     : "Undo",
       toolpath   : "app.undo",
+      icon       : Icons.UNDO,
       description: "Take back the last change",
       inputs     : {},
       undoflag   : UndoFlags.NO_UNDO,
@@ -290,6 +292,7 @@ export class SimpleAppRedoOp extends ToolOp<PropertySlots, PropertySlots> {
     return {
       uiname     : "Redo",
       toolpath   : "app.redo",
+      icon       : Icons.REDO,
       description: "Make the last change taken back again",
       inputs     : {},
       undoflag   : UndoFlags.NO_UNDO,
