@@ -15,24 +15,31 @@ let onEndPlugin = {
   },
 };
 
-// Copies the bundled example app into example/dist so electron can load it
-// relative to the example/ folder.
-let copyExamplePlugin = {
-  name: "copyExamplePlugin",
-  setup(build) {
-    build.onEnd(() => {
-      console.log("built");
-      fs.mkdirSync("example/dist", { recursive: true });
+// Each app is bundled to dist/<name>/app.js and copied into <name>/dist, so its
+// host pages load it relative to the app's own folder
+const apps = [
+  { name: "example", entry: "example/core/app.ts" },
+  { name: "paint", entry: "paint/app.ts" },
+];
 
-      for (let name of ["app.js", "app.js.map"]) {
-        let src = path.join("dist/example", name);
-        if (fs.existsSync(src)) {
-          fs.copyFileSync(src, path.join("example/dist", name));
+function copyAppPlugin(name) {
+  return {
+    name: `copyAppPlugin:${name}`,
+    setup(build) {
+      build.onEnd(() => {
+        console.log(`built ${name}`);
+        fs.mkdirSync(`${name}/dist`, { recursive: true });
+
+        for (let file of ["app.js", "app.js.map"]) {
+          let src = path.join("dist", name, file);
+          if (fs.existsSync(src)) {
+            fs.copyFileSync(src, path.join(name, "dist", file));
+          }
         }
-      }
-    });
-  },
-};
+      });
+    },
+  };
+}
 
 const libCtx = await esbuild.context({
   entryPoints: ["scripts/pathux.ts"],
@@ -50,27 +57,38 @@ const libCtx = await esbuild.context({
   plugins    : [onEndPlugin],
 });
 
-const exampleCtx = await esbuild.context({
-  entryPoints: [{ in: "example/core/app.ts", out: "example/app" }],
-  outdir     : "dist",
-  sourcemap  : "linked",
-  bundle     : true,
-  target     : "es2022",
-  format     : "esm",
-  jsx        : "transform",
-  jsxFactory : "jsx",
-  jsxFragment: "Fragment",
-  external,
-  treeShaking: false,
-  plugins    : [copyExamplePlugin],
-});
+const appCtxs = [];
+
+for (const app of apps) {
+  appCtxs.push(
+    await esbuild.context({
+      entryPoints: [{ in: app.entry, out: `${app.name}/app` }],
+      outdir     : "dist",
+      sourcemap  : "linked",
+      bundle     : true,
+      target     : "es2022",
+      format     : "esm",
+      jsx        : "transform",
+      jsxFactory : "jsx",
+      jsxFragment: "Fragment",
+      external,
+      treeShaking: false,
+      plugins    : [copyAppPlugin(app.name)],
+    })
+  );
+}
 
 if (watch) {
   await libCtx.watch();
-  await exampleCtx.watch();
+  for (const ctx of appCtxs) {
+    await ctx.watch();
+  }
 } else {
   await libCtx.rebuild();
-  await exampleCtx.rebuild();
   libCtx.dispose();
-  exampleCtx.dispose();
+
+  for (const ctx of appCtxs) {
+    await ctx.rebuild();
+    ctx.dispose();
+  }
 }

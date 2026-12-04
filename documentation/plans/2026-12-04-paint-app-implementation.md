@@ -87,7 +87,7 @@ Tooling:
 
 - `done` **T1. The app folder's scaffolding.** `package.json`, `tsconfig.json`, the three host pages, `electron_app.cjs`, an `app.ts` that starts an empty app, and `core/api_define.ts` with a factory that returns the app's api. Section 9 of the notes lists what each file must hold. The task also confirms that `import ... from "path.ux"` resolves under both `tsgo` and esbuild.
   - Done: `paint/tsconfig.json` extends the root one and includes `*.cjs`, because ESLint's project service needs a project for `electron_app.cjs`. The Node globals for `paint/*.cjs` moved here from T5 for the same reason. The app needed `IContextBase` from the entry point, which was a library gap (section 9).
-- `todo` **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
+- `done` **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
 - `todo` **T3. The launchers** take `--app=<dir>`, default `example`. `pnpm nwjs --app=paint` and `pnpm electron --app=paint` run the new app.
 - `todo` **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
 - `todo` **T5. The datapath catalogue.**
@@ -258,6 +258,7 @@ Filled in as the work goes.
 
 | Fault | Where | Commit |
 | ----- | ----- | ------ |
+| `IContextBase` was not exported from the entry point | scripts/pathux.ts | 4e5b1f93 |
 
 ### Library faults seen and left
 
