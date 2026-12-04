@@ -1,9 +1,14 @@
 # Paint app: the next integration test for the UX model
 
-Status: **rough high-level plan, pressure-tested once.** Date: 2026-12-04. Owner's direction of the same date.
+Status: **rough high-level plan, pressure-tested once. Stages 0 and 1 are done.** Date: 2026-12-04. Owner's direction of the same date.
 Related: [the UX model language plan](2026-12-03-ux-model-language.md), [the master task list](ux-model-lint-tasklist.md), [the prototype run](2026-12-03-ux-model-prototype.md), [the smartphone UX report](../research/smartphone-productivity-ux.md).
 
-This plan is deliberately rough. Stage 1 writes the detailed implementation plan and has it pressure-tested. Nothing below fixes an API or a file layout.
+This plan is deliberately rough. Nothing below fixes an API or a file layout. Stage 1 wrote the detailed documents for the desktop app, and the agent that builds the app reads those and not this file:
+
+- [the implementation plan](2026-12-04-paint-app-implementation.md), with the working arrangement, the tasks and the milestones
+- [the design](2026-12-04-paint-app-design.md), its section 4
+- [notes on the library](2026-12-04-paint-app-library-notes.md)
+- `paint/CLAUDE.md`
 
 ## Purpose
 
@@ -31,9 +36,9 @@ The app has four Area editor types (decided by the owner, 2026-12-04).
 
 | Editor     | Holds                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------------- |
-| Main menu  | File, Edit, Select and View menus, built from menu templates                                    |
+| Main menu  | File, Edit, Select, Layer and View menus, built from menu templates                             |
 | Canvas     | The work surface: painting, shapes, pan and zoom, and a header with the tool mode and its tools |
-| Properties | Tabs for the active brush (radius, spacing, falloff curve, colour) and for the document         |
+| Properties | A Tool tab that follows the mode (brush settings, or shape settings) and a Document tab         |
 | Layers     | The list of layers and of the shapes in a vector layer                                          |
 
 - **The Properties editor** tests widgets bound to datapaths (sliders, an enum, a colour button and the curve widget for falloff) and the tab widget, which the owner expects still has theming bugs.
@@ -72,7 +77,7 @@ Three rows need care, and the pressure test of this plan found each.
 ## Constraints on how it is built
 
 - **An agent implements the app**, using the frontend design skill. It runs in the session `pathux-paint-1`, which is on Opus at high effort (decided).
-  - The skill is installed on this machine as the plugin `frontend-design`. The session that wrote this plan did not list it, so stage 1 confirms it is enabled in `pathux-paint-1`.
+  - The skill is listed in `pathux-paint-1` as `frontend-design:frontend-design`. That session confirmed it on 2026-12-04.
 - **The app's folder has its own CLAUDE.md.** Proposed contents:
   - Do not read `example/`. The root CLAUDE.md points at `example/theme.ts` and `example/core/app.ts` as working examples, and the app's file says that those pointers do not apply here.
   - Use path.ux the way a consumer does, through its public entry point.
@@ -81,7 +86,8 @@ Three rows need care, and the pressure test of this plan found each.
   - Where the app records its design decisions.
 - **The app's author does not see the UX model during stage 3** (decided).
   - The prototype's mock apps were written for the language, and that is a stated limit of its evidence (12.3).
-  - The implementing agent does not read scripts/uxmodel, tests/uxmodel or the plan files whose names contain `ux-model`, and the app's CLAUDE.md says so.
+  - The implementing agent does not read scripts/uxmodel, tests/uxmodel, documentation/research, this file, the plan files whose names contain `ux-model`, or the two plans on the interaction model and the meta tag system. The app's CLAUDE.md lists them.
+  - **What the ban cannot cover.** Commit messages on `master` name the UX model and call the app an integration test, and a full test run prints the names of the tests under tests/uxmodel. The contents stay unread, and the names are accepted as known.
   - It works from an implementation plan written in plain path.ux terms. That plan lists the app's features and does not say what each one tests.
   - From stage 4 on, whoever works on the app sees the model.
   - Stage 4 will probably change parts of the app. Each such change is recorded as a finding.
@@ -119,12 +125,12 @@ Faults and gaps in the library that the app will meet. Each is library work.
 - **The web file dialogs look broken.** The pressure test reported three faults in scripts/platforms/web/web_api.ts: the fallback save path passes the wrong value as the file's contents, the open dialog has no fallback where `showOpenFilePicker` is missing, and a cancelled picker leaves its promise unsettled. Stage 1 confirms each. Until they are fixed the app cannot save or open on the web outside Chromium, or in a phone's browser.
 - **Undo and redo have no toolpath.** `SimpleScreen` binds Ctrl+Z to a closure. An Edit menu row, a toolbar button and a touch route all need a command.
 - **The undo stack's memory limit is off by default,** it counts only what an op reports, and redo runs the op again.
-- **Touch is mapped onto mouse handlers** during a modal, and `touchcancel` is mapped onto mouse-up. A touch that the system takes away therefore reaches a modal ToolOp as a release, which commits the stroke.
+- **Touch is mapped onto mouse handlers** during a modal, and `touchcancel` is mapped onto mouse-up. A touch that the system takes away therefore reaches a modal ToolOp as a release, which commits the stroke. Stage 5 repairs this. The desktop app leaves touch out of scope.
 - **During a modal the library takes every `touchstart` on the window** and prevents its default. A second finger cannot start a pinch.
-- **Context reaches only the last-used instance** of an editor type. Two canvases on one document need more than that.
+- **Context reaches only the last-used instance** of an editor type. Two canvases on one document need more than that. The desktop app accepts this as a limit: a view command from the main menu reaches the canvas the pointer was over last. Stage 4 decides what the library should offer.
 - **No toolmode layer.** The app writes its own. Whether it later moves into the library is a separate question.
 - **No list widget shows a selection of several items.**
-- **No fixed layout for the whole screen,** and the layout manager has nothing specific to mobile.
+- **No fixed layout for the whole screen,** and the layout manager has nothing specific to mobile. Stage 5.
 - **The tab widget.** The owner expects theming bugs. Its source has a comment that some z-index code "breaks mobile".
 - **The simple framework has no documentation file.** Writing one is a by-product of this work.
 
@@ -149,23 +155,27 @@ Status values: `todo`, `in progress`, `done`.
 
 The owner settled every decision that blocks stage 1 on 2026-12-04. They are listed under "Decisions for the owner".
 
-### Stage 1: the detailed implementation plan for the desktop app — todo
+### Stage 1: the detailed implementation plan for the desktop app — done
 
-- Write the implementation plan for stages 2 and 3 with the library code at hand, and without reading `example/`.
-- **It is a document of its own that names nothing of the UX model**, because the implementing agent works from it. The table of what each feature tests stays in this plan.
-- It covers the document model, the file format, the brush engine, the toolmode layer, each editor, the tests, the milestones and what is handed to which agent.
-- It settles the design problems this plan only names:
-  - Raster undo: tiles, deltas or compression, and what each op reports to the memory limit.
-  - The blur brush's preview. Blur reads its own earlier dabs, so the preview has to be a working copy of the layer and cannot be an overlay.
-  - Where the tool mode lives: on the document, on the app, or on each canvas.
-  - How two canvases on one document each reach their own view state.
-- It confirms each library fault listed above and says which stage fixes it.
-- It checks that the app contains every feature in the table under "What it tests in the UX model".
-- It drafts the app folder's CLAUDE.md, with the list of what the implementing agent does not read.
-- **An agent with fresh context pressure-tests it**, and the results are folded back in.
-- It is split if it passes 35 KB.
+Done on 2026-12-04. The four documents are listed at the top of this file.
+
+- **Three agents read the library first,** without opening `example/`: the app framework and editors, the tool system with undo, the data API and files, and the build and test tooling.
+- **The design problems this plan named are settled.**
+  - Raster undo uses tiles of 64 × 64 pixels, copied before the first write and again when the stroke ends. Redo writes the second copies back and never runs the brush again. The app turns the stack's memory limit on.
+  - The blur brush has no separate preview. A stroke is a modal op that writes the layer's own pixels, and a cancel restores them from the tiles.
+  - The tool mode is one value for the app, held in a tool settings object that is saved in the file and kept off the undo stack.
+  - Each canvas instance holds its own pan and zoom. A command reaches the instance the context returns, which is the limit noted in the fault list above.
+- **Every library fault above was confirmed or corrected,** and each has a task or is marked as left. The reading found more: a cancel of a modal op drops the redo entries, no key-up reaches an area, a refusal from a hotkey or a tool button reaches nobody, `app.save_as` does not exist, and the web dialogs have a fourth fault.
+- **The app contains every feature in the table above.** Three rows needed a change to the design:
+  - A layer's `revision` is a read-only datapath, so something declared changes with the pixels.
+  - Undo and redo have a button, a menu row and a hotkey, and so does the command that adds a raster layer.
+  - Space held down pans through the canvas area's `on_keydown` and `on_keyup`, which needs a library fix first.
+- **Two agents with fresh context pressure-tested the documents.** One checked the designs against the library's source, and the other checked coverage of this plan, leaks of the UX model, and whether the plan can be carried out. Section 10 of the implementation plan lists what changed.
+- **The documents were split** to stay under 35 KB each.
 
 ### Stage 2: library and build work the app needs first — todo
+
+The tasks are in section 5 of the implementation plan. In outline:
 
 - The build tools, the launchers, the CDP helper, `typecheck`, the format globs and the datapath catalogue work for a second app folder.
 - `file.ts` writes binary data without a plain array, and a layer's pixels are stored as a buffer.
@@ -175,14 +185,14 @@ The owner settled every decision that blocks stage 1 on 2026-12-04. They are lis
 
 ### Stage 3: the desktop app — todo
 
-Built by an agent in milestones, each one runnable and committed.
+Built by an agent in milestones, each one runnable and committed. Section 6 of the implementation plan gives each milestone's contents and its done conditions. The builder stops for a code review after milestones 3 and 6. In outline:
 
 1. The shell: app state, the four editors, the main menu, new, save and open.
 2. The canvas: raster layers, the draw brush, pan and zoom, undo for strokes.
 3. The Properties editor and the Layers editor: brush settings, the falloff curve, the layer list.
 4. The blur brush.
 5. Vector shapes and the toolmode layer.
-6. Files with every kind of layer, and round-trip tests.
+6. Files with every kind of layer, round-trip tests and export to PNG.
 
 - Done when all of these hold:
   - Typecheck, tests and lint pass.
@@ -244,7 +254,7 @@ Built by an agent in milestones, each one runnable and committed.
 ## Agent transcripts
 
 - Claude Code saves each subagent's transcript under the session's folder in `~/.claude/projects`, as one `.jsonl` file for each agent. The files are removed after a retention period.
-- At the end of each stage that an agent carried out, its transcript is copied to `paint/artifacts/transcripts/` (decided).
+- At the end of each stage that an agent carried out, its transcript is copied to `paint/artifacts/transcripts/` (decided). The planning session does the copying. The agent that builds the app is not asked to.
 - That folder is ignored by git, because a transcript holds local paths and whatever else passed through the session. The ignore entry is added when the folder is created.
 - The repository gets the analysis and the change logs. Stage 7 is the stage the owner most wants to analyse.
 
@@ -258,6 +268,12 @@ Decided on 2026-12-04:
 - **The implementing session** is `pathux-paint-1`, on Opus at high effort.
 - **Transcripts** are kept in `paint/artifacts/transcripts/`.
 - **The app's author does not see the UX model** while the desktop app is written. The app is made first, then reviewed, then given rules, then fixed.
+
+For the owner before stage 2 starts:
+
+1. **Whether `app.save` may change for other apps** (task L4). Save would write to the remembered file without a dialog, and a new `app.save_as` would always ask.
+2. **Whether to enforce the reading ban** with deny rules in the worktree's Claude settings, or to rely on the wording in `paint/CLAUDE.md`.
+3. **Scope.** The plan leaves out resizing a document, and keeps export to PNG, reordering of shapes and layers, and a brush list that can grow. A file restores its brushes and its screen layout when opened.
 
 Blocking later stages:
 

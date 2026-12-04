@@ -1,0 +1,286 @@
+# Paint app: implementation plan for the desktop app
+
+Status: **pressure-tested once, findings folded in. No work started.** Date: 2026-12-04.
+Companions: [the design](2026-12-04-paint-app-design.md), [notes on the library](2026-12-04-paint-app-library-notes.md) and the app folder's `paint/CLAUDE.md`.
+
+This plan is for the agent that builds the app, in the session `pathux-paint-1`. It covers the library and build work the app needs first (stage 2) and the app itself in six milestones (stage 3).
+
+## 1. What is being built
+
+- A simple paint application on path.ux, in the folder `paint/` at the repository root.
+- It is written from scratch on the library's "simple" framework (scripts/simple).
+- The owner expects it to replace the `example/` app in time. Nobody who writes it reads `example/`.
+- A second shell for phones is planned after the desktop app. This plan does not build it. One rule follows from it: the code that decides which editors sit where lives in one module, and no editor assumes its neighbours.
+
+In scope:
+
+- A document with a size, a background colour and an ordered list of layers. A raster layer holds pixels and a vector layer holds shapes.
+- Two brushes, draw and blur. Each brush has a radius, a spacing, a strength and a falloff curve, and a draw brush has a colour.
+- Rectangles, ellipses and lines with a fill and a stroke. Shapes can be selected, moved, deleted, duplicated, reordered, copied and pasted.
+- Two tool modes, paint and shape. Each has its own tools, hotkeys and pointer handling.
+- Four editor types: the main menu, the canvas, properties and layers.
+- Undo and redo for every command that changes the document.
+- Save and open in binary nstructjs form, and export to PNG.
+- The web in Chromium, NW.js and Electron.
+
+Not in scope:
+
+- Changing a document's size, and choosing a size for a new one.
+- An eraser, pen pressure, blend modes, selections of pixels, text, gradients and filters.
+- Handles that resize a shape. A shape's numbers are edited in the Properties editor.
+- A phone or tablet layout, touch input and gestures with two fingers. The library maps touch onto mouse handlers during a modal op, and a later stage repairs that.
+- Firefox and Safari. A fault there is recorded and not fixed.
+
+## 2. Working arrangement
+
+- **A sibling worktree.** `C:\dev\path.ux-paint-app` on a new branch `paint-app` cut from `master`. The main checkout stays on `master` and another session works there.
+- **The submodule.** Run `git submodule update --init scripts/path-controller` in the worktree, without `--recursive`. Before the first change inside it, make a branch `paint-app` there as well, so the parent and the submodule are committed together under the rule in the root CLAUDE.md.
+- **Dependencies.** `pnpm install` in the worktree. If a launcher reports a missing binary, `pnpm rebuild nw` or `pnpm rebuild electron`.
+- **Ports.** Another checkout may be running the other app. Start this app's launchers with `--port=9333` and pass the same port to `pnpm cdp`. Task T7 gives Playwright its own port.
+- **Commits.**
+  - Each library fix and each tooling task is its own commit.
+  - Each milestone ends with a commit, and may hold several.
+  - Every commit passes `pnpm run typecheck`, `pnpm run test` and `pnpm run lint:eslint:check`.
+  - `pnpm run lint:prose` and `pnpm run format:check` already report findings in files this work does not touch. Record both lists before the first commit. A commit adds nothing to either.
+  - `pnpm run build` rewrites `example/dist`, which is tracked. Do not commit that change.
+- **Landing is the owner's decision.** Do not merge into `master`, do not push, and do not move the submodule's default branch.
+- **Status.** Mark each task and milestone in this file as `todo`, `in progress` or `done` as the work goes.
+- **What not to read** is listed in `paint/CLAUDE.md`. A brief written for a subagent repeats that list.
+- **`example/` and the other test folders keep working.** Run the `example/` build and typecheck, and the whole test suite, after a library change. If `example/` fails, or a test under a folder on the list of what not to read fails, stop and report the error. Do not open the source to repair it. While working, `pnpm exec vitest run tests/paint` runs the app's tests alone.
+- **Two stops for review.** After milestone 3 and after milestone 6, commit, report to the owner in your session and wait. The owner arranges a review by a separate agent and says when to go on.
+- **When to ask the owner.**
+  - The library behaves differently from the notes in a way that changes the design.
+  - A library fix would change behaviour that other apps may rely on. Task L4 is one, and it is not committed before the owner agrees.
+  - A milestone's done condition cannot be met.
+- **A library fault that is not listed** is added to the table in section 9 and fixed in the library in its own commit. The app does not work around it.
+- **Debugging lessons** go in documentation/debugging.md, as the root CLAUDE.md asks.
+
+## 3. Rules for the app's code
+
+These come from path.ux's own conventions. Each has a plain reason.
+
+1. **Every command is a ToolOp with a toolpath.** A menu row, a button and a hotkey can then all run the same command, and a test can run it. Undo and redo are included.
+2. **A hotkey binds a toolpath string, never a function.** A menu row finds its hotkey by the toolpath.
+3. **A drag is a modal ToolOp.** No editor or widget tracks a drag with its own flags and listeners. The op previews, commits on release and restores on Escape or on a system cancel.
+4. **Every command states when it cannot run.** `canRun` returns a `Refusal` with a reason a person can read, and `exec` checks again. A menu shows the reason on a disabled row.
+5. **Every piece of state that a command or a `canRun` reads is reachable by datapath.** A test can then set up and check any case through the data API, and a widget can show the same state a command acts on. That covers the document, the tool mode, the active tool and brush, the selection, and the view of the current canvas.
+6. **One setter for each selection.** Every write to the shape selection goes through one method, and every write to the active layer goes through another. The rule that a selection holds shapes of the active layer is then kept in one place.
+7. **The shape selection has a select-all command and a select-none command.** Without them some states of the selection can only be reached with the pointer.
+8. **Hover and press resolve their target through one function.** The cursor, the highlight and the press cannot then disagree about what is under the pointer.
+9. **`paint/model` and `paint/brush` have no DOM in them, and `paint/ops` reaches the DOM only through the two modules named in 4.8.** All three run in vitest without a 2D canvas.
+10. **The library is used through its public entry point,** `import { ... } from "path.ux"`. A deep import into `scripts/` is a sign that something is missing from the entry point, and that is a library fault.
+
+## 4. Design
+
+Section 4 is in [the design file](2026-12-04-paint-app-design.md): where state lives, the model, the brush engine, undo, tool modes, the list of commands, hotkeys, the editors, rendering, files, the look and the folder layout. Its sub-sections are numbered 4.1 to 4.14.
+
+## 5. Stage 2: library and build work
+
+Status of each task: `todo`. Each is one commit. The T tasks come first and in this order, so that every commit builds.
+
+Tooling:
+
+- **T1. The app folder's scaffolding.** `package.json`, `tsconfig.json`, the three host pages, `electron_app.cjs`, an `app.ts` that starts an empty app, and `core/api_define.ts` with a factory that returns the app's api. Section 9 of the notes lists what each file must hold. The task also confirms that `import ... from "path.ux"` resolves under both `tsgo` and esbuild.
+- **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
+- **T3. The launchers** take `--app=<dir>`, default `example`. `pnpm nwjs --app=paint` and `pnpm electron --app=paint` run the new app.
+- **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
+- **T5. The datapath catalogue.**
+  - `gen:paths:paint` runs `gen-datapaths.mjs` on `paint/core/api_define.ts` and writes to `generated/paint/`. `buildtools/resolve-struct-imports.mjs` has the same default path and takes the same argument.
+  - `eslint.config.js` gives `paint/**` its own `catalogPath`, and adds `paint/*.cjs` to the block of Node globals.
+  - The factory builds the app state and returns its api. `makeAPI` sets the root struct the generator needs.
+- **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
+- **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Seven specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
+
+The root `tsconfig.json` already includes `tests/**/*.ts` and `playwright/**/*.ts`, so the app's tests are type-checked by the first pass of `typecheck` with nothing added.
+
+Library, needed before milestone 1:
+
+- **L1. No global in `app_ops.ts`.** The three ops reach the app state through `ctx.state`.
+- **L2. Binary files in `file.ts`.**
+  - Write through a `BinWriter` and return a `Uint8Array` of the exact size. `BinWriter.finish()` returns a view over a larger buffer, and the web save path writes the whole of a view's buffer.
+  - Accept a `Uint8Array` and respect the byte offset of any view. This covers Electron's `Buffer` too.
+  - Electron's and NW.js's `writeFile` accept a `Uint8Array`.
+  - Pass the file's version to the schema parser.
+  - Run `afterSTRUCT` and `on_fileload` on every load, and make the area bookkeeping forget editors of the screen that was replaced.
+  - Make the two `saveFilesInJSON` flags one.
+  - A test saves and loads a 4 MB byte field and compares it.
+- **L3. The web file dialogs.** Confirm each fault in the notes, then fix it.
+  - A cancelled picker rejects its promise.
+  - `write` and `close` are awaited.
+  - The file filter gets one dot in front of the extension and not two.
+  - A browser without the file pickers falls back to a download for save and to an `<input type="file">` for open. Test this in Chromium with the picker functions removed from `window`.
+- **L4. `app.save` and `app.save_as`.** There is no `app.save_as` today, and `app.save` has a `forceDialog` input that nothing reads.
+  - Save reuses the remembered file, and Save As always asks.
+  - A remembered file is a file handle on the web and a path under NW.js and Electron.
+  - Where a platform cannot write to a remembered file, Save behaves as Save As.
+  - **This changes what `app.save` does in other apps. The owner agrees before it is committed.**
+- **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
+  - They are registered whether or not `registerSaveOpenOps` is set.
+  - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.
+  - `exec` queues the step and catches its rejection.
+  - `SimpleScreen` binds them by toolpath. The keys and what they do stay the same.
+- **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
+- **L11. Remove the two leftover `console.log` calls** in scripts/simple/editor.ts.
+
+Library, done in the milestone that first needs it:
+
+- **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
+- **L7. Key-up reaches the active area** (milestone 2). The screen listens for `keydown` only.
+- **L8. Two faults in the toolstack** (milestone 2, in the submodule).
+  - Cancelling a modal op drops the redo entries that were there before it started. The other two cancel paths put them back.
+  - An op's memory size is cached the first time it is asked for. A modal op's size is asked for while it is still small. Clear the cached size when a modal op ends.
+- **L9. `FloatArrayProperty` keeps its value when copied** (milestone 2, in the submodule).
+- **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
+
+Stage 2 is done when:
+
+- Every T task and L1 to L5, L10 and L11 are `done`, or recorded as out of reach with the reason.
+- `example/` still builds and typechecks.
+- `pnpm nwjs --app=paint --port=9333` starts the empty app, checked with `pnpm cdp eval` and `pnpm cdp screenshot`.
+
+## 6. Stage 3: the app in six milestones
+
+Status of each milestone: `todo`.
+
+### Milestone 1: the shell
+
+- The app state, the context, the data API, the document with one raster layer, the tool settings.
+- The four editors registered, each with real structure and placeholder content, and the default layout.
+- The main menu from templates. A row is added with the command it runs, so the menu grows with the milestones.
+- The theme, the icons and `design.md`.
+- New, save, save as and open.
+- `gen:paths:paint` and the lint rule's catalogue for `paint/**`.
+- Done when:
+  - `tests/paint/file.test.ts` saves and loads a new document and compares every field. It saves without the screen.
+  - The app state is built in a vitest test without a screen. Three snags are known, and each is fixed in the library if it bites: saving defaults to including the screen, the context's `message`, `warning` and `error` need a screen, and the toolstack is built with a placeholder context.
+  - `playwright/paint/shell.spec.ts` finds the four editors, opens a menu, and calls `screen.splitArea` on the canvas area to make two canvases.
+  - A matched hotkey stops the browser's own action for Ctrl+S, Ctrl+O, Ctrl+D and Ctrl+A.
+  - The app starts in Chromium, NW.js and Electron, checked through CDP.
+  - The choice between the two ways of adding icons in 4.13 is recorded.
+
+### Milestone 2: the canvas and the draw brush
+
+- The render layer, the frame loop, pan, zoom and the view commands.
+- The tool mode base class and `PaintMode`.
+- The brush engine for draw, the tile store, `paint.stroke` and `brush.step_radius`.
+- The memory limit turned on.
+- Tasks L7, L8 and L9.
+- Done when:
+  - Unit tests cover the falloff table, the spacing of dabs, compositing and the tile store.
+  - A test runs `paint.stroke` from points, undoes it and redoes it, and compares the pixel arrays each time.
+  - A test cancels a modal stroke and finds the pixels unchanged and the redo entries still there. It runs in vitest if a modal op can be driven there, and in Playwright if not.
+  - A Playwright spec drags on the canvas and finds changed pixels, presses Ctrl+Z and finds them restored, clicks once and finds one dab, and finds a stroke in one canvas drawn in a second.
+  - A Playwright spec holds Space, drags and finds the view moved, then releases Space and finds that a drag paints again.
+
+### Milestone 3: the Properties and Layers editors
+
+- The Tool tab for paint mode and the Document tab.
+- The layer list widget, the layer commands, and the layer properties by datapath.
+- The check of the tab widget's theming in 4.13.
+- Task L6, and the last refusal shown in the canvas's status line.
+- Done when:
+  - Each layer command has a test that runs it, undoes it and redoes it, and compares the layer list, the active layer and the selection.
+  - A test adds a layer, changes its opacity through the data API, undoes both, redoes both, and finds the opacity on the same layer.
+  - A test finds a stroke refused on a hidden layer and on a locked layer, each with its reason.
+  - A Playwright spec changes the radius with the slider and finds a wider stroke, hides a layer and finds the picture changed, and renames a layer.
+- **Stop for review.**
+
+### Milestone 4: the blur brush
+
+- The blur dab, and the brush type in the Tool tab.
+- Done when:
+  - Unit tests find that a blur dab lowers the contrast of a hard edge, leaves a flat area unchanged, and keeps a fully transparent area transparent.
+  - Undo, redo and cancel work for a blur stroke as for a draw stroke.
+  - The speed in 4.4 is measured and written into section 9.
+
+### Milestone 5: vector layers, shapes and the shape mode
+
+- The vector layer, the three shapes, hit testing and drawing.
+- `ShapeMode`, the three modal gestures and every shape command in 4.8.
+- The Tool tab for shape mode, the shape rows in the Layers editor, and the Edit and Select menus.
+- Copy, cut and paste.
+- Done when:
+  - Each shape command has a test that runs it, undoes it and redoes it.
+  - A test adds a shape, moves it, undoes both and redoes both, and finds the same id moved.
+  - A test finds each gesture leaving exactly one entry on the undo stack, and none when cancelled. A press and drag on an unselected shape is one of the cases.
+  - A test finds paste refused with an empty clipboard and allowed after a copy, with the clipboard module replaced by a stub.
+  - A Playwright spec drags out a rectangle, selects it by a click and by a box, moves it, finds its row marked in the Layers editor, selects another shape from the Layers editor and finds it marked on the canvas, and deletes it with the pointer over the Layers editor.
+  - A Playwright spec leaves paint mode, returns, and finds the same brush active and the shape tools gone from the header.
+  - Alt+A is checked in all three runtimes.
+
+### Milestone 6: files, export and finish
+
+- A file with raster and vector layers, a selection, several brushes and a split layout survives a round trip.
+- Export PNG.
+- Task L12, and the last pass on the look.
+- Every `CLAUDENOTE:` comment removed.
+- Done when:
+  - `tests/paint/undo_all.test.ts` holds one case for each op in the app's own list that is on the undo stack, and fails when one has no case.
+  - A round-trip test compares the whole document, the tool settings and both canvases' views.
+  - A Playwright spec opens each menu and finds a hotkey on every row whose command a live keymap binds.
+  - Reading and writing a file by path works under NW.js and Electron, checked through CDP.
+  - Typecheck, tests, lint and the Playwright specs under `playwright/paint` pass.
+- **Stop for review.** At this stop the owner tries the file dialogs by hand in the three runtimes.
+
+## 7. Tests
+
+- **Unit tests** (`tests/paint/`, vitest) cover the model, the brush engine, every command and the file format.
+- **Playwright specs** (`playwright/paint/`) cover what needs a real browser: drawing, pointer gestures, the editors and the layout. They read the document through `window.C`. They run in Chromium on the web, where the main menu is drawn by the library. Under Electron the menu is native.
+- **File dialogs are not driven by Playwright.** A spec saves to bytes and loads from bytes through the app state.
+- **Commands for one run:**
+  - `pnpm run typecheck`
+  - `pnpm run test`
+  - `pnpm run lint:eslint:check`
+  - `pnpm run build`
+  - `pnpm exec playwright test playwright/paint`
+  - `pnpm run gen:paths:paint` after a change to the data API
+
+## 8. Risks
+
+- **Blur speed** at a large radius. 4.4 says what happens if the target is missed.
+- **Memory.** A stroke over the whole of a large document holds two copies of every tile it touched. The memory limit drops old strokes first. The library's own set op reports no memory at all.
+- **The headless app state.** Milestone 1 finds out what it needs.
+- **The clipboard.** Reading it needs permission in a browser, and the three runtimes differ. The copy inside the app is the fallback.
+- **The web file dialogs** may not be repairable on every browser. Chromium is the target.
+- **Changes in the submodule.** L8 and L9 change the toolstack and a property class that other apps use. Each is a repair with a test, and the owner decides when the submodule's branch lands.
+
+## 9. Record
+
+Filled in as the work goes.
+
+### Library faults found and fixed
+
+| Fault | Where | Commit |
+| ----- | ----- | ------ |
+
+### Library faults seen and left
+
+- A hotkey bound with `"meta"` never matches (scripts/path-controller/util/simple_events.ts:994). The app binds none.
+- The library's undoable set op reports no memory to the undo stack.
+- Touch reaches a modal op as mouse events, and a system cancel of a touch arrives as a release. Touch is out of scope here.
+
+### Limits accepted
+
+- A view command from the main menu reaches the canvas the pointer was over last, and `canvas.*` datapaths reach that canvas only.
+- A paste followed at once by an undo may run in the other order.
+
+### Measurements
+
+- Blur speed: not measured yet.
+
+### Notes corrected
+
+- None yet.
+
+## 10. Pressure test (2026-12-04)
+
+Two agents with fresh context tested this plan, the design and the notes before any work started. One checked the designs against the library's source, and the other checked whether the plan could be carried out as written. Neither opened `example/`. What changed:
+
+- **The stroke op.** The first dab moved into `modalStart`, the second tile copies into `modalEnd`, and the op got its own `on_keydown`. Inputs ignore saved defaults. Three library faults became tasks L8 and L9.
+- **Redo and ids.** The library's redo runs `exec` again, so an op that makes objects now keeps their ids. Widgets that edit a layer or a shape bind by id, because the library's set op resolves its path again when it undoes.
+- **Select and drag** became one modal op that decides between a click and a drag.
+- **Keys.** Key-up never reaches an area (L7), several key names were wrong, Ctrl+N cannot be bound on the web, and the Layers editor needed the mode's keymap.
+- **Refusals** had no route to the user from a hotkey or a button (L6).
+- **Files.** `app.save_as` does not exist, the binary writer returns a view over a larger buffer, and the web dialogs have a fourth fault.
+- **The order of stage 2** was changed so that every commit builds, and the lint condition was restated, since the prose linter already reports findings.
+- **Scope.** Resizing a document was removed. The `"meta"` hotkey fault was left unfixed.

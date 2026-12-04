@@ -6,17 +6,20 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 
 ## Documents
 
-| File                                                                                   | Holds                                                                           |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [2026-12-03-ux-model-language.md](2026-12-03-ux-model-language.md)                     | The plan's entry point: status, goals, decisions, principles (sections 0 to 2)  |
-| [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)           | The core language (section 3)                                                   |
-| [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)     | Library protocols and 3D workflows (sections 4 and 5)                           |
-| [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)   | Emission and checks (sections 6 to 8)                                           |
-| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 26, and the claims for the pressure test (sections 9, 10)   |
-| [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)   | Grounding against code, and the record of the prototype (sections 11, 12)       |
-| [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md)                   | The prototype run: stages, experiments X1 to X9, the mobile test, three reviews |
-| [2026-12-03-interaction-behaviour-model.md](2026-12-03-interaction-behaviour-model.md) | The first draft, partly superseded                                              |
-| [2026-12-04-paint-app-integration.md](2026-12-04-paint-app-integration.md)             | The next integration test: a paint app, its mobile shell and mobile rules       |
+| File                                                                                   | Holds                                                                                                   |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [2026-12-03-ux-model-language.md](2026-12-03-ux-model-language.md)                     | The plan's entry point: status, goals, decisions, principles (sections 0 to 2)                          |
+| [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)           | The core language (section 3)                                                                           |
+| [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)     | Library protocols and 3D workflows (sections 4 and 5)                                                   |
+| [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)   | Emission and checks (sections 6 to 8)                                                                   |
+| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 26, and the claims for the pressure test (sections 9, 10)                           |
+| [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)   | Grounding against code, and the record of the prototype (sections 11, 12)                               |
+| [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md)                   | The prototype run: stages, experiments X1 to X9, the mobile test, three reviews                         |
+| [2026-12-03-interaction-behaviour-model.md](2026-12-03-interaction-behaviour-model.md) | The first draft, partly superseded                                                                      |
+| [2026-12-04-paint-app-integration.md](2026-12-04-paint-app-integration.md)             | The next integration test: a paint app, its mobile shell and mobile rules                               |
+| [2026-12-04-paint-app-implementation.md](2026-12-04-paint-app-implementation.md)       | The desktop paint app: tasks and milestones. Written for its builder, and names nothing of the UX model |
+| [2026-12-04-paint-app-design.md](2026-12-04-paint-app-design.md)                       | Section 4 of the implementation plan                                                                    |
+| [2026-12-04-paint-app-library-notes.md](2026-12-04-paint-app-library-notes.md)         | What the library offers an app's author, and its faults                                                 |
 
 - The prototype's code is in scripts/uxmodel and its tests are in tests/uxmodel.
 - A reference below such as "question 19" or "11.4" is a section or question number of the language plan. The plan's entry point says which file holds each.
@@ -91,7 +94,7 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 - The tasks below are the library work that plan's stage 4 carries out against the app. That plan holds its own stages and its own decisions for the owner.
 
 - [ ] C1. **Owner:** F1 comes first. It decides whether this group waits for the pressure test.
-- [ ] C2. **Owner:** settle the decisions that block stage 1 of the paint app plan. The app has to offer what the review's slice asked for: two instances of one editor, one command reachable by a button, a menu row and a hotkey, a refusal that resolves asynchronously, and a modal ToolOp that can be cancelled.
+- [x] C2. **Owner:** settle the decisions that block stage 1 of the paint app plan. Settled on 2026-12-04, and stage 1 is done. The app has to offer what the review's slice asked for: two instances of one editor, one command reachable by a button, a menu row and a hotkey, a refusal that resolves asynchronously, and a modal ToolOp that can be cancelled.
 - [ ] C3. **Owner:** where the implementation lives (question 6). scripts/uxmodel imports nothing from the rest of path.ux today, and the `pathux` barrel does not export it.
 - [ ] C4. An action id on `HotKey`, so a key, a button and a menu row name one command (11.1 item 8, 11.4).
 - [ ] C5. `container.tool` disables its button from `canRun`. This needs a trigger for a new check, a state for a pending answer, and a constructed op (question 12, 11.1 item 1).
