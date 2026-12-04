@@ -1,87 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
-import { PAINT_PAGE } from "../location";
+import { expect, test } from "@playwright/test";
+
+import { docToPage, drag, nextFrames, openApp, paintedPixels, type PaintWindow } from "./app";
 
 // The canvas in Chromium: painting, undo, a single dab, two views of one document, and
 // panning with Space held. Run `pnpm run build` first, since the page loads paint/dist/app.js
-
-type CanvasEditorLike = {
-  panX: number;
-  panY: number;
-  zoom: number;
-  view: { canvas: HTMLCanvasElement };
-  constructor: { define(): { areaname: string } };
-};
-type ScreenAreaLike = { area?: CanvasEditorLike };
-type PaintWindow = {
-  C: {
-    doc: { active: { pixels: Uint8ClampedArray } };
-    toolstack: { cur: number; length: number };
-    screen: {
-      sareas: ScreenAreaLike[];
-      splitArea(sarea: ScreenAreaLike, t?: number, horiz?: boolean): ScreenAreaLike;
-    };
-  };
-};
-
-async function openApp(page: Page) {
-  await page.goto(PAINT_PAGE);
-  await page.waitForFunction(() => {
-    const C = (window as unknown as Partial<PaintWindow>).C;
-    return C?.screen?.sareas.some((s) => s.area?.view?.canvas.width);
-  });
-  await nextFrames(page);
-}
-
-/** Waits for two animation frames, so the frame loop has drawn what changed. */
-function nextFrames(page: Page) {
-  return page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  );
-}
-
-/** The page position of a document point in the n-th canvas. */
-async function docToPage(page: Page, x: number, y: number, n = 0) {
-  return page.evaluate(
-    ({ x, y, n }) => {
-      const C = (window as unknown as PaintWindow).C;
-      const editor = C.screen.sareas
-        .map((s) => s.area)
-        .filter((a) => a?.constructor.define().areaname === "paint_canvas")[n]!;
-      const rect = editor.view.canvas.getBoundingClientRect();
-      return {
-        x: rect.left + editor.panX + x * editor.zoom,
-        y: rect.top + editor.panY + y * editor.zoom,
-      };
-    },
-    { x, y, n }
-  );
-}
-
-/** How many pixels of the active layer are not fully transparent. */
-function paintedPixels(page: Page) {
-  return page.evaluate(() => {
-    const pixels = (window as unknown as PaintWindow).C.doc.active.pixels;
-    let n = 0;
-    for (let i = 3; i < pixels.length; i += 4) {
-      if (pixels[i] > 0) {
-        n++;
-      }
-    }
-    return n;
-  });
-}
-
-async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  for (let i = 1; i <= 10; i++) {
-    await page.mouse.move(from.x + ((to.x - from.x) * i) / 10, from.y + ((to.y - from.y) * i) / 10);
-  }
-  await page.mouse.up();
-}
 
 test("a drag paints, and Ctrl+Z takes the stroke back", async ({ page }) => {
   await openApp(page);

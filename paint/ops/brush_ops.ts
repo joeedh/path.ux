@@ -1,4 +1,13 @@
-import { IntProperty, ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
+import {
+  EnumProperty,
+  IntProperty,
+  ToolOp,
+  UndoFlags,
+  type CanRunResult,
+  type ContextLike,
+} from "path.ux";
+
+import { BrushTypes } from "../model/brush";
 
 import { paintCtx } from "./op_base";
 
@@ -44,5 +53,63 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
     const brush = paintCtx(ctx).tools.brush;
     brush.radius = steppedRadius(brush.radius, this.inputs.dir.getValue());
     ctx.api.notifyChange("tools.brush.radius");
+  }
+}
+
+/** Adds a brush of a type and makes it active. Tool settings are not on the undo stack. */
+export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "New Brush",
+      toolpath   : "brush.add",
+      description: "Add a brush and make it the active one",
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs: {
+        type: new EnumProperty(BrushTypes.DRAW, BrushTypes).ignoreLastValue(),
+      },
+      outputs    : {},
+    };
+  }
+
+  exec(ctx: ContextLike) {
+    const tools = paintCtx(ctx).tools;
+    const type = this.inputs.type.getValue() as number;
+    const name = type === BrushTypes.BLUR ? "Blur" : "Draw";
+    const brush = tools.addBrush(`${name} ${tools.brushes.length + 1}`, type);
+
+    tools.activeBrush = brush.id;
+    ctx.api.notifyChange();
+  }
+}
+
+/** Deletes the active brush. The last brush cannot be deleted. */
+export class DeleteBrushOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Delete Brush",
+      toolpath   : "brush.delete",
+      description: "Delete the active brush",
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return paintCtx(ctx).tools.brushes.length > 1
+      ? true
+      : { reason: "The last brush cannot be deleted." };
+  }
+
+  exec(ctx: ContextLike) {
+    const tools = paintCtx(ctx).tools;
+    const index = tools.brushes.findIndex((b) => b.id === tools.activeBrush);
+    if (index < 0 || tools.brushes.length <= 1) {
+      throw new Error("The last brush cannot be deleted.");
+    }
+
+    tools.brushes.splice(index, 1);
+    tools.activeBrush = tools.brushes[Math.min(index, tools.brushes.length - 1)].id;
+    ctx.api.notifyChange();
   }
 }

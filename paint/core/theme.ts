@@ -7,38 +7,40 @@ const FONT = 'system-ui, "Segoe UI", "Helvetica Neue", sans-serif';
 
 export const themeVars = {
   // text
-  ink       : "rgba(28, 28, 28, 1)",
+  ink            : "rgba(28, 28, 28, 1)",
   // secondary text: hotkeys, the status line, disabled controls
-  inkDim    : "rgba(102, 102, 102, 1)",
+  inkDim         : "rgba(102, 102, 102, 1)",
   // text on the dark fill that marks the selected item
-  inkOnDark : "rgba(240, 240, 240, 1)",
+  inkOnDark      : "rgba(240, 240, 240, 1)",
   // the panels
-  chrome    : "rgba(214, 214, 214, 1)",
+  chrome         : "rgba(214, 214, 214, 1)",
   // area headers and the tab bar, one step darker than the panels
-  chromeDark: "rgba(198, 198, 198, 1)",
+  chromeDark     : "rgba(198, 198, 198, 1)",
   // the gutter between areas
-  gutter    : "rgba(150, 150, 150, 1)",
+  gutter         : "rgba(150, 150, 150, 1)",
   // buttons
-  control   : "rgba(228, 228, 228, 1)",
+  control        : "rgba(228, 228, 228, 1)",
   // text fields, slider tracks and lists, the lightest surface
-  field     : "rgba(242, 242, 242, 1)",
+  field          : "rgba(242, 242, 242, 1)",
   // edges of controls
-  edge      : "rgba(160, 160, 160, 1)",
+  edge           : "rgba(160, 160, 160, 1)",
   // a control under the pointer
-  hover     : "rgba(246, 246, 246, 1)",
+  hover          : "rgba(246, 246, 246, 1)",
   // a control being pressed
-  pressed   : "rgba(176, 176, 176, 1)",
+  pressed        : "rgba(176, 176, 176, 1)",
   // the fill of the selected item: the active layer, the open tab's marker, a checked tool
-  selected  : "rgba(46, 46, 46, 1)",
+  selected       : "rgba(46, 46, 46, 1)",
   // the neutral grey the document lies on
-  well      : "rgba(128, 128, 128, 1)",
+  well           : "rgba(128, 128, 128, 1)",
   // corner rounding of controls, in pixels
-  radius    : 3,
-  bodyFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(28, 28, 28, 1)" }),
-  labelFont : new CSSFont({ font: FONT, size: 12, color: "rgba(28, 28, 28, 1)" }),
-  titleFont : new CSSFont({ font: FONT, size: 12, weight: "600", color: "rgba(28, 28, 28, 1)" }),
-  dimFont   : new CSSFont({ font: FONT, size: 12, color: "rgba(102, 102, 102, 1)" }),
-  darkFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
+  radius         : 3,
+  bodyFont       : new CSSFont({ font: FONT, size: 13, color: "rgba(28, 28, 28, 1)" }),
+  labelFont      : new CSSFont({ font: FONT, size: 12, color: "rgba(28, 28, 28, 1)" }),
+  titleFont: new CSSFont({ font: FONT, size: 12, weight: "600", color: "rgba(28, 28, 28, 1)" }),
+  dimFont        : new CSSFont({ font: FONT, size: 12, color: "rgba(102, 102, 102, 1)" }),
+  darkFont       : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
+  // a label on the selected item's dark fill
+  labelOnDarkFont: new CSSFont({ font: FONT, size: 12, color: "rgba(240, 240, 240, 1)" }),
 } as const;
 
 const vars = getVars(themeVars);
@@ -200,7 +202,11 @@ export const theme = {
     ListActive         : vars.selected,
     ListActiveHighlight: vars.selected,
     ListHighlight      : vars.hover,
+    ListActiveText     : vars.labelOnDarkFont,
     ItemHeight         : 24,
+    // four rows; the list scrolls past that
+    height             : 96,
+    overflow           : "auto",
   },
   menu: {
     MenuBG          : vars.field,
@@ -331,6 +337,25 @@ export const theme = {
 
   paintpanel: {
     BodyPadding: 8,
+  },
+  // the Layers editor's list
+  paintlayers: {
+    // the gap between rows shows this, so rows are parted by a value step and not a line
+    ListBG          : vars.chrome,
+    RowBG           : vars.field,
+    RowHover        : vars.hover,
+    RowActiveBG     : vars.selected,
+    RowText         : vars.ink,
+    RowActiveText   : vars.inkOnDark,
+    RowDimText      : vars.inkDim,
+    RowFont         : vars.bodyFont,
+    RowHeight       : 28,
+    RowGap          : 1,
+    RowPadding      : 4,
+    ToggleSize      : 20,
+    TypeIconSize    : 16,
+    // a toggle in its common state is drawn faint, so the rarer state stands out down the column
+    ToggleOffOpacity: 0.35,
   },
   paintcanvas: {
     WellColor       : vars.well,

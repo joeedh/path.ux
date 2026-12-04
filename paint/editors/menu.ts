@@ -11,5 +11,14 @@ export function registerMainMenu() {
 
     con.menu("File", [ToolPaths.NEW, ToolPaths.OPEN, ToolPaths.SAVE, ToolPaths.SAVE_AS]);
     con.menu("Edit", [ToolPaths.UNDO, ToolPaths.REDO]);
+    con.menu("Layer", [
+      ToolPaths.LAYER_NEW_RASTER,
+      ToolPaths.LAYER_DUPLICATE,
+      ToolPaths.LAYER_DELETE,
+      ToolPaths.LAYER_UP,
+      ToolPaths.LAYER_DOWN,
+      ToolPaths.LAYER_CLEAR,
+    ]);
+    con.menu("View", [ToolPaths.ZOOM_IN, ToolPaths.ZOOM_OUT, ToolPaths.FIT, ToolPaths.ACTUAL_SIZE]);
   });
 }

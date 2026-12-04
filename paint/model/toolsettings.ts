@@ -1,4 +1,4 @@
-import { simple, nstructjs, Vector4, type DataAPI, type DataStruct } from "path.ux";
+import { CreateSnapshot, simple, nstructjs, Vector4, type DataAPI, type DataStruct } from "path.ux";
 import { Brush, BrushTypes } from "./brush";
 import { PaintIcons } from "../core/icon_ids";
 
@@ -76,6 +76,11 @@ paint.ToolSettings {
   }
 
   /** The active brush. A file always holds at least one. */
+  /** What the brush list shows, so a watcher on `tools.brushes` sees a brush added or renamed. */
+  [CreateSnapshot](): string {
+    return [this.activeBrush, ...this.brushes.map((b) => `${b.id}:${b.name}`)].join("|");
+  }
+
   get brush(): Brush {
     return this.getBrush(this.activeBrush) ?? this.brushes[0];
   }
@@ -123,6 +128,12 @@ paint.ToolSettings {
       },
       getActive(_api: DataAPI, tools: ToolSettings) {
         return tools.brush;
+      },
+      setActive(api: DataAPI, tools: ToolSettings, brush: Brush | undefined) {
+        if (brush) {
+          tools.activeBrush = brush.id;
+          api.notifyChange();
+        }
       },
       getIter(_api: DataAPI, tools: ToolSettings) {
         return tools.brushes;

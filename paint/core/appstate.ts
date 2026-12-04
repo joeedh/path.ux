@@ -34,6 +34,8 @@ function readObjects(file: FileObjects): { doc: PaintDocument; tools: ToolSettin
 export class PaintAppState extends simple.AppState {
   doc: PaintDocument;
   tools: ToolSettings;
+  /** The reason the last refused command gave, shown in each canvas's status line. */
+  lastRefusal = "";
 
   constructor() {
     super(PaintContext);

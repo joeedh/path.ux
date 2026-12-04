@@ -1,0 +1,185 @@
+import { describe, expect, test } from "vitest";
+import type { ContextLike, ToolOp } from "path.ux";
+
+import { getDataPathToolOp } from "../../scripts/path-controller/controller/controller";
+import { PaintAppState } from "../../paint/core/appstate";
+import { LayerTypes, RasterLayer } from "../../paint/model/layer";
+import {
+  AddLayerOp,
+  ClearLayerOp,
+  DeleteLayerOp,
+  DuplicateLayerOp,
+  MoveLayerOp,
+  SetActiveLayerOp,
+} from "../../paint/ops/layer_ops";
+
+// Each layer command run, undone and redone, comparing the layer list, the active layer
+// and the selection each time
+
+function setup(layerCount = 3) {
+  const state = new PaintAppState();
+  const ctx = state.ctx as unknown as ContextLike;
+  const doc = state.doc;
+
+  for (let i = 1; i < layerCount; i++) {
+    const layer = doc.makeRasterLayer();
+    layer.name = `L${layer.id}`;
+    doc.layers.push(layer);
+  }
+
+  // a middle layer active, with a selection the commands must restore
+  doc.setActiveLayer(doc.layers[Math.min(1, doc.layers.length - 1)].id);
+  doc.setSelection([41, 42], 42);
+
+  return { state, ctx, doc, toolstack: state.toolstack };
+}
+
+type Setup = ReturnType<typeof setup>;
+
+function snapshot({ doc }: Setup) {
+  return {
+    layers: doc.layers.map((layer) => ({
+      id     : layer.id,
+      name   : layer.name,
+      cls    : layer.constructor.name,
+      visible: layer.visible,
+      opacity: layer.opacity,
+      painted: layer instanceof RasterLayer ? layer.pixels.some((v) => v !== 0) : false,
+    })),
+    active     : doc.activeLayer,
+    selection  : doc.selection.slice(),
+    activeShape: doc.activeShape,
+  };
+}
+
+/** Runs `op`, undoes and redoes it, checking the document against snapshots each time. */
+async function roundTrip(s: Setup, op: ToolOp) {
+  const before = snapshot(s);
+
+  await s.toolstack.execTool(s.ctx, op);
+  const after = snapshot(s);
+  expect(after).not.toEqual(before);
+
+  await s.toolstack.undo();
+  expect(snapshot(s)).toEqual(before);
+
+  await s.toolstack.redo();
+  expect(snapshot(s)).toEqual(after);
+
+  return { before, after };
+}
+
+describe("layer commands", () => {
+  test("layer.add puts a raster layer above the active one, and redo keeps its id", async () => {
+    const s = setup();
+    const op = new AddLayerOp();
+    op.inputs.type.setValue(LayerTypes.RASTER);
+
+    const { before, after } = await roundTrip(s, op);
+
+    expect(after.layers.length).toBe(before.layers.length + 1);
+    expect(after.layers[2].id).toBe(after.active);
+    expect(after.selection).toEqual([]);
+  });
+
+  test("layer.add refuses a vector layer for now", () => {
+    const s = setup();
+    const op = new AddLayerOp();
+    op.inputs.type.setValue(LayerTypes.VECTOR);
+
+    expect(AddLayerOp.canRun(s.ctx, op)).toMatchObject({ reason: expect.any(String) });
+  });
+
+  test("layer.delete removes the active layer, and undo puts it back in its place", async () => {
+    const s = setup();
+    const removed = s.doc.activeLayer;
+
+    const { after } = await roundTrip(s, new DeleteLayerOp());
+
+    expect(after.layers.map((l) => l.id)).not.toContain(removed);
+  });
+
+  test("layer.delete refuses the last layer", () => {
+    const s = setup(1);
+    expect(DeleteLayerOp.canRun(s.ctx)).toMatchObject({ reason: expect.stringContaining("last") });
+  });
+
+  test("layer.duplicate copies the pixels above the source, and redo keeps the copy's id", async () => {
+    const s = setup();
+    (s.doc.active as RasterLayer).pixels[0] = 255;
+
+    const { after } = await roundTrip(s, new DuplicateLayerOp());
+
+    expect(after.layers[2]).toMatchObject({ name: "L2 copy", painted: true, id: after.active });
+  });
+
+  test("layer.move moves the active layer up and down, and refuses at either end", async () => {
+    const s = setup();
+    const up = new MoveLayerOp();
+    up.inputs.dir.setValue(1);
+    const { after } = await roundTrip(s, up);
+    expect(after.layers[2].id).toBe(after.active);
+    expect(MoveLayerOp.canRun(s.ctx, up)).toMatchObject({ reason: expect.stringContaining("top") });
+
+    const down = new MoveLayerOp();
+    down.inputs.dir.setValue(-1);
+    s.doc.setActiveLayer(s.doc.layers[0].id);
+    expect(MoveLayerOp.canRun(s.ctx, down)).toMatchObject({
+      reason: expect.stringContaining("bottom"),
+    });
+  });
+
+  test("layer.set_active changes the active layer, and undo restores it and the selection", async () => {
+    const s = setup();
+    const op = new SetActiveLayerOp();
+    op.inputs.id.setValue(s.doc.layers[0].id);
+
+    const { after } = await roundTrip(s, op);
+
+    expect(after.active).toBe(s.doc.layers[0].id);
+    expect(after.selection).toEqual([]);
+  });
+
+  test("layer.clear empties the active layer and undo brings the pixels back", async () => {
+    const s = setup();
+    (s.doc.active as RasterLayer).pixels.fill(7, 0, 4096);
+
+    const { before, after } = await roundTrip(s, new ClearLayerOp());
+
+    expect(before.layers[1].painted).toBe(true);
+    expect(after.layers[1].painted).toBe(false);
+  });
+
+  test("layer.clear refuses a locked layer", () => {
+    const s = setup();
+    s.doc.active!.locked = true;
+    expect(ClearLayerOp.canRun(s.ctx)).toMatchObject({ reason: expect.stringContaining("locked") });
+  });
+});
+
+describe("a layer's properties by datapath", () => {
+  test("opacity set through the data API undoes and redoes on the same layer", async () => {
+    const s = setup();
+    const add = new AddLayerOp();
+    await s.toolstack.execTool(s.ctx, add);
+    const id = s.doc.activeLayer;
+
+    const path = `doc.layers[${id}].opacity`;
+    const set = getDataPathToolOp().create(s.ctx, path, 0.25, "test");
+    expect(set).toBeTruthy();
+    await s.toolstack.execTool(s.ctx, set as ToolOp);
+    expect(s.doc.getLayer(id)!.opacity).toBeCloseTo(0.25);
+
+    // undo both: the opacity, then the layer
+    await s.toolstack.undo();
+    expect(s.doc.getLayer(id)!.opacity).toBe(1);
+    await s.toolstack.undo();
+    expect(s.doc.getLayer(id)).toBeUndefined();
+
+    // redo both: the layer comes back with its id, and the opacity lands on it
+    await s.toolstack.redo();
+    await s.toolstack.redo();
+    expect(s.doc.getLayer(id)!.opacity).toBeCloseTo(0.25);
+    expect(s.state.api.getValue(s.ctx as never, path)).toBeCloseTo(0.25);
+  });
+});

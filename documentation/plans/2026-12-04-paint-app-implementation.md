@@ -208,7 +208,7 @@ Status: `done`.
 
 ### Milestone 3: the Properties and Layers editors
 
-Status: `todo`.
+Status: `done`.
 
 - The Tool tab for paint mode and the Document tab.
 - The layer list widget, the layer commands, and the layer properties by datapath.
@@ -220,6 +220,13 @@ Status: `todo`.
   - A test finds a stroke refused on a hidden layer and on a locked layer, each with its reason.
   - A Playwright spec changes the radius with the slider and finds a wider stroke, hides a layer and finds the picture changed, and renames a layer.
 - **Stop for review.**
+- Done on 2026-12-04.
+  - Commands: `layer.add`, `layer.delete`, `layer.duplicate`, `layer.move`, `layer.set_active` and `layer.clear` (paint/ops/layer_ops.ts), with `brush.add` and `brush.delete` (paint/ops/brush_ops.ts). The Layer and View menus list them.
+  - `tests/paint/layers.test.ts` runs each layer command through undo and redo and compares the list, the active layer and the selection. It also checks each refusal, and an opacity set through the data API landing on the same layer after undo and redo. The stroke refusals were already covered in `tests/paint/stroke.test.ts`.
+  - `playwright/paint/layers.spec.ts` drags the radius slider and finds a taller stroke, hides a layer and finds the canvas changed and Ctrl+Z restoring it, renames a layer and finds Escape leaving it, and adds a layer with the New button and selects a row by clicking. The shared helpers moved to `playwright/paint/app.ts`.
+  - The app's refusal reporter (paint/app.ts) stores the reason in `state.lastRefusal`, and every canvas's status line shows it.
+  - The tab widget's states checked against the theme: the active tab takes `TabActive` and `TabStrokeStyle2`, an inactive tab sits on `TabInactive` with `TabStrokeStyle1` dividers, and the text takes `TabText`. The hover highlight stuck and the active outline was uneven, and both were fixed (section 9).
+  - Checked in NW.js over CDP: the layer rows, the toggles, the brush list following `brush.add` and `brush.delete`, and the Properties body scrolling.
 
 ### Milestone 4: the blur brush
 
@@ -300,6 +307,10 @@ Filled in as the work goes.
 | L7: no editor received a key-up                                                                                                                                                                 | scripts/screen/FrameManager.ts, ScreenArea.ts  | b2a9dbc0                           |
 | L8: a cancelled modal op dropped the redo entries, and its memory size was cached while it was small                                                                                            | scripts/path-controller/toolsys/toolstack.ts   | submodule e55c10c, parent 18793e9a |
 | L9: a copy of a `FloatArrayProperty` came back empty                                                                                                                                            | scripts/path-controller/toolsys/props/array.ts | submodule 7fd2452, parent 48e55038 |
+| L6: a refused hotkey, tool button or press had no shared way to report its reason                                                                                                               | scripts/path-controller/toolsys/refusal.ts     | submodule 1c68aff, parent f2fcb2ca |
+| An active list item could not be given light text, so a theme with a dark active fill made it unreadable. `ListBox` also always showed both scrollbars                                          | scripts/widgets/ui_listbox.ts                  | ed027ed3                           |
+| Tabs (4.13): the hover highlight never cleared once the pointer left a tab, and one corner of the active tab's outline was 2 px off                                                             | scripts/widgets/ui_tabs.ts                     | 4caa498d                           |
+| A `Curve1D` had no snapshot, so a path watcher on one could not see an edit made in place and warned at start-up                                                                                | scripts/path-controller/curve/curve1d.ts       | submodule 10bcf1b, parent e497a6b9 |
 
 ### Library faults seen and left
 
@@ -315,7 +326,11 @@ Filled in as the work goes.
   - It draws the image at once, so an SVG image that has not loaded yet draws blank.
 - **Layer caches are keyed by the layer object, not its id (4.11).** A new document starts its ids again from the same number, so an id would find the old document's cache.
 - **The canvas editor keeps `panX`, `panY` and `zoom` as its own fields (4.11).** Its `STRUCT` saves them with the screen as plain doubles, and the zoom-about-a-point arithmetic is three lines. `PanZoomTransform` would need converting on save and load, for no gain.
-- **Until L6 lands, the canvas editor shows a refusal itself.** It catches the rejected `execTool` of a press it started and writes the reason in its status line. L6 replaces this with the library's hook.
+- **A refusal reaches the status line through the library's reporter (L6).** The app's reporter stores the reason on the app state, and every canvas shows it. A press on the canvas passes its rejection to `reportIfRefused` like any other.
+- **The layer list is the app's own widget, not a `ListBox`.** A row holds two toggles, an icon and a name that renames in place, and a `ListBox` row holds a label.
+- **The opacity slider binds to `doc.layers[<id>].opacity` and is rebuilt when the active layer changes,** so an undo of an opacity change lands on the layer it changed (the undo rule in paint/CLAUDE.md).
+- **The brush list fills its column by setting its width after `checkInit`.** `ListBox` reads its width from the theme in pixels only.
+- **The Tool tab is built by the active mode's `buildProperties`,** and rebuilt when the mode changes.
 - **The tool mode enum stays the fixed `ToolModes` table,** and the registry maps each value to its mode's one instance. Building the enum from the registry would gain nothing with two modes.
 - **The library's undo and redo tiles are coloured.** The app draws neutral ones and points the names `UNDO` and `REDO` at them through the `icons` start argument. The library's tiles are unchanged.
 

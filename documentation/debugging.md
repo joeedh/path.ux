@@ -306,6 +306,8 @@ by that.
 - **Fix.** Import the module for its side effect as well: `import "./canvas_view";` next to
   `import type { CanvasView } from "./canvas_view";`.
 - **How to tell.** `customElements.get("<tag>")` is undefined in the running page.
+- **In a test** the same slip reads `TypeError: bar.addTab is not a function`, when the test
+  imports the widget's class only to cast `createElement`'s result.
 
 ## A value saved and loaded comes back slightly different
 
@@ -340,3 +342,12 @@ by that.
   inside the promise, and the promise rejects at once.
 - **Fix.** Call `_setModalAreaClass({ lock() {}, unlock() {} })` from
   scripts/path-controller/util/simple_events.ts before the test starts a modal op.
+
+## A tab bar in a test turns vertical after its first redraw
+
+- **Symptom.** A test hovers a point to the right of every tab, and the highlight still lands on
+  a tab.
+- **Cause.** `TabBar.updatePos` sets `horiz` from the `bar_pos` attribute on every forced update.
+  A bar built alone has no attribute, so the first redraw makes it vertical, and the hit test
+  then compares `y` instead of `x`. A `TabContainer` always sets the attribute.
+- **Fix.** Give a bar built in a test `bar.setAttribute("bar_pos", "top")` before using it.

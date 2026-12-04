@@ -4,6 +4,7 @@ import {
   KeyMap,
   PackFlags,
   UIBase,
+  reportIfRefused,
   type Container,
   type ContextLike,
   type DataAPI,
@@ -31,7 +32,11 @@ const MAX_ZOOM = 32;
 /** One step of the zoom commands, and of one notch of the wheel. */
 const ZOOM_STEP = 1.25;
 
-type PaintEditorCtx = IContextBase & { doc?: PaintDocument; tools?: ToolSettings };
+type PaintEditorCtx = IContextBase & {
+  doc?: PaintDocument;
+  tools?: ToolSettings;
+  state?: { lastRefusal: string };
+};
 
 /**
  * The canvas editor: a header with undo, redo and the tool mode, the view, and a status
@@ -63,8 +68,6 @@ paint.CanvasEditor {
 
   /** The pointer's position in the view, in CSS pixels, while it is over the view. */
   hoverView: [number, number] | undefined;
-  /** The reason the last command started here was refused, or an empty string. */
-  lastRefusal = "";
 
   private _spaceDown = false;
   // the document the view was last placed for; a new document is fitted again
@@ -167,7 +170,7 @@ paint.CanvasEditor {
         this.status.pos,
         hover?.kind === "canvas" ? `${Math.floor(hover.x)}, ${Math.floor(hover.y)}` : ""
       );
-      setText(this.status.refusal, this.lastRefusal);
+      setText(this.status.refusal, this.paintCtx?.state?.lastRefusal ?? "");
     }
   }
 
@@ -216,10 +219,11 @@ paint.CanvasEditor {
   /** Runs a tool started here, and shows the reason in the status line if it is refused. */
   runTool(op: ToolOp, e?: PointerEvent) {
     const ctx = this.ctx as unknown as ContextLike;
-    this.lastRefusal = "";
 
     ctx.toolstack.execTool(ctx, op, e).catch((err: unknown) => {
-      this.lastRefusal = err instanceof Error ? err.message : String(err);
+      if (!reportIfRefused(err, ctx)) {
+        console.error(err);
+      }
     });
   }
 

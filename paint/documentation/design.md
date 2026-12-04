@@ -42,6 +42,15 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 - **Controls are 24 px high,** icon buttons 28 px. Corners of controls are rounded by 3 px. Areas and the document have square corners.
 - **Menus** sit on `field` with a soft shadow, the only shadow in the app, because a menu floats above the work.
 
+## Lists
+
+- **The layer list** (`paintlayers` in the theme) has one row a layer, top first, 28 px high. Rows sit 1 px apart on the panel colour, so a value step parts them rather than a line.
+- **A row reads left to right:** visibility, lock, the layer's type, the name. The toggles are 20 px and the type icon 16 px, so the toggles read as the things to press.
+- **A toggle in its usual state is faint** (35 % opacity): a visible layer's eye and an unlocked layer's lock. A hidden or locked layer's icon is full strength, so the exceptions stand out down the column. A hidden layer's name is dimmed as well.
+- **The active row is the dark `selected` fill with light text and inverted icons,** the same mark as the checked tool button. The active brush in the brush list takes the same fill, with `ListActiveText` giving it light text.
+- **Under the list** are the active layer's opacity and the layer commands. The commands are short words (New, Duplicate, Delete, Up, Down, Clear), because their full names are in the Layer menu and in each button's tooltip.
+- **The brush list** is four rows high and scrolls past that. It shows scrollbars only when it overflows.
+
 ## Layout
 
 ```text

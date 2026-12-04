@@ -1,4 +1,4 @@
-import { HotKey, type ContextLike, type KeyMap } from "path.ux";
+import { HotKey, type Container, type ContextLike, type KeyMap } from "path.ux";
 
 import { PaintIcons } from "../core/icon_ids";
 import { ToolPaths } from "../core/toolpaths";
@@ -32,6 +32,26 @@ export class PaintMode extends ToolMode {
 
   cursor() {
     return "crosshair";
+  }
+
+  /** The brush list with its commands, then the active brush's settings. */
+  buildProperties(con: Container<ContextLike>) {
+    const list = con.listbox("tools.brushes");
+    // the list's init sets a fixed width from the theme; this one fills the column
+    list.checkInit();
+    list.style.width = "100%";
+
+    const row = con.row();
+    row.tool(`${ToolPaths.BRUSH_NEW}|New`);
+    row.tool(`${ToolPaths.BRUSH_DELETE}|Delete`);
+
+    con.prop("tools.brush.name");
+    con.prop("tools.brush.type");
+    con.prop("tools.brush.radius");
+    con.prop("tools.brush.spacing");
+    con.prop("tools.brush.strength");
+    con.prop("tools.brush.color");
+    con.prop("tools.brush.falloff");
   }
 
   /** The brush's outline at the pointer. */

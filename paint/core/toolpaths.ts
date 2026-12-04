@@ -12,6 +12,16 @@ export const ToolPaths = {
   BRUSH_LARGER : "brush.step_radius(dir=1)",
   BRUSH_SMALLER: "brush.step_radius(dir=-1)",
 
+  LAYER_NEW_RASTER: "layer.add(type='RASTER')",
+  LAYER_DUPLICATE : "layer.duplicate()",
+  LAYER_DELETE    : "layer.delete()",
+  LAYER_UP        : "layer.move(dir=1)",
+  LAYER_DOWN      : "layer.move(dir=-1)",
+  LAYER_CLEAR     : "layer.clear()",
+
+  BRUSH_NEW   : "brush.add()",
+  BRUSH_DELETE: "brush.delete()",
+
   ZOOM_IN    : "view.zoom(dir=1)",
   ZOOM_OUT   : "view.zoom(dir=-1)",
   FIT        : "view.fit()",

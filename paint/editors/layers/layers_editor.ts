@@ -8,12 +8,25 @@ import {
 } from "path.ux";
 
 import { makeEditorBody } from "../editor_body";
-
+import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
+import type { LayerList } from "./layer_list";
+import "./layer_list";
+
+/** The commands under the list, each with the short label its button shows. */
+const COMMANDS: [string, string][] = [
+  [ToolPaths.LAYER_NEW_RASTER, "New"],
+  [ToolPaths.LAYER_DUPLICATE, "Duplicate"],
+  [ToolPaths.LAYER_DELETE, "Delete"],
+  [ToolPaths.LAYER_UP, "Up"],
+  [ToolPaths.LAYER_DOWN, "Down"],
+  [ToolPaths.LAYER_CLEAR, "Clear"],
+];
 
 /**
- * The Layers editor: the document's layers, top first. Milestone 3 replaces the
- * placeholder rows with the layer list widget.
+ * The Layers editor: the layer list, the active layer's opacity, and the layer commands.
+ * The opacity slider binds to the active layer's id and is rebuilt when the active layer
+ * changes, so its undo lands on the layer it edited.
  */
 export class LayersEditor<CTX extends IContextBase = IContextBase> extends simple.Editor<CTX> {
   static STRUCT = `
@@ -21,8 +34,9 @@ paint.LayersEditor {
 }
 `;
 
-  private _lastKey = "";
-  private _rows: Container<CTX> | undefined;
+  list: LayerList<CTX> | undefined;
+  private _activeProps: Container<CTX> | undefined;
+  private _activeId: number | undefined;
 
   static define() {
     return {
@@ -45,36 +59,40 @@ paint.LayersEditor {
 
   init() {
     super.init();
-    this._rows = makeEditorBody(this, this.container);
-    this.rebuild();
-  }
 
-  /** Builds one row for each layer, top first. */
-  rebuild() {
-    const doc = this.doc;
-    const list = this._rows;
-    if (!list) {
-      return;
-    }
+    const body = makeEditorBody(this, this.container);
 
-    list.clear();
-    if (!doc) {
-      return;
-    }
+    this.list = UIBase.createElement("paint-layer-list-x") as LayerList<CTX>;
+    body.add(this.list);
 
-    for (const layer of doc.layers.slice().reverse()) {
-      list.label(layer.name);
+    this._activeProps = body.col();
+
+    const buttons = body.row();
+    buttons.style.flexWrap = "wrap";
+    for (const [path, label] of COMMANDS) {
+      buttons.tool(`${path}|${label}`);
     }
   }
 
   update() {
     super.update();
 
-    const doc = this.doc;
-    const key = doc ? doc.layers.map((layer) => layer.id + ":" + layer.name).join() : "";
-    if (key !== this._lastKey) {
-      this._lastKey = key;
-      this.rebuild();
+    const id = this.doc?.activeLayer;
+    if (id !== this._activeId) {
+      this._activeId = id;
+      this._buildActiveProps(id);
+    }
+  }
+
+  private _buildActiveProps(id: number | undefined) {
+    const con = this._activeProps;
+    if (!con) {
+      return;
+    }
+
+    con.clear();
+    if (id !== undefined && this.doc?.getLayer(id)) {
+      con.prop(`doc.layers[${id}].opacity`);
     }
   }
 
