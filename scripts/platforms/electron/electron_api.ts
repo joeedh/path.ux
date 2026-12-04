@@ -35,11 +35,6 @@ interface NodeFS {
   writeFileSync(path: string, data: unknown): void;
 }
 
-interface IcoGenModule {
-  GetRequiredICOImageSizes(): number[];
-  GenerateICO(images: unknown[]): unknown;
-}
-
 let _nativeTheme: NativeThemeProxy | undefined;
 
 function getNativeTheme() {
@@ -327,64 +322,49 @@ export function checkInit() {
 
 export const iconcache: Record<string, unknown> = {};
 
+/**
+ * Draws an icon to a PNG in the system's temporary folder and returns the file's path, for an
+ * Electron menu item. Each process, icon, size and colour choice gets its own file.
+ */
 export function getNativeIcon(icon: number, iconsheet = 0, invertColors = false, size = 16) {
-  let icongen: IcoGenModule;
-
-  try {
-    icongen = myRequire("./icogen.js") as IcoGenModule;
-  } catch (error: unknown) {
-    icongen = myRequire("./icogen.cjs") as IcoGenModule;
-  }
-
-  (window as unknown as Record<string, unknown>).icongen = icongen;
-
   const manager = getIconManager();
-  const images: unknown[] = [];
+  const closestSheet = manager.findClosestSheet(size);
+  const tilesize = manager.getTileSize(closestSheet);
 
-  //for (let size of sizes) {
-  if (1) {
-    const closestSheet = manager.findClosestSheet(size);
-    const tilesize = manager.getTileSize(closestSheet);
+  const canvas = document.createElement("canvas");
+  const g = canvas.getContext("2d")!;
 
-    const canvas = document.createElement("canvas");
-    const g = canvas.getContext("2d")!;
+  canvas.width = canvas.height = size;
 
-    canvas.width = canvas.height = size;
-
-    if (invertColors) {
-      g.filter = "invert(100%)";
-    }
-
-    const scale = size / tilesize;
-    g.scale(scale, scale);
-
-    manager.canvasDraw(
-      { getDPI: () => 1.0 } as unknown as import("../../core/ui_base").UIBase,
-      canvas,
-      g,
-      icon,
-      0,
-      0,
-      closestSheet
-    );
-
-    const header = "data:image/png;base64,";
-    let data: unknown = canvas.toDataURL();
-
-    data = (data as string).slice(header.length, (data as string).length);
-    data = Buffer.from(data as string, "base64");
-
-    (myRequire("fs") as NodeFS).writeFileSync("./myicon2.png", data);
-
-    images.push(data);
+  if (invertColors) {
+    g.filter = "invert(100%)";
   }
-  //}
 
-  //let ico = icongen.GenerateICO(images);
-  //icon = nativeImage.createFromBuffer(ico);
-  //icon = nativeImage.createFromBitmap(ico);
-  //myRequire("fs").writeFileSync("myicon2.ico", ico);
-  return "myicon2.png";
+  const scale = size / tilesize;
+  g.scale(scale, scale);
+
+  manager.canvasDraw(
+    { getDPI: () => 1.0 } as unknown as import("../../core/ui_base").UIBase,
+    canvas,
+    g,
+    icon,
+    0,
+    0,
+    closestSheet
+  );
+
+  const header = "data:image/png;base64,";
+  const data = Buffer.from(canvas.toDataURL().slice(header.length), "base64");
+
+  const os = myRequire("os") as { tmpdir(): string };
+  const path = myRequire("path") as { join(...parts: string[]): string };
+  const proc = myRequire("process") as { pid: number };
+
+  const name = `pathux-icon-${proc.pid}-${icon}-${size}${invertColors ? "-inverted" : ""}.png`;
+  const file = path.join(os.tmpdir(), name);
+  (myRequire("fs") as NodeFS).writeFileSync(file, data);
+
+  return file;
 }
 
 const map: Record<string, string> = {
