@@ -91,13 +91,36 @@ Each experiment records what was built, what was observed and what it says about
 
 An agent reviewed the stage 1 commit and reported thirteen findings. All were fixed, and each fix that changes behaviour has a regression test.
 
-- **The solver could report a false proof.** The number of stand-in elements in a universe depended on the order of the atoms, and each kind had a universe of its own, so a reference to a sub-kind could never be a member of a set of its parent kind. The universe is now sized by a stated argument: any real state can be cut down to the named constants plus one witness for each thing an atom can demand. Every kind now shares its root kind's universe.
+- **The solver could report a false proof.** The number of stand-in elements in a universe depended on the order of the atoms, and each kind had a universe of its own, so a reference to a sub-kind could never be a member of a set of its parent kind. The universe is now sized by a stated argument: any real state can be cut down to the named constants plus one witness for each thing an atom can demand. Every kind now shares its root kind's universe. Review 2 found one more false proof of this sort, described below.
 - **The dead-binding check compared bindings in pairs.** A binding hidden by two conditional keymaps that cover every state between them went unreported. The check now asks whether the later condition implies the union of the earlier ones.
-- **A proof could be vacuous, or rest on an untested invariant, without saying so.** A rule whose condition can never hold is now `unverified`. A proof names the invariants it rests on, and is withdrawn when the evidence breaks one of them.
+- **A proof could be vacuous, or rest on an untested invariant, without saying so.** A rule whose condition can never hold is now `unverified`. A proof names the invariants it rests on, and is withdrawn when the evidence breaks one of them. Review 2 found that only guarantees about enabled state did this, and every rule kind that uses the solver does now.
 - **A protocol's route rules ignored scope.** An editor passed because another editor had a button for the same command. Route rules that come from a claim now count only routes a user can take from the claiming editor.
 - **The model and the host could disagree.** Two tools with one id overwrote each other silently, a menu opener was recorded and could not be pressed, and the host re-read an editor's keymap list on every key while the model had recorded it once.
 - **Smaller fixes.** A solver that gives up now produces `unverified` in place of a pass, a claim with a missing kind produces a finding in place of an exception, and `valid-state` says that it tested nothing when no snapshot was supplied.
 - **Design points taken forward.** Rule kinds are a closed union that three modules switch on. A matched key binding takes the key even when its command refuses, and the model now states that as a host fact.
+
+### Review 2, after stage 2
+
+An agent reviewed the stage 2 commit. Its findings are fixed except the one listed last, and tests/uxmodel/review2.test.ts holds a regression test for each fix that changes behaviour.
+
+- **The solver could still report a false proof, in two ways.**
+  - All scalar terms of one universe shared a single stand-in element, so "x is in S" appeared to imply "y is in S". Each scalar term now gets an element of its own.
+  - A string term tested for membership in a set of an enum never took the enum's values. The solver now answers `unknown` when the two sides of a membership test hold different types.
+- **Invariants that contradict each other proved every guarantee.** Each invariant is now tested against the others over the same state, and one that cannot hold with them is a violation.
+- **Only guarantees about enabled state recorded what they rested on.** Proofs about routes, key bindings, machines and press coverage also use invariants, and they stayed proved after a snapshot broke one. Every such proof now lists the invariants that share state with the predicates it used. The list can include an invariant the proof did not need, so a proof may be withdrawn that could have stood.
+- **A hotkey counted as a route even when an earlier keymap always took the key.** One rule called the command reachable while another reported that the binding could never run. A dead binding is no longer a route.
+- **The trace checks missed three things.**
+  - A derived state was reported as a stray write whenever a tool wrote the state it is defined over.
+  - The host copied state one level deep, so a value changed in place looked unchanged.
+  - Nested values were spelled in a way that made different values look equal.
+- **The host disagreed with its own notes in two places.** A gesture under way on one surface did not stop a press on another. A key pressed during a gesture was matched without the facts of the pointer event, while the static check assumed those facts were available.
+- **The diagram editor restored stale positions.** Pressing a shape and then Escape moved it back to where an earlier, finished drag had started. No check reported it, because a shape's position is not state the model declares. The app is fixed, and X6 now states the limit.
+- **Smaller fixes.**
+  - A waiver for a rule the checker supplies itself is now reported when it is stale.
+  - Two claims of one protocol in one editor no longer overwrite each other when their keys are compared.
+  - A restoring row no longer compares against the start of an earlier gesture.
+- **Left as it is.** A counterexample from the solver leaves out the assumptions that share no state with the question, so the state it prints may be incomplete. This cannot produce a wrong proof.
+- **Claims corrected in this plan.** X5 said a host that dispatches in the wrong order is caught, and X6 said a cancel that fails to restore is caught. Both now say what was tested.
 
 ## Findings
 
@@ -105,8 +128,8 @@ An agent reviewed the stage 1 commit and reported thirteen findings. All were fi
 
 - A state source needs three things from the host: a declared type, a reader, and whether changes are announced. That is option B from the discussion of question 13, and nothing else was needed to register state that has no datapath.
 - A snapshot validates every value against its declared type. A wrong value is a finding in its own right, since every check that reads it is meaningless.
-- **A watched source can be held to its word.** The trace records which watchers were told during each input. A watched source that changed without telling them is a violation. A polled source cannot fail this way, so marking a source as watched is a claim the checker tests.
-- **State computed by an accessor is a hole in every proof that reads it.** The guarantee "Clear is offered whenever there are items" is refuted when `hasItems` is an accessor, because the solver must treat it as free.
+- **A source declared as watched is checked against that declaration.** The trace records which watchers were told during each input. A watched source that changed without telling them is a violation. A polled source cannot fail this way, so marking a source as watched is a claim the checker tests.
+- **No proof can go through state that an accessor computes.** The guarantee "Clear is offered whenever there are items" is refuted when `hasItems` is an accessor, because the solver must treat it as free.
 - **Declaring the same state as a closed predicate closes the hole.** With `derive(hasItems, nonEmpty(items))` the host computes the value from the predicate, and the same guarantee is proved, with the definition named as what the proof rests on. The notes app uses this for `page.writing`.
 - Proposal: keep both forms. An accessor with declared reads is the escape, and a closed definition is the form to prefer.
 
@@ -137,14 +160,14 @@ An agent reviewed the stage 1 commit and reported thirteen findings. All were fi
 - **The model states the whole key order for each editor.** A focused text input, then a gesture in progress, then the editor's keymaps, then the screen keymap, then other editors when that fallback is on. `resolveKey` answers who takes a key in a given state from the model alone.
 - **Shadowing is decided over that order with the solver**, including keymaps that apply only in some states. A binding hidden by two conditional keymaps that between them cover every state is found.
 - **The other-editors fallback is a separate rule.** `no-borrowed-keys` reports each key that, pressed in one editor, runs another editor's binding.
-- **A trace is checked against the declared order.** For every recorded key the model's answer has to match what the host did. A host that dispatches differently from its own declaration is caught.
+- **A trace is checked against the declared order.** For every recorded key the model's answer has to match what the host did. The test for this edits a recorded trace so that it names the wrong keymap. No test runs a host that really dispatches in another order.
 - How a mode departs from the editor's pointer order was left open by the owner. In the prototype a mode contributes a machine with a condition, listed before the editor's own machine. The diagram's drawing tool works this way and nothing else was needed.
 
 ### X6: machines
 
 - A machine is a table of rows that the host both runs and records. Static checks under a profile: rows an earlier row always takes, states nothing leads to, states with no way back, held states with no restoring exit, commands no row can run, and rows that can fire while their command refuses.
 - **A machine away from its start state owns the pointer and the keyboard.** Escape during a drag goes to the machine and never to a keymap. The model states this as a host fact.
-- **A trace is checked against the table.** Each recorded step has to be the first row that matches the recorded facts. A row marked as restoring has to leave declared state as it was when the machine left its start state, and a cancel that forgets to is caught.
+- **A trace is checked against the table.** Each recorded step has to be the first row that matches the recorded facts. A row marked as restoring has to leave declared state as it was when the machine left its start state, and a cancel that leaves declared state changed is reported. State the model does not declare is outside this check, which is how the diagram editor's own cancel went wrong unnoticed (Review 2).
 - A row's handler is a name. The model knows when it runs and nothing about what it does, which the readability test below also ran into.
 
 ### X7: anchors

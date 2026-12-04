@@ -124,9 +124,9 @@ export function toTouch(
       min : options.minTarget,
     });
     log.push({
-      rule: "touch.min-target",
+      rule  : "touch.min-target",
       action: "added",
-      note: "the desktop set had no size rule",
+      note  : "the desktop set had no size rule",
     });
   }
   out.push({

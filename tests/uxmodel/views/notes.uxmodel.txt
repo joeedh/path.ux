@@ -138,26 +138,26 @@ proved (30)
   [static] protocol:Modal@page: page.writing: on is bound to page.writing: bool
   [static] protocol:Clipboard@page: app.hasClipboard: holds is bound to app.hasClipboard: bool
   [static] house.unique-keys: nodes: 11 node keys are unique within their scopes
-  [static] house.no-dead-bindings: list: each of 4 binding(s) reachable from list can run
-  [static] house.no-dead-bindings: page: each of 4 binding(s) reachable from page can run
+  [static] house.no-dead-bindings: list: each of 4 binding(s) reachable from list can run (given definition:page.writing)
+  [static] house.no-dead-bindings: page: each of 4 binding(s) reachable from page can run (given definition:page.writing)
   [static] house.every-command-is-visible: notes.new: reachable by button, hotkey
   [static] house.every-command-is-visible: notes.delete: reachable by button, hotkey
   [static] house.every-command-is-visible: notes.select_all: reachable by menu, hotkey
-  [static] house.every-command-is-visible: notes.select_none: reachable by menu, hotkey
+  [static] house.every-command-is-visible: notes.select_none: reachable by menu, hotkey (given definition:page.writing)
   [static] house.every-command-is-visible: notes.open: reachable by button
   [static] house.every-command-is-visible: page.write: reachable by button, hotkey
-  [static] house.every-command-is-visible: page.done: reachable by button, hotkey
+  [static] house.every-command-is-visible: page.done: reachable by button, hotkey (given definition:page.writing)
   [static] house.every-command-is-visible: page.copy: reachable by menu, hotkey
   [static] house.every-command-is-visible: page.paste: reachable by menu, hotkey
-  [static] house.select-all-key: Selection.selectAll: 1 editor(s) agree on ctrl+A
-  [static] house.select-none-key: Selection.selectNone: 1 editor(s) agree on Escape
-  [static] house.no-borrowed-keys: list: no key pressed in list reaches another editor's keymap
-  [static] house.no-borrowed-keys: page: no key pressed in page reaches another editor's keymap
+  [static] house.select-all-key: Selection.selectAll: 1 editor(s) agree on ctrl+A (given definition:page.writing)
+  [static] house.select-none-key: Selection.selectNone: 1 editor(s) agree on Escape (given definition:page.writing)
+  [static] house.no-borrowed-keys: list: no key pressed in list reaches another editor's keymap (given definition:page.writing)
+  [static] house.no-borrowed-keys: page: no key pressed in page reaches another editor's keymap (given definition:page.writing)
   [static] house.min-target: nodes: each of 12 pressable control(s) is at least 20 pixels
   [static] Selection.selectAll.route@list: notes.select_all: reachable from list by menu, hotkey
-  [static] Selection.selectNone.route@list: notes.select_none: reachable from list by menu, hotkey
+  [static] Selection.selectNone.route@list: notes.select_none: reachable from list by menu, hotkey (given definition:page.writing)
   [static] Searchable.has-a-field@list: list: has a search field
-  [static] Modal.leave.route@page: page.done: reachable from page by button, hotkey
+  [static] Modal.leave.route@page: page.done: reachable from page by button, hotkey (given definition:page.writing)
   [static] Modal.can-always-leave@page: page.done: enabled whenever page.writing = true (given definition:page.writing)
   [static] Modal.escape-leaves@page: page.done: Escape leaves the state
   [static] Clipboard.copy.route@page: page.copy: reachable from page by menu, hotkey

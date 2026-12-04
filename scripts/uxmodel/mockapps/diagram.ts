@@ -333,6 +333,7 @@ export class CanvasEditor extends Editor<DiagramDoc> {
             },
             pick: (event) => {
               this.selectionBefore = [...doc.selection];
+              this.positionsBefore.clear();
               if (!doc.selection.has(event.shape!)) {
                 doc.select([event.shape!]);
               }

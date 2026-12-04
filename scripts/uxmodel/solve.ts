@@ -35,7 +35,7 @@ function closedDomain(type: StateType): unknown[] | undefined {
   }
 }
 
-/** The type a term's elements have: the member type of a set or an optional, else its own. */
+/** Returns the member type of a set or an optional, and the type itself for a scalar. */
 function memberType(type: StateType): StateType {
   return type.t === "set" || type.t === "optional" ? type.of : type;
 }
@@ -62,6 +62,13 @@ function universeKey(element: StateType): string | undefined {
   }
 }
 
+function sameClosed(a: StateType, b: StateType): boolean {
+  if (a.t === "bool" && b.t === "bool") {
+    return true;
+  }
+  return (a.t === "enum" || a.t === "variant") && a.t === b.t && a.name === b.name;
+}
+
 /** A set of sets, or an optional set, has no abstraction here and is reported as unknown. */
 function unsupported(type: StateType): boolean {
   const member = memberType(type);
@@ -83,21 +90,16 @@ function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, 
   const extra = new Map<string, number>();
   const bump = (key: string, by: number) => extra.set(key, (extra.get(key) ?? 0) + by);
 
-  const scalars = new Set<string>();
   for (const term of terms) {
     const key = universeKey(memberType(term.type));
     if (key === undefined) {
       continue;
     }
     named.set(key, named.get(key) ?? new Set());
-    if (term.type.t === "optional") {
+    // an optional or a scalar term holds one element, which needs a stand-in of its own
+    if (term.type.t !== "set") {
       bump(key, 1);
-    } else if (term.type.t !== "set") {
-      scalars.add(key);
     }
-  }
-  for (const key of scalars) {
-    bump(key, 1);
   }
 
   const seen = new Set<string>();
@@ -170,8 +172,26 @@ function domainOf(term: Term, all: Map<string, unknown[]>): unknown[] | string {
 function findModel(preds: readonly Pred[]): SolveResult {
   const all = and(...preds);
   const terms = termsOf(all);
-  const shared = universes(terms, atomsOf(all));
+  const atoms = atomsOf(all);
+  const shared = universes(terms, atoms);
   const domains: unknown[][] = [];
+
+  // two terms compared with each other have to draw their elements from one place
+  for (const atom of atoms) {
+    if (atom.op === "within" || atom.op === "member") {
+      const a = memberType(atom.term.type);
+      const b = memberType(atom.of.type);
+      if (
+        universeKey(a) !== universeKey(b) ||
+        (universeKey(a) === undefined && !sameClosed(a, b))
+      ) {
+        return {
+          status: "unknown",
+          reason: `${atom.term.path} and ${atom.of.path} hold different types of element`,
+        };
+      }
+    }
+  }
 
   let states = 1;
   for (const term of terms) {

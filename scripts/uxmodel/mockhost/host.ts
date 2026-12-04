@@ -1,5 +1,5 @@
 import { normalizeChord } from "../keys";
-import { MachineRunner, type MachineDef, type MachineStep } from "../machine";
+import { MachineRunner, type MachineDef } from "../machine";
 import {
   commandKey,
   Model,
@@ -341,18 +341,22 @@ export abstract class Editor<CTX> {
   abstract build(ux: EditorBuilder<CTX>): void;
 }
 
-/** What one dispatch did, before the host adds the state around it. */
+/** Holds what one dispatch did, before the host adds the state around it. */
 type Outcome = Pick<TraceEvent, "takenBy" | "ran"> &
   Partial<Pick<TraceEvent, "command" | "refusal" | "step" | "facts">>;
 
+/** Copies a value all the way down, so that a later change in place cannot reach the copy. */
 function copy(value: unknown): unknown {
   if (value instanceof Set) {
-    return new Set(value);
+    return new Set([...value].map(copy));
   }
   if (Array.isArray(value)) {
-    return [...value];
+    return value.map(copy);
   }
-  return typeof value === "object" && value !== null ? { ...value } : value;
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([name, field]) => [name, copy(field)]));
+  }
+  return value;
 }
 
 /**
@@ -503,6 +507,8 @@ export class App<CTX> {
     return answer === true ? undefined : answer;
   }
 
+  private pointerFacts: ReadonlyMap<Term, unknown> = new Map();
+
   /** The machine that holds the input, if a gesture is in progress. */
   private owner(): { surface: Surface<CTX>; runner: MachineRunner<unknown> } | undefined {
     for (const surface of this.surfaces.values()) {
@@ -553,7 +559,7 @@ export class App<CTX> {
 
   /** Fires a matched row and runs the command it names. */
   private fire(runner: MachineRunner<unknown>, index: number, event: unknown): Outcome {
-    const step: MachineStep = runner.fire(index, event);
+    const step = runner.fire(index, event);
     const takenBy = `machine ${runner.def.id}`;
     const command = runner.def.transitions[index].command;
     const def = command === undefined ? undefined : this.tools.get(command);
@@ -586,12 +592,15 @@ export class App<CTX> {
         return { takenBy: `field ${field.node}`, ran: true };
       }
 
+      // a key pressed during a gesture sees the facts of the last pointer event
       const held = this.owner();
       if (held !== undefined) {
-        const index = held.runner.match(`key:${name}`, this.model.env);
+        const facts = this.pointerFacts;
+        const env = (term: Term) => (facts.has(term) ? facts.get(term) : this.model.env(term));
+        const index = held.runner.match(`key:${name}`, env);
         return index < 0
-          ? { takenBy: `machine ${held.runner.def.id}`, ran: false }
-          : this.fire(held.runner, index, undefined);
+          ? { takenBy: `machine ${held.runner.def.id}`, ran: false, facts }
+          : { ...this.fire(held.runner, index, undefined), facts };
       }
 
       const chains = [this.active === undefined ? [] : (this.chains.get(this.active) ?? [])];
@@ -627,6 +636,13 @@ export class App<CTX> {
       }
       const facts = surface.facts(event);
       const env = (term: Term) => (facts.has(term) ? facts.get(term) : this.model.env(term));
+      this.pointerFacts = facts;
+
+      // a gesture under way on another surface holds the pointer here as well
+      const elsewhere = this.owner();
+      if (elsewhere !== undefined && elsewhere.surface !== surface) {
+        return { takenBy: `machine ${elsewhere.runner.def.id}`, ran: false, facts };
+      }
 
       const held = surface.runners.find((runner) => !runner.idle);
       const candidates =

@@ -336,6 +336,7 @@ export class CanvasEditor extends Editor<DiagramDoc> {
             remember: (event) => {
               this.pressed = event.shape!;
               this.selectionBefore = [...doc.selection];
+              this.positionsBefore.clear();
             },
             pick     : () => doc.select([this.pressed]),
             toggle: () => {

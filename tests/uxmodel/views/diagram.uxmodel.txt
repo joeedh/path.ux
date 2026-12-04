@@ -266,7 +266,7 @@ proved (37)
   [static] house.no-dead-bindings: canvas: each of 11 binding(s) reachable from canvas can run
   [static] house.no-dead-bindings: outline: each of 4 binding(s) reachable from outline can run
   [static] house.every-command-is-visible: diagram.select_all: reachable by button, menu, hotkey
-  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture, hotkey
+  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.every-command-is-visible: diagram.delete: reachable by button, menu, hotkey
   [static] house.every-command-is-visible: diagram.draw_rect: reachable by button, hotkey
   [static] house.every-command-is-visible: diagram.draw_ellipse: reachable by button, hotkey
@@ -282,14 +282,14 @@ proved (37)
   [static] house.no-borrowed-keys: canvas: no key pressed in canvas reaches another editor's keymap
   [static] house.no-borrowed-keys: outline: no key pressed in outline reaches another editor's keymap
   [static] house.surfaces-declared: canvas/surface:view: every pointer handler is a declared machine: canvas.draw > canvas.pick
-  [static] house.press-covered: canvas/surface:view: every press has a declared row
+  [static] house.press-covered: canvas/surface:view: every press has a declared row (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.machines-sound: canvas.draw: 1 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
-  [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
+  [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.min-target: nodes: each of 21 pressable control(s) is at least 20 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu, hotkey
-  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey
+  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button, hotkey
-  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button, hotkey
+  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] canvas.delete-works-on-a-selection: diagram.delete: enabled whenever doc.selection is not empty
   [static] canvas.select-all-works-on-a-selection: diagram.select_all: enabled whenever doc.selection is not empty (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] canvas.no-placing-outside-a-drawing-tool: diagram.place_shape: disabled whenever doc.mode is Select

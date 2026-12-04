@@ -162,7 +162,7 @@ unverified (6)
   [static] Selection.items-exist@outline: doc.selection within doc.shapes: an invariant is an assumption until a snapshot or a trace tests it
   [static] canvas.paste-works-with-a-clipboard: diagram.paste: availability is decided in opaque code, and no snapshot was supplied
 waived (1)
-  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that touch input cannot take; waived: Placing a shape is the press itself; the drawing tools that arm it are buttons.
+  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that never work with touch input; waived: Placing a shape is the press itself; the drawing tools that arm it are buttons.
 proved (35)
   [static] protocol:Selection@canvas: doc.selection: items is bound to doc.selection: ordered set<ref Shape>
   [static] protocol:Selection@canvas: doc.active: active is bound to doc.active: ref Shape?
@@ -172,7 +172,7 @@ proved (35)
   [static] protocol:Selection@outline: doc.shapes: all is bound to doc.shapes: set<ref Shape>
   [static] house.unique-keys: nodes: 22 node keys are unique within their scopes
   [static] house.every-command-is-visible: diagram.select_all: reachable by button, menu
-  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture
+  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.every-command-is-visible: diagram.delete: reachable by button, menu
   [static] house.every-command-is-visible: diagram.exit_draw: reachable by button
   [static] house.every-command-is-visible: diagram.save: reachable by menu
@@ -184,16 +184,16 @@ proved (35)
   [static] house.every-command-is-visible: diagram.duplicate: reachable by menu
   [static] house.every-command-is-visible: diagram.select_only: reachable by button
   [static] house.select-all-key: Selection.selectAll: 2 editor(s) all offer it by button
-  [static] house.select-none-key: Selection.selectNone: 2 editor(s) all offer it by button
+  [static] house.select-none-key: Selection.selectNone: 2 editor(s) all offer it by button (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.surfaces-declared: canvas/surface:view: every pointer handler is a declared machine: canvas.draw > canvas.pick
-  [static] house.press-covered: canvas/surface:view: every press has a declared row
+  [static] house.press-covered: canvas/surface:view: every press has a declared row (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.machines-sound: canvas.draw: 1 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events
-  [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events
+  [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] house.min-target: nodes: each of 22 pressable control(s) is at least 44 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu
-  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture
+  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button
-  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button
+  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] canvas.delete-works-on-a-selection: diagram.delete: enabled whenever doc.selection is not empty
   [static] canvas.select-all-works-on-a-selection: diagram.select_all: enabled whenever doc.selection is not empty (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] canvas.no-placing-outside-a-drawing-tool: diagram.place_shape: disabled whenever doc.mode is Select

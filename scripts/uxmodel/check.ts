@@ -1,4 +1,4 @@
-import { judgeBindings } from "./keys";
+import { judgeBindings, normalizeChord } from "./keys";
 import { DESKTOP, hasEvent, machineIssues, type Profile } from "./machine";
 import {
   implId,
@@ -58,7 +58,7 @@ export interface Evidence {
   readonly trace?: readonly TraceEvent[];
 }
 
-/** An invariant in use as an assumption, with the rule it came from. */
+/** Pairs an invariant in use as an assumption with the rule it came from. */
 interface Assumption {
   readonly id: string;
   readonly pred: Pred;
@@ -283,11 +283,26 @@ function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled" }>): F
  * Tells whether a route exists on the platform a rule set is checked under. A hotkey needs key
  * events, a button or a menu row needs a press, and a gesture needs a row that can still fire.
  */
-function routeWorks(frame: Frame, route: RouteDef): boolean {
+function routeWorks(frame: Frame, route: RouteDef, from?: string): boolean {
   const { model, profile } = frame;
   switch (route.via) {
-    case "hotkey":
-      return hasEvent(profile, `key:${route.chord ?? ""}`);
+    case "hotkey": {
+      const chord = normalizeChord(route.chord ?? "");
+      if (!hasEvent(profile, `key:${chord}`)) {
+        return false;
+      }
+      // a binding that an earlier keymap always takes is no way to run the command
+      const scopes = from === undefined ? [...model.chains.keys()] : [from];
+      return scopes.some((scope) =>
+        judgeBindings(model, scope, frame.assume).some(
+          ({ candidate, verdict }) =>
+            verdict !== "dead" &&
+            candidate.keymap === route.keymap &&
+            candidate.command === route.command &&
+            candidate.chord === chord
+        )
+      );
+    }
     case "gesture": {
       const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
       return (
@@ -308,7 +323,7 @@ function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Findi
     const routes = model
       .routesTo(id)
       .filter((route) => rule.scope === undefined || model.reaches(rule.scope, route.scope));
-    const working = routes.filter((route) => routeWorks(frame, route));
+    const working = routes.filter((route) => routeWorks(frame, route, rule.scope));
     const ok = working.some((route) => rule.anyOf.includes(route.via));
     const have = [...new Set(working.map((route) => route.via))].join(", ") || "none";
     const lost = routes.length - working.length;
@@ -321,7 +336,7 @@ function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Findi
       message: ok
         ? `reachable${where} by ${have}`
         : `needs a route${where} by ${rule.anyOf.join(" or ")}; has ${have}${
-            lost > 0 ? `, and ${lost} route(s) that ${profile.name} input cannot take` : ""
+            lost > 0 ? `, and ${lost} route(s) that never work with ${profile.name} input` : ""
           }`,
     };
   });
@@ -420,7 +435,7 @@ function checkConsistentChords(
       .filter((entry) => hasEvent(frame.profile, `key:${entry.candidate.chord}`))
       .map((entry) => entry.candidate.chord)
       .sort();
-    chordsByScope.set(impl.scope, [...new Set(chords)].join(", ") || "(no hotkey)");
+    chordsByScope.set(implId(impl), [...new Set(chords)].join(", ") || "(no hotkey)");
   }
 
   const distinct = new Set(chordsByScope.values());
@@ -461,9 +476,11 @@ function checkConsistentVia(
     }
     const vias = model
       .routesTo(command)
-      .filter((route) => model.reaches(impl.scope, route.scope) && routeWorks(frame, route))
+      .filter(
+        (route) => model.reaches(impl.scope, route.scope) && routeWorks(frame, route, impl.scope)
+      )
       .map((route) => route.via);
-    viasByScope.set(impl.scope, new Set(vias));
+    viasByScope.set(implId(impl), new Set(vias));
   }
 
   const all = [...viasByScope.values()];
@@ -857,8 +874,23 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   for (const impl of model.implementations) {
     out.push(...checkImplementation(model, impl));
   }
+  // invariants that cannot hold together would prove anything, so each is tested with the rest
+  for (const entry of assumptions) {
+    if (satisfiable(entry.pred, frame.assume).status === "no") {
+      out.push({
+        rule   : entry.id,
+        status : "violated",
+        tier   : "static",
+        subject: predText(entry.pred),
+        message: "cannot hold together with the other invariants over the same state",
+      });
+    }
+  }
   for (const rule of rules.rules) {
-    out.push(...checkRule(frame, rule));
+    for (const finding of checkRule(frame, rule)) {
+      const given = finding.given ?? restsOn(frame, consultedBy(frame, rule, finding.subject));
+      out.push(finding.status === "proved" && given.length > 0 ? { ...finding, given } : finding);
+    }
   }
   if (evidence.trace !== undefined) {
     const invariants = rules.rules.flatMap((rule) =>
@@ -890,10 +922,15 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     return finding;
   });
 
-  // a waiver that exempts nothing is stale, and is reported so that it gets removed
-  const ruleIds = new Set(rules.rules.map((rule) => rule.id));
+  // a waiver that exempts nothing is stale, and is reported so that it gets removed.
+  // one for a rule this run never applied says nothing either way
+  const applied = new Set([
+    "well-formed",
+    ...rules.rules.map((rule) => rule.id),
+    ...out.map((finding) => finding.rule),
+  ]);
   for (const waiver of model.waivers) {
-    if (!used.has(waiver) && ruleIds.has(waiver.rule)) {
+    if (!used.has(waiver) && applied.has(waiver.rule)) {
       settled.push({
         rule   : waiver.rule,
         status : "violated",
@@ -904,6 +941,62 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     }
   }
   return settled;
+}
+
+/**
+ * Lists the predicates a check may have handed to the solver for one finding. A proof is
+ * recorded as resting on every invariant that shares state with them, which errs towards
+ * withdrawing it.
+ */
+function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
+  const { model } = frame;
+  const ofMachine = (id: string | undefined): Pred[] => {
+    const def = id === undefined ? undefined : model.machines.get(id);
+    return def === undefined
+      ? []
+      : [
+          ...(def.when ? [def.when] : []),
+          ...def.transitions.flatMap((t) => [
+            ...(t.when ? [t.when] : []),
+            ...(t.command ? [model.commands.get(t.command)?.requires ?? always] : []),
+          ]),
+        ];
+  };
+  const ofChord = (chord: string): Pred[] =>
+    [...model.keymaps.values()]
+      .filter((keymap) =>
+        keymap.bindings.some((binding) => normalizeChord(binding.chord) === chord)
+      )
+      .flatMap((keymap) => (keymap.when ? [keymap.when] : []));
+  const ofCommand = (command: string): Pred[] =>
+    model
+      .routesTo(command)
+      .flatMap((route) =>
+        route.via === "hotkey"
+          ? ofChord(normalizeChord(route.chord ?? ""))
+          : route.via === "gesture"
+            ? ofMachine(route.machine)
+            : []
+      );
+
+  switch (rule.kind) {
+    case "no-dead-bindings":
+    case "no-borrowed-keys":
+    case "consistent-chords":
+      return [...model.keymaps.values()].flatMap((keymap) => (keymap.when ? [keymap.when] : []));
+    case "machines-sound":
+      return ofMachine(subject.split(":")[0]);
+    case "press-covered":
+      return [...(model.surfaces.get(subject)?.machines ?? []).flatMap(ofMachine), rule.within];
+    case "route":
+      return ofCommand(subject);
+    case "consistent-via":
+      return model.implementations
+        .filter((impl) => impl.protocol.name === rule.protocol)
+        .flatMap((impl) => ofCommand(impl.actions[rule.action] ?? ""));
+    default:
+      return [];
+  }
 }
 
 function predTextOf(rule: Rule): string | undefined {

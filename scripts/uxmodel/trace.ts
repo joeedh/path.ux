@@ -4,7 +4,7 @@ import { stepFault, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { evalPred, predText, type Pred, type Term } from "./predicate";
 
-/** What a host could observe about itself at one moment. */
+/** Holds what a host could observe about itself at one moment. */
 export interface TraceState {
   readonly values: ReadonlyMap<Term, unknown>;
   /** Whether each command would run. */
@@ -37,19 +37,24 @@ export interface TraceEvent {
 
 /** Spells a value so that two values of one term are equal exactly when their spellings are. */
 export function canonical(term: Term, value: unknown): string {
-  if (value === undefined || value === null) {
-    return "unset";
-  }
-  if (value instanceof Set) {
-    const members = [...value].map(String);
-    const ordered = term.type.t === "set" && term.type.ordered;
-    return `{${(ordered ? members : members.sort()).join(",")}}`;
-  }
-  if (typeof value === "object") {
-    const entries = Object.entries(value).sort(([a], [b]) => a.localeCompare(b));
-    return JSON.stringify(entries);
-  }
-  return String(value);
+  const ordered = term.type.t === "set" && term.type.ordered;
+  const spell = (part: unknown, sorted: boolean): string => {
+    if (part === undefined || part === null) {
+      return "unset";
+    }
+    if (part instanceof Set || Array.isArray(part)) {
+      const members = [...part].map((member) => spell(member, true));
+      return `{${(sorted ? members.sort() : members).join(",")}}`;
+    }
+    if (typeof part === "object") {
+      const fields = Object.entries(part)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, field]) => `${name}:${spell(field, true)}`);
+      return `(${fields.join(",")})`;
+    }
+    return JSON.stringify(part);
+  };
+  return spell(value, !ordered);
 }
 
 /** The paths of the terms whose values differ between two states. */
@@ -149,7 +154,11 @@ export function traceFindings(
     const command = event.command === undefined ? undefined : model.commands.get(event.command);
     if (command?.writes !== undefined) {
       writes.checked++;
-      const allowed = new Set(command.writes.map((term) => term.path));
+      // a derived state moves with the state it is defined over, so it is never a stray write
+      const allowed = new Set([
+        ...command.writes.map((term) => term.path),
+        ...model.definitions.map((definition) => definition.term.path),
+      ]);
       const stray = changed.filter((path) => !allowed.has(path));
       if (stray.length > 0) {
         writes.faults.push(
@@ -159,11 +168,9 @@ export function traceFindings(
     }
 
     // an opaque check that flips while none of its declared reads moved has an undeclared read
-    for (const opaque of model.commands.values()) {
-      if (!opaque.opaque) {
-        continue;
-      }
-      reads.checked++;
+    const opaques = [...model.commands.values()].filter((entry) => entry.opaque);
+    reads.checked += opaques.length > 0 ? 1 : 0;
+    for (const opaque of opaques) {
       const flipped = event.before.enabled.get(opaque.id) !== event.after.enabled.get(opaque.id);
       const moved = opaque.reads.some((term) => changed.includes(term.path));
       if (flipped && !moved) {
@@ -208,6 +215,9 @@ export function traceFindings(
               `${at}: ${def.id} cancelled without restoring ${unrestored.join(", ")}`
             );
           }
+        }
+        if (event.step.to === def.initial) {
+          leftIdleAt.delete(def.id);
         }
       }
     }

@@ -1,7 +1,7 @@
 import { always, evalPred, never, or, predText, type Env, type Pred } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 
-/** One row of a machine: from a state, on an event, under a guard, to a state. */
+/** A row takes a machine from one state to another on an event, while its guard holds. */
 export interface TransitionDef {
   readonly from: string;
   /** The event name, such as `press`, `move`, `release`, `hold` or `key:Escape`. */
