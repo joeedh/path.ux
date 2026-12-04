@@ -126,6 +126,7 @@ export default defineConfig([
       "servers/**/*.js",
       "simple_example/**/*.js",
       "example/*.cjs",
+      "paint/*.cjs",
     ],
     languageOptions: { globals: globals.node },
     rules          : { "@typescript-eslint/no-require-imports": "off" },

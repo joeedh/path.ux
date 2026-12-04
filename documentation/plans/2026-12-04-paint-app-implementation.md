@@ -1,6 +1,6 @@
 # Paint app: implementation plan for the desktop app
 
-Status: **pressure-tested once, findings folded in. No work started.** Date: 2026-12-04.
+Status: **pressure-tested once, findings folded in. Stage 2 in progress.** Date: 2026-12-04.
 Companions: [the design](2026-12-04-paint-app-design.md), [notes on the library](2026-12-04-paint-app-library-notes.md) and the app folder's `paint/CLAUDE.md`.
 
 This plan is for the agent that builds the app. Its session is launched in the worktree that section 2 names. It covers the library and build work the app needs first (stage 2) and the app itself in six milestones (stage 3).
@@ -81,27 +81,28 @@ Section 4 is in [the design file](2026-12-04-paint-app-design.md): where state l
 
 ## 5. Stage 2: library and build work
 
-Status of each task: `todo`. Each is one commit. The T tasks come first and in this order, so that every commit builds.
+Status: **in progress**. Each task is one commit, and its status follows its name. The T tasks come first and in this order, so that every commit builds.
 
 Tooling:
 
-- **T1. The app folder's scaffolding.** `package.json`, `tsconfig.json`, the three host pages, `electron_app.cjs`, an `app.ts` that starts an empty app, and `core/api_define.ts` with a factory that returns the app's api. Section 9 of the notes lists what each file must hold. The task also confirms that `import ... from "path.ux"` resolves under both `tsgo` and esbuild.
-- **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
-- **T3. The launchers** take `--app=<dir>`, default `example`. `pnpm nwjs --app=paint` and `pnpm electron --app=paint` run the new app.
-- **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
-- **T5. The datapath catalogue.**
+- `done` **T1. The app folder's scaffolding.** `package.json`, `tsconfig.json`, the three host pages, `electron_app.cjs`, an `app.ts` that starts an empty app, and `core/api_define.ts` with a factory that returns the app's api. Section 9 of the notes lists what each file must hold. The task also confirms that `import ... from "path.ux"` resolves under both `tsgo` and esbuild.
+  - Done: `paint/tsconfig.json` extends the root one and includes `*.cjs`, because ESLint's project service needs a project for `electron_app.cjs`. The Node globals for `paint/*.cjs` moved here from T5 for the same reason. The app needed `IContextBase` from the entry point, which was a library gap (section 9).
+- `todo` **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
+- `todo` **T3. The launchers** take `--app=<dir>`, default `example`. `pnpm nwjs --app=paint` and `pnpm electron --app=paint` run the new app.
+- `todo` **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
+- `todo` **T5. The datapath catalogue.**
   - `gen:paths:paint` runs `gen-datapaths.mjs` on `paint/core/api_define.ts` and writes to `generated/paint/`. `buildtools/resolve-struct-imports.mjs` has the same default path and takes the same argument.
   - `eslint.config.js` gives `paint/**` its own `catalogPath`, and adds `paint/*.cjs` to the block of Node globals.
   - The factory builds the app state and returns its api. `makeAPI` sets the root struct the generator needs.
-- **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
-- **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Seven specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
+- `todo` **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
+- `todo` **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Seven specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
 
 The root `tsconfig.json` already includes `tests/**/*.ts` and `playwright/**/*.ts`, so the app's tests are type-checked by the first pass of `typecheck` with nothing added.
 
 Library, needed before milestone 1:
 
-- **L1. No global in `app_ops.ts`.** The three ops reach the app state through `ctx.state`.
-- **L2. Binary files in `file.ts`.**
+- `todo` **L1. No global in `app_ops.ts`.** The three ops reach the app state through `ctx.state`.
+- `todo` **L2. Binary files in `file.ts`.**
   - Write through a `BinWriter` and return a `Uint8Array` of the exact size. `BinWriter.finish()` returns a view over a larger buffer, and the web save path writes the whole of a view's buffer.
   - Accept a `Uint8Array` and respect the byte offset of any view. This covers Electron's `Buffer` too.
   - Electron's and NW.js's `writeFile` accept a `Uint8Array`.
@@ -109,33 +110,33 @@ Library, needed before milestone 1:
   - Run `afterSTRUCT` and `on_fileload` on every load, and make the area bookkeeping forget editors of the screen that was replaced.
   - Make the two `saveFilesInJSON` flags one.
   - A test saves and loads a 4 MB byte field and compares it.
-- **L3. The web file dialogs.** Confirm each fault in the notes, then fix it.
+- `todo` **L3. The web file dialogs.** Confirm each fault in the notes, then fix it.
   - A cancelled picker rejects its promise.
   - `write` and `close` are awaited.
   - The file filter gets one dot in front of the extension and not two.
   - A browser without the file pickers falls back to a download for save and to an `<input type="file">` for open. Test this in Chromium with the picker functions removed from `window`.
-- **L4. `app.save` and `app.save_as`.** There is no `app.save_as` today, and `app.save` has a `forceDialog` input that nothing reads.
+- `todo` **L4. `app.save` and `app.save_as`.** There is no `app.save_as` today, and `app.save` has a `forceDialog` input that nothing reads.
   - Save reuses the remembered file, and Save As always asks.
   - A remembered file is a file handle on the web and a path under NW.js and Electron.
   - Where a platform cannot write to a remembered file, Save behaves as Save As.
   - This changes what `app.save` does in other apps. The owner agreed to it on 2026-12-04.
-- **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
+- `todo` **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
   - They are registered whether or not `registerSaveOpenOps` is set.
   - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.
   - `exec` queues the step and catches its rejection.
   - `SimpleScreen` binds them by toolpath. The keys and what they do stay the same.
-- **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
-- **L11. Remove the two leftover `console.log` calls** in scripts/simple/editor.ts.
+- `todo` **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
+- `todo` **L11. Remove the two leftover `console.log` calls** in scripts/simple/editor.ts.
 
 Library, done in the milestone that first needs it:
 
-- **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
-- **L7. Key-up reaches the active area** (milestone 2). The screen listens for `keydown` only.
-- **L8. Two faults in the toolstack** (milestone 2, in the submodule).
+- `todo` **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
+- `todo` **L7. Key-up reaches the active area** (milestone 2). The screen listens for `keydown` only.
+- `todo` **L8. Two faults in the toolstack** (milestone 2, in the submodule).
   - Cancelling a modal op drops the redo entries that were there before it started. The other two cancel paths put them back.
   - An op's memory size is cached the first time it is asked for. A modal op's size is asked for while it is still small. Clear the cached size when a modal op ends.
-- **L9. `FloatArrayProperty` keeps its value when copied** (milestone 2, in the submodule).
-- **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
+- `todo` **L9. `FloatArrayProperty` keeps its value when copied** (milestone 2, in the submodule).
+- `todo` **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
 
 Stage 2 is done when:
 
