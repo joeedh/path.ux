@@ -4,7 +4,7 @@ import { AreaFlags } from "../screen/ScreenArea";
 import { IContextBase } from "../core/context_base";
 import { StructReader } from "../util/nstructjs";
 
-declare const electron_api: { initMenuBar(editor: unknown): void };
+import * as electron_api from "../platforms/electron/electron_api";
 declare const window: Window & { haveElectron?: boolean };
 
 /** see ./editor.js:Editor.registerAppMenu */

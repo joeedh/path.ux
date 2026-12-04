@@ -131,7 +131,8 @@ Library, needed before milestone 1:
   - `exec` queues the step and catches its rejection.
   - `SimpleScreen` binds them by toolpath. The keys and what they do stay the same.
   - Done. `registerUndoRedo()` runs in every `start()`. `canUndo` and `canRedo` are exported from `app_ops.ts` and read `cur`, `length` and the head's undo flag. A hotkey with nothing to step is now a refusal rather than a silent no-op, so until L6 it logs a warning.
-- `todo` **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
+- `done` **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
+  - Done. `menubar.ts` imports the module. Checked in Electron with a throwaway app menu: the native File and Edit menus appeared through `paint/electron_app.cjs`.
 - `todo` **L11. Remove the two leftover `console.log` calls** in scripts/simple/editor.ts.
 
 Library, done in the milestone that first needs it:
