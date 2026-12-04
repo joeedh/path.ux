@@ -1,6 +1,6 @@
 # Paint app: implementation plan for the desktop app
 
-Status: **pressure-tested once, findings folded in. Stage 2 in progress.** Date: 2026-12-04.
+Status: **pressure-tested once, findings folded in. Stage 2 done; stage 3 in progress.** Date: 2026-12-04.
 Companions: [the design](2026-12-04-paint-app-design.md), [notes on the library](2026-12-04-paint-app-library-notes.md) and the app folder's `paint/CLAUDE.md`.
 
 This plan is for the agent that builds the app. Its session is launched in the worktree that section 2 names. It covers the library and build work the app needs first (stage 2) and the app itself in six milestones (stage 3).
@@ -81,7 +81,7 @@ Section 4 is in [the design file](2026-12-04-paint-app-design.md): where state l
 
 ## 5. Stage 2: library and build work
 
-Status: **in progress**. Each task is one commit, and its status follows its name. The T tasks come first and in this order, so that every commit builds.
+Status: **done** for every task stage 2 needs. L6 to L9 and L12 belong to the milestones. Each task is one commit, and its status follows its name. The T tasks come first and in this order, so that every commit builds.
 
 Tooling:
 
@@ -150,6 +150,7 @@ Stage 2 is done when:
 - Every T task and L1 to L5, L10 and L11 are `done`, or recorded as out of reach with the reason.
 - `example/` still builds and typechecks.
 - `pnpm nwjs --app=paint --port=9333` starts the empty app, checked with `pnpm cdp eval` and `pnpm cdp screenshot`.
+- Met on 2026-12-04. `pnpm run lint:prose` reports the same 5 findings as before the work and `pnpm run format:check` the same 71 files. A fresh worktree also needed `npx playwright install chromium`.
 
 ## 6. Stage 3: the app in six milestones
 
