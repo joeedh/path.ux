@@ -14,6 +14,7 @@
   "scripts": {
     "build": "node buildtools/esbuild.mjs",
     "gen:paths": "node buildtools/gen-datapaths.mjs",
+    "gen:paths:paint": "node buildtools/gen-datapaths.mjs paint/core/api_define.ts defineAPI --out generated/paint",
     "gen:themes": "node buildtools/gen-themes.mjs",
     "typecheck:themes": "npx tsgo --noEmit -p tsconfig.themes.json",
     "watch": "node buildtools/esbuild.mjs --watch",

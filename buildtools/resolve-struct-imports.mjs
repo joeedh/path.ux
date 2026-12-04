@@ -6,7 +6,7 @@
  * erased source identity. To emit `import type { Vertex } from "…"` in
  * generated/struct-catalog.ts we need each mapped class's import specifier.
  *
- * This pass parses the api-define module (default example/api/api_define.ts) with
+ * This pass parses the api-define module (gen-datapaths.mjs passes its factory module) with
  * the TypeScript compiler API, finds every `*.mapStruct / mapStructCustom /
  * inheritStruct(<ClassIdent>, …)` call, and maps that class identifier back to
  * the module it was imported from. No type-checker/program is needed: the mapped

@@ -8,6 +8,7 @@
  *   node buildtools/gen-datapaths.mjs [factoryModule] [exportName] [--out dir]
  *
  * Defaults: factoryModule=example/api/api_define.js exportName=defineAPI out=generated
+ * The paint app: `pnpm run gen:paths:paint` passes paint/core/api_define.ts and generated/paint
  *
  * The factory module is bundled with esbuild (platform=node) and its export is
  * invoked to obtain a DataAPI. A DataAPI instance may also be exported directly.

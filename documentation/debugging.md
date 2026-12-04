@@ -272,3 +272,15 @@ by that.
   and flag properties apply it to what they are given.
 - **How to tell.** Look at `prop.values` of the path: a key that is a number with a string value
   is a reverse entry. `tests/toolprop_enum_reverse.test.ts` covers the property and the dropdown.
+
+## The first ESLint run in a fresh worktree fails with "Unexpected end of JSON input"
+
+- **Symptom.** `pnpm run lint:eslint:check` in a new worktree prints
+  `[quickbundle] building module (one time only)` twice, then `Unexpected end of JSON input`,
+  and exits 1 with no finding listed. Every file reports "0 with errors".
+- **Cause.** `eslint.config.js` bundles `typescript-eslint` and `eslint/config` through
+  `@pathtx/eslint-dispatcher`'s quickbundle cache. On the first run both builds start at once,
+  and one reads the other's half-written cache.
+- **Fix.** Run it again. The cache is complete after the first run, and later runs pass.
+- **What it is not.** The `pathux/valid-datapath` catalogue. A missing `generated/` makes that
+  rule a no-op, so `gen:paths` is not needed for lint to pass.

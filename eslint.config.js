@@ -114,6 +114,13 @@ export default defineConfig([
     },
   },
   {
+    // The paint app has its own data API, catalogued by `pnpm run gen:paths:paint`.
+    files: ["paint/**/*.ts"],
+    rules: {
+      "pathux/valid-datapath": ["warn", { catalogPath: "generated/paint/api-paths.json" }],
+    },
+  },
+  {
     // Build-tool CLIs run under Node, not the browser.
     files          : ["buildtools/**/*.mjs"],
     languageOptions: { globals: globals.node },

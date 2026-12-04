@@ -90,10 +90,11 @@ Tooling:
 - `done` **T2. `buildtools/esbuild.mjs`** builds a list of apps, `example` first and unchanged, then `paint` with entry `paint/app.ts` and output copied to `paint/dist/`.
 - `done` **T3. The launchers** take `--app=<dir>`, default `example`. `pnpm nwjs --app=paint` and `pnpm electron --app=paint` run the new app.
 - `done` **T4. The workspace and scripts.** Add `paint` to `pnpm-workspace.yaml`. Extend `typecheck` with `paint/tsconfig.json`, and the two format globs with `paint`.
-- `todo` **T5. The datapath catalogue.**
+- `done` **T5. The datapath catalogue.**
   - `gen:paths:paint` runs `gen-datapaths.mjs` on `paint/core/api_define.ts` and writes to `generated/paint/`. `buildtools/resolve-struct-imports.mjs` has the same default path and takes the same argument.
   - `eslint.config.js` gives `paint/**` its own `catalogPath`, and adds `paint/*.cjs` to the block of Node globals.
   - The factory builds the app state and returns its api. `makeAPI` sets the root struct the generator needs.
+  - Done. `resolve-struct-imports.mjs` takes its file from the generator, so only its comment changed. It finds `mapStruct` calls in the factory's own module, so `struct-catalog.ts` is written only once `api_define.ts` maps structs itself.
 - `todo` **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
 - `todo` **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Seven specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
 
@@ -258,7 +259,7 @@ Filled in as the work goes.
 
 | Fault                                                | Where             | Commit   |
 | ---------------------------------------------------- | ----------------- | -------- |
-| `IContextBase` was not exported from the entry point | scripts/pathux.ts | 4e5b1f93 |
+| `IContextBase` was not exported from the entry point | scripts/pathux.ts | b2c6bae1 |
 
 ### Library faults seen and left
 
