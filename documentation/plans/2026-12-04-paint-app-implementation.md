@@ -33,7 +33,8 @@ Not in scope:
 
 ## 2. Working arrangement
 
-- **A sibling worktree.** `C:\dev\path.ux-paint-app` on a new branch `paint-app` cut from `master`. The main checkout stays on `master` and another session works there.
+- **A sibling worktree.** `C:\dev\path.ux-paint-app` on the branch `paint-app`, cut from `master`. It exists already. Enter it with the EnterWorktree tool and its `path` argument before any other work, and stay in it. The main checkout stays on `master` and another session works there.
+- **Claude's settings in the worktree** are the file `.claude/settings.json`, and they belong to the owner. Do not edit the file and do not commit it. It refuses reads of the paths that `paint/CLAUDE.md` lists. A refused read is expected, and nothing reaches the same file another way.
 - **The submodule.** Run `git submodule update --init scripts/path-controller` in the worktree, without `--recursive`. Before the first change inside it, make a branch `paint-app` there as well, so the parent and the submodule are committed together under the rule in the root CLAUDE.md.
 - **Dependencies.** `pnpm install` in the worktree. If a launcher reports a missing binary, `pnpm rebuild nw` or `pnpm rebuild electron`.
 - **Ports.** Another checkout may be running the other app. Start this app's launchers with `--port=9333` and pass the same port to `pnpm cdp`. Task T7 gives Playwright its own port.
@@ -50,7 +51,7 @@ Not in scope:
 - **Two stops for review.** After milestone 3 and after milestone 6, commit, report to the owner in your session and wait. The owner arranges a review by a separate agent and says when to go on.
 - **When to ask the owner.**
   - The library behaves differently from the notes in a way that changes the design.
-  - A library fix would change behaviour that other apps may rely on. Task L4 is one, and it is not committed before the owner agrees.
+  - A library fix would change behaviour that other apps may rely on. The owner agreed to task L4 on 2026-12-04, so it needs no further question.
   - A milestone's done condition cannot be met.
 - **A library fault that is not listed** is added to the table in section 9 and fixed in the library in its own commit. The app does not work around it.
 - **Debugging lessons** go in documentation/debugging.md, as the root CLAUDE.md asks.
@@ -113,7 +114,7 @@ Library, needed before milestone 1:
   - Save reuses the remembered file, and Save As always asks.
   - A remembered file is a file handle on the web and a path under NW.js and Electron.
   - Where a platform cannot write to a remembered file, Save behaves as Save As.
-  - **This changes what `app.save` does in other apps. The owner agrees before it is committed.**
+  - This changes what `app.save` does in other apps. The owner agreed to it on 2026-12-04.
 - **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
   - They are registered whether or not `registerSaveOpenOps` is set.
   - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.

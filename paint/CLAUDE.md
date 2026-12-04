@@ -27,6 +27,7 @@ Everything after the first entry belongs to separate work that the owner wants k
 
 - If a build, a typecheck or a test fails inside one of these folders after a library change, report the error and stop. Do not open the source to repair it.
 - A brief written for a subagent repeats this list.
+- Claude's settings in the worktree, `.claude/settings.json`, refuse reads of these paths. A refusal is expected. Do not reach the same file another way, and do not edit or commit that settings file.
 - The rest of `documentation/` is the library's own documentation and is fine to read.
 
 ## Commands

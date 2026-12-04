@@ -1,6 +1,6 @@
 # Paint app: the next integration test for the UX model
 
-Status: **rough high-level plan, pressure-tested once. Stages 0 and 1 are done.** Date: 2026-12-04. Owner's direction of the same date.
+Status: **rough high-level plan, pressure-tested once. Stages 0 and 1 are done, and stage 2 is in progress.** Date: 2026-12-04. Owner's direction of the same date.
 Related: [the UX model language plan](2026-12-03-ux-model-language.md), [the master task list](ux-model-lint-tasklist.md), [the prototype run](2026-12-03-ux-model-prototype.md), [the smartphone UX report](../research/smartphone-productivity-ux.md).
 
 This plan is deliberately rough. Nothing below fixes an API or a file layout. Stage 1 wrote the detailed documents for the desktop app, and the agent that builds the app reads those and not this file:
@@ -88,6 +88,12 @@ Three rows need care, and the pressure test of this plan found each.
   - The prototype's mock apps were written for the language, and that is a stated limit of its evidence (12.3).
   - The implementing agent does not read scripts/uxmodel, tests/uxmodel, documentation/research, this file, the plan files whose names contain `ux-model`, or the two plans on the interaction model and the meta tag system. The app's CLAUDE.md lists them.
   - **What the ban cannot cover.** Commit messages on `master` name the UX model and call the app an integration test, and a full test run prints the names of the tests under tests/uxmodel. The contents stay unread, and the names are accepted as known.
+  - **Deny rules enforce the ban** (decided). They are in `.claude/settings.json` in the builder's worktree. The file is untracked and is not committed.
+    - The builder's session enters the worktree with EnterWorktree before any work. A session reads the project settings of its working directory only, so the rules have no effect until it does.
+    - The rules name the banned paths in the worktree and in the main checkout, and the whole of the prototype's worktree.
+    - A Read rule also stops Grep, Glob, Edit and Write on those paths, and `cat` and similar commands in Bash.
+    - It does not stop a recursive search from a shell, or a script that opens the file itself. Claude's documentation does not say whether it covers PowerShell. The wording in `paint/CLAUDE.md` covers those cases.
+    - The file also turns on the plugin that holds the frontend design skill, since the main checkout's settings stop applying after the move.
   - It works from an implementation plan written in plain path.ux terms. That plan lists the app's features and does not say what each one tests.
   - From stage 4 on, whoever works on the app sees the model.
   - Stage 4 will probably change parts of the app. Each such change is recorded as a finding.
@@ -173,7 +179,9 @@ Done on 2026-12-04. The four documents are listed at the top of this file.
 - **Two agents with fresh context pressure-tested the documents.** One checked the designs against the library's source, and the other checked coverage of this plan, leaks of the UX model, and whether the plan can be carried out. Section 10 of the implementation plan lists what changed.
 - **The documents were split** to stay under 35 KB each.
 
-### Stage 2: library and build work the app needs first — todo
+### Stage 2: library and build work the app needs first — in progress
+
+Handed to `pathux-paint-1` on 2026-12-04. The planning session made the worktree `C:\dev\path.ux-paint-app` on branch `paint-app` and wrote its Claude settings. The builder marks each task's status in the implementation plan on that branch, so this file does not repeat it.
 
 The tasks are in section 5 of the implementation plan. In outline:
 
@@ -269,11 +277,9 @@ Decided on 2026-12-04:
 - **Transcripts** are kept in `paint/artifacts/transcripts/`.
 - **The app's author does not see the UX model** while the desktop app is written. The app is made first, then reviewed, then given rules, then fixed.
 
-For the owner before stage 2 starts:
-
-1. **Whether `app.save` may change for other apps** (task L4). Save would write to the remembered file without a dialog, and a new `app.save_as` would always ask.
-2. **Whether to enforce the reading ban** with deny rules in the worktree's Claude settings, or to rely on the wording in `paint/CLAUDE.md`.
-3. **Scope.** The plan leaves out resizing a document, and keeps export to PNG, reordering of shapes and layers, and a brush list that can grow. A file restores its brushes and its screen layout when opened.
+- **`app.save` may change for other apps** (task L4). Save writes to the remembered file without a dialog, and a new `app.save_as` always asks.
+- **The reading ban is enforced by deny rules** in Claude's settings, as well as by the wording in `paint/CLAUDE.md`. "Constraints on how it is built" says where the rules are and what they do not cover.
+- **Scope.** The plan leaves out resizing a document, and keeps export to PNG, reordering of shapes and layers, and a brush list that can grow. A file restores its brushes and its screen layout when opened.
 
 Blocking later stages:
 
