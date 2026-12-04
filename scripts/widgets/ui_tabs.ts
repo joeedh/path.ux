@@ -832,6 +832,11 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       this.on_pointerdown(e as PointerEvent);
     });
 
+    this.canvas.addEventListener("pointerleave", () => {
+      this._setHighlight(undefined);
+      this._updateTabToolTip(undefined);
+    });
+
     this.canvas.addEventListener("pointerup", (e: Event) => {
       this.on_pointerup(e as PointerEvent);
     });
@@ -911,10 +916,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       }
     }
 
-    if (hit !== undefined && this.tabs.highlight !== hit) {
-      this.tabs.highlight = hit;
-      this.update(true);
-    }
+    //over no tab clears the highlight, or the last tab hovered stays lit
+    this._setHighlight(hit);
 
     this._updateTabToolTip(hit);
   }
@@ -937,6 +940,14 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     // The canvas fills the bar, so it — not the host — is what the pointer is over, and a native
     // tooltip is looked up from there.
     this.canvas.title = tooltip;
+  }
+
+  /** Sets the tab drawn as hovered, and redraws when it changes. */
+  _setHighlight(tab: TabItem<CTX> | undefined) {
+    if (this.tabs.highlight !== tab) {
+      this.tabs.highlight = tab;
+      this.update(true);
+    }
   }
 
   _domouse(e: PointerEvent) {
@@ -2052,7 +2063,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
           g.lineTo(x, r2);
           g.quadraticCurveTo(x, ypad, x + r2, ypad);
           g.lineTo(x + w - r2, ypad);
-          g.quadraticCurveTo(x + w, 0, x + w, r2);
+          g.quadraticCurveTo(x + w, ypad, x + w, r2);
           g.lineTo(x + w, h - r2);
           g.quadraticCurveTo(x + w, h, x + w + r, h);
 
@@ -2066,7 +2077,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
           g.lineTo(r2, y);
           g.quadraticCurveTo(ypad, y, ypad, y + r2);
           g.lineTo(ypad, y + h - r2);
-          g.quadraticCurveTo(0, y + h, r2, y + h);
+          g.quadraticCurveTo(ypad, y + h, r2, y + h);
           g.lineTo(w - r2, y + h);
           g.quadraticCurveTo(w, y + h, w, y + h + r);
           //*/
