@@ -306,7 +306,8 @@ export class AppState {
   _fileExt: string;
   _fileExtSet: boolean;
   saveFilesInJSON: boolean;
-  defaultEditorClass: typeof Editor | undefined;
+  /** The editor a new screen opens with. A generic subclass of Editor is accepted as it is. */
+  defaultEditorClass: (new () => Editor) | undefined;
 
   /** ctxClass is the context class.  It can be either a simple class
    *  or a subclass of the more complex path.ux Context class.  Note that
@@ -572,7 +573,7 @@ export class AppState {
 
     document.body.appendChild(screen);
 
-    let cls: typeof Editor | undefined = this.defaultEditorClass;
+    let cls: (new () => Editor) | undefined = this.defaultEditorClass;
 
     if (!cls) {
       for (const k in areaclasses) {

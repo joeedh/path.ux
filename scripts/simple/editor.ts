@@ -284,8 +284,9 @@ export class Editor<CTX extends IContextBase = IContextBase> extends Area<CTX> {
     }
   }
 
-  static findEditor(cls?: typeof Area) {
-    return contextWrangler.getLastArea(cls);
+  /** The last active editor of class `cls`, or the last active editor of any class. */
+  static findEditor<T extends object = Area>(cls?: new () => T): T | undefined {
+    return contextWrangler.getLastArea<T>(cls);
   }
 
   override getScreen() {
