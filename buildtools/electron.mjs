@@ -1,12 +1,10 @@
-/*
- * Launches an app folder (example/ by default) under Electron with the Chrome DevTools Protocol
- * enabled, for use via `pnpm electron`.
- *
- *   pnpm electron [--app=example] [--port=9222] [--no-wait] [-- <extra chromium args>]
- *
- * The CDP endpoint is http://127.0.0.1:<port>. Drive it with
- * `pnpm cdp <command>` (see buildtools/cdp.mjs).
- */
+// Launches an app folder (example/ by default) under Electron with the Chrome DevTools Protocol
+// enabled, for use via `pnpm electron`.
+//
+//   pnpm electron [--app=example] [--port=9222] [--no-wait] [-- <extra chromium args>]
+//
+// The CDP endpoint is http://127.0.0.1:<port>. Drive it with
+// `pnpm cdp <command>` (see buildtools/cdp.mjs).
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -43,7 +41,7 @@ if (!fs.existsSync(path.join(appDir, "package.json"))) {
   process.exit(1);
 }
 
-/* The app bundle is produced by the main build. */
+// the main build produces the app bundle
 if (!fs.existsSync(path.join(appDir, "dist", "app.js"))) {
   console.log(`${appName}/dist/app.js missing; running build...`);
   const res = spawnSync(process.execPath, [path.join(root, "buildtools", "esbuild.mjs")], {
@@ -55,8 +53,8 @@ if (!fs.existsSync(path.join(appDir, "dist", "app.js"))) {
   }
 }
 
-/* In a plain Node context the electron package's default export is the path
- * to the Electron binary. */
+// in a plain Node context the electron package's default export is the path to the
+// Electron binary
 const electronPath = (await import("electron")).default;
 
 if (typeof electronPath !== "string" || !fs.existsSync(electronPath)) {

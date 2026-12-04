@@ -1,15 +1,13 @@
-/*
- * Launches an app folder (example/ by default) under NW.js with the Chrome DevTools Protocol
- * enabled, for use via `pnpm nwjs`.
- *
- *   pnpm nwjs [--app=example] [--port=9222] [--no-wait] [--no-devtools] [-- <extra chromium args>]
- *
- * DevTools opens automatically alongside the app window; pass --no-devtools
- * to suppress it.
- *
- * The CDP endpoint is http://127.0.0.1:<port>. Drive it with
- * `pnpm cdp <command>` (see buildtools/cdp.mjs).
- */
+// Launches an app folder (example/ by default) under NW.js with the Chrome DevTools Protocol
+// enabled, for use via `pnpm nwjs`.
+//
+//   pnpm nwjs [--app=example] [--port=9222] [--no-wait] [--no-devtools] [-- <extra chromium args>]
+//
+// DevTools opens automatically alongside the app window; pass --no-devtools
+// to suppress it.
+//
+// The CDP endpoint is http://127.0.0.1:<port>. Drive it with
+// `pnpm cdp <command>` (see buildtools/cdp.mjs).
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -49,7 +47,7 @@ if (!fs.existsSync(path.join(appDir, "package.json"))) {
   process.exit(1);
 }
 
-/* The app bundle is produced by the main build. */
+// the main build produces the app bundle
 if (!fs.existsSync(path.join(appDir, "dist", "app.js"))) {
   console.log(`${appName}/dist/app.js missing; running build...`);
   const res = spawnSync(process.execPath, [path.join(root, "buildtools", "esbuild.mjs")], {
@@ -61,8 +59,8 @@ if (!fs.existsSync(path.join(appDir, "dist", "app.js"))) {
   }
 }
 
-/* The nw package's findpath() has been async since 0.85; awaiting also
- * tolerates older sync versions. */
+// the nw package's findpath() has been async since 0.85; awaiting it also tolerates
+// older sync versions
 const nwModule = await import("nw");
 const findpath = nwModule.findpath ?? nwModule.default.findpath;
 const nwPath = await findpath("nwjs", { flavor: "sdk" });

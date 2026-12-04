@@ -1,24 +1,22 @@
-/*
- * Drives a running example app — NW.js (`pnpm nwjs`) or Electron
- * (`pnpm electron`) — over the Chrome DevTools Protocol, via Playwright's
- * connectOverCDP.
- *
- *   pnpm cdp pages                      # list debuggable pages
- *   pnpm cdp eval "<js expression>"     # evaluate in the app page
- *   pnpm cdp screenshot [file.png]      # capture the app page
- *   pnpm cdp click <x> <y>              # click at viewport coordinates
- *   pnpm cdp key <key>                  # press a key (Playwright names)
- *
- * All commands accept --port=<n> (default 9222). Each invocation connects,
- * acts, and disconnects; the app keeps running.
- *
- * For richer scripting, import the helper instead of shelling out:
- *
- *   import { connectApp } from "./buildtools/cdp.mjs";
- *   const { browser, page } = await connectApp();
- *   await page.mouse.click(100, 100);
- *   await browser.close(); // disconnects only
- */
+// Drives a running example app — NW.js (`pnpm nwjs`) or Electron
+// (`pnpm electron`) — over the Chrome DevTools Protocol, via Playwright's
+// connectOverCDP.
+//
+//   pnpm cdp pages                      # list debuggable pages
+//   pnpm cdp eval "<js expression>"     # evaluate in the app page
+//   pnpm cdp screenshot [file.png]      # capture the app page
+//   pnpm cdp click <x> <y>              # click at viewport coordinates
+//   pnpm cdp key <key>                  # press a key (Playwright names)
+//
+// All commands accept --port=<n> (default 9222). Each invocation connects,
+// acts, and disconnects; the app keeps running.
+//
+// For richer scripting, import the helper instead of shelling out:
+//
+//   import { connectApp } from "./buildtools/cdp.mjs";
+//   const { browser, page } = await connectApp();
+//   await page.mouse.click(100, 100);
+//   await browser.close(); // disconnects only
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
@@ -30,7 +28,7 @@ export async function connectApp({ port = 9222 } = {}) {
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   const pages = browser.contexts().flatMap((ctx) => ctx.pages());
 
-  /* NW.js also exposes its background page; prefer the app window. */
+  // NW.js also exposes its background page; prefer the app window
   const page =
     pages.find((p) => p.url().includes("nwjs_app.html") || p.url().includes("electron_app.html")) ??
     pages[0];
@@ -115,7 +113,7 @@ async function main() {
   }
 }
 
-/* Only run the CLI when executed directly, not when imported. */
+// only run the CLI when executed directly, not when imported
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err.message ?? err);
