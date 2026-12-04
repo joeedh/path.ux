@@ -125,11 +125,12 @@ Library, needed before milestone 1:
   - Where a platform cannot write to a remembered file, Save behaves as Save As.
   - This changes what `app.save` does in other apps. The owner agreed to it on 2026-12-04.
   - Done. The work is in `saveAppFile` and `openAppFile`, which take the platform as an argument so a test can pass a stub. The ops do not await them, so the toolstack stays free while a dialog is open. `forceDialog` still makes `app.save` a Save As, and no longer sticks as a saved default. `SimpleScreen` binds Ctrl+Shift+S to `app.save_as()`, and a dismissed dialog shows no error.
-- `todo` **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
+- `done` **L5. `app.undo` and `app.redo`** as ToolOps in scripts/simple.
   - They are registered whether or not `registerSaveOpenOps` is set.
   - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.
   - `exec` queues the step and catches its rejection.
   - `SimpleScreen` binds them by toolpath. The keys and what they do stay the same.
+  - Done. `registerUndoRedo()` runs in every `start()`. `canUndo` and `canRedo` are exported from `app_ops.ts` and read `cur`, `length` and the head's undo flag. A hotkey with nothing to step is now a refusal rather than a silent no-op, so until L6 it logs a warning.
 - `todo` **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
 - `todo` **L11. Remove the two leftover `console.log` calls** in scripts/simple/editor.ts.
 

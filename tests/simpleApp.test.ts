@@ -1,6 +1,14 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { AppState } from "../scripts/simple/app";
-import { openAppFile, register, saveAppFile, type FilePlatform } from "../scripts/simple/app_ops";
+import {
+  openAppFile,
+  register,
+  registerUndoRedo,
+  saveAppFile,
+  type FilePlatform,
+} from "../scripts/simple/app_ops";
+import { ToolOp, type PropertySlots } from "../scripts/path-controller/toolsys/toolop";
+import { ToolRefusedError } from "../scripts/path-controller/toolsys/toolstack";
 import { FilePath } from "../scripts/platforms/platform_base";
 import { FileFull } from "../scripts/simple/file";
 import type { DataAPI } from "../scripts/path-controller/controller/controller";
@@ -27,8 +35,29 @@ class TestAppState extends AppState {
 
 type AnyCtx = Parameters<DataAPI["execTool"]>[0];
 
+/** An undoable op that adds one to a counter. */
+class CountOp extends ToolOp<PropertySlots, PropertySlots> {
+  static count = 0;
+
+  static tooldef() {
+    return { uiname: "Count", toolpath: "simple_app_test.count", inputs: {} };
+  }
+
+  undoPre() {}
+
+  undo() {
+    CountOp.count--;
+  }
+
+  exec() {
+    CountOp.count++;
+  }
+}
+
 beforeAll(() => {
   register();
+  registerUndoRedo();
+  ToolOp.register(CountOp as unknown as Parameters<typeof ToolOp.register>[0]);
 });
 
 describe("the app ops", () => {
@@ -273,5 +302,36 @@ describe("app.save and app.save_as", () => {
     await state.api.execTool(state.ctx as unknown as AnyCtx, "app.new()");
 
     expect(state.currentFileRef).toBeUndefined();
+  });
+});
+
+describe("app.undo and app.redo", () => {
+  test("each is refused with a reason when there is nothing to step", async () => {
+    const state = new TestAppState(TestContext);
+    const ctx = state.ctx as unknown as AnyCtx;
+
+    await expect(state.api.execTool(ctx, "app.undo()")).rejects.toThrow(ToolRefusedError);
+    await expect(state.api.execTool(ctx, "app.redo()")).rejects.toThrow("Nothing to redo");
+  });
+
+  test("they step the toolstack, and are not on it themselves", async () => {
+    const state = new TestAppState(TestContext);
+    const ctx = state.ctx as unknown as AnyCtx;
+    CountOp.count = 0;
+
+    await state.api.execTool(ctx, "simple_app_test.count()");
+    expect(CountOp.count).toBe(1);
+
+    await state.api.execTool(ctx, "app.undo()");
+    await state.toolstack.idle();
+    expect(CountOp.count).toBe(0);
+    expect(state.toolstack.cur).toBe(-1);
+
+    await state.api.execTool(ctx, "app.redo()");
+    await state.toolstack.idle();
+    expect(CountOp.count).toBe(1);
+    expect(state.toolstack.length).toBe(1);
+
+    await expect(state.api.execTool(ctx, "app.redo()")).rejects.toThrow("Nothing to redo");
   });
 });

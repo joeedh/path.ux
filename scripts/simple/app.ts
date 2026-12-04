@@ -199,7 +199,7 @@ import { FileArgs, loadFile, saveFile } from "./file";
 import { HotKey, KeyMap } from "../path-controller/util/simple_events";
 import { initSplineTemplates } from "../path-controller/curve/curve1d_bspline";
 import { MenuBarEditor, registerMenuBarEditor } from "./menubar";
-import { register } from "./app_ops";
+import { register, registerUndoRedo } from "./app_ops";
 import { IContextBase } from "../core/context_base";
 import { areaclasses } from "../screen/area_base";
 import type { SwitchEditorOptions } from "../screen/ScreenArea";
@@ -258,12 +258,8 @@ export class SimpleScreen extends Screen<IContextBase, "SimpleScreen"> {
     super();
 
     this.keymap = new KeyMap([
-      new HotKey("Z", ["ctrl"], () => {
-        (this.ctx as unknown as { toolstack: ToolStack }).toolstack.undo();
-      }),
-      new HotKey("Z", ["ctrl", "shift"], () => {
-        (this.ctx as unknown as { toolstack: ToolStack }).toolstack.redo();
-      }),
+      new HotKey("Z", ["ctrl"], "app.undo()"),
+      new HotKey("Z", ["ctrl", "shift"], "app.redo()"),
     ]);
   }
 
@@ -627,6 +623,7 @@ export class AppState {
       },
     });
 
+    registerUndoRedo();
     if (startArgs.registerSaveOpenOps) {
       register();
     }

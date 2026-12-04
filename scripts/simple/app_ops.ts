@@ -1,7 +1,13 @@
 import * as platform_mod from "../platforms/platform";
 import type { FilePath, PlatformAPI } from "../platforms/platform_base";
 
-import { ToolOp, UndoFlags, type PropertySlots } from "../path-controller/toolsys/toolop";
+import {
+  ToolOp,
+  UndoFlags,
+  type CanRunResult,
+  type PropertySlots,
+} from "../path-controller/toolsys/toolop";
+import type { ToolStack } from "../path-controller/toolsys/toolstack";
 import { BoolProperty } from "../path-controller/toolsys/toolprop";
 
 import { error, message } from "../widgets/ui_noteframe";
@@ -227,6 +233,89 @@ export class SimpleAppOpenOp extends ToolOp<{ forceDialog: BoolProperty }, Prope
     const appstate = appStateOf(ctx);
 
     openAppFile(appstate).catch((err: unknown) => reportError(appstate, "File error: ", err));
+  }
+}
+
+/** The toolstack a context carries, read without calling anything on it. */
+function toolstackOf(ctx: unknown): ToolStack | undefined {
+  return (ctx as { toolstack?: ToolStack } | undefined)?.toolstack;
+}
+
+/** Whether the toolstack has a step to undo, as its own undo decides. */
+export function canUndo(toolstack: ToolStack | undefined) {
+  if (!toolstack || toolstack.cur < 0) {
+    return false;
+  }
+  const head = toolstack[toolstack.cur];
+  return !!head && !(head.undoflag & UndoFlags.IS_UNDO_ROOT);
+}
+
+/** Whether the toolstack has a step to redo. */
+export function canRedo(toolstack: ToolStack | undefined) {
+  return !!toolstack && toolstack.cur + 1 < toolstack.length;
+}
+
+function reportStepError(err: unknown) {
+  console.error(err instanceof Error ? (err.stack ?? err.message) : err);
+}
+
+export class SimpleAppUndoOp extends ToolOp<PropertySlots, PropertySlots> {
+  static tooldef() {
+    return {
+      uiname     : "Undo",
+      toolpath   : "app.undo",
+      description: "Take back the last change",
+      inputs     : {},
+      undoflag   : UndoFlags.NO_UNDO,
+    };
+  }
+
+  static canRun(ctx: unknown): CanRunResult {
+    return canUndo(toolstackOf(ctx)) || { reason: "Nothing to undo" };
+  }
+
+  exec(ctx: unknown) {
+    const toolstack = toolstackOf(ctx)!;
+    if (!canUndo(toolstack)) {
+      return;
+    }
+
+    // queued, not awaited: this op holds the toolstack's lock, which is not reentrant
+    toolstack.undo().catch(reportStepError);
+  }
+}
+
+export class SimpleAppRedoOp extends ToolOp<PropertySlots, PropertySlots> {
+  static tooldef() {
+    return {
+      uiname     : "Redo",
+      toolpath   : "app.redo",
+      description: "Make the last change taken back again",
+      inputs     : {},
+      undoflag   : UndoFlags.NO_UNDO,
+    };
+  }
+
+  static canRun(ctx: unknown): CanRunResult {
+    return canRedo(toolstackOf(ctx)) || { reason: "Nothing to redo" };
+  }
+
+  exec(ctx: unknown) {
+    const toolstack = toolstackOf(ctx)!;
+    if (!canRedo(toolstack)) {
+      return;
+    }
+
+    toolstack.redo().catch(reportStepError);
+  }
+}
+
+/** Registers app.undo and app.redo. Every simple app has them. */
+export function registerUndoRedo() {
+  for (const cls of [SimpleAppUndoOp, SimpleAppRedoOp]) {
+    if (!ToolOp.isRegistered(cls as unknown as Parameters<typeof ToolOp.isRegistered>[0])) {
+      ToolOp.register(cls as unknown as Parameters<typeof ToolOp.register>[0]);
+    }
   }
 }
 
