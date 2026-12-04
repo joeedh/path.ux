@@ -1,5 +1,6 @@
 import { UIBase } from "../core/ui_base";
-import { Container } from "../core/ui";
+import { Container, type Label } from "../core/ui";
+import type { CSSFont } from "../core/cssfont";
 import { RowFrame } from "../core/ui_containers";
 import { IContextBase } from "../core/context_base";
 import { parsepx } from "../core/ui_theme";
@@ -16,6 +17,9 @@ export class ListItem<
   highlight: boolean = false;
   is_active: boolean = false;
   declare listId: IDTYPE;
+  /** The item's text, which takes the `ListActiveText` font while the item is active. */
+  textLabel: Label<CTX> | undefined;
+  private _activeFont = false;
 
   constructor() {
     super();
@@ -74,6 +78,20 @@ export class ListItem<
     } else {
       this.background = this.getDefault("background-color");
     }
+
+    this._setTextFont();
+  }
+
+  // a theme without ListActiveText leaves the label's own font alone
+  private _setTextFont() {
+    const label = this.textLabel;
+    const useActive = this.is_active && this.hasDefault("ListActiveText");
+    if (!label || useActive === this._activeFont) {
+      return;
+    }
+
+    this._activeFont = useActive;
+    label.font = useActive ? (this.getDefault("ListActiveText") as CSSFont) : "LabelText";
   }
 
   setCSS() {
@@ -411,7 +429,8 @@ export class ListBox<
       this.style.width = this.getDefault("width") + "px";
       this.style.height = this.getDefault("height") + "px";
     }
-    this.style.overflow = "scroll";
+    //themes that want scrollbars only when the items overflow set this to "auto"
+    this.style.overflow = (this.getDefault("overflow", undefined, "scroll") as string) ?? "scroll";
     this.style.position = "relative";
 
     if (this.hasAttribute("resize-axes")) {
@@ -627,7 +646,8 @@ export class ListBox<
     this.items.push(item);
     item.checkInit();
 
-    item.label(name);
+    item.textLabel = item.label(name);
+    item.setBackground();
 
     item.addEventListener("click", () => this.setActive(item));
 
