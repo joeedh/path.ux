@@ -4,8 +4,8 @@ import { ToolOp } from "../scripts/path-controller/toolsys/toolop";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 
-// A modal op that is cancelled leaves the stack as it found it, and its memory size is
-// measured again once it has ended
+// A modal op that is cancelled leaves the stack as it found it, and the memory size cached
+// while it ran is cleared when it ends
 
 // the screen module normally sets this; a modal push locks the active area through it
 _setModalAreaClass({ lock() {}, unlock() {} });
@@ -91,7 +91,27 @@ describe("modal cancel", () => {
     expect(counter).toBe(2);
   });
 
-  test("a modal op's memory size is measured again after it ends", async () => {
+  test("a cancel finds another op at the head, and leaves it and the stack alone", async () => {
+    counter = 0;
+    const ts = stack();
+    const modal = new GrowOp();
+
+    await ts.execTool(ctx, modal);
+    // a gesture that commits by running another op before it ends
+    const commit = new AddOp();
+    await ts.execTool(ctx, commit);
+    expect(counter).toBe(1);
+
+    modal.modalEnd(true);
+    await ts.idle();
+
+    expect(counter).toBe(1);
+    expect(modal.undone).toBe(false);
+    expect(Array.from(ts)).toEqual([modal, commit]);
+    expect(ts.cur).toBe(1);
+  });
+
+  test("the size cached while a modal op ran is cleared when it ends", async () => {
     const ts = stack();
     const modal = new GrowOp();
 
