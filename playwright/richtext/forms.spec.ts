@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { PLAYWRIGHT_HOST } from "../location";
 import { build } from "esbuild";
 import type {} from "./forms_fixture";
 
@@ -19,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/forms.js", (route) =>
     route.fulfill({ contentType: "application/javascript", body: bundle })
   );
-  await page.goto("http://localhost:5050/playwright/richtext/forms.html");
+  await page.goto(`${PLAYWRIGHT_HOST}/playwright/richtext/forms.html`);
   await expect(
     page.locator("#native0").getByRole("textbox", { name: "name", exact: true })
   ).toBeVisible();

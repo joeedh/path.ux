@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { PLAYWRIGHT_HOST } from "../location";
 import { build } from "esbuild";
 import type {} from "./tables_fixture";
 
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/tables.js", (route) =>
     route.fulfill({ contentType: "application/javascript", body: bundle })
   );
-  await page.goto("http://localhost:5050/playwright/richtext/tables.html");
+  await page.goto(`${PLAYWRIGHT_HOST}/playwright/richtext/tables.html`);
   await expect(
     page.locator("#view0").getByRole("textbox", { name: "Header column 1", exact: true })
   ).toBeVisible();

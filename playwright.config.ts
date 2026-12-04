@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PLAYWRIGHT_HOST, PLAYWRIGHT_PORT } from "./playwright/location";
 
 /**
  * Read environment variables from file.
@@ -68,8 +69,8 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command            : "pnpm serv 5050",
-    url                : "http://localhost:5050",
+    command            : `pnpm serv ${PLAYWRIGHT_PORT}`,
+    url                : PLAYWRIGHT_HOST,
     reuseExistingServer: !process.env.CI,
   },
 });

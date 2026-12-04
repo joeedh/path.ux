@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { PLAYWRIGHT_HOST } from "../location";
 import { build } from "esbuild";
 import type {} from "./plugins_fixture";
 
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/plugins.js", (route) =>
     route.fulfill({ contentType: "application/javascript", body: bundle })
   );
-  await page.goto("http://localhost:5050/playwright/richtext/plugins.html");
+  await page.goto(`${PLAYWRIGHT_HOST}/playwright/richtext/plugins.html`);
   await expect(page.locator("#view0").getByRole("textbox", { name: "Note text" })).toBeVisible();
   await page.waitForFunction(() => !!window.plugins);
 });

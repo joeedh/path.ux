@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { PLAYWRIGHT_HOST } from "../location";
 import { build } from "esbuild";
 import type {} from "./external_fixture";
 let bundle: string;
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/external.js", (route) =>
     route.fulfill({ contentType: "application/javascript", body: bundle })
   );
-  await page.goto("http://localhost:5050/playwright/richtext/external.html");
+  await page.goto(`${PLAYWRIGHT_HOST}/playwright/richtext/external.html`);
   await expect(
     page.locator("#external0").getByRole("textbox", { name: "name", exact: true })
   ).toHaveValue("Ada");

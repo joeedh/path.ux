@@ -96,7 +96,8 @@ Tooling:
   - The factory builds the app state and returns its api. `makeAPI` sets the root struct the generator needs.
   - Done. `resolve-struct-imports.mjs` takes its file from the generator, so only its comment changed. It finds `mapStruct` calls in the factory's own module, so `struct-catalog.ts` is written only once `api_define.ts` maps structs itself.
 - `done` **T6. `.gitignore`** gains `dist/paint`, `paint/dist/` and `paint/artifacts/`.
-- `todo` **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Seven specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
+- `done` **T7. Playwright.** The port comes from an environment variable with 5050 as the default, in both `playwright.config.ts` and `playwright/location.ts`, so a server from another checkout is never reused by accident. Six specs under `playwright/richtext` write `http://localhost:5050` out in full, and each changes to the constant. Add a constant for the paint app's page.
+  - Done. The variable is `PLAYWRIGHT_PORT`, and `playwright/location.ts` exports `PAINT_PAGE`. Six of the 26 tests in `richtext/forms.spec.ts` fail on assertions both before and after the change, which touched only their URL.
 
 The root `tsconfig.json` already includes `tests/**/*.ts` and `playwright/**/*.ts`, so the app's tests are type-checked by the first pass of `typecheck` with nothing added.
 
@@ -278,7 +279,7 @@ Filled in as the work goes.
 
 ### Notes corrected
 
-- None yet.
+- Section 9 of the notes: six richtext specs wrote the host out in full, not seven.
 
 ## 10. Pressure test (2026-12-04)
 
