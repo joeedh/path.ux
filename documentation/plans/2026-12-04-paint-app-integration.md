@@ -76,8 +76,9 @@ Three rows need care, and the pressure test of this plan found each.
 
 ## Constraints on how it is built
 
-- **An agent implements the app**, using the frontend design skill. It runs in the session `pathux-paint-1`, which is on Opus at high effort (decided).
-  - The skill is listed in `pathux-paint-1` as `frontend-design:frontend-design`. That session confirmed it on 2026-12-04.
+- **An agent implements the app**, using the frontend design skill. It runs in a session on Opus at high effort that the owner launches in the builder's worktree (decided).
+  - The first choice was the session `pathux-paint-1`, launched in the main checkout. It stood down on 2026-12-04, before any work, because the deny rules below did not load there.
+  - The skill is listed as `frontend-design:frontend-design`. `pathux-paint-1` confirmed it on 2026-12-04.
 - **The app's folder has its own CLAUDE.md.** Proposed contents:
   - Do not read `example/`. The root CLAUDE.md points at `example/theme.ts` and `example/core/app.ts` as working examples, and the app's file says that those pointers do not apply here.
   - Use path.ux the way a consumer does, through its public entry point.
@@ -89,7 +90,7 @@ Three rows need care, and the pressure test of this plan found each.
   - The implementing agent does not read scripts/uxmodel, tests/uxmodel, documentation/research, this file, the plan files whose names contain `ux-model`, or the two plans on the interaction model and the meta tag system. The app's CLAUDE.md lists them.
   - **What the ban cannot cover.** Commit messages on `master` name the UX model and call the app an integration test, and a full test run prints the names of the tests under tests/uxmodel. The contents stay unread, and the names are accepted as known.
   - **Deny rules enforce the ban** (decided). They are in `.claude/settings.json` in the builder's worktree. The file is untracked and is not committed.
-    - The builder's session enters the worktree with EnterWorktree before any work. A session reads the project settings of its working directory only, so the rules have no effect until it does.
+    - The builder's session is launched in the worktree. A session keeps the project settings of the folder it was launched in, and a move with EnterWorktree did not load the worktree's settings when it was tried. A session launched in the worktree had a banned read refused.
     - The rules name the banned paths in the worktree and in the main checkout, and the whole of the prototype's worktree.
     - A Read rule also stops Grep, Glob, Edit and Write on those paths, and `cat` and similar commands in Bash.
     - It does not stop a recursive search from a shell, or a script that opens the file itself. Claude's documentation does not say whether it covers PowerShell. The wording in `paint/CLAUDE.md` covers those cases.
@@ -181,7 +182,7 @@ Done on 2026-12-04. The four documents are listed at the top of this file.
 
 ### Stage 2: library and build work the app needs first — in progress
 
-Handed to `pathux-paint-1` on 2026-12-04. The planning session made the worktree `C:\dev\path.ux-paint-app` on branch `paint-app` and wrote its Claude settings. The builder marks each task's status in the implementation plan on that branch, so this file does not repeat it.
+Started on 2026-12-04. The planning session made the worktree `C:\dev\path.ux-paint-app` on branch `paint-app` and wrote its Claude settings. The builder marks each task's status in the implementation plan on that branch, so this file does not repeat it.
 
 The tasks are in section 5 of the implementation plan. In outline:
 
@@ -273,7 +274,7 @@ Decided on 2026-12-04:
 - **The folder** is `paint/` at the repository root.
 - **The editors** are the four above: both a Properties editor and a Layers editor.
 - **Raster technology** is Canvas 2D, with the blur brush reading and writing pixel data. WebGL is the alternative if blur is too slow.
-- **The implementing session** is `pathux-paint-1`, on Opus at high effort.
+- **The implementing session** is on Opus at high effort, and the owner launches it in the builder's worktree.
 - **Transcripts** are kept in `paint/artifacts/transcripts/`.
 - **The app's author does not see the UX model** while the desktop app is written. The app is made first, then reviewed, then given rules, then fixed.
 

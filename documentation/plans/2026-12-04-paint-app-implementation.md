@@ -3,7 +3,7 @@
 Status: **pressure-tested once, findings folded in. No work started.** Date: 2026-12-04.
 Companions: [the design](2026-12-04-paint-app-design.md), [notes on the library](2026-12-04-paint-app-library-notes.md) and the app folder's `paint/CLAUDE.md`.
 
-This plan is for the agent that builds the app, in the session `pathux-paint-1`. It covers the library and build work the app needs first (stage 2) and the app itself in six milestones (stage 3).
+This plan is for the agent that builds the app. Its session is launched in the worktree that section 2 names. It covers the library and build work the app needs first (stage 2) and the app itself in six milestones (stage 3).
 
 ## 1. What is being built
 
@@ -33,8 +33,12 @@ Not in scope:
 
 ## 2. Working arrangement
 
-- **A sibling worktree.** `C:\dev\path.ux-paint-app` on the branch `paint-app`, cut from `master`. It exists already. Enter it with the EnterWorktree tool and its `path` argument before any other work, and stay in it. The main checkout stays on `master` and another session works there.
+- **A sibling worktree.** `C:\dev\path.ux-paint-app` on the branch `paint-app`, cut from `master`. It exists already. The builder's session is launched in that folder and stays in it. The main checkout `C:\dev\path.ux` stays on `master`, another session works there, and the builder reads and edits nothing in it.
 - **Claude's settings in the worktree** are the file `.claude/settings.json`, and they belong to the owner. Do not edit the file and do not commit it. It refuses reads of the paths that `paint/CLAUDE.md` lists. A refused read is expected, and nothing reaches the same file another way.
+- **The first check.** After reading `paint/CLAUDE.md`, try the Read tool once on `example/package.json`. The read has to be refused. If it goes through, stop and tell the owner, since the settings did not load.
+- **The planning session** wrote this plan and the design. Its name for messages is `pathux-uxmodel-designer`.
+  - Ask it for a fact that sits in a path you may not read, such as a setting in the other app's `tsconfig.json`. It sends back the fact alone.
+  - Send it a short message when stage 2 is finished and at each review stop, with the commit hashes and anything added to section 9.
 - **The submodule.** Run `git submodule update --init scripts/path-controller` in the worktree, without `--recursive`. Before the first change inside it, make a branch `paint-app` there as well, so the parent and the submodule are committed together under the rule in the root CLAUDE.md.
 - **Dependencies.** `pnpm install` in the worktree. If a launcher reports a missing binary, `pnpm rebuild nw` or `pnpm rebuild electron`.
 - **Ports.** Another checkout may be running the other app. Start this app's launchers with `--port=9333` and pass the same port to `pnpm cdp`. Task T7 gives Playwright its own port.
