@@ -13,7 +13,10 @@ import {
 } from "../scripts/path-controller/toolsys/refusal";
 import { _setDefaultRefusalReporter } from "../scripts/path-controller/toolsys/refusal_default";
 import { HotKey } from "../scripts/path-controller/util/simple_events";
-import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
+import {
+  ModelInterface,
+  type ContextLike,
+} from "../scripts/path-controller/controller/controller_abstract";
 import "../scripts/widgets/ui_noteframe";
 
 // A refused hotkey or tool button hands its refusal to one reporter, which an app may replace
@@ -119,6 +122,35 @@ describe("reportIfRefused", () => {
     expect(reportIfRefused(refusal())).toBe(true);
     expect(reportIfRefused(new Error("other"))).toBe(false);
     expect(reportIfRefused("a string")).toBe(false);
+    expect(seen).toEqual(["the layer is locked"]);
+  });
+});
+
+describe("ModelInterface.execTool", () => {
+  test("a refusal it cannot hand back, because it resolved early, goes to the reporter", async () => {
+    const seen: string[] = [];
+    setRefusalReporter((r) => seen.push(r.reason));
+
+    const tool = new RefusingOp();
+    const model = { createTool: () => tool };
+    const ctx = { toolstack: { execTool: () => Promise.reject(refusal()) } };
+    const execTool = ModelInterface.prototype.execTool as unknown as (
+      this: unknown,
+      ...args: unknown[]
+    ) => Promise<unknown>;
+
+    const got = await execTool.call(
+      model,
+      ctx,
+      "refusal_test.refuse",
+      {},
+      undefined,
+      undefined,
+      true
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(got).toBe(tool);
     expect(seen).toEqual(["the layer is locked"]);
   });
 });
