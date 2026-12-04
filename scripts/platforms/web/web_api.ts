@@ -11,6 +11,14 @@ interface FileFilter {
   extensions: string[];
 }
 
+/** A filter as callers give it: a full filter, or a bare list of extensions. */
+type FilterArg = FileFilter | string[];
+
+/** Every filter as a full one, since the other platforms also accept a bare extension list. */
+function normalFilters(filters: FilterArg[] = []): FileFilter[] {
+  return filters.map((f) => (Array.isArray(f) ? { name: "", extensions: f } : f));
+}
+
 /** The parts of the File System Access API this backend uses. */
 interface WritableFileStream {
   write(data: unknown): Promise<void>;
@@ -37,10 +45,10 @@ function dotted(ext: string) {
   return "." + ext.replace(/^\.+/, "");
 }
 
-export function getWebFilters(filters: FileFilter[] = []) {
+export function getWebFilters(filters: FilterArg[] = []) {
   const types: { description: string; accept: Record<string, string[]> }[] = [];
 
-  for (const item of filters) {
+  for (const item of normalFilters(filters)) {
     let mime = item.mime;
     const exts: string[] = [];
 
@@ -69,9 +77,9 @@ export function getWebFilters(filters: FileFilter[] = []) {
 }
 
 /** The `accept` attribute of a file input for the given filters. */
-function acceptFromFilters(filters: FileFilter[] = []) {
+function acceptFromFilters(filters: FilterArg[] = []) {
   const exts = new Set<string>();
-  for (const item of filters) {
+  for (const item of normalFilters(filters)) {
     for (const ext of item.extensions) {
       exts.add(dotted(ext));
     }
@@ -80,8 +88,8 @@ function acceptFromFilters(filters: FileFilter[] = []) {
 }
 
 /** The first extension of the first filter, for naming a download. */
-function firstExtension(filters: FileFilter[] = []) {
-  const ext = filters[0]?.extensions[0];
+function firstExtension(filters: FilterArg[] = []) {
+  const ext = normalFilters(filters)[0]?.extensions[0];
   return ext ? dotted(ext) : "";
 }
 
@@ -180,7 +188,7 @@ export class platform extends PlatformAPI {
     args = new FileDialogArgs()
   ): Promise<FilePath> {
     return new Promise<FilePath>((accept, reject) => {
-      const filters = args.filters as FileFilter[];
+      const filters = normalFilters(args.filters as FilterArg[]);
       const name = "untitled" + firstExtension(filters);
       const mime = filters[0]?.mime ?? "application/x-octet-stream";
 
