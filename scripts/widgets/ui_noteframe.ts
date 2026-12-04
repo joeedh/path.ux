@@ -3,6 +3,7 @@ import * as ui_base from "../core/ui_base";
 import { Icons, css2color, color2css, getFont } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { Screen } from "../screen/FrameManager";
+import { _setDefaultRefusalReporter } from "../path-controller/toolsys/refusal_default";
 
 /* Helper for CSSStyleDeclaration string indexing. */
 type StyleRecord = CSSStyleDeclaration & Record<string, string>;
@@ -376,6 +377,16 @@ export function warning(screen: Screen, msg: string, timeout?: number) {
 export function message(screen: Screen, msg: string, timeout?: number) {
   return sendNote(screen, msg, ui_base.color2css([0.2, 0.9, 0.1, 1.0]), timeout, false);
 }
+
+// with a screen running, a refused hotkey or button shows its reason instead of only logging it
+_setDefaultRefusalReporter((refusal, ctx) => {
+  const screen = (ctx as { screen?: Screen } | undefined)?.screen;
+  if (screen) {
+    warning(screen, refusal.reason);
+  } else {
+    console.warn(`could not run "${refusal.toolpath ?? "tool"}": ${refusal.reason}`);
+  }
+});
 
 export function progbarNote(
   screen: Screen,

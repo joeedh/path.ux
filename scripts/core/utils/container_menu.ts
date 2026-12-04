@@ -5,6 +5,8 @@ import { createMenu } from "../../menu/menu_ops";
 import type { DropBox } from "../../menu/dropbox";
 import type { MenuTemplate } from "../../menu/menu_types";
 import { InheritFlag, ToolOp } from "../../path-controller/toolsys/toolop";
+import { reportIfRefused } from "../../path-controller/toolsys/refusal";
+import * as util from "../../path-controller/util/util";
 import { PropFlags } from "../../path-controller/toolsys";
 import { ToolOpAny } from "../../path-controller/controller/controller_abstract";
 import type { Button, IconButton } from "../../widgets/ui_widgets";
@@ -169,8 +171,15 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
   }
 
   const cb = () => {
+    const ctx = self.ctx;
     const toolob = createCb!(cls);
-    self.ctx.api.execTool(self.ctx, toolob);
+
+    // a click reaches here past a control that may not have greyed in time
+    ctx.api.execTool(ctx, toolob).catch((error: unknown) => {
+      if (!reportIfRefused(error, ctx)) {
+        util.print_stack(error as Error);
+      }
+    });
   };
 
   const def =

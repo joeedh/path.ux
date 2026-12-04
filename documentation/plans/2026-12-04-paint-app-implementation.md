@@ -137,7 +137,9 @@ Library, needed before milestone 1:
 
 Library, done in the milestone that first needs it:
 
-- `todo` **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
+- `done` **L6. One place that reports a refused command** (milestone 3). A hotkey logs a refusal to the console, and a `container.tool` button leaves a rejected promise. Both hand the refusal to one hook, whose default shows the reason. Read documentation/plans/menu-item-disabling.md and tests/canRunRefusal.test.ts first.
+  - Done. `reportRefusal` in the submodule's toolsys hands a refusal to the app's reporter (`setRefusalReporter`) or to the default, which ui_noteframe sets to show the reason as a warning on the context's screen. The hotkey, the `container.tool` button and `ContextAPI.execTool`'s unawaited run all report through it. The barrel gains `reportRefusal`, `reportIfRefused`, `setRefusalReporter` and the type `RefusalReporter`. `tests/refusalReporter.test.ts`.
+  - A refused hotkey used to only log. It now also shows the reason on screen, which every app sees.
 - `done` **L7. Key-up reaches the active area** (milestone 2). The screen listens for `keydown` only.
   - Done. The screen listens for `keyup` on the window, and `ScreenArea.on_keyup` hands the release to its editor inside the editor's context. `tests/screenKeyup.test.ts`.
 - `done` **L8. Two faults in the toolstack** (milestone 2, in the submodule).
