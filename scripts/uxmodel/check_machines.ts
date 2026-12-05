@@ -5,7 +5,7 @@ import { commandStarts } from "./check_starts";
 import { carriesFacts, firingRows, machineIssues, type Surroundings } from "./machine_issues";
 import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
-import { always, and, never, or, predText, type Pred } from "./predicate";
+import { always, and, never, not, or, predText, type Pred } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 import { evalTraceRule } from "./trace_rules";
 
@@ -158,17 +158,29 @@ export function surroundingsOf(model: Model, machine: string, surface?: string):
   };
 }
 
-/** Names the machines listed before a machine on its surfaces that have a start row on an event. */
+/**
+ * Names the machines listed before a machine on its surfaces that may take an event in their
+ * start state: they have a start row on it, and the machines before them do not always take it.
+ */
 function takersOf(model: Model, machine: string, event: string, surface?: string): string[] {
   const names = [...model.surfaces.values()]
     .filter(
       (def) => def.machines.includes(machine) && (surface === undefined || def.node === surface)
     )
-    .flatMap((def) => def.machines.slice(0, def.machines.indexOf(machine)))
-    .filter((id) => {
-      const other = model.machines.get(id);
-      return (other?.transitions ?? []).some((t) => t.from === other?.initial && t.on === event);
-    });
+    .flatMap((def) =>
+      def.machines.slice(0, def.machines.indexOf(machine)).filter((id) => {
+        const other = model.machines.get(id);
+        const guards = (other?.transitions ?? [])
+          .filter((t) => t.from === other?.initial && t.on === event)
+          .map((t) => t.when ?? always);
+        const takes = and(
+          other?.when ?? always,
+          or(...guards),
+          not(takenFirst(model, id, def.node)(event))
+        );
+        return guards.length > 0 && satisfiable(takes).status !== "no";
+      })
+    );
   return [...new Set(names)];
 }
 

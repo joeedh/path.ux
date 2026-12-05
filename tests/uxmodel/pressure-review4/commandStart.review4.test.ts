@@ -352,7 +352,7 @@ describe("review 4: command start rows", () => {
     // a command the model does not hold is in the same class: the row never fires
     const { app } = appWith({
       machines: [[armed("k", "act2")]],
-      arm: () => tool<Doc>({ id: "arm2", name: "Arm2", writes: [], run: () => {} }),
+      arm     : () => tool<Doc>({ id: "arm2", name: "Arm2", writes: [], run: () => {} }),
     });
     const findings = run(app, [sound, route("act2", ["gesture"])]);
     expect(lines(findings, "well-formed")).toEqual([
@@ -447,10 +447,10 @@ describe("review 4: shadowed rows", () => {
         row("drag", "release", "idle", { restores: true }),
       ]);
     const { app } = appWith({ machines: [[drag("a")], [drag("b")], [drag("c")]] });
-    // OK: b and c are shadowed. Cosmetic: b never takes the press, yet c names it as a taker
+    // OK: b and c are shadowed. FIXED: c names only a, since b never takes the press itself
     expect(lines(run(app, [sound]), "machines-sound").slice(1)).toEqual([
       "violated b: idle --press--> drag: the row never fires, because a always takes the press first",
-      "violated c: idle --press--> drag: the row never fires, because a and b always take the press first",
+      "violated c: idle --press--> drag: the row never fires, because a always takes the press first",
     ]);
   });
 });
