@@ -327,7 +327,7 @@ describe("review 4: command start rows", () => {
   });
 
   it("F5 a start row on an event no host sends, such as `command:` with no id, is analysed as firing", () => {
-    for (const on of ["command:", "Command:arm"]) {
+    for (const on of ["command:", "Command:arm", "bogus"]) {
       const { app } = appWith({
         machines: [
           [
@@ -339,11 +339,31 @@ describe("review 4: command start rows", () => {
           ],
         ],
       });
-      const findings = run(app, [route("act2", ["gesture"])]);
-      // FAULT: the host never takes the row (`hasEvent` is true of any unknown name), yet the
-      // gesture route through it is proved. The well-formed problem is reported beside it
-      expect(lines(findings, "route.act2")).toEqual(["proved act2: reachable by menu, gesture"]);
+      const findings = run(app, [sound, route("act2", ["gesture"])]);
+      // FIXED: an event no host sends never occurs, so the row never fires and no gesture route
+      // runs through it. The state behind it is reported through the row
+      expect(lines(findings, "machines-sound")).toEqual([
+        `violated k: idle --${on}--> armed: ${on} is not an event a host sends, so the row never fires`,
+      ]);
+      expect(lines(findings, "route.act2")).toEqual([
+        "violated act2: needs a route by gesture; has menu, and 1 route(s) that never work with desktop input",
+      ]);
     }
+    // a command the model does not hold is in the same class: the row never fires
+    const { app } = appWith({
+      machines: [[armed("k", "act2")]],
+      arm: () => tool<Doc>({ id: "arm2", name: "Arm2", writes: [], run: () => {} }),
+    });
+    const findings = run(app, [sound, route("act2", ["gesture"])]);
+    expect(lines(findings, "well-formed")).toEqual([
+      "violated model: machine k: idle --command:arm--> armed: arm is not a command of the model",
+    ]);
+    expect(lines(findings, "machines-sound")[0]).toBe(
+      "violated k: idle --command:arm--> armed: arm is not a command of the model"
+    );
+    expect(lines(findings, "route.act2")).toEqual([
+      "violated act2: needs a route by gesture; has menu, and 1 route(s) that never work with desktop input",
+    ]);
   });
 
   it("OK: a dead binding as the only route never starts the machine", () => {

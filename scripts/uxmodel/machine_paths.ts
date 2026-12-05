@@ -1,5 +1,6 @@
 import {
   hasEvent,
+  knownEvent,
   rowProblem,
   startCommand,
   statesOf,
@@ -52,7 +53,10 @@ export interface PathOptions {
   readonly effects?: Effects;
   /** Says when the command of a `command:<id>` row runs. */
   readonly starts?: CommandStarts;
-  /** True analyses a row that has a problem as written as though it had none. */
+  /**
+   * True analyses a row that has a problem as written, or is on an event no host sends, as
+   * though it had none.
+   */
   readonly lenient?: boolean;
 }
 
@@ -144,6 +148,7 @@ function listText(names: readonly string[]): string {
 export class MachinePaths {
   private readonly rows: readonly TransitionDef[];
   private readonly profile: Profile;
+  private readonly lenient: boolean;
   private readonly assume: Pred[];
   private readonly effects: Effects;
   private readonly derived = new Map<Term, Pred>();
@@ -174,6 +179,7 @@ export class MachinePaths {
   ) {
     this.rows = def.transitions;
     this.profile = options.profile;
+    this.lenient = options.lenient ?? false;
     this.assume = [...options.assume, ...options.profile.assume];
     this.effects = options.effects ?? NO_EFFECTS;
     for (const definition of this.effects.definitions) {
@@ -302,7 +308,7 @@ export class MachinePaths {
    */
   available(index: number): boolean {
     const t = this.rows[index];
-    if (!this.live.has(index) || !hasEvent(this.profile, t.on) || this.unsure(index)) {
+    if (!this.live.has(index) || !this.occurs(t.on) || this.unsure(index)) {
       return false;
     }
     const parts = this.cond[index];
@@ -363,7 +369,9 @@ export class MachinePaths {
     const t = this.rows[index];
     let answer: { verdict: Verdict; reason?: string };
     const blocked = this.blocked[index];
-    if (!hasEvent(this.profile, t.on)) {
+    if (!knownEvent(t.on) && !this.lenient) {
+      answer = { verdict: "no", reason: `${t.on} is not an event a host sends` };
+    } else if (!this.occurs(t.on)) {
       answer = { verdict: "no", reason: `${this.profile.name} input has no ${t.on} event` };
     } else if (blocked !== undefined) {
       answer = { verdict: "no", reason: blocked };
@@ -389,6 +397,10 @@ export class MachinePaths {
     return answer;
   }
 
+  private occurs(event: string): boolean {
+    return hasEvent(this.profile, event, this.lenient);
+  }
+
   private backward(usable: (index: number) => boolean): Set<string> {
     const ok = new Set([this.def.initial]);
     let grew = true;
@@ -411,7 +423,7 @@ export class MachinePaths {
       let grew = false;
       this.rows.forEach((t, i) => {
         const at = this.facts.get(t.from);
-        const never = !hasEvent(this.profile, t.on) || this.blocked[i] !== undefined;
+        const never = !this.occurs(t.on) || this.blocked[i] !== undefined;
         if (this.live.has(i) || at === undefined || never) {
           return;
         }

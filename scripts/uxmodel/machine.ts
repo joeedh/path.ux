@@ -96,10 +96,17 @@ export interface Profile {
 
 export const DESKTOP: Profile = { name: "desktop", lacks: [], assume: [] };
 
-export function hasEvent(profile: Profile, event: string): boolean {
+/**
+ * Tells whether an event can occur under a profile. A name no host sends never occurs, unless
+ * `lenient` asks for a row with such a name to be read as though the name were known.
+ */
+export function hasEvent(profile: Profile, event: string, lenient = false): boolean {
   // a command is not an input, so whether it occurs is whether a route runs it
   if (startCommand(event) !== undefined) {
     return true;
+  }
+  if (!lenient && !knownEvent(event)) {
+    return false;
   }
   return !profile.lacks.some((lack) =>
     lack.endsWith("*") ? event.startsWith(lack.slice(0, -1)) : event === lack
@@ -245,8 +252,13 @@ export function stepCheck(
   }
   let first = -1;
   for (const [i, t] of def.transitions.entries()) {
-    // a row with a problem as written is one the host never takes
-    if (t.from !== step.from || t.on !== step.on || rowProblem(def, i) !== undefined) {
+    // a row with a problem as written, or on an event no host sends, is one the host never takes
+    if (
+      t.from !== step.from ||
+      t.on !== step.on ||
+      rowProblem(def, i) !== undefined ||
+      !knownEvent(t.on)
+    ) {
       continue;
     }
     const matched = holds(t.when ?? always);

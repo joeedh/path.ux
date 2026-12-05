@@ -182,8 +182,9 @@ function neverMessage(paths: MachinePaths, index: number, assume: readonly Pred[
  * path analysis could not decide is marked `undecided`.
  *
  * The table is judged as the app delivers events, so a start row that an earlier machine on the
- * surface always takes first is `shadowed-row`. A state that only such a row, or a row with a
- * problem as written, leads to is reported through that row and not again.
+ * surface always takes first is `shadowed-row`. A state that only such a row, a row with a
+ * problem as written, or a row on an event no host sends leads to is reported through that row
+ * and not again.
  */
 export function machineIssues(
   def: MachineDef,
@@ -256,7 +257,7 @@ export function machineIssues(
       issues.push({
         kind   : "unknown-event",
         subject: transitionText(t),
-        message: `${t.on} is not an event a host sends, so no profile can say whether it occurs`,
+        message: `${t.on} is not an event a host sends, so the row never fires`,
       });
     }
   }
@@ -264,6 +265,10 @@ export function machineIssues(
   rows.forEach((t, i) => {
     const subject = transitionText(t);
     const problem = rowProblem(def, i);
+    // a row on an event no host sends is reported above, as the reason it never fires
+    if (!knownEvent(t.on)) {
+      return;
+    }
     if (problem !== undefined) {
       push("malformed-row", subject, problem, true);
       return;
