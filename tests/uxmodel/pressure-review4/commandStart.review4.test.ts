@@ -163,9 +163,19 @@ describe("review 4: command start rows", () => {
     // the host reads the guard after arm and before h, as its notes say, and the row fires
     app.click("ed/cmd:arm");
     expect(steps(app.trace)).toEqual([["control ed/cmd:arm", true, "m"]]);
-    // FAULT: the trace reads it after h cleared the flag, and calls the host's step a fault
+    // FIXED: h may write what the guard reads, and the trace holds the state only after h, so
+    // the step is not judged
     expect(lines(run(app, [], { trace: true }), "conformance.machines")).toEqual([
-      "violated machines: input 0 (click ed/cmd:arm): m no row handles command:arm in idle with the recorded facts",
+      "unverified machines: input 0 (click ed/cmd:arm): a guard of m is read after arm ran and before the handler h ran, which may write what the guard reads, and the trace records the state only after both, so the step was not checked",
+    ]);
+
+    // a handler that declares it writes nothing the guard reads leaves the guard readable after it
+    const quiet = appWith({
+      machines: [[machine("m", "idle", def.transitions, undefined, { h: [] }), { h: () => {} }]],
+    });
+    quiet.app.click("ed/cmd:arm");
+    expect(lines(run(quiet.app, [], { trace: true }), "conformance.machines")).toEqual([
+      "observed machines: a declared row fired in each of 1 recorded input(s)",
     ]);
   });
 

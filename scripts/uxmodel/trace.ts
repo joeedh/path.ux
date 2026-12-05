@@ -52,6 +52,8 @@ interface Tally {
   readonly doubts: string[];
   /** Names declarations the faults may have broken, besides the tally's own rule. */
   readonly breaks: string[];
+  /** Names the declarations a fault rests on, keyed by its message. */
+  readonly given: Map<string, readonly string[]>;
 }
 
 function summarize(
@@ -64,7 +66,16 @@ function summarize(
   const out: Finding[] = [];
   const breaks = tally.breaks.length > 0 ? { breaks: [...new Set(tally.breaks)] } : {};
   for (const message of tally.faults) {
-    out.push({ rule, status: "violated", tier: "trace", subject, message, ...breaks });
+    const given = tally.given.get(message);
+    out.push({
+      rule,
+      status: "violated",
+      tier  : "trace",
+      subject,
+      message,
+      ...breaks,
+      ...(given === undefined ? {} : { given }),
+    });
   }
   for (const message of tally.doubts) {
     out.push({ rule, status: "unverified", tier: "trace", subject, message });
@@ -81,7 +92,44 @@ function summarize(
   return out;
 }
 
-const tally = (): Tally => ({ checked: 0, faults: [], doubts: [], breaks: [] });
+const tally = (): Tally => ({ checked: 0, faults: [], doubts: [], breaks: [], given: new Map() });
+
+/** Lists the state terms given, with the terms each derived term among them is derived from. */
+function closure(model: Model, terms: readonly Term[]): Set<Term> {
+  const out = new Set<Term>();
+  const queue = [...terms];
+  while (queue.length > 0) {
+    const term = queue.pop()!;
+    if (term.fact || out.has(term)) {
+      continue;
+    }
+    out.add(term);
+    const is = model.definitions.find((definition) => definition.term === term)?.is;
+    if (is !== undefined) {
+      queue.push(...termsOf(is));
+    }
+  }
+  return out;
+}
+
+/**
+ * Answers a guard of a `command:` row, which the host reads after the command ran and before the
+ * fired row's handler ran, from the state the trace records after both. The answer is `hidden`
+ * when the handler declares no writes, or declares a write to what the guard reads.
+ */
+function startGuard(
+  model: Model,
+  handler: readonly Term[] | "none" | undefined,
+  pred: Pred,
+  after: ReadonlyMap<Term, unknown>
+): boolean | "hidden" | undefined {
+  const reads = closure(model, termsOf(pred));
+  const writes = handler === "none" ? new Set<Term>() : handler && closure(model, handler);
+  if (writes === undefined ? reads.size > 0 : [...reads].some((term) => writes.has(term))) {
+    return "hidden";
+  }
+  return evalRecorded(pred, undefined, after);
+}
 
 /** Names the terms a predicate reads that a recorded state lacks. */
 function unrecorded(pred: Pred, ...sources: (ReadonlyMap<Term, unknown> | undefined)[]): string {
@@ -322,23 +370,43 @@ export function traceFindings(
       if (def === undefined) {
         machines.faults.push(`${at}: the machine ${event.step.machine} is not declared`);
       } else {
-        // a command: row is taken after its command ran, so its guard reads the state after
+        // a command: row is taken after its command ran, so its guard reads the state after it,
+        // which the trace holds only after the fired row's handler ran as well
         const started = startCommand(event.step.on);
+        const does = def.transitions[event.step.row]?.does;
+        const handler = does === undefined ? "none" : def.writes?.[does];
+        let hidden = false;
         const result = stepCheck(
           def,
           machineState.get(def.id) ?? def.initial,
           event.step,
-          (pred) =>
-            started === undefined
-              ? evalRecorded(pred, event.facts, event.before.values)
-              : evalRecorded(pred, undefined, event.after.values)
+          (pred) => {
+            if (started === undefined) {
+              return evalRecorded(pred, event.facts, event.before.values);
+            }
+            const answer = startGuard(model, handler, pred, event.after.values);
+            hidden = answer === "hidden";
+            return answer === "hidden" ? undefined : answer;
+          }
         );
         if (started !== undefined && (started !== event.command || !event.ran)) {
           machines.faults.push(
             `${at}: ${def.id} took ${event.step.on}, and ${started} did not run at the input`
           );
         } else if (result.fault !== undefined) {
-          machines.faults.push(`${at}: ${def.id} ${result.fault}`);
+          const message = `${at}: ${def.id} ${result.fault}`;
+          machines.faults.push(message);
+          // a guard read across a handler rests on what the handler declares it writes
+          if (started !== undefined && does !== undefined && handler !== undefined) {
+            machines.given.set(message, [handlerWritesId(def.id, does)]);
+          }
+        } else if (result.unread !== undefined && hidden) {
+          machines.checked--;
+          machines.doubts.push(
+            `${at}: a guard of ${def.id} is read after ${started} ran and before the handler ${does} ran, which ${
+              handler === undefined ? "declares no writes" : "may write what the guard reads"
+            }, and the trace records the state only after both, so the step was not checked`
+          );
         } else if (result.unread !== undefined) {
           machines.checked--;
           machines.doubts.push(
