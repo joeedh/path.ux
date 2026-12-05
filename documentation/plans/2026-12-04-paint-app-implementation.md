@@ -129,7 +129,7 @@ Library, needed before milestone 1:
   - They are registered whether or not `registerSaveOpenOps` is set.
   - `canRun` refuses when there is nothing to step. It reads the toolstack and calls nothing on it.
   - `exec` queues the step and catches its rejection.
-  - `SimpleScreen` binds them by toolpath. The keys stay the same. With nothing to step, a key is now refused with a reason, where it used to do nothing (review item C1, left for the owner).
+  - `SimpleScreen` binds them by toolpath. The keys stay the same. With nothing to step, a key is now refused with a reason, where it used to do nothing (review item C1). The owner kept this, and added `HotKey.ignoreRefusal` for a key that should only log its refusal.
   - Done. `registerUndoRedo()` runs in every `start()`. `canUndo` and `canRedo` are exported from `app_ops.ts` and read `cur`, `length` and the head's undo flag. A hotkey with nothing to step is now a refusal rather than a silent no-op, so until L6 it logs a warning.
 - `done` **L10. The menu bar under Electron.** `MenuBarEditor` reads a global `electron_api` that nothing assigns, and throws.
   - Done. `menubar.ts` imports the module. Checked in Electron with a throwaway app menu: the native File and Edit menus appeared through `paint/electron_app.cjs`.
@@ -230,7 +230,8 @@ Status: `done`.
 - Review fixes, 2026-12-04:
   - Groups A and B of the planning session's review are done. The faults it found in the library are in the section 9 table, and the choices it asked to have written down are under "Choices recorded".
   - A10: the first bullet under "Undo" in paint/CLAUDE.md and design 4.5 both say an op may keep an object it removed from the document as its undo data. The owner approved the paint/CLAUDE.md edit.
-  - Group C (C1 and C2) is left for the owner.
+  - C1: the owner kept the new behaviour, where a refused hotkey is reported like any other refused command. A key can opt out with `HotKey.ignoreRefusal`, which logs the refusal to the console and skips the reporter. No key in the library or the app sets it.
+  - C2 is left for the owner.
   - Milestone 4 waits for the owner.
 
 ### Milestone 4: the blur brush
@@ -323,6 +324,12 @@ Filled in as the work goes.
 | Save kept the remembered file when a document was replaced another way, opened Save As on any failed write, and ran twice at once                                                               | scripts/simple/app.ts, app_ops.ts              | d832a239                           |
 | A refused undo or redo step was logged with a stack rather than reported, and `registerUndoRedo` replaced an app's own `app.undo` or `app.redo`                                                 | scripts/simple/app_ops.ts                      | d832a239                           |
 | A generic `Editor` subclass needed a cast for `findEditor`, `defaultEditorClass` and `ToolOp.isRegistered`                                                                                      | scripts/simple/editor.ts, app.ts, toolop.ts    | submodule de1798f, parent f7c338ae |
+
+### Library changes the owner asked for
+
+| Change                                                                                                          | Where                                         | Commit                             |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------- |
+| `HotKey.ignoreRefusal`: a key that logs its tool's refusal to the console instead of handing it to the reporter | scripts/path-controller/util/simple_events.ts | submodule 6b2c9f7, parent 62765e8f |
 
 ### Library faults seen and left
 
