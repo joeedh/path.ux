@@ -137,8 +137,8 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     );
   });
 
-  it("L5 a legal command id and a discriminator produce the same key", () => {
-    expect(commandKey("paint#left")).toBe(commandKey("paint", "left"));
+  it("L5 a command id holding # and a discriminator produce different keys", () => {
+    expect(commandKey("paint#left")).not.toBe(commandKey("paint", "left"));
     const model = new Model();
     model.addScope(scope("editor", "Editor"));
     model.addNode({
@@ -158,11 +158,10 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
         name : "pressure",
         rules: [{ kind: "unique-keys", id: "unique", why: "pressure" }],
       })[0].status
-    ).toBe("violated");
-    console.log("L5 both keys=cmd:paint#left; collision is caught");
+    ).toBe("proved");
   });
 
-  it("L6 duplicate family ids bypass unique-keys", () => {
+  it("L6 duplicate family ids fail unique-keys", () => {
     const Item = kind("Item");
     const a = state("a", setOf(ref(Item)));
     const b = state("b", setOf(ref(Item)));
@@ -177,8 +176,8 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     );
     const actual = run(app, [{ kind: "unique-keys", id: "unique", why: "pressure" }]);
     expect(app.model.families).toHaveLength(2);
-    expect(actual[0].status).toBe("proved");
-    console.log("L6", actual, "two families both emit editor/item:Item/same");
+    // both families give the member id editor/item:Item/same
+    expect(actual.map((f) => f.status)).toEqual(["violated"]);
   });
 
   it("L7 measures the existing family representation at 100k elements", () => {

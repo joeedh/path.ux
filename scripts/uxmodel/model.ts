@@ -87,8 +87,13 @@ export function nodeId(node: Pick<NodeDef, "scope" | "key">): string {
   return `${node.scope}/${node.key}`;
 }
 
+/**
+ * Builds the key of a control that runs a command. A `#` or `%` in the command id is escaped, so
+ * that the first `#` always starts the discriminator.
+ */
 export function commandKey(command: string, discriminator?: string): string {
-  return discriminator === undefined ? `cmd:${command}` : `cmd:${command}#${discriminator}`;
+  const id = command.replace(/%/g, "%25").replace(/#/g, "%23");
+  return discriminator === undefined ? `cmd:${id}` : `cmd:${id}#${discriminator}`;
 }
 
 export interface RouteDef {
@@ -442,6 +447,10 @@ export class Model {
   }
 
   addFamily(def: FamilyDef) {
+    // two families with one pattern in one scope give their members the same ids
+    if (this.families.some((other) => other.scope === def.scope && other.pattern === def.pattern)) {
+      this.problems.push(`the key pattern ${def.pattern} appears twice in the scope ${def.scope}`);
+    }
     this.families.push(def);
     this.addTerm(def.members);
   }
