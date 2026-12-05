@@ -224,7 +224,10 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 
 - Typecheck, 1475 unit tests, eslint and the 12 Playwright specs of the app pass. Undo and redo were traced for every op and found right.
 - The fix list went to the builder: 11 items in the app and 12 in the library. The worst are a save that can overwrite the wrong file, a failed write that is hidden, and a Space key that stays held.
-- Two changes wait for the owner: a refused hotkey now shows a warning in every app, and the merged `saveFilesInJSON` flag can change another app's file format or extension.
+- The builder fixed the list in ten commits, `2bdddc0d` to `aaac6d04`. The planning session ran typecheck and the unit tests at that tip, and 1497 tests pass.
+- Two changes went to the owner.
+  - **A refused hotkey shows a warning in every app** (decided). The warning stays, and `HotKey` gets an `ignoreRefusal` field that sends the refusal to the console. Nothing sets the field yet, so the repeated warning below still happens in the app.
+  - **The merged `saveFilesInJSON` flag** can change another app's file format or extension. Open.
 - The session's transcripts are in `paint/artifacts/transcripts/2026-12-04-milestone-3` in the builder's worktree. They move to the main checkout when the branch lands.
 - **Faults in the UX that the code review found.** Stage 4 checks whether a rule can state each one.
   - The canvas kept treating Space as held after a pan, because the pan op took the key-up. The next drag panned and painted nothing.
