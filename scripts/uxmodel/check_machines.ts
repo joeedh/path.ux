@@ -45,6 +45,13 @@ export function checkQuietPress(
       if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
         continue;
       }
+      // a handler row is tested only by the presses that fired it
+      const row = def.transitions.indexOf(t);
+      const reached = (evidence.trace ?? []).filter(
+        (event) => event.step?.machine === def.id && event.step.row === row
+      );
+      const tested =
+        reached.length === 0 ? 0 : evalTraceRule(model, QuietPressTrace, reached).checked;
       const base = { rule: rule.id, tier: "static", subject: `${def.id}: ${transitionText(t)}` };
       if (t.command !== undefined && maybe.includes(t)) {
         out.push({
@@ -60,12 +67,15 @@ export function checkQuietPress(
           tier   : "static",
           message: `runs ${t.command} on the press itself, so nothing can call it off`,
         });
-      } else if (presses === 0) {
+      } else if (tested === 0) {
         out.push({
           ...base,
           status : "unverified",
           tier   : "static",
-          message: `runs the handler ${t.does} on the press, and only a trace shows whether that changes declared state`,
+          message:
+            evidence.trace === undefined
+              ? `runs the handler ${t.does} on the press, and only a trace shows whether that changes declared state`
+              : `runs the handler ${t.does} on the press, and no recorded press that fired this row was compared`,
         });
       }
     }

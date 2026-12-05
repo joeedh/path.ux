@@ -367,11 +367,13 @@ describe("review: trace rules", () => {
     const findings = check(model, set([{ kind: "quiet-press", id: "quiet", why: "review" }]), {
       trace,
     });
-    // FAULT: b's handler never ran; its row should stay unverified
+    // FIXED: b's handler never ran, so its row stays unverified
     expect(findings.filter((f) => f.rule === "quiet")).toEqual([
       expect.objectContaining({
-        status : "observed",
-        message: "1 press(es) were recorded, and none changed declared state",
+        status : "unverified",
+        subject: "b: idle --press--> idle: hb",
+        message:
+          "runs the handler hb on the press, and no recorded press that fired this row was compared",
       }),
     ]);
   });
