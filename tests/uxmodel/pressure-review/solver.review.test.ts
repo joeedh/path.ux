@@ -43,11 +43,10 @@ describe("review: solver", () => {
   it("SR1 an assumption tied to the question only through disjoint kinds is dropped", () => {
     const squares = state("sr1.squares", setOf(ref(Square)));
     const circle = state("sr1.circle", optional(ref(Circle)));
-    // FAULT: "origin" is a square, so no circle is "origin"; relevantTo drops the assumption
-    // because it shares no term, and the kinds rule is what ties them
-    expect(satisfiable(eq(circle, "origin"), [contains(squares, "origin")]).status).toBe("yes");
+    // FIXED: relevantTo keeps an assumption whose kinds exclude a kind the question reads
+    expect(satisfiable(eq(circle, "origin"), [contains(squares, "origin")]).status).toBe("no");
     expect(implies(always, not(eq(circle, "origin")), [contains(squares, "origin")]).status).toBe(
-      "fails"
+      "holds"
     );
 
     // the same through check(): a false violation of an `enabled` rule
@@ -61,10 +60,10 @@ describe("review: solver", () => {
       holds: contains(squares, "origin"),
     };
     const findings = enabledRule(model, not(eq(circle, "origin")), [invariant]);
-    // FAULT: violated with the witness circle = origin, which the invariant rules out
+    // FIXED: the invariant is kept, and the rule is proved from it
     expect(findings.find((f) => f.rule === "enabled")).toMatchObject({
-      status : "violated",
-      message: "not enabled when sr1.circle = origin",
+      status: "proved",
+      given : ["origin-is-a-square"],
     });
   });
 
@@ -79,12 +78,11 @@ describe("review: solver", () => {
       { kind: "invariant", id: "b", why: "review", holds: eq(circle, "origin") },
     ];
     const findings = enabledRule(model, eq(circle, "origin"), rules);
-    // FAULT: no state satisfies both, which the "cannot hold together" test exists to catch;
-    // instead the rule is proved from b alone
-    expect(findings.filter((f) => f.status === "violated")).toEqual([]);
+    // FIXED: the contradiction test follows kinds, and a rule resting on both is not proved
+    expect(findings.filter((f) => f.status === "violated").map((f) => f.rule)).toEqual(["a", "b"]);
     expect(findings.find((f) => f.rule === "enabled")).toMatchObject({
-      status: "proved",
-      given : ["b"],
+      status: "unverified",
+      given : ["a", "b"],
     });
   });
 
@@ -133,16 +131,16 @@ describe("review: solver", () => {
 
   it("SR5 the search over kinds, variants and atLeast", () => {
     const report = search({ implies, satisfiable }, 1500, 777);
-    // OK: no disagreement with the evaluator, apart from the dropped assumptions of SR1
+    // OK: no disagreement with the evaluator
     expect(report.falseProofs).toEqual([]);
     expect(report.falseRefutations).toEqual([]);
     expect(report.falseExistence).toEqual([]);
     expect(report.falseNonExistence).toEqual([]);
-    // FAULT: SR1 again, found by the search
-    expect(report.onlyThroughUnsharedAssumptions).toHaveLength(4);
+    // FIXED: relevantTo follows kinds, so no assumption the kinds tie to the question is dropped
+    expect(report.onlyThroughUnsharedAssumptions).toEqual([]);
     // 885 cases decided by the evaluator; the solver before the fixes left 118 and 9 unknown
     expect(report.generated - report.skipped).toBe(885);
-    expect(report.impliesUnknown).toBe(299);
-    expect(report.satUnknown).toBe(116);
+    expect(report.impliesUnknown).toBe(322);
+    expect(report.satUnknown).toBe(132);
   }, 600_000);
 });

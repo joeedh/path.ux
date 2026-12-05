@@ -346,19 +346,38 @@ function fits(type: StateType, value: unknown): boolean {
 }
 
 /**
- * Picks the assumptions that can bear on a question: those that share a term with it, directly
- * or through another assumption. Leaving the rest out keeps the search small and cannot turn a
- * failed proof into a successful one.
+ * Tells whether two terms hold elements of two kinds neither of which descends from the other.
+ * Such terms constrain each other through `kindsAgree` without sharing a term.
+ */
+function kindsExclude(a: Term, b: Term): boolean {
+  const ka = memberType(a.type);
+  const kb = memberType(b.type);
+  return (
+    ka.t === "ref" &&
+    kb.t === "ref" &&
+    universeKey(ka) === universeKey(kb) &&
+    !descends(ka.kind, kb.kind) &&
+    !descends(kb.kind, ka.kind)
+  );
+}
+
+/**
+ * Picks the assumptions that can bear on a question: those that share a term with it, or hold
+ * elements of a kind that excludes the kind of one of its terms, directly or through another
+ * assumption. Leaving the rest out keeps the search small and cannot turn a failed proof into a
+ * successful one.
  */
 export function relevantTo(preds: readonly Pred[], assume: readonly Pred[]): Pred[] {
   const terms = new Set(preds.flatMap((pred) => termsOf(pred)));
   const picked = new Set<Pred>();
+  const bears = (term: Term) =>
+    terms.has(term) || [...terms].some((other) => kindsExclude(term, other));
   let grew = true;
   while (grew) {
     grew = false;
     for (const pred of assume) {
       const own = termsOf(pred);
-      if (!picked.has(pred) && own.some((term) => terms.has(term))) {
+      if (!picked.has(pred) && own.some(bears)) {
         picked.add(pred);
         own.forEach((term) => terms.add(term));
         grew = true;
