@@ -16,14 +16,16 @@ export const PaintIcons = {
   LAYER_UNLOCKED: 43,
   UNDO_NEUTRAL  : 44,
   REDO_NEUTRAL  : 45,
+  CHECK_NEUTRAL : 46,
 } as const;
 
 /**
  * Library icon names pointed at the app's own tiles, passed to the simple framework's
  * `icons` start argument. The library's undo and redo tiles are coloured, and the chrome
- * carries no hue.
+ * carries no hue; its check mark is light, and faded into the light box a check box draws.
  */
 export const LibraryIconOverrides = {
-  UNDO: PaintIcons.UNDO_NEUTRAL,
-  REDO: PaintIcons.REDO_NEUTRAL,
+  UNDO       : PaintIcons.UNDO_NEUTRAL,
+  REDO       : PaintIcons.REDO_NEUTRAL,
+  LARGE_CHECK: PaintIcons.CHECK_NEUTRAL,
 };

@@ -24,6 +24,7 @@ import {
 import { BoxSelectOp, CreateShapeOp, PickDragOp } from "./shape_gestures";
 import { CopyShapesOp, CutShapesOp, PasteShapesOp } from "./clipboard_ops";
 import { SetShapeToolOp, SetToolModeOp } from "./toolmode_ops";
+import { ExportPNGOp } from "./file_ops";
 
 /** Every op the app defines. They are registered from this list, and a test walks it. */
 export const paintOps = [
@@ -57,6 +58,7 @@ export const paintOps = [
   CreateShapeOp,
   PickDragOp,
   BoxSelectOp,
+  ExportPNGOp,
 ] as const;
 
 /** Registers the app's ops. Safe to call more than once. */

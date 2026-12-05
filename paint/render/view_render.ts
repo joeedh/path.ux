@@ -46,6 +46,32 @@ function checkerPattern(g: CanvasRenderingContext2D, style: ViewStyle, dpi: numb
 }
 
 /**
+ * Draws the background and every visible layer under the context's current transform, in
+ * document pixels. Shapes a move preview holds are drawn moved.
+ */
+export function drawLayers(
+  g: CanvasRenderingContext2D,
+  doc: PaintDocument,
+  preview?: ShapePreview
+) {
+  g.fillStyle = cssColor(doc.background);
+  g.fillRect(0, 0, doc.width, doc.height);
+
+  for (const layer of doc.layers) {
+    if (!layer.visible) {
+      continue;
+    }
+    if (layer instanceof RasterLayer) {
+      g.globalAlpha = layer.opacity;
+      g.drawImage(layerCanvas(layer, doc.width, doc.height), 0, 0);
+    } else if (layer instanceof VectorLayer) {
+      drawVectorLayer(g, layer, preview);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+/**
  * Draws the well, the transparency pattern, the background and every visible layer under
  * `t`. Shapes a move preview holds are drawn moved. The context's transform is reset to CSS
  * pixels when it returns.
@@ -76,20 +102,7 @@ export function drawDocument(
   g.setTransform(dpi * t.zoom, 0, 0, dpi * t.zoom, t.panX * dpi, t.panY * dpi);
   g.imageSmoothingEnabled = t.zoom < 1;
 
-  g.fillStyle = cssColor(doc.background);
-  g.fillRect(0, 0, doc.width, doc.height);
-
-  for (const layer of doc.layers) {
-    if (!layer.visible) {
-      continue;
-    }
-    if (layer instanceof RasterLayer) {
-      g.globalAlpha = layer.opacity;
-      g.drawImage(layerCanvas(layer, doc.width, doc.height), 0, 0);
-    } else if (layer instanceof VectorLayer) {
-      drawVectorLayer(g, layer, preview);
-    }
-  }
+  drawLayers(g, doc, preview);
 
   g.globalAlpha = 1;
   g.setTransform(dpi, 0, 0, dpi, 0, 0);

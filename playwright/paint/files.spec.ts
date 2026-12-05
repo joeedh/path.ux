@@ -1,0 +1,266 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { docToPage, drag, nextFrames, openApp } from "./app";
+
+// Files end to end in Chromium: a save and an open through the browser's file pickers, which
+// are replaced by ones that keep files in memory, and Export PNG. Run `pnpm run build` first
+
+type FileWindow = {
+  /** Files the replaced pickers hold, by name. */
+  __files: Map<string, Blob>;
+  /** The name the next save picker answers with, and the file the next open picker returns. */
+  __saveName: string;
+  __openName: string;
+  C: {
+    api: { execTool(ctx: unknown, path: string): Promise<unknown> };
+    toolstack: { length: number };
+    screen: {
+      sareas: { area?: CanvasLike }[];
+      splitArea(sarea: unknown, t?: number, horiz?: boolean): unknown;
+    };
+  };
+};
+
+type CanvasLike = {
+  panX: number;
+  panY: number;
+  zoom: number;
+  view: { canvas: HTMLCanvasElement };
+  constructor: { define(): { areaname: string } };
+};
+
+/** Replaces the File System Access pickers with ones that read and write `__files`. */
+function memoryPickers() {
+  const win = window as unknown as FileWindow;
+  win.__files = new Map();
+  win.__saveName = "drawing.pxpaint";
+  win.__openName = "drawing.pxpaint";
+
+  const handle = (name: string) => ({
+    name,
+    getFile       : async () => new File([win.__files.get(name) ?? new Blob()], name),
+    createWritable: async () => {
+      const parts: BlobPart[] = [];
+      return {
+        write: async (data: BlobPart) => {
+          parts.push(data);
+        },
+        close: async () => {
+          win.__files.set(name, new Blob(parts));
+        },
+      };
+    },
+  });
+
+  Object.assign(window, {
+    showSaveFilePicker: async () => handle(win.__saveName),
+    showOpenFilePicker: async () => [handle(win.__openName)],
+  });
+}
+
+/**
+ * Everything a file should bring back, as plain values: the document with each raster
+ * layer's pixels hashed, the tool settings with each brush's falloff sampled, and every
+ * canvas's view.
+ */
+function record(page: Page) {
+  return page.evaluate(() => {
+    type Rec = Record<string, unknown>;
+    const C = (window as unknown as { C: Rec }).C;
+    const doc = C.doc as Rec & { layers: Rec[]; background: Iterable<number> };
+    const tools = C.tools as Rec & { brushes: Rec[] };
+    const screen = C.screen as { sareas: { area?: CanvasLike }[] };
+
+    const hash = (pixels: Uint8ClampedArray) => {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < pixels.length; i++) {
+        h = Math.imul(h ^ pixels[i], 0x01000193);
+      }
+      return h >>> 0;
+    };
+    const plain = (v: unknown) =>
+      v && typeof v === "object" && Symbol.iterator in v ? Array.from(v as Iterable<number>) : v;
+    const pick = (ob: Rec, keys: string[]) =>
+      Object.fromEntries(keys.map((k) => [k, plain(ob[k])]));
+
+    const shapeKeys = ["id", "x1", "y1", "x2", "y2", "fill", "stroke", "strokeWidth"];
+    const layers = doc.layers.map((layer) => ({
+      ...pick(layer, ["id", "name", "visible", "locked", "opacity"]),
+      cls   : layer.constructor.name,
+      pixels: layer.pixels ? hash(layer.pixels as Uint8ClampedArray) : undefined,
+      shapes: (layer.shapes as Rec[] | undefined)?.map((s) => ({
+        ...pick(s, [...shapeKeys, "useFill", "useStroke"]),
+        cls: s.constructor.name,
+      })),
+    }));
+
+    const brushes = tools.brushes.map((b) => {
+      const falloff = b.falloff as { evaluate(t: number): number };
+      return {
+        ...pick(b, ["id", "name", "type", "radius", "spacing", "strength", "color"]),
+        falloff: [0, 0.25, 0.5, 0.75, 1].map((t) => falloff.evaluate(t)),
+      };
+    });
+
+    const views = screen.sareas
+      .map((s) => s.area)
+      .filter((a) => a?.constructor.define().areaname === "paint_canvas")
+      .map((a) => ({ panX: a!.panX, panY: a!.panY, zoom: a!.zoom }));
+
+    return {
+      doc: {
+        ...pick(doc, ["width", "height", "background", "activeLayer", "selection", "activeShape"]),
+        layers,
+      },
+      tools: {
+        ...pick(tools, ["mode", "activeBrush", "shapeTool", "fill", "stroke", "strokeWidth"]),
+        brushes,
+      },
+      views,
+    };
+  });
+}
+
+function run(page: Page, path: string) {
+  return page.evaluate((path) => {
+    const C = (window as unknown as FileWindow).C;
+    return C.api.execTool(C, path);
+  }, path);
+}
+
+function canvasCount(page: Page) {
+  return page.evaluate(
+    () =>
+      (window as unknown as FileWindow).C.screen.sareas.filter(
+        (s) =>
+          s.area?.constructor.define().areaname === "paint_canvas" && s.area.view.canvas.width > 1
+      ).length
+  );
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(memoryPickers);
+  await openApp(page);
+});
+
+test("a file with raster and vector layers, brushes and two canvases saves and opens whole", async ({
+  page,
+}) => {
+  // paint on the raster layer
+  await drag(page, await docToPage(page, 200, 200), await docToPage(page, 600, 300));
+
+  // a vector layer of two shapes, one of them selected
+  await run(page, "layer.add(type='VECTOR')");
+  await run(page, "shape.add(type=0 x1=100 y1=100 x2=300 y2=250)");
+  await run(page, "shape.add(type=1 x1=400 y1=300 x2=700 y2=500)");
+
+  // a third brush, edited, and shape mode with the ellipse tool
+  await run(page, "brush.add(type='BLUR')");
+  await page.evaluate(() => {
+    const C = (window as unknown as { C: { tools: Record<string, unknown> } }).C;
+    const brush = C.tools.brush as { radius: number; strength: number };
+    brush.radius = 33;
+    brush.strength = 0.4;
+  });
+  await run(page, "toolmode.set_shape_tool(tool='ELLIPSE')");
+
+  // two canvases, each with its own view
+  await page.evaluate(() => {
+    const C = (window as unknown as FileWindow).C;
+    const sarea = C.screen.sareas.find(
+      (s) => s.area?.constructor.define().areaname === "paint_canvas"
+    )!;
+    C.screen.splitArea(sarea, 0.5, false);
+  });
+  await expect.poll(() => canvasCount(page)).toBe(2);
+  await page.evaluate(() => {
+    const C = (window as unknown as FileWindow).C;
+    const canvases = C.screen.sareas
+      .map((s) => s.area!)
+      .filter((a) => a?.constructor.define().areaname === "paint_canvas");
+    canvases.forEach((a, i) => {
+      a.zoom = 0.5 + i * 0.75;
+      a.panX = 20 + i * 40;
+      a.panY = -30 - i * 15;
+    });
+  });
+
+  const before = await record(page);
+  expect(before.doc.layers).toHaveLength(2);
+  expect(before.tools.brushes).toHaveLength(3);
+  expect(before.views).toHaveLength(2);
+
+  await run(page, "app.save()");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as FileWindow).__files.size))
+    .toBe(1);
+
+  // a new document, and different views, so the open has everything to bring back
+  await run(page, "app.new()");
+  await page.evaluate(() => {
+    for (const s of (window as unknown as FileWindow).C.screen.sareas) {
+      if (s.area?.constructor.define().areaname === "paint_canvas") {
+        s.area.zoom = 1;
+        s.area.panX = s.area.panY = 0;
+      }
+    }
+  });
+  expect(await record(page)).not.toEqual(before);
+
+  await run(page, "app.open()");
+  await expect.poll(() => record(page)).toEqual(before);
+  await expect.poll(() => canvasCount(page)).toBe(2);
+  expect(await page.evaluate(() => (window as unknown as FileWindow).C.toolstack.length)).toBe(0);
+});
+
+test("Export PNG writes the visible layers at the document's size", async ({ page }) => {
+  // a red rectangle, coloured through its datapath; a toolpath's shape has the op's own style
+  await run(page, "layer.add(type='VECTOR')");
+  await run(page, "shape.add(type=0 x1=100 y1=100 x2=300 y2=250)");
+  await page.evaluate(() => {
+    const C = (window as unknown as { C: Record<string, unknown> }).C as {
+      doc: { activeShape: number };
+      api: { setValue(ctx: unknown, path: string, value: number[]): void };
+    };
+    C.api.setValue(C, `doc.shapes[${C.doc.activeShape}].fill`, [1, 0, 0, 1]);
+  });
+  await page.evaluate(() => {
+    (window as unknown as FileWindow).__saveName = "picture.png";
+  });
+
+  const stackLength = () =>
+    page.evaluate(() => (window as unknown as FileWindow).C.toolstack.length);
+  const entries = await stackLength();
+
+  await run(page, "paint.export_png()");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as FileWindow).__files.has("picture.png")))
+    .toBe(true);
+
+  const image = await page.evaluate(async () => {
+    const blob = (window as unknown as FileWindow).__files.get("picture.png")!;
+    const head = Array.from(new Uint8Array(await blob.slice(0, 4).arrayBuffer()));
+    const bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const g = canvas.getContext("2d")!;
+    g.drawImage(bitmap, 0, 0);
+    const at = (x: number, y: number) => Array.from(g.getImageData(x, y, 1, 1).data);
+    return {
+      head,
+      width : bitmap.width,
+      height: bitmap.height,
+      inside: at(200, 175),
+      corner: at(5, 5),
+    };
+  });
+
+  // a PNG's signature, the document's size, the red rectangle and the white background
+  expect(image.head).toEqual([137, 80, 78, 71]);
+  expect([image.width, image.height]).toEqual([1024, 768]);
+  expect(image.inside).toEqual([255, 0, 0, 255]);
+  expect(image.corner).toEqual([255, 255, 255, 255]);
+
+  // the export leaves the undo stack alone
+  await nextFrames(page);
+  expect(await stackLength()).toBe(entries);
+});

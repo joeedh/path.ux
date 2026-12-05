@@ -53,6 +53,12 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 - **Under the list** are the active layer's opacity and the layer commands. The commands are short words (Raster, Vector, Duplicate, Delete, Up, Down, Clear), because their full names are in the Layer menu and in each button's tooltip.
 - **The brush list** is four rows high and scrolls past that. It shows scrollbars only when it overflows.
 
+## Notices
+
+- **A notice is tinted with the ink colour at a quarter strength,** whatever its kind (`notification` in the theme). The library's green, yellow and red would be the only hues in the chrome.
+- **A warning or an error carries the library's mark, and a message does not,** so the kinds are told apart without colour.
+- **The check box's tick is the app's own ink tile.** The library's light tick faded into the light box, so a checked box read as a disabled one.
+
 ## Marks on the canvas
 
 - **Every mark on the canvas is dark on light,** so it shows on any colour the picture holds: a dark line or dash laid on a light one. The brush's outline is a dark ring inside a light one.

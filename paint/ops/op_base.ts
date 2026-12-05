@@ -29,11 +29,6 @@ interface SelectionState {
 }
 
 /**
- * The base of every op that changes the document. It saves the active layer and the shape
- * selection before the op runs and restores them on undo; a subclass undoes its own change in
- * `undoDoc`, which runs first.
- */
-/**
  * Throws a refusal when `result` is one. An op's `exec` passes its own `canRun` through this,
  * so a run that skipped the check is refused for the same reason.
  */
@@ -45,6 +40,11 @@ export function checkAgain(op: ToolOp, result: CanRunResult): void {
   throw new ToolRefusedError(reason, op);
 }
 
+/**
+ * The base of every op that changes the document. It saves the active layer and the shape
+ * selection before the op runs and restores them on undo; a subclass undoes its own change in
+ * `undoDoc`, which runs first.
+ */
 export abstract class DocOp<
   Inputs extends PropertySlots = {},
   Outputs extends PropertySlots = {},

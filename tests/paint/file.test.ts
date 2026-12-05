@@ -2,72 +2,15 @@ import { describe, expect, test } from "vitest";
 
 import { PaintAppState } from "../../paint/core/appstate";
 import { PaintDocument } from "../../paint/model/document";
-import { RasterLayer, type Layer } from "../../paint/model/layer";
+import { RasterLayer } from "../../paint/model/layer";
+import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { ToolSettings, ToolModes, ShapeTools } from "../../paint/model/toolsettings";
-import { BrushTypes, type Brush } from "../../paint/model/brush";
+import { BrushTypes } from "../../paint/model/brush";
+import { docFields, toolFields } from "./fields";
 
 // The paint app's file format, saved and loaded through an app state that has no screen
 
 const NO_SCREEN = { doScreen: false };
-
-function layerFields(layer: Layer) {
-  return {
-    cls    : layer.constructor.name,
-    id     : layer.id,
-    name   : layer.name,
-    visible: layer.visible,
-    locked : layer.locked,
-    opacity: layer.opacity,
-    pixels : layer instanceof RasterLayer ? Array.from(layer.pixels) : undefined,
-  };
-}
-
-function docFields(doc: PaintDocument) {
-  return {
-    width      : doc.width,
-    height     : doc.height,
-    background : Array.from(doc.background),
-    layers     : doc.layers.map(layerFields),
-    activeLayer: doc.activeLayer,
-    selection  : Array.from(doc.selection),
-    activeShape: doc.activeShape,
-    idgen      : doc.idgen,
-  };
-}
-
-function brushFields(brush: Brush) {
-  // the falloff is compared by sampling it, since the curve holds caches
-  const falloff: number[] = [];
-  for (let i = 0; i <= 8; i++) {
-    falloff.push(brush.falloff.evaluate(i / 8));
-  }
-
-  return {
-    id      : brush.id,
-    name    : brush.name,
-    type    : brush.type,
-    radius  : brush.radius,
-    spacing : brush.spacing,
-    strength: brush.strength,
-    color   : Array.from(brush.color),
-    falloff,
-  };
-}
-
-function toolFields(tools: ToolSettings) {
-  return {
-    mode       : tools.mode,
-    brushes    : tools.brushes.map(brushFields),
-    activeBrush: tools.activeBrush,
-    shapeTool  : tools.shapeTool,
-    fill       : Array.from(tools.fill),
-    stroke     : Array.from(tools.stroke),
-    strokeWidth: tools.strokeWidth,
-    useFill    : tools.useFill,
-    useStroke  : tools.useStroke,
-    idgen      : tools.idgen,
-  };
-}
 
 /** A small document whose fields all differ from a new one's, so a lost field shows. */
 function makeEditedState() {
@@ -89,8 +32,23 @@ function makeEditedState() {
   top.visible = false;
   top.pixels[3] = 200;
 
-  doc.layers.push(bottom, top);
-  doc.setActiveLayer(bottom.id);
+  // a vector layer holding one shape of each kind, each styled away from the defaults
+  const shapes = doc.makeVectorLayer();
+  shapes.name = "Shapes";
+  shapes.opacity = 0.75;
+  for (const type of [ShapeTypes.RECT, ShapeTypes.ELLIPSE, ShapeTypes.LINE]) {
+    const shape = makeShape(type, doc.newId(), type + 0.5, 1.25, 10 + type, 7.75);
+    shape.fill.loadXYZW(0.1 * type, 0.2, 0.3, 0.9);
+    shape.stroke.loadXYZW(0.4, 0.5 * type, 0.6, 0.8);
+    shape.strokeWidth = 1.5 + type;
+    shape.useFill = type !== ShapeTypes.ELLIPSE;
+    shape.useStroke = type !== ShapeTypes.RECT;
+    shapes.insertShape(shape);
+  }
+
+  doc.layers.push(bottom, shapes, top);
+  doc.setActiveLayer(shapes.id);
+  doc.setSelection([shapes.shapes[0].id, shapes.shapes[2].id], shapes.shapes[2].id);
   doc.newId();
 
   const tools = ToolSettings.create();
@@ -150,7 +108,7 @@ describe("paint file", () => {
 
   test("a file whose pixels do not fit its size is refused and changes nothing", () => {
     const bad = makeEditedState();
-    (bad.doc.layers[1] as RasterLayer).pixels = new Uint8ClampedArray(12);
+    (bad.doc.layers[2] as RasterLayer).pixels = new Uint8ClampedArray(12);
     const data = bad.saveFileSync(undefined, NO_SCREEN);
 
     const state = new PaintAppState();

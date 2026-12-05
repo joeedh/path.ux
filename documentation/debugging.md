@@ -416,3 +416,37 @@ is not a constructor`.
 Expected ID, not COMMA`.
 - **Cause.** Toolpath arguments are separated by spaces.
 - **Fix.** Write `shape.add(type=0 x1=100)`.
+
+## A binary file opened under NW.js loads as JSON
+
+- **Symptom.** Opening a `.pxpaint` file in NW.js leaves the document as it was, and the console
+  warns `nstructjs.readJSON: Missing field magic in struct simple.FileHeader`.
+- **Cause.** NW.js runs Node in a separate JavaScript realm. `fs.readFileSync(p).buffer` is
+  Node's `ArrayBuffer`, and `data instanceof ArrayBuffer` is false for it in the page, so the
+  loader did not see bytes and parsed the file as JSON. `ArrayBuffer.isView` works across
+  realms; `instanceof` does not.
+- **Fix.** Copy the bytes into the page's own `ArrayBuffer` (`new Uint8Array(n).set(buf)`), or
+  test with `Object.prototype.toString.call(data) === "[object ArrayBuffer]"`.
+
+## A file chosen through CDP has no path under NW.js
+
+- **Symptom.** Playwright's `fileChooser.setFiles(path)` answers an NW.js file dialog, and the
+  app then fails to read or write the file.
+- **Cause.** NW.js fills in `File.path` only for a file picked in its own dialog. A file set
+  through CDP has an empty `path`, and the NW.js platform reads and writes by that path.
+- **Fix.** Stand in for the dialog itself. buildtools/paint-desktop-files.mjs answers the file
+  input's `click` with a file object whose `path` is set, and dispatches `change`.
+
+## A menu row shows no hotkey for a command the screen binds
+
+- **Symptom.** Ctrl+S saves, but the File menu's Save row shows no key.
+- **Cause.** `getToolPathHotkey` searched the areas' keymaps and then the api's, never the
+  screen's, once the screen had areas. Fixed in the library (section 9 of the paint app plan).
+- **Check.** playwright/paint/menus.spec.ts compares every menu row with every live keymap.
+
+## A class name read in a running app is not the source's
+
+- **Symptom.** `layer.constructor.name === "VectorLayer"` is false in a built app, though it holds
+  in a vitest test.
+- **Cause.** esbuild renames classes when it bundles them (`_VectorLayer`, for one).
+- **Fix.** Tell objects apart by a field they carry, such as a vector layer's `shapes`.

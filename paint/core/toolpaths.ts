@@ -2,12 +2,13 @@
 // its hotkey by comparing strings
 
 export const ToolPaths = {
-  NEW    : "app.new()",
-  OPEN   : "app.open()",
-  SAVE   : "app.save()",
-  SAVE_AS: "app.save_as()",
-  UNDO   : "app.undo()",
-  REDO   : "app.redo()",
+  NEW       : "app.new()",
+  OPEN      : "app.open()",
+  SAVE      : "app.save()",
+  SAVE_AS   : "app.save_as()",
+  EXPORT_PNG: "paint.export_png()",
+  UNDO      : "app.undo()",
+  REDO      : "app.redo()",
 
   BRUSH_LARGER : "brush.step_radius(dir=1)",
   BRUSH_SMALLER: "brush.step_radius(dir=-1)",

@@ -148,7 +148,8 @@ Library, done in the milestone that first needs it:
   - Done in the submodule's `paint-app` branch. The cancel path restores the redo entries it saved when the op started. The cached size is cleared when the modal op settles, and the next call measures it. `tests/toolstackModalCancel.test.ts` drives a real `modalStart` and `modalEnd`.
 - `done` **L9. `FloatArrayProperty` keeps its value when copied** (milestone 2, in the submodule).
   - Done. The class gained a `copyTo` that copies the array. `tests/floatArrayPropertyCopy.test.ts`.
-- `todo` **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
+- `done` **L12. `documentation/simple.md`** (milestone 6), a guide to the simple framework written from what the work taught. The same commit corrects documentation/toolsystem.md where it describes a default undo that does not exist.
+  - Done in 0f5da1b4. The guide is linked from documentation/index.md.
 
 Stage 2 is done when:
 
@@ -279,7 +280,7 @@ Status: `done`.
 
 ### Milestone 6: files, export and finish
 
-Status: `todo`.
+Status: `done`, stopped for review.
 
 - A file with raster and vector layers, a selection, several brushes and a split layout survives a round trip.
 - Export PNG.
@@ -292,6 +293,15 @@ Status: `todo`.
   - Reading and writing a file by path works under NW.js and Electron, checked through CDP.
   - Typecheck, tests, lint and the Playwright specs under `playwright/paint` pass.
 - **Stop for review.** At this stop the owner tries the file dialogs by hand in the three runtimes.
+- Done on 2026-12-04.
+  - `tests/paint/undo_all.test.ts` keeps one case for each toolpath on the undo stack, read from `paintOps` through each op's `undoflag`. It runs each op, undoes, redoes and undoes again, and compares the whole document each time (tests/paint/fields.ts). A test fails when an op on the stack has no case, or a case names no such op; removing one case was checked to fail it.
+  - `tests/paint/file.test.ts` now saves a vector layer holding one shape of each kind with its own style, and a selection.
+  - `playwright/paint/files.spec.ts` builds a file with a painted raster layer, a vector layer of two shapes, three brushes, the ellipse tool and two canvases with their own views. It saves it through `app.save`, makes a new document, opens the file through `app.open`, and compares the document, the tool settings and both views. The browser's file pickers are replaced with ones that keep files in memory.
+  - Export PNG is `paint.export_png` (paint/ops/file_ops.ts), in the File menu under a separator. It composites the visible layers at the document's size through `exportPNG` in paint/render/export.ts, whose encoder and save are one backend a test replaces. The spec decodes the file it writes and checks its signature, its size and two pixels.
+  - `playwright/paint/menus.spec.ts` opens each menu of the bar, reads each row's toolpath from its meta tag, and checks the hotkey text against every live keymap, in paint mode and in shape mode. It found the library fault in section 9 that hid the screen's keys.
+  - buildtools/paint-desktop-files.mjs drives a running NW.js or Electron app over CDP. It saves through Save As, saves again by the remembered path, opens the file, exports a PNG, and opens the file the other runtime saved. Only the native dialog is stood in for; the platform's reads and writes by path run as they are. Both runtimes passed, each opening the other's file. NW.js first failed to open its own file, a library fault in section 9.
+  - The last pass on the look made notices neutral and gave check boxes a dark tick (paint/documentation/design.md, Notices).
+  - No `CLAUDENOTE:` comment remains.
 
 ## 7. Tests
 
@@ -321,27 +331,30 @@ Filled in as the work goes.
 
 ### Library faults found and fixed
 
-| Fault                                                                                                                                                                                           | Where                                          | Commit                             |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------- |
-| `IContextBase` was not exported from the entry point                                                                                                                                            | scripts/pathux.ts                              | b2c6bae1                           |
-| `app.undo` and `app.redo` had no icon, so a tool button built with `USE_ICONS` showed text                                                                                                      | scripts/simple/app_ops.ts                      | bb72a6df                           |
-| Under Electron, a menu row with an icon threw: `getNativeIcon` required an `icogen.cjs` beside the page that it never used. It also wrote every icon to one `myicon2.png` in the working folder | scripts/platforms/electron/electron_api.ts     | 82c942f0                           |
-| L7: no editor received a key-up                                                                                                                                                                 | scripts/screen/FrameManager.ts, ScreenArea.ts  | b2a9dbc0                           |
-| L8: a cancelled modal op dropped the redo entries, and its memory size was cached while it was small                                                                                            | scripts/path-controller/toolsys/toolstack.ts   | submodule e55c10c, parent 18793e9a |
-| L9: a copy of a `FloatArrayProperty` came back empty                                                                                                                                            | scripts/path-controller/toolsys/props/array.ts | submodule 7fd2452, parent 48e55038 |
-| L6: a refused hotkey, tool button or press had no shared way to report its reason                                                                                                               | scripts/path-controller/toolsys/refusal.ts     | submodule 1c68aff, parent f2fcb2ca |
-| An active list item could not be given light text, so a theme with a dark active fill made it unreadable. `ListBox` also always showed both scrollbars                                          | scripts/widgets/ui_listbox.ts                  | ed027ed3                           |
-| Tabs (4.13): the hover highlight never cleared once the pointer left a tab, and one corner of the active tab's outline was 2 px off                                                             | scripts/widgets/ui_tabs.ts                     | 4caa498d                           |
-| A `Curve1D` had no snapshot, so a path watcher on one could not see an edit made in place and warned at start-up                                                                                | scripts/path-controller/curve/curve1d.ts       | submodule 10bcf1b, parent e497a6b9 |
-| A modal cancel undid whatever op was at the head of the stack, and put the redo entries back on top of it                                                                                       | scripts/path-controller/toolsys/toolstack.ts   | submodule 89d2392, parent 2bdddc0d |
-| An editor received the key-up of a key typed into a text box, though never its key-down                                                                                                         | scripts/screen/FrameManager.ts                 | 42f086a7                           |
-| `ListBox` took its theme width and height in pixels only, so a list could not fill its column                                                                                                   | scripts/widgets/ui_listbox.ts                  | 5cc91901                           |
-| The web platform threw on a bare list of extensions as a file filter, which the other platforms accept                                                                                          | scripts/platforms/web/web_api.ts               | 757a42d6                           |
-| Save kept the remembered file when a document was replaced another way, opened Save As on any failed write, and ran twice at once                                                               | scripts/simple/app.ts, app_ops.ts              | d832a239                           |
-| A refused undo or redo step was logged with a stack rather than reported, and `registerUndoRedo` replaced an app's own `app.undo` or `app.redo`                                                 | scripts/simple/app_ops.ts                      | d832a239                           |
-| A generic `Editor` subclass needed a cast for `findEditor`, `defaultEditorClass` and `ToolOp.isRegistered`                                                                                      | scripts/simple/editor.ts, app.ts, toolop.ts    | submodule de1798f, parent f7c338ae |
-| A JSON save handed the platform an object, which no platform writes, so `app.save` failed in an app with `saveFilesInJSON` on                                                                   | scripts/simple/app_ops.ts                      | d5a48ec3                           |
-| A menu row written `path\|Label` or `path::Hotkey`, as documentation/menus.md describes, became "(tool path error)": `createMenu` never split the suffixes off                                  | scripts/menu/menu_ops.ts                       | c8760cf1                           |
+| Fault                                                                                                                                                                                           | Where                                                      | Commit                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- |
+| `IContextBase` was not exported from the entry point                                                                                                                                            | scripts/pathux.ts                                          | b2c6bae1                           |
+| `app.undo` and `app.redo` had no icon, so a tool button built with `USE_ICONS` showed text                                                                                                      | scripts/simple/app_ops.ts                                  | bb72a6df                           |
+| Under Electron, a menu row with an icon threw: `getNativeIcon` required an `icogen.cjs` beside the page that it never used. It also wrote every icon to one `myicon2.png` in the working folder | scripts/platforms/electron/electron_api.ts                 | 82c942f0                           |
+| L7: no editor received a key-up                                                                                                                                                                 | scripts/screen/FrameManager.ts, ScreenArea.ts              | b2a9dbc0                           |
+| L8: a cancelled modal op dropped the redo entries, and its memory size was cached while it was small                                                                                            | scripts/path-controller/toolsys/toolstack.ts               | submodule e55c10c, parent 18793e9a |
+| L9: a copy of a `FloatArrayProperty` came back empty                                                                                                                                            | scripts/path-controller/toolsys/props/array.ts             | submodule 7fd2452, parent 48e55038 |
+| L6: a refused hotkey, tool button or press had no shared way to report its reason                                                                                                               | scripts/path-controller/toolsys/refusal.ts                 | submodule 1c68aff, parent f2fcb2ca |
+| An active list item could not be given light text, so a theme with a dark active fill made it unreadable. `ListBox` also always showed both scrollbars                                          | scripts/widgets/ui_listbox.ts                              | ed027ed3                           |
+| Tabs (4.13): the hover highlight never cleared once the pointer left a tab, and one corner of the active tab's outline was 2 px off                                                             | scripts/widgets/ui_tabs.ts                                 | 4caa498d                           |
+| A `Curve1D` had no snapshot, so a path watcher on one could not see an edit made in place and warned at start-up                                                                                | scripts/path-controller/curve/curve1d.ts                   | submodule 10bcf1b, parent e497a6b9 |
+| A modal cancel undid whatever op was at the head of the stack, and put the redo entries back on top of it                                                                                       | scripts/path-controller/toolsys/toolstack.ts               | submodule 89d2392, parent 2bdddc0d |
+| An editor received the key-up of a key typed into a text box, though never its key-down                                                                                                         | scripts/screen/FrameManager.ts                             | 42f086a7                           |
+| `ListBox` took its theme width and height in pixels only, so a list could not fill its column                                                                                                   | scripts/widgets/ui_listbox.ts                              | 5cc91901                           |
+| The web platform threw on a bare list of extensions as a file filter, which the other platforms accept                                                                                          | scripts/platforms/web/web_api.ts                           | 757a42d6                           |
+| Save kept the remembered file when a document was replaced another way, opened Save As on any failed write, and ran twice at once                                                               | scripts/simple/app.ts, app_ops.ts                          | d832a239                           |
+| A refused undo or redo step was logged with a stack rather than reported, and `registerUndoRedo` replaced an app's own `app.undo` or `app.redo`                                                 | scripts/simple/app_ops.ts                                  | d832a239                           |
+| A generic `Editor` subclass needed a cast for `findEditor`, `defaultEditorClass` and `ToolOp.isRegistered`                                                                                      | scripts/simple/editor.ts, app.ts, toolop.ts                | submodule de1798f, parent f7c338ae |
+| A JSON save handed the platform an object, which no platform writes, so `app.save` failed in an app with `saveFilesInJSON` on                                                                   | scripts/simple/app_ops.ts                                  | d5a48ec3                           |
+| A menu row written `path\|Label` or `path::Hotkey`, as documentation/menus.md describes, became "(tool path error)": `createMenu` never split the suffixes off                                  | scripts/menu/menu_ops.ts                                   | c8760cf1                           |
+| A key bound on the screen's keymap (save, open, undo, redo) never showed on a menu row once the screen had areas: `getToolPathHotkey` skipped the screen's keymap                               | scripts/path-controller/controller/controller.ts           | submodule f533e76, parent c3d34550 |
+| Under NW.js a binary file opened by path loaded as JSON and read nothing: `readFile` returned Node's ArrayBuffer, which fails the page's `instanceof ArrayBuffer`                               | scripts/platforms/nwjs/nwjs_api.ts, scripts/simple/file.ts | 51083b05                           |
+| Notices were tinted with fixed green, yellow and red that no theme could change, and a message showed the exclamation mark it asked to drop                                                     | scripts/widgets/ui_noteframe.ts, scripts/core/theme.ts     | 70c23960                           |
 
 ### Library changes the owner asked for
 
@@ -356,6 +369,11 @@ Filled in as the work goes.
 - The library's undoable set op reports no memory to the undo stack.
 - `AppState.saveFileSync` and `loadFileSync` ignore `saveFilesInJSON` unless the caller passes `useJSON`, because `_makeFileArgs` fills in `false`. Loading no longer depends on it. Saving through the file ops passes the flag, and a direct `saveFileSync` call still writes binary.
 - Touch reaches a modal op as mouse events, and a system cancel of a touch arrives as a release. Touch is out of scope here.
+- `setDefaultUndoHandlers` stores two handlers that nothing calls, and `ToolOp.undoPre` and `undo` throw. Task L12 corrected the documentation that said otherwise; the function is left in place.
+- `HotKey.buildString` writes modifiers apart and the key joined ("Ctrl + Shift+S" beside "Ctrl+O"). Electron's menus pass the text on as an accelerator, and a node editor test pins the format, so changing it changes what every app shows. Left for the owner to decide.
+- A notice appears in the header of every area, the menu bar included, and its centred text is cut by a few pixels at its left edge. `NoteFrame` also sets its width to `min-contents`, which is not a CSS value.
+- The Electron platform's file dialogs log their filters with `console.log` (scripts/platforms/electron/electron_api.ts).
+- `AppState.start` warns about `saveFile` and `loadFile` when an app overrides only `saveFileSync` and `loadFileSync`, which those call. The paint app sees both warnings at start.
 - A header rebuilt with `Area.makeHeader` after the area's first `setCSS` has no `AreaHeaderBG` fill until the next theme change, because the row sets its fill in a `setCSSAfter` callback. The app no longer rebuilds a header (see the choices below), so the fault is not reached.
 
 ### Choices recorded
@@ -383,6 +401,10 @@ Filled in as the work goes.
 - **The clipboard holds a marker line and the shapes as JSON** (paint/core/clipboard.ts). The marker tells a paste the text is shapes. A failed system write still keeps the copy in the app.
 - **`shape.order` has no menu row or hotkey.** The design lists none; the Tool tab's shape panel has Raise and Lower buttons.
 - **`toolmode.set` is never refused,** so B in paint mode does nothing rather than reporting a refusal.
+- **Export PNG** is not on the undo stack, leaves the remembered file alone, and reports the file it wrote in a notice. Its encoder and save are one backend in paint/render/export.ts, so the op reaches the DOM only through that module.
+- **The full round trip is a Playwright spec, not a unit test,** because both canvases' views need a running screen. The unit test covers the document and the tool settings without one.
+- **The desktop file check stands in for the native dialog alone.** Under Electron it answers the dialog's IPC call in the page; under NW.js it answers the file input's click with a file that carries a path. A file set through CDP's file chooser under NW.js has an empty `path`, since NW fills it in only from its own dialog.
+- **Notices are neutral** (`notification.MessageColor`, `WarningColor` and `ErrorColor` are the ink colour), and the check box's tick is the app's own tile, which the icon name `LARGE_CHECK` points at as `UNDO` and `REDO` do.
 - **The library's undo and redo tiles are coloured.** The app draws neutral ones and points the names `UNDO` and `REDO` at them through the `icons` start argument. The library's tiles are unchanged.
 
 ### Limits accepted

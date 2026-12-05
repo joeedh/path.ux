@@ -1,4 +1,4 @@
-import { simple, type Container } from "path.ux";
+import { Menu, simple, type Container } from "path.ux";
 
 import { ToolPaths } from "../core/toolpaths";
 
@@ -10,7 +10,14 @@ export function registerMainMenu() {
   simple.Editor.registerAppMenu((_ctx, container) => {
     const con = container as Container;
 
-    con.menu("File", [ToolPaths.NEW, ToolPaths.OPEN, ToolPaths.SAVE, ToolPaths.SAVE_AS]);
+    con.menu("File", [
+      ToolPaths.NEW,
+      ToolPaths.OPEN,
+      ToolPaths.SAVE,
+      ToolPaths.SAVE_AS,
+      Menu.SEP,
+      ToolPaths.EXPORT_PNG,
+    ]);
     con.menu("Edit", [
       ToolPaths.UNDO,
       ToolPaths.REDO,

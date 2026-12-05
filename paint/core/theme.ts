@@ -247,6 +247,8 @@ export const theme = {
       border: BoxBorder.withVars({ color: "transparent", radius: 0, style: "none", width: 0 }),
     },
   },
+  // a notice is tinted with its colour at a quarter strength; the chrome has no hue, so a
+  // warning or an error is told from a message by its mark, not its colour
   notification: {
     DefaultText       : vars.bodyFont,
     "background-color": vars.field,
@@ -254,6 +256,9 @@ export const theme = {
     "border-color"    : vars.edge,
     "border-width"    : 1,
     "border-style"    : "solid",
+    MessageColor      : vars.ink,
+    WarningColor      : vars.ink,
+    ErrorColor        : vars.ink,
   },
   numslider: {
     "arrow-color"     : "50%",
