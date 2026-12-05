@@ -297,7 +297,7 @@ describe("review 5: F4, copies of a machine", () => {
     ]);
   });
 
-  it("LOST: a trace rule whose mark and check name different machines compares nothing", () => {
+  it("FIXED: a trace rule whose mark and check name different machines keeps one mark", () => {
     const box: { doc?: Doc } = {};
     const a = machine(
       "a",
@@ -327,10 +327,35 @@ describe("review 5: F4, copies of a machine", () => {
       keeps: { terms: [flag] },
       since: { event: { step: { machine: "a", from: "start", to: "away" } }, state: "before" },
     };
-    // LOST: the flag did change since a left its start, which the rule exists to report; per-copy
-    // marks key the mark by a and look it up by b
+    // FIXED: the flag did change since a left its start, which the rule exists to report. Marks
+    // are kept per copy only when the mark and the check name one machine
     expect(lines(run(app, [cross], { trace: true }), "cross")).toEqual([
-      "unverified trace: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
+      "violated input 3 (pointer release ed/surface:v0): r5.flag changed since before input 0 (click ed/cmd:arm)",
+    ]);
+  });
+
+  it("OK: a mark one of several copies takes for a check on another machine decides nothing", () => {
+    const { app, surfaces } = appWith({ surfaces: 2, machines: [[drag("a")], [drag("b")]] });
+    app.pointer(surfaces[0], "press", {});
+    app.pointer(surfaces[0], "release", {});
+    expect(app.trace.map((e) => e.step?.machine)).toEqual(["a", "a"]);
+    const cross: Rule = {
+      kind : "trace",
+      id   : "cross",
+      why  : "test",
+      at   : { step: { machine: "a", to: "start" } },
+      keeps: { terms: [flag] },
+      since: { event: { step: { machine: "b", from: "start", to: "away" } }, state: "before" },
+    };
+    // b takes no mark here, so the rule compares nothing and is not ambiguous
+    expect(statuses(run(app, [cross], { trace: true }), "cross")).toEqual(["unverified"]);
+    const swapped: Rule = {
+      ...cross,
+      at   : { step: { machine: "b", to: "start" } },
+      since: { event: { step: { machine: "a", from: "start", to: "away" } }, state: "before" },
+    };
+    expect(lines(run(app, [swapped], { trace: true }), "cross")).toEqual([
+      "unverified trace: a step of a took the mark, and a has more than one copy while the rule checks another machine, so which copy's mark applies is not known",
     ]);
   });
 });

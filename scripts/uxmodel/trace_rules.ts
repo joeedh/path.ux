@@ -51,6 +51,11 @@ export interface TraceRuleResult {
   readonly unrecorded: readonly string[];
   readonly hits: readonly TraceHit[];
   readonly unattributed: readonly Unattributed[];
+  /**
+   * Names a machine with several copies whose step took a mark that a check on another machine
+   * reads, so that which copy's mark applies is not known.
+   */
+  readonly ambiguous?: string;
 }
 
 function stepMatches(model: Model, pattern: StepPattern, event: TraceEvent): boolean {
@@ -323,15 +328,16 @@ export function evalTraceRule(
   const hits: TraceHit[] = [];
   const unattributed: Unattributed[] = [];
   const unrecorded = new Set<string>();
+  let ambiguous: string | undefined;
 
   for (const subject of subjectsOf(model, rule)) {
     const at = bound(rule.at, rule, subject);
     const since = rule.since === undefined ? undefined : bound(rule.since.event, rule, subject);
     const until =
       rule.since?.until === undefined ? undefined : bound(rule.since.until, rule, subject);
-    // when both patterns speak about steps, each copy of a machine keeps a mark of its own. A
-    // step whose copy cannot be told leaves every mark unknown until its copy marks again
-    const perCopy = since?.step !== undefined && at.step !== undefined;
+    // when both patterns speak about steps of one machine, each copy of it keeps a mark of its
+    // own. A step whose copy cannot be told leaves every mark unknown until its copy marks again
+    const perCopy = since?.step?.machine !== undefined && since.step.machine === at.step?.machine;
     const marks = new Map<string, Mark | null>();
     let poisoned = false;
     const keyOf = (event: TraceEvent): string | undefined =>
@@ -361,6 +367,16 @@ export function evalTraceRule(
       index: number,
       key: string | undefined
     ) => {
+      // one mark for the rule, taken by one of several copies, is not known to be the right one
+      const marker = trace[index].step?.machine;
+      if (
+        !perCopy &&
+        matched !== false &&
+        marker !== undefined &&
+        copyOf(model, marker) === undefined
+      ) {
+        ambiguous ??= marker;
+      }
       if (matched === true) {
         setMark(key, { state, index });
       } else if (matched === undefined) {
@@ -449,7 +465,15 @@ export function evalTraceRule(
   }
   hits.sort((a, b) => a.index - b.index);
   unattributed.sort((a, b) => a.index - b.index);
-  return { checked, uncompared, unmatched, unrecorded: [...unrecorded], hits, unattributed };
+  return {
+    checked,
+    uncompared,
+    unmatched,
+    unrecorded: [...unrecorded],
+    hits,
+    unattributed,
+    ...(ambiguous === undefined ? {} : { ambiguous }),
+  };
 }
 
 function stepText(step: StepPattern): string {
@@ -534,6 +558,17 @@ export function checkTraceRule(
     ];
   }
   const result = evalTraceRule(model, rule, trace);
+  if (result.ambiguous !== undefined) {
+    return [
+      {
+        rule   : rule.id,
+        status : "unverified",
+        tier   : "trace",
+        subject: "trace",
+        message: `a step of ${result.ambiguous} took the mark, and ${result.ambiguous} has more than one copy while the rule checks another machine, so which copy's mark applies is not known`,
+      },
+    ];
+  }
   const idle = [
     result.unrecorded.length > 0
       ? `; the trace records no value for ${result.unrecorded.join(", ")}`
