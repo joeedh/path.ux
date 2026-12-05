@@ -96,11 +96,10 @@ describe("review 2: node ids", () => {
     model.addNode({ scope: "ed", key: "cell:a/a", roles: [] });
     model.addNode({ scope: "ed", key: "cell:a/", roles: [] });
     const findings = check(model, { name: "r", rules: [uniqueKeys] });
-    // FAULT: familyMember and patternParts keep the first two parts of split("*"), so the
-    // pattern reads as `cell:*/`. No member of `cell:*/*` has the id `cell:a/` on any reading of
-    // the second `*`; a pattern with two is not refused as malformed either
-    expect(findings.map((f) => `${f.status} ${f.message}`)).toEqual([
-      "violated the node ed/cell:a/ has the id that the member a of the family ed/cell:*/* has",
+    // FIXED: a pattern with two wildcards is refused as malformed, and no family is made of it
+    expect(findings.map((f) => `${f.status} ${f.rule}: ${f.message}`)).toEqual([
+      "violated well-formed: the key pattern cell:*/* in the scope ed has 2 wildcards, and a family pattern has exactly one",
+      "proved uk: 2 node keys are unique within their scopes",
     ]);
   });
 

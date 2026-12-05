@@ -62,10 +62,11 @@ export interface NodeDef {
 /**
  * A family of nodes, one for each member of a set in state. Its members are not listed in the
  * schema; a member's node id is the family's pattern with the member's own id in place of `*`.
+ * The scope and the pattern together hold exactly one `*`.
  */
 export interface FamilyDef {
   readonly scope: string;
-  /** The key pattern, such as `item:Shape/*`. */
+  /** The key pattern, such as `item:Shape/*`, with exactly one `*`. */
   readonly pattern: string;
   readonly roles: readonly string[];
   readonly members: Term;
@@ -471,6 +472,14 @@ export class Model {
   }
 
   addFamily(def: FamilyDef) {
+    // a member's id fills the one `*`, so a pattern with none or several names no member
+    const wildcards = nodeId({ scope: def.scope, key: def.pattern }).split("*").length - 1;
+    if (wildcards !== 1) {
+      this.problems.push(
+        `the key pattern ${def.pattern} in the scope ${def.scope} has ${wildcards} wildcards, and a family pattern has exactly one`
+      );
+      return;
+    }
     // two families with one pattern in one scope give their members the same ids
     if (this.families.some((other) => other.scope === def.scope && other.pattern === def.pattern)) {
       this.problems.push(`the key pattern ${def.pattern} appears twice in the scope ${def.scope}`);
