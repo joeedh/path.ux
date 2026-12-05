@@ -149,6 +149,9 @@ function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
   return [undefined];
 }
 
+/** Stands for the handler of an input that a machine took while the trace names no row. */
+export const UNNAMED_ROW = "";
+
 /** Names the handler of the machine row an input fired, with its declared writes if it has them. */
 export function rowHandler(
   model: Model,
@@ -197,7 +200,13 @@ function differing(
       }
       const own = rowHandler(model, event);
       handler = own?.name;
-      unknownHandler = own !== undefined && own.writes === undefined ? own.name : undefined;
+      // a machine took the input and the trace names no row, so its handler is not known
+      const unnamed = event.step === undefined && event.takenBy.startsWith("machine ");
+      unknownHandler = unnamed
+        ? UNNAMED_ROW
+        : own !== undefined && own.writes === undefined
+          ? own.name
+          : undefined;
       for (const term of [...writes, ...(own?.writes ?? [])]) {
         skip.add(term.path);
       }
@@ -427,7 +436,7 @@ export function checkTraceRule(
       ? `; ${result.unmatched} input(s) were not compared, because the pattern they had to match reads a term the trace did not record`
       : "",
     result.unattributed.length > 0
-      ? `; ${result.unattributed.length} input(s) changed state that a handler with no declared writes may have changed`
+      ? `; ${result.unattributed.length} input(s) changed state that a row's handler may have changed, whose writes are not known`
       : "",
   ].join("");
   if (result.hits.length > 0) {

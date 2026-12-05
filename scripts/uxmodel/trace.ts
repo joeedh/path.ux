@@ -5,7 +5,7 @@ import { DeclaredWrites, RestoringRows } from "./library";
 import { stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
-import { evalTraceRule, rowHandler } from "./trace_rules";
+import { evalTraceRule, rowHandler, UNNAMED_ROW } from "./trace_rules";
 import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
@@ -148,8 +148,12 @@ export function traceFindings(
     }
   }
   for (const entry of strayWrites.unattributed) {
+    const why =
+      entry.handler === UNNAMED_ROW
+        ? `the trace does not name the row of ${entry.event.takenBy} that ran with ${entry.subject}`
+        : `the handler ${entry.handler} that ran with ${entry.subject} declares no writes`;
     writes.doubts.push(
-      `input ${entry.index} (${entry.event.input}): ${entry.changed.join(", ")} changed, and the handler ${entry.handler} that ran with ${entry.subject} declares no writes, so the change is not attributed to ${entry.subject}`
+      `input ${entry.index} (${entry.event.input}): ${entry.changed.join(", ")} changed, and ${why}, so the change is not attributed to ${entry.subject}`
     );
   }
   // a command that declares no writes has nothing to be held to, so its inputs test nothing
