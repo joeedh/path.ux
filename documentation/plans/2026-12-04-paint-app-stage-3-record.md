@@ -37,4 +37,4 @@ The builder reported all six milestones done at `f683ec0d`. Three agents with fr
   - `Container`, `UIBase` and `Screen` are invariant in their context type, so two kinds of cast stay in the app. Making them covariant touches every widget.
   - `layer.add`, `brush.add` and `paint.export_png` have no `canRun` and are recorded as never refused.
   - A modal op cancelled behind another op keeps its preview. No safe general fix was found, and the tool system's documentation now says so.
-- Still to do before the stage is done: the owner's try of the file dialogs by hand in the three runtimes.
+- **The owner tried the file dialogs by hand in Electron** on 2026-12-04, at `cbdc321a`, and they work. NW.js and the browser have not been tried by hand. The builder's tests cover both with the native dialog stood in.
