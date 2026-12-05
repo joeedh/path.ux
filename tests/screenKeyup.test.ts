@@ -29,37 +29,75 @@ describe("key-up", () => {
     expect(seen).toEqual([" "]);
   });
 
-  test("the screen hands it to the active area", () => {
+  /** A screen with two areas, either of which can be the active one, and no keymap of its own. */
+  function fakeScreen() {
     const seen: string[] = [];
-    const fakeScreen = {
-      mpos  : [0, 0],
-      sareas: { active: { on_keyup: (e: KeyboardEvent) => seen.push(e.key) } },
+    const area = (name: string) => ({
+      on_keydown: (e: KeyboardEvent) => seen.push(`${name} down ${e.key}`),
+      on_keyup  : (e: KeyboardEvent) => seen.push(`${name} up ${e.key}`),
+    });
+    const canvas = area("canvas");
+    const tabs = area("tabs");
+    const screen = {
+      mpos      : [0, 0],
+      keysDown  : new Map(),
+      sareas    : { active: canvas as unknown },
+      execKeyMap: () => false,
     };
+    const down = (key: string) =>
+      Screen.prototype.on_keydown.call(
+        screen as unknown as Screen,
+        new KeyboardEvent("keydown", { key, code: key })
+      );
+    const up = (key: string) =>
+      Screen.prototype.on_keyup.call(
+        screen as unknown as Screen,
+        new KeyboardEvent("keyup", { key, code: key })
+      );
+    return { seen, screen, canvas, tabs, down, up };
+  }
 
-    Screen.prototype.on_keyup.call(
-      fakeScreen as unknown as Screen,
-      new KeyboardEvent("keyup", { key: "a" })
-    );
+  test("the screen hands a key-up to the area that had its key-down", () => {
+    const { seen, down, up } = fakeScreen();
 
-    expect(seen).toEqual(["a"]);
+    down("a");
+    up("a");
+
+    expect(seen).toEqual(["canvas down a", "canvas up a"]);
   });
 
-  test("a key-up over a text box does not reach the area, as its key-down did not", () => {
-    const seen: string[] = [];
-    const fakeScreen = {
-      mpos  : [0, 0],
-      sareas: { active: { on_keyup: (e: KeyboardEvent) => seen.push(e.key) } },
-    };
+  test("a key-up goes to the area that had the key-down, wherever the pointer went", () => {
+    const { seen, screen, tabs, down, up } = fakeScreen();
 
+    down("Space");
+    // the pointer moves onto another area, then over a text box
+    screen.sareas.active = tabs;
     textbox.over = true;
     try {
-      Screen.prototype.on_keyup.call(
-        fakeScreen as unknown as Screen,
-        new KeyboardEvent("keyup", { key: "a" })
-      );
+      up("Space");
     } finally {
       textbox.over = false;
     }
+
+    expect(seen).toEqual(["canvas down Space", "canvas up Space"]);
+  });
+
+  test("a key-up whose key-down went nowhere reaches no area", () => {
+    const { seen, screen, down, up } = fakeScreen();
+
+    // typed into a text box, then released after the pointer left it
+    textbox.over = true;
+    try {
+      down("a");
+    } finally {
+      textbox.over = false;
+    }
+    up("a");
+
+    // taken by the screen's keymap
+    screen.execKeyMap = () => true;
+    down("b");
+    up("b");
 
     expect(seen).toEqual([]);
   });

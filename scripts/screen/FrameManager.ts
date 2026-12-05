@@ -82,6 +82,11 @@ export function purgeUpdateStack() {
   }
 }
 
+/** A key's identity across its press and release; `key` can change between them, `code` cannot. */
+function keyId(e: KeyboardEvent) {
+  return e.code || e.key;
+}
+
 /**
  * Base class for app workspaces
  *
@@ -137,6 +142,8 @@ export class Screen<
   // _popups is not worth typing with <CTX>
   _popups: UIBase[];
   keymap: KeyMap;
+  /** The area each key-down still held went to, so its key-up goes there and nowhere else. */
+  keysDown = new Map<string, ScreenAreaAny>();
   size: Vector2;
   pos: Vector2;
   oldpos: Vector2;
@@ -2741,20 +2748,23 @@ export class Screen<
       return;
     }
 
-    if (!haveModal() && this.sareas.active?.on_keydown) {
-      return this.sareas.active.on_keydown(e);
+    const active = this.sareas.active;
+    if (!haveModal() && active?.on_keydown) {
+      this.keysDown.set(keyId(e), active);
+      return active.on_keydown(e);
     }
   }
 
+  // a key-up goes where its key-down went, whatever is under the pointer by the time it comes
   on_keyup(e: KeyboardEvent) {
-    // a key typed into a text box gave the editor no key-down, so it gets no key-up either
-    if (checkForTextBox(this, this.mpos[0], this.mpos[1])) {
+    const id = keyId(e);
+    const sarea = this.keysDown.get(id);
+    if (sarea === undefined) {
       return;
     }
 
-    if (!haveModal() && this.sareas.active?.on_keyup) {
-      return this.sareas.active.on_keyup(e);
-    }
+    this.keysDown.delete(id);
+    return sarea.on_keyup?.(e);
   }
 
   on_keypress(e: KeyboardEvent) {
