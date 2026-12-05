@@ -1,7 +1,16 @@
 import { type Finding, type Frame } from "./check_frame";
 import { QuietPressTrace } from "./library";
-import { firingRows, hasEvent, machineIssues, transitionText } from "./machine";
-import { type Rule } from "./model";
+import {
+  firingRows,
+  hasEvent,
+  machineIssues,
+  rowWrites,
+  transitionText,
+  whenBlocked,
+  writesInto,
+  type CommandWrites,
+} from "./machine";
+import { type Model, type Rule } from "./model";
 import { always, and, never, not, or, predText } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 import { evalTraceRule } from "./trace_rules";
@@ -25,12 +34,20 @@ export function checkQuietPress(
       : evalTraceRule(model, QuietPressTrace, evidence.trace);
   const presses = recorded?.checked ?? 0;
   for (const def of model.machines.values()) {
-    for (const t of firingRows(def, profile, frame.assume)) {
+    const { sure, maybe } = firingRows(def, profile, frame.assume, commandWrites(model));
+    for (const t of [...sure, ...maybe]) {
       if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
         continue;
       }
       const base = { rule: rule.id, tier: "static", subject: `${def.id}: ${transitionText(t)}` };
-      if (t.command !== undefined) {
+      if (t.command !== undefined && maybe.includes(t)) {
+        out.push({
+          ...base,
+          status : "unverified",
+          tier   : "static",
+          message: `runs ${t.command} on the press itself, if the row can fire; whether it can depends on what a handler or command on the way did to the machine's condition`,
+        });
+      } else if (t.command !== undefined) {
         out.push({
           ...base,
           status : "violated",
@@ -78,6 +95,11 @@ export function checkQuietPress(
   ];
 }
 
+/** Reads the writes each command of a model declares. */
+export function commandWrites(model: Model): CommandWrites {
+  return (id) => model.commands.get(id)?.writes;
+}
+
 export function checkMachines(
   frame: Frame,
   rule: Extract<Rule, { kind: "machines-sound" }>
@@ -86,7 +108,9 @@ export function checkMachines(
   const out: Finding[] = [];
   for (const def of model.machines.values()) {
     const before = out.length;
-    const issues = machineIssues(def, profile, frame.assume);
+    const writes = commandWrites(model);
+    const issues = machineIssues(def, profile, frame.assume, writes);
+    const blocked = whenBlocked(def, writes);
     const inert = issues.filter((issue) => issue.kind === "inert-row").length;
     for (const issue of issues) {
       // a row that only this platform cannot fire is no fault of the table
@@ -95,7 +119,7 @@ export function checkMachines(
       }
       out.push({
         rule   : rule.id,
-        status : "violated",
+        status : issue.undecided ? "unverified" : "violated",
         tier   : "static",
         subject: `${def.id}: ${issue.subject}`,
         message: issue.message,
@@ -131,22 +155,40 @@ export function checkMachines(
           .slice(0, index)
           .filter((other) => other.from === t.from && other.on === t.on)
           .map((other) => other.when ?? always);
-        const fires = and(def.when ?? always, t.when ?? always, not(or(...earlier)));
-        const result = implies(fires, command.requires ?? always, [
-          ...profile.assume,
-          ...frame.assume,
-        ]);
-        if (result.status !== "holds") {
+        const requires = command.requires ?? always;
+        const assume = [...profile.assume, ...frame.assume];
+        const fires = and(t.when ?? always, not(or(...earlier)));
+        const result = implies(and(def.when ?? always, fires), requires, assume);
+        // at a row where `when` may no longer hold, a proof that needs it decides nothing
+        const loose =
+          result.status === "holds" && blocked.has(t) ? implies(fires, requires, assume) : result;
+        const base = { rule: rule.id, tier: "static", subject } as const;
+        // the row's handler runs before the command, so it may change what the command reads
+        if (
+          t.does !== undefined &&
+          writesInto(rowWrites(def, { ...t, command: undefined }, writes), requires)
+        ) {
           out.push({
-            rule  : rule.id,
-            status: result.status === "fails" ? "violated" : "unverified",
-            tier  : "static",
-            subject,
-            message:
-              result.status === "fails"
-                ? `the row can fire while ${command.id} refuses: ${witnessText(result.witness)}`
-                : result.reason,
+            ...base,
+            status : "unverified",
+            message: `the row's handler ${t.does} runs before ${command.id} and may change what ${command.id} requires`,
           });
+        } else if (result.status === "fails") {
+          out.push({
+            ...base,
+            status : "violated",
+            message: `the row can fire while ${command.id} refuses: ${witnessText(result.witness)}`,
+          });
+        } else if (result.status === "unknown") {
+          out.push({ ...base, status: "unverified", message: result.reason });
+        } else if (loose.status === "fails") {
+          out.push({
+            ...base,
+            status : "unverified",
+            message: `the row can fire while ${command.id} refuses (${witnessText(loose.witness)}) unless the machine's condition still holds here, and a handler or command on the way may change what it reads`,
+          });
+        } else if (loose.status === "unknown") {
+          out.push({ ...base, status: "unverified", message: loose.reason });
         }
       }
     });

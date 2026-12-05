@@ -1,4 +1,16 @@
-import { always, and, evalPred, never, not, or, predText, type Env, type Pred } from "./predicate";
+import {
+  always,
+  and,
+  evalPred,
+  never,
+  not,
+  or,
+  predText,
+  termsOf,
+  type Env,
+  type Pred,
+  type Term,
+} from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 
 /** A row takes a machine from one state to another on an event, while its guard holds. */
@@ -33,17 +45,22 @@ export interface MachineDef {
   readonly id: string;
   readonly initial: string;
   readonly transitions: readonly TransitionDef[];
-  /** The machine takes part in dispatch only while this holds. */
+  /** The machine takes part in dispatch only while this holds, which is read in its initial state. */
   readonly when?: Pred;
+  /** The terms each named handler writes. A handler left out may write anything. */
+  readonly writes?: Readonly<Record<string, readonly Term[]>>;
 }
 
 export function machine(
   id: string,
   initial: string,
   transitions: readonly TransitionDef[],
-  when?: Pred
+  when?: Pred,
+  writes?: Readonly<Record<string, readonly Term[]>>
 ): MachineDef {
-  return { id, initial, transitions, when };
+  return writes === undefined
+    ? { id, initial, transitions, when }
+    : { id, initial, transitions, when, writes };
 }
 
 export function statesOf(def: MachineDef): string[] {
@@ -84,18 +101,112 @@ export function hasEvent(profile: Profile, event: string): boolean {
   );
 }
 
-function canFire(t: TransitionDef, profile: Profile, assume: readonly Pred[]): boolean {
-  return hasEvent(profile, t.on) && satisfiable(t.when ?? always, assume).status !== "no";
+/** Names the terms a command declares it writes, or undefined when it declares none. */
+export type CommandWrites = (command: string) => readonly Term[] | undefined;
+
+const WRITES_UNKNOWN: CommandWrites = () => undefined;
+
+/** Lists the terms a row's handler and command write, or undefined when either may write anything. */
+export function rowWrites(
+  def: MachineDef,
+  t: TransitionDef,
+  commandWrites: CommandWrites
+): Term[] | undefined {
+  const out: Term[] = [];
+  for (const own of [
+    t.does === undefined ? [] : def.writes?.[t.does],
+    t.command === undefined ? [] : commandWrites(t.command),
+  ]) {
+    if (own === undefined) {
+      return undefined;
+    }
+    out.push(...own);
+  }
+  return out;
+}
+
+/** Tells whether a list of written terms, undefined meaning anything, touches a term `pred` reads. */
+export function writesInto(writes: readonly Term[] | undefined, pred: Pred): boolean {
+  const read = termsOf(pred);
+  return writes === undefined || writes.some((term) => read.includes(term));
+}
+
+/**
+ * Finds the rows that cannot assume the machine's `when`. Dispatch reads `when` only while the
+ * machine is in its initial state, so a row out of a later state may assume it only when no row
+ * on a path from the initial state to that state writes a term `when` reads.
+ */
+export function whenBlocked(
+  def: MachineDef,
+  commandWrites: CommandWrites = WRITES_UNKNOWN
+): Set<TransitionDef> {
+  const blocked = new Set<TransitionDef>();
+  if (def.when === undefined) {
+    return blocked;
+  }
+  // a path that comes back to the initial state reads `when` again
+  const away = def.transitions.filter((t) => t.to !== def.initial);
+  const reach = reachedBy(def, away);
+  const spoiled = new Set<string>();
+  const queue: string[] = [];
+  for (const t of away) {
+    if (reach.has(t.from) && writesInto(rowWrites(def, t, commandWrites), def.when)) {
+      queue.push(t.to);
+    }
+  }
+  while (queue.length > 0) {
+    const state = queue.pop()!;
+    if (spoiled.has(state)) {
+      continue;
+    }
+    spoiled.add(state);
+    queue.push(...away.filter((t) => t.from === state).map((t) => t.to));
+  }
+  for (const t of def.transitions) {
+    if (t.from !== def.initial && spoiled.has(t.from)) {
+      blocked.add(t);
+    }
+  }
+  return blocked;
+}
+
+/** Gives the assumptions one row is judged under. */
+type AssumeFor = (t: TransitionDef) => readonly Pred[];
+
+/**
+ * Holds two readings of what each row may assume. `tight` assumes the machine's `when` at every
+ * row, and `loose` assumes it only at the rows `whenBlocked` leaves alone. A claim that holds
+ * under one reading and not the other is not decided.
+ */
+interface Readings {
+  readonly tight: AssumeFor;
+  readonly loose: AssumeFor;
+  readonly blocked: ReadonlySet<TransitionDef>;
+}
+
+function readings(def: MachineDef, base: readonly Pred[], commandWrites: CommandWrites): Readings {
+  const blocked = whenBlocked(def, commandWrites);
+  const withWhen = [...base, def.when ?? always];
+  return {
+    tight: () => withWhen,
+    loose: (t) => (blocked.has(t) ? base : withWhen),
+    blocked,
+  };
+}
+
+function canFire(t: TransitionDef, profile: Profile, assumeFor: AssumeFor): boolean {
+  return hasEvent(profile, t.on) && satisfiable(t.when ?? always, assumeFor(t)).status !== "no";
 }
 
 /** The rows of a machine that an earlier row for the same state and event always takes. */
-export function deadRows(def: MachineDef, assume: readonly Pred[]): Set<TransitionDef> {
+function deadRows(def: MachineDef, assumeFor: AssumeFor): Set<TransitionDef> {
   const dead = new Set<TransitionDef>();
   def.transitions.forEach((later, i) => {
     const earlier = def.transitions
       .slice(0, i)
       .filter((other) => other.from === later.from && other.on === later.on)
       .map((other) => other.when ?? always);
+    const assume = assumeFor(later);
     // a row whose own guard can never hold is reported as unfireable, not as hidden
     if (
       earlier.length > 0 &&
@@ -109,31 +220,13 @@ export function deadRows(def: MachineDef, assume: readonly Pred[]): Set<Transiti
 }
 
 /** The rows that can fire on a platform: not dead, and with an event and facts that can occur. */
-function liveRows(def: MachineDef, profile: Profile, assume: readonly Pred[]): TransitionDef[] {
-  const dead = deadRows(def, assume);
-  return def.transitions.filter((t) => !dead.has(t) && canFire(t, profile, assume));
+function liveRows(def: MachineDef, profile: Profile, assumeFor: AssumeFor): TransitionDef[] {
+  const dead = deadRows(def, assumeFor);
+  return def.transitions.filter((t) => !dead.has(t) && canFire(t, profile, assumeFor));
 }
 
-/** The states a machine can get to from its initial state, using only rows that can fire. */
-export function reachable(def: MachineDef, profile: Profile, assume: readonly Pred[]): Set<string> {
-  const live = liveRows(def, profile, assume);
-  const seen = new Set([def.initial]);
-  const queue = [def.initial];
-  while (queue.length > 0) {
-    const state = queue.pop()!;
-    for (const t of live) {
-      if (t.from === state && !seen.has(t.to)) {
-        seen.add(t.to);
-        queue.push(t.to);
-      }
-    }
-  }
-  return seen;
-}
-
-/** The states from which a machine can get back to its initial state. */
-export function canReturn(def: MachineDef, profile: Profile, assume: readonly Pred[]): Set<string> {
-  const live = liveRows(def, profile, assume);
+/** The states from which a machine can get back to its initial state, using the given rows. */
+function canReturn(def: MachineDef, live: readonly TransitionDef[]): Set<string> {
   const ok = new Set([def.initial]);
   let grew = true;
   while (grew) {
@@ -148,13 +241,21 @@ export function canReturn(def: MachineDef, profile: Profile, assume: readonly Pr
   return ok;
 }
 
-/** The rows that can fire on a platform, given what always holds of the app's state. */
+/**
+ * Lists the rows that can fire on a platform, given what always holds of the app's state. `sure`
+ * holds the rows that fire under both readings of `when`, and `maybe` the rows that fire only
+ * where a handler or command on the way may have changed what `when` reads.
+ */
 export function firingRows(
   def: MachineDef,
   profile: Profile,
-  invariants: readonly Pred[]
-): TransitionDef[] {
-  return liveRows(def, profile, [...profile.assume, ...invariants, def.when ?? always]);
+  invariants: readonly Pred[],
+  commandWrites: CommandWrites = WRITES_UNKNOWN
+): { sure: TransitionDef[]; maybe: TransitionDef[] } {
+  const { tight, loose } = readings(def, [...profile.assume, ...invariants], commandWrites);
+  const sure = liveRows(def, profile, tight);
+  const maybe = liveRows(def, profile, loose).filter((t) => !sure.includes(t));
+  return { sure, maybe };
 }
 
 /** The answer to a question about whether something can happen. */
@@ -164,14 +265,16 @@ export type Verdict = "yes" | "no" | "unknown";
  * Tells whether a row can fire on a platform: its event occurs, and some state allowed by the
  * assumptions has the machine applying, its guard matching and no earlier row for the same
  * state and event matching. A row that leaves the initial state also needs `takenFirst` to be
- * false, which says when an earlier machine on the surface takes the event.
+ * false, which says when an earlier machine on the surface takes the event. At a row that
+ * `whenBlocked` names, a "no" that only `when` gives is unknown.
  */
 function rowFires(
   def: MachineDef,
   index: number,
   profile: Profile,
   assume: readonly Pred[],
-  takenFirst: (event: string) => Pred
+  takenFirst: (event: string) => Pred,
+  blocked: ReadonlySet<TransitionDef>
 ): Verdict {
   const t = def.transitions[index];
   if (!hasEvent(profile, t.on)) {
@@ -182,10 +285,13 @@ function rowFires(
     .filter((other) => other.from === t.from && other.on === t.on)
     .map((other) => other.when ?? always);
   const free = t.from === def.initial ? not(takenFirst(t.on)) : always;
-  return satisfiable(and(def.when ?? always, t.when ?? always, not(or(...earlier)), free), [
-    ...profile.assume,
-    ...assume,
-  ]).status;
+  const core = and(t.when ?? always, not(or(...earlier)), free);
+  const all = [...profile.assume, ...assume];
+  const tight = satisfiable(and(def.when ?? always, core), all).status;
+  if (tight !== "no" || !blocked.has(t)) {
+    return tight;
+  }
+  return satisfiable(core, all).status === "no" ? "no" : "unknown";
 }
 
 function reachedBy(def: MachineDef, rows: readonly TransitionDef[]): Set<string> {
@@ -212,9 +318,13 @@ export function commandReachable(
   command: string,
   profile: Profile,
   invariants: readonly Pred[],
-  takenFirst: (event: string) => Pred = () => never
+  takenFirst: (event: string) => Pred = () => never,
+  commandWrites: CommandWrites = WRITES_UNKNOWN
 ): Verdict {
-  const verdicts = def.transitions.map((_, i) => rowFires(def, i, profile, invariants, takenFirst));
+  const blocked = whenBlocked(def, commandWrites);
+  const verdicts = def.transitions.map((_, i) =>
+    rowFires(def, i, profile, invariants, takenFirst, blocked)
+  );
   const rows = (allowed: readonly Verdict[]) =>
     def.transitions.filter((_, i) => allowed.includes(verdicts[i]));
   const runs = (allowed: readonly Verdict[]) => {
@@ -247,26 +357,65 @@ export interface MachineIssue {
     | "unreachable-command";
   readonly subject: string;
   readonly message: string;
+  /** True when the fault holds only if `when` still holds at rows `whenBlocked` names. */
+  readonly undecided?: true;
 }
 
 const ANY_INPUT: Profile = { name: "any", lacks: [], assume: [] };
+
+/** One reading of a machine's table: which rows fire, and which states they reach. */
+function analyse(def: MachineDef, profile: Profile, base: AssumeFor, onProfile: AssumeFor) {
+  const sound = liveRows(def, ANY_INPUT, base);
+  const live = liveRows(def, profile, onProfile);
+  return {
+    dead: deadRows(def, base),
+    sound,
+    live,
+    soundReach: reachedBy(def, sound),
+    reach     : reachedBy(def, live),
+    back      : canReturn(def, live),
+  };
+}
+
+const UNDECIDED_NOTE =
+  "; this holds only if the machine's condition still holds after it leaves its initial state, and a handler or command on the way may change what the condition reads";
 
 /**
  * Checks the structure of one machine under a profile. A fault in the table itself is reported
  * whatever the platform: a row an earlier row always takes, a guard that can never hold, a state
  * nothing leads to. A row that only this platform cannot fire is `inert-row`, which is not a
  * fault. What the platform loses through such rows is a fault: a handler no row can run any
- * longer, a state with no way back, a held state with no restoring exit.
+ * longer, a state with no way back, a held state with no restoring exit. A fault that holds only
+ * where `when` may no longer hold is marked `undecided`.
  */
 export function machineIssues(
   def: MachineDef,
   profile: Profile = DESKTOP,
-  invariants: readonly Pred[] = []
+  invariants: readonly Pred[] = [],
+  commandWrites: CommandWrites = WRITES_UNKNOWN
 ): MachineIssue[] {
   const issues: MachineIssue[] = [];
   const rows = def.transitions;
-  const base = [...invariants, def.when ?? always];
-  const assume = [...profile.assume, ...base];
+  const plain = readings(def, invariants, commandWrites);
+  const onProfile = readings(def, [...profile.assume, ...invariants], commandWrites);
+  const tight = analyse(def, profile, plain.tight, onProfile.tight);
+  const loose =
+    plain.blocked.size === 0 ? tight : analyse(def, profile, plain.loose, onProfile.loose);
+  // a fault is decided when the loose reading has it, and undecided when only the tight one does
+  const report = (
+    kind: MachineIssue["kind"],
+    subject: string,
+    message: string,
+    inLoose: boolean,
+    inTight: boolean
+  ) => {
+    if (inLoose) {
+      issues.push({ kind, subject, message });
+    } else if (inTight) {
+      issues.push({ kind, subject, message: `${message}${UNDECIDED_NOTE}`, undecided: true });
+    }
+    return inLoose || inTight;
+  };
 
   for (const t of rows) {
     if (!knownEvent(t.on)) {
@@ -278,26 +427,23 @@ export function machineIssues(
     }
   }
 
-  const dead = deadRows(def, base);
-  const sound = liveRows(def, ANY_INPUT, base);
-  const live = liveRows(def, profile, assume);
   for (const t of rows) {
-    if (dead.has(t)) {
+    const subject = transitionText(t);
+    const deadMessage = "an earlier row for the same state and event always fires first";
+    const unfireable = "the guard can never hold";
+    if (
+      report("dead-row", subject, deadMessage, loose.dead.has(t), false) ||
+      report("unfireable-row", subject, unfireable, !loose.sound.includes(t), false) ||
+      report("dead-row", subject, deadMessage, false, tight.dead.has(t)) ||
+      report("unfireable-row", subject, unfireable, false, !tight.sound.includes(t))
+    ) {
+      continue;
+    }
+    if (!loose.live.includes(t)) {
+      const assume = onProfile.loose(t);
       issues.push({
-        kind   : "dead-row",
-        subject: transitionText(t),
-        message: "an earlier row for the same state and event always fires first",
-      });
-    } else if (!sound.includes(t)) {
-      issues.push({
-        kind   : "unfireable-row",
-        subject: transitionText(t),
-        message: "the guard can never hold",
-      });
-    } else if (!live.includes(t)) {
-      issues.push({
-        kind   : "inert-row",
-        subject: transitionText(t),
+        kind: "inert-row",
+        subject,
         message: !hasEvent(profile, t.on)
           ? `${profile.name} input has no ${t.on} event`
           : satisfiable(t.when ?? always, assume).status === "no"
@@ -307,61 +453,69 @@ export function machineIssues(
     }
   }
 
-  const soundReach = reachable(def, ANY_INPUT, base);
-  const reach = reachable(def, profile, assume);
-  const back = canReturn(def, profile, assume);
   for (const state of statesOf(def)) {
-    if (!soundReach.has(state)) {
-      issues.push({
-        kind   : "unreachable-state",
-        subject: state,
-        message: `no sequence of events leads to the state ${state}`,
-      });
+    const nothingLeads = `no sequence of events leads to the state ${state}`;
+    if (
+      report(
+        "unreachable-state",
+        state,
+        nothingLeads,
+        !loose.soundReach.has(state),
+        !tight.soundReach.has(state)
+      )
+    ) {
       continue;
     }
     // a state only this platform cannot get to holds nothing on it
-    if (!reach.has(state)) {
+    if (!loose.reach.has(state)) {
       continue;
     }
-    if (!back.has(state)) {
-      issues.push({
-        kind   : "trap-state",
-        subject: state,
-        message: `no sequence of ${profile.name} events leads from ${state} back to ${def.initial}`,
-      });
-    }
-    const cancels = live.some((t) => t.from === state && t.restores === true);
-    if (state !== def.initial && !cancels) {
-      issues.push({
-        kind   : "no-cancel",
-        subject: state,
-        message: `the machine holds the input in ${state} with no ${profile.name} event that restores what it changed`,
-      });
+    report(
+      "trap-state",
+      state,
+      `no sequence of ${profile.name} events leads from ${state} back to ${def.initial}`,
+      tight.reach.has(state) && !loose.back.has(state),
+      !tight.back.has(state)
+    );
+    const cancels = (live: readonly TransitionDef[]) =>
+      live.some((t) => t.from === state && t.restores === true);
+    if (state !== def.initial) {
+      report(
+        "no-cancel",
+        state,
+        `the machine holds the input in ${state} with no ${profile.name} event that restores what it changed`,
+        tight.reach.has(state) && !cancels(loose.live),
+        !cancels(tight.live)
+      );
     }
   }
 
   const handlers = new Set(rows.flatMap((t) => (t.does === undefined ? [] : [t.does])));
+  const does = (reading: typeof tight, name: string, sound: boolean) =>
+    (sound ? reading.sound : reading.live).some(
+      (t) => t.does === name && (sound ? reading.soundReach : reading.reach).has(t.from)
+    );
   for (const name of handlers) {
-    const anywhere = sound.some((t) => t.does === name && soundReach.has(t.from));
-    const here = live.some((t) => t.does === name && reach.has(t.from));
-    if (anywhere && !here) {
-      issues.push({
-        kind   : "lost-behaviour",
-        subject: name,
-        message: `no row that does ${name} can fire with ${profile.name} input`,
-      });
-    }
+    report(
+      "lost-behaviour",
+      name,
+      `no row that does ${name} can fire with ${profile.name} input`,
+      does(tight, name, true) && !does(loose, name, false),
+      does(loose, name, true) && !does(tight, name, false)
+    );
   }
 
   const commands = new Set(rows.flatMap((t) => (t.command === undefined ? [] : [t.command])));
+  const runs = (reading: typeof tight, command: string) =>
+    reading.sound.some((t) => t.command === command && reading.soundReach.has(t.from));
   for (const command of commands) {
-    if (!sound.some((t) => t.command === command && soundReach.has(t.from))) {
-      issues.push({
-        kind   : "unreachable-command",
-        subject: command,
-        message: `no row that runs ${command} can fire`,
-      });
-    }
+    report(
+      "unreachable-command",
+      command,
+      `no row that runs ${command} can fire`,
+      !runs(loose, command),
+      !runs(tight, command)
+    );
   }
   return issues;
 }

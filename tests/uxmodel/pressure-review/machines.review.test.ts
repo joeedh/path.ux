@@ -227,7 +227,7 @@ describe("review: gesture routes and machines", () => {
   });
 });
 
-describe("review: a machine's `when` is read only in its start state (unfixed item)", () => {
+describe("review: a machine's `when` is read only in its start state", () => {
   const Shape = kind("RwShape");
   const sel = state("rw.sel", setOf(ref(Shape)));
   const mode = state("rw.mode", enumOf("RwMode", "a", "b"));
@@ -263,8 +263,17 @@ describe("review: a machine's `when` is read only in its start state (unfixed it
       })
     );
     const findings = run(app, [rule("machines-sound")]);
-    // FAULT: proved, because nonEmpty(sel) is assumed in the state the release comes in
-    expect(statuses(findings, "machines-sound")).toEqual(["proved box"]);
+    // FIXED: clear declares no writes, so nonEmpty(sel) is not assumed in the state the release
+    // comes in, and the proof that needed it is withdrawn
+    expect(statuses(findings, "machines-sound")).toEqual([
+      "unverified box: drag --release--> idle",
+    ]);
+    // a handler that declares it writes nothing `when` reads keeps the proof
+    const declared = { ...def, writes: { clear: [mode] } };
+    const model = surfaceModel([declared], [{ id: Del.id, requires: nonEmpty(sel) }]);
+    expect(
+      statuses(check(model, { name: "r", rules: [rule("machines-sound")] }), "machines-sound")
+    ).toEqual(["proved box"]);
     app.pointer(surface, "press", {});
     app.pointer(surface, "release", {});
     // the release fired the row, and del refused
@@ -298,11 +307,12 @@ describe("review: a machine's `when` is read only in its start state (unfixed it
       })
     );
     const findings = run(app, [rule("machines-sound"), route("act", ["gesture"])]);
-    // FAULT: both claims are false, as the two inputs below show
-    expect(statuses(findings, "route.act")).toEqual(["violated act"]);
-    expect(statuses(findings, "machines-sound")).toContain(
-      "violated switch: drag --release--> idle [rw.mode = b]: run act"
-    );
+    // FIXED: toB declares no writes, so `when` is not assumed in drag and neither claim is made
+    expect(statuses(findings, "route.act")).toEqual(["unverified act"]);
+    expect(statuses(findings, "machines-sound")).toEqual([
+      "unverified switch: drag --release--> idle [rw.mode = b]: run act",
+      "unverified switch: act",
+    ]);
     app.pointer(surface, "press", {});
     app.pointer(surface, "release", {});
     expect(app.trace[1]).toMatchObject({ takenBy: "machine switch", command: "act", ran: true });

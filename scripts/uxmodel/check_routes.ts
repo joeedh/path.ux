@@ -1,4 +1,5 @@
 import { type Finding, type Frame } from "./check_frame";
+import { commandWrites } from "./check_machines";
 import { judgeBindings, normalizeChord } from "./keys";
 import { commandReachable, hasEvent, type Verdict } from "./machine";
 import { implId, type CommandSelector, type Model, type RouteDef, type Rule } from "./model";
@@ -63,7 +64,8 @@ function routeWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
             route.command,
             profile,
             frame.assume,
-            takenFirst(model, route.node, def.id)
+            takenFirst(model, route.node, def.id),
+            commandWrites(model)
           );
     }
     default:
