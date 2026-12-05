@@ -15,7 +15,7 @@ import { checkConsistentVia, checkRoute } from "./check_routes";
 import { normalizeChord } from "./keys";
 import { DESKTOP, type Profile } from "./machine";
 import { implId, type Implementation, type Model, type Rule, type Waiver } from "./model";
-import { always, evalPred, predText, type Pred } from "./predicate";
+import { always, evalRecorded, predText, termsOf, type Pred } from "./predicate";
 import { satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkTraceRule } from "./trace_rules";
@@ -228,7 +228,24 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
               },
             ];
       }
-      const ok = evalPred(rule.holds, (term) => snapshot.values.get(term));
+      const ok = evalRecorded(rule.holds, snapshot.values);
+      if (ok === undefined) {
+        const missing = termsOf(rule.holds)
+          .filter((term) => !snapshot.values.has(term))
+          .map((term) => term.path);
+        // a trace, when one is supplied, tests the invariant on its own states
+        return evidence.trace !== undefined
+          ? []
+          : [
+              {
+                rule   : rule.id,
+                status : "unverified",
+                tier   : "snapshot",
+                subject: predText(rule.holds),
+                message: `reads ${missing.join(", ")}, which the snapshot does not record`,
+              },
+            ];
+      }
       return [
         {
           rule   : rule.id,

@@ -88,6 +88,13 @@ export function nodeId(node: Pick<NodeDef, "scope" | "key">): string {
   return `${node.scope}/${node.key}`;
 }
 
+/** Returns the member id a node id names in a family, or undefined when the id is no member's. */
+export function familyMember(family: FamilyDef, id: string): string | undefined {
+  const [head, tail = ""] = nodeId({ scope: family.scope, key: family.pattern }).split("*");
+  const fits = id.length > head.length + tail.length && id.startsWith(head) && id.endsWith(tail);
+  return fits ? id.slice(head.length, id.length - tail.length) : undefined;
+}
+
 /**
  * Builds the key of a control that runs a command. A `#` or `%` in the command id is escaped, so
  * that the first `#` always starts the discriminator.

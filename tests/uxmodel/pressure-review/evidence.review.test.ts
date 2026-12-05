@@ -436,13 +436,13 @@ describe("review: snapshots", () => {
       holds: nonEmpty(sel),
     };
     const empty: Rule = { kind: "invariant", id: "empty", why: "review", holds: isEmpty(sel) };
-    // FAULT: neither was tested; definitions use evalRecorded here and invariants do not
+    // FIXED: neither was tested, since an invariant is read with evalRecorded
     expect(one(check(model, set([nonempty]), { snapshot: snap([]) }), "nonempty")).toMatchObject({
-      status : "violated",
-      message: "does not hold in this snapshot",
+      status : "unverified",
+      message: "reads rs.sel, which the snapshot does not record",
     });
     expect(statuses(check(model, set([empty]), { snapshot: snap([]) }), "empty")).toEqual([
-      "observed",
+      "unverified",
     ]);
   });
 
@@ -459,21 +459,21 @@ describe("review: snapshots", () => {
       when,
       expect,
     });
-    // FAULT: the snapshot records nothing about act, which is no evidence either way
+    // FIXED: the snapshot records nothing about act, which is no evidence either way
     expect(
       one(check(model, set([rule(false)]), { snapshot: snap([[x, true]]) }), "enabled")
     ).toMatchObject({
-      status : "violated",
-      message: "not disabled in this snapshot",
+      status : "unverified",
+      message: "the snapshot records no answer for act",
     });
-    // FAULT: x was not recorded, so whether the rule speaks about this snapshot is unknown
+    // FIXED: x was not recorded, so whether the rule speaks about this snapshot is unknown
     const enabledNow = snap([], { commands: new Map([["act", { enabled: true }]]) });
     expect(
       statuses(
         check(model, set([rule(false, not(eq(x, true)))]), { snapshot: enabledNow }),
         "enabled"
       )
-    ).toEqual(["violated"]);
+    ).toEqual(["unverified"]);
   });
 
   it("S3 node flags: a family member, a node not drawn, a command no node offers", () => {
@@ -508,11 +508,11 @@ describe("review: snapshots", () => {
       ]),
     });
     const findings = check(model, set([rule("act"), rule("lone")]), { snapshot: evidence });
-    // FAULT: a drawn family row that runs act is disabled; members are not read.
+    // FIXED: a drawn family row that runs act is disabled, and members are read.
     // OK: the undrawn node is skipped
     expect(one(findings, "enabled.act")).toMatchObject({
-      status : "observed",
-      message: "enabled in this snapshot, and on each of 0 node(s) that offer it",
+      status : "violated",
+      message: "the node ed/item:RsShape/s1 is not enabled: locked",
     });
     // OK
     expect(statuses(findings, "enabled.lone")).toEqual(["observed"]);

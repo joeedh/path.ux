@@ -1,7 +1,7 @@
 import { type Finding, type Frame, definitionPred, profileId, restsOn } from "./check_frame";
 import { type Profile } from "./machine";
-import { type Model, type Rule, type Snapshot } from "./model";
-import { always, evalPred, evalRecorded, not, predText, type Term } from "./predicate";
+import { familyMember, type Model, type Rule, type Snapshot } from "./model";
+import { always, evalRecorded, not, predText, termsOf } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 import { type TraceEvent } from "./trace";
 
@@ -112,31 +112,48 @@ export function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled"
       message: "availability is decided in opaque code, and no snapshot was supplied",
     };
   }
-  const env = (term: Term) => snapshot.values.get(term);
-  if (!evalPred(rule.when, env)) {
+  const applies = evalRecorded(rule.when, snapshot.values);
+  if (applies !== true) {
+    const missing = termsOf(rule.when)
+      .filter((term) => !snapshot.values.has(term))
+      .map((term) => term.path);
     return {
       ...base,
       status : "unverified",
       tier   : "snapshot",
-      message: "the snapshot is not in a state the rule speaks about",
+      message:
+        applies === false
+          ? "the snapshot is not in a state the rule speaks about"
+          : `the snapshot does not record ${missing.join(", ")}, so whether the rule speaks about it is unknown`,
     };
   }
-  // the command's own answer is read, and so is the flag of each drawn node that offers it
+  // the command's own answer is read, and so is the flag of each drawn node that offers it,
+  // family members included
+  const { model } = frame;
   const state = snapshot.commands.get(rule.command);
   const faults: string[] = [];
-  if (state === undefined || state.enabled !== rule.expect) {
-    faults.push(`not ${wanted} in this snapshot${state?.refusal ? `: ${state.refusal}` : ""}`);
+  if (state !== undefined && state.enabled !== rule.expect) {
+    faults.push(`not ${wanted} in this snapshot${state.refusal ? `: ${state.refusal}` : ""}`);
   }
-  const offered = [...frame.model.nodes]
-    .filter(([, node]) => node.command === rule.command)
-    .flatMap(([id]) => {
-      const node = snapshot.nodes.get(id);
-      return node === undefined || !node.present ? [] : [{ id, node }];
-    });
-  for (const { id, node } of offered) {
+  const families = model.families.filter((family) => family.command === rule.command);
+  const offered = [...snapshot.nodes].filter(([id, node]) => {
+    const plain = model.nodes.get(id);
+    const member =
+      plain === undefined && families.some((family) => familyMember(family, id) !== undefined);
+    return node.present && (plain?.command === rule.command || member);
+  });
+  for (const [id, node] of offered) {
     if (node.enabled !== rule.expect) {
       faults.push(`the node ${id} is not ${wanted}${node.refusal ? `: ${node.refusal}` : ""}`);
     }
+  }
+  if (faults.length === 0 && state === undefined) {
+    return {
+      ...base,
+      status : "unverified",
+      tier   : "snapshot",
+      message: `the snapshot records no answer for ${rule.command}`,
+    };
   }
   return {
     ...base,
