@@ -1,13 +1,29 @@
-// Saves, opens and exports a paint file by path in a running NW.js or Electron app, over CDP.
-// Only the native dialog is stood in for; the platform's reads and writes by path are real.
-// Start the app with `pnpm nwjs --app=paint --port=9333` (or `pnpm electron`), then run
-//   node buildtools/paint-desktop-files.mjs --runtime=nw|electron --port=9333 --dir=<folder>
-// and pass --other=<file> to also open a file the other runtime saved there
+/**
+ * Saves, opens and exports a paint file by path in a running NW.js or Electron app, over CDP.
+ * Only the native dialog is stood in for; the platform's reads and writes by path are real.
+ * Start the app with `pnpm nwjs --app=paint --port=9333` (or `pnpm electron`), then run
+ *   node buildtools/paint-desktop-files.mjs --runtime=nw|electron --port=9333 --dir=<folder>
+ * and pass --other=<file> to also open a file the other runtime saved there.
+ */
 import fs from "node:fs";
 import path from "node:path";
 
-const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")));
+// each `--name=value`, split at its first "=" so a value may hold another
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const at = a.indexOf("=");
+    return at < 0
+      ? [a.replace(/^--/, ""), ""]
+      : [a.slice(0, at).replace(/^--/, ""), a.slice(at + 1)];
+  })
+);
 const runtime = args.runtime;
+if (!["nw", "electron"].includes(runtime) || !args.dir) {
+  console.log(
+    "usage: node buildtools/paint-desktop-files.mjs --runtime=nw|electron --dir=<folder> [--port=9333] [--other=<file>]"
+  );
+  process.exit(2);
+}
 const dir = path.resolve(args.dir);
 fs.mkdirSync(dir, { recursive: true });
 

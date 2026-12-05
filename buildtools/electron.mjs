@@ -1,10 +1,12 @@
-// Launches an app folder (example/ by default) under Electron with the Chrome DevTools Protocol
-// enabled, for use via `pnpm electron`.
-//
-//   pnpm electron [--app=example] [--port=9222] [--no-wait] [-- <extra chromium args>]
-//
-// The CDP endpoint is http://127.0.0.1:<port>. Drive it with
-// `pnpm cdp <command>` (see buildtools/cdp.mjs).
+/**
+ * Launches an app folder (example/ by default) under Electron with the Chrome DevTools Protocol
+ * enabled, for use via `pnpm electron`.
+ *
+ *   pnpm electron [--app=example] [--port=9222] [--no-wait] [-- <extra chromium args>]
+ *
+ * The CDP endpoint is http://127.0.0.1:<port>. Drive it with
+ * `pnpm cdp <command>` (see buildtools/cdp.mjs).
+ */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

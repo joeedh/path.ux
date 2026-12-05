@@ -1,22 +1,24 @@
-// Drives a running example app — NW.js (`pnpm nwjs`) or Electron
-// (`pnpm electron`) — over the Chrome DevTools Protocol, via Playwright's
-// connectOverCDP.
-//
-//   pnpm cdp pages                      # list debuggable pages
-//   pnpm cdp eval "<js expression>"     # evaluate in the app page
-//   pnpm cdp screenshot [file.png]      # capture the app page
-//   pnpm cdp click <x> <y>              # click at viewport coordinates
-//   pnpm cdp key <key>                  # press a key (Playwright names)
-//
-// All commands accept --port=<n> (default 9222). Each invocation connects,
-// acts, and disconnects; the app keeps running.
-//
-// For richer scripting, import the helper instead of shelling out:
-//
-//   import { connectApp } from "./buildtools/cdp.mjs";
-//   const { browser, page } = await connectApp();
-//   await page.mouse.click(100, 100);
-//   await browser.close(); // disconnects only
+/**
+ * Drives a running example app — NW.js (`pnpm nwjs`) or Electron
+ * (`pnpm electron`) — over the Chrome DevTools Protocol, via Playwright's
+ * connectOverCDP.
+ *
+ *   pnpm cdp pages                      # list debuggable pages
+ *   pnpm cdp eval "<js expression>"     # evaluate in the app page
+ *   pnpm cdp screenshot [file.png]      # capture the app page
+ *   pnpm cdp click <x> <y>              # click at viewport coordinates
+ *   pnpm cdp key <key>                  # press a key (Playwright names)
+ *
+ * All commands accept --port=<n> (default 9222). Each invocation connects,
+ * acts, and disconnects; the app keeps running.
+ *
+ * For richer scripting, import the helper instead of shelling out:
+ *
+ *   import { connectApp } from "./buildtools/cdp.mjs";
+ *   const { browser, page } = await connectApp();
+ *   await page.mouse.click(100, 100);
+ *   await browser.close(); // disconnects only
+ */
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
