@@ -1,6 +1,6 @@
 import { type Finding, type Frame, definitionPred, profileId, restsOn } from "./check_frame";
 import { type Profile } from "./machine";
-import { familyMember, type Model, type Rule, type Snapshot } from "./model";
+import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
 import { always, evalRecorded, not, predText, termsOf } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 import { type TraceEvent } from "./trace";
@@ -128,24 +128,42 @@ export function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled"
     };
   }
   // the command's own answer is read, and so is the flag of each drawn node that offers it,
-  // family members included
+  // family members included. A node more than one declaration can name is nobody's for certain
   const { model } = frame;
   const state = snapshot.commands.get(rule.command);
   const faults: string[] = [];
   if (state !== undefined && state.enabled !== rule.expect) {
     faults.push(`not ${wanted} in this snapshot${state.refusal ? `: ${state.refusal}` : ""}`);
   }
-  const families = model.families.filter((family) => family.command === rule.command);
-  const offered = [...snapshot.nodes].filter(([id, node]) => {
+  const offered: string[] = [];
+  const unclear: string[] = [];
+  for (const [id, node] of snapshot.nodes) {
     const plain = model.nodes.get(id);
-    const member =
-      plain === undefined && families.some((family) => familyMember(family, id) !== undefined);
-    return node.present && (plain?.command === rule.command || member);
-  });
-  for (const [id, node] of offered) {
+    const owners = [
+      ...(plain === undefined ? [] : [{ name: `the node ${id}`, command: plain.command }]),
+      ...model.families
+        .filter((family) => familyMember(family, id) !== undefined)
+        .map((family) => ({
+          name   : `the family ${nodeId({ scope: family.scope, key: family.pattern })}`,
+          command: family.command,
+        })),
+    ];
+    if (!node.present || !owners.some((owner) => owner.command === rule.command)) {
+      continue;
+    }
+    if (owners.length > 1) {
+      unclear.push(
+        `the node ${id} fits ${owners.map((owner) => owner.name).join(" and ")}, so whether it offers ${rule.command} cannot be said`
+      );
+      continue;
+    }
+    offered.push(id);
     if (node.enabled !== rule.expect) {
       faults.push(`the node ${id} is not ${wanted}${node.refusal ? `: ${node.refusal}` : ""}`);
     }
+  }
+  if (faults.length === 0 && unclear.length > 0) {
+    return { ...base, status: "unverified", tier: "snapshot", message: unclear.join("; ") };
   }
   if (faults.length === 0 && state === undefined) {
     return {

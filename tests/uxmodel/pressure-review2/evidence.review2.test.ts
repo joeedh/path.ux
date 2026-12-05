@@ -132,11 +132,12 @@ describe("review 2: node ids", () => {
     const findings = check(model, { name: "r", rules: [enabled, uniqueKeys] }, { snapshot });
     // OK: unique-keys says the two families may clash
     expect(one(findings, "uk")?.status).toBe("unverified");
-    // FAULT: the node is b's member x as readily as a's member K/x, and b refuses; a's own answer
-    // is enabled. checkEnabled counts every family that fits the id
+    // FIXED: the node is b's member x as readily as a's member K/x, so its flag is nobody's for
+    // certain, and a's own answer is enabled
     expect(one(findings, "en")).toMatchObject({
-      status : "violated",
-      message: "the node ed/item:K/x is not enabled",
+      status : "unverified",
+      message:
+        "the node ed/item:K/x fits the family ed/item:* and the family ed/item:K/*, so whether it offers a cannot be said",
     });
   });
 });
