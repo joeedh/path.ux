@@ -32,6 +32,8 @@ export default defineConfig([
     ".tmp-types-example/**",
     // Deliberately-wrong data paths that validDatapathRule.test.ts lints itself.
     "tests/fixtures/valid-datapath/**",
+    // the paint app's screenshots and scratch scripts, which git ignores too
+    "paint/artifacts/**",
   ]),
   {
     files          : ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
