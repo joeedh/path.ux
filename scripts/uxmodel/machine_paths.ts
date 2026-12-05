@@ -3,6 +3,7 @@ import {
   rowProblem,
   startCommand,
   statesOf,
+  transitionText,
   type CommandWrites,
   type MachineDef,
   type Profile,
@@ -69,6 +70,8 @@ interface SearchResult {
   readonly witness?: Assignment;
   /** Says why no path was found, when one may still exist. */
   readonly reason?: string;
+  /** Says why the path found may not be taken: a row on it may not fire. */
+  readonly doubt?: string;
 }
 
 /** Bounds the number of partial paths one search may visit. */
@@ -130,7 +133,9 @@ function listText(names: readonly string[]): string {
  *
  * A row is said to fire, or to fire with some predicate false, only on a path on which nothing
  * wrote what the question reads. On such a path every condition is a condition on the start
- * state, so a satisfying assignment is a real start state.
+ * state, so a satisfying assignment is a real start state. A path is no surer than its least sure
+ * row: one that passes through a row that may not fire though its condition holds, such as a
+ * start row a rival machine may take, says only that the target may fire.
  *
  * Carrying a fact assumes that nothing but the machine's own rows writes state while the machine
  * is away from its start state. A verdict that rests on a carried fact names that assumption, as
@@ -334,13 +339,19 @@ export class MachinePaths {
     if (proof.status === "holds") {
       return { status: "proved" };
     }
-    const found = this.search(index, { pred: not(pred), label });
-    if (found.witness !== undefined) {
+    const found = this.surePath(index, { pred: not(pred), label });
+    const doubt = this.doubt[index];
+    if (found.witness !== undefined && found.doubt === undefined && doubt === undefined) {
       return { status: "violated", witness: this.witness(found.witness) };
     }
     return {
       status: "unverified",
-      reason: proof.status === "unknown" ? proof.reason : (found.reason ?? NO_SINGLE_PATH),
+      reason:
+        found.witness !== undefined
+          ? (doubt ?? found.doubt!)
+          : proof.status === "unknown"
+            ? proof.reason
+            : (found.reason ?? NO_SINGLE_PATH),
     };
   }
 
@@ -361,14 +372,17 @@ export class MachinePaths {
     } else if (!this.live.has(index)) {
       answer = { verdict: "no", reason: "its condition can never hold" };
     } else {
-      const found = this.search(index);
+      const found = this.surePath(index);
       const doubt = this.doubt[index];
       answer =
-        found.witness !== undefined && doubt === undefined
+        found.witness !== undefined && found.doubt === undefined && doubt === undefined
           ? { verdict: "yes" }
           : {
               verdict: "unknown",
-              reason: found.witness !== undefined ? doubt : (found.reason ?? NO_SINGLE_PATH),
+              reason:
+                found.witness !== undefined
+                  ? (doubt ?? found.doubt)
+                  : (found.reason ?? NO_SINGLE_PATH),
             };
     }
     this.firesCache.set(index, answer);
@@ -471,17 +485,36 @@ export class MachinePaths {
   }
 
   /**
+   * Searches first for a path on which every row is sure to fire when its condition holds. If
+   * there is none, a path through a row that may not fire is returned with that row's doubt.
+   */
+  private surePath(target: number, question?: { pred: Pred; label: string }): SearchResult {
+    const sure = this.search(target, question, true);
+    const unsure = [...this.live].some((i) => i !== target && this.doubt[i] !== undefined);
+    if (sure.witness !== undefined || !unsure) {
+      return sure;
+    }
+    return this.search(target, question, false);
+  }
+
+  /**
    * Looks for a path from the start state on which `target` fires, with `extra` true once the
    * row's handler has run, and on which no row writes what a later condition reads. A path that
    * repeats a state, or comes back to the start state, has a shorter path with fewer conditions.
+   * `sure` leaves out the rows that may not fire though their condition holds.
    */
-  private search(target: number, question?: { pred: Pred; label: string }): SearchResult {
+  private search(
+    target: number,
+    question?: { pred: Pred; label: string },
+    sure = false
+  ): SearchResult {
     const t = this.rows[target];
     const extra = question?.pred;
     const blamedGuards = new Set<string>();
     const blamedQuestion = new Set<string>();
     let unknown: string | undefined;
     let visits = 0;
+    let route: readonly number[] = [];
 
     const blame = (path: readonly number[], reads: ReadonlySet<Term>, into = blamedGuards) => {
       const names = path.flatMap((j) => this.blameRow(j, reads));
@@ -524,10 +557,19 @@ export class MachinePaths {
         if (result.status === "unknown") {
           unknown ??= result.reason;
         }
-        return result.status === "yes" ? result.witness : undefined;
+        if (result.status !== "yes") {
+          return undefined;
+        }
+        route = path;
+        return result.witness;
       }
       for (const [i, r] of this.rows.entries()) {
-        if (r.from !== state || !this.live.has(i) || visited.has(r.to)) {
+        if (
+          r.from !== state ||
+          !this.live.has(i) ||
+          visited.has(r.to) ||
+          (sure && this.doubt[i] !== undefined)
+        ) {
           continue;
         }
         const step = path.length + 1;
@@ -558,7 +600,13 @@ export class MachinePaths {
 
     const witness = walk(this.def.initial, new Set([this.def.initial]), [], [], []);
     if (witness !== undefined) {
-      return { witness };
+      const unsure = route.find((i) => this.doubt[i] !== undefined);
+      return unsure === undefined
+        ? { witness }
+        : {
+            witness,
+            doubt: `it is reached through ${transitionText(this.rows[unsure])}, which may not fire: ${this.doubt[unsure]}`,
+          };
     }
     const reasons = [
       ...(blamedQuestion.size > 0 && question !== undefined

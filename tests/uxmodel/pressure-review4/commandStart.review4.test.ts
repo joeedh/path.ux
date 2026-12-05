@@ -1,6 +1,6 @@
 // Review 4: probes of the command start rows, shadowed rows, exclusive gestures and the
 // no-row-matched rule. Each test pins what the checker does today: `FAULT:` marks a wrong claim,
-// `OK:` a right one
+// `OK:` a right one, and `FIXED:` a claim that was wrong and is now right
 import { describe, expect, it } from "vitest";
 import { type Finding } from "../../../scripts/uxmodel/check";
 import { TOUCH } from "../../../scripts/uxmodel/library";
@@ -61,11 +61,11 @@ function appWith(setup: Setup) {
   const Arm = (setup.arm ?? armTool({ writes: [] }))(doc);
   const Other = tool<Doc>({ id: "other", name: "Other", writes: [], run: () => {} });
   const Act = tool<Doc>({
-    id: "act",
-    name: "Act",
+    id      : "act",
+    name    : "Act",
     requires: eq(flag, true),
-    writes: [],
-    run: () => {},
+    writes  : [],
+    run     : () => {},
   });
   const Act2 = tool<Doc>({ id: "act2", name: "Act2", writes: [], run: () => {} });
   const surfaces: string[] = [];
@@ -107,9 +107,14 @@ describe("review 4: command start rows", () => {
     expect(lines(findings, "machines-sound")).toContain(
       "unverified m2: idle --command:arm--> armed: could not decide whether the row can fire: m1 also start on arm and may take it first"
     );
-    // FAULT: the release row reached only through that start row is said to fire, so the route is
-    // proved by a gesture that never happens
-    expect(lines(findings, "route.act2")).toEqual(["proved act2: reachable by menu, gesture"]);
+    expect(lines(findings, "machines-sound")).toContain(
+      "unverified m2: armed --release--> idle: run act2: could not decide whether the row can fire: it is reached through idle --command:arm--> armed, which may not fire: m1 also start on arm and may take it first"
+    );
+    // FIXED: a row is no surer than the start row on the path to it, so the release row and the
+    // gesture route through it are undecided
+    expect(lines(findings, "route.act2")).toEqual([
+      "unverified act2: could not decide whether a route by gesture works; has menu",
+    ]);
     rival.app.click("ed/cmd:arm");
     rival.app.pointer(rival.surfaces[0], "release", {});
     expect(steps(rival.app.trace)).toEqual([
@@ -129,9 +134,9 @@ describe("review 4: command start rows", () => {
           run   : () => void doc,
         }),
     });
-    // FAULT: as above; arm never runs, so m2 never leaves idle
+    // FIXED: as above; arm decides in code whether it runs, so the route is undecided
     expect(lines(run(opaque.app, [route("act2", ["gesture"])]), "route.act2")).toEqual([
-      "proved act2: reachable by menu, gesture",
+      "unverified act2: could not decide whether a route by gesture works; has menu",
     ]);
   });
 

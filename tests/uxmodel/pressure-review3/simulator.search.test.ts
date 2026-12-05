@@ -16,7 +16,7 @@ import {
   type MachineDef,
   type TransitionDef,
 } from "../../../scripts/uxmodel/machine";
-import { machineIssues } from "../../../scripts/uxmodel/machine_issues";
+import { commandReachable, machineIssues } from "../../../scripts/uxmodel/machine_issues";
 import { MachinePaths } from "../../../scripts/uxmodel/machine_paths";
 import { Model, scope } from "../../../scripts/uxmodel/model";
 import {
@@ -165,6 +165,39 @@ function generate(r: (n: number) => number, commandStarts: boolean): Case {
   return { machines, requires, commandWrites, keymap };
 }
 
+/**
+ * Gives the first machine a command start row that always takes the command, and gives the
+ * second a start row on the same command that leads to a row running a command. A key binding
+ * runs the command, so the second machine's row is reached only if the analysis is wrong.
+ */
+function withRival(r: (n: number) => number, c: Case): Case {
+  const command = COMMANDS[r(2)];
+  const [ma, mb] = c.machines;
+  const into = STATES[1 + r(2)];
+  const first = machine(
+    ma.id,
+    "i",
+    [ma.transitions[0], row("i", `command:${command}`, STATES[r(3)]), ...ma.transitions.slice(1)],
+    undefined,
+    ma.writes
+  );
+  const second = machine(
+    mb.id,
+    "i",
+    [
+      mb.transitions[0],
+      row("i", `command:${command}`, into, { when: r(2) === 0 ? undefined : eq(x, r(2) === 0) }),
+      ...mb.transitions.slice(1),
+      row(into, "release", "i", { command: COMMANDS[r(2)] }),
+    ],
+    mb.when,
+    mb.writes
+  );
+  const bindings = new Map(c.keymap?.bindings ?? []);
+  bindings.set(KEYS[r(2)], command);
+  return { ...c, machines: [first, second], keymap: { when: c.keymap?.when, bindings } };
+}
+
 function modelOf(c: Case): Model {
   const model = new Model();
   model.addScope(scope("ed", "Ed"));
@@ -223,7 +256,7 @@ interface Tally {
   readonly asked: Map<string, { decided: number; unknown: number }>;
 }
 
-function judge(c: Case, tally: Tally) {
+function judge(c: Case, tally: Tally, routes = false) {
   const addTo = (kind: string, text: string) => {
     const list = tally.wrong.get(kind) ?? [];
     list.push(text);
@@ -284,6 +317,22 @@ function judge(c: Case, tally: Tally) {
         claim(`holds undecided, ${kind}`, false);
       }
     });
+    // a gesture route is judged by whether some row that runs the command fires
+    for (const command of routes ? COMMANDS : []) {
+      const rows = def.transitions.flatMap((t, i) => (t.command === command ? [i] : []));
+      if (rows.length === 0) {
+        continue;
+      }
+      const { verdict } = commandReachable(def, command, DESKTOP, assume, effects, around);
+      claim("route", verdict !== "unknown");
+      const ran = (run: Run) => rows.some((i) => run.fired.has(`${def.id}#${i}`));
+      if (verdict === "no" && ran(loose)) {
+        add("route-no", `${def.id} ${command} ${text}`);
+      }
+      if (verdict === "yes" && strict.some((run) => !ran(run))) {
+        add("route-yes", `${def.id} ${command} ${text}`);
+      }
+    }
     const back = paths.mayReturn();
     const surely = paths.surelyReturns();
     for (const st of STATES) {
@@ -380,11 +429,12 @@ function judge(c: Case, tally: Tally) {
   }
 }
 
-function search(seed: number, cases: number, commandStarts: boolean) {
+function search(seed: number, cases: number, commandStarts: boolean, rivals = false) {
   const r = rng(seed);
   const tally: Tally = { wrong: new Map(), asked: new Map() };
   for (let n = 0; n < cases; n++) {
-    judge(generate(r, commandStarts), tally);
+    const c = generate(r, commandStarts);
+    judge(rivals ? withRival(r, c) : c, tally, rivals);
   }
   const wrong = Object.fromEntries([...tally.wrong].map(([k, v]) => [k, v.length]));
   const asked = Object.fromEntries(
@@ -426,6 +476,26 @@ describe("review 3: path analysis against an independent interpreter", () => {
       "command row fires no"              : "0/164 undecided",
       "command row fires unknown"         : "61/61 undecided",
       "command row fires yes"             : "0/79 undecided",
+    });
+  }, 60_000);
+
+  it("a machine that starts on a command an earlier machine always takes", () => {
+    const { wrong, asked } = search(4242, 400, true, true);
+    // FIXED (review 4, F1): before the fix a row past the second machine's start row was said
+    // to fire (233 times), a state past it to be reached (25), a gesture route through it to work
+    // (135), and a requirement to fail on it (30); a path is now no surer than its start row
+    expect(wrong).toEqual({});
+    expect(asked).toEqual({
+      fires                               : "924/4069 undecided",
+      holds                               : "608/1737 undecided",
+      "holds undecided, never-refused"    : "221/221 undecided",
+      "holds undecided, refused-somewhere": "387/387 undecided",
+      route                               : "256/1103 undecided",
+      stateReach                          : "281/2400 undecided",
+      "shadowed-row"                      : "0/252 undecided",
+      "command row fires no"              : "0/308 undecided",
+      "command row fires unknown"         : "353/353 undecided",
+      "command row fires yes"             : "0/372 undecided",
     });
   }, 60_000);
 });
