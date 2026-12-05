@@ -2,6 +2,7 @@ import nstructjs from "../path-controller/util/struct";
 
 import { UIBase } from "../core/ui_base";
 import { contextWrangler } from "../screen/area_wrangler";
+import { readFormat, type FileFormat } from "./file_format";
 
 export class FileHeader {
   static STRUCT = nstructjs.inlineRegister(
@@ -145,78 +146,6 @@ export function saveFile(
   }
 }
 
-/** Whether `data` is an ArrayBuffer from any realm; Node's under NW.js fails `instanceof`. */
-function isArrayBuffer(data: unknown): data is ArrayBuffer {
-  return (
-    data instanceof ArrayBuffer || Object.prototype.toString.call(data) === "[object ArrayBuffer]"
-  );
-}
-
-/** The bytes of a binary file as a DataView, keeping the offset of any view it was given. */
-function toDataView(data: unknown): DataView {
-  if (data instanceof DataView) {
-    return data;
-  }
-  if (Array.isArray(data)) {
-    return new DataView(new Uint8Array(data as number[]).buffer);
-  }
-  if (isArrayBuffer(data)) {
-    return new DataView(data);
-  }
-  // a Uint8Array, or Node's Buffer, which is one
-  if (ArrayBuffer.isView(data)) {
-    return new DataView(data.buffer, data.byteOffset, data.byteLength);
-  }
-
-  throw new Error("a binary file must be an ArrayBuffer, a typed array or a DataView");
-}
-
-/** The bytes of `data` when it is a binary form, or undefined for a string or an object. */
-function asBytes(data: unknown): Uint8Array | undefined {
-  if (isArrayBuffer(data) || ArrayBuffer.isView(data) || Array.isArray(data)) {
-    const view = toDataView(data);
-    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
-  }
-  return undefined;
-}
-
-const OPEN_BRACE = 0x7b;
-// space, tab, carriage return and line feed
-const WHITE_SPACE = new Set([0x20, 0x09, 0x0d, 0x0a]);
-
-/** Whether `bytes` hold JSON text: after a byte-order mark and white space, a "{". */
-function bytesAreJSON(bytes: Uint8Array): boolean {
-  let i = 0;
-  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
-    i = 3;
-  }
-  while (i < bytes.length && WHITE_SPACE.has(bytes[i])) {
-    i++;
-  }
-  // a binary file starts with its four-byte magic, which is never "{"
-  return bytes[i] === OPEN_BRACE;
-}
-
-/**
- * The file in the form its format reads: a DataView for a binary file, a parsed object for a
- * JSON one. The format is read from the data, so a file loads whatever `useJSON` says.
- */
-function readFormat(data: unknown): { json: boolean; data: unknown } {
-  if (typeof data === "string") {
-    return { json: true, data: JSON.parse(data) };
-  }
-
-  const bytes = asBytes(data);
-  if (bytes === undefined) {
-    // an object a caller already parsed
-    return { json: true, data };
-  }
-  if (bytesAreJSON(bytes)) {
-    return { json: true, data: JSON.parse(new TextDecoder().decode(bytes)) };
-  }
-  return { json: false, data: toDataView(data) };
-}
-
 /** The single number nstructjs takes as a file version, as its own file helper computes it. */
 function fileVersionInt(header: FileHeader): number {
   return nstructjs.filehelper.versionToInt([
@@ -238,38 +167,40 @@ type LoadedScreen = {
   listen(): void;
 };
 
+/** The whole file, read with the schema it was saved with. */
+function readFull(format: FileFormat, magic: string): FileFull {
+  try {
+    const header = format.json
+      ? (nstructjs.readJSON(format.data as Record<string, unknown>, FileHeader) as FileHeader)
+      : (nstructjs.readObject(format.data, FileHeader) as FileHeader);
+
+    if (header.magic !== magic) {
+      throw new Error(`the file is not one this app saved: its magic is not "${magic}"`);
+    }
+
+    const version = fileVersionInt(header);
+    const istruct = new nstructjs.STRUCT();
+    istruct.parse_structs(header.schema, undefined, version);
+
+    return format.json
+      ? istruct.readJSON(format.data as Record<string, unknown>, FileFull)
+      : istruct.readObject(format.data, FileFull, undefined, version);
+  } catch (err) {
+    // a binary read runs off the end of a file cut short
+    if (err instanceof RangeError) {
+      throw new Error("the file ends early, so it may have been cut short", { cause: err });
+    }
+    throw err;
+  }
+}
+
 /**
  * Loads a file saved by `saveFile`. It reads either format, binary or JSON, whatever
  * `args.useJSON` and the app's `saveFilesInJSON` say.
  */
 export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
   const fargs = new FileArgs(args);
-  const format = readFormat(data);
-  data = format.data;
-
-  let header: FileHeader;
-
-  if (!format.json) {
-    header = nstructjs.readObject(data as DataView, FileHeader) as FileHeader;
-  } else {
-    header = nstructjs.readJSON(data as Record<string, unknown>, FileHeader) as FileHeader;
-  }
-
-  if (header.magic !== fargs.magic) {
-    throw new Error("invalid file");
-  }
-
-  const version = fileVersionInt(header);
-  const istruct = new nstructjs.STRUCT();
-  istruct.parse_structs(header.schema, undefined, version);
-
-  let ret: FileFull;
-
-  if (!format.json) {
-    ret = istruct.readObject(data as DataView, FileFull, undefined, version);
-  } else {
-    ret = istruct.readJSON(data as Record<string, unknown>, FileFull);
-  }
+  const ret = readFull(readFormat(data, fargs.magic), fargs.magic);
 
   if (fargs.resetOnLoad) {
     (appstate as { reset(): void }).reset();

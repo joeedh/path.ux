@@ -12,6 +12,7 @@ import {
 import { setRefusalReporter } from "../scripts/path-controller/toolsys/refusal";
 import { ToolOp, type PropertySlots } from "../scripts/path-controller/toolsys/toolop";
 import { ToolRefusedError } from "../scripts/path-controller/toolsys/toolop";
+import { ToolRegistry } from "../scripts/path-controller/toolsys/toolregistry";
 import { FilePath } from "../scripts/platforms/platform_base";
 import { FileFull } from "../scripts/simple/file";
 import type { DataAPI } from "../scripts/path-controller/controller/controller";
@@ -386,6 +387,85 @@ describe("app.save and app.save_as", () => {
     expect(fake.written.has("/files/opened.data")).toBe(true);
   });
 
+  test("a read that keeps the screen and the undo stack leaves the remembered file alone", () => {
+    const state = new FileAppState(TestContext);
+    const data = state.saveFileSync([], { doScreen: false });
+    const remembered = new FilePath("/files/old.data", "old.data");
+    state.currentFileRef = remembered;
+    const generation = state.fileGeneration;
+
+    state.loadFileSync(data, {
+      doScreen   : false,
+      resetOnLoad: false,
+      fileRef    : new FilePath("/files/checked.data", "checked.data"),
+    });
+
+    expect(state.currentFileRef).toBe(remembered);
+    expect(state.fileGeneration).toBe(generation);
+  });
+
+  test("an open the app refuses after checking the file keeps the remembered file", async () => {
+    // the check read a careful app makes before it replaces anything
+    class RefusingAppState extends FileAppState {
+      override loadFileSync(data: unknown, args: Record<string, unknown> = {}) {
+        super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false });
+        throw new Error("the file is damaged");
+      }
+
+      override loadFile(data: unknown, args: Record<string, unknown> = {}) {
+        return new Promise<unknown>((accept) => accept(this.loadFileSync(data, args)));
+      }
+    }
+    const state = new RefusingAppState(TestContext);
+    const fake = new FakePlatform();
+    fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+    const remembered = new FilePath("/files/mine.data", "mine.data");
+    state.currentFileRef = remembered;
+
+    await expect(openAppFile(state, fake.api())).rejects.toThrow("damaged");
+
+    expect(state.currentFileRef).toBe(remembered);
+  });
+
+  test("an open whose loadFile skips the base still remembers the file", async () => {
+    class OwnLoadAppState extends FileAppState {
+      override loadFile(data: unknown) {
+        this.loads.push(data);
+        return Promise.resolve(undefined);
+      }
+    }
+    const state = new OwnLoadAppState(TestContext);
+    const fake = new FakePlatform();
+    fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+
+    await openAppFile(state, fake.api());
+
+    expect(state.currentFileRef).toBe(fake.nextOpenPath);
+  });
+
+  test("a save whose document is replaced while it serializes writes nothing", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    class SlowSaveAppState extends FileAppState {
+      override async saveFile(objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
+        await gate;
+        return super.saveFile(objects, args);
+      }
+    }
+    const state = new SlowSaveAppState(TestContext);
+    const fake = new FakePlatform();
+    state.currentFileRef = new FilePath("/files/old.data", "old.data");
+
+    const saving = saveAppFile(state, false, fake.api());
+    const opened = new FilePath("/files/opened.data", "opened.data");
+    state.documentReplaced(opened);
+    release();
+
+    await expect(saving).rejects.toThrow("replaced while it was being saved");
+    expect(fake.calls).toEqual([]);
+    expect(state.currentFileRef).toBe(opened);
+  });
+
   test("app.new forgets the remembered file", async () => {
     const state = new FileAppState(TestContext);
     state.currentFileRef = new FilePath("/files/old.data", "old.data");
@@ -444,6 +524,27 @@ describe("app.undo and app.redo", () => {
     expect(ToolOp.isRegistered(asTool(SimpleAppUndoOp))).toBe(true);
   });
 
+  test("an app.undo in an app registry the api lists is left alone, and resolves", () => {
+    class AppUndo extends ToolOp<PropertySlots, PropertySlots> {
+      static tooldef() {
+        return { uiname: "Undo", toolpath: "app.undo", inputs: {} };
+      }
+    }
+    const state = new TestAppState(TestContext);
+    const appRegistry = new ToolRegistry(undefined, "simple_app_test_registry");
+    appRegistry.register(AppUndo as unknown as Parameters<ToolRegistry["register"]>[0]);
+    state.api.registries = [...state.api.registries, appRegistry];
+
+    ToolOp.unregister(SimpleAppUndoOp);
+    try {
+      registerUndoRedo(state.api.registries);
+      expect(ToolOp.isRegistered(SimpleAppUndoOp)).toBe(false);
+      expect(state.api.toolPaths.get("app.undo")?.cls).toBe(AppUndo);
+    } finally {
+      registerUndoRedo();
+    }
+  });
+
   test("they step the toolstack, and are not on it themselves", async () => {
     const state = new TestAppState(TestContext);
     const ctx = state.ctx as unknown as AnyCtx;
@@ -490,6 +591,51 @@ describe("file format", () => {
     }
   });
 
+  test("JSON with white space before it loads, as text or as bytes", () => {
+    const state = new FileAppState(TestContext);
+    const saved = state.saveFileSync([], { doScreen: false, useJSON: true });
+    const text = " \t\r\n" + JSON.stringify(saved);
+
+    for (const data of [text, bytesOf(text), "﻿" + text]) {
+      expect(() => state.loadFileSync(data, { doScreen: false })).not.toThrow();
+    }
+  });
+
+  test("a binary file whose magic starts with a brace loads as binary", () => {
+    const state = new FileAppState(TestContext);
+    state.fileMagic = "{BRC";
+    const binary = state.saveFileSync([], { doScreen: false }) as Uint8Array;
+
+    expect(binary[0]).toBe("{".charCodeAt(0));
+    expect(() => state.loadFileSync(binary, { doScreen: false })).not.toThrow();
+  });
+
+  test("an empty, a cut-short or a foreign file is refused with a reason", () => {
+    const state = new FileAppState(TestContext);
+    const binary = state.saveFileSync([], { doScreen: false }) as Uint8Array;
+    const load = (data: unknown) => () => state.loadFileSync(data, { doScreen: false });
+
+    expect(load(new Uint8Array(0))).toThrow("the file is empty");
+    expect(load(binary.slice(0, 12))).toThrow("the file ends early");
+    expect(load(bytesOf("GIF89a, not a saved file"))).toThrow("not one this app saved");
+    expect(load("{ not json")).toThrow("not valid JSON");
+  });
+
+  test("open hands a JSON file on as text, and a binary file as bytes", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    const json = JSON.stringify(state.saveFileSync([], { doScreen: false, useJSON: true }));
+    fake.files.set("/files/opened.data", bytesOf(json).buffer);
+
+    await openAppFile(state, fake.api());
+    expect(state.loads[0]).toBe(json);
+
+    const binary = state.saveFileSync([], { doScreen: false });
+    fake.files.set("/files/opened.data", binary);
+    await openAppFile(state, fake.api());
+    expect(state.loads[1]).toBe(binary);
+  });
+
   test("open reads bytes, so a binary file opens with the JSON flag on", async () => {
     const state = new FileAppState(TestContext);
     const fake = new FakePlatform();
@@ -521,7 +667,7 @@ describe("saveFilesInJSON", () => {
     const args = new StartArgs();
     args.saveFilesInJSON = true;
 
-    state._linkStartArgs(args);
+    state.linkStartArgs(args);
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toContain("start arguments");
@@ -531,7 +677,7 @@ describe("saveFilesInJSON", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const state = new TestAppState(TestContext);
 
-    state._linkStartArgs(new StartArgs());
+    state.linkStartArgs(new StartArgs());
 
     expect(warn).not.toHaveBeenCalled();
   });
@@ -541,7 +687,7 @@ describe("saveFilesInJSON", () => {
     const args = new StartArgs();
     args.saveFilesInJSON = true;
 
-    state._linkStartArgs(args);
+    state.linkStartArgs(args);
     expect(state.saveFilesInJSON).toBe(true);
 
     state.saveFilesInJSON = false;
@@ -554,7 +700,7 @@ describe("saveFilesInJSON", () => {
     const state = new TestAppState(TestContext);
     state.saveFilesInJSON = true;
 
-    state._linkStartArgs(new StartArgs());
+    state.linkStartArgs(new StartArgs());
     expect(state.saveFilesInJSON).toBe(true);
   });
 });

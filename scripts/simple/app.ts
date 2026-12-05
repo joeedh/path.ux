@@ -441,7 +441,10 @@ export class AppState {
     const fileArgs = this._makeFileArgs(args);
 
     const ret = loadFile(this, fileArgs, data);
-    this.documentReplaced(args.fileRef);
+    // a read that keeps the screen and the undo stack only checks the file, and replaces nothing
+    if (fileArgs.doScreen || fileArgs.resetOnLoad) {
+      this.documentReplaced(args.fileRef);
+    }
 
     if (fileArgs.doScreen) {
       try {
@@ -603,7 +606,7 @@ export class AppState {
    * Makes `saveFilesInJSON` one flag: the start argument only seeds it, and reads and writes
    * through either name agree afterwards.
    */
-  _linkStartArgs(startArgs: StartArgs) {
+  linkStartArgs(startArgs: StartArgs) {
     const fromStart = Boolean(startArgs.saveFilesInJSON);
     if (fromStart !== Boolean(this.saveFilesInJSON)) {
       console.warn(
@@ -654,9 +657,9 @@ export class AppState {
 
     const startArgs = args as StartArgs;
 
-    this._linkStartArgs(startArgs);
+    this.linkStartArgs(startArgs);
 
-    registerUndoRedo();
+    registerUndoRedo(this.api.registries);
     if (startArgs.registerSaveOpenOps) {
       register();
     }

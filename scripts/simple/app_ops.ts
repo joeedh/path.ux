@@ -8,7 +8,7 @@ import {
   type CanRunResult,
   type PropertySlots,
 } from "../path-controller/toolsys/toolop";
-import { defaultRegistry } from "../path-controller/toolsys/toolregistry";
+import { defaultRegistry, type ToolRegistry } from "../path-controller/toolsys/toolregistry";
 import { reportIfRefused } from "../path-controller/toolsys/refusal";
 import type { ToolStack } from "../path-controller/toolsys/toolstack";
 import { BoolProperty } from "../path-controller/toolsys/toolprop";
@@ -17,6 +17,7 @@ import { error, message } from "../widgets/ui_noteframe";
 import { Icons } from "../icon_enum";
 
 import type { AppState } from "./app";
+import { asLoadedData } from "./file_format";
 
 /** The app state behind a context; the simple framework's context carries it as `state`. */
 export function appStateOf(ctx: unknown): AppState {
@@ -130,8 +131,12 @@ export async function saveAppFile(
 async function saveOnce(appstate: AppState, saveAs: boolean, platform: FilePlatform) {
   // a document opened while the dialog is up keeps its own remembered file
   const generation = appstate.fileGeneration;
-  const data = await serialize(appstate);
   const remembered = appstate.currentFileRef as FilePath | undefined;
+  const data = await serialize(appstate);
+  // an asynchronous saveFile may finish after an open, and could hold either document
+  if (appstate.fileGeneration !== generation) {
+    throw new Error("the document was replaced while it was being saved, so nothing was written");
+  }
   const canWrite = remembered && (platform.canWriteFile?.(remembered) ?? true);
 
   if (!saveAs && remembered && canWrite) {
@@ -179,8 +184,9 @@ export async function openAppFile(
     return undefined;
   }
 
-  // read as bytes, since a file in the other format would not survive a text read
-  const data = await platform.readFile(path, BINARY_MIME);
+  // read as bytes, since a file in the other format would not survive a text read; JSON is
+  // handed on as text, as a text read gave it before
+  const data = asLoadedData(await platform.readFile(path, BINARY_MIME), appstate.fileMagic);
   await appstate.loadFile(data, {
     useJSON   : appstate.saveFilesInJSON,
     doScreen  : true,
@@ -367,26 +373,31 @@ export class SimpleAppRedoOp extends ToolOp<PropertySlots, PropertySlots> {
   }
 }
 
-/** Whether a class other than `cls` is already registered under `cls`'s toolpath. */
-function toolpathTakenByOther(cls: { tooldef(): { toolpath?: string } }) {
+/** Whether a class other than `cls` is registered under `cls`'s toolpath in any of `registries`. */
+function toolpathTakenByOther(
+  cls: { tooldef(): { toolpath?: string } },
+  registries: readonly ToolRegistry[]
+) {
   const path = cls.tooldef().toolpath;
-  return defaultRegistry.classes.some((other) => {
-    if ((other as unknown) === cls || !Object.prototype.hasOwnProperty.call(other, "tooldef")) {
-      return false;
-    }
-    return (other as unknown as typeof cls).tooldef().toolpath === path;
-  });
+  return registries.some((registry) =>
+    registry.classes.some((other) => {
+      if ((other as unknown) === cls || !Object.prototype.hasOwnProperty.call(other, "tooldef")) {
+        return false;
+      }
+      return (other as unknown as typeof cls).tooldef().toolpath === path;
+    })
+  );
 }
 
 /**
- * Registers app.undo and app.redo. Every simple app has them, but an app that registered
- * its own under either toolpath keeps it.
+ * Registers app.undo and app.redo in the default registry. Every simple app has them, but an
+ * app that registered its own under either toolpath, in any registry `registries` lists, keeps
+ * it; pass the api's `registries` so the check sees what the api will resolve.
  */
-export function registerUndoRedo() {
+export function registerUndoRedo(registries: readonly ToolRegistry[] = [defaultRegistry]) {
   for (const cls of [SimpleAppUndoOp, SimpleAppRedoOp]) {
-    const asTool = cls as unknown as Parameters<typeof ToolOp.register>[0];
-    if (!ToolOp.isRegistered(asTool) && !toolpathTakenByOther(cls)) {
-      ToolOp.register(asTool);
+    if (!ToolOp.isRegistered(cls) && !toolpathTakenByOther(cls, registries)) {
+      ToolOp.register(cls);
     }
   }
 }
