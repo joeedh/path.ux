@@ -1,5 +1,6 @@
 import { type MachineDef } from "./machine";
 import { type Pred, type Term } from "./predicate";
+import { type TraceEvent } from "./trace";
 import { type Kind, type StateType } from "./types";
 
 /** The ways a user can invoke a command. */
@@ -315,14 +316,25 @@ export type Rule =
       readonly why: string;
       /** The rule in words, for the text form. */
       readonly text: string;
-      readonly check: (model: Model) => readonly CustomResult[];
+      readonly check: (model: Model, evidence: CustomEvidence) => readonly CustomResult[];
     };
 
-/** One result of a custom rule. A custom rule reads the model only, so it can prove or refute. */
+/** The evidence a check was run with, which a custom rule may read. */
+export interface CustomEvidence {
+  readonly snapshot?: Snapshot;
+  readonly trace?: readonly TraceEvent[];
+}
+
+/**
+ * One result of a custom rule. A result read from the model alone proves or refutes, and one
+ * read from a snapshot or a trace is observed or refutes.
+ */
 export interface CustomResult {
   readonly ok: boolean;
   readonly subject: string;
   readonly message: string;
+  /** The evidence the result was read from. Absent means the model alone. */
+  readonly tier?: "static" | "snapshot" | "trace";
 }
 
 /** An exemption from one rule for one subject, with the reason the application gives. */

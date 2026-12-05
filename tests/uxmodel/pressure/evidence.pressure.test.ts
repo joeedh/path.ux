@@ -304,4 +304,38 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     const actual = run(model, [invariant, contradictory, enabled]);
     expect(actual.filter((f) => f.status === "violated").map((f) => f.rule)).toEqual(["yes", "no"]);
   });
+
+  it("E14 a custom rule is given the snapshot and the trace", () => {
+    const x = state("x", bool);
+    const model = new Model();
+    model.addTerm(x);
+    const rule: Rule = {
+      kind : "custom",
+      id   : "custom",
+      why  : "pressure",
+      text : "x is true in the snapshot, and the trace holds an input",
+      check: (_, evidence) => [
+        {
+          ok     : evidence.snapshot?.values.get(x) === true,
+          subject: "snapshot",
+          message: "read x",
+          tier   : "snapshot",
+        },
+        {
+          ok     : (evidence.trace?.length ?? 0) > 0,
+          subject: "trace",
+          message: "counted inputs",
+          tier   : "trace",
+        },
+      ],
+    };
+    const actual = run(model, [rule], {
+      snapshot: snapshot([[x, true]]),
+      trace   : [event(traceState([[x, true]]))],
+    });
+    expect(actual.filter((f) => f.rule === "custom").map((f) => `${f.tier} ${f.status}`)).toEqual([
+      "snapshot observed",
+      "trace observed",
+    ]);
+  });
 });

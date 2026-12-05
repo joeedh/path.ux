@@ -1058,13 +1058,18 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
       return checkTraceRule(model, rule, evidence.trace);
 
     case "custom":
-      return rule.check(model).map((result) => ({
-        rule   : rule.id,
-        status : result.ok ? "proved" : "violated",
-        tier   : "static",
-        subject: result.subject,
-        message: result.message,
-      }));
+      return rule
+        .check(model, { snapshot: evidence.snapshot, trace: evidence.trace })
+        .map((result) => {
+          const tier = result.tier ?? "static";
+          return {
+            rule  : rule.id,
+            status: !result.ok ? "violated" : tier === "static" ? "proved" : "observed",
+            tier,
+            subject: result.subject,
+            message: result.message,
+          };
+        });
 
     case "valid-state": {
       const snapshot = evidence.snapshot;
