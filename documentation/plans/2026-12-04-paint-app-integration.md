@@ -219,32 +219,8 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - A code review by an agent follows the stage, as in the prototype run.
 - **A review of the UX follows as well, before any rule is written.** It records what is inconsistent or awkward in the running app. Stage 4 compares its rules against that record.
 - Faults found in path.ux are listed in this plan and fixed in the library.
-
-**The review stop after milestone 3** (2026-12-04). Two agents with fresh context read the branch `paint-app` at `f3787906`, one the library and tooling changes and one the app. Both were held to the reading ban.
-
-- Typecheck, 1475 unit tests, eslint and the 12 Playwright specs of the app pass. Undo and redo were traced for every op and found right.
-- The fix list went to the builder: 11 items in the app and 12 in the library. The worst are a save that can overwrite the wrong file, a failed write that is hidden, and a Space key that stays held.
-- The builder fixed the list in ten commits, `2bdddc0d` to `aaac6d04`. The planning session ran typecheck and the unit tests at that tip, and 1497 tests pass.
-- Two changes went to the owner.
-  - **A refused hotkey shows a warning in every app** (decided). The warning stays, and `HotKey` gets an `ignoreRefusal` field that sends the refusal to the console. Nothing sets the field yet, so the repeated warning below still happens in the app.
-  - **The merged `saveFilesInJSON` flag** could change another app's file format or extension (decided). A file now loads in either format whatever the flag says, and `start()` warns when the two flags disagree. Saves still follow the flag.
-  - On the way the builder found that `app.save` failed in any app with JSON on, because no platform's `writeFile` accepts the object that `saveFile` returns. That is fixed.
-- The session's transcripts are in `paint/artifacts/transcripts/2026-12-04-milestone-3` in the builder's worktree. They move to the main checkout when the branch lands.
-- **Faults in the UX that the code review found.** Stage 4 checks whether a rule can state each one.
-  - The canvas kept treating Space as held after a pan, because the pan op took the key-up. The next drag panned and painted nothing.
-  - The mode's hotkeys did nothing with the pointer over the Layers editor.
-  - The command that adds a raster layer had menu rows and no hotkey, against the design.
-  - A refused hotkey repeats its warning for as long as the key is held.
-  - The wheel zoom changed the view without a command.
-
-**The review stop after milestone 6** (2026-12-04). The builder reported all six milestones done at `f683ec0d`. Three agents with fresh context reviewed that commit, all held to the reading ban.
-
-- Typecheck, 1576 unit tests, eslint and 25 Playwright specs of the app pass. Undo and redo were traced for every new op and hold. The blur brush, paste and the file round trip came out clean.
-- **The worst fault:** opening a file that the app refuses makes that file the remembered one, so the next save writes the document over it. The fix for the stale remembered file after milestone 3 brought it in.
-- The fix list went to the builder: 10 items in the app and 13 in the library. Rule 4 is the one code rule with breaches.
-- **The UX review is [a record of its own](2026-12-04-paint-app-ux-review.md)** with 46 findings. The builder has not been sent it, and nothing in it is fixed before stage 4 writes its rules.
-- The transcripts are in `paint/artifacts/transcripts/2026-12-04-milestone-6` in the builder's worktree.
-- Still to do before the stage is done: the builder's fixes, and the owner's try of the file dialogs by hand in the three runtimes.
+- **The reviews are recorded in [the stage 3 record](2026-12-04-paint-app-stage-3-record.md)**: the code reviews after milestones 3 and 6, what the builder fixed, and the UX faults that the code reviews found. The UX review is [a record of its own](2026-12-04-paint-app-ux-review.md).
+- **Where the stage stands.** The builder's six milestones and both rounds of review fixes are committed on `paint-app`, ending at `cbdc321a`. The stage is done when the owner has tried the file dialogs by hand in the three runtimes.
 - Tasks B1, B4, B6 and B7 of the task list can run on the mock while this stage runs.
 
 ### Stage 4: the UX model on the desktop app — todo

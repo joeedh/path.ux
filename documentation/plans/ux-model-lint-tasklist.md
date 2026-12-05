@@ -20,6 +20,7 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 | [2026-12-04-paint-app-implementation.md](2026-12-04-paint-app-implementation.md)       | The desktop paint app: tasks and milestones. Written for its builder, and names nothing of the UX model         |
 | [2026-12-04-paint-app-design.md](2026-12-04-paint-app-design.md)                       | Section 4 of the implementation plan                                                                            |
 | [2026-12-04-paint-app-library-notes.md](2026-12-04-paint-app-library-notes.md)         | What the library offers an app's author, and its faults                                                         |
+| [2026-12-04-paint-app-stage-3-record.md](2026-12-04-paint-app-stage-3-record.md)       | The code reviews of the desktop paint app after milestones 3 and 6, and what was fixed                          |
 | [2026-12-04-paint-app-ux-review.md](2026-12-04-paint-app-ux-review.md)                 | A review of the desktop paint app's UX, made before any rule was written. Stage 4 compares its rules against it |
 
 - The prototype's code is in scripts/uxmodel and its tests are in tests/uxmodel.
