@@ -1,4 +1,4 @@
-import { type Profile } from "./machine";
+import { startCommand, type Profile } from "./machine";
 import { type Definition, type Model, type Rule, type Waiver, type Snapshot } from "./model";
 import { and, eq, not, or, type Pred } from "./predicate";
 import { relevantTo } from "./solve";
@@ -89,6 +89,19 @@ export function handlerWritesId(machine: string, handler: string): string {
  */
 export function commandWritesId(command: string): string {
   return `command-writes:${command}`;
+}
+
+/**
+ * Names the command declarations a verdict about some machines rests on: those of every command a
+ * row of the machines runs or starts on. A command that declares no writes is no declaration.
+ */
+export function commandClaimsOf(model: Model, machines: readonly string[]): string[] {
+  const ids = machines.flatMap((id) =>
+    (model.machines.get(id)?.transitions ?? []).flatMap((t) => [t.command, startCommand(t.on)])
+  );
+  return [...new Set(ids)]
+    .filter((id) => id !== undefined && model.commands.get(id)?.writes !== undefined)
+    .map((id) => commandWritesId(id!));
 }
 
 /**

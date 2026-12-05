@@ -1,5 +1,5 @@
 import {
-  commandWritesId,
+  commandClaimsOf,
   definitionPred,
   handlerWritesId,
   restsOn,
@@ -765,20 +765,19 @@ function handlerClaims(frame: Frame, rule: Rule, subject: string): string[] {
 }
 
 /**
- * Names the command declarations a finding may rest on: those of every command a row of a
- * consulted machine runs or starts on. A command that declares no writes is no declaration.
+ * Names the command declarations a finding may rest on: those of the consulted machines. A route,
+ * a consistent-via and a quiet-press check name the ones their verdict used themselves.
  */
 function commandClaims(frame: Frame, rule: Rule, subject: string): string[] {
-  if (rule.kind === "press-covered") {
-    return [];
+  switch (rule.kind) {
+    case "press-covered":
+    case "route":
+    case "consistent-via":
+    case "quiet-press":
+      return [];
+    default:
+      return commandClaimsOf(frame.model, machinesConsulted(frame, rule, subject));
   }
-  const { model } = frame;
-  const ids = machinesConsulted(frame, rule, subject).flatMap((id) =>
-    (model.machines.get(id)?.transitions ?? []).flatMap((t) => [t.command, startCommand(t.on)])
-  );
-  return [...new Set(ids)]
-    .filter((id) => id !== undefined && model.commands.get(id)?.writes !== undefined)
-    .map((id) => commandWritesId(id!));
 }
 
 function predTextOf(rule: Rule): string | undefined {

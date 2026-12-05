@@ -419,15 +419,20 @@ describe("review 5: F3, a command's declared writes", () => {
     expect(app.trace.at(-1)?.step?.machine).toBe("m2");
   });
 
-  it("LOST: a route violation that rests on no gesture is withdrawn with the gesture's command", () => {
+  it("FIXED: a route violation that rests on no gesture stands when the gesture's command breaks", () => {
     const { app } = appWith({ machines: [[armed("m1", "act2")]], arm: liar });
     app.click("ed/cmd:arm");
-    // act2 has no button route whatever arm writes, yet the violation lists arm's declaration
+    // FIXED: act2 has no button route whatever arm writes, and a route result lists a command's
+    // writes only where a gesture route took part in the verdict
     expect(lines(run(app, [route("act2", ["button"])]), "route.act2")).toEqual([
       "violated act2: needs a route by button; has menu, gesture",
     ]);
     expect(lines(run(app, [route("act2", ["button"])], { trace: true }), "route.act2")).toEqual([
-      "unverified act2: needs a route by button; has menu, gesture, but only given command-writes:arm, which the evidence breaks",
+      "violated act2: needs a route by button; has menu, gesture",
+    ]);
+    // a verdict the gesture decides still lists arm's declaration, and the trace withdraws it
+    expect(lines(run(app, [route("act2", ["gesture"])], { trace: true }), "route.act2")).toEqual([
+      "unverified act2: reachable by menu, gesture, but only given command-writes:arm, which the evidence breaks",
     ]);
   });
 });

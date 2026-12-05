@@ -1,4 +1,4 @@
-import { exclusiveGestureId, type Finding, type Frame } from "./check_frame";
+import { commandClaimsOf, exclusiveGestureId, type Finding, type Frame } from "./check_frame";
 import { QuietPressTrace } from "./library";
 import { hasEvent, transitionText } from "./machine";
 import { commandStarts } from "./check_starts";
@@ -70,7 +70,14 @@ export function checkQuietPress(
       );
       const tested =
         reached.length === 0 ? 0 : evalTraceRule(model, QuietPressTrace, reached).checked;
-      const base = { rule: rule.id, tier: "static", subject: `${def.id}: ${transitionText(t)}` };
+      // whether a start row fires reads no state a row's command left, so it rests on no command
+      const claims = t.from === def.initial ? [] : commandClaimsOf(model, [def.id]);
+      const base = {
+        rule   : rule.id,
+        tier   : "static",
+        subject: `${def.id}: ${transitionText(t)}`,
+        ...(claims.length > 0 ? { given: claims } : {}),
+      };
       if (t.command !== undefined && maybe.includes(t)) {
         out.push({
           ...base,
@@ -110,6 +117,8 @@ export function checkQuietPress(
   if (out.length > 0) {
     return out;
   }
+  // a press row judged never to fire may rest on what any machine's commands declare
+  const given = [...commandClaimsOf(model, [...model.machines.keys()]), ...rests];
   return [
     presses === 0
       ? {
@@ -118,7 +127,7 @@ export function checkQuietPress(
           tier   : "static",
           subject: "machines",
           message: "no press row runs a command or a handler",
-          ...(rests.length > 0 ? { given: rests } : {}),
+          ...(given.length > 0 ? { given } : {}),
         }
       : {
           rule   : rule.id,

@@ -1,4 +1,4 @@
-import { exclusiveGestureId, type Finding, type Frame } from "./check_frame";
+import { commandClaimsOf, exclusiveGestureId, type Finding, type Frame } from "./check_frame";
 import { surroundingsOf, effectsOf } from "./check_machines";
 import { canOpen } from "./check_starts";
 import { judgeBindings, normalizeChord } from "./keys";
@@ -17,20 +17,25 @@ export function selected(model: Model, selector: CommandSelector): string[] {
 /**
  * Tells whether a route exists on the platform a rule set is checked under. A hotkey needs key
  * events, a button or a menu row needs a press, and a gesture needs a row that can still fire.
- * `rests` names the exclusive gesture a verdict about a row past the start state rests on.
+ * `rests` names the exclusive gesture a verdict about a row past the start state rests on, and
+ * `claims` the command declarations a verdict about a gesture rests on.
  */
 function routeWorks(
   frame: Frame,
   route: RouteDef,
   from?: string
-): { verdict: Verdict; rests: string[] } {
+): { verdict: Verdict; rests: string[]; claims: string[] } {
   if (route.via !== "gesture") {
-    return { verdict: plainRouteWorks(frame, route, from), rests: [] };
+    return { verdict: plainRouteWorks(frame, route, from), rests: [], claims: [] };
   }
   const { model, profile } = frame;
   const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
+  // the machines of the gesture's surface, as the check reads them
+  const machines =
+    model.surfaces.get(route.node ?? "")?.machines ?? (def === undefined ? [] : [def.id]);
+  const claims = commandClaimsOf(model, machines);
   if (def === undefined) {
-    return { verdict: "no", rests: [] };
+    return { verdict: "no", rests: [], claims };
   }
   const { verdict, carried } = commandReachable(
     def,
@@ -40,7 +45,7 @@ function routeWorks(
     effectsOf(model),
     surroundingsOf(model, def.id, route.node)
   );
-  return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [] };
+  return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [], claims };
 }
 
 function plainRouteWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
@@ -89,6 +94,10 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     );
     const standsAlone = ok && wanted.some((entry) => entry.rests.length === 0);
     const rests = standsAlone ? [] : [...new Set(wanted.flatMap((entry) => entry.rests))];
+    // a gesture's command declarations bear on the verdict only when no wanted plain route decides it
+    const plain = ok && wanted.some((entry) => entry.claims.length === 0);
+    const claims = plain ? [] : [...new Set(wanted.flatMap((entry) => entry.claims))];
+    const given = [...claims, ...rests];
     const have = [...new Set(working.map((route) => route.via))].join(", ") || "none";
     const lost = routes.length - working.length - undecided.length;
     const where = rule.scope === undefined ? "" : ` from ${rule.scope}`;
@@ -102,7 +111,7 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
       };
     }
     return {
-      ...(rests.length > 0 ? { given: rests } : {}),
+      ...(given.length > 0 ? { given } : {}),
       rule   : rule.id,
       status : ok ? "proved" : "violated",
       tier   : "static",
@@ -124,6 +133,7 @@ export function checkConsistentVia(
   const viasByScope = new Map<string, Set<string>>();
   // every gesture judged to work or not to work bears on whether the editors agree
   const rests: string[] = [];
+  const claims: string[] = [];
   // the routes that work, plus those that could not be decided
   const maybeByScope = new Map<string, Set<string>>();
   for (const impl of model.implementations) {
@@ -136,6 +146,7 @@ export function checkConsistentVia(
       .filter((route) => model.reaches(impl.scope, route.scope))
       .map((route) => ({ via: route.via, ...routeWorks(frame, route, impl.scope) }));
     rests.push(...judged.flatMap((entry) => (entry.verdict === "unknown" ? [] : entry.rests)));
+    claims.push(...judged.flatMap((entry) => (entry.verdict === "unknown" ? [] : entry.claims)));
     const vias = (allowed: readonly Verdict[]) =>
       new Set(judged.filter((entry) => allowed.includes(entry.verdict)).map((entry) => entry.via));
     viasByScope.set(implId(impl), vias(["yes"]));
@@ -148,7 +159,11 @@ export function checkConsistentVia(
   const common = commonOf(all);
   const subject = `${rule.protocol}.${rule.action}`;
   const base = { rule: rule.id, tier: "static", subject } as const;
-  const given = rests.length > 0 ? { given: [...new Set(rests)] } : {};
+  // a shared kind of route other than a gesture decides the agreement without any gesture's
+  // command declarations; otherwise every gesture judged bears on it
+  const plain = common.some((via) => via !== "gesture");
+  const named = [...new Set([...(plain ? [] : claims), ...rests])];
+  const given = named.length > 0 ? { given: named } : {};
   if (all.length > 0 && common.length === 0 && commonOf([...maybeByScope.values()]).length > 0) {
     return [
       {
