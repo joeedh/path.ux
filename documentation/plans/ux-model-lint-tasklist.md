@@ -187,7 +187,7 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
   - Two probes on `uxmodel-trace-rules` pin these faults (the Meta test in tests/uxmodel/pressure-claude/b/keymap.test.ts, and H4 in tests/uxmodel/pressure/host.pressure.test.ts). Each has to assert the fixed behaviour once that branch is rebased over this one.
 - [x] I12. **Owner:** three faults are left after three rounds of fixes, and each depends on what a host does ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md), K1 to K3): a key row out of a machine's start state, a machine that an earlier one always shadows, and a click elsewhere during a gesture.
 - I1 to I9, B2 to B4 and H6 were done on 2026-12-05 on the branch `uxmodel-trace-rules`, in three rounds, each reviewed by an agent that did not see the fix being made. The record of the fixes holds what each round did, what the reviews measured and what the fixes cost.
-- [ ] I13. Build the three decisions of I12 on `uxmodel-trace-rules`: the `exclusive-gesture` assumption, the `command:<id>` start row with key rows out of a start state rejected, and shadowed rows under `machines-sound`. Decided 2026-12-05; the record of the fixes holds each decision.
+- [x] I13. Build the three decisions of I12 on `uxmodel-trace-rules`: the `exclusive-gesture` assumption, the `command:<id>` start row with key rows out of a start state rejected, and shadowed rows under `machines-sound`. Decided 2026-12-05; the record of the fixes holds each decision.
 - [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
 ### G. Deferred
@@ -207,7 +207,7 @@ No task here is scheduled. Each is named in the plan as deferred or untested.
 - [ ] H2. Fold what is still current in resume.md (repository root, untracked) into the plan files, and delete it. It predates the prototype.
 - [ ] H3. **Owner:** remove the worktree at `C:\dev\path.ux-uxmodel-prototype` and the branch `uxmodel-prototype`, which are landed and still on disk.
   - The worktree now holds the branch `uxmodel-trace-rules` (B1), so it stays until that branch lands.
-- [ ] H7. Land `uxmodel-trace-rules` on `master`. It changes scripts/uxmodel and tests/uxmodel only. Decided by the owner on 2026-12-04: not before the pressure test is folded in (F3).
+- [ ] H7. Land `uxmodel-trace-rules` on `master`. It changes scripts/uxmodel and tests/uxmodel only. Decided by the owner on 2026-12-04: not before the pressure test is folded in (F3). Decided on 2026-12-05: it lands after the last round of fixes, with no further review ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md)).
 - [ ] H4. **Owner:** push `master` again once H1 is committed.
 - [ ] H5. Run the plan's own formatting and prose checks after each change (`pnpm run format:check`, `pnpm run lint:prose`).
 - [x] H6. Split scripts/uxmodel/check.ts, which is 38 KB. The file-size rule being added to CLAUDE.md sets the limit for a source file at 35 KB.

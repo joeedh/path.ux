@@ -1,6 +1,6 @@
 # UX model checker: fixing what the pressure test found
 
-Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each followed by a review that did not see the fix being made. Three faults were left, the owner decided all three on 2026-12-05, and all three are built. A review of them found five more faults, which are fixed. A review of those fixes is running.** Date: 2026-12-05.
+Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each followed by a review that did not see the fix being made. Three faults were left, the owner decided all three on 2026-12-05, and all three are built. A review of them found five more faults, which are fixed. A review of those fixes found four more, which are being fixed. The owner decided on 2026-12-05 that the reviews stop there.** Date: 2026-12-05.
 
 - This is the record of group I in [the task list](ux-model-lint-tasklist.md).
 - [The pressure test record](2026-12-04-ux-model-pressure-test.md) holds the faults the work began from.
@@ -80,6 +80,16 @@ All three are about what a host does, and the answer for the mock should follow 
 - The third and the fifth were there before the decisions. Command start rows made the third matter more, since every command that starts a machine now carries facts into it.
 - `command-writes:<id>` is listed for each machine as a whole, so some results list it that did not need it. That loses results and makes none wrong.
 - **The simulator is no longer written apart from the code for command start rows.** The agent that built them also extended it, from the same notes on the host. It still agrees with the real host on each rule the review checked. It does not cover button and menu routes, several surfaces, touch, or a command that writes more than it declares.
+
+## Where the reviews stop
+
+- The review of the five fixes found four more wrong claims and three results that could be decided and were not (tests/uxmodel/pressure-review5). They are being fixed.
+- Five reviews found 15, 9, 4, 5 and 4 wrong claims. The count did not fall to none.
+- The faults moved. The first rounds found them in the solver and in the analysis of machines, and both have held in every review since. The later ones are in the checks over a trace, on cases the mock host hardly produces: one machine on two surfaces, a trace edited by hand, an event spelled wrongly.
+- Each addition opened a few: command start rows, following each copy of a machine, and `command-writes`.
+- **Decided by the owner on 2026-12-05: the reviews stop after this round of fixes.** The branch lands with every probe as a regression test, and the work moves to stage 4 of the paint app plan.
+- The risk that is accepted: a few wrong claims may be left in the checks over a trace. Those checks are rebuilt when the real recorder is built (task C11), and the paint app's rules will run the checker on real cases.
+- The last round of fixes is not reviewed.
 
 ## Known limits that are not faults
 
