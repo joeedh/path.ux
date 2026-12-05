@@ -564,7 +564,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     const waiver = model.waivers.find(
       (entry) => entry.rule === finding.rule && entry.subject === finding.subject
     );
-    // a waiver for a finding the rule could not decide is kept, and is neither used nor stale
+    // a waiver for a finding the rule could not decide is kept, and is not reported stale
     if (finding.status === "unverified" && waiver !== undefined) {
       used.add(waiver);
       return {

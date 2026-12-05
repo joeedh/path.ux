@@ -208,7 +208,7 @@ export function evalTraceRule(
       rule.since?.until === undefined ? undefined : bound(rule.since.until, rule, subject);
     let mark:
       { readonly state: TraceState; readonly index: number } | typeof UNKNOWN_MARK | undefined;
-    // a mark pattern that cannot be read leaves the mark unknown until one that can be read
+    // a mark pattern that cannot be read leaves the mark unknown until a readable one matches
     const remark = (matched: boolean | undefined, state: TraceState, index: number) => {
       if (matched === true) {
         mark = { state, index };

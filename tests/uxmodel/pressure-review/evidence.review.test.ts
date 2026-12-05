@@ -1,6 +1,6 @@
 // Review probes for trace rules, trace conformance, snapshots, withdrawal, ids and waivers.
-// Each asserts what the checker does today: `// FAULT:` marks an output that is wrong, `// OK:`
-// one that is right
+// `// FIXED:` marks an output that was wrong and is now asserted correct, `// OK:` one that was
+// right all along
 import { describe, expect, it } from "vitest";
 import { check, type Finding, type RuleSet } from "../../../scripts/uxmodel/check";
 import { machine, row } from "../../../scripts/uxmodel/machine";

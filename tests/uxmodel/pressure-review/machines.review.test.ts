@@ -1,5 +1,5 @@
-// Review probes for keymap liveness, gesture routes and machines. Each asserts what the checker
-// does today: `// FAULT:` marks an output that is wrong, `// OK:` one that is right
+// Review probes for keymap liveness, gesture routes and machines. `// FIXED:` marks an output
+// that was wrong and is now asserted correct, `// OK:` one that was right all along
 import { describe, expect, it } from "vitest";
 import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { Pointer } from "../../../scripts/uxmodel/library";

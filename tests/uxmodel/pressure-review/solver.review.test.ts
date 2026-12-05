@@ -1,5 +1,5 @@
-// Review probes for the solver fixes (a5e2e960, 3587aa91). Each asserts what the checker does
-// today: `// FAULT:` marks an output that is wrong, `// OK:` one that is right
+// Review probes for the solver fixes (a5e2e960, 3587aa91). `// FIXED:` marks an output that was
+// wrong and is now asserted correct, `// OK:` one that was right all along
 import { describe, expect, it } from "vitest";
 import { check } from "../../../scripts/uxmodel/check";
 import { Model, type Rule } from "../../../scripts/uxmodel/model";
