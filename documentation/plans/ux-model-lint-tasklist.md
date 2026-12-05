@@ -114,6 +114,7 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 - [ ] C10. A machine table that a modal ToolOp runs and records, and a modal stack that records who owns the input (3.6, 11.1 items 5 and 6).
 - [ ] C11. A trace recorder with stated boundaries: when notifications are flushed, how state is captured, how an input is tied to the command it ran, and what happens to an asynchronous answer that arrives late (R5).
   - The pressure test changed what this needs (6.4, questions 28, 31 and 36): the boundary has to follow the toolstack's lock and the debounce timers, the host has to say which editor instance an input belongs to, and a trace has to mark what it does not hold.
+  - Question 36 is decided: each state says which terms it holds, each input is marked settled or not, and a helper lets a scripted test wait for an input to settle.
 - [ ] C12. Emission of the slice as schema, snapshot and text, and in the typed JSON form that the prototype did not build (6.3). Ids and diagnostics have to survive a rebuild, a split, a close and a restore (R4, the claim about ids in section 10).
 - [ ] C13. Run the checker and the house rules on the slice, and record what did not fit the language.
 - [ ] C14. Sizes that the host measures, reported in a snapshot (question 20).
@@ -168,7 +169,8 @@ The repository's rule is that a plan is pressure-tested by an agent with fresh c
 
 Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a fix turns the probe into a regression test. Letters and numbers such as A1 and D4 are findings in [the record](2026-12-04-ux-model-pressure-test.md).
 
-- [ ] I0. **Owner:** say whether these are fixed now on the mock, before stage 4 of the paint app plan, and whether questions 33 to 36 are answered before or after it.
+- [x] I0. **Owner:** say whether these are fixed now on the mock, before stage 4 of the paint app plan, and whether questions 33 to 36 are answered before or after it.
+  - Decided 2026-12-04: the faults are fixed now. Question 36 is answered now (a trace marks its gaps), and questions 33 to 35 wait for the paint app's mobile rules.
 - [ ] I1. False proofs (A1, D1, D2): a keymap condition that can never hold, a route behind a machine that takes every press, variant values in the solver's domains, a named string that equals a stand-in, a negative `atLeast`, and proofs that some state exists where sub-kinds share a universe. B2 and B4 are the wider tasks.
 - [ ] I2. False violations (A2, D3, D5): a row that an earlier row always takes, a counterexample no value can have, the blame on a coded check for a closed precondition, and `ensures` at an input with no mark. B3 covers the replay.
 - [ ] I3. Proofs that stand (A3, D7): a definition that a snapshot contradicts, an invariant broken before the first input, `quiet-press`, a machine id with a colon, and a profile's assumptions.
@@ -178,7 +180,7 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 - [ ] I7. The `enabled` rule reads the node's own flag, as 3.5 says it does (D8).
 - [ ] I8. The move to touch: a waiver written for desktop, and a rule that the move leaves with nothing to test (C6).
 - [ ] I9. A `custom` rule is given the snapshot and the trace (D14).
-- [ ] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). **Owner:** say whether to fix them in the library now.
+- [ ] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). Decided by the owner on 2026-12-04: fix them now, on the branch `fix-menu-meta-and-meta-key`.
 - [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
 ### G. Deferred

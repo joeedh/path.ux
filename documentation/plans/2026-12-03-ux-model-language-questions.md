@@ -102,6 +102,10 @@ Raised by the pressure test of 2026-12-04 ([the record](2026-12-04-ux-model-pres
 34. **Keyed state and keyed marks.** A tool slot remembered for each workspace and mode needs a mark for each value of a key, and undo needs marks paired last in, first out. Question 5 deferred keyed state, and section 4 lists `ToolSlot` with `keyedBy` in the shipped library. One of the two has to change.
 35. **What a protocol may bind.** A claim binds state and commands. `Gesture`, `Request` and a focus owner need a machine, a surface, a keymap or a focus term, and the rule kinds about machines take no subject. Does a claim bind those, and do those rule kinds take a subject?
 36. **What a trace says about itself.** A trace holds values and nothing that says a value was not recorded, or that an input's end was not reached. Both tests found `observed` and `violated` results that came from reading a missing value as unset.
+    - **Decided by the owner on 2026-12-04: a trace marks its gaps.** Each recorded state says which terms it holds, and each input is marked settled or not, with what it was still waiting on. A rule that reads a missing value or an input that did not settle is `unverified`.
+    - An input is settled when the tools it started have finished, the notification flush has run, and no debounce timer is pending on a declared term.
+    - A scripted test may call a helper that waits until an input has settled, as `flushPathNotifications()` is used today. The recorder itself never holds an input back, because that would change the app's timing and hide a fault that two overlapping inputs cause.
+    - A log of operations (each tool's start and end and each notification, with ids) is acceptable as a second debugging tool if a need for it arises. It is not planned.
 
 ## 10. Claims to falsify in the pressure test
 

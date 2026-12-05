@@ -120,7 +120,8 @@ export class CanvasEditor extends Editor<DiagramDoc> {
   - A rule of the `trace` kind names its sampling points only as the state before an input and the state after it (3.7). The recorder's definition of those two points therefore applies to every such rule.
   - State bound through the context has to be read for the instance the input went to (3.3).
   - **Pressure test: the boundary above ends too early (record B4, D).** `exec` is always deferred and its promise is dropped, the undo gate awaits further steps, a watcher with a trailing debounce fires up to 200 ms after the flush, and two inputs overlap when the first waits on `canRun`.
-  - A recorder therefore has to follow the toolstack's lock and the debounce timers. A trace needs a field that says a boundary was not reached, and a value missing from a trace must not read as unset (question 36).
+  - A recorder therefore has to follow the toolstack's lock and the debounce timers.
+  - **Decided (question 36):** a trace marks its gaps. A state says which terms it holds, an input is marked settled or not, and a rule that reads a gap is `unverified`. The recorder never holds an input back. A scripted test may wait for an input to settle.
 - **Notes for LLMs** (`note`) are ordinary data, shown in snapshots and diffs, and checked for presence on protocol instances (not for content).
 
 ### 6.5 Making the code read as the model
