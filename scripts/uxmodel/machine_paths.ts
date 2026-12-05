@@ -5,6 +5,7 @@ import {
   startCommand,
   statesOf,
   transitionText,
+  unknownEventText,
   type CommandWrites,
   type MachineDef,
   type Profile,
@@ -370,7 +371,7 @@ export class MachinePaths {
     let answer: { verdict: Verdict; reason?: string };
     const blocked = this.blocked[index];
     if (!knownEvent(t.on) && !this.lenient) {
-      answer = { verdict: "no", reason: `${t.on} is not an event a host sends` };
+      answer = { verdict: "no", reason: unknownEventText(t.on) };
     } else if (!this.occurs(t.on)) {
       answer = { verdict: "no", reason: `${this.profile.name} input has no ${t.on} event` };
     } else if (blocked !== undefined) {

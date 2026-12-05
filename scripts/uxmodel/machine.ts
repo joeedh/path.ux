@@ -9,6 +9,7 @@ import {
   type Pred,
   type Term,
 } from "./predicate";
+import { normalizeChord } from "./keys";
 import { implies, witnessText } from "./solve";
 
 /** A row takes a machine from one state to another on an event, while its guard holds. */
@@ -121,13 +122,30 @@ export type Verdict = "yes" | "no" | "unknown";
 
 const POINTER_EVENTS = ["press", "release", "move", "hold", "cancel", "hover", "wheel"];
 
-/** Tells whether a name is one of the events a host sends to a machine. */
+/**
+ * Tells whether a name is one of the events a host sends to a machine. A host sends a key as
+ * `normalizeChord` spells it, so a `key:` name in any other spelling is not one.
+ */
 export function knownEvent(name: string): boolean {
   return (
     POINTER_EVENTS.includes(name) ||
-    (name.startsWith("key:") && name.length > 4) ||
+    (name.startsWith("key:") &&
+      name.length > 4 &&
+      normalizeChord(name.slice(4)) === name.slice(4)) ||
     startCommand(name) !== undefined
   );
+}
+
+/**
+ * Says that a name is not an event a host sends, followed by `then`, and names the spelling a
+ * host does send for a key in another spelling.
+ */
+export function unknownEventText(name: string, then = ""): string {
+  const chord = name.startsWith("key:") ? normalizeChord(name.slice(4)) : "";
+  const spelled = chord.length > 0 && knownEvent(`key:${chord}`) ? `key:${chord}` : undefined;
+  return `${name} is not an event a host sends${then}${
+    spelled === undefined ? "" : `; a host sends that key as ${spelled}`
+  }`;
 }
 
 /** Returns the command a `command:<id>` event names, or undefined for any other event. */

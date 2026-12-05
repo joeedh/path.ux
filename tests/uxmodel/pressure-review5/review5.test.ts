@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { TOUCH } from "../../../scripts/uxmodel/library";
 import { machine, row, type MachineDef } from "../../../scripts/uxmodel/machine";
-import { tool, type ToolDef } from "../../../scripts/uxmodel/mockhost/host";
+import { keymap, tool, type ToolDef } from "../../../scripts/uxmodel/mockhost/host";
 import { type Rule, type Via } from "../../../scripts/uxmodel/model";
 import { and, eq, not, state } from "../../../scripts/uxmodel/predicate";
 import { bool } from "../../../scripts/uxmodel/types";
@@ -106,13 +106,17 @@ const armed = (id: string, command?: string, when?: ReturnType<typeof eq>) =>
   ]);
 
 describe("review 5: F5, event names", () => {
-  it("FAULT: a key row spelled as the host never sends it is proved to cancel", () => {
-    for (const on of ["key:Ctrl+Z", "key:a"]) {
+  it("FIXED: a key row spelled as the host never sends it is an unknown event", () => {
+    for (const [on, sent] of [
+      ["key:Ctrl+Z", "key:ctrl+Z"],
+      ["key:a", "key:A"],
+    ]) {
       const { app, surfaces } = appWith({ machines: [[drag("k", on)]] });
-      // FAULT: the host sends a chord only as normalizeChord spells it (`ctrl+Z`, `A`), so the row
-      // never fires, and drag has no cancel; knownEvent accepts any `key:` name
+      // FIXED: the host sends a chord only as normalizeChord spells it, so a `key:` name in any
+      // other spelling is unknown, the row never fires, and drag has no cancel
       expect(lines(run(app, [sound]), "machines-sound")).toEqual([
-        "proved k: 3 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events",
+        `violated k: drag --${on}--> idle (restores): ${on} is not an event a host sends, so the row never fires; a host sends that key as ${sent}`,
+        "violated k: drag: the machine holds the input in drag with no desktop event that restores what it changed",
       ]);
       app.pointer(surfaces[0], "press", {});
       app.pressKey(on.slice(4));
@@ -121,6 +125,17 @@ describe("review 5: F5, event names", () => {
         ["machine k", false, undefined],
       ]);
     }
+  });
+
+  it("OK: a keymap binding in another spelling is read as the host reads it", () => {
+    const doc: Doc = { flag: true, other: false };
+    const Act2 = tool<Doc>({ id: "act2", name: "Act2", writes: [], run: () => {} });
+    const app = appOf(doc, new Probe<Doc>("ed", [keymap("km", [["Ctrl+z", Act2]])], () => {}));
+    // the keymap keeps the chord as written, and the host and every static check normalise it
+    expect(app.pressKey("ctrl+Z")).toBe(true);
+    const findings = run(app, [route("act2", ["hotkey"])], { trace: true });
+    expect(lines(findings, "route.act2")).toEqual(["proved act2: reachable by hotkey"]);
+    expect(statuses(findings, "conformance.keys")).toEqual(["observed"]);
   });
 
   it("OK: names that are almost known never fire, and no profile revives them", () => {

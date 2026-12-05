@@ -6,6 +6,7 @@ import {
   startCommand,
   statesOf,
   transitionText,
+  unknownEventText,
   type MachineDef,
   type Profile,
   type TransitionDef,
@@ -257,7 +258,7 @@ export function machineIssues(
       issues.push({
         kind   : "unknown-event",
         subject: transitionText(t),
-        message: `${t.on} is not an event a host sends, so the row never fires`,
+        message: unknownEventText(t.on, ", so the row never fires"),
       });
     }
   }
