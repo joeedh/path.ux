@@ -122,7 +122,7 @@ keymap screen
 keys canvas: focused text input > gesture in progress > canvas.draw > canvas > screen
 keys outline: focused text input > gesture in progress > outline > screen
 dispatch keys: the first binding whose keymap applies takes the key, even when its command refuses
-dispatch pointer: a machine away from its start state takes every pointer event and every key
+dispatch pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool
 dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
 machine canvas.draw starts idle when doc.mode is Draw
   idle --press--> placing [pointer.button = left]
@@ -201,7 +201,7 @@ proved (35)
   [static] house.select-none-key: Selection.selectNone: 2 editor(s) all offer it by button (given Selection.active-is-selected@canvas, Selection.items-exist@canvas, profile:touch)
   [static] house.surfaces-declared: canvas/surface:view: every pointer handler is a declared machine: canvas.draw > canvas.pick
   [static] house.press-covered: canvas/surface:view: every press has a declared row (given Selection.active-is-selected@canvas, Selection.items-exist@canvas, profile:touch)
-  [static] house.machines-sound: canvas.draw: 4 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events; 1 row(s) cannot fire with touch input (given profile:touch)
+  [static] house.machines-sound: canvas.draw: 4 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events; 1 row(s) cannot fire with touch input (given profile:touch, exclusive-gesture:canvas.draw)
   [static] house.machines-sound: canvas.pick: 21 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with touch events; 6 row(s) cannot fire with touch input (given Selection.active-is-selected@canvas, Selection.items-exist@canvas, profile:touch)
   [static] house.min-target: nodes: each of 22 control(s) declares at least 44 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu

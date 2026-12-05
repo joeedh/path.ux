@@ -1,5 +1,5 @@
 import { type Finding } from "./check";
-import { handlerWritesId } from "./check_frame";
+import { exclusiveGestureId, handlerWritesId } from "./check_frame";
 import { keyCandidates, normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { stepCheck, type MachineStep } from "./machine";
@@ -402,5 +402,110 @@ export function traceFindings(
         "state(s)"
       )
     ),
+    ...exclusiveGestures(model, trace),
   ];
+}
+
+/**
+ * Tests the assumption `exclusive-gesture:<machine>` for each machine: between the input that
+ * takes the machine away from its start state and the input that returns it, no input taken by
+ * anything else changes declared state. The named rows of the machine's own inputs say where it
+ * is. An input it took with no row named leaves that unknown, so the machine is followed no
+ * further.
+ */
+function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): Finding[] {
+  const walks = [...model.machines.values()].map((def) => ({
+    def,
+    state   : def.initial,
+    lost    : false,
+    gestures: 0,
+    tally   : tally(),
+  }));
+  const declared = [...model.terms.values()].filter((term) => !term.fact);
+
+  trace.forEach((event, i) => {
+    const at = `input ${i} (${event.input})`;
+    const command = event.command === undefined ? undefined : model.commands.get(event.command);
+    for (const walk of walks) {
+      const { def } = walk;
+      const own = event.takenBy === `machine ${def.id}`;
+      if (walk.lost || own || walk.state === def.initial) {
+        continue;
+      }
+      const { changed, missing } = compareStates(event.before, event.after);
+      const unseen = declared
+        .filter((term) => !event.before.values.has(term) && !event.after.values.has(term))
+        .map((term) => term.path);
+      // a command that ran breaks the assumption by what it may write, whether or not it did
+      const writes = command?.writes;
+      const wrote =
+        !event.ran || event.command === undefined
+          ? undefined
+          : writes === undefined
+            ? `it ran ${event.command}, which declares no writes`
+            : writes.length > 0
+              ? `it ran ${event.command}, which writes ${writes.map((term) => term.path).join(", ")}`
+              : undefined;
+      const during = `${event.takenBy} took it while ${def.id} was in ${walk.state}`;
+      if (changed.length > 0 || wrote !== undefined) {
+        const what = [
+          ...(wrote === undefined ? [] : [wrote]),
+          ...(changed.length === 0 ? [] : [`${changed.join(", ")} changed`]),
+        ];
+        walk.tally.faults.push(`${at}: ${during}; ${what.join(", and ")}`);
+      } else if (missing.length + unseen.length > 0) {
+        const paths = [...missing, ...unseen];
+        walk.tally.doubts.push(
+          `${at}: ${during}; ${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} not recorded on both sides, so a change could not be ruled out`
+        );
+      } else {
+        walk.tally.checked++;
+      }
+    }
+
+    const step = event.step;
+    const walk = walks.find((entry) =>
+      step === undefined
+        ? event.takenBy === `machine ${entry.def.id}`
+        : step.machine === entry.def.id
+    );
+    if (walk === undefined || walk.lost) {
+      return;
+    }
+    if (step === undefined) {
+      walk.lost = true;
+      // what broke the assumption before stands, and nothing after it is tested
+      if (walk.tally.faults.length === 0) {
+        walk.tally.doubts.push(
+          `${at}: ${walk.def.id} took it and the trace names no row, so where ${walk.def.id} was after it is not known and no later input was tested`
+        );
+      }
+      return;
+    }
+    if (walk.state === walk.def.initial && step.to !== walk.def.initial) {
+      walk.gestures++;
+    }
+    walk.state = step.to;
+  });
+
+  return walks.flatMap(({ def, gestures, tally: { checked, faults, doubts } }): Finding[] => {
+    const base = { rule: exclusiveGestureId(def.id), tier: "trace", subject: def.id } as const;
+    const out: Finding[] = [
+      ...faults.map((message): Finding => ({ ...base, status: "violated", message })),
+      ...doubts.map((message): Finding => ({ ...base, status: "unverified", message })),
+    ];
+    if (out.length > 0 || gestures === 0) {
+      return out;
+    }
+    return [
+      {
+        ...base,
+        status : "observed",
+        message:
+          checked === 0
+            ? `${gestures} recorded gesture(s), and no input taken by anything else came during them`
+            : `${gestures} recorded gesture(s), and none of the ${checked} input(s) taken by anything else during them changed declared state`,
+      },
+    ];
+  });
 }

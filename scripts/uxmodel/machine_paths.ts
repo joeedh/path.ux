@@ -100,6 +100,10 @@ function listText(names: readonly string[]): string {
  * A row is said to fire, or to fire with some predicate false, only on a path on which nothing
  * wrote what the question reads. On such a path every condition is a condition on the start
  * state, so a satisfying assignment is a real start state.
+ *
+ * Carrying a fact assumes that nothing but the machine's own rows writes state while the machine
+ * is away from its start state. A verdict that rests on a carried fact names that assumption, as
+ * `exclusive-gesture:<machine>`; see `carriedInto`.
  */
 export class MachinePaths {
   private readonly rows: readonly TransitionDef[];
@@ -155,6 +159,25 @@ export class MachinePaths {
   factsAt(state: string): readonly Pred[] {
     const at = this.facts.get(state);
     return at === undefined || at === "top" ? [] : at;
+  }
+
+  /**
+   * Tells whether some reached state other than the start has a known fact. Such a fact was
+   * carried from an earlier event, and holds only if nothing outside the machine changed what it
+   * reads in between.
+   */
+  carriesFacts(): boolean {
+    return [...this.facts.keys()].some(
+      (state) => state !== this.def.initial && this.factsAt(state).length > 0
+    );
+  }
+
+  /**
+   * Tells whether a verdict about a row may rest on facts carried from an earlier event: the row
+   * leaves a state other than the start, and the machine carries facts at all.
+   */
+  carriedInto(index: number): boolean {
+    return this.rows[index].from !== this.def.initial && this.carriesFacts();
   }
 
   /** Tells whether a row may fire: its state is reached and its condition can hold there. */

@@ -69,7 +69,7 @@ keymap page.writing when page.mode is Write
 keys list: focused text input > gesture in progress > list
 keys page: focused text input > gesture in progress > page.writing > page
 dispatch keys: the first binding whose keymap applies takes the key, even when its command refuses
-dispatch pointer: a machine away from its start state takes every pointer event and every key
+dispatch pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool
 dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
 implements Searchable in list
 implements Selection<Note> in list

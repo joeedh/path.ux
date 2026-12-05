@@ -282,7 +282,10 @@ describe("diagram app: trace checks", () => {
       "Selection.items-exist@canvas",
       "Selection.active-is-selected@outline",
       "Selection.items-exist@outline",
+      "exclusive-gesture:canvas.pick",
     ]);
+    // the key pressed during the drag went to the machine, so nothing else took an input then
+    expect(fromTrace.at(-1)?.status).toBe("observed");
   });
 
   it("catches state that changed outside any input", () => {

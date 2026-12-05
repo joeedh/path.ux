@@ -120,7 +120,7 @@ keymap screen
 keys canvas: focused text input > gesture in progress > canvas.draw > canvas > screen
 keys outline: focused text input > gesture in progress > outline > screen
 dispatch keys: the first binding whose keymap applies takes the key, even when its command refuses
-dispatch pointer: a machine away from its start state takes every pointer event and every key
+dispatch pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool
 dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
 machine canvas.draw starts idle when doc.mode is Draw
   idle --press--> idle [pointer.button = left]: run diagram.place_shape

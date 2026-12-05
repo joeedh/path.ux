@@ -28,6 +28,8 @@ export interface MachineIssue {
   readonly message: string;
   /** True when the analysis could not decide whether the fault is there. */
   readonly undecided?: true;
+  /** True when the verdict may rest on facts carried from an earlier event of a gesture. */
+  readonly carried?: true;
 }
 
 const ANY_INPUT: Profile = { name: "any", lacks: [], assume: [] };
@@ -35,7 +37,8 @@ const ANY_INPUT: Profile = { name: "any", lacks: [], assume: [] };
 /**
  * Lists the rows that can fire on a platform, given what always holds of the app's state and
  * when an earlier machine on the surface takes the event. `sure` holds the rows that can fire,
- * and `maybe` the rows for which that could not be decided.
+ * and `maybe` the rows for which that could not be decided. `carried` holds the rows whose
+ * verdict may rest on facts carried from an earlier event.
  */
 export function firingRows(
   def: MachineDef,
@@ -43,15 +46,20 @@ export function firingRows(
   invariants: readonly Pred[],
   takenFirst: (event: string) => Pred = () => never,
   effects: Effects = NO_EFFECTS
-): { sure: TransitionDef[]; maybe: TransitionDef[] } {
+): { sure: TransitionDef[]; maybe: TransitionDef[]; carried: TransitionDef[] } {
   const paths = new MachinePaths(def, { profile, assume: invariants, takenFirst, effects });
   return {
-    sure : def.transitions.filter((_, i) => paths.fires(i) === "yes"),
-    maybe: def.transitions.filter((_, i) => paths.fires(i) === "unknown"),
+    sure   : def.transitions.filter((_, i) => paths.fires(i) === "yes"),
+    maybe  : def.transitions.filter((_, i) => paths.fires(i) === "unknown"),
+    carried: def.transitions.filter((_, i) => paths.carriedInto(i)),
   };
 }
 
-/** Tells whether some row that runs a command can fire on a platform. */
+/**
+ * Tells whether some row that runs a command can fire on a platform. `carried` says the verdict
+ * may rest on facts carried from an earlier event: every row that fires leaves a state other than
+ * the start, or for `no`, some row that does not fire does.
+ */
 export function commandReachable(
   def: MachineDef,
   command: string,
@@ -59,12 +67,36 @@ export function commandReachable(
   invariants: readonly Pred[],
   takenFirst: (event: string) => Pred = () => never,
   effects: Effects = NO_EFFECTS
-): Verdict {
+): { verdict: Verdict; carried: boolean } {
   const paths = new MachinePaths(def, { profile, assume: invariants, takenFirst, effects });
-  const verdicts = def.transitions.flatMap((t, i) =>
-    t.command === command ? [paths.fires(i)] : []
+  const rows = def.transitions.flatMap((t, i) => (t.command === command ? [i] : []));
+  const verdicts = rows.map((i) => paths.fires(i));
+  const verdict = verdicts.includes("yes")
+    ? "yes"
+    : verdicts.includes("unknown")
+      ? "unknown"
+      : "no";
+  const decided = rows.filter((_, n) => verdicts[n] === verdict);
+  const carried =
+    verdict === "yes"
+      ? decided.every((i) => paths.carriedInto(i))
+      : verdict === "no" && decided.some((i) => paths.carriedInto(i));
+  return { verdict, carried };
+}
+
+/**
+ * Tells whether a machine carries facts from one event to a later one, judged as `machineIssues`
+ * judges it: under any input and under the profile.
+ */
+export function carriesFacts(
+  def: MachineDef,
+  profile: Profile,
+  invariants: readonly Pred[],
+  effects: Effects = NO_EFFECTS
+): boolean {
+  return [ANY_INPUT, profile].some((judged) =>
+    new MachinePaths(def, { profile: judged, assume: invariants, effects }).carriesFacts()
   );
-  return verdicts.includes("yes") ? "yes" : verdicts.includes("unknown") ? "unknown" : "no";
 }
 
 /** Says why a row that never fires is a fault: an earlier row takes it, or its guard cannot hold. */
@@ -114,8 +146,24 @@ export function machineIssues(
   const rows = def.transitions;
   const table = new MachinePaths(def, { profile: ANY_INPUT, assume: invariants, effects });
   const on = new MachinePaths(def, { profile, assume: invariants, effects });
-  const push = (kind: MachineIssue["kind"], subject: string, message: string, sure: boolean) =>
-    issues.push(sure ? { kind, subject, message } : { kind, subject, message, undecided: true });
+  const push = (
+    kind: MachineIssue["kind"],
+    subject: string,
+    message: string,
+    sure: boolean,
+    carried = false
+  ) =>
+    issues.push(
+      !sure
+        ? { kind, subject, message, undecided: true }
+        : carried
+          ? { kind, subject, message, carried: true }
+          : { kind, subject, message }
+    );
+  // a fault found in a state other than the start may rest on facts carried to it
+  const carriedRow = (i: number) => table.carriedInto(i) || on.carriedInto(i);
+  const carriedState = (state: string) =>
+    state !== def.initial && (table.carriesFacts() || on.carriesFacts());
 
   for (const t of rows) {
     if (!knownEvent(t.on)) {
@@ -136,7 +184,7 @@ export function machineIssues(
     const verdict = table.fires(i);
     if (verdict === "no") {
       const { kind, message } = neverMessage(table, i, invariants);
-      push(kind, subject, message, true);
+      push(kind, subject, message, true, carriedRow(i));
       return;
     }
     if (verdict === "unknown") {
@@ -176,7 +224,8 @@ export function machineIssues(
         reach === "no"
           ? `no sequence of events leads to the state ${state}`
           : `could not decide whether a sequence of events leads to the state ${state}: ${table.stateReason(state)}`,
-        reach === "no"
+        reach === "no",
+        carriedState(state)
       );
       continue;
     }
@@ -194,7 +243,8 @@ export function machineIssues(
         "trap-state",
         state,
         `no sequence of ${profile.name} events leads from ${state} back to ${def.initial}${unsure}`,
-        unsure === ""
+        unsure === "",
+        carriedState(state)
       );
     } else if (!surelyBack.has(state)) {
       push(
@@ -213,7 +263,8 @@ export function machineIssues(
         "no-cancel",
         state,
         `the machine holds the input in ${state} with no ${profile.name} event that restores what it changed${unsure}`,
-        unsure === ""
+        unsure === "",
+        carriedState(state)
       );
     } else if (!restoring.some((i) => on.available(i))) {
       push(
@@ -227,6 +278,8 @@ export function machineIssues(
 
   const verdictsOf = (paths: MachinePaths, picked: (t: TransitionDef) => boolean) =>
     rows.flatMap((t, i) => (picked(t) ? [paths.fires(i)] : []));
+  const carriedAny = (picked: (t: TransitionDef) => boolean) =>
+    rows.some((t, i) => picked(t) && carriedRow(i));
   const handlers = new Set(rows.flatMap((t) => (t.does === undefined ? [] : [t.does])));
   for (const name of handlers) {
     const anywhere = verdictsOf(table, (t) => t.does === name);
@@ -236,7 +289,8 @@ export function machineIssues(
         "lost-behaviour",
         name,
         `no row that does ${name} can fire with ${profile.name} input`,
-        true
+        true,
+        carriedAny((t) => t.does === name)
       );
     } else if (anywhere.includes("yes") && !here.includes("yes")) {
       push(
@@ -252,7 +306,13 @@ export function machineIssues(
   for (const command of commands) {
     const verdicts: Verdict[] = verdictsOf(table, (t) => t.command === command);
     if (verdicts.every((v) => v === "no")) {
-      push("unreachable-command", command, `no row that runs ${command} can fire`, true);
+      push(
+        "unreachable-command",
+        command,
+        `no row that runs ${command} can fire`,
+        true,
+        carriedAny((t) => t.command === command)
+      );
     } else if (!verdicts.includes("yes")) {
       push(
         "unreachable-command",

@@ -527,16 +527,16 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   for (const rule of rules.rules) {
     for (const finding of checkRule(frame, rule)) {
-      // a path through a machine is judged by what its handlers declare they write
+      // a path through a machine is judged by what its handlers declare they write, and what a
+      // check names itself, such as an exclusive gesture, is added after what the rule consulted
       const handlers = handlerClaims(frame, rule, finding.subject);
+      const stated = finding.given ?? [];
       if (finding.status === "proved") {
-        const given = [
-          ...(finding.given ?? restsOn(frame, consultedBy(frame, rule, finding.subject))),
-          ...handlers,
-        ];
+        const consulted = restsOn(frame, consultedBy(frame, rule, finding.subject));
+        const given = [...new Set([...consulted, ...handlers, ...stated])];
         out.push(given.length > 0 ? { ...finding, given } : finding);
-      } else if (finding.status === "violated" && handlers.length > 0) {
-        out.push({ ...finding, given: handlers });
+      } else if (finding.status === "violated" && handlers.length + stated.length > 0) {
+        out.push({ ...finding, given: [...handlers, ...stated] });
       } else {
         out.push(finding);
       }

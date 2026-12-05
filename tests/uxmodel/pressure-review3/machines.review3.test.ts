@@ -145,24 +145,40 @@ describe("review 3: what the host does that the analysis does not model", () => 
         surface = ux.surface("view", { facts: () => new Map(), machines: [[def, {}]] });
       })
     );
+    // FIXED: the proof carries nonEmpty(sel) from the press to the release, so it names the
+    // assumption that nothing else changes state during the gesture, and the trace tests it
     const findings = run(app, [rule("machines-sound")]);
-    expect(lines(findings, "machines-sound")[0]).toMatch(/^proved m:/);
+    expect(findings.find((f) => f.rule === "machines-sound")).toMatchObject({
+      status : "proved",
+      subject: "m",
+      given  : ["exclusive-gesture:m"],
+    });
     app.pointer(surface, "press", {});
     app.click("ed/cmd:clear");
     app.pointer(surface, "release", {});
-    // FAULT (the host, against the stated assumption): the host notes say a machine away from its
-    // start takes every pointer event, but App.click runs a tool during the gesture, so move refuses
+    // OK: the host notes now say that a click on a control runs its tool during a gesture
     expect(app.model.hostNotes).toContain(
-      "pointer: a machine away from its start state takes every pointer event and every key"
+      "pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool"
     );
     expect(app.trace.map((e) => [e.takenBy, e.command, e.ran])).toEqual([
       ["machine m", undefined, true],
       ["control ed/cmd:clear", "clear", true],
       ["machine m", "move", false],
     ]);
-    // the trace does not catch it either
     const traced = run(app, [rule("machines-sound")], { trace: true });
-    expect(lines(traced, "machines-sound")[0]).toMatch(/^proved m:/);
+    expect(traced.filter((f) => f.rule === "exclusive-gesture:m")).toEqual([
+      {
+        rule   : "exclusive-gesture:m",
+        status : "violated",
+        tier   : "trace",
+        subject: "m",
+        message:
+          "input 1 (click ed/cmd:clear): control ed/cmd:clear took it while m was in drag; it ran clear, which writes r3.sel, and r3.sel changed",
+      },
+    ]);
+    expect(lines(traced, "machines-sound")).toEqual([
+      "unverified m: 3 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events, but only given exclusive-gesture:m, which the evidence breaks",
+    ]);
   });
 });
 

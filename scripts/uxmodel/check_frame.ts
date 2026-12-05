@@ -21,8 +21,8 @@ export interface Finding {
   readonly subject: string;
   readonly message: string;
   /**
-   * Names the invariants a proof rests on, and the handler declarations a proof or a refutation
-   * of a machine rests on. The result is only as good as they are.
+   * Names the invariants a proof rests on, and the handler declarations and the exclusive gestures
+   * a proof or a refutation of a machine rests on. The result is only as good as they are.
    */
   readonly given?: readonly string[];
   /** Names declarations a violation may have broken, besides its own rule. */
@@ -80,6 +80,15 @@ export function restsOn(frame: Frame, preds: readonly Pred[]): string[] {
 /** Names the claim that a machine's handler writes only what the machine declares for it. */
 export function handlerWritesId(machine: string, handler: string): string {
   return `handler-writes:${machine}.${handler}`;
+}
+
+/**
+ * Names the assumption that while a machine is away from its start state, no input taken by
+ * anything else changes declared state. Facts carried from one event of a gesture to a later one
+ * hold only under it.
+ */
+export function exclusiveGestureId(machine: string): string {
+  return `exclusive-gesture:${machine}`;
 }
 
 /** States a definition as a predicate: the term is true exactly when its predicate holds. */

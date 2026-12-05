@@ -264,10 +264,11 @@ describe("review 2: what an earlier row leaves in place", () => {
           "input 1 (pointer move ed/surface:view): the handler flip of m changed r2.x, which it does not declare",
       },
     ]);
-    // without the trace the proof stands, and names the declaration it rests on
+    // without the trace the proof stands, and names the declaration and the exclusive gesture it
+    // rests on
     expect(
       run(app, [rule("machines-sound")]).find((f) => f.rule === "machines-sound")
-    ).toMatchObject({ status: "proved", given: ["handler-writes:m.flip"] });
+    ).toMatchObject({ status: "proved", given: ["handler-writes:m.flip", "exclusive-gesture:m"] });
   });
 
   it("M6 a row with a handler and a command: the handler's write is laid on the command", () => {

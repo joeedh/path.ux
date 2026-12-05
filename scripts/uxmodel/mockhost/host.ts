@@ -393,7 +393,7 @@ export class App<CTX> {
   constructor(readonly ctx: CTX) {
     this.model.hostNotes.push(
       "keys: the first binding whose keymap applies takes the key, even when its command refuses",
-      "pointer: a machine away from its start state takes every pointer event and every key",
+      "pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool",
       "pointer: otherwise the first machine that applies and has a matching row takes the event"
     );
   }

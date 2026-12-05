@@ -1,7 +1,7 @@
-import { type Finding, type Frame } from "./check_frame";
+import { exclusiveGestureId, type Finding, type Frame } from "./check_frame";
 import { QuietPressTrace } from "./library";
 import { hasEvent, transitionText } from "./machine";
-import { firingRows, machineIssues } from "./machine_issues";
+import { carriesFacts, firingRows, machineIssues } from "./machine_issues";
 import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
 import { always, and, never, or, predText, type Pred } from "./predicate";
@@ -26,14 +26,26 @@ export function checkQuietPress(
       ? undefined
       : evalTraceRule(model, QuietPressTrace, evidence.trace);
   const presses = recorded?.checked ?? 0;
+  // a press row judged never to fire out of a state other than the start may rest on carried facts
+  const rests: string[] = [];
   for (const def of model.machines.values()) {
-    const { sure, maybe } = firingRows(
+    const { sure, maybe, carried } = firingRows(
       def,
       profile,
       frame.assume,
       takenFirst(model, def.id),
       effectsOf(model)
     );
+    const unfired = def.transitions.filter(
+      (t) =>
+        t.on === "press" &&
+        (t.command !== undefined || t.does !== undefined) &&
+        !sure.includes(t) &&
+        !maybe.includes(t)
+    );
+    if (unfired.some((t) => carried.includes(t))) {
+      rests.push(exclusiveGestureId(def.id));
+    }
     for (const t of [...sure, ...maybe]) {
       if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
         continue;
@@ -93,6 +105,7 @@ export function checkQuietPress(
           tier   : "static",
           subject: "machines",
           message: "no press row runs a command or a handler",
+          ...(rests.length > 0 ? { given: rests } : {}),
         }
       : {
           rule   : rule.id,
@@ -154,6 +167,7 @@ export function checkMachines(
       effects,
     });
     const inert = issues.filter((issue) => issue.kind === "inert-row").length;
+    const exclusive = { given: [exclusiveGestureId(def.id)] };
     for (const issue of issues) {
       // a row that only this platform cannot fire is no fault of the table
       if (issue.kind === "inert-row") {
@@ -165,10 +179,11 @@ export function checkMachines(
         tier   : "static",
         subject: `${def.id}: ${issue.subject}`,
         message: issue.message,
+        ...(issue.carried ? exclusive : {}),
       });
     }
     const unreachable = (state: string) =>
-      issues.some(
+      issues.find(
         (issue) => issue.kind === "unreachable-state" && issue.subject === state && !issue.undecided
       );
 
@@ -204,11 +219,13 @@ export function checkMachines(
         command.requires ?? always,
         `the requirement of ${command.id}`
       );
-      if (answer.status === "never" && unreachable(t.from)) {
+      const lost = unreachable(t.from);
+      if (answer.status === "never" && lost !== undefined) {
         out.push({
           ...base,
           status : "violated",
           message: `the row never fires, because no sequence of events leads to its state ${t.from}`,
+          ...(lost.carried || paths.carriedInto(index) ? exclusive : {}),
         });
       } else if (answer.status === "violated") {
         out.push({
@@ -226,7 +243,10 @@ export function checkMachines(
     });
 
     if (out.length === before) {
+      // the universal claims about states past the start rest on the facts carried there
+      const carries = paths.carriesFacts() || carriesFacts(def, profile, frame.assume, effects);
       out.push({
+        ...(carries ? exclusive : {}),
         rule   : rule.id,
         status : "proved",
         tier   : "static",
