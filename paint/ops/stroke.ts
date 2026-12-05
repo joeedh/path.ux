@@ -14,6 +14,7 @@ import { BrushTypes } from "../model/brush";
 import { DabSpacer, dabStep } from "../brush/spacing";
 import { sampleFalloff } from "../brush/falloff";
 import { dabRect, drawDab, type PixelBuffer } from "../brush/draw";
+import { blurDab } from "../brush/blur";
 import { TileStore } from "../brush/tiles";
 import { DocOp, paintCtx } from "./op_base";
 
@@ -231,6 +232,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
     }
 
     const points = this.inputs.points.getValue();
+    const dab = this.inputs.brushType.getValue() === BrushTypes.BLUR ? blurDab : drawDab;
     const settings = {
       radius  : this.inputs.radius.getValue(),
       strength: this.inputs.strength.getValue(),
@@ -248,7 +250,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
         }
 
         tiles.touch(target.buf, rect);
-        const changed = drawDab(target.buf, dabs[i], dabs[i + 1], settings);
+        const changed = dab(target.buf, dabs[i], dabs[i + 1], settings);
         if (changed) {
           target.layer.markDirty(changed);
         }

@@ -4,10 +4,11 @@ import { Curve1D } from "path.ux";
 import { FALLOFF_SIZE, falloffAt, sampleFalloff } from "../../paint/brush/falloff";
 import { DabSpacer, dabStep } from "../../paint/brush/spacing";
 import { drawDab, type PixelBuffer } from "../../paint/brush/draw";
+import { blurDab, blurRadius } from "../../paint/brush/blur";
 import { TILE_SIZE, TileStore } from "../../paint/brush/tiles";
 import { setDefaultFalloff } from "../../paint/model/brush";
 
-// The brush engine: falloff table, dab spacing, the draw dab and the undo tiles
+// The brush engine: falloff table, dab spacing, the draw and blur dabs, and the undo tiles
 
 function buffer(width: number, height: number): PixelBuffer {
   return { pixels: new Uint8ClampedArray(width * height * 4), width, height };
@@ -98,6 +99,120 @@ describe("draw dab", () => {
     expect(
       drawDab(buf, -20, -20, { radius: 2, strength: 1, color: [1, 1, 1, 1], falloff: FLAT })
     ).toBeUndefined();
+    expect(buf.pixels.every((v) => v === 0)).toBe(true);
+  });
+});
+
+/** Fills `buf` from `colour(x, y)`, an RGBA quadruple from 0 to 255. */
+function paint(buf: PixelBuffer, colour: (x: number, y: number) => number[]) {
+  for (let y = 0; y < buf.height; y++) {
+    for (let x = 0; x < buf.width; x++) {
+      buf.pixels.set(colour(x, y), (y * buf.width + x) * 4);
+    }
+  }
+}
+
+/**
+ * The blur dab worked out directly: each pixel's premultiplied average over its window,
+ * clipped to the buffer, mixed by strength and the flat falloff, and unpremultiplied.
+ */
+function referenceBlur(buf: PixelBuffer, x: number, y: number, radius: number, strength: number) {
+  const out = buf.pixels.slice();
+  const br = blurRadius(radius);
+  const at = (px: number, py: number, c: number) => buf.pixels[(py * buf.width + px) * 4 + c];
+
+  for (let py = 0; py < buf.height; py++) {
+    for (let px = 0; px < buf.width; px++) {
+      if (Math.hypot(px + 0.5 - x, py + 0.5 - y) / radius > 1) {
+        continue;
+      }
+
+      const sum = [0, 0, 0, 0];
+      let n = 0;
+      for (let wy = Math.max(0, py - br); wy <= Math.min(buf.height - 1, py + br); wy++) {
+        for (let wx = Math.max(0, px - br); wx <= Math.min(buf.width - 1, px + br); wx++) {
+          const a = at(wx, wy, 3) / 255;
+          sum[0] += at(wx, wy, 0) * a;
+          sum[1] += at(wx, wy, 1) * a;
+          sum[2] += at(wx, wy, 2) * a;
+          sum[3] += at(wx, wy, 3);
+          n++;
+        }
+      }
+
+      const a0 = at(px, py, 3) / 255;
+      const own = [at(px, py, 0) * a0, at(px, py, 1) * a0, at(px, py, 2) * a0, at(px, py, 3)];
+      const mixed = own.map((v, c) => v + (sum[c] / n - v) * strength);
+      const i = (py * buf.width + px) * 4;
+      const outA = mixed[3];
+      out[i + 3] = outA;
+      for (let c = 0; c < 3; c++) {
+        out[i + c] = outA > 0 ? (mixed[c] * 255) / outA : 0;
+      }
+    }
+  }
+  return out;
+}
+
+describe("blur dab", () => {
+  test("the filter's radius is a quarter of the brush's, and at least 1", () => {
+    expect(blurRadius(100)).toBe(25);
+    expect(blurRadius(2)).toBe(1);
+  });
+
+  test("matches the blur worked out directly, on pixels of every colour and alpha", () => {
+    const buf = buffer(40, 32);
+    let seed = 7;
+    const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256;
+    paint(buf, () => [next(), next(), next(), next()]);
+    const expected = referenceBlur(buf, 18.3, 14.6, 11, 0.7);
+
+    blurDab(buf, 18.3, 14.6, { radius: 11, strength: 0.7, falloff: FLAT });
+
+    const worst = buf.pixels.reduce((m, v, i) => Math.max(m, Math.abs(v - expected[i])), 0);
+    expect(worst).toBeLessThanOrEqual(1);
+  });
+
+  test("lowers the contrast of a hard edge", () => {
+    const buf = buffer(32, 32);
+    paint(buf, (x) => (x < 16 ? [0, 0, 0, 255] : [255, 255, 255, 255]));
+
+    blurDab(buf, 16, 16, { radius: 8, strength: 1, falloff: FLAT });
+
+    const left = pixel(buf, 15, 16)[0];
+    const right = pixel(buf, 16, 16)[0];
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeLessThan(255);
+    expect(right - left).toBeLessThan(255 / 4);
+  });
+
+  test("leaves a flat area unchanged", () => {
+    const buf = buffer(32, 32);
+    paint(buf, () => [100, 150, 200, 128]);
+    const before = buf.pixels.slice();
+
+    blurDab(buf, 16, 16, { radius: 8, strength: 1, falloff: FLAT });
+
+    expect(buf.pixels.every((v, i) => v === before[i])).toBe(true);
+  });
+
+  test("keeps a transparent area transparent, and spreads colour into it without darkening", () => {
+    const buf = buffer(32, 32);
+    paint(buf, (x) => (x < 16 ? [0, 0, 0, 0] : [255, 0, 0, 255]));
+
+    blurDab(buf, 16, 16, { radius: 12, strength: 1, falloff: FLAT });
+
+    // farther from the edge than the filter's radius, nothing reaches
+    expect(pixel(buf, 8, 16)).toEqual([0, 0, 0, 0]);
+    // near the edge the red gains alpha, and keeps its full colour
+    const [r, g, b, a] = pixel(buf, 14, 16);
+    expect(a).toBeGreaterThan(0);
+    expect([r, g, b]).toEqual([255, 0, 0]);
+  });
+
+  test("a dab off the buffer changes nothing and returns no rectangle", () => {
+    const buf = buffer(4, 4);
+    expect(blurDab(buf, -20, -20, { radius: 2, strength: 1, falloff: FLAT })).toBeUndefined();
     expect(buf.pixels.every((v) => v === 0)).toBe(true);
   });
 });

@@ -236,13 +236,21 @@ Status: `done`.
 
 ### Milestone 4: the blur brush
 
-Status: `todo`.
+Status: `done`.
 
 - The blur dab, and the brush type in the Tool tab.
 - Done when:
   - Unit tests find that a blur dab lowers the contrast of a hard edge, leaves a flat area unchanged, and keeps a fully transparent area transparent.
   - Undo, redo and cancel work for a blur stroke as for a draw stroke.
   - The speed in 4.4 is measured and written into section 9.
+- Done on 2026-12-04.
+  - `blurDab` in paint/brush/blur.ts. It copies the dab's rectangle and a margin into a scratch buffer in premultiplied alpha, runs a separable box filter with running sums, and mixes the result into the layer. The scratch arrays are kept between dabs.
+  - The stroke picks the dab from its `brushType` input, so undo, redo and cancel are the draw stroke's own.
+  - The brush type was already in the Tool tab from milestone 3.
+  - `tests/paint/brush.test.ts` compares the dab with a blur worked out directly on random pixels, within 1 per channel. It also finds a hard edge's contrast lowered, a flat area unchanged, and a transparent area kept transparent, with red spreading into it at full colour. A deliberate off-by-one in the filter's radius fails the first test.
+  - `tests/paint/stroke.test.ts` blurs across a drawn line, undoes and redoes it, and cancels a modal blur stroke.
+  - `playwright/paint/blur_speed.spec.ts` measures the speed when `MEASURE_BLUR=1` is set. The result is in section 9.
+  - Checked in Chromium: a blur stroke across two drawn lines softens them where it crosses, with no dark fringe.
 
 ### Milestone 5: vector layers, shapes and the shape mode
 
@@ -365,7 +373,10 @@ Filled in as the work goes.
 
 ### Measurements
 
-- Blur speed: not measured yet.
+- Blur speed (design 4.4), measured 2026-12-04 in headless Chromium through Playwright on the development machine, with `MEASURE_BLUR=1 pnpm exec playwright test playwright/paint/blur_speed.spec.ts`:
+  - Radius 100, spacing 0.15, so one dab every 30 px, on the default 1024 × 768 document, dragged 824 px across it.
+  - A blur dab takes 2.0 to 2.6 ms (median of the stroke's `on_pointermove` over two runs), and 4.8 ms at worst. A draw dab of the same radius takes about 1 ms.
+  - The drag held 60 frames a second, and no frame took longer than 16.8 ms. The target of 30 frames a second is met with room for about seven dabs a frame.
 - A `Curve1D` snapshot (review item B9) costs 2.8 µs for the default curve, which holds seven generators and serializes to 757 characters. That is cheap enough per poll, so the snapshot is left as `JSON.stringify(toJSON())`.
 
 ### Notes corrected

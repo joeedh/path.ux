@@ -8,6 +8,7 @@ import { StrokeOp } from "../../paint/ops/stroke";
 import { drawDab } from "../../paint/brush/draw";
 import { sampleFalloff } from "../../paint/brush/falloff";
 import { StepRadiusOp, steppedRadius } from "../../paint/ops/brush_ops";
+import { BrushTypes } from "../../paint/model/brush";
 import { paintOps } from "../../paint/ops/index";
 
 // paint.stroke through the toolstack: run from points, undo, redo, cancel and refusals
@@ -188,6 +189,58 @@ describe("paint.stroke", () => {
     layer.locked = true;
 
     expect(() => strokeFrom(ctx, [1, 1]).exec(ctx)).toThrow(/locked/);
+  });
+});
+
+describe("a blur stroke", () => {
+  /** A drawn line to blur across, with the blur brush made active afterwards. */
+  async function drawnLine() {
+    const setupResult = setup();
+    const { ctx, state, toolstack } = setupResult;
+    await toolstack.execTool(ctx, strokeFrom(ctx, [100, 200, 500, 200]));
+
+    const blur = state.tools.brushes.find((b) => b.type === BrushTypes.BLUR)!;
+    blur.radius = 20;
+    blur.strength = 1;
+    state.tools.activeBrush = blur.id;
+    return setupResult;
+  }
+
+  test("takes the blur brush's type, blurs the line, and undoes and redoes", async () => {
+    const { ctx, layer, toolstack } = await drawnLine();
+    const drawn = layer.pixels.slice();
+
+    const op = strokeFrom(ctx, [300, 150, 300, 250]);
+    expect(op.inputs.brushType.getValue()).toBe(BrushTypes.BLUR);
+    await toolstack.execTool(ctx, op);
+    const blurred = layer.pixels.slice();
+    expect(samePixels(blurred, drawn)).toBe(false);
+
+    await toolstack.undo();
+    expect(samePixels(layer.pixels, drawn)).toBe(true);
+
+    await toolstack.redo();
+    expect(samePixels(layer.pixels, blurred)).toBe(true);
+  });
+
+  test("a cancelled modal blur stroke restores the pixels", async () => {
+    const { ctx, layer, toolstack } = await drawnLine();
+    const drawn = layer.pixels.slice();
+
+    const op = StrokeOp.fromBrush(ctx, 300, 150);
+    op.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
+    await toolstack.execTool(ctx, op);
+    op._pointerId = 1;
+    op.on_pointermove(
+      new PointerEvent("pointermove", { pointerId: 1, clientX: 300, clientY: 250 })
+    );
+    expect(samePixels(layer.pixels, drawn)).toBe(false);
+
+    op.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
+    await toolstack.idle();
+
+    expect(samePixels(layer.pixels, drawn)).toBe(true);
+    expect(toolstack.cur).toBe(0);
   });
 });
 
