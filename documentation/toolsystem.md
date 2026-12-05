@@ -261,6 +261,21 @@ save) sets `undoflag: UndoFlags.NO_UNDO` in its `tooldef()` and is not pushed.
 tools an undo. An app that wants a brute-force undo (saving the whole state and loading it back)
 writes it in a base class of its own tools.
 
+## Modal tools
+
+A tool with `is_modal: true` in its `tooldef()` is pushed onto the stack when it starts and then
+receives pointer and key events until it calls `modalEnd`.
+
+- **A finished gesture** calls `modalEnd(false)`, and the op stays on the stack as one entry.
+- **A cancelled gesture** calls `modalEnd(true)`. The toolstack then undoes the op, removes it
+  and puts back the redo entries it dropped when the op started. The undo is queued, so a test
+  awaits `toolstack.idle()` before it looks.
+- **A cancel when the op is no longer at the head of the stack** does nothing but log a warning:
+  the op's preview stays applied and the op stays on the stack. Undoing it out of order could
+  undo it under the ops pushed after it, which may depend on it, so there is no safe general
+  fix. Keep a modal op from pushing anything until it ends, or commit through a separate op
+  after `modalEnd`, as the gestures in the node editor do.
+
 ## tooldef()
 
 Tools have a special tooldef() static function that "defines" the tool. It returns things like
