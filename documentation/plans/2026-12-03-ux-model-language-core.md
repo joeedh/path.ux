@@ -88,6 +88,12 @@ node viewport/toolbar/select-all {
   - A family of nodes is declared once over a set in state, such as one row for each shape. Its id is a pattern, and a snapshot lists the members.
   - A node carries a size for rules about target size. The prototype's sizes are declared numbers, and a control that declares none is `unverified`. A real host would have to report measured sizes in a snapshot (question 20).
   - A hotkey in the screen keymap needed a scope of its own to be recorded against.
+- **Instances of one editor (review of 2026-12-04, accepted, not built; question 28).**
+  - A scope names an editor definition, and a state term is a constant at module level. Splitting an area makes a second copy of an editor, and the two copies then share one scope and one binding for each term.
+  - Direction: a node id gains an instance id beside the scope. State that belongs to one copy of an editor is bound once for each instance, and state of the document stays bound once.
+  - path.ux already resolves the context to the editor an event came from. `Area.push_ctx_active` and `pop_ctx_active` keep one stack for each editor type in `AreaWrangler`. The screen wraps them around hotkey dispatch, widget event listeners, updates, popups and the modal path.
+  - A reader bound through the context therefore reads the right instance during an event. Between events it reads the instance that was current last.
+  - What is missing is on the model's side: the instance id, and a snapshot that reads the state of each instance.
 
 ### 3.4 Anchors and anchor families
 
@@ -119,6 +125,10 @@ family  object-hit {                             // many, not enumerated
   - Unknown, with the scopes where the same key now lives.
 - **A static anchor map (_prototype_).** `anchorMap` lists every anchor and how to reach it with no running app, and gives a family as one pattern. It gives a place to things that are not drawn, such as a row in a closed menu, which a snapshot cannot see (11.1 item 10).
 - A popup that no declared control opens is a fault in the model.
+- **The boundary between the schema and a snapshot (review of 2026-12-04, accepted, not built; question 27).**
+  - The static anchor map was built on a mock whose builders need no DOM. path.ux's builders need one, and a closed menu puts nothing in a snapshot (11.1 item 10). A route rule then cannot tell a missing command from one inside a menu nobody has opened.
+  - Direction: the emitter reads the same menu and control templates that the builders read. path.ux menus are already built from data templates, so a row that a template lists is in the schema whether or not the menu is open.
+  - Content computed at runtime, such as a menu that a function fills, is `unverified` until a snapshot holds it.
 - **From Visualnovel's anchor layer and not yet tried:**
   - **Who resolves the click.** A `dom` anchor is hit by the node itself, and a hit test at its centre verifies it. A `pick` anchor sits on a canvas whose own pick function resolves the click. The pick source above is the same idea.
   - **More answers.** Visualnovel's `resolveAnchor(map, live, action)` also answers `input`, `offscreen`, `wrong-subject` and `pane-closed`, which have no counterpart in the prototype.
@@ -206,6 +216,7 @@ export const DeleteSelected = tool({
 | `quiet-press`       | A press alone changes nothing                                             |
 | `min-target`        | Every pressable control is at least a given size                          |
 | `max-controls`      | An editor holds at most a given number of controls of one role            |
+| `trace`             | At each recorded input a pattern picks, named state keeps its value (3.7) |
 | `custom`            | Code over the model, printed as its own sentence                          |
 
 - Every rule carries an id and a `why`.
@@ -329,8 +340,45 @@ node viewport {
 - A slot states one exact type. A protocol that wanted "any variant" for a mode took a derived boolean in its place.
 - An app defines protocols of its own with the same API (section 4).
 - The prototype's `Selection` has slots for the items, an optional active element and an optional set of everything selectable. It asks for select-all and select-none routes. It has no mask and asks for no pick machine.
-- Not built: `extends`, `with`, parameters other than a kind, and invariants at the trace tier.
+- Not built: `extends`, `with` and parameters other than a kind. Invariants at the trace tier came later, below.
 - Not fixed: two editors that share one selection each contribute the same invariant, and it is reported twice.
+
+**One general rule over a trace (review of 2026-12-04, accepted; _prototype_, task B1).**
+
+- The review's finding: a protocol returns records of the closed kinds, so a new contract about behaviour needed a new kind in the checker or a rule written as code. Goal G1 asks for such contracts to be defined in the language.
+- The rule kind `trace` answers it for contracts about what an input may change. Its parts:
+  - `at` is a pattern that picks recorded inputs. It can name a step of a machine (its event, a restoring row, a step that leaves the start state or returns to it), the command the input ran, whether anything ran, and a predicate over the state on either side of the input.
+  - `keeps` is the state that must have the value it had before the input. It is a list of terms, or all state with derived state and the command's declared writes left out.
+  - `since` names an earlier input to compare with, in place of the state just before. The latest input that matches sets the mark, and an optional second pattern clears it.
+  - `ensures` is a predicate that must hold after the input.
+  - `each` checks the rule once for each machine, or once for each command.
+
+```ts
+// Entering paint mode finds the tool as it was when paint mode was left.
+const paintSlot: Rule = {
+  kind : "trace",
+  id   : "paint.slot-restored",
+  why  : "A tool chosen in a mode is expected to be there on the way back.",
+  at   : { before: not(eq(mode, "paint")), after: eq(mode, "paint") },
+  keeps: { terms: [activeTool] },
+  since: { event: { before: eq(mode, "paint"), after: not(eq(mode, "paint")) }, state: "before" },
+};
+```
+
+- The emitted text is one sentence: `keep tools.active at an input from [not tools.mode = paint] to [tools.mode = paint] as it was before the last input from [tools.mode = paint] to [not tools.mode = paint]`.
+- **What the experiment showed (12.4).**
+  - The three trace checks that were code in the checker are now three records of this kind in the library: a quiet press, restoring rows and declared writes. The checker reads the records, and its 102 earlier tests pass with no change to them.
+  - `Mode` is written as a protocol. A claim that binds a slot gets one slot-restored rule for each mode. The same rule written as a literal record needs no helper. Neither needed a change to the checker.
+  - A trace rule is `unverified` with no trace, and with a trace that holds no input it can compare. The first entry to a mode has no mark, so it is not compared.
+  - The touch transform keeps a trace rule, and flags one that names an event touch input does not send.
+  - A claim may now name the type of a slot. `Mode` needs it, because the mode state and the slot have types the app chooses.
+- **Tested against findings it was not designed from (12.4).** Nine findings of the paint app's UX review are about what an input changes. The form as designed states one of them. `ensures` was added after the findings were read, and states a second.
+- **What the form cannot say:**
+  - That state does change at an input. The review wants a pointer readout that moves during a drag, and an undo step after a brush is deleted.
+  - A count over a run of inputs, such as one undo step for one typed value. Predicates have no arithmetic (question 3), and a pattern picks one input at a time.
+  - Who took the input, such as a focused text field.
+  - Anything between the input and the state after it. A frame drawn half built is outside it (6.4).
+- Each of those is a `custom` rule today (question 32).
 
 ### 3.8 Input profiles
 

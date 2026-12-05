@@ -113,6 +113,12 @@ export class CanvasEditor extends Editor<DiagramDoc> {
   - A hotkey binds a tool constant.
   - The host reads what the model recorded and nothing fresher. The first version re-read an editor's keymap list on every key while the model had recorded the list once, and a review caught the difference.
 - **What a trace tests (_prototype_):** the key order, each machine step, restoring rows, presses that change state, declared writes, the declared reads of a coded check, the `watched` claim, and declared state that changed with no declared input.
+- **Trace boundaries (review of 2026-12-04, accepted, not built; question 31, task C11).**
+  - In the mock host an input is one synchronous dispatch, and the state on either side of it is read at once.
+  - In path.ux a `canRun` answer may arrive later, and path notifications are delivered together on a later frame. A recorder that reads state at the wrong moment would report a change outside any input, or a stale answer about what is enabled, where the app has no fault.
+  - Direction: the recorder states its boundaries. An input ends when every pending `canRun` answer has settled and the notification flush that follows it has run. A check that needs a boundary the recorder cannot give is `unverified`.
+  - A rule of the `trace` kind names its sampling points only as the state before an input and the state after it (3.7). The recorder's definition of those two points therefore applies to every such rule.
+  - State bound through the context has to be read for the instance the input went to (3.3).
 - **Notes for LLMs** (`note`) are ordinary data, shown in snapshots and diffs, and checked for presence on protocol instances (not for content).
 
 ### 6.5 Making the code read as the model
@@ -141,14 +147,18 @@ export class CanvasEditor extends Editor<DiagramDoc> {
 - **What the prototype built, by tier (_prototype_):**
   - Static: guarantees about enabled state, route rules, dead and borrowed key bindings, the machine checks, press coverage, invariants that contradict each other, unique keys, popups with no opener, declared sizes and control counts.
   - Snapshot: invariants, values against their declared types, guarantees over coded checks, and anchor resolution.
-  - Trace: the list in 6.4.
-  - Not built: everything in the table about pick layers, overlapping anchors, hover against click, slots restored on re-entry and duplicate selection stores.
+  - Trace: the list in 6.4, and rules of the `trace` kind (3.7). A slot restored on re-entry to a mode is one of those rules.
+  - Not built: everything in the table about pick layers, overlapping anchors, hover against click and duplicate selection stores.
 - **How static checks are decided (_prototype_).** A small solver enumerates the abstract states of the terms that the predicates in question mention. It proves an implication, or refutes it with a state.
   - The size of a universe comes from a stated argument: any real state can be cut down to the named constants plus one witness for each thing an atom can demand.
   - Each scalar or optional term gets a stand-in element of its own.
   - A reference to a sub-kind ranges over its root kind's universe. The solver does not know that two sub-kinds are disjoint, so a refutation that depends on that can be spurious.
   - A membership or containment test between two different types of element answers `unknown`, and `unknown` becomes `unverified`.
   - Reviews found three false proofs after the solver's own tests passed (section 12). A false proof reads the same as a true one, so a solver for this language needs tests aimed at soundness.
+- **Soundness of refutations (review of 2026-12-04, accepted, not built; question 30, tasks B2 to B4).**
+  - A `violated` from the static tier claims that some real state breaks the rule. The solver can answer with a state no app can be in, because a reference to a sub-kind ranges over the universe of its root kind.
+  - Direction: sub-kinds are disjoint in the solver's abstraction. Each counterexample is replayed through the type validator and the predicate evaluator before it is reported, and one that fails the replay is `unverified`.
+  - A finding from a snapshot or a trace shows a recorded state, so the fault is in the static tier alone.
 - **What no tier sees (_prototype_):** state the model does not declare, what a named handler does, and measured sizes.
 
 ## 8. Worked sketch: the scratch example, normalised

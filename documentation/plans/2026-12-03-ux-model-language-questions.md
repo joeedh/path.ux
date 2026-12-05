@@ -77,13 +77,30 @@ Raised by the prototype (section 12):
 25. **Proofs withdrawn too readily.** A proof lists every invariant that shares state with the predicates it used. The list can include an invariant the proof did not need, so a proof may be withdrawn that could have stood. Is tracking the invariants a proof really used worth its cost?
 26. **Rules that conflict.** The toolbar limit and "both editors offer Select All the same way" could not both be met by the obvious fix, and the checker reported the second when the first was fixed. Should a rule set be checked for rules that no model can meet together?
 
+Raised by the review of 2026-12-04. The owner accepted all five findings and the direction suggested for each on 2026-12-04:
+
+27. **The boundary between the schema and a snapshot (3.4).** Direction: the emitter reads menu and control templates as data, and content computed at runtime is `unverified`.
+    - Open: which path.ux builders can be read as templates without a DOM, and what a route rule reports for a menu that a function fills.
+28. **Instances of one editor (3.3).** Direction: an instance id beside the scope, and state bound once for each instance.
+    - path.ux already resolves the context to the editor an event came from, so the open part is the model's: where the instance id comes from, whether it survives a saved layout, and how a rule speaks about "the other copy".
+29. **Protocols against rule kinds (3.7).** Direction: one general rule over a trace. Built on the mock as the rule kind `trace` (task B1).
+    - Open: question 32.
+30. **Soundness of refutations (section 7).** Direction: disjoint sub-kinds, and a replay of each counterexample before it is reported.
+    - Open: whether a replay can run for a counterexample that names stand-in elements, which have no real value.
+31. **Trace boundaries (6.4).** Direction: the recorder states where an input ends, and a check that needs a boundary it cannot give is `unverified`.
+    - Open: what the recorder does with a `canRun` answer that never settles, and whether a boundary costs a frame of delay for each recorded input.
+32. **What the `trace` rule kind should grow.** The paint app's UX review asked for four things the form cannot say (3.7): state that must change at an input, a count over a run of inputs, who took the input, and what is drawn between an input and the state after it.
+    - Each is a `custom` rule today. Adding a part to the form for each would cover the review, and would also be a form fitted to one app's findings.
+    - The mobile rules of the paint app (stage 7 of its integration plan) are the next findings the form has not seen.
+
 ## 10. Claims to falsify in the pressure test
 
 A fresh agent, given the files of this plan and the code but not the reasoning. The grounding pass (section 11) has already answered some of these as written; each such claim carries a note. Sections 0 to 10 were revised from the prototype on 2026-12-03, and each claim below also says what the prototype did and did not show. The prototype was not a pressure test, and it ran on a mock host.
 
 - Protocols (obligations + invariants + `implements`) are expressive enough to define Selection, Mode, Gesture and Request without engine primitives, for every behaviour in the survey.
   - Grounding: `Selection<K>` as written does not fit NodeEditor (11.1 item 7), and `Mode` as written is smaller than a real toolmode (item 12).
-  - Prototype: `Selection` and three protocols of an app were written with no engine primitive. Two obligations needed a rule written as code. `Mode`, `Gesture` and `Request` were not written as protocols.
+  - Prototype: `Selection` and three protocols of an app were written with no engine primitive. Two obligations needed a rule written as code. `Gesture` and `Request` were not written as protocols.
+  - Task B1: `Mode` in its minimal form was written as a protocol, with its slot-restored invariant at the trace tier (3.7).
 - Static, snapshot and trace tiers cover the checks in section 7 without needing a fourth.
   - Grounding: Visualnovel's state fixtures were a candidate fourth. They are left out for now (question 11).
   - Prototype: three tiers were enough for two mock apps. The results needed two more values, `observed` and `waived`.
@@ -109,6 +126,9 @@ A fresh agent, given the files of this plan and the code but not the reasoning. 
 Claims the prototype adds:
 
 - The solver never reports a false proof. Reviews found three after its own tests passed (section 7).
+- The checker never reports a violation that no real state shows. The static tier fails this today where a refutation depends on two sub-kinds being disjoint (section 7, question 30).
+- A contract about what an input may change can be stated as a `trace` record, with no rule written as code. Task B1 showed it for five contracts, and for two of nine findings of a UX review the form was not designed from (12.4).
+- A recorder on path.ux can give the state before and after an input, with asynchronous `canRun` answers and notifications delivered on a later frame (6.4, question 31).
 - A proof is withdrawn whenever evidence breaks something it rests on, for every rule kind that uses the solver.
 - One model of a real editor can pass a desktop rule set and a touch rule set. The prototype showed it for a mock app that was reworked with that aim.
 - A machine table can be both run and recorded by path.ux's modal ToolOps.

@@ -181,3 +181,38 @@ Each review found faults that the prototype's own tests had passed.
 - Nothing 3D was built: no spaces, no anchor families, no hit layers and no sampling.
 - Sizes are declared numbers.
 - No pressure test was run. The owner asked for three code reviews in its place for this run.
+
+### 12.4 The trace rule experiment (2026-12-04)
+
+Task B1 of the task list, which follows from the review finding about protocols and rule kinds (question 29, 3.7).
+
+- Built on the branch `uxmodel-trace-rules`, in scripts/uxmodel/trace_rules.ts, with the records in library.ts and the tests in tests/uxmodel/tracerules.test.ts. The branch has not landed on `master`.
+- The test set for the experiment, written before it:
+  - State a quiet press, restoring rows and declared writes in the new form.
+  - Then state "a tool slot returns to its value when a mode is left and entered again" with no change to the checker and no rule written as code.
+- **Result.**
+  - The three checks are three records in the library. The checker's own reports of them are produced from those records, and the 102 tests that existed before pass with no change to them.
+  - The slot rule is a literal record in a test, and it is also what the `Mode` protocol returns for a claim. An app that remembers the tool is `observed`, an app that forgets it is `violated` with the two inputs named, and a first entry to a mode is `unverified`.
+  - 14 tests were added, and the suite is 116.
+- **A fault the checker caught in the experiment's own test.** A test changed a status message between two inputs, and the existing check for a change outside any input reported it. The test was rewritten so that a command makes the change.
+- **Tested against the paint app's UX review.** The form was designed before the review's 46 findings were read. Nine of them are about what an input changes:
+
+| Finding                                                  | Stated by                                                      |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| U24, a selection click adds an undo step                 | The form as designed, one rule for each selection command; run |
+| U12, a refusal stays in the status line                  | `ensures`, which was added after the findings were read        |
+| U38, New discards unsaved work                           | No trace rule needed: an `enabled` rule that forbids it        |
+| U18, the pointer readout freezes during a drag           | Not stated: asks that state does change                        |
+| U28, deleting a brush leaves no undo step                | Not stated: asks that state does change                        |
+| U25, one typed value leaves four undo steps              | Not stated: a count, and an input that a text field took       |
+| U26, each arrow-key nudge is an undo step                | Not stated: a count over a run of inputs                       |
+| U27, some brush settings are undoable and others are not | Not stated: agreement across a set of commands                 |
+| U19, a drag leaves the old selection marked              | Not tried: may be stated by `ensures` over a fact of the app   |
+
+- Two more findings are about the moment after an input and are outside the form: a frame drawn half built (U15, question 31) and a notice that moves the menu bar (U29, since a position is not state, question 20).
+- U24 and U12 each need state the paint app does not declare today: the depth of the undo stack, and the status message.
+- **Limits.**
+  - `ensures` is fitted to U12, so U12 is no longer a finding the form has not seen.
+  - The mock host never runs a refused command, so the record "an input that runs nothing changes nothing" was tested on an input written by hand.
+  - The sampling points are the mock host's. Question 31 is untouched.
+  - scripts/uxmodel/check.ts is still over the size limit for a source file (task H6).
