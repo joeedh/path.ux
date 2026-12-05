@@ -80,6 +80,7 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - [x] B1. A general trace rule form, which would also be the first invariant at the trace tier (R2, 3.7). The test is to express `quiet-press`, restoring rows and declared writes with it, and then to state "a tool slot returns to its value when a mode is left and entered again" with no change to the checker and no rule written as code (section 4, `Mode`).
   - Done 2026-12-04 on the branch `uxmodel-trace-rules`, which has not landed. The rule kind is `trace` (3.7), and the record of the run is 12.4.
   - The test passed. Against the paint app's UX review the form stated two of the nine findings about what an input changes, and B12 holds what it lacked.
+  - A review with fresh context found five faults in the evaluator, all fixed. The limits that remain are listed in 12.4.
 - [ ] B2. Test the solver against a brute-force evaluator on generated formulas (R3, section 7). Reviews found three false proofs by reading the code, after the solver's own tests had passed.
 - [ ] B3. Replay each counterexample through the type validator and the predicate evaluator before it is reported as `violated` (R3).
 - [ ] B4. Make sub-kinds disjoint in the solver's abstraction (R3, question 16).
@@ -90,7 +91,7 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - [ ] B9. Record the invariants a proof really used, in place of every invariant that shares state with it (question 25).
 - [ ] B10. Report rules that no model can meet together (question 26).
 - [ ] B11. An "absent" state beside "disabled" for a control that is not drawn, since a hidden control and a refused control are different facts (11.1 item 11).
-- [ ] B12. Decide what the `trace` rule kind grows (question 32): state that must change at an input, a count over a run of inputs, and who took the input. Each is a rule written as code today. **Owner:** say whether to add them now or to wait for the paint app's mobile rules, which the form has not seen.
+- [ ] B12. Decide what the `trace` rule kind grows (question 32): state that must change at an input, a count over a run of inputs, and who took the input. Each is a rule written as code today. Decided by the owner on 2026-12-04: wait for the paint app's mobile rules, which the form has not seen, and write these rules as code until then.
 
 ### C. First slice on real path.ux
 
@@ -170,7 +171,7 @@ No task here is scheduled. Each is named in the plan as deferred or untested.
 - [ ] H2. Fold what is still current in resume.md (repository root, untracked) into the plan files, and delete it. It predates the prototype.
 - [ ] H3. **Owner:** remove the worktree at `C:\dev\path.ux-uxmodel-prototype` and the branch `uxmodel-prototype`, which are landed and still on disk.
   - The worktree now holds the branch `uxmodel-trace-rules` (B1), so it stays until that branch lands.
-- [ ] H7. **Owner:** say when `uxmodel-trace-rules` lands on `master`. It changes scripts/uxmodel and tests/uxmodel only, and is two commits on top of `master` as of 2026-12-04.
+- [ ] H7. **Owner:** say when `uxmodel-trace-rules` lands on `master`. It changes scripts/uxmodel and tests/uxmodel only, and sits on top of `master` as of 2026-12-04.
 - [ ] H4. **Owner:** push `master` again once H1 is committed.
 - [ ] H5. Run the plan's own formatting and prose checks after each change (`pnpm run format:check`, `pnpm run lint:prose`).
 - [ ] H6. Split scripts/uxmodel/check.ts, which is 38 KB. The file-size rule being added to CLAUDE.md sets the limit for a source file at 35 KB.

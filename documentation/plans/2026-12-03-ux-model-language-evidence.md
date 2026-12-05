@@ -193,7 +193,7 @@ Task B1 of the task list, which follows from the review finding about protocols 
 - **Result.**
   - The three checks are three records in the library. The checker's own reports of them are produced from those records, and the 102 tests that existed before pass with no change to them.
   - The slot rule is a literal record in a test, and it is also what the `Mode` protocol returns for a claim. An app that remembers the tool is `observed`, an app that forgets it is `violated` with the two inputs named, and a first entry to a mode is `unverified`.
-  - 14 tests were added, and the suite is 116.
+  - 20 tests were added, and the suite is 122.
 - **A fault the checker caught in the experiment's own test.** A test changed a status message between two inputs, and the existing check for a change outside any input reported it. The test was rewritten so that a command makes the change.
 - **Tested against the paint app's UX review.** The form was designed before the review's 46 findings were read. Nine of them are about what an input changes:
 
@@ -211,8 +211,20 @@ Task B1 of the task list, which follows from the review finding about protocols 
 
 - Two more findings are about the moment after an input and are outside the form: a frame drawn half built (U15, question 31) and a notice that moves the menu bar (U29, since a position is not state, question 20).
 - U24 and U12 each need state the paint app does not declare today: the depth of the undo stack, and the status message.
+- **A review by an agent with fresh context found five faults that the experiment's tests had passed.** Each reported the wrong status, each was confirmed with a probe, and each is fixed with a test.
+  - A rule checked for each machine or command that also named its own was checked once for every subject. One input was reported several times, some of them against the wrong machine.
+  - A mark taken after an input was compared with that same input, so such a rule always held.
+  - A rule with `keeps` and `ensures` was `observed` when only `ensures` had been checked.
+  - A kept term the trace holds no value for read as unchanged, so a `Mode` claim whose slot was never bound was `observed`. It is `unverified` now.
+  - The printed sentence left out whether the input ran, and said "runs" for a command that may have refused.
+  - Two tests passed because nothing in their traces matched. Each now reaches the case its name states.
+  - The review found no difference between the old coded checks and the three records that replaced them.
 - **Limits.**
   - `ensures` is fitted to U12, so U12 is no longer a finding the form has not seen.
+  - The slot rule reports an app that remembers correctly when one input both enters a mode and picks a tool on purpose. The review raised it, and it is not fixed.
+  - A round trip in which the slot never changes in the other mode is `observed`, although that trace cannot tell an app that remembers from one that forgets.
+  - `Mode` returns no rule, and no finding, for a mode state that is neither an enum nor a variant.
+  - The touch transform reads only the event a pattern names. A rule whose predicates read a fact touch input lacks is logged as kept, and is `unverified` when checked.
   - The mock host never runs a refused command, so the record "an input that runs nothing changes nothing" was tested on an input written by hand.
   - The sampling points are the mock host's. Question 31 is untouched.
   - scripts/uxmodel/check.ts is still over the size limit for a source file (task H6).
