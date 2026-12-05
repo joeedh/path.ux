@@ -226,6 +226,7 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 ### Stage 4: the UX model on the desktop app — todo
 
 - **This stage gets its own detailed plan and pressure test** before work starts. That plan turns the table under "What it tests in the UX model" into acceptance checks.
+  - Written and pressure-tested on 2026-12-05: [the stage 4 plan](2026-12-05-paint-app-stage-4.md). It waits for the owner's decisions in its section 4.
 - Carry out group C of the task list against the app: nodes from the builders, state bound to datapaths, an action id on `HotKey`, buttons that disable from `canRun`, a machine table on a modal ToolOp, a trace recorder with stated boundaries, emission.
 - Write the app's desktop rule set, starting from the UX review of stage 3 and the prototype's house rules, and run the checker.
 - Fix the UX until the rules pass, and record each change with the finding that asked for it.
