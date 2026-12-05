@@ -30,6 +30,11 @@ export interface TraceRuleResult {
   readonly checked: number;
   /** Counts the inputs that matched while there was nothing to compare them with. */
   readonly uncompared: number;
+  /**
+   * Counts the inputs, among the uncompared ones, whose `at` pattern reads a term the trace did
+   * not record, so that whether they match is unknown.
+   */
+  readonly unmatched: number;
   /** The kept terms that the trace holds no value for, so that no input could be compared. */
   readonly unrecorded: readonly string[];
   readonly hits: readonly TraceHit[];
@@ -66,7 +71,11 @@ function stepMatches(model: Model, pattern: StepPattern, event: TraceEvent): boo
   );
 }
 
-function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): boolean {
+/**
+ * Tells whether an input matches a pattern. Returns undefined when the rest of the pattern
+ * matches and a predicate reads a term the state does not hold, so that the answer is unknown.
+ */
+function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): boolean | undefined {
   if (pattern.step !== undefined && !stepMatches(model, pattern.step, event)) {
     return false;
   }
@@ -76,19 +85,23 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
   if (pattern.ran !== undefined && pattern.ran !== event.ran) {
     return false;
   }
-  // a fact belongs to the input, so a predicate on either side may read it. A predicate that
-  // reads a term the state does not hold does not match
-  if (
-    pattern.before !== undefined &&
-    evalRecorded(pattern.before, event.facts, event.before.values) !== true
-  ) {
+  // a fact belongs to the input, so a predicate on either side may read it
+  const before =
+    pattern.before === undefined
+      ? true
+      : evalRecorded(pattern.before, event.facts, event.before.values);
+  const after =
+    pattern.after === undefined
+      ? true
+      : evalRecorded(pattern.after, event.facts, event.after.values);
+  if (before === false || after === false) {
     return false;
   }
-  return (
-    pattern.after === undefined ||
-    evalRecorded(pattern.after, event.facts, event.after.values) === true
-  );
+  return before === undefined || after === undefined ? undefined : true;
 }
+
+/** Stands for a mark that may or may not have been taken or cleared, so nothing is compared with it. */
+const UNKNOWN_MARK = { unknown: true } as const;
 
 /** Ties a pattern to the machine or the command a rule is being checked for. */
 function bound(pattern: EventPattern, rule: TraceRule, subject: string | undefined): EventPattern {
@@ -184,6 +197,7 @@ export function evalTraceRule(
 ): TraceRuleResult {
   let checked = 0;
   let uncompared = 0;
+  let unmatched = 0;
   const hits: TraceHit[] = [];
   const unrecorded = new Set<string>();
 
@@ -192,20 +206,34 @@ export function evalTraceRule(
     const since = rule.since === undefined ? undefined : bound(rule.since.event, rule, subject);
     const until =
       rule.since?.until === undefined ? undefined : bound(rule.since.until, rule, subject);
-    let mark: { readonly state: TraceState; readonly index: number } | undefined;
+    let mark:
+      { readonly state: TraceState; readonly index: number } | typeof UNKNOWN_MARK | undefined;
+    // a mark pattern that cannot be read leaves the mark unknown until one that can be read
+    const remark = (matched: boolean | undefined, state: TraceState, index: number) => {
+      if (matched === true) {
+        mark = { state, index };
+      } else if (matched === undefined) {
+        mark = UNKNOWN_MARK;
+      }
+    };
 
     trace.forEach((event, index) => {
-      const marks = since !== undefined && eventMatches(model, since, event);
+      const marks = since === undefined ? false : eventMatches(model, since, event);
       // the state before an input can be compared with the state after that same input, and
       // the state after it cannot, so a mark taken after an input serves only later inputs
-      if (marks && rule.since?.state === "before") {
-        mark = { state: event.before, index };
+      if (rule.since?.state === "before") {
+        remark(marks, event.before, index);
       }
-      // a rule with a mark compares nothing at an input that has none, its ensures included
-      if (eventMatches(model, at, event) && rule.since !== undefined && mark === undefined) {
+      const matches = eventMatches(model, at, event);
+      const known = mark === undefined || "state" in mark ? mark : undefined;
+      if (matches === undefined) {
         uncompared++;
-      } else if (eventMatches(model, at, event)) {
-        const from = mark?.state ?? event.before;
+        unmatched++;
+      } else if (matches && rule.since !== undefined && known === undefined) {
+        // a rule with a mark compares nothing at an input that has none, its ensures included
+        uncompared++;
+      } else if (matches) {
+        const from = known?.state ?? event.before;
         const compared =
           rule.keeps === undefined ? undefined : differing(model, rule.keeps, event, from);
         for (const path of compared !== undefined && "missing" in compared
@@ -231,19 +259,22 @@ export function evalTraceRule(
           checked++;
         }
         if (broke || (changed !== undefined && changed.length > 0)) {
-          hits.push({ index, event, subject, changed: changed ?? [], broke, since: mark?.index });
+          hits.push({ index, event, subject, changed: changed ?? [], broke, since: known?.index });
         }
       }
-      if (marks && rule.since?.state === "after") {
-        mark = { state: event.after, index };
+      if (rule.since?.state === "after") {
+        remark(marks, event.after, index);
       }
-      if (until !== undefined && eventMatches(model, until, event)) {
+      const clears = until === undefined ? false : eventMatches(model, until, event);
+      if (clears === true) {
         mark = undefined;
+      } else if (clears === undefined && mark !== undefined) {
+        mark = UNKNOWN_MARK;
       }
     });
   }
   hits.sort((a, b) => a.index - b.index);
-  return { checked, uncompared, unrecorded: [...unrecorded], hits };
+  return { checked, uncompared, unmatched, unrecorded: [...unrecorded], hits };
 }
 
 function stepText(step: StepPattern): string {
@@ -328,12 +359,16 @@ export function checkTraceRule(
     ];
   }
   const result = evalTraceRule(model, rule, trace);
-  const idle =
+  const idle = [
     result.unrecorded.length > 0
       ? `; the trace records no value for ${result.unrecorded.join(", ")}`
-      : result.uncompared > 0
-        ? `; ${result.uncompared} matching input(s) had nothing to be compared with`
-        : "";
+      : result.uncompared > result.unmatched
+        ? `; ${result.uncompared - result.unmatched} matching input(s) had nothing to be compared with`
+        : "",
+    result.unmatched > 0
+      ? `; ${result.unmatched} input(s) were not compared, because the pattern they had to match reads a term the trace did not record`
+      : "",
+  ].join("");
   if (result.hits.length > 0) {
     return result.hits.map((hit) => {
       const who = hit.subject === undefined ? "" : `${hit.subject}: `;

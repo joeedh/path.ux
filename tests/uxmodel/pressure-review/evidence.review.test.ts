@@ -214,11 +214,36 @@ describe("review: trace rules", () => {
       ),
       ev(st([[doc, 1]]), st([[doc, 2]]), { command: "type" }),
     ];
-    // FAULT: whether the mark was cleared is unknown, so input 2 should not be compared
+    // FIXED: whether the mark was cleared is unknown, so input 2 is not compared
     expect(one(check(new Model(), set([rule]), { trace }), "modal")).toMatchObject({
-      status : "violated",
-      message: "tr.doc changed since after input 0 (click ed/cmd:act)",
+      status : "unverified",
+      message:
+        "no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
     });
+
+    // a since pattern that cannot be read makes the mark unknown in the same way
+    const retaken: Rule = {
+      kind : "trace",
+      id   : "retaken",
+      why  : "review",
+      at   : { command: "type" },
+      keeps: { terms: [doc] },
+      since: { event: { after: eq(dialog, true) }, state: "after" },
+    };
+    const trace2 = [
+      ev(
+        st([[doc, 1]]),
+        st([
+          [doc, 1],
+          [dialog, true],
+        ])
+      ),
+      ev(st([[doc, 1]]), st([[doc, 5]])),
+      ev(st([[doc, 5]]), st([[doc, 5]]), { command: "type" }),
+    ];
+    expect(statuses(check(new Model(), set([retaken]), { trace: trace2 }), "retaken")).toEqual([
+      "unverified",
+    ]);
   });
 
   it("R2 an `at` pattern over a missing term drops the input without saying so", () => {
@@ -242,10 +267,11 @@ describe("review: trace rules", () => {
         ])
       ),
     ];
-    // FAULT (reporting): input 0 may match and changed doc; nothing mentions it was skipped
+    // FIXED: input 0 may match and changed doc, and the report says it was not compared
     expect(one(check(new Model(), set([rule]), { trace }), "guarded")).toMatchObject({
       status : "observed",
-      message: "held at each of 1 matching input(s)",
+      message:
+        "held at each of 1 matching input(s); 1 input(s) were not compared, because the pattern they had to match reads a term the trace did not record",
     });
   });
 
