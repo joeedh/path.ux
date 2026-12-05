@@ -2,11 +2,12 @@
 // (`simulate.ts`), over random pairs of machines on one surface. The shapes the first search
 // cannot make are here: two machines with machine-level `when`, a set-valued term, a derived term
 // two levels deep and over the set, key rows during a gesture, handlers of one name on both
-// machines with separate declarations, two commands, and requirements that refuse
+// machines with separate declarations, two commands, requirements that refuse, and rows that
+// start a machine on a command a key binding runs
 import { describe, expect, it } from "vitest";
 import { check } from "../../../scripts/uxmodel/check";
 import { definitionPred } from "../../../scripts/uxmodel/check_frame";
-import { effectsOf, takenFirst } from "../../../scripts/uxmodel/check_machines";
+import { effectsOf, surroundingsOf } from "../../../scripts/uxmodel/check_machines";
 import {
   DESKTOP,
   machine,
@@ -32,7 +33,15 @@ import {
   type Term,
 } from "../../../scripts/uxmodel/predicate";
 import { bool, kind, ref, setOf } from "../../../scripts/uxmodel/types";
-import { explore, freeOf, looseWrite, strictWrite, type Run, type World } from "./simulate";
+import {
+  explore,
+  freeOf,
+  looseWrite,
+  strictWrite,
+  type Keymap,
+  type Run,
+  type World,
+} from "./simulate";
 
 const K = kind("R3SimK");
 const terms = {
@@ -52,6 +61,7 @@ const assume = definitions.map(definitionPred);
 const STATES = ["i", "p", "q"];
 const EVENTS = ["press", "release", "move", "key:Escape"];
 const COMMANDS = ["c1", "c2"];
+const KEYS = ["key:Escape", "key:Enter"];
 const STRICT = [0, 1, 2, 3];
 
 function rng(seed: number) {
@@ -66,9 +76,10 @@ interface Case {
   readonly machines: MachineDef[];
   readonly requires: Map<string, Pred>;
   readonly commandWrites: Map<string, readonly Term[] | undefined>;
+  readonly keymap?: Keymap;
 }
 
-function generate(r: (n: number) => number, keysAtStart: boolean): Case {
+function generate(r: (n: number) => number, commandStarts: boolean): Case {
   const atoms: (() => Pred)[] = [
     () => eq(x, r(2) === 0),
     () => eq(y, r(2) === 0),
@@ -99,7 +110,18 @@ function generate(r: (n: number) => number, keysAtStart: boolean): Case {
     const n = 2 + r(4);
     for (let i = 0; i < n; i++) {
       const from = i === 0 ? "i" : STATES[r(3)];
-      const events = from === "i" && !keysAtStart ? EVENTS.slice(0, 3) : EVENTS;
+      // a key never reaches a machine at its start state, so a start row is on a command instead
+      if (commandStarts && i > 0 && from === "i" && r(3) === 0) {
+        rows.push(
+          row(from, `command:${COMMANDS[r(2)]}`, STATES[r(3)], {
+            when    : r(2) === 0 ? undefined : pred(1, stateAtoms),
+            does    : r(2) === 0 ? ["h1", "h2"][r(2)] : undefined,
+            restores: r(2) === 0 ? true : undefined,
+          })
+        );
+        continue;
+      }
+      const events = from === "i" ? EVENTS.slice(0, 3) : EVENTS;
       rows.push(
         row(from, i === 0 ? "press" : events[r(events.length)], i === 0 ? "p" : STATES[r(3)], {
           when    : r(2) === 0 ? undefined : pred(1),
@@ -116,7 +138,9 @@ function generate(r: (n: number) => number, keysAtStart: boolean): Case {
         writes[h] = declared;
       }
     }
-    return machine(id, "i", rows, r(3) === 0 ? pred(1) : undefined, writes);
+    // a command carries no pointer event, so a machine that starts on one reads no pointer fact
+    const when = r(3) === 0 ? pred(1, commandStarts ? stateAtoms : atoms) : undefined;
+    return machine(id, "i", rows, when, writes);
   });
   const guards = machines.flatMap((m) => m.transitions.flatMap((t) => (t.when ? [t.when] : [])));
   const stateOnly = guards.filter((p) => !JSON.stringify(p).includes(b.path));
@@ -127,7 +151,18 @@ function generate(r: (n: number) => number, keysAtStart: boolean): Case {
     ])
   );
   const commandWrites = new Map(COMMANDS.map((c) => [c, writesOf()]));
-  return { machines, requires, commandWrites };
+  if (!commandStarts) {
+    return { machines, requires, commandWrites };
+  }
+  const bindings = new Map<string, string>();
+  for (const key of KEYS) {
+    const pick = r(3);
+    if (pick > 0) {
+      bindings.set(key, COMMANDS[pick - 1]);
+    }
+  }
+  const keymap = { when: r(2) === 0 ? undefined : pred(1, stateAtoms), bindings };
+  return { machines, requires, commandWrites, keymap };
 }
 
 function modelOf(c: Case): Model {
@@ -152,6 +187,17 @@ function modelOf(c: Case): Model {
     machines   : c.machines.map((m) => m.id),
     rawHandlers: 0,
   });
+  if (c.keymap !== undefined) {
+    const bindings = [...c.keymap.bindings].map(([key, command]) => ({
+      chord: key.slice(4),
+      command,
+    }));
+    model.addKeymap({ id: "km", when: c.keymap.when, bindings });
+    model.setChain({ scope: "ed", keymaps: ["km"] });
+    for (const { chord, command } of bindings) {
+      model.addRoute({ command, via: "hotkey", scope: "ed", chord, keymap: "km" });
+    }
+  }
   model.definitions.push(...definitions);
   return model;
 }
@@ -164,6 +210,7 @@ function worldOf(c: Case, how: number | "loose"): World {
   return {
     terms,
     machines: c.machines,
+    keymap  : c.keymap,
     requires: c.requires,
     handler : (m, h) => effect(c.machines.find((d) => d.id === m)?.writes?.[h], 0),
     command : (id) => effect(c.commandWrites.get(id), 1),
@@ -182,7 +229,7 @@ function judge(c: Case, tally: Tally) {
     list.push(text);
     tally.wrong.set(kind, list);
   };
-  const keys = ["key:Escape"];
+  const keys = KEYS;
   const loose = explore(worldOf(c, "loose"), keys);
   const strict: Run[] = STRICT.map((how) => explore(worldOf(c, how), keys));
   const model = modelOf(c);
@@ -195,20 +242,19 @@ function judge(c: Case, tally: Tally) {
   };
 
   for (const def of c.machines) {
-    // a contradiction in a machine with a key row out of its start state is counted apart
-    const keyStart = def.transitions.some((t) => t.from === def.initial && t.on.startsWith("key:"));
+    // a contradiction in a machine that starts on a command is counted apart
+    const commandStart = def.transitions.some((t) => t.on.startsWith("command:"));
     const add = (kind: string, text: string) =>
-      addTo(keyStart ? `${kind} (key row at start)` : kind, text);
-    const paths = new MachinePaths(def, {
-      profile: DESKTOP,
-      assume,
-      takenFirst: takenFirst(model, def.id),
-      effects,
-    });
+      addTo(commandStart ? `${kind} (command row)` : kind, text);
+    const around = surroundingsOf(model, def.id);
+    const paths = new MachinePaths(def, { profile: DESKTOP, assume, ...around, effects });
     def.transitions.forEach((t, i) => {
       const id = `${def.id}#${i}`;
       const fires = paths.fires(i);
       claim("fires", fires !== "unknown");
+      if (t.on.startsWith("command:")) {
+        claim(`command row fires ${fires}`, fires !== "unknown");
+      }
       if (fires === "no" && loose.fired.has(id)) {
         add("fires-no", `${id} ${text}`);
       }
@@ -259,7 +305,7 @@ function judge(c: Case, tally: Tally) {
     }
 
     // the sure issues of the structural check, which reports them as violations
-    for (const issue of machineIssues(def, DESKTOP, assume, effects)) {
+    for (const issue of machineIssues(def, DESKTOP, assume, effects, around)) {
       if (issue.undecided) {
         continue;
       }
@@ -330,11 +376,11 @@ function judge(c: Case, tally: Tally) {
   }
 }
 
-function search(seed: number, cases: number, keysAtStart: boolean) {
+function search(seed: number, cases: number, commandStarts: boolean) {
   const r = rng(seed);
   const tally: Tally = { wrong: new Map(), asked: new Map() };
   for (let n = 0; n < cases; n++) {
-    judge(generate(r, keysAtStart), tally);
+    judge(generate(r, commandStarts), tally);
   }
   const wrong = Object.fromEntries([...tally.wrong].map(([k, v]) => [k, v.length]));
   const asked = Object.fromEntries(
@@ -359,15 +405,21 @@ describe("review 3: path analysis against an independent interpreter", () => {
     });
   }, 60_000);
 
-  it("machines with key rows out of the start state", () => {
-    const { wrong } = search(77, 600, true);
-    // FAULT (K1): a key row out of the start state is said to fire, and every claim downstream of
-    // it inherits that
-    expect(wrong).toEqual({
-      "fires-yes (key row at start)"     : 280,
-      "holds-violated (key row at start)": 72,
-      "reach-yes (key row at start)"     : 86,
-      "proved-sound-unreached"           : 5,
+  it("machines that start on a command a key binding runs", () => {
+    const { wrong, asked } = search(77, 600, true);
+    // FIXED (K1): a key row out of the start state is rejected, so none is generated; a row on
+    // the command a binding runs is judged with the binding's route, and no claim about it is
+    // contradicted. FAULT (K2): as in the search above
+    expect(wrong).toEqual({ "proved-sound-unreached": 6 });
+    expect(asked).toEqual({
+      fires                               : "312/4151 undecided",
+      holds                               : "589/1914 undecided",
+      "holds undecided, never-refused"    : "6/6 undecided",
+      "holds undecided, refused-somewhere": "583/583 undecided",
+      stateReach                          : "75/3600 undecided",
+      "command row fires no"              : "0/164 undecided",
+      "command row fires unknown"         : "61/61 undecided",
+      "command row fires yes"             : "0/79 undecided",
     });
   }, 60_000);
 });

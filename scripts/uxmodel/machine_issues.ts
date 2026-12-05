@@ -2,6 +2,8 @@ import {
   DESKTOP,
   hasEvent,
   knownEvent,
+  rowProblem,
+  startCommand,
   statesOf,
   transitionText,
   type MachineDef,
@@ -9,8 +11,15 @@ import {
   type TransitionDef,
   type Verdict,
 } from "./machine";
-import { factsText, MachinePaths, NO_EFFECTS, type Effects } from "./machine_paths";
-import { always, and, never, or, type Pred } from "./predicate";
+import {
+  factsText,
+  MachinePaths,
+  NO_EFFECTS,
+  type CommandStarts,
+  type Effects,
+  type PathOptions,
+} from "./machine_paths";
+import { always, and, or, type Pred } from "./predicate";
 import { implies, satisfiable } from "./solve";
 
 export interface MachineIssue {
@@ -23,7 +32,8 @@ export interface MachineIssue {
     | "unreachable-state"
     | "trap-state"
     | "no-cancel"
-    | "unreachable-command";
+    | "unreachable-command"
+    | "malformed-row";
   readonly subject: string;
   readonly message: string;
   /** True when the analysis could not decide whether the fault is there. */
@@ -33,6 +43,33 @@ export interface MachineIssue {
 }
 
 const ANY_INPUT: Profile = { name: "any", lacks: [], assume: [] };
+
+/** What the rest of the app does to a machine: the machines before it, and the routes of commands. */
+export interface Surroundings {
+  /** Says when an earlier machine on the surface takes an event in the machine's start state. */
+  readonly takenFirst?: (event: string) => Pred;
+  /** Says when the command of a `command:<id>` row runs. */
+  readonly starts?: CommandStarts;
+}
+
+function pathsOf(
+  def: MachineDef,
+  profile: Profile,
+  invariants: readonly Pred[],
+  effects: Effects,
+  around: Surroundings,
+  extra: Partial<PathOptions> = {}
+): MachinePaths {
+  const { takenFirst, starts } = around;
+  return new MachinePaths(def, {
+    profile,
+    assume: invariants,
+    takenFirst,
+    starts,
+    effects,
+    ...extra,
+  });
+}
 
 /**
  * Lists the rows that can fire on a platform, given what always holds of the app's state and
@@ -44,10 +81,10 @@ export function firingRows(
   def: MachineDef,
   profile: Profile,
   invariants: readonly Pred[],
-  takenFirst: (event: string) => Pred = () => never,
-  effects: Effects = NO_EFFECTS
+  effects: Effects = NO_EFFECTS,
+  around: Surroundings = {}
 ): { sure: TransitionDef[]; maybe: TransitionDef[]; carried: TransitionDef[] } {
-  const paths = new MachinePaths(def, { profile, assume: invariants, takenFirst, effects });
+  const paths = pathsOf(def, profile, invariants, effects, around);
   return {
     sure   : def.transitions.filter((_, i) => paths.fires(i) === "yes"),
     maybe  : def.transitions.filter((_, i) => paths.fires(i) === "unknown"),
@@ -65,10 +102,10 @@ export function commandReachable(
   command: string,
   profile: Profile,
   invariants: readonly Pred[],
-  takenFirst: (event: string) => Pred = () => never,
-  effects: Effects = NO_EFFECTS
+  effects: Effects = NO_EFFECTS,
+  around: Surroundings = {}
 ): { verdict: Verdict; carried: boolean } {
-  const paths = new MachinePaths(def, { profile, assume: invariants, takenFirst, effects });
+  const paths = pathsOf(def, profile, invariants, effects, around);
   const rows = def.transitions.flatMap((t, i) => (t.command === command ? [i] : []));
   const verdicts = rows.map((i) => paths.fires(i));
   const verdict = verdicts.includes("yes")
@@ -92,10 +129,11 @@ export function carriesFacts(
   def: MachineDef,
   profile: Profile,
   invariants: readonly Pred[],
-  effects: Effects = NO_EFFECTS
+  effects: Effects = NO_EFFECTS,
+  around: Surroundings = {}
 ): boolean {
   return [ANY_INPUT, profile].some((judged) =>
-    new MachinePaths(def, { profile: judged, assume: invariants, effects }).carriesFacts()
+    pathsOf(def, judged, invariants, effects, around).carriesFacts()
   );
 }
 
@@ -140,12 +178,16 @@ export function machineIssues(
   def: MachineDef,
   profile: Profile = DESKTOP,
   invariants: readonly Pred[] = [],
-  effects: Effects = NO_EFFECTS
+  effects: Effects = NO_EFFECTS,
+  around: Surroundings = {}
 ): MachineIssue[] {
   const issues: MachineIssue[] = [];
   const rows = def.transitions;
-  const table = new MachinePaths(def, { profile: ANY_INPUT, assume: invariants, effects });
-  const on = new MachinePaths(def, { profile, assume: invariants, effects });
+  const judged = { starts: around.starts };
+  const table = pathsOf(def, ANY_INPUT, invariants, effects, judged);
+  const on = pathsOf(def, profile, invariants, effects, judged);
+  // the table as written, every row taken as well formed, says what a row reported itself hid
+  const alone = pathsOf(def, ANY_INPUT, invariants, effects, judged, { lenient: true });
   const push = (
     kind: MachineIssue["kind"],
     subject: string,
@@ -177,11 +219,20 @@ export function machineIssues(
 
   rows.forEach((t, i) => {
     const subject = transitionText(t);
-    // a row out of a state nothing reaches is reported with its state
+    const problem = rowProblem(def, i);
+    if (problem !== undefined) {
+      push("malformed-row", subject, problem, true);
+      return;
+    }
+    // a row out of a state nothing reaches is reported with its state, or with the row that hid it
     if (!table.reached(t.from)) {
       return;
     }
     const verdict = table.fires(i);
+    if (verdict === "no" && startCommand(t.on) !== undefined) {
+      push("unfireable-row", subject, table.firesReason(i) ?? "the row never fires", true);
+      return;
+    }
     if (verdict === "no") {
       const { kind, message } = neverMessage(table, i, invariants);
       push(kind, subject, message, true, carriedRow(i));
@@ -207,9 +258,12 @@ export function machineIssues(
       subject,
       message: !hasEvent(profile, t.on)
         ? `${profile.name} input has no ${t.on} event`
-        : satisfiable(and(...on.factsAt(t.from), t.when ?? always), assume).status === "no"
-          ? `the guard can never hold with ${profile.name} input`
-          : `with ${profile.name} input an earlier row always fires first`,
+        : startCommand(t.on) !== undefined
+          ? (on.firesReason(i) ??
+            `${startCommand(t.on)} never starts the machine with ${profile.name} input`)
+          : satisfiable(and(...on.factsAt(t.from), t.when ?? always), assume).status === "no"
+            ? `the guard can never hold with ${profile.name} input`
+            : `with ${profile.name} input an earlier row always fires first`,
     });
   });
 
@@ -217,6 +271,10 @@ export function machineIssues(
   const surelyBack = on.surelyReturns();
   for (const state of statesOf(def)) {
     const reach = table.stateReach(state);
+    // a state that only a row reported above leads to is reported through that row
+    if (reach === "no" && alone.stateReach(state) === "yes") {
+      continue;
+    }
     if (reach !== "yes") {
       push(
         "unreachable-state",
@@ -305,6 +363,10 @@ export function machineIssues(
   const commands = new Set(rows.flatMap((t) => (t.command === undefined ? [] : [t.command])));
   for (const command of commands) {
     const verdicts: Verdict[] = verdictsOf(table, (t) => t.command === command);
+    const hidden = verdictsOf(alone, (t) => t.command === command).includes("yes");
+    if (verdicts.every((v) => v === "no") && hidden) {
+      continue;
+    }
     if (verdicts.every((v) => v === "no")) {
       push(
         "unreachable-command",

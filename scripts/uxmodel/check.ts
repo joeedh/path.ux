@@ -14,7 +14,7 @@ import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./c
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
 import { checkConsistentVia, checkRoute } from "./check_routes";
 import { normalizeChord } from "./keys";
-import { DESKTOP, type Profile } from "./machine";
+import { DESKTOP, startCommand, transitionText, type Profile } from "./machine";
 import {
   familyMember,
   implId,
@@ -496,6 +496,21 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         subject: "model",
         message: problem,
       });
+    }
+  }
+  // a command a row starts on may be registered after the machine, so it is looked up here
+  for (const def of model.machines.values()) {
+    for (const t of def.transitions) {
+      const command = startCommand(t.on);
+      if (command !== undefined && !model.commands.has(command)) {
+        out.push({
+          rule   : "well-formed",
+          status : "violated",
+          tier   : "static",
+          subject: "model",
+          message: `machine ${def.id}: ${transitionText(t)}: ${command} is not a command of the model`,
+        });
+      }
     }
   }
   for (const popup of model.scopes.values()) {

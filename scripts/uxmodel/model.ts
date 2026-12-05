@@ -1,4 +1,4 @@
-import { type MachineDef } from "./machine";
+import { rowProblem, transitionText, type MachineDef } from "./machine";
 import { type Pred, type Term } from "./predicate";
 import { type TraceEvent } from "./trace";
 import { type Kind, type StateType } from "./types";
@@ -465,6 +465,15 @@ export class Model {
   }
 
   addMachine(def: MachineDef) {
+    // a machine added to several surfaces is one declaration, so its problems are recorded once
+    if (this.machines.get(def.id) !== def) {
+      def.transitions.forEach((t, i) => {
+        const problem = rowProblem(def, i);
+        if (problem !== undefined) {
+          this.problems.push(`machine ${def.id}: ${transitionText(t)}: ${problem}`);
+        }
+      });
+    }
     this.machines.set(def.id, def);
   }
 

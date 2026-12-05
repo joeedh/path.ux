@@ -1,5 +1,5 @@
 import { normalizeChord } from "../keys";
-import { MachineRunner, type MachineDef } from "../machine";
+import { MachineRunner, rowProblem, type MachineDef } from "../machine";
 import {
   commandKey,
   Model,
@@ -394,7 +394,8 @@ export class App<CTX> {
     this.model.hostNotes.push(
       "keys: the first binding whose keymap applies takes the key, even when its command refuses",
       "pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool",
-      "pointer: otherwise the first machine that applies and has a matching row takes the event"
+      "pointer: otherwise the first machine that applies and has a matching row takes the event",
+      "commands: when a tool run by a key binding or a control has run, the first machine on a surface of the active editor that is at its start state and has a command:<id> row for the tool takes that row, if the machine applied before the tool ran and the row's guard holds after it; a refused tool starts nothing, and a tool run by a machine's row starts no other machine"
     );
   }
 
@@ -563,6 +564,35 @@ export class App<CTX> {
     return { takenBy, command: def.id, ran: refused === undefined, refusal: refused?.reason };
   }
 
+  /**
+   * Runs a tool by a key binding or a control, then lets the tool start a machine as the host
+   * notes say. The step, if a machine took one, is recorded with the tool's input.
+   */
+  private execStarting(def: ToolDef<CTX>, takenBy: string, subject?: string): Outcome {
+    const ready = [...this.surfaces.values()]
+      .filter((surface) => surface.editor === this.active)
+      .flatMap((surface) => surface.runners)
+      .filter((runner) => runner.idle && evalPred(runner.def.when ?? always, this.model.env));
+    const outcome = this.exec(def, takenBy, subject);
+    if (!outcome.ran) {
+      return outcome;
+    }
+    const on = `command:${def.id}`;
+    for (const runner of ready) {
+      const index = runner.def.transitions.findIndex(
+        (t, i) =>
+          t.from === runner.state &&
+          t.on === on &&
+          rowProblem(runner.def, i) === undefined &&
+          evalPred(t.when ?? always, this.model.env)
+      );
+      if (runner.idle && index >= 0) {
+        return { ...outcome, step: runner.fire(index, undefined) };
+      }
+    }
+    return outcome;
+  }
+
   /** Fires a matched row and runs the command it names. */
   private fire(runner: MachineRunner<unknown>, index: number, event: unknown): Outcome {
     const step = runner.fire(index, event);
@@ -623,7 +653,7 @@ export class App<CTX> {
       for (const chain of chains) {
         const match = this.matchIn(chain, name);
         if (match !== undefined) {
-          return this.exec(match.def, `keymap ${match.spec.id}`);
+          return this.execStarting(match.def, `keymap ${match.spec.id}`);
         }
       }
       return { takenBy: "nothing", ran: false };
@@ -694,7 +724,7 @@ export class App<CTX> {
         const members = this.model.env(family.members);
         const exists = members instanceof Set && members.has(member);
         return exists && family.tool !== undefined
-          ? this.exec(family.tool, `control ${node}`, member)
+          ? this.execStarting(family.tool, `control ${node}`, member)
           : { takenBy: "nothing", ran: false };
       }
 
@@ -702,7 +732,7 @@ export class App<CTX> {
       if (control === undefined || !this.isOpen(control.scope)) {
         return { takenBy: "nothing", ran: false };
       }
-      const outcome = this.exec(control.tool, `control ${node}`);
+      const outcome = this.execStarting(control.tool, `control ${node}`);
       // a menu shuts once one of its rows is pressed
       this.openPopups.delete(control.scope);
       return outcome;

@@ -1,5 +1,6 @@
 import { exclusiveGestureId, type Finding, type Frame } from "./check_frame";
-import { effectsOf, takenFirst } from "./check_machines";
+import { surroundingsOf, effectsOf } from "./check_machines";
+import { canOpen } from "./check_starts";
 import { judgeBindings, normalizeChord } from "./keys";
 import { hasEvent, type Verdict } from "./machine";
 import { commandReachable } from "./machine_issues";
@@ -36,8 +37,8 @@ function routeWorks(
     route.command,
     profile,
     frame.assume,
-    takenFirst(model, def.id, route.node),
-    effectsOf(model)
+    effectsOf(model),
+    surroundingsOf(model, def.id, route.node)
   );
   return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [] };
 }
@@ -67,19 +68,6 @@ function plainRouteWorks(frame: Frame, route: RouteDef, from?: string): Verdict 
     default:
       return hasEvent(profile, "press") && canOpen(model, route.scope) ? "yes" : "no";
   }
-}
-
-/** Tells whether a scope can be brought up: any scope but a popup that no control opens. */
-function canOpen(model: Model, scopeId: string, seen: readonly string[] = []): boolean {
-  if (model.scopes.get(scopeId)?.kind !== "popup") {
-    return true;
-  }
-  return (
-    !seen.includes(scopeId) &&
-    [...model.nodes.values()].some(
-      (node) => node.opens === scopeId && canOpen(model, node.scope, [...seen, scopeId])
-    )
-  );
 }
 
 export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Finding[] {

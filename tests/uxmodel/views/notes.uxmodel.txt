@@ -71,6 +71,7 @@ keys page: focused text input > gesture in progress > page.writing > page
 dispatch keys: the first binding whose keymap applies takes the key, even when its command refuses
 dispatch pointer: a machine away from its start state takes every pointer event on a surface and every key no focused text field takes, while a click on a control still runs its tool
 dispatch pointer: otherwise the first machine that applies and has a matching row takes the event
+dispatch commands: when a tool run by a key binding or a control has run, the first machine on a surface of the active editor that is at its start state and has a command:<id> row for the tool takes that row, if the machine applied before the tool ran and the row's guard holds after it; a refused tool starts nothing, and a tool run by a machine's row starts no other machine
 implements Searchable in list
 implements Selection<Note> in list
   items = notes.selection

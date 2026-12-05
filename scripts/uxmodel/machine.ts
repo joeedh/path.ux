@@ -1,10 +1,23 @@
-import { always, evalPred, never, or, predText, type Env, type Pred, type Term } from "./predicate";
+import {
+  always,
+  evalPred,
+  never,
+  or,
+  predText,
+  termsOf,
+  type Env,
+  type Pred,
+  type Term,
+} from "./predicate";
 import { implies, witnessText } from "./solve";
 
 /** A row takes a machine from one state to another on an event, while its guard holds. */
 export interface TransitionDef {
   readonly from: string;
-  /** The event name, such as `press`, `move`, `release`, `hold` or `key:Escape`. */
+  /**
+   * The event name, such as `press`, `move`, `release`, `hold` or `key:Escape`. A row out of the
+   * start state may instead be on `command:<id>`, which fires when that command runs by any route.
+   */
   readonly on: string;
   readonly to: string;
   /** A guard over the event's facts and over state. Absent means always. */
@@ -84,6 +97,10 @@ export interface Profile {
 export const DESKTOP: Profile = { name: "desktop", lacks: [], assume: [] };
 
 export function hasEvent(profile: Profile, event: string): boolean {
+  // a command is not an input, so whether it occurs is whether a route runs it
+  if (startCommand(event) !== undefined) {
+    return true;
+  }
   return !profile.lacks.some((lack) =>
     lack.endsWith("*") ? event.startsWith(lack.slice(0, -1)) : event === lack
   );
@@ -99,7 +116,44 @@ const POINTER_EVENTS = ["press", "release", "move", "hold", "cancel", "hover", "
 
 /** Tells whether a name is one of the events a host sends to a machine. */
 export function knownEvent(name: string): boolean {
-  return POINTER_EVENTS.includes(name) || (name.startsWith("key:") && name.length > 4);
+  return (
+    POINTER_EVENTS.includes(name) ||
+    (name.startsWith("key:") && name.length > 4) ||
+    startCommand(name) !== undefined
+  );
+}
+
+/** Returns the command a `command:<id>` event names, or undefined for any other event. */
+export function startCommand(event: string): string | undefined {
+  return event.startsWith("command:") && event.length > 8 ? event.slice(8) : undefined;
+}
+
+/**
+ * Says what is wrong with a row as written, whatever the rest of the model holds, or undefined
+ * when nothing is. A row with a problem never fires: the host does not deliver its event.
+ */
+export function rowProblem(def: MachineDef, index: number): string | undefined {
+  const t = def.transitions[index];
+  const command = startCommand(t.on);
+  if (t.from === def.initial && t.on.startsWith("key:")) {
+    return `a key row out of the start state never fires, because the host sends a key to a machine only while it is away from its start state; bind ${t.on.slice(4)} in a keymap to a command and start the machine on that command with a command:<id> row`;
+  }
+  if (command === undefined) {
+    return undefined;
+  }
+  if (t.from !== def.initial) {
+    return `a command:${command} row has to leave the start state ${def.initial}, since a command starts a machine and does not reach one that is away from its start`;
+  }
+  if (t.command !== undefined) {
+    return `a command:${command} row cannot run a command of its own, since ${command} has already run when it fires`;
+  }
+  if (t.when !== undefined && termsOf(t.when).some((term) => term.fact)) {
+    return `the guard of a command:${command} row reads a pointer fact, and a command carries no pointer event`;
+  }
+  if (def.when !== undefined && termsOf(def.when).some((term) => term.fact)) {
+    return `the machine's condition reads a pointer fact, and a command:${command} row is taken with no pointer event`;
+  }
+  return undefined;
 }
 
 /**
@@ -181,7 +235,8 @@ export function stepCheck(
   }
   let first = -1;
   for (const [i, t] of def.transitions.entries()) {
-    if (t.from !== step.from || t.on !== step.on) {
+    // a row with a problem as written is one the host never takes
+    if (t.from !== step.from || t.on !== step.on || rowProblem(def, i) !== undefined) {
       continue;
     }
     const matched = holds(t.when ?? always);

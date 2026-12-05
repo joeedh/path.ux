@@ -6,7 +6,7 @@ import { type Finding } from "../../../scripts/uxmodel/check";
 import { definitionPred } from "../../../scripts/uxmodel/check_frame";
 import { DESKTOP, machine, row } from "../../../scripts/uxmodel/machine";
 import { MachinePaths } from "../../../scripts/uxmodel/machine_paths";
-import { tool } from "../../../scripts/uxmodel/mockhost/host";
+import { keymap, tool } from "../../../scripts/uxmodel/mockhost/host";
 import { type Rule, type Via } from "../../../scripts/uxmodel/model";
 import { and, contains, eq, nonEmpty, not, or, state } from "../../../scripts/uxmodel/predicate";
 import { bool, kind, ref, setOf } from "../../../scripts/uxmodel/types";
@@ -50,19 +50,73 @@ describe("review 3: what the host does that the analysis does not model", () => 
       })
     );
     const findings = run(app, [rule("machines-sound"), route("act", ["gesture"])]);
-    // FAULT: the host sends a key to a machine only while it is away from its start state, so the
-    // row never fires; yet it is said to fire while act refuses, the gesture is a proved route,
-    // and armed is not reported unreachable
-    expect(lines(findings, "machines-sound")).toEqual([
-      "violated k: idle --key:Escape--> armed: the row can fire while act refuses: r3.flag = false",
+    // FIXED: the row is a model problem, reported once through the row, and no gesture runs act
+    const problem =
+      "a key row out of the start state never fires, because the host sends a key to a machine only while it is away from its start state; bind Escape in a keymap to a command and start the machine on that command with a command:<id> row";
+    expect(lines(findings, "well-formed")).toEqual([
+      `violated model: machine k: idle --key:Escape--> armed: run act: ${problem}`,
     ]);
-    expect(lines(findings, "route.act")).toEqual(["proved act: reachable by button, gesture"]);
+    expect(lines(findings, "machines-sound")).toEqual([
+      `violated k: idle --key:Escape--> armed: run act: ${problem}`,
+    ]);
+    expect(lines(findings, "route.act")).toEqual([
+      "violated act: needs a route by gesture; has button, and 1 route(s) that never work with desktop input",
+    ]);
     app.pressKey("Escape");
     doc.flag = true;
     app.pressKey("Escape");
     expect(app.trace.map((e) => [e.takenBy, e.step?.to])).toEqual([
       ["nothing", undefined],
       ["nothing", undefined],
+    ]);
+  });
+
+  it("K1 corrected: the key runs a command, and the machine starts on the command", () => {
+    const doc = { flag: false, armed: 0 };
+    const Arm = tool({
+      id      : "arm",
+      name    : "Arm",
+      requires: eq(flag, true),
+      writes  : [],
+      run     : () => void doc.armed++,
+    });
+    const def = machine("k", "idle", [
+      row("idle", "command:arm", "armed"),
+      row("armed", "release", "idle", { restores: true }),
+    ]);
+    const app = appOf(
+      doc,
+      new Probe("ed", [keymap("km", [["Escape", Arm]])], (ux) => {
+        ux.state(flag, () => doc.flag);
+        ux.surface("view", { facts: () => new Map(), machines: [[def, {}]] });
+      })
+    );
+    const findings = run(app, [rule("machines-sound"), route("arm", ["hotkey"])]);
+    expect(lines(findings, "route.arm")).toEqual(["proved arm: reachable by hotkey"]);
+    expect(findings.find((f) => f.rule === "machines-sound")).toMatchObject({
+      status : "proved",
+      subject: "k",
+      given  : ["exclusive-gesture:k"],
+    });
+    // a refused arm starts nothing; once it runs, k takes the row with the key's input
+    app.pressKey("Escape");
+    doc.flag = true;
+    app.pressKey("Escape");
+    expect(app.trace.map((e) => [e.takenBy, e.command, e.ran, e.step])).toEqual([
+      ["keymap km", "arm", false, undefined],
+      [
+        "keymap km",
+        "arm",
+        true,
+        { machine: "k", from: "idle", on: "command:arm", row: 0, to: "armed" },
+      ],
+    ]);
+    const traced = run(app, [rule("machines-sound")], { trace: true });
+    expect(lines(traced, "conformance.machines")).toEqual([
+      "observed machines: a declared row fired in each of 1 recorded input(s)",
+    ]);
+    expect(lines(traced, "exclusive-gesture:k")).toEqual([
+      "observed k: 1 recorded gesture(s), and no input taken by anything else came during them",
     ]);
   });
 

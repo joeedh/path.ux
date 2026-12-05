@@ -1,5 +1,6 @@
 // An interpreter of machines on one surface, written from the mock host's dispatch and sharing
-// nothing with the path analysis but the model's data types and the predicate evaluator
+// nothing with the path analysis but the model's data types and the predicate evaluator. A key
+// nothing holds goes to one keymap, and a command it runs starts a machine on a command: row
 import { always, evalPred, type Pred, type Term } from "../../../scripts/uxmodel/predicate";
 import { type MachineDef } from "../../../scripts/uxmodel/machine";
 
@@ -25,9 +26,16 @@ export interface Terms {
 /** Gives a handler's or a command's effect: every state it may leave. */
 export type Effect = (v: Vals) => Vals[];
 
+/** One keymap: the command each key event runs, while `when` holds. */
+export interface Keymap {
+  readonly when?: Pred;
+  readonly bindings: ReadonlyMap<string, string>;
+}
+
 export interface World {
   readonly terms: Terms;
   readonly machines: readonly MachineDef[];
+  readonly keymap?: Keymap;
   readonly requires: ReadonlyMap<string, Pred>;
   readonly handler: (machine: string, name: string) => Effect;
   readonly command: (name: string) => Effect;
@@ -160,6 +168,9 @@ export function explore(world: World, keys: readonly string[]): Run {
         : pointer
           ? machines.flatMap((m, i) => (evalPred(m.when ?? always, env) ? [i] : []))
           : [];
+    if (owner < 0 && !pointer) {
+      return keyed(c, on, lastB);
+    }
     for (const i of candidates) {
       const m = machines[i];
       const index = m.transitions.findIndex(
@@ -188,6 +199,44 @@ export function explore(world: World, keys: readonly string[]): Run {
       return out;
     }
     return [{ ...c, lastB }];
+  };
+  // a key nothing holds runs its command; once the command ran, the first machine at its start
+  // state that applied before it and has a command: row whose guard holds after it takes the row
+  const keyed = (c: Config, on: string, lastB: boolean): Config[] => {
+    const command = world.keymap?.bindings.get(on);
+    const before = envOf(terms, c.v, lastB);
+    if (
+      command === undefined ||
+      !evalPred(world.keymap?.when ?? always, before) ||
+      !evalPred(world.requires.get(command) ?? always, before)
+    ) {
+      return [{ ...c, lastB }];
+    }
+    const applied = machines.map((m) => evalPred(m.when ?? always, before));
+    const out: Config[] = [];
+    for (const v of world.command(command)(c.v)) {
+      const after = envOf(terms, v, lastB);
+      let taken: Config[] = [{ at: c.at, v, lastB }];
+      for (const [i, m] of machines.entries()) {
+        const index = m.transitions.findIndex(
+          (t) =>
+            t.from === m.initial &&
+            t.on === `command:${command}` &&
+            evalPred(t.when ?? always, after)
+        );
+        if (!applied[i] || index < 0) {
+          continue;
+        }
+        const t = m.transitions[index];
+        fired.add(`${m.id}#${index}`);
+        const at = c.at.map((state, j) => (j === i ? t.to : state));
+        const results = t.does === undefined ? [v] : world.handler(m.id, t.does)(v);
+        taken = results.map((n) => ({ at, v: n, lastB }));
+        break;
+      }
+      out.push(...taken);
+    }
+    return out;
   };
   while (queue.length > 0) {
     const c = queue.pop()!;

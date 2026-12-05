@@ -2,7 +2,7 @@ import { type Finding } from "./check";
 import { exclusiveGestureId, handlerWritesId } from "./check_frame";
 import { keyCandidates, normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
-import { stepCheck, type MachineStep } from "./machine";
+import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
 import { evalTraceRule, rowHandler, UNNAMED_ROW } from "./trace_rules";
@@ -311,10 +311,22 @@ export function traceFindings(
       if (def === undefined) {
         machines.faults.push(`${at}: the machine ${event.step.machine} is not declared`);
       } else {
-        const result = stepCheck(def, machineState.get(def.id) ?? def.initial, event.step, (pred) =>
-          evalRecorded(pred, event.facts, event.before.values)
+        // a command: row is taken after its command ran, so its guard reads the state after
+        const started = startCommand(event.step.on);
+        const result = stepCheck(
+          def,
+          machineState.get(def.id) ?? def.initial,
+          event.step,
+          (pred) =>
+            started === undefined
+              ? evalRecorded(pred, event.facts, event.before.values)
+              : evalRecorded(pred, undefined, event.after.values)
         );
-        if (result.fault !== undefined) {
+        if (started !== undefined && (started !== event.command || !event.ran)) {
+          machines.faults.push(
+            `${at}: ${def.id} took ${event.step.on}, and ${started} did not run at the input`
+          );
+        } else if (result.fault !== undefined) {
           machines.faults.push(`${at}: ${def.id} ${result.fault}`);
         } else if (result.unread !== undefined) {
           machines.checked--;

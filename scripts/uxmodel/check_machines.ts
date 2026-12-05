@@ -1,7 +1,8 @@
 import { exclusiveGestureId, type Finding, type Frame } from "./check_frame";
 import { QuietPressTrace } from "./library";
 import { hasEvent, transitionText } from "./machine";
-import { carriesFacts, firingRows, machineIssues } from "./machine_issues";
+import { commandStarts } from "./check_starts";
+import { carriesFacts, firingRows, machineIssues, type Surroundings } from "./machine_issues";
 import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
 import { always, and, never, or, predText, type Pred } from "./predicate";
@@ -33,8 +34,8 @@ export function checkQuietPress(
       def,
       profile,
       frame.assume,
-      takenFirst(model, def.id),
-      effectsOf(model)
+      effectsOf(model),
+      surroundingsOf(model, def.id)
     );
     const unfired = def.transitions.filter(
       (t) =>
@@ -145,6 +146,17 @@ export function takenFirst(model: Model, machine: string, surface?: string) {
         );
 }
 
+/**
+ * Gathers what the rest of a model does to a machine, judged on one surface or, without one, on
+ * every surface that lists it.
+ */
+export function surroundingsOf(model: Model, machine: string, surface?: string): Surroundings {
+  return {
+    takenFirst: takenFirst(model, machine, surface),
+    starts    : commandStarts(model, machine),
+  };
+}
+
 /** Reads the writes each command of a model declares, and the model's derived terms. */
 export function effectsOf(model: Model): Effects {
   return { commandWrites: (id) => model.commands.get(id)?.writes, definitions: model.definitions };
@@ -159,11 +171,12 @@ export function checkMachines(
   for (const def of model.machines.values()) {
     const before = out.length;
     const effects = effectsOf(model);
-    const issues = machineIssues(def, profile, frame.assume, effects);
+    const around = surroundingsOf(model, def.id);
+    const issues = machineIssues(def, profile, frame.assume, effects, around);
     const paths = new MachinePaths(def, {
       profile,
-      assume    : frame.assume,
-      takenFirst: takenFirst(model, def.id),
+      assume: frame.assume,
+      ...around,
       effects,
     });
     const inert = issues.filter((issue) => issue.kind === "inert-row").length;
@@ -244,7 +257,8 @@ export function checkMachines(
 
     if (out.length === before) {
       // the universal claims about states past the start rest on the facts carried there
-      const carries = paths.carriesFacts() || carriesFacts(def, profile, frame.assume, effects);
+      const carries =
+        paths.carriesFacts() || carriesFacts(def, profile, frame.assume, effects, around);
       out.push({
         ...(carries ? exclusive : {}),
         rule   : rule.id,

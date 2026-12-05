@@ -1,5 +1,7 @@
 import {
   hasEvent,
+  rowProblem,
+  startCommand,
   statesOf,
   type CommandWrites,
   type MachineDef,
@@ -19,6 +21,27 @@ export interface Effects {
 
 export const NO_EFFECTS: Effects = { commandWrites: () => undefined, definitions: [] };
 
+/** Says when a command runs by some route, for a row that starts a machine on it. */
+export interface CommandStart {
+  /**
+   * Holds of the state before the command runs whenever a route runs it: its requirement and
+   * the condition of some route that reaches it.
+   */
+  readonly pre: Pred;
+  /** Says why the command may still not start the machine when `pre` holds. */
+  readonly doubt?: string;
+  /** Says why no route runs the command, when none does. */
+  readonly none?: string;
+}
+
+/** Answers `CommandStart` for a command under a profile. */
+export type CommandStarts = (command: string, profile: Profile) => CommandStart;
+
+const UNKNOWN_START: CommandStart = {
+  pre  : always,
+  doubt: "the analysis was not told which routes run the command",
+};
+
 export interface PathOptions {
   readonly profile: Profile;
   /** Predicates that hold in every state, such as invariants and definitions. */
@@ -26,6 +49,10 @@ export interface PathOptions {
   /** Says when an earlier machine on the surface takes an event in this machine's start state. */
   readonly takenFirst?: (event: string) => Pred;
   readonly effects?: Effects;
+  /** Says when the command of a `command:<id>` row runs. */
+  readonly starts?: CommandStarts;
+  /** True analyses a row that has a problem as written as though it had none. */
+  readonly lenient?: boolean;
 }
 
 /** Holds the terms a row may write, or `any` when a handler or command does not declare them. */
@@ -97,6 +124,10 @@ function listText(names: readonly string[]): string {
  * are those that survive on every path to it, found as a greatest fixpoint over the rows that
  * may fire.
  *
+ * A `command:<id>` row fires after the command ran by a route. What held before the command, its
+ * requirement and the route's condition among it, survives only where the command's writes leave
+ * it alone. The row's guard is read after the command.
+ *
  * A row is said to fire, or to fire with some predicate false, only on a path on which nothing
  * wrote what the question reads. On such a path every condition is a condition on the start
  * state, so a satisfying assignment is a real start state.
@@ -111,8 +142,21 @@ export class MachinePaths {
   private readonly assume: Pred[];
   private readonly effects: Effects;
   private readonly derived = new Map<Term, Pred>();
-  /** Each row's firing condition, as conjuncts: its guard, no earlier row matching, and dispatch. */
-  private readonly cond: Pred[][];
+  /**
+   * Each row's firing condition as conjuncts over the state before the row: its guard, no earlier
+   * row matching, and dispatch. For a `command:` row, see `pre` and `post`.
+   */
+  private readonly cond: Pred[][] = [];
+  /** The part of the condition read before the row's command runs: all of it for most rows. */
+  private readonly pre: Pred[][] = [];
+  /** The part read after the started command of a `command:` row ran: its guard and order. */
+  private readonly post: Pred[][] = [];
+  /** True when the started command may write what `post` reads, so `cond` leaves that out. */
+  private readonly postLost: boolean[] = [];
+  /** Says why a row never fires whatever the state: a problem as written, or no route. */
+  private readonly blocked: (string | undefined)[] = [];
+  /** Says why a row that can fire may still not be sure to. */
+  private readonly doubt: (string | undefined)[] = [];
   private readonly live = new Set<number>();
   private facts = new Map<string, readonly Pred[] | "top">();
   private readonly firesCache = new Map<number, { verdict: Verdict; reason?: string }>();
@@ -131,21 +175,42 @@ export class MachinePaths {
       this.derived.set(definition.term, definition.is);
     }
     const taken = options.takenFirst ?? (() => never);
-    this.cond = this.rows.map((t, i) => {
+    const problem = (i: number) => (options.lenient ? undefined : rowProblem(def, i));
+    this.rows.forEach((t, i) => {
       const earlier = this.rows
         .slice(0, i)
-        .filter((other) => other.from === t.from && other.on === t.on)
+        .filter((other, j) => other.from === t.from && other.on === t.on && !problem(j))
         .map((other) => other.when ?? always);
-      const first = taken(t.on);
-      const dispatch =
-        t.from === def.initial
-          ? [...conjuncts(def.when ?? always), ...(plainlyFalse(first) ? [] : [not(first)])]
-          : [];
-      return [
+      const own = [
         ...conjuncts(t.when ?? always),
         ...(earlier.length > 0 ? [not(or(...earlier))] : []),
-        ...dispatch,
       ];
+      const when = t.from === def.initial ? conjuncts(def.when ?? always) : [];
+      const command = startCommand(t.on);
+      const start =
+        command === undefined
+          ? undefined
+          : (options.starts ?? (() => UNKNOWN_START))(command, this.profile);
+      const wrong = problem(i);
+      this.blocked.push(wrong !== undefined ? `it is not well formed: ${wrong}` : start?.none);
+      this.doubt.push(start?.doubt);
+      if (start === undefined) {
+        // a command is not delivered through the surface's order, so only events are taken first
+        const first = taken(t.on);
+        const dispatch =
+          t.from === def.initial ? [...when, ...(plainlyFalse(first) ? [] : [not(first)])] : [];
+        this.pre.push([...own, ...dispatch]);
+        this.post.push([]);
+        this.postLost.push(false);
+        this.cond.push([...own, ...dispatch]);
+        return;
+      }
+      const writes = this.startWrites(i);
+      const kept = own.filter((pred) => !this.touches(writes, this.readsOf(pred)));
+      this.pre.push([...conjuncts(start.pre), ...when]);
+      this.post.push(own);
+      this.postLost.push(kept.length < own.length);
+      this.cond.push([...conjuncts(start.pre), ...when, ...kept]);
     });
     this.solveFacts();
   }
@@ -232,7 +297,7 @@ export class MachinePaths {
    */
   available(index: number): boolean {
     const t = this.rows[index];
-    if (!this.live.has(index) || !hasEvent(this.profile, t.on)) {
+    if (!this.live.has(index) || !hasEvent(this.profile, t.on) || this.unsure(index)) {
       return false;
     }
     const parts = this.cond[index];
@@ -258,9 +323,13 @@ export class MachinePaths {
     }
     const t = this.rows[index];
     const own = this.handlerWrites(index);
-    const known = [...this.factsAt(t.from), ...this.cond[index]].filter(
-      (fact) => !this.touches(own, this.readsOf(fact))
-    );
+    const before = this.union(own, this.startWrites(index));
+    const known = [
+      ...[...this.factsAt(t.from), ...this.pre[index]].filter(
+        (fact) => !this.touches(before, this.readsOf(fact))
+      ),
+      ...this.post[index].filter((fact) => !this.touches(own, this.readsOf(fact))),
+    ];
     const proof = implies(and(...known), pred, this.assume);
     if (proof.status === "holds") {
       return { status: "proved" };
@@ -282,18 +351,25 @@ export class MachinePaths {
     }
     const t = this.rows[index];
     let answer: { verdict: Verdict; reason?: string };
+    const blocked = this.blocked[index];
     if (!hasEvent(this.profile, t.on)) {
       answer = { verdict: "no", reason: `${this.profile.name} input has no ${t.on} event` };
+    } else if (blocked !== undefined) {
+      answer = { verdict: "no", reason: blocked };
     } else if (!this.reached(t.from)) {
       answer = { verdict: "no", reason: `no sequence of events leads to ${t.from}` };
     } else if (!this.live.has(index)) {
       answer = { verdict: "no", reason: "its condition can never hold" };
     } else {
       const found = this.search(index);
+      const doubt = this.doubt[index];
       answer =
-        found.witness !== undefined
+        found.witness !== undefined && doubt === undefined
           ? { verdict: "yes" }
-          : { verdict: "unknown", reason: found.reason ?? NO_SINGLE_PATH };
+          : {
+              verdict: "unknown",
+              reason: found.witness !== undefined ? doubt : (found.reason ?? NO_SINGLE_PATH),
+            };
     }
     this.firesCache.set(index, answer);
     return answer;
@@ -321,7 +397,8 @@ export class MachinePaths {
       let grew = false;
       this.rows.forEach((t, i) => {
         const at = this.facts.get(t.from);
-        if (this.live.has(i) || at === undefined || !hasEvent(this.profile, t.on)) {
+        const never = !hasEvent(this.profile, t.on) || this.blocked[i] !== undefined;
+        if (this.live.has(i) || at === undefined || never) {
           return;
         }
         const here = at === "top" ? [] : at;
@@ -379,13 +456,17 @@ export class MachinePaths {
     if (at === undefined || at === "top") {
       return "top";
     }
+    // what a started command's own writes leave of what held before it, and the guard read after
     const writes = this.rowWrites(index);
+    const after = this.union(this.handlerWrites(index), this.commandWrites(index));
     const out: Pred[] = [];
-    for (const fact of [...at, ...this.cond[index]]) {
-      if (!readsFact(fact) && !this.touches(writes, this.readsOf(fact)) && !out.includes(fact)) {
+    const keep = (fact: Pred, killed: Written) => {
+      if (!readsFact(fact) && !this.touches(killed, this.readsOf(fact)) && !out.includes(fact)) {
         out.push(fact);
       }
-    }
+    };
+    [...at, ...this.pre[index]].forEach((fact) => keep(fact, writes));
+    this.post[index].forEach((fact) => keep(fact, after));
     return out;
   }
 
@@ -421,7 +502,7 @@ export class MachinePaths {
       }
       if (state === t.from) {
         const own = and(...this.cond[target]);
-        if (blame(path, this.readsOf(own))) {
+        if (blame(path, this.readsOf(own)) || this.lost(target, blamedGuards)) {
           return undefined;
         }
         if (extra !== undefined) {
@@ -430,7 +511,9 @@ export class MachinePaths {
           if (handler) {
             blamedQuestion.add(`the handler ${t.does}`);
           }
-          if (blame(path, reads, blamedQuestion) || handler) {
+          const started = this.blameStart(target, reads);
+          started.forEach((name) => blamedQuestion.add(name));
+          if (blame(path, reads, blamedQuestion) || handler || started.length > 0) {
             return undefined;
           }
         }
@@ -449,7 +532,7 @@ export class MachinePaths {
         }
         const step = path.length + 1;
         const cond = and(...this.cond[i]);
-        if (blame(path, this.readsOf(cond))) {
+        if (blame(path, this.readsOf(cond)) || this.lost(i, blamedGuards)) {
           continue;
         }
         const renamed = this.rename(cond, step);
@@ -498,7 +581,31 @@ export class MachinePaths {
     if (t.command !== undefined && this.touches(this.commandWrites(index), reads)) {
       names.push(`the command ${t.command}`);
     }
-    return names;
+    return [...this.blameStart(index, reads), ...names];
+  }
+
+  /** Names the command a `command:` row starts on, when its writes touch the given terms. */
+  private blameStart(index: number, reads: ReadonlySet<Term>): string[] {
+    const command = startCommand(this.rows[index].on);
+    return command !== undefined && this.touches(this.startWrites(index), reads)
+      ? [`the command ${command}`]
+      : [];
+  }
+
+  /**
+   * Tells whether the started command of a row may write what the row's guard reads, so that
+   * the guard is no condition on the state before it. Names the command in `into` if so.
+   */
+  private lost(index: number, into: Set<string>): boolean {
+    if (this.postLost[index]) {
+      into.add(`the command ${startCommand(this.rows[index].on)}`);
+    }
+    return this.postLost[index];
+  }
+
+  /** Tells whether a row may not fire though its condition holds, or reads a guard it cannot place. */
+  private unsure(index: number): boolean {
+    return this.doubt[index] !== undefined || this.postLost[index];
   }
 
   /** Renders a witness without the stand-ins for the facts of earlier events. */
@@ -575,10 +682,21 @@ export class MachinePaths {
     return command === undefined ? new Set() : this.expand(this.effects.commandWrites(command));
   }
 
+  /** The writes of the command a `command:` row starts on, which ran before the row fired. */
+  private startWrites(index: number): Written {
+    const command = startCommand(this.rows[index].on);
+    return command === undefined ? new Set() : this.expand(this.effects.commandWrites(command));
+  }
+
   private rowWrites(index: number): Written {
-    const handler = this.handlerWrites(index);
-    const command = this.commandWrites(index);
-    return handler === "any" || command === "any" ? "any" : new Set([...handler, ...command]);
+    return this.union(
+      this.union(this.handlerWrites(index), this.commandWrites(index)),
+      this.startWrites(index)
+    );
+  }
+
+  private union(a: Written, b: Written): Written {
+    return a === "any" || b === "any" ? "any" : new Set([...a, ...b]);
   }
 
   private touches(writes: Written, reads: ReadonlySet<Term>): boolean {
