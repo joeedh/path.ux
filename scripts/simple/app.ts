@@ -604,6 +604,13 @@ export class AppState {
    * through either name agree afterwards.
    */
   _linkStartArgs(startArgs: StartArgs) {
+    const fromStart = Boolean(startArgs.saveFilesInJSON);
+    if (fromStart !== Boolean(this.saveFilesInJSON)) {
+      console.warn(
+        `saveFilesInJSON is ${fromStart} in the start arguments and ${this.saveFilesInJSON} on the` +
+          " app state. Files are saved as JSON; set both the same to silence this."
+      );
+    }
     this.saveFilesInJSON = this.saveFilesInJSON || startArgs.saveFilesInJSON;
     Object.defineProperty(startArgs, "saveFilesInJSON", {
       configurable: true,

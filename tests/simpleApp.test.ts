@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { AppState, StartArgs } from "../scripts/simple/app";
 import {
   openAppFile,
@@ -450,7 +450,76 @@ describe("app.undo and app.redo", () => {
   });
 });
 
+describe("file format", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const bytesOf = (text: string) => new TextEncoder().encode(text);
+
+  test("a binary file loads with the JSON flag on", () => {
+    const state = new FileAppState(TestContext);
+    const binary = state.saveFileSync([], { doScreen: false });
+
+    state.saveFilesInJSON = true;
+    expect(() => state.loadFileSync(binary, { doScreen: false, useJSON: true })).not.toThrow();
+  });
+
+  test("a JSON file loads with the flag off, as text, as bytes, or as bytes with a BOM", () => {
+    const state = new FileAppState(TestContext);
+    const text = JSON.stringify(state.saveFileSync([], { doScreen: false, useJSON: true }));
+
+    for (const data of [text, bytesOf(text), bytesOf("\ufeff \n" + text).buffer]) {
+      expect(() => state.loadFileSync(data, { doScreen: false, useJSON: false })).not.toThrow();
+    }
+  });
+
+  test("open reads bytes, so a binary file opens with the JSON flag on", async () => {
+    const state = new FileAppState(TestContext);
+    const fake = new FakePlatform();
+    fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+    const mimes: (string | undefined)[] = [];
+    const api = fake.api();
+    const read = api.readFile;
+    api.readFile = (path, mime) => {
+      mimes.push(mime);
+      return read(path, mime);
+    };
+
+    state.saveFilesInJSON = true;
+    await openAppFile(state, api);
+
+    expect(state.loads).toHaveLength(1);
+    expect(mimes).toEqual(["application/x-octet-stream"]);
+  });
+});
+
 describe("saveFilesInJSON", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("flags that disagree at start log a warning naming both", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const state = new TestAppState(TestContext);
+    const args = new StartArgs();
+    args.saveFilesInJSON = true;
+
+    state._linkStartArgs(args);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain("start arguments");
+  });
+
+  test("flags that agree at start log nothing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const state = new TestAppState(TestContext);
+
+    state._linkStartArgs(new StartArgs());
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   test("either flag turns it on, and after start both names read and write one flag", () => {
     const state = new TestAppState(TestContext);
     const args = new StartArgs();

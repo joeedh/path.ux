@@ -41,6 +41,9 @@ export type FilePlatform = Pick<
 
 const SAVE_RUNNING = "A save is already running.";
 
+/** The MIME type that makes every platform's readFile return bytes rather than text. */
+const BINARY_MIME = "application/x-octet-stream";
+
 /** Refuses a save while another one runs. */
 function saveRefusal(appstate: AppState): CanRunResult {
   return appstate.saveRunning ? { reason: SAVE_RUNNING } : true;
@@ -176,7 +179,8 @@ export async function openAppFile(
     return undefined;
   }
 
-  const data = await platform.readFile(path, fileMime(appstate));
+  // read as bytes, since a file in the other format would not survive a text read
+  const data = await platform.readFile(path, BINARY_MIME);
   await appstate.loadFile(data, {
     useJSON   : appstate.saveFilesInJSON,
     doScreen  : true,

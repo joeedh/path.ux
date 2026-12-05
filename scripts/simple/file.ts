@@ -164,6 +164,52 @@ function toDataView(data: unknown): DataView {
   throw new Error("a binary file must be an ArrayBuffer, a typed array or a DataView");
 }
 
+/** The bytes of `data` when it is a binary form, or undefined for a string or an object. */
+function asBytes(data: unknown): Uint8Array | undefined {
+  if (data instanceof ArrayBuffer || ArrayBuffer.isView(data) || Array.isArray(data)) {
+    const view = toDataView(data);
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+  return undefined;
+}
+
+const OPEN_BRACE = 0x7b;
+// space, tab, carriage return and line feed
+const WHITE_SPACE = new Set([0x20, 0x09, 0x0d, 0x0a]);
+
+/** Whether `bytes` hold JSON text: after a byte-order mark and white space, a "{". */
+function bytesAreJSON(bytes: Uint8Array): boolean {
+  let i = 0;
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    i = 3;
+  }
+  while (i < bytes.length && WHITE_SPACE.has(bytes[i])) {
+    i++;
+  }
+  // a binary file starts with its four-byte magic, which is never "{"
+  return bytes[i] === OPEN_BRACE;
+}
+
+/**
+ * The file in the form its format reads: a DataView for a binary file, a parsed object for a
+ * JSON one. The format is read from the data, so a file loads whatever `useJSON` says.
+ */
+function readFormat(data: unknown): { json: boolean; data: unknown } {
+  if (typeof data === "string") {
+    return { json: true, data: JSON.parse(data) };
+  }
+
+  const bytes = asBytes(data);
+  if (bytes === undefined) {
+    // an object a caller already parsed
+    return { json: true, data };
+  }
+  if (bytesAreJSON(bytes)) {
+    return { json: true, data: JSON.parse(new TextDecoder().decode(bytes)) };
+  }
+  return { json: false, data: toDataView(data) };
+}
+
 /** The single number nstructjs takes as a file version, as its own file helper computes it. */
 function fileVersionInt(header: FileHeader): number {
   return nstructjs.filehelper.versionToInt([
@@ -185,23 +231,20 @@ type LoadedScreen = {
   listen(): void;
 };
 
+/**
+ * Loads a file saved by `saveFile`. It reads either format, binary or JSON, whatever
+ * `args.useJSON` and the app's `saveFilesInJSON` say.
+ */
 export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
-  if (args.useJSON === undefined) {
-    args.useJSON = (appstate as { saveFilesInJSON?: boolean }).saveFilesInJSON;
-  }
-
   const fargs = new FileArgs(args);
+  const format = readFormat(data);
+  data = format.data;
 
   let header: FileHeader;
 
-  if (!fargs.useJSON) {
-    data = toDataView(data);
+  if (!format.json) {
     header = nstructjs.readObject(data as DataView, FileHeader) as FileHeader;
   } else {
-    if (typeof data === "string") {
-      data = JSON.parse(data);
-    }
-
     header = nstructjs.readJSON(data as Record<string, unknown>, FileHeader) as FileHeader;
   }
 
@@ -215,7 +258,7 @@ export function loadFile(appstate: any, args: FileArgsInit, data: unknown) {
 
   let ret: FileFull;
 
-  if (!fargs.useJSON) {
+  if (!format.json) {
     ret = istruct.readObject(data as DataView, FileFull, undefined, version);
   } else {
     ret = istruct.readJSON(data as Record<string, unknown>, FileFull);
