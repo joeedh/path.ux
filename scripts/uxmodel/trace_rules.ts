@@ -152,6 +152,24 @@ function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
 /** Stands for the handler of an input that a machine took while the trace names no row. */
 export const UNNAMED_ROW = "";
 
+/**
+ * Tells whether a machine held an input with no row matching: it names the machine, names no
+ * step and no command, and ran nothing. The machine stayed where it was.
+ */
+export function noRowMatched(event: TraceEvent): boolean {
+  return (
+    event.step === undefined &&
+    event.takenBy.startsWith("machine ") &&
+    !event.ran &&
+    event.command === undefined
+  );
+}
+
+/** Tells whether a machine took an input and ran something, while the trace names no row. */
+export function unnamedRow(event: TraceEvent): boolean {
+  return event.step === undefined && event.takenBy.startsWith("machine ") && !noRowMatched(event);
+}
+
 /** Names the handler of the machine row an input fired, with its declared writes if it has them. */
 export function rowHandler(
   model: Model,
@@ -201,8 +219,7 @@ function differing(
       const own = rowHandler(model, event);
       handler = own?.name;
       // a machine took the input and the trace names no row, so its handler is not known
-      const unnamed = event.step === undefined && event.takenBy.startsWith("machine ");
-      unknownHandler = unnamed
+      unknownHandler = unnamedRow(event)
         ? UNNAMED_ROW
         : own !== undefined && own.writes === undefined
           ? own.name

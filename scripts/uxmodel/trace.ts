@@ -5,7 +5,7 @@ import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
-import { evalTraceRule, rowHandler, UNNAMED_ROW } from "./trace_rules";
+import { evalTraceRule, noRowMatched, rowHandler, UNNAMED_ROW } from "./trace_rules";
 import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
@@ -30,6 +30,11 @@ export interface TraceEvent {
   readonly command?: string;
   readonly ran: boolean;
   readonly refusal?: string;
+  /**
+   * The machine row the input fired. Absent with `takenBy` naming a machine, `ran` false and no
+   * command, it means no row matched: the machine held the input, stayed where it was, and ran
+   * nothing. Absent while something ran, it means the trace does not name the row.
+   */
   readonly step?: MachineStep;
   /** The facts the host computed for a pointer event. */
   readonly facts?: ReadonlyMap<Term, unknown>;
@@ -305,6 +310,12 @@ export function traceFindings(
       }
     }
 
+    // an input a machine held with no row matching leaves the machine, and state, as they were
+    if (noRowMatched(event) && changed.length > 0) {
+      machines.faults.push(
+        `${at}: ${event.takenBy} took the input with no row, and ${changed.join(", ")} changed`
+      );
+    }
     if (event.step !== undefined) {
       machines.checked++;
       const def = model.machines.get(event.step.machine);
@@ -422,8 +433,8 @@ export function traceFindings(
  * Tests the assumption `exclusive-gesture:<machine>` for each machine: between the input that
  * takes the machine away from its start state and the input that returns it, no input taken by
  * anything else changes declared state. The named rows of the machine's own inputs say where it
- * is. An input it took with no row named leaves that unknown, so the machine is followed no
- * further.
+ * is, and an input it held with no row matching leaves it where it was. An input it took that ran
+ * something with no row named leaves that unknown, so the machine is followed no further.
  */
 function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): Finding[] {
   const walks = [...model.machines.values()].map((def) => ({
@@ -481,7 +492,7 @@ function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): Finding[
         ? event.takenBy === `machine ${entry.def.id}`
         : step.machine === entry.def.id
     );
-    if (walk === undefined || walk.lost) {
+    if (walk === undefined || walk.lost || noRowMatched(event)) {
       return;
     }
     if (step === undefined) {

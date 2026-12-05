@@ -177,15 +177,50 @@ describe("exclusive gestures: what a trace says", () => {
     expect(of(findings, "exclusive-gesture:m")).toEqual([]);
   });
 
-  it("stops following a machine at an input it took with no row named", () => {
+  it("observes a gesture with moves in between that no row takes", () => {
     const { app, surface } = makeApp([carrying()]);
     app.pointer(surface, "press", {});
-    // m has no move row, so the host records the input as m's with no step
+    // m has no move row, so it holds each move with no step, and stays in drag
+    app.pointer(surface, "move", {});
+    app.pointer(surface, "move", {});
+    app.pointer(surface, "release", {});
+    expect(app.trace[1]).toMatchObject({ takenBy: "machine m", ran: false });
+    expect(app.trace[1].step).toBeUndefined();
+    const findings = run(app, [sound], { trace: true });
+    expect(of(findings, "exclusive-gesture:m")).toMatchObject([
+      {
+        status : "observed",
+        message: "1 recorded gesture(s), and no input taken by anything else came during them",
+      },
+    ]);
+    expect(of(findings, "conformance.machines")).toMatchObject([{ status: "observed" }]);
+  });
+
+  it("follows a machine past a move it held, to a click that breaks the gesture", () => {
+    const { app, surface } = makeApp([carrying()]);
+    app.pointer(surface, "press", {});
     app.pointer(surface, "move", {});
     app.click("ed/cmd:clear");
     app.pointer(surface, "release", {});
-    expect([app.trace[1].takenBy, app.trace[1].step]).toEqual(["machine m", undefined]);
     const findings = run(app, [sound], { trace: true });
+    expect(of(findings, "exclusive-gesture:m")).toMatchObject([
+      {
+        status : "violated",
+        message:
+          "input 2 (click ed/cmd:clear): control ed/cmd:clear took it while m was in drag; it ran clear, which writes xg.sel, and xg.sel changed",
+      },
+    ]);
+  });
+
+  it("stops following a machine at an input that ran something with no row named", () => {
+    const { app, surface } = makeApp([carrying()]);
+    app.pointer(surface, "press", {});
+    app.pointer(surface, "move", {});
+    app.click("ed/cmd:clear");
+    app.pointer(surface, "release", {});
+    // a hand-edited trace in which the move ran something, and names no row
+    const trace = app.trace.map((event, i) => (i === 1 ? { ...event, ran: true } : event));
+    const findings = runTrace(app, trace);
     // the clear that follows is not tested, since where m was is not known
     expect(of(findings, "exclusive-gesture:m")).toEqual([
       {
@@ -198,6 +233,25 @@ describe("exclusive gestures: what a trace says", () => {
       },
     ]);
     expect(of(findings, "machines-sound")).toMatchObject([{ status: "proved" }]);
+  });
+
+  it("is a fault of the machines when an input held with no row changed state", () => {
+    const { app, doc, surface } = makeApp([carrying()]);
+    app.pointer(surface, "press", {});
+    doc.flag = false;
+    app.pointer(surface, "move", {});
+    app.pointer(surface, "release", {});
+    // the change is moved into the move's own record, as if the move had made it
+    const trace = app.trace.map((event, i) =>
+      i === 1 ? { ...event, before: app.trace[0].after } : event
+    );
+    expect(of(runTrace(app, trace), "conformance.machines")).toMatchObject([
+      {
+        status : "violated",
+        message:
+          "input 1 (pointer move ed/surface:view): machine m took the input with no row, and xg.flag changed",
+      },
+    ]);
   });
 
   it("is broken by a key a keymap takes mid-gesture, in a hand-edited trace", () => {
