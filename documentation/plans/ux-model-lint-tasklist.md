@@ -180,7 +180,10 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 - [ ] I7. The `enabled` rule reads the node's own flag, as 3.5 says it does (D8).
 - [ ] I8. The move to touch: a waiver written for desktop, and a rule that the move leaves with nothing to test (C6).
 - [ ] I9. A `custom` rule is given the snapshot and the trace (D14).
-- [ ] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). Decided by the owner on 2026-12-04: fix them now, on the branch `fix-menu-meta-and-meta-key`.
+- [x] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). Decided by the owner on 2026-12-04: fix them now, on the branch `fix-menu-meta-and-meta-key`.
+  - Done 2026-12-04 on the branch `fix-menu-meta-and-meta-key`, in the worktree ../path.ux-fix-menu-meta-and-meta-key, with the same branch in `scripts/path-controller`. Not landed on `master`.
+  - The Meta fault was wider than the record says: no binding that names Meta ever ran, with or without another modifier.
+  - Two probes on `uxmodel-trace-rules` pin these faults (the Meta test in tests/uxmodel/pressure-claude/b/keymap.test.ts, and H4 in tests/uxmodel/pressure/host.pressure.test.ts). Each has to assert the fixed behaviour once that branch is rebased over this one.
 - [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
 ### G. Deferred
