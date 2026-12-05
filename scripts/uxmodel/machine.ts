@@ -162,9 +162,9 @@ export type Verdict = "yes" | "no" | "unknown";
 
 /**
  * Tells whether a row can fire on a platform: its event occurs, and some state allowed by the
- * assumptions matches its guard and no earlier row for the same state and event. A row that
- * leaves the initial state also needs the machine to apply and `takenFirst` to be false, which
- * says when an earlier machine on the surface takes the event.
+ * assumptions has the machine applying, its guard matching and no earlier row for the same
+ * state and event matching. A row that leaves the initial state also needs `takenFirst` to be
+ * false, which says when an earlier machine on the surface takes the event.
  */
 function rowFires(
   def: MachineDef,
@@ -181,8 +181,8 @@ function rowFires(
     .slice(0, index)
     .filter((other) => other.from === t.from && other.on === t.on)
     .map((other) => other.when ?? always);
-  const start = t.from === def.initial ? [def.when ?? always, not(takenFirst(t.on))] : [];
-  return satisfiable(and(t.when ?? always, not(or(...earlier)), ...start), [
+  const free = t.from === def.initial ? not(takenFirst(t.on)) : always;
+  return satisfiable(and(def.when ?? always, t.when ?? always, not(or(...earlier)), free), [
     ...profile.assume,
     ...assume,
   ]).status;

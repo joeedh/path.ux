@@ -383,7 +383,7 @@ describe("claim 2: proofs that survive broken evidence", () => {
 });
 
 describe("claim 3: violations no real state shows", () => {
-  it("A: machines-sound ignores the earlier row that shadows part of a guard", () => {
+  it("A: machines-sound counts the earlier row that shadows part of a guard", () => {
     const locked = state("p3.locked", bool);
     const doc = { locked: true, deleted: 0 };
     const Delete = tool({
@@ -411,7 +411,9 @@ describe("claim 3: violations no real state shows", () => {
       "3A trace:",
       app.trace.map((e) => `${e.input} row ${e.step?.row} cmd ${e.command} ran ${e.ran}`)
     );
-    show("3A", run(app, [{ kind: "machines-sound", id: "r.ms", why: "" }]), byRule("r."));
+    const findings = run(app, [{ kind: "machines-sound", id: "r.ms", why: "" }]);
+    show("3A", findings, byRule("r."));
+    expect(findings.filter(byRule("r.")).map((f) => f.status)).toEqual(["proved"]);
   });
 
   it("B: a custom iterable selection is copied into a plain object, so invariants fail", () => {
@@ -465,7 +467,7 @@ describe("claim 3: violations no real state shows", () => {
     );
   });
 
-  it("C: an opaque check that never flipped is blamed for a closed requires that did", () => {
+  it("C: an opaque check is not blamed when only its closed requires changed", () => {
     const gate = state("p3c.gate", bool);
     const other = state("p3c.other", bool);
     const doc = { gate: false, other: false };
@@ -492,7 +494,10 @@ describe("claim 3: violations no real state shows", () => {
       })
     );
     app.click("ed/cmd:p3c.flip");
-    show("3C", run(app, [], { trace: true }), byRule("conformance.opaque"));
+    const findings = run(app, [], { trace: true });
+    show("3C", findings, byRule("conformance.opaque"));
+    // the requires held on neither side of the one input, so nothing about the code was tested
+    expect(findings.filter(byRule("conformance.opaque")).map((f) => f.status)).toEqual([]);
   });
 });
 

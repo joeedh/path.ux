@@ -3,7 +3,7 @@ import { normalizeChord, resolveKey } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { stepFault, type MachineStep } from "./machine";
 import { type Model } from "./model";
-import { evalPred, predText, type Pred, type Term } from "./predicate";
+import { always, evalPred, predText, termsOf, type Pred, type Term } from "./predicate";
 import { evalTraceRule } from "./trace_rules";
 import { changedPaths } from "./trace_values";
 
@@ -67,6 +67,14 @@ function summarize(rule: string, subject: string, tally: Tally, what: string): F
 }
 
 const tally = (): Tally => ({ checked: 0, faults: [], doubts: [] });
+
+/** Tells whether a predicate holds in a recorded state that holds every term it reads. */
+function holdsIn(pred: Pred, side: TraceState): boolean {
+  return (
+    termsOf(pred).every((term) => side.values.has(term)) &&
+    evalPred(pred, (term) => side.values.get(term))
+  );
+}
 
 /**
  * Checks a recorded trace against what the model declares. These checks are not house rules:
@@ -134,8 +142,15 @@ export function traceFindings(
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
     }
 
-    // an opaque check that flips while none of its declared reads moved has an undeclared read
-    const opaques = [...model.commands.values()].filter((entry) => entry.opaque);
+    // an opaque check that flips while none of its declared reads moved has an undeclared read.
+    // The recorded answer is the closed precondition and the code together, so only an input
+    // with the precondition holding on both sides says anything about the code
+    const opaques = [...model.commands.values()].filter(
+      (entry) =>
+        entry.opaque &&
+        holdsIn(entry.requires ?? always, event.before) &&
+        holdsIn(entry.requires ?? always, event.after)
+    );
     reads.checked += opaques.length > 0 ? 1 : 0;
     for (const opaque of opaques) {
       const flipped = event.before.enabled.get(opaque.id) !== event.after.enabled.get(opaque.id);

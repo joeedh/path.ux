@@ -739,11 +739,12 @@ function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound
       });
     }
 
-    // a row that runs a command must not be able to fire while the command refuses
-    for (const t of def.transitions) {
+    // a row that runs a command must not be able to fire while the command refuses, and a row
+    // fires only where no earlier row for the same state and event matches
+    def.transitions.forEach((t, index) => {
       const command = t.command === undefined ? undefined : model.commands.get(t.command);
       if (t.command === undefined) {
-        continue;
+        return;
       }
       const subject = `${def.id}: ${t.from} --${t.on}--> ${t.to}`;
       if (command === undefined) {
@@ -763,7 +764,11 @@ function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound
           message: `the row runs ${command.id}, whose availability is decided in opaque code`,
         });
       } else {
-        const fires = and(def.when ?? always, t.when ?? always);
+        const earlier = def.transitions
+          .slice(0, index)
+          .filter((other) => other.from === t.from && other.on === t.on)
+          .map((other) => other.when ?? always);
+        const fires = and(def.when ?? always, t.when ?? always, not(or(...earlier)));
         const result = implies(fires, command.requires ?? always, [
           ...profile.assume,
           ...frame.assume,
@@ -781,7 +786,7 @@ function checkMachines(frame: Frame, rule: Extract<Rule, { kind: "machines-sound
           });
         }
       }
-    }
+    });
 
     if (out.length === before) {
       out.push({

@@ -14,7 +14,7 @@ import {
 } from "../../../scripts/uxmodel/types";
 
 const traceState = (entries: [Term, unknown][] = []): TraceState => ({
-  values: new Map(entries),
+  values : new Map(entries),
   enabled: new Map(),
 });
 const event = (
@@ -22,18 +22,18 @@ const event = (
   after = before,
   extra: Partial<TraceEvent> = {}
 ): TraceEvent => ({
-  input: "click button",
+  input  : "click button",
   takenBy: "button",
-  ran: true,
+  ran    : true,
   before,
   after,
   notified: [],
   ...extra,
 });
 const snapshot = (entries: [Term, unknown][]): Snapshot => ({
-  values: new Map(entries),
-  commands: new Map(),
-  nodes: new Map(),
+  values    : new Map(entries),
+  commands  : new Map(),
+  nodes     : new Map(),
   openScopes: [],
 });
 function run(model: Model, rules: Rule[], evidence: Evidence = {}) {
@@ -78,19 +78,19 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     console.log("E3", actual);
   });
 
-  it("E4 ensures is checked even when a since mark was never established", () => {
+  it("E4 an input with no mark is not compared, ensures included", () => {
     const x = state("x", bool);
     const rule = traceRule({
-      at: { command: "finish" },
-      keeps: { terms: [x] },
+      at     : { command: "finish" },
+      keeps  : { terms: [x] },
       ensures: eq(x, true),
-      since: { event: { command: "start" }, state: "before" },
+      since  : { event: { command: "start" }, state: "before" },
     });
     const actual = run(new Model(), [rule], {
       trace: [event(traceState([[x, false]]), undefined, { command: "finish" })],
     });
-    expect(actual.find((f) => f.rule === "contract")?.status).toBe("violated");
-    console.log("E4", actual, "no start input, so no mark exists");
+    // no start input, so no mark exists
+    expect(actual.find((f) => f.rule === "contract")?.status).toBe("unverified");
   });
 
   it("E5 legacy quiet-press calls zero recorded presses observed", () => {
@@ -110,20 +110,20 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     model.addTerm(derived);
     model.definitions.push({ term: derived, is: eq(x, true) });
     model.addCommand({
-      id: "act",
-      name: "Act",
-      opaque: false,
-      reads: [],
+      id      : "act",
+      name    : "Act",
+      opaque  : false,
+      reads   : [],
       requires: eq(derived, true),
     });
     const rules: Rule[] = [
       {
-        kind: "enabled",
-        id: "enabled",
-        why: "pressure",
+        kind   : "enabled",
+        id     : "enabled",
+        why    : "pressure",
         command: "act",
-        when: eq(x, true),
-        expect: true,
+        when   : eq(x, true),
+        expect : true,
       },
     ];
     const actual = run(model, rules, {
@@ -134,7 +134,7 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     });
     expect(actual.find((f) => f.rule === "enabled")).toMatchObject({
       status: "proved",
-      given: ["definition:derived"],
+      given : ["definition:derived"],
     });
     console.log("E6", actual, "snapshot x=true derived=false");
   });
@@ -147,12 +147,12 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     const rules: Rule[] = [
       { kind: "invariant", id: "assumption", why: "pressure", holds: eq(x, true) },
       {
-        kind: "enabled",
-        id: "enabled",
-        why: "pressure",
+        kind   : "enabled",
+        id     : "enabled",
+        why    : "pressure",
         command: "act",
-        when: always,
-        expect: true,
+        when   : always,
+        expect : true,
       },
     ];
     const actual = run(model, rules, {
@@ -215,7 +215,7 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     const snap: Snapshot = {
       ...snapshot([]),
       commands: new Map([["act", { enabled: true }]]),
-      nodes   : new Map([
+      nodes: new Map([
         ["editor/cmd:act", { enabled: false, present: true, refusal: "parent disabled" }],
       ]),
     };
@@ -223,12 +223,12 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
       model,
       [
         {
-          kind: "enabled",
-          id: "enabled",
-          why: "pressure",
+          kind   : "enabled",
+          id     : "enabled",
+          why    : "pressure",
           command: "act",
-          when: always,
-          expect: true,
+          when   : always,
+          expect : true,
         },
       ],
       { snapshot: snap }
@@ -258,9 +258,9 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
   it("E12 missing marks and the keeps/ensures combination remain unverified when ensures passes", () => {
     const x = state("x", bool);
     const rule = traceRule({
-      keeps: { terms: [x] },
+      keeps  : { terms: [x] },
       ensures: eq(x, true),
-      since: { event: { command: "start" }, state: "after" },
+      since  : { event: { command: "start" }, state: "after" },
     });
     const actual = run(new Model(), [rule], { trace: [event(traceState([[x, true]]))] });
     expect(actual.find((f) => f.rule === "contract")?.status).toBe("unverified");
@@ -273,12 +273,12 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     model.addCommand({ id: "act", name: "Act", opaque: false, reads: [], requires: eq(x, true) });
     const invariant: Rule = { kind: "invariant", id: "yes", why: "pressure", holds: eq(x, true) };
     const enabled: Rule = {
-      kind: "enabled",
-      id: "enabled",
-      why: "pressure",
+      kind   : "enabled",
+      id     : "enabled",
+      why    : "pressure",
       command: "act",
-      when: always,
-      expect: true,
+      when   : always,
+      expect : true,
     };
     expect(
       run(model, [invariant, enabled], { snapshot: snapshot([[x, false]]) }).find(
@@ -286,9 +286,9 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
       )?.status
     ).toBe("unverified");
     const contradictory: Rule = {
-      kind: "invariant",
-      id: "no",
-      why: "pressure",
+      kind : "invariant",
+      id   : "no",
+      why  : "pressure",
       holds: not(eq(x, true)),
     };
     const actual = run(model, [invariant, contradictory, enabled]);

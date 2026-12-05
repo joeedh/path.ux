@@ -97,7 +97,7 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     console.log("L2", actual, "all presses taken by first; second never leaves idle");
   });
 
-  it("L3 reports a refusing machine row in a state where an earlier row takes the event", () => {
+  it("L3 does not report a row as refusing in a state where an earlier row takes the event", () => {
     const x = state("x", bool);
     const model = new Model();
     model.addTerm(x);
@@ -111,13 +111,10 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
       name : "pressure",
       rules: [{ kind: "machines-sound", id: "sound", why: "pressure" }],
     });
-    expect(actual.some((f) => f.status === "violated" && f.message.includes("x = true"))).toBe(
-      true
-    );
+    expect(actual.map((f) => f.status)).toEqual(["proved"]);
     const runner = new MachineRunner(table, {});
     expect(runner.match("press", () => true)).toBe(0);
     expect(runner.match("press", () => false)).toBe(1);
-    console.log("L3", actual, "x=true takes row0; x=false takes enabled row1; no other states");
   });
 
   it("L4 ordinary declared ids survive rebuilding, reordering and changing the bound subject", () => {

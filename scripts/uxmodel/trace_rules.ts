@@ -180,7 +180,10 @@ export function evalTraceRule(
       if (marks && rule.since?.state === "before") {
         mark = { state: event.before, index };
       }
-      if (eventMatches(model, at, event)) {
+      // a rule with a mark compares nothing at an input that has none, its ensures included
+      if (eventMatches(model, at, event) && rule.since !== undefined && mark === undefined) {
+        uncompared++;
+      } else if (eventMatches(model, at, event)) {
         const from = rule.since === undefined ? event.before : mark?.state;
         const missing = kept.filter((term) => !event.after.values.has(term));
         for (const term of missing) {
