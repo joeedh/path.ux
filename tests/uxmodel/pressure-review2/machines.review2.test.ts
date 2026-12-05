@@ -251,50 +251,82 @@ describe("review 2: what an earlier row leaves in place", () => {
     app.pointer(surface, "release", {});
     expect(app.trace[2]).toMatchObject({ command: "act", ran: false });
     const findings = run(app, [rule("machines-sound")], { trace: true });
-    // FAULT: no trace check holds a handler to its `writes`, so the trace in which flip changed
-    // x leaves the proof that rests on flip writing nothing in place
-    expect(statuses(findings, "machines-sound")).toEqual(["proved m"]);
-    expect(findings.filter((f) => f.status === "violated")).toEqual([]);
+    // FIXED: the trace holds flip to its `writes`, and the proof that rests on flip writing
+    // nothing is withdrawn
+    expect(statuses(findings, "machines-sound")).toEqual(["unverified m"]);
+    expect(findings.filter((f) => f.status === "violated")).toEqual([
+      {
+        rule   : "handler-writes:m.flip",
+        status : "violated",
+        tier   : "trace",
+        subject: "the handler flip of m",
+        message:
+          "input 1 (pointer move ed/surface:view): the handler flip of m changed r2.x, which it does not declare",
+      },
+    ]);
+    // without the trace the proof stands, and names the declaration it rests on
+    expect(
+      run(app, [rule("machines-sound")]).find((f) => f.rule === "machines-sound")
+    ).toMatchObject({ status: "proved", given: ["handler-writes:m.flip"] });
   });
 
   it("M6 a row with a handler and a command: the handler's write is laid on the command", () => {
     const y = state("r2.y", bool);
-    const doc = { x: false, y: false };
-    const Act = tool({ id: "act", name: "Act", writes: [x], run: () => void (doc.x = true) });
-    const def = machine(
-      "m",
-      "idle",
-      [
-        row("idle", "press", "drag"),
-        row("drag", "release", "idle", { does: "mark", command: Act.id }),
-        row("drag", "key:Escape", "idle", { restores: true }),
-      ],
-      undefined,
-      { mark: [y] }
-    );
-    let surface = "";
-    const app = appOf(
-      doc,
-      new Probe("ed", [], (ux) => {
-        ux.state(x, () => doc.x);
-        ux.state(y, () => doc.y);
-        ux.toolbar().tool(Act);
-        surface = ux.surface("view", {
-          facts   : () => new Map(),
-          machines: [[def, { mark: () => void (doc.y = true) }]],
-        });
-      })
-    );
-    app.pointer(surface, "press", {});
-    app.pointer(surface, "release", {});
-    const findings = run(app, [], { trace: true });
-    // FAULT: mark declares y, and act wrote only x. DeclaredWrites leaves out the command's
-    // writes and not the row handler's, so act is said to change what it does not declare
-    expect(findings.find((f) => f.rule === "conformance.writes")).toMatchObject({
-      status : "violated",
-      message:
-        "input 1 (pointer release ed/surface:view): act changed r2.y, which it does not declare",
-    });
+    const marked = (writes?: Record<string, Term[]>) => {
+      const doc = { x: false, y: false };
+      const Act = tool({ id: "act", name: "Act", writes: [x], run: () => void (doc.x = true) });
+      const def = machine(
+        "m",
+        "idle",
+        [
+          row("idle", "press", "drag"),
+          row("drag", "release", "idle", { does: "mark", command: Act.id }),
+          row("drag", "key:Escape", "idle", { restores: true }),
+        ],
+        undefined,
+        writes
+      );
+      let surface = "";
+      const app = appOf(
+        doc,
+        new Probe("ed", [], (ux) => {
+          ux.state(x, () => doc.x);
+          ux.state(y, () => doc.y);
+          ux.toolbar().tool(Act);
+          surface = ux.surface("view", {
+            facts   : () => new Map(),
+            machines: [[def, { mark: () => void (doc.y = true) }]],
+          });
+        })
+      );
+      app.pointer(surface, "press", {});
+      app.pointer(surface, "release", {});
+      return run(app, [rule("machines-sound")], { trace: true });
+    };
+    const writesOf = (findings: readonly Finding[]) =>
+      findings
+        .filter((f) => f.rule === "conformance.writes")
+        .map((f) => `${f.status}: ${f.message}`);
+
+    // FIXED: mark declares y, and act declares x. DeclaredWrites leaves out both, which leaves
+    // nothing to compare at the one input that ran act
+    const declared = marked({ mark: [y] });
+    expect(writesOf(declared)).toEqual([]);
+    expect(declared.filter((f) => f.status === "violated")).toEqual([]);
+    expect(declared.find((f) => f.rule === "handler-writes:m.mark")?.status).toBe("observed");
+
+    // a mark that declares no writes may have made the change, so act is not blamed for it
+    expect(writesOf(marked())).toEqual([
+      "unverified: input 1 (pointer release ed/surface:view): r2.y changed, and the handler mark that ran with act declares no writes, so the change is not attributed to act",
+    ]);
+
+    // a change that neither declares is a fault of one of the two, and the proof that rests on
+    // mark's declaration is withdrawn
+    const neither = marked({ mark: [] });
+    expect(writesOf(neither)).toEqual([
+      "violated: input 1 (pointer release ed/surface:view): act or the handler mark of m changed r2.y, which neither declares",
+    ]);
+    expect(statuses(neither, "machines-sound")).toEqual(["unverified m"]);
   });
 
   it("M7 two paths to one state, one through a handler that writes `when`", () => {

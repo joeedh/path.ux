@@ -23,6 +23,18 @@ export interface TraceHit {
   readonly broke: boolean;
   /** The input whose state the values were compared with, when the rule names a mark. */
   readonly since?: number;
+  /** The handler that ran with the input's command, whose declared writes were left out too. */
+  readonly handler?: string;
+}
+
+/** One recorded input whose change the rule cannot attribute to the command it checks. */
+export interface Unattributed {
+  readonly index: number;
+  readonly event: TraceEvent;
+  readonly subject?: string;
+  /** The handler of the row that fired, which declares no writes. */
+  readonly handler: string;
+  readonly changed: readonly string[];
 }
 
 export interface TraceRuleResult {
@@ -38,6 +50,7 @@ export interface TraceRuleResult {
   /** The kept terms that the trace holds no value for, so that no input could be compared. */
   readonly unrecorded: readonly string[];
   readonly hits: readonly TraceHit[];
+  readonly unattributed: readonly Unattributed[];
 }
 
 function stepMatches(model: Model, pattern: StepPattern, event: TraceEvent): boolean {
@@ -136,11 +149,28 @@ function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
   return [undefined];
 }
 
+/** Names the handler of the machine row an input fired, with its declared writes if it has them. */
+export function rowHandler(
+  model: Model,
+  event: TraceEvent
+):
+  | { readonly machine: string; readonly name: string; readonly writes?: readonly Term[] }
+  | undefined {
+  const step = event.step;
+  const def = step === undefined ? undefined : model.machines.get(step.machine);
+  const name = step === undefined ? undefined : def?.transitions[step.row]?.does;
+  return def === undefined || name === undefined
+    ? undefined
+    : { machine: def.id, name, writes: def.writes?.[name] };
+}
+
 /**
  * Compares the kept state of two recorded states. `changed` lists the paths whose values differ.
  * `missing` lists the kept terms one of the states holds no value for, and `undeclared` means
  * the rule leaves out the writes of a command that does not declare them. Neither of those two
- * compares anything, and neither does a selection that keeps no term.
+ * compares anything, and neither does a selection that keeps no term. Leaving out a command's
+ * writes leaves out those of the row's handler too, and `unattributed` names a handler that
+ * declares none while something outside the command's writes changed.
  */
 function differing(
   model: Model,
@@ -148,11 +178,14 @@ function differing(
   event: TraceEvent,
   from: TraceState
 ):
-  | { readonly changed: string[] }
+  | { readonly changed: string[]; readonly handler?: string }
   | { readonly missing: string[] }
   | { readonly undeclared: true }
+  | { readonly unattributed: string; readonly changed: string[] }
   | { readonly empty: true } {
   let terms: Term[];
+  let unknownHandler: string | undefined;
+  let handler: string | undefined;
   if ("terms" in keeps) {
     terms = [...keeps.terms];
   } else {
@@ -162,7 +195,10 @@ function differing(
       if (writes === undefined) {
         return { undeclared: true };
       }
-      for (const term of writes) {
+      const own = rowHandler(model, event);
+      handler = own?.name;
+      unknownHandler = own !== undefined && own.writes === undefined ? own.name : undefined;
+      for (const term of [...writes, ...(own?.writes ?? [])]) {
         skip.add(term.path);
       }
     }
@@ -186,7 +222,11 @@ function differing(
   }
   const differs = (term: Term) =>
     canonical(term, event.after.values.get(term)) !== canonical(term, from.values.get(term));
-  return { changed: terms.filter(differs).map((term) => term.path) };
+  const changed = terms.filter(differs).map((term) => term.path);
+  if (unknownHandler !== undefined && changed.length > 0) {
+    return { unattributed: unknownHandler, changed };
+  }
+  return handler === undefined ? { changed } : { changed, handler };
 }
 
 /** Runs one trace rule over a recorded trace and lists the inputs that break it. */
@@ -199,6 +239,7 @@ export function evalTraceRule(
   let uncompared = 0;
   let unmatched = 0;
   const hits: TraceHit[] = [];
+  const unattributed: Unattributed[] = [];
   const unrecorded = new Set<string>();
 
   for (const subject of subjectsOf(model, rule)) {
@@ -241,8 +282,16 @@ export function evalTraceRule(
           : []) {
           unrecorded.add(path);
         }
+        if (compared !== undefined && "unattributed" in compared) {
+          const { unattributed: handler, changed } = compared;
+          unattributed.push({ index, event, subject, handler, changed });
+        }
         const changed =
-          compared !== undefined && "changed" in compared ? compared.changed : undefined;
+          compared !== undefined && "changed" in compared && !("unattributed" in compared)
+            ? compared.changed
+            : undefined;
+        const handler =
+          compared !== undefined && "handler" in compared ? compared.handler : undefined;
         // a term the state after the input does not hold leaves ensures untested
         const ensured =
           rule.ensures === undefined
@@ -259,7 +308,15 @@ export function evalTraceRule(
           checked++;
         }
         if (broke || (changed !== undefined && changed.length > 0)) {
-          hits.push({ index, event, subject, changed: changed ?? [], broke, since: known?.index });
+          hits.push({
+            index,
+            event,
+            subject,
+            changed: changed ?? [],
+            broke,
+            since: known?.index,
+            ...(handler === undefined ? {} : { handler }),
+          });
         }
       }
       if (rule.since?.state === "after") {
@@ -274,7 +331,8 @@ export function evalTraceRule(
     });
   }
   hits.sort((a, b) => a.index - b.index);
-  return { checked, uncompared, unmatched, unrecorded: [...unrecorded], hits };
+  unattributed.sort((a, b) => a.index - b.index);
+  return { checked, uncompared, unmatched, unrecorded: [...unrecorded], hits, unattributed };
 }
 
 function stepText(step: StepPattern): string {
@@ -368,10 +426,18 @@ export function checkTraceRule(
     result.unmatched > 0
       ? `; ${result.unmatched} input(s) were not compared, because the pattern they had to match reads a term the trace did not record`
       : "",
+    result.unattributed.length > 0
+      ? `; ${result.unattributed.length} input(s) changed state that a handler with no declared writes may have changed`
+      : "",
   ].join("");
   if (result.hits.length > 0) {
     return result.hits.map((hit) => {
-      const who = hit.subject === undefined ? "" : `${hit.subject}: `;
+      const who =
+        hit.subject === undefined
+          ? ""
+          : hit.handler === undefined
+            ? `${hit.subject}: `
+            : `${hit.subject} or the handler ${hit.handler}: `;
       const against =
         hit.since === undefined
           ? "changed"

@@ -20,8 +20,13 @@ export interface Finding {
   /** The command, node, term or scope the finding is about. */
   readonly subject: string;
   readonly message: string;
-  /** The ids of the invariants a proof rests on. The proof is only as good as they are. */
+  /**
+   * Names the invariants a proof rests on, and the handler declarations a proof or a refutation
+   * of a machine rests on. The result is only as good as they are.
+   */
   readonly given?: readonly string[];
+  /** Names declarations a violation may have broken, besides its own rule. */
+  readonly breaks?: readonly string[];
 }
 
 /** Rules as data, plus the input platform they are checked under. */
@@ -70,6 +75,11 @@ export function restsOn(frame: Frame, preds: readonly Pred[]): string[] {
   return frame.profile.assume.some((pred) => used.has(pred))
     ? [...ids, profileId(frame.profile)]
     : ids;
+}
+
+/** Names the claim that a machine's handler writes only what the machine declares for it. */
+export function handlerWritesId(machine: string, handler: string): string {
+  return `handler-writes:${machine}.${handler}`;
 }
 
 /** States a definition as a predicate: the term is true exactly when its predicate holds. */

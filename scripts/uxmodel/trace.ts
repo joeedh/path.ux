@@ -1,10 +1,11 @@
 import { type Finding } from "./check";
+import { handlerWritesId } from "./check_frame";
 import { keyCandidates, normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
-import { evalTraceRule } from "./trace_rules";
+import { evalTraceRule, rowHandler } from "./trace_rules";
 import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
@@ -44,6 +45,8 @@ interface Tally {
   checked: number;
   readonly faults: string[];
   readonly doubts: string[];
+  /** Names declarations the faults may have broken, besides the tally's own rule. */
+  readonly breaks: string[];
 }
 
 function summarize(
@@ -54,8 +57,9 @@ function summarize(
   unit = "input(s)"
 ): Finding[] {
   const out: Finding[] = [];
+  const breaks = tally.breaks.length > 0 ? { breaks: [...new Set(tally.breaks)] } : {};
   for (const message of tally.faults) {
-    out.push({ rule, status: "violated", tier: "trace", subject, message });
+    out.push({ rule, status: "violated", tier: "trace", subject, message, ...breaks });
   }
   for (const message of tally.doubts) {
     out.push({ rule, status: "unverified", tier: "trace", subject, message });
@@ -72,7 +76,7 @@ function summarize(
   return out;
 }
 
-const tally = (): Tally => ({ checked: 0, faults: [], doubts: [] });
+const tally = (): Tally => ({ checked: 0, faults: [], doubts: [], breaks: [] });
 
 /** Names the terms a predicate reads that a recorded state lacks. */
 function unrecorded(pred: Pred, ...sources: (ReadonlyMap<Term, unknown> | undefined)[]): string {
@@ -120,14 +124,32 @@ export function traceFindings(
   const watched = tally();
   const machines = tally();
   const held = new Map(invariants.map((invariant) => [invariant.id, tally()]));
+  // one tally for each handler that declares its writes, keyed by the claim's id
+  const handlers = new Map<string, { readonly subject: string; readonly tally: Tally }>();
+  const derived = new Set(model.definitions.map((definition) => definition.term.path));
   const machineState = new Map<string, string>();
 
   // two of the checks are trace rules from the library, reported here in this function's words
   const strayWrites = evalTraceRule(model, DeclaredWrites, trace);
   writes.checked = strayWrites.checked;
   for (const hit of strayWrites.hits) {
-    writes.faults.push(
-      `input ${hit.index} (${hit.event.input}): ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`
+    const at = `input ${hit.index} (${hit.event.input})`;
+    const own = rowHandler(model, hit.event);
+    // the row's handler ran with the command, so either may have made the change
+    if (own !== undefined) {
+      writes.breaks.push(handlerWritesId(own.machine, own.name));
+      writes.faults.push(
+        `${at}: ${hit.subject} or the handler ${own.name} of ${own.machine} changed ${hit.changed.join(", ")}, which neither declares`
+      );
+    } else {
+      writes.faults.push(
+        `${at}: ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`
+      );
+    }
+  }
+  for (const entry of strayWrites.unattributed) {
+    writes.doubts.push(
+      `input ${entry.index} (${entry.event.input}): ${entry.changed.join(", ")} changed, and the handler ${entry.handler} that ran with ${entry.subject} declares no writes, so the change is not attributed to ${entry.subject}`
     );
   }
   // a command that declares no writes has nothing to be held to, so its inputs test nothing
@@ -230,6 +252,36 @@ export function traceFindings(
       }
     }
 
+    // a handler that declares its writes is held to them where no command shares the input
+    const own = rowHandler(model, event);
+    if (own?.writes !== undefined) {
+      const id = handlerWritesId(own.machine, own.name);
+      const entry = handlers.get(id) ?? {
+        subject: `the handler ${own.name} of ${own.machine}`,
+        tally  : tally(),
+      };
+      handlers.set(id, entry);
+      const command = event.command === undefined ? undefined : model.commands.get(event.command);
+      const allowed = new Set([...own.writes, ...(command?.writes ?? [])].map((term) => term.path));
+      const outside = (paths: readonly string[]) =>
+        paths.filter((path) => !allowed.has(path) && !derived.has(path));
+      const stray = outside(changed);
+      const unseen = outside(missing);
+      if (stray.length > 0 && event.command !== undefined && command?.writes === undefined) {
+        entry.tally.doubts.push(
+          `${at}: ${stray.join(", ")} changed, and ${event.command} declares no writes, so the change is not attributed to the handler`
+        );
+      } else if (stray.length > 0 && event.command === undefined) {
+        entry.tally.faults.push(
+          `${at}: ${entry.subject} changed ${stray.join(", ")}, which it does not declare`
+        );
+      } else if (stray.length === 0 && unseen.length > 0) {
+        entry.tally.doubts.push(`${at}: ${notCompared(unseen)}`);
+      } else if (stray.length === 0) {
+        entry.tally.checked++;
+      }
+    }
+
     if (event.step !== undefined) {
       machines.checked++;
       const def = model.machines.get(event.step.machine);
@@ -303,6 +355,9 @@ export function traceFindings(
     ),
     ...summarize("conformance.watched", "state", watched, "watchers were told"),
     ...summarize("conformance.machines", "machines", machines, "a declared row fired"),
+    ...[...handlers].flatMap(([id, entry]) =>
+      summarize(id, entry.subject, entry.tally, "the handler changed only what it declares")
+    ),
     ...invariants.flatMap((invariant) =>
       summarize(
         invariant.id,

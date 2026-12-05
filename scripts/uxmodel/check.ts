@@ -1,5 +1,6 @@
 import {
   definitionPred,
+  handlerWritesId,
   restsOn,
   type Assumption,
   type Finding,
@@ -526,8 +527,19 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   for (const rule of rules.rules) {
     for (const finding of checkRule(frame, rule)) {
-      const given = finding.given ?? restsOn(frame, consultedBy(frame, rule, finding.subject));
-      out.push(finding.status === "proved" && given.length > 0 ? { ...finding, given } : finding);
+      // a path through a machine is judged by what its handlers declare they write
+      const handlers = handlerClaims(frame, rule, finding.subject);
+      if (finding.status === "proved") {
+        const given = [
+          ...(finding.given ?? restsOn(frame, consultedBy(frame, rule, finding.subject))),
+          ...handlers,
+        ];
+        out.push(given.length > 0 ? { ...finding, given } : finding);
+      } else if (finding.status === "violated" && handlers.length > 0) {
+        out.push({ ...finding, given: handlers });
+      } else {
+        out.push(finding);
+      }
     }
   }
   if (evidence.snapshot !== undefined) {
@@ -549,12 +561,14 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
 
   const broken = new Set(
-    out.filter((finding) => finding.status === "violated").map((finding) => finding.rule)
+    out
+      .filter((finding) => finding.status === "violated")
+      .flatMap((finding) => [finding.rule, ...(finding.breaks ?? [])])
   );
   const used = new Set<Waiver>();
   const settled = out.map((finding): Finding => {
     const lost = finding.given?.find((id) => broken.has(id));
-    if (finding.status === "proved" && lost !== undefined) {
+    if ((finding.status === "proved" || finding.status === "violated") && lost !== undefined) {
       return {
         ...finding,
         status : "unverified",
@@ -625,7 +639,7 @@ function judgedFor(waiver: Waiver, rules: RuleSet, profile: Profile): boolean {
  */
 function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
   const { model } = frame;
-  const ofMachine = (id: string | undefined): Pred[] => {
+  const ofMachine = (id: string): Pred[] => {
     const def = id === undefined ? undefined : model.machines.get(id);
     return def === undefined
       ? []
@@ -647,18 +661,44 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
     model
       .routesTo(command)
       .flatMap((route) =>
-        route.via === "hotkey"
-          ? ofChord(normalizeChord(route.chord ?? ""))
-          : route.via === "gesture"
-            ? (model.surfaces.get(route.node ?? "")?.machines ?? [route.machine]).flatMap(ofMachine)
-            : []
+        route.via === "hotkey" ? ofChord(normalizeChord(route.chord ?? "")) : []
       );
+  const machines = machinesConsulted(frame, rule, subject).flatMap(ofMachine);
 
   switch (rule.kind) {
     case "no-dead-bindings":
     case "no-borrowed-keys":
     case "consistent-chords":
       return [...model.keymaps.values()].flatMap((keymap) => (keymap.when ? [keymap.when] : []));
+    case "press-covered":
+      return [...machines, rule.within];
+    case "route":
+      return [...ofCommand(subject), ...machines];
+    case "consistent-via":
+      return [
+        ...model.implementations
+          .filter((impl) => impl.protocol.name === rule.protocol)
+          .flatMap((impl) => ofCommand(impl.actions[rule.action] ?? "")),
+        ...machines,
+      ];
+    default:
+      return machines;
+  }
+}
+
+/** Lists the ids of the machines a check may have judged for one finding. */
+function machinesConsulted(frame: Frame, rule: Rule, subject: string): string[] {
+  const { model } = frame;
+  const ofCommand = (command: string): string[] =>
+    model
+      .routesTo(command)
+      .flatMap((route) =>
+        route.via === "gesture"
+          ? (model.surfaces.get(route.node ?? "")?.machines ??
+            (route.machine === undefined ? [] : [route.machine]))
+          : []
+      );
+  switch (rule.kind) {
     case "machines-sound":
     case "quiet-press": {
       // a subject names one machine, as its id alone or followed by `: `, or names them all
@@ -666,10 +706,10 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
       const own = ids
         .filter((id) => subject === id || subject.startsWith(`${id}: `))
         .sort((a, b) => b.length - a.length)[0];
-      return own === undefined ? ids.flatMap(ofMachine) : ofMachine(own);
+      return own === undefined ? ids : [own];
     }
     case "press-covered":
-      return [...(model.surfaces.get(subject)?.machines ?? []).flatMap(ofMachine), rule.within];
+      return [...(model.surfaces.get(subject)?.machines ?? [])];
     case "route":
       return ofCommand(subject);
     case "consistent-via":
@@ -679,6 +719,23 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
     default:
       return [];
   }
+}
+
+/**
+ * Names the handler declarations a finding may rest on: those of the machines whose paths the
+ * check walked. A check of a press alone walks no path.
+ */
+function handlerClaims(frame: Frame, rule: Rule, subject: string): string[] {
+  if (rule.kind === "press-covered") {
+    return [];
+  }
+  return machinesConsulted(frame, rule, subject).flatMap((id) => {
+    const def = frame.model.machines.get(id);
+    const used = new Set(def?.transitions.flatMap((t) => (t.does === undefined ? [] : [t.does])));
+    return Object.keys(def?.writes ?? {})
+      .filter((name) => used.has(name))
+      .map((name) => handlerWritesId(id, name));
+  });
 }
 
 function predTextOf(rule: Rule): string | undefined {
