@@ -154,12 +154,9 @@ describe("review: gesture routes and machines", () => {
     });
     // OK: the press reaches second whenever the selection is not empty
     expect(statuses(findings, "route.del")).toEqual(["proved del"]);
-    // FAULT: first takes every press while the selection is empty, so second's row never fires
-    // while del refuses; checkMachines ignores earlier machines on the surface
-    expect(statuses(findings, "machines-sound")).toEqual([
-      "proved first",
-      "violated second: idle --press--> idle",
-    ]);
+    // FIXED: first takes every press while the selection is empty, and checkMachines now leaves
+    // those states out, so second's row never fires while del refuses
+    expect(statuses(findings, "machines-sound")).toEqual(["proved first", "proved second"]);
   });
 
   it("G2 a gesture route that names its machine and no node skips the earlier machine", () => {
@@ -180,10 +177,10 @@ describe("review: gesture routes and machines", () => {
     // RouteDef documents `node` for a button or a menu row and `machine` for a gesture
     const noNode = surfaceModel([first, second], [{ id: "act" }]);
     noNode.addRoute({ command: "act", via: "gesture", scope: "ed", machine: "second" });
-    // FAULT: proved, though first takes every press on the only surface second is on
+    // FIXED: the surface is found through the machine, so first is seen to take every press
     expect(
       statuses(check(noNode, { name: "r", rules: [route("act", ["gesture"])] }), "route.act")
-    ).toEqual(["proved act"]);
+    ).toEqual(["violated act"]);
   });
 
   it("G3 earlier rows with a guard, in a state away from the start", () => {
@@ -211,7 +208,7 @@ describe("review: gesture routes and machines", () => {
     expect(statuses(findings, "machines-sound")).toEqual(["proved m"]);
   });
 
-  it("G4 quiet-press reports a press row that an earlier machine always takes (unfixed item)", () => {
+  it("G4 quiet-press reports a press row that an earlier machine always takes", () => {
     const first = machine("first", "idle", [
       row("idle", "press", "drag"),
       row("drag", "release", "idle"),
@@ -220,10 +217,8 @@ describe("review: gesture routes and machines", () => {
     const second = machine("second", "idle", [row("idle", "press", "idle", { command: "act" })]);
     const model = surfaceModel([first, second], [{ id: "act" }]);
     const findings = check(model, { name: "review", rules: [rule("quiet-press")] });
-    // FAULT: second never gets a press, so nothing runs on one; firingRows reads one machine
-    expect(statuses(findings, "quiet-press")).toEqual([
-      "violated second: idle --press--> idle: run act",
-    ]);
+    // FIXED: second never gets a press, and firingRows now leaves out what first takes
+    expect(statuses(findings, "quiet-press")).toEqual(["proved machines"]);
   });
 });
 

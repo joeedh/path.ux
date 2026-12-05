@@ -241,23 +241,6 @@ function canReturn(def: MachineDef, live: readonly TransitionDef[]): Set<string>
   return ok;
 }
 
-/**
- * Lists the rows that can fire on a platform, given what always holds of the app's state. `sure`
- * holds the rows that fire under both readings of `when`, and `maybe` the rows that fire only
- * where a handler or command on the way may have changed what `when` reads.
- */
-export function firingRows(
-  def: MachineDef,
-  profile: Profile,
-  invariants: readonly Pred[],
-  commandWrites: CommandWrites = WRITES_UNKNOWN
-): { sure: TransitionDef[]; maybe: TransitionDef[] } {
-  const { tight, loose } = readings(def, [...profile.assume, ...invariants], commandWrites);
-  const sure = liveRows(def, profile, tight);
-  const maybe = liveRows(def, profile, loose).filter((t) => !sure.includes(t));
-  return { sure, maybe };
-}
-
 /** The answer to a question about whether something can happen. */
 export type Verdict = "yes" | "no" | "unknown";
 
@@ -307,6 +290,28 @@ function reachedBy(def: MachineDef, rows: readonly TransitionDef[]): Set<string>
     }
   }
   return seen;
+}
+
+/**
+ * Lists the rows that can fire on a platform, given what always holds of the app's state and
+ * when an earlier machine on the surface takes the event. `sure` holds the rows that can fire,
+ * and `maybe` the rows for which that could not be decided.
+ */
+export function firingRows(
+  def: MachineDef,
+  profile: Profile,
+  invariants: readonly Pred[],
+  takenFirst: (event: string) => Pred = () => never,
+  commandWrites: CommandWrites = WRITES_UNKNOWN
+): { sure: TransitionDef[]; maybe: TransitionDef[] } {
+  const blocked = whenBlocked(def, commandWrites);
+  const verdicts = def.transitions.map((_, i) =>
+    rowFires(def, i, profile, invariants, takenFirst, blocked)
+  );
+  return {
+    sure : def.transitions.filter((_, i) => verdicts[i] === "yes"),
+    maybe: def.transitions.filter((_, i) => verdicts[i] === "unknown"),
+  };
 }
 
 /**

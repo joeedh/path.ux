@@ -1,9 +1,8 @@
 import { type Finding, type Frame } from "./check_frame";
-import { commandWrites } from "./check_machines";
+import { commandWrites, takenFirst } from "./check_machines";
 import { judgeBindings, normalizeChord } from "./keys";
 import { commandReachable, hasEvent, type Verdict } from "./machine";
 import { implId, type CommandSelector, type Model, type RouteDef, type Rule } from "./model";
-import { always, and, or, type Pred } from "./predicate";
 
 export function selected(model: Model, selector: CommandSelector): string[] {
   if ("ids" in selector) {
@@ -11,22 +10,6 @@ export function selected(model: Model, selector: CommandSelector): string[] {
   }
   const except = selector.except ?? [];
   return [...model.commands.keys()].filter((id) => !except.includes(id));
-}
-
-/** Says when a machine listed before `machine` on a surface takes an event in its start state. */
-function takenFirst(model: Model, surface: string | undefined, machine: string) {
-  const ids = model.surfaces.get(surface ?? "")?.machines ?? [];
-  const before = ids.slice(0, Math.max(0, ids.indexOf(machine)));
-  return (event: string): Pred =>
-    or(
-      ...before.flatMap((id) => {
-        const def = model.machines.get(id);
-        const guards = (def?.transitions ?? [])
-          .filter((t) => t.from === def?.initial && t.on === event)
-          .map((t) => t.when ?? always);
-        return guards.length === 0 ? [] : [and(def?.when ?? always, or(...guards))];
-      })
-    );
 }
 
 /**
@@ -64,7 +47,7 @@ function routeWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
             route.command,
             profile,
             frame.assume,
-            takenFirst(model, route.node, def.id),
+            takenFirst(model, def.id, route.node),
             commandWrites(model)
           );
     }

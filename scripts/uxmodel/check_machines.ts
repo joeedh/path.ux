@@ -11,7 +11,7 @@ import {
   type CommandWrites,
 } from "./machine";
 import { type Model, type Rule } from "./model";
-import { always, and, never, not, or, predText } from "./predicate";
+import { always, and, never, not, or, predText, type Pred } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 import { evalTraceRule } from "./trace_rules";
 
@@ -34,7 +34,13 @@ export function checkQuietPress(
       : evalTraceRule(model, QuietPressTrace, evidence.trace);
   const presses = recorded?.checked ?? 0;
   for (const def of model.machines.values()) {
-    const { sure, maybe } = firingRows(def, profile, frame.assume, commandWrites(model));
+    const { sure, maybe } = firingRows(
+      def,
+      profile,
+      frame.assume,
+      takenFirst(model, def.id),
+      commandWrites(model)
+    );
     for (const t of [...sure, ...maybe]) {
       if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
         continue;
@@ -45,7 +51,7 @@ export function checkQuietPress(
           ...base,
           status : "unverified",
           tier   : "static",
-          message: `runs ${t.command} on the press itself, if the row can fire; whether it can depends on what a handler or command on the way did to the machine's condition`,
+          message: `runs ${t.command} on the press itself, if the row can fire, which could not be decided`,
         });
       } else if (t.command !== undefined) {
         out.push({
@@ -95,6 +101,34 @@ export function checkQuietPress(
   ];
 }
 
+/**
+ * Says when a machine listed before `machine` on a surface takes an event in its start state.
+ * Without a surface named, the machine is judged on every surface that lists it, so the event is
+ * taken only when it is taken on each of them.
+ */
+export function takenFirst(model: Model, machine: string, surface?: string) {
+  const surfaces = [...model.surfaces.values()].filter(
+    (def) => def.machines.includes(machine) && (surface === undefined || def.node === surface)
+  );
+  return (event: string): Pred =>
+    surfaces.length === 0
+      ? never
+      : and(
+          ...surfaces.map((def) => {
+            const before = def.machines.slice(0, def.machines.indexOf(machine));
+            return or(
+              ...before.flatMap((id) => {
+                const other = model.machines.get(id);
+                const guards = (other?.transitions ?? [])
+                  .filter((t) => t.from === other?.initial && t.on === event)
+                  .map((t) => t.when ?? always);
+                return guards.length === 0 ? [] : [and(other?.when ?? always, or(...guards))];
+              })
+            );
+          })
+        );
+}
+
 /** Reads the writes each command of a model declares. */
 export function commandWrites(model: Model): CommandWrites {
   return (id) => model.commands.get(id)?.writes;
@@ -111,6 +145,7 @@ export function checkMachines(
     const writes = commandWrites(model);
     const issues = machineIssues(def, profile, frame.assume, writes);
     const blocked = whenBlocked(def, writes);
+    const taken = takenFirst(model, def.id);
     const inert = issues.filter((issue) => issue.kind === "inert-row").length;
     for (const issue of issues) {
       // a row that only this platform cannot fire is no fault of the table
@@ -157,7 +192,9 @@ export function checkMachines(
           .map((other) => other.when ?? always);
         const requires = command.requires ?? always;
         const assume = [...profile.assume, ...frame.assume];
-        const fires = and(t.when ?? always, not(or(...earlier)));
+        // a press an earlier machine on the surface takes never reaches a row out of the start state
+        const free = t.from === def.initial ? not(taken(t.on)) : always;
+        const fires = and(t.when ?? always, not(or(...earlier)), free);
         const result = implies(and(def.when ?? always, fires), requires, assume);
         // at a row where `when` may no longer hold, a proof that needs it decides nothing
         const loose =
