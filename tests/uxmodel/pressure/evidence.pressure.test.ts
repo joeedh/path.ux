@@ -216,7 +216,7 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     });
   });
 
-  it("E10 a command's enabled snapshot hides its disabled control", () => {
+  it("E10 a disabled control breaks the enabled rule though its command is enabled", () => {
     const model = new Model();
     model.addScope(scope("editor", "Editor"));
     model.addCommand({ id: "act", name: "Act", opaque: true, reads: [] });
@@ -242,8 +242,10 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
       ],
       { snapshot: snap }
     );
-    expect(actual[0].status).toBe("observed");
-    console.log("E10", actual, "node.enabled=false, command.enabled=true");
+    expect(actual[0]).toMatchObject({
+      status : "violated",
+      message: "the node editor/cmd:act is not enabled: parent disabled",
+    });
   });
 
   it("E11 a reorder of ordered state nested inside a variant is a change", () => {

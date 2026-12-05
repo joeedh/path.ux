@@ -354,15 +354,31 @@ function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled" }>): F
       message: "the snapshot is not in a state the rule speaks about",
     };
   }
+  // the command's own answer is read, and so is the flag of each drawn node that offers it
   const state = snapshot.commands.get(rule.command);
-  const ok = state !== undefined && state.enabled === rule.expect;
+  const faults: string[] = [];
+  if (state === undefined || state.enabled !== rule.expect) {
+    faults.push(`not ${wanted} in this snapshot${state?.refusal ? `: ${state.refusal}` : ""}`);
+  }
+  const offered = [...frame.model.nodes]
+    .filter(([, node]) => node.command === rule.command)
+    .flatMap(([id]) => {
+      const node = snapshot.nodes.get(id);
+      return node === undefined || !node.present ? [] : [{ id, node }];
+    });
+  for (const { id, node } of offered) {
+    if (node.enabled !== rule.expect) {
+      faults.push(`the node ${id} is not ${wanted}${node.refusal ? `: ${node.refusal}` : ""}`);
+    }
+  }
   return {
     ...base,
-    status : ok ? "observed" : "violated",
+    status : faults.length === 0 ? "observed" : "violated",
     tier   : "snapshot",
-    message: ok
-      ? `${wanted} in this snapshot`
-      : `not ${wanted} in this snapshot${state?.refusal ? `: ${state.refusal}` : ""}`,
+    message:
+      faults.length === 0
+        ? `${wanted} in this snapshot, and on each of ${offered.length} node(s) that offer it`
+        : faults.join("; "),
   };
 }
 
