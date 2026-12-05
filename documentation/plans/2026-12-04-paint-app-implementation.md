@@ -231,7 +231,7 @@ Status: `done`.
   - Groups A and B of the planning session's review are done. The faults it found in the library are in the section 9 table, and the choices it asked to have written down are under "Choices recorded".
   - A10: the first bullet under "Undo" in paint/CLAUDE.md and design 4.5 both say an op may keep an object it removed from the document as its undo data. The owner approved the paint/CLAUDE.md edit.
   - C1: the owner kept the new behaviour, where a refused hotkey is reported like any other refused command. A key can opt out with `HotKey.ignoreRefusal`, which logs the refusal to the console and skips the reporter. No key in the library or the app sets it.
-  - C2 is left for the owner.
+  - C2: the owner chose format detection and a warning. A file now loads in either format whatever the flag says, and `start()` warns when the two flags disagree.
   - Milestone 4 waits for the owner.
 
 ### Milestone 4: the blur brush
@@ -324,17 +324,20 @@ Filled in as the work goes.
 | Save kept the remembered file when a document was replaced another way, opened Save As on any failed write, and ran twice at once                                                               | scripts/simple/app.ts, app_ops.ts              | d832a239                           |
 | A refused undo or redo step was logged with a stack rather than reported, and `registerUndoRedo` replaced an app's own `app.undo` or `app.redo`                                                 | scripts/simple/app_ops.ts                      | d832a239                           |
 | A generic `Editor` subclass needed a cast for `findEditor`, `defaultEditorClass` and `ToolOp.isRegistered`                                                                                      | scripts/simple/editor.ts, app.ts, toolop.ts    | submodule de1798f, parent f7c338ae |
+| A JSON save handed the platform an object, which no platform writes, so `app.save` failed in an app with `saveFilesInJSON` on                                                                   | scripts/simple/app_ops.ts                      | d5a48ec3                           |
 
 ### Library changes the owner asked for
 
-| Change                                                                                                          | Where                                         | Commit                             |
-| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------- |
-| `HotKey.ignoreRefusal`: a key that logs its tool's refusal to the console instead of handing it to the reporter | scripts/path-controller/util/simple_events.ts | submodule 6b2c9f7, parent 62765e8f |
+| Change                                                                                                                                                             | Where                                         | Commit                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ---------------------------------- |
+| `HotKey.ignoreRefusal`: a key that logs its tool's refusal to the console instead of handing it to the reporter                                                    | scripts/path-controller/util/simple_events.ts | submodule 6b2c9f7, parent 62765e8f |
+| C2: a file loads in either format whatever `saveFilesInJSON` says, the open op reads bytes, and `start()` warns when the start argument and the app state disagree | scripts/simple/file.ts, app_ops.ts, app.ts    | 1548cae2                           |
 
 ### Library faults seen and left
 
 - A hotkey bound with `"meta"` never matches (scripts/path-controller/util/simple_events.ts:994). The app binds none.
 - The library's undoable set op reports no memory to the undo stack.
+- `AppState.saveFileSync` and `loadFileSync` ignore `saveFilesInJSON` unless the caller passes `useJSON`, because `_makeFileArgs` fills in `false`. Loading no longer depends on it. Saving through the file ops passes the flag, and a direct `saveFileSync` call still writes binary.
 - Touch reaches a modal op as mouse events, and a system cancel of a touch arrives as a release. Touch is out of scope here.
 
 ### Choices recorded
