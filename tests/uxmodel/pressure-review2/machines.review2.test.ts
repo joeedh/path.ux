@@ -1,0 +1,339 @@
+// Second review: machines, `when` and handler writes. `// FAULT:` marks an output that is wrong
+// today, `// OK:` one that is right. Each probe asserts what the checker does now
+import { describe, expect, it } from "vitest";
+import { check, type Finding } from "../../../scripts/uxmodel/check";
+import { machine, row, type MachineDef } from "../../../scripts/uxmodel/machine";
+import { tool } from "../../../scripts/uxmodel/mockhost/host";
+import { Model, scope, type Rule, type Via } from "../../../scripts/uxmodel/model";
+import { eq, is, nonEmpty, state, type Pred, type Term } from "../../../scripts/uxmodel/predicate";
+import { bool, kind, ref, setOf, variant } from "../../../scripts/uxmodel/types";
+import { appOf, Probe, run } from "../probe";
+
+const route = (command: string, anyOf: Via[]): Rule => ({
+  kind    : "route",
+  id      : `route.${command}`,
+  why     : "review",
+  commands: { ids: [command] },
+  anyOf,
+});
+const rule = (kind: "machines-sound" | "quiet-press"): Rule => ({ kind, id: kind, why: "review" });
+const statuses = (findings: readonly Finding[], id: string) =>
+  findings.filter((f) => f.rule === id).map((f) => `${f.status} ${f.subject}`);
+
+function surfaceModel(
+  machines: MachineDef[],
+  commands: { id: string; requires?: Pred; writes?: Term[] }[]
+): Model {
+  const model = new Model();
+  model.addScope(scope("ed", "Ed"));
+  for (const command of commands) {
+    model.addCommand({ ...command, name: command.id, opaque: false, reads: [] });
+    model.addRoute({
+      command: command.id,
+      via    : "gesture",
+      scope  : "ed",
+      node   : "ed/surface:view",
+      machine: machines[0].id,
+    });
+  }
+  for (const def of machines) {
+    model.addMachine(def);
+  }
+  model.setSurface({
+    node       : "ed/surface:view",
+    scope      : "ed",
+    machines   : machines.map((m) => m.id),
+    rawHandlers: 0,
+  });
+  return model;
+}
+
+const Shape = kind("R2Shape");
+const sel = state("r2.sel", setOf(ref(Shape)));
+const dragging = state("r2.dragging", bool);
+const x = state("r2.x", bool);
+
+describe("review 2: what an earlier row leaves in place", () => {
+  it("M1 a press guard that the release's command requires, with no handler at all", () => {
+    const doc = { sel: new Set<string>(), moved: 0 };
+    const Move = tool({
+      id      : "move",
+      name    : "Move",
+      requires: nonEmpty(sel),
+      writes  : [],
+      run     : () => void doc.moved++,
+    });
+    const def = machine("m", "idle", [
+      row("idle", "press", "drag", { when: nonEmpty(sel) }),
+      row("drag", "release", "idle", { command: Move.id }),
+      row("drag", "key:Escape", "idle", { restores: true }),
+    ]);
+    let surface = "";
+    const app = appOf(
+      doc,
+      new Probe("ed", [], (ux) => {
+        ux.state(sel, () => doc.sel);
+        ux.toolbar().tool(Move);
+        surface = ux.surface("view", { facts: () => new Map(), machines: [[def, {}]] });
+      })
+    );
+    // FAULT: nothing writes sel while the machine holds the pointer, so the release always comes
+    // with the selection the press saw, and move never refuses. checkMachines judges the release
+    // row over every state, and the witness it gives cannot be reached
+    expect(statuses(run(app, [rule("machines-sound")]), "machines-sound")).toEqual([
+      "violated m: drag --release--> idle",
+    ]);
+    // with the selection empty the press finds no row, so the release reaches no row either
+    app.pointer(surface, "press", {});
+    app.pointer(surface, "release", {});
+    doc.sel.add("s1");
+    app.pointer(surface, "press", {});
+    app.pointer(surface, "release", {});
+    expect(app.trace.map((e) => [e.takenBy, e.command, e.ran])).toEqual([
+      ["nothing", undefined, false],
+      ["nothing", undefined, false],
+      ["machine m", undefined, true],
+      ["machine m", "move", true],
+    ]);
+  });
+
+  it("M2 a handler on an earlier row writes what a later command requires", () => {
+    const rows = [
+      row("idle", "press", "drag", { does: "grab" }),
+      row("drag", "release", "idle", { command: "drop" }),
+      row("drag", "key:Escape", "idle", { restores: true }),
+    ];
+    const commands = [{ id: "drop", requires: eq(dragging, true) }];
+    const rules = { name: "r", rules: [rule("machines-sound")] };
+    // FAULT: grab declares no writes, so it may set dragging, and the release row's own-handler
+    // test in checkMachines looks only at the row's own `does`. Unverified is the sound answer
+    const open = surfaceModel([machine("m", "idle", rows)], commands);
+    expect(statuses(check(open, rules), "machines-sound")).toEqual([
+      "violated m: drag --release--> idle",
+    ]);
+    // FAULT: the same when grab declares that it writes dragging
+    const declared = surfaceModel(
+      [machine("m", "idle", rows, undefined, { grab: [dragging] })],
+      commands
+    );
+    expect(statuses(check(declared, rules), "machines-sound")).toEqual([
+      "violated m: drag --release--> idle",
+    ]);
+    // OK: a grab that declares it writes nothing leaves dragging as the press found it
+    const quiet = surfaceModel([machine("m", "idle", rows, undefined, { grab: [] })], commands);
+    expect(statuses(check(quiet, rules), "machines-sound")).toEqual([
+      "violated m: drag --release--> idle",
+    ]);
+  });
+
+  it("M3 a row the path to its state makes unfireable is proved a route, and a loud press", () => {
+    const released = surfaceModel(
+      [
+        machine("m", "idle", [
+          row("idle", "press", "drag", { when: eq(x, true) }),
+          row("drag", "release", "idle", { when: eq(x, false), command: "act" }),
+          row("drag", "release", "idle"),
+          row("drag", "key:Escape", "idle", { restores: true }),
+        ]),
+      ],
+      [{ id: "act" }]
+    );
+    const rules = {
+      name : "r",
+      rules: [rule("machines-sound"), rule("quiet-press"), route("act", ["gesture"])],
+    };
+    const first = check(released, rules);
+    // FAULT: x is true when the press leaves idle and nothing writes it, so the row that runs
+    // act never fires. commandReachable judges each row alone, over every state
+    expect(statuses(first, "route.act")).toEqual(["proved act"]);
+    expect(statuses(first, "machines-sound")).toEqual(["proved m"]);
+
+    const pressed = surfaceModel(
+      [
+        machine("m", "idle", [
+          row("idle", "press", "armed", { when: eq(x, true) }),
+          row("armed", "press", "idle", { when: eq(x, false), command: "act" }),
+          row("armed", "press", "idle"),
+          row("armed", "key:Escape", "idle", { restores: true }),
+        ]),
+      ],
+      [{ id: "act" }]
+    );
+    // FAULT: the same row on a second press, which firingRows calls sure to fire
+    expect(statuses(check(pressed, rules), "quiet-press")).toEqual([
+      "violated m: armed --press--> idle [r2.x = false]: run act",
+    ]);
+  });
+
+  it("M4 a handler that writes the input of a derived term `when` reads", () => {
+    const Mode = variant("R2Mode", { Read: {}, Write: {} });
+    const mode = state("r2.mode", Mode);
+    const writing = state("r2.writing", bool);
+    const doc = { mode: { tag: "Write" } };
+    const Save = tool({
+      id      : "save",
+      name    : "Save",
+      requires: eq(writing, true),
+      writes  : [],
+      run     : () => {},
+    });
+    // toRead declares mode, and writing is derived from mode, as DeclaredWrites expects
+    const def = machine(
+      "w",
+      "idle",
+      [
+        row("idle", "press", "drag", { does: "toRead" }),
+        row("drag", "release", "idle", { command: Save.id }),
+        row("drag", "key:Escape", "idle", { restores: true }),
+      ],
+      eq(writing, true),
+      { toRead: [mode] }
+    );
+    let surface = "";
+    const app = appOf(
+      doc,
+      new Probe("ed", [], (ux) => {
+        ux.state(mode, () => doc.mode);
+        ux.toolbar().tool(Save);
+        surface = ux.surface("view", {
+          facts   : () => new Map(),
+          machines: [[def, { toRead: () => void (doc.mode = { tag: "Read" }) }]],
+        });
+      })
+    );
+    app.derive(writing, is(mode, "Write"));
+    app.pointer(surface, "press", {});
+    app.pointer(surface, "release", {});
+    // the release fired the row, and save refused
+    expect(app.trace[1]).toMatchObject({ takenBy: "machine w", command: "save", ran: false });
+    const findings = run(app, [rule("machines-sound")], { trace: true });
+    // FAULT: writesInto compares the written terms with the terms `when` reads, and writing is
+    // not mode, so whenBlocked keeps `when` at the release and the proof stands. The trace that
+    // shows save refusing changes nothing
+    expect(statuses(findings, "machines-sound")).toEqual(["proved w"]);
+    expect(findings.filter((f) => f.status === "violated")).toEqual([]);
+  });
+
+  it("M5 a handler that declares it writes nothing, and does", () => {
+    const doc = { x: true };
+    const Act = tool({ id: "act", name: "Act", requires: eq(x, true), writes: [], run: () => {} });
+    const def = machine(
+      "m",
+      "idle",
+      [
+        row("idle", "press", "drag"),
+        row("drag", "move", "drag", { does: "flip" }),
+        row("drag", "release", "idle", { command: Act.id }),
+        row("drag", "key:Escape", "idle", { restores: true }),
+      ],
+      eq(x, true),
+      { flip: [] }
+    );
+    let surface = "";
+    const app = appOf(
+      doc,
+      new Probe("ed", [], (ux) => {
+        ux.state(x, () => doc.x);
+        ux.toolbar().tool(Act);
+        surface = ux.surface("view", {
+          facts   : () => new Map(),
+          machines: [[def, { flip: () => void (doc.x = false) }]],
+        });
+      })
+    );
+    app.pointer(surface, "press", {});
+    app.pointer(surface, "move", {});
+    app.pointer(surface, "release", {});
+    expect(app.trace[2]).toMatchObject({ command: "act", ran: false });
+    const findings = run(app, [rule("machines-sound")], { trace: true });
+    // FAULT: no trace check holds a handler to its `writes`, so the trace in which flip changed
+    // x leaves the proof that rests on flip writing nothing in place
+    expect(statuses(findings, "machines-sound")).toEqual(["proved m"]);
+    expect(findings.filter((f) => f.status === "violated")).toEqual([]);
+  });
+
+  it("M6 a row with a handler and a command: the handler's write is laid on the command", () => {
+    const y = state("r2.y", bool);
+    const doc = { x: false, y: false };
+    const Act = tool({ id: "act", name: "Act", writes: [x], run: () => void (doc.x = true) });
+    const def = machine(
+      "m",
+      "idle",
+      [
+        row("idle", "press", "drag"),
+        row("drag", "release", "idle", { does: "mark", command: Act.id }),
+        row("drag", "key:Escape", "idle", { restores: true }),
+      ],
+      undefined,
+      { mark: [y] }
+    );
+    let surface = "";
+    const app = appOf(
+      doc,
+      new Probe("ed", [], (ux) => {
+        ux.state(x, () => doc.x);
+        ux.state(y, () => doc.y);
+        ux.toolbar().tool(Act);
+        surface = ux.surface("view", {
+          facts   : () => new Map(),
+          machines: [[def, { mark: () => void (doc.y = true) }]],
+        });
+      })
+    );
+    app.pointer(surface, "press", {});
+    app.pointer(surface, "release", {});
+    const findings = run(app, [], { trace: true });
+    // FAULT: mark declares y, and act wrote only x. DeclaredWrites leaves out the command's
+    // writes and not the row handler's, so act is said to change what it does not declare
+    expect(findings.find((f) => f.rule === "conformance.writes")).toMatchObject({
+      status : "violated",
+      message:
+        "input 1 (pointer release ed/surface:view): act changed r2.y, which it does not declare",
+    });
+  });
+
+  it("M7 two paths to one state, one through a handler that writes `when`", () => {
+    const def = machine(
+      "m",
+      "idle",
+      [
+        row("idle", "press", "a"),
+        row("idle", "hold", "b", { does: "touch" }),
+        row("a", "move", "c"),
+        row("b", "move", "c"),
+        row("c", "release", "idle", { command: "act" }),
+        row("a", "key:Escape", "idle", { restores: true }),
+        row("b", "key:Escape", "idle", { restores: true }),
+        row("c", "key:Escape", "idle", { restores: true }),
+      ],
+      eq(x, true),
+      { touch: [x] }
+    );
+    const findings = check(surfaceModel([def], [{ id: "act", requires: eq(x, true) }]), {
+      name : "r",
+      rules: [rule("machines-sound")],
+    });
+    // OK: c is reached through touch on one path, so `when` is not assumed at its release
+    expect(statuses(findings, "machines-sound")).toEqual(["unverified m: c --release--> idle"]);
+  });
+
+  it("M8 a row out of a state nothing reaches is said to fire", () => {
+    const def = machine("m", "idle", [
+      row("idle", "press", "idle"),
+      row("ghost", "release", "idle", { command: "act" }),
+    ]);
+    const findings = check(surfaceModel([def], [{ id: "act", requires: eq(x, true) }]), {
+      name : "r",
+      rules: [rule("machines-sound")],
+    });
+    // OK: ghost is unreachable, and act with it
+    expect(statuses(findings, "machines-sound")).toEqual([
+      "violated m: ghost",
+      "violated m: act",
+      "violated m: ghost --release--> idle",
+    ]);
+    // FAULT (cosmetic): the third finding says the row can fire, which it cannot; the rule is
+    // violated by the first two either way
+    expect(findings.at(-1)?.message).toBe("the row can fire while act refuses: r2.x = false");
+  });
+});
