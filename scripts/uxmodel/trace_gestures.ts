@@ -2,7 +2,7 @@ import { type Finding } from "./check";
 import { exclusiveGestureId } from "./check_frame";
 import { type Model } from "./model";
 import { type TraceEvent } from "./trace";
-import { copyOf, noRowMatched, surfacesOf } from "./trace_rules";
+import { copyOf, noRowMatched, straySurface, strayText, surfacesOf } from "./trace_rules";
 import { compareStates } from "./trace_values";
 
 /**
@@ -12,7 +12,8 @@ import { compareStates } from "./trace_values";
  * is walked apart, by the named rows of its own inputs; an input a copy held with no row matching
  * leaves it where it was. An input the machine took that ran something with no row named, or a
  * step that does not say which copy took it, leaves where the copies are unknown, so the machine
- * is followed no further.
+ * is followed no further. A step on a surface that does not list its machine is malformed: its
+ * machine is followed no further, and it breaks no other machine's assumption.
  *
  * `interposed` maps each input that moved a copy to a sentence naming the first input that was not
  * the copy's own and changed state, or may have, while the copy was away from its start state. A
@@ -53,6 +54,8 @@ export function exclusiveGestures(
       step?.machine ??
       (event.takenBy.startsWith("machine ") ? event.takenBy.slice("machine ".length) : undefined);
     const stepCopy = step === undefined ? undefined : copyOf(model, step.machine, step.surface);
+    // a step on a surface that does not list its machine is malformed, and tells nothing
+    const stray = straySurface(model, event);
     // the copy that took the input: the one its step names, or else the machine's only copy away
     // from its start state. Undefined when that cannot be told
     const takerCopy = (() => {
@@ -67,6 +70,11 @@ export function exclusiveGestures(
     for (const walk of walks.values()) {
       const { def } = walk;
       if (walk.lost !== undefined) {
+        continue;
+      }
+      if (stray !== undefined && step!.machine === def.id) {
+        walk.lost = at;
+        walk.tally.doubts.push(`${at}: ${strayText(def.id, stray)}, and no later input was tested`);
         continue;
       }
       for (const [copy, state] of walk.copies) {
@@ -109,6 +117,10 @@ export function exclusiveGestures(
         if (what.length > 0 && maybeOwn) {
           walk.tally.doubts.push(
             `${at}: ${def.id} took it while ${copyText(def.id, copy)} was in ${state}, and which copy took it is not known; ${what.join(", and ")}`
+          );
+        } else if (what.length > 0 && stray !== undefined) {
+          walk.tally.doubts.push(
+            `${at}: ${during}; ${what.join(", and ")}; but ${strayText(step!.machine, stray)}`
           );
         } else if (what.length > 0) {
           walk.tally.faults.push(`${at}: ${during}; ${what.join(", and ")}`);

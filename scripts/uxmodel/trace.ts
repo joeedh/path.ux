@@ -6,7 +6,15 @@ import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
 import { exclusiveGestures } from "./trace_gestures";
-import { copyOf, evalTraceRule, noRowMatched, rowHandler, UNNAMED_ROW } from "./trace_rules";
+import {
+  copyOf,
+  evalTraceRule,
+  noRowMatched,
+  rowHandler,
+  straySurface,
+  strayText,
+  UNNAMED_ROW,
+} from "./trace_rules";
 import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
@@ -184,6 +192,8 @@ export function traceFindings(
   // the state of each copy of a machine, and the machines whose copies could not be told apart
   const machineState = new Map<string, string>();
   const untold = new Set<string>();
+  // the machines a step on a surface that does not list them has made unreadable from there
+  const malformed = new Set<string>();
   // a command's declaration broken by a change no handler can explain
   const commandClaims: Finding[] = [];
 
@@ -376,16 +386,29 @@ export function traceFindings(
 
     // an input a machine held with no row matching leaves the machine, and state, as they were
     if (noRowMatched(event) && changed.length > 0) {
-      machines.faults.push(
-        `${at}: ${event.takenBy} took the input with no row, and ${changed.join(", ")} changed`
-      );
+      const holder = event.takenBy.slice("machine ".length);
+      const message = `${at}: ${event.takenBy} took the input with no row, and ${changed.join(", ")} changed`;
+      if (malformed.has(holder)) {
+        machines.doubts.push(`${message}, after a malformed step of ${holder}`);
+      } else {
+        machines.faults.push(message);
+      }
     }
     if (event.step !== undefined) {
       machines.checked++;
       const def = model.machines.get(event.step.machine);
       const copy = copyOf(model, event.step.machine, event.step.surface);
+      const stray = straySurface(model, event);
       if (def === undefined) {
         machines.faults.push(`${at}: the machine ${event.step.machine} is not declared`);
+      } else if (stray !== undefined || malformed.has(def.id)) {
+        machines.checked--;
+        if (!malformed.has(def.id)) {
+          malformed.add(def.id);
+          machines.doubts.push(
+            `${at}: ${strayText(def.id, stray!)}, and no later step of ${def.id} was checked`
+          );
+        }
       } else if (copy === undefined || untold.has(def.id)) {
         // each copy of a machine is walked apart, so a step that does not say which copy took it
         // leaves where the copies are unknown from there
@@ -439,7 +462,7 @@ export function traceFindings(
       }
       // a cancel answers only for its own copy, so a change another input made while the copy was
       // away leaves the comparison with the copy's start unattributed
-      const left = unrestored.get(i);
+      const left = def === undefined || malformed.has(def.id) ? undefined : unrestored.get(i);
       const other = gestures.interposed.get(i);
       if (def !== undefined && left !== undefined && other !== undefined) {
         machines.doubts.push(

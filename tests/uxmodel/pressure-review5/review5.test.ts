@@ -252,18 +252,48 @@ describe("review 5: F4, copies of a machine", () => {
           ? e
           : { ...e, step: { ...e.step, surface: "ed/surface:nowhere" } }
       );
-    // FAULT: one step relabelled reads as a second copy of k interposing on the first
-    const one = check(app.model, { name: "t", rules: [] }, { trace: relabel([1]) });
+    const malformed = (n: number) =>
+      `input ${n} (pointer ${n === 0 ? "press" : "release"} ed/surface:v0): the step of k names ed/surface:nowhere, which the model does not list k on, so the record is malformed`;
+    // FIXED: a step on a surface that does not list its machine is a malformed record, and the
+    // machine's walks are unverified from it on
+    const one = check(app.model, { name: "t", rules: [quiet] }, { trace: relabel([1]) });
     expect(lines(one, "conformance.machines")).toEqual([
-      "violated machines: input 1 (pointer release ed/surface:v0): k started in drag but the machine was in idle",
+      `unverified machines: ${malformed(1)}, and no later step of k was checked`,
     ]);
     expect(lines(one, "exclusive-gesture:k")).toEqual([
-      "violated k: input 1 (pointer release ed/surface:v0): machine k took it while k was in drag; k went from drag to idle",
+      `unverified k: ${malformed(1)}, and no later input was tested`,
     ]);
-    // FAULT: every step relabelled is accepted silently, though no surface ed/surface:nowhere lists k
-    const all = check(app.model, { name: "t", rules: [] }, { trace: relabel([0, 1]) });
+    expect(lines(one, "quiet-press")).toEqual([
+      `unverified k: ${malformed(1)}, and no press of k from it on was compared`,
+    ]);
+    // FIXED: every step relabelled is observed nowhere
+    const all = check(app.model, { name: "t", rules: [quiet] }, { trace: relabel([0, 1]) });
     expect(lines(all, "conformance.machines")).toEqual([
-      "observed machines: a declared row fired in each of 2 recorded input(s)",
+      `unverified machines: ${malformed(0)}, and no later step of k was checked`,
+    ]);
+    expect(statuses(all, "exclusive-gesture:k")).toEqual(["unverified"]);
+    expect(statuses(all, "quiet-press")).toEqual(["unverified"]);
+  });
+
+  it("OK: a malformed step of one machine breaks no other machine's exclusive gesture", () => {
+    const { app, surfaces } = appWith({ machines: [[drag("j")]], second: [drag("k")] });
+    app.pointer(surfaces[0], "press", {});
+    // j is away while a step of k, on a surface that does not list k, changes the flag
+    const after = { ...app.trace[0].after, values: new Map(app.trace[0].after.values) };
+    after.values.set(flag, false);
+    const trace = [
+      app.trace[0],
+      {
+        ...app.trace[0],
+        takenBy: "machine k",
+        before : app.trace[0].after,
+        after,
+        step: { machine: "k", from: "idle", on: "press", row: 0, to: "drag", surface: "nowhere" },
+      },
+    ];
+    const findings = check(app.model, { name: "t", rules: [] }, { trace });
+    expect(lines(findings, "exclusive-gesture:j")).toEqual([
+      "unverified j: input 1 (pointer press ed/surface:v0): machine k took it while j was in drag; r5.flag changed; but the step of k names nowhere, which the model does not list k on, so the record is malformed",
     ]);
   });
 

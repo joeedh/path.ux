@@ -139,6 +139,39 @@ export function copyOf(model: Model, machine: string, surface?: string): string 
   return `${machine}@${node}`;
 }
 
+/**
+ * Names the surface of a step when the model does not list the step's declared machine on it. Such
+ * a step is a malformed record: it names no copy of the machine the model has.
+ */
+export function straySurface(model: Model, event: TraceEvent): string | undefined {
+  const step = event.step;
+  return step?.surface !== undefined &&
+    model.machines.has(step.machine) &&
+    !surfacesOf(model, step.machine).includes(step.surface)
+    ? step.surface
+    : undefined;
+}
+
+/** Says why a step on a surface that does not list its machine is not read. */
+export function strayText(machine: string, surface: string): string {
+  return `the step of ${machine} names ${surface}, which the model does not list ${machine} on, so the record is malformed`;
+}
+
+/** Finds the first malformed step of each machine, as `straySurface` judges it. */
+export function strayFrom(
+  model: Model,
+  trace: readonly TraceEvent[]
+): Map<string, { readonly index: number; readonly surface: string }> {
+  const out = new Map<string, { readonly index: number; readonly surface: string }>();
+  trace.forEach((event, index) => {
+    const surface = straySurface(model, event);
+    if (surface !== undefined && !out.has(event.step!.machine)) {
+      out.set(event.step!.machine, { index, surface });
+    }
+  });
+  return out;
+}
+
 /** Ties a pattern to the machine or the command a rule is being checked for. */
 function bound(pattern: EventPattern, rule: TraceRule, subject: string | undefined): EventPattern {
   if (subject === undefined) {

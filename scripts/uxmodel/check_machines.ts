@@ -7,7 +7,7 @@ import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
 import { always, and, never, not, or, predText, type Pred } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
-import { evalTraceRule } from "./trace_rules";
+import { evalTraceRule, strayFrom, strayText } from "./trace_rules";
 
 /**
  * A press that changes something leaves nothing to call off. A row that runs a command on the
@@ -20,12 +20,24 @@ export function checkQuietPress(
 ): Finding[] {
   const { model, profile, evidence } = frame;
   const out: Finding[] = [];
+  // a machine's steps from its first malformed one on are not read, and are reported once
+  const stray = strayFrom(model, evidence.trace ?? []);
+  const trace = evidence.trace?.map((event, index) => {
+    const from = event.step === undefined ? undefined : stray.get(event.step.machine);
+    return from === undefined || index < from.index ? event : { ...event, step: undefined };
+  });
+  for (const [machine, { index, surface }] of stray) {
+    out.push({
+      rule   : rule.id,
+      status : "unverified",
+      tier   : "trace",
+      subject: machine,
+      message: `input ${index} (${evidence.trace![index].input}): ${strayText(machine, surface)}, and no press of ${machine} from it on was compared`,
+    });
+  }
   // the half a trace decides is a trace rule from the library, reported in this rule's words.
   // A trace with no press compared says nothing about a handler
-  const recorded =
-    evidence.trace === undefined
-      ? undefined
-      : evalTraceRule(model, QuietPressTrace, evidence.trace);
+  const recorded = trace === undefined ? undefined : evalTraceRule(model, QuietPressTrace, trace);
   const presses = recorded?.checked ?? 0;
   // a press row judged never to fire out of a state other than the start may rest on carried facts
   const rests: string[] = [];
@@ -53,7 +65,7 @@ export function checkQuietPress(
       }
       // a handler row is tested only by the presses that fired it
       const row = def.transitions.indexOf(t);
-      const reached = (evidence.trace ?? []).filter(
+      const reached = (trace ?? []).filter(
         (event) => event.step?.machine === def.id && event.step.row === row
       );
       const tested =
