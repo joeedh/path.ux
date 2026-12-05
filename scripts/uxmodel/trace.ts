@@ -461,7 +461,7 @@ export function traceFindings(
         const handler = does === undefined ? "none" : def.writes?.[does];
         const ran = event.command === undefined ? undefined : model.commands.get(event.command);
         const read: StartHandler = {
-          writes: handler,
+          writes : handler,
           doubted: handlerDoubted,
           command: ran?.writes,
           changed,

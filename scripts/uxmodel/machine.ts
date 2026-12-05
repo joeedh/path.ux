@@ -270,7 +270,7 @@ export function stepCheck(
   }
   let first = -1;
   for (const [i, t] of def.transitions.entries()) {
-    // a row with a problem as written, or on an event no host sends, is one the host never takes
+    // the host never takes a row with a problem as written (or on an event no host sends)
     if (
       t.from !== step.from ||
       t.on !== step.on ||

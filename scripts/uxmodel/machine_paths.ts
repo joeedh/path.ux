@@ -513,7 +513,7 @@ export class MachinePaths {
   /**
    * Looks for a path from the start state on which `target` fires, with `extra` true once the
    * row's handler has run, and on which no row writes what a later condition reads. A path that
-   * repeats a state, or comes back to the start state, has a shorter path with fewer conditions.
+   * repeats a state (or comes back to the start state) has a shorter path with fewer conditions.
    * `sure` leaves out the rows that may not fire though their condition holds.
    */
   private search(

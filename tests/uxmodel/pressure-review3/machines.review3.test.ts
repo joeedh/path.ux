@@ -428,7 +428,7 @@ describe("review 3: the path analysis itself", () => {
           effects: { commandWrites: () => [], definitions },
         }
       );
-    // OK: writing the set, or y two levels down, kills the fact `w = false`; writing nothing keeps it
+    // OK: writing the set (or y two levels down) kills the fact `w = false`; writing nothing keeps it
     expect(build({ h: [sel] }).holds(2, eq(w, false)).status).toBe("unverified");
     expect(build({ h: [y] }).holds(2, eq(w, false)).status).toBe("unverified");
     expect(build({ h: [] }).holds(2, eq(w, false)).status).toBe("proved");

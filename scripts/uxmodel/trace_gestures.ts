@@ -10,13 +10,13 @@ import { compareStates } from "./trace_values";
  * takes a copy of the machine away from its start state and the input that returns it, no input
  * taken by anything else changes declared state or moves another copy of the machine. Each copy
  * is walked apart, by the named rows of its own inputs; an input a copy held with no row matching
- * leaves it where it was. An input the machine took that ran something with no row named, or a
- * step that does not say which copy took it, leaves where the copies are unknown, so the machine
- * is followed no further. A step on a surface that does not list its machine is malformed: its
- * machine is followed no further, and it breaks no other machine's assumption.
+ * leaves it where it was. Two inputs leave the places of the copies unknown: one the machine took
+ * that ran something with no row named, and a step that does not say which copy took it. The
+ * machine is followed no further after either. A step on a surface that does not list its machine
+ * is malformed: its machine is followed no further, and it breaks no other machine's assumption.
  *
  * `interposed` maps each input that moved a copy to a sentence naming the first input that was not
- * the copy's own and changed state, or may have, while the copy was away from its start state. A
+ * the copy's own and changed state (or may have) while the copy was away from its start state. A
  * comparison of the copy's state with its start is attributable to the copy only without one.
  */
 export function exclusiveGestures(
