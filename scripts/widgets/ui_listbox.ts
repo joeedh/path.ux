@@ -120,17 +120,43 @@ export interface ListBoxChange<
   item: ListItem<CTX, IDTYPE> | undefined;
 }
 
-/** Dispatched by {@link ListBox} whenever the active entry changes. */
-/** A theme length as CSS: a number is pixels, and a string is any CSS length, such as "100%". */
+/**
+ * A theme length as CSS. A number is pixels, and so is a string holding only a number. Any
+ * other string is a CSS length used as given, such as "100%".
+ */
 function cssLength(value: unknown): string {
-  return typeof value === "number" ? value + "px" : String(value);
+  if (typeof value === "number" || /^\s*-?\d*\.?\d+\s*$/.test(String(value))) {
+    return String(value).trim() + "px";
+  }
+  return String(value);
 }
 
-/** A size in pixels: the style's own when it is in pixels, the measured one otherwise. */
-function pixelSize(css: string, measured: number): number {
-  return css.trim().endsWith("px") ? parsepx(css) : measured;
+/**
+ * The width or height, in pixels, that the style would need to keep `el` at its current size:
+ * the style's own when it is in pixels, otherwise the measured box, less the padding and border
+ * a content-box style does not include.
+ */
+function styleSize(el: HTMLElement, axis: "width" | "height"): number {
+  const css = el.style[axis];
+  if (css.trim().endsWith("px")) {
+    return parsepx(css);
+  }
+
+  const rect = el.getBoundingClientRect();
+  let size = axis === "width" ? rect.width : rect.height;
+  const computed = getComputedStyle(el);
+  if (computed.boxSizing !== "border-box") {
+    const sides = axis === "width" ? ["Left", "Right"] : ["Top", "Bottom"];
+    for (const side of sides) {
+      const padding = computed.getPropertyValue(`padding-${side.toLowerCase()}`);
+      const border = computed.getPropertyValue(`border-${side.toLowerCase()}-width`);
+      size -= (parseFloat(padding) || 0) + (parseFloat(border) || 0);
+    }
+  }
+  return size;
 }
 
+/** Dispatched by {@link ListBox} whenever the active entry changes. */
 export class ListBoxChangeEvent<
   CTX extends IContextBase = IContextBase,
   IDTYPE extends string | number = string | number,
@@ -363,9 +389,8 @@ export class ListBox<
 
     const startX = e.x;
     const startY = e.y;
-    const rect = this.getBoundingClientRect();
-    const startW = pixelSize(this.style.width, rect.width);
-    const startH = pixelSize(this.style.height, rect.height);
+    const startW = styleSize(this, "width");
+    const startH = styleSize(this, "height");
     const axes = this._resizeAxes;
 
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);

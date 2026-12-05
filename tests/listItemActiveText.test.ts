@@ -74,3 +74,37 @@ test("a theme width in pixels or as a CSS length sizes the list", () => {
   filling.init();
   expect(filling.style.width).toBe("100%");
 });
+
+test("a theme size given as a bare number in a string is pixels", () => {
+  listTheme.listbox.width = "200";
+  const list = UIBase.createElement("listbox-x") as ListBox;
+  list.init();
+  expect(list.style.width).toBe("200px");
+});
+
+test("a resize starts from the size the list has, less a content-box list's padding and border", () => {
+  listTheme.listbox.width = "50%";
+  const list = UIBase.createElement("listbox-x") as ListBox;
+  list.init();
+  list.resizeAxes = "xy";
+  // computed styles are only computed for an element in the document
+  document.body.appendChild(list);
+  list.style.boxSizing = "content-box";
+  list.style.padding = "5px";
+  list.style.border = "2px solid black";
+  list.style.height = "auto";
+  // the border box: 200 by 100 inside, with 7 on each side
+  list.getBoundingClientRect = () => ({ width: 214, height: 114 }) as DOMRect;
+
+  let drag: { on_pointermove(e: { x: number; y: number }): void } | undefined;
+  list.pushModal = ((handlers: typeof drag) => {
+    drag = handlers;
+  }) as unknown as typeof list.pushModal;
+  const start = { x: 10, y: 10, preventDefault() {}, stopPropagation() {} };
+  (list as unknown as { _startResize(e: unknown): void })._startResize(start);
+
+  // a move of nothing leaves the list the size it was
+  drag!.on_pointermove({ x: 10, y: 10 });
+  expect(list.style.width).toBe("200px");
+  expect(list.style.height).toBe("100px");
+});
