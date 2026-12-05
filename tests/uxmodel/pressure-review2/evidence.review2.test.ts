@@ -35,11 +35,12 @@ describe("review 2: conformance that compares nothing", () => {
     model.bind(x, () => true, false);
     // the only input; a keymap took it, and x was recorded after it only
     const findings = check(model, { name: "r", rules: [] }, { trace: [ev(st(), st([[x, true]]))] });
-    // FAULT: with no previous input there is no drift to test, and an input a keymap took is not
-    // tested for change, yet traceFindings counts every input as checked
+    // FIXED: with no previous input there is no drift to test, and an input a keymap took is not
+    // tested for change, so nothing was compared
     expect(one(findings, "conformance.declared-change")).toMatchObject({
-      status : "observed",
-      message: "no state changed undeclared in each of 1 recorded input(s)",
+      status : "unverified",
+      message:
+        "no recorded input was compared: an input a keymap, a command or a machine took is not tested for change, and the first input has no earlier state to compare with",
     });
   });
 

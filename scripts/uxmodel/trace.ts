@@ -165,7 +165,7 @@ export function traceFindings(
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
-    const { changed, missing } = compareStates(event.before, event.after);
+    const { changed, missing, compared } = compareStates(event.before, event.after);
     const notCompared = (paths: readonly string[]) =>
       `${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} recorded on one side only and not compared`;
 
@@ -195,10 +195,14 @@ export function traceFindings(
       }
     }
 
-    declared.checked++;
+    // an input counts as a test only where a state was compared: with the state after the
+    // previous input, or across an input nothing declared took
+    const undeclaredTaker = event.takenBy === "nothing" || event.takenBy.startsWith("raw ");
+    let tested = undeclaredTaker && compared > 0;
     const previous = trace[i - 1];
     if (previous !== undefined) {
       const drift = compareStates(previous.after, event.before);
+      tested ||= drift.compared > 0;
       if (drift.changed.length > 0) {
         declared.faults.push(`before ${at}: ${drift.changed.join(", ")} changed outside any input`);
       }
@@ -211,9 +215,10 @@ export function traceFindings(
     } else if (changed.length > 0 && event.takenBy.startsWith("raw ")) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
     }
-    if (missing.length > 0 && (event.takenBy === "nothing" || event.takenBy.startsWith("raw "))) {
+    if (missing.length > 0 && undeclaredTaker) {
       declared.doubts.push(`${at}: ${notCompared(missing)}`);
     }
+    declared.checked += tested ? 1 : 0;
 
     // an opaque check that flips while none of its declared reads moved has an undeclared read.
     // The recorded answer is the closed precondition and the code together, so only an input
@@ -348,6 +353,18 @@ export function traceFindings(
   return [
     ...summarize("conformance.keys", "key dispatch", keys, "the declared key order decided"),
     ...summarize("conformance.declared-change", "state", declared, "no state changed undeclared"),
+    ...(trace.length > 0 && declared.checked + declared.faults.length + declared.doubts.length === 0
+      ? [
+          {
+            rule   : "conformance.declared-change",
+            status : "unverified",
+            tier   : "trace",
+            subject: "state",
+            message:
+              "no recorded input was compared: an input a keymap, a command or a machine took is not tested for change, and the first input has no earlier state to compare with",
+          } as const,
+        ]
+      : []),
     ...summarize(
       "conformance.writes",
       "commands",

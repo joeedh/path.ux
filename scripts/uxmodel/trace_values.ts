@@ -67,18 +67,22 @@ export function canonical(term: Term, value: unknown): string {
 
 /**
  * Compares two states term by term. A term recorded in only one of them has no value in the
- * other, so it is listed as missing and not compared.
+ * other, so it is listed as missing and not compared. `compared` counts the terms recorded in both.
  */
 export function compareStates(
   before: TraceState,
   after: TraceState
-): { changed: string[]; missing: string[] } {
+): { changed: string[]; missing: string[]; compared: number } {
   const changed: string[] = [];
   const missing: string[] = [];
+  let compared = 0;
   for (const [term, value] of after.values) {
     if (!before.values.has(term)) {
       missing.push(term.path);
-    } else if (canonical(term, value) !== canonical(term, before.values.get(term))) {
+      continue;
+    }
+    compared++;
+    if (canonical(term, value) !== canonical(term, before.values.get(term))) {
       changed.push(term.path);
     }
   }
@@ -87,7 +91,7 @@ export function compareStates(
       missing.push(term.path);
     }
   }
-  return { changed, missing };
+  return { changed, missing, compared };
 }
 
 /** The paths of the terms recorded in both states whose values differ between them. */
