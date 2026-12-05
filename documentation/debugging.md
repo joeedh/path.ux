@@ -457,3 +457,26 @@ Expected ID, not COMMA`.
   size read in the widget comes out wrong only in a unit test.
 - **Cause.** happy-dom computes styles only for an element attached to the document.
 - **Fix.** Append the widget to `document.body` before measuring it, and remove it afterwards.
+
+## A hotkey bound to Meta never runs
+
+- **Symptom.** A `HotKey` whose modifiers include `"meta"` does nothing when the key is pressed
+  with Meta (Command on a Mac, the Windows key elsewhere).
+- **Cause.** `KeyMap.handle` put two names in the set of held modifiers for the one key, `"meta"`
+  and `"command"`. A binding runs only when it names as many modifiers as are held, and a binding
+  names Meta once.
+- **Fix.** `handle` holds one name for Meta, and reads `"command"` in a binding as `"meta"`
+  (path-controller).
+- **How to tell.** `tests/keymapMeta.test.ts` covers Meta alone, Meta with Shift and the older
+  name.
+
+## A refused menu row reads as enabled in its meta record
+
+- **Symptom.** `getMeta(row, StdUXMeta).enabled` is true and `.refusal` is undefined for a
+  tool-path menu row that is drawn greyed out with a reason.
+- **Cause.** A menu row kept its state only in `_disabled` and `_refusalReason`. `StdUXMeta` reads
+  an owner's `disabled` and `refusalReason`, found neither, and answered from its own empty buffer.
+- **Fix.** `Menu.addItem` defines `disabled` and `refusalReason` on each row as accessors over the
+  two underscore fields. A write through either one repaints the row.
+- **How to tell.** `tests/menuRowMeta.test.ts` compares the record with the row after `canRun`
+  refuses, after `setItemDisabled` and after a write through the record.

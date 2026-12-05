@@ -737,6 +737,24 @@ export class Menu<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
 
     li._id = id!;
 
+    // a meta record reads a control's state as `disabled` and `refusalReason`
+    Object.defineProperties(li, {
+      disabled: {
+        get: () => li._disabled === true,
+        set: (v: boolean) => {
+          li._disabled = v;
+          this._applyDisabled(li);
+        },
+      },
+      refusalReason: {
+        get: () => li._refusalReason,
+        set: (reason: string | Refusal | undefined) => {
+          li._refusalReason = asRefusal(reason);
+          this._applyDisabled(li);
+        },
+      },
+    });
+
     if (li._disabled) {
       this._applyDisabled(li);
     }

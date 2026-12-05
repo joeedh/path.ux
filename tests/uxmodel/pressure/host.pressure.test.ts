@@ -118,7 +118,7 @@ describe("pressure: real path.ux code, with DOM supplied by happy-dom", () => {
     console.log("H3 after flush: model=1 displayed=0; after 200ms: displayed=1");
   });
 
-  it("H4 refused real menu row metadata says enabled and carries no refusal", () => {
+  it("H4 refused real menu row metadata says disabled and carries the refusal", () => {
     class Refused extends ToolOp {
       static override canRun() {
         return { reason: "No selection" };
@@ -141,8 +141,8 @@ describe("pressure: real path.ux code, with DOM supplied by happy-dom", () => {
     const meta = getMeta(item, StdUXMeta)!;
     expect(item._disabled).toBe(true);
     expect(item._refusalReason?.reason).toBe("No selection");
-    expect(meta.enabled).toBe(true);
-    expect(meta.refusal).toBeUndefined();
+    expect(meta.enabled).toBe(false);
+    expect(meta.refusal?.reason).toBe("No selection");
     console.log("H4", {
       rowDisabled: item._disabled,
       rowRefusal: item._refusalReason,

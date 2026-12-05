@@ -243,6 +243,9 @@ for one it does not know.
 
 - **`container.tool(path)`** — `toolImpl` tags the button it builds with a `PathToolMeta`.
 - **Tool-path menu rows** — `createMenu` fetches the row back with `menu.itemById` and tags it.
+  A row keeps its state in `_disabled` and `_refusalReason`. `addItem` gives it `disabled` and
+  `refusalReason` accessors over those two, so the record reads the row's real state and a write
+  through the record repaints the row.
 
 Both use `ensureMeta` and append to `tools`. An app that also tags a control through its own
 layer would otherwise get a console warning per control and a clobbered tag.

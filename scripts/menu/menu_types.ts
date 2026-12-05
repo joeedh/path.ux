@@ -58,4 +58,8 @@ export interface MenuItem extends HTMLLIElement {
   _refusalReason?: Refusal;
   /** The row's own tooltip, kept apart from `title` so a refusal can compose above it. */
   _description?: string;
+  /** `_disabled` under the name a meta record reads. A write repaints the row. */
+  disabled: boolean;
+  /** `_refusalReason` under the name a meta record reads. A write repaints the row. */
+  refusalReason: Refusal | undefined;
 }
