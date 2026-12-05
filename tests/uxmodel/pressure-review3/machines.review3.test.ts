@@ -8,8 +8,18 @@ import { DESKTOP, machine, row } from "../../../scripts/uxmodel/machine";
 import { MachinePaths } from "../../../scripts/uxmodel/machine_paths";
 import { keymap, tool } from "../../../scripts/uxmodel/mockhost/host";
 import { type Rule, type Via } from "../../../scripts/uxmodel/model";
-import { and, contains, eq, nonEmpty, not, or, state } from "../../../scripts/uxmodel/predicate";
-import { bool, kind, ref, setOf } from "../../../scripts/uxmodel/types";
+import {
+  and,
+  atLeast,
+  contains,
+  eq,
+  nonEmpty,
+  not,
+  or,
+  state,
+  type Pred,
+} from "../../../scripts/uxmodel/predicate";
+import { bool, kind, optional, ref, setOf } from "../../../scripts/uxmodel/types";
 import { appOf, Probe, run } from "../probe";
 
 const rule = (kind: "machines-sound" | "quiet-press"): Rule => ({ kind, id: kind, why: "review" });
@@ -26,6 +36,7 @@ const lines = (findings: readonly Finding[], id: string) =>
 const Shape = kind("R3Shape");
 const sel = state("r3.sel", setOf(ref(Shape)));
 const flag = state("r3.flag", bool);
+const nested = state("r3.nested", optional(setOf(ref(Shape))));
 
 describe("review 3: what the host does that the analysis does not model", () => {
   it("K1 a key row out of the start state", () => {
@@ -153,11 +164,11 @@ describe("review 3: what the host does that the analysis does not model", () => 
       })
     );
     const findings = run(app, [rule("machines-sound"), route("act", ["gesture"])]);
-    // FAULT: machineIssues judges b without takenFirst, so b is proved to reach every state, while
-    // the route check, which does use takenFirst, says the same row never fires
+    // FIXED: machines-sound judges b as the surface delivers events, as the route check does, and
+    // reports held through the row that leads there
     expect(lines(findings, "machines-sound")).toEqual([
       "proved a: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events",
-      "proved b: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events",
+      "violated b: idle --press--> held: run act: the row never fires, because a always takes the press first",
     ]);
     expect(lines(findings, "route.act")).toEqual([
       "violated act: needs a route by gesture; has button, and 1 route(s) that never work with desktop input",
@@ -168,6 +179,53 @@ describe("review 3: what the host does that the analysis does not model", () => 
     app.pointer(surface, "press", {});
     expect(app.trace.map((e) => e.takenBy)).toEqual(["machine a", "machine a", "machine a"]);
     expect(doc.acted).toBe(0);
+  });
+
+  describe("K2 shadowing that does not always happen", () => {
+    const pressAnd = (id: string, when?: Pred) =>
+      machine(id, "idle", [
+        row("idle", "press", "down", { when }),
+        row("down", "release", "idle", { restores: true }),
+      ]);
+    const soundOf = (surfaces: readonly (readonly ReturnType<typeof pressAnd>[])[]) => {
+      const app = appOf(
+        {},
+        new Probe("ed", [], (ux) => {
+          ux.state(flag, () => false);
+          ux.state(nested, () => undefined);
+          surfaces.forEach((machines, n) =>
+            ux.surface(`view${n}`, {
+              facts   : () => new Map(),
+              machines: machines.map((def) => [def, {}] as const),
+            })
+          );
+        })
+      );
+      const findings = run(app, [rule("machines-sound")]).filter(
+        (f) => f.subject === "b" || f.subject.startsWith("b: ")
+      );
+      return lines(findings, "machines-sound");
+    };
+    const proved =
+      "proved b: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events";
+
+    it("is live when the earlier machine takes the press only while a condition holds", () => {
+      expect(soundOf([[pressAnd("a", eq(flag, true)), pressAnd("b")]])).toEqual([proved]);
+    });
+
+    it("is live when the machine is shadowed on one surface and not on another", () => {
+      const b = pressAnd("b");
+      expect(soundOf([[pressAnd("a"), b], [b]])).toEqual([proved]);
+    });
+
+    it("is undecided when the earlier machine's condition cannot be decided", () => {
+      // the row and what follows it are left open, and nothing is proved through it
+      expect(soundOf([[pressAnd("a", atLeast(nested, 2)), pressAnd("b")]])).toEqual([
+        "unverified b: idle --press--> down: could not decide whether a always takes the press first: r3.nested nests a set or an optional, which the solver does not model",
+        "unverified b: down --release--> idle (restores): could not decide whether the row can fire: r3.nested nests a set or an optional, which the solver does not model",
+        "unverified b: down: could not decide whether a sequence of events leads to the state down: r3.nested nests a set or an optional, which the solver does not model",
+      ]);
+    });
   });
 
   it("K3 a toolbar click while a gesture holds the pointer", () => {

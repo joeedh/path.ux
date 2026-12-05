@@ -306,6 +306,9 @@ function judge(c: Case, tally: Tally) {
 
     // the sure issues of the structural check, which reports them as violations
     for (const issue of machineIssues(def, DESKTOP, assume, effects, around)) {
+      if (issue.kind === "shadowed-row") {
+        claim("shadowed-row", !issue.undecided);
+      }
       if (issue.undecided) {
         continue;
       }
@@ -335,6 +338,7 @@ function judge(c: Case, tally: Tally) {
         }
         case "dead-row":
         case "unfireable-row":
+        case "shadowed-row":
           // two rows with one text cannot be told apart, so both must fire
           if (rows.every((id) => loose.fired.has(id))) {
             add(`issue-${issue.kind}`, `${where} ${text}`);
@@ -392,9 +396,9 @@ function search(seed: number, cases: number, commandStarts: boolean) {
 describe("review 3: path analysis against an independent interpreter", () => {
   it("machines whose start rows are pointer rows", () => {
     const { wrong, asked } = search(9001, 1000, false);
-    // FAULT (K2): a machine proved sound has a state no run reaches, because an earlier machine
-    // on the surface takes the press that leads there. No other claim is contradicted
-    expect(wrong).toEqual({ "proved-sound-unreached": 5 });
+    // FIXED (K2): a start row an earlier machine on the surface always takes is a violation of
+    // machines-sound, so no machine is proved sound with a state no run reaches
+    expect(wrong).toEqual({});
     // 18 of the undecided requirements no run refuses, so `proved` was sound there: lost results
     expect(asked).toEqual({
       fires                               : "403/6892 undecided",
@@ -402,6 +406,7 @@ describe("review 3: path analysis against an independent interpreter", () => {
       "holds undecided, never-refused"    : "18/18 undecided",
       "holds undecided, refused-somewhere": "980/980 undecided",
       stateReach                          : "65/6000 undecided",
+      "shadowed-row"                      : "0/476 undecided",
     });
   }, 60_000);
 
@@ -409,14 +414,15 @@ describe("review 3: path analysis against an independent interpreter", () => {
     const { wrong, asked } = search(77, 600, true);
     // FIXED (K1): a key row out of the start state is rejected, so none is generated; a row on
     // the command a binding runs is judged with the binding's route, and no claim about it is
-    // contradicted. FAULT (K2): as in the search above
-    expect(wrong).toEqual({ "proved-sound-unreached": 6 });
+    // contradicted. FIXED (K2): as in the search above
+    expect(wrong).toEqual({});
     expect(asked).toEqual({
       fires                               : "312/4151 undecided",
       holds                               : "589/1914 undecided",
       "holds undecided, never-refused"    : "6/6 undecided",
       "holds undecided, refused-somewhere": "583/583 undecided",
       stateReach                          : "75/3600 undecided",
+      "shadowed-row"                      : "0/268 undecided",
       "command row fires no"              : "0/164 undecided",
       "command row fires unknown"         : "61/61 undecided",
       "command row fires yes"             : "0/79 undecided",

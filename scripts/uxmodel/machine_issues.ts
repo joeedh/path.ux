@@ -33,7 +33,8 @@ export interface MachineIssue {
     | "trap-state"
     | "no-cancel"
     | "unreachable-command"
-    | "malformed-row";
+    | "malformed-row"
+    | "shadowed-row";
   readonly subject: string;
   readonly message: string;
   /** True when the analysis could not decide whether the fault is there. */
@@ -48,8 +49,14 @@ const ANY_INPUT: Profile = { name: "any", lacks: [], assume: [] };
 export interface Surroundings {
   /** Says when an earlier machine on the surface takes an event in the machine's start state. */
   readonly takenFirst?: (event: string) => Pred;
+  /** Names the earlier machines on the surface that have a start row on an event. */
+  readonly takers?: (event: string) => readonly string[];
   /** Says when the command of a `command:<id>` row runs. */
   readonly starts?: CommandStarts;
+}
+
+function listText(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 function pathsOf(
@@ -173,6 +180,10 @@ function neverMessage(paths: MachinePaths, index: number, assume: readonly Pred[
  * which is not a fault. What the platform loses through such rows is a fault: a handler no row
  * can run any longer, a state with no way back, a held state with no restoring exit. A fault the
  * path analysis could not decide is marked `undecided`.
+ *
+ * The table is judged as the app delivers events, so a start row that an earlier machine on the
+ * surface always takes first is `shadowed-row`. A state that only such a row, or a row with a
+ * problem as written, leads to is reported through that row and not again.
  */
 export function machineIssues(
   def: MachineDef,
@@ -183,11 +194,13 @@ export function machineIssues(
 ): MachineIssue[] {
   const issues: MachineIssue[] = [];
   const rows = def.transitions;
-  const judged = { starts: around.starts };
-  const table = pathsOf(def, ANY_INPUT, invariants, effects, judged);
-  const on = pathsOf(def, profile, invariants, effects, judged);
-  // the table as written, every row taken as well formed, says what a row reported itself hid
-  const alone = pathsOf(def, ANY_INPUT, invariants, effects, judged, { lenient: true });
+  const table = pathsOf(def, ANY_INPUT, invariants, effects, around);
+  const on = pathsOf(def, profile, invariants, effects, around);
+  // the machine read alone, every row taken as well formed, says what a reported row hid
+  const alone = pathsOf(def, ANY_INPUT, invariants, effects, around, {
+    takenFirst: undefined,
+    lenient   : true,
+  });
   const push = (
     kind: MachineIssue["kind"],
     subject: string,
@@ -202,6 +215,37 @@ export function machineIssues(
           ? { kind, subject, message, carried: true }
           : { kind, subject, message }
     );
+  // a start row that fires read alone and never as the surface delivers events is shadowed
+  const shadowed = (i: number, verdict: Verdict): MachineIssue | undefined => {
+    const t = rows[i];
+    const read = alone.fires(i);
+    if (t.from !== def.initial || verdict === "yes" || read === "no") {
+      return undefined;
+    }
+    if (verdict === "unknown" && read === "unknown") {
+      return undefined;
+    }
+    const names = around.takers?.(t.on) ?? [];
+    const who = names.length === 0 ? "an earlier machine on the surface" : listText(names);
+    const subject = transitionText(t);
+    const takes = names.length > 1 ? "take" : "takes";
+    if (verdict === "no") {
+      return {
+        kind: "shadowed-row",
+        subject,
+        message:
+          read === "yes"
+            ? `the row never fires, because ${who} always ${takes} the ${t.on} first`
+            : `the row never fires with ${who} before it on the surface, and whether it fires read alone could not be decided: ${alone.firesReason(i)}`,
+      };
+    }
+    return {
+      kind: "shadowed-row",
+      subject,
+      message: `could not decide whether ${who} always ${takes} the ${t.on} first: ${table.firesReason(i)}`,
+      undecided: true,
+    };
+  };
   // a fault found in a state other than the start may rest on facts carried to it
   const carriedRow = (i: number) => table.carriedInto(i) || on.carriedInto(i);
   const carriedState = (state: string) =>
@@ -229,6 +273,13 @@ export function machineIssues(
       return;
     }
     const verdict = table.fires(i);
+    const shadow = shadowed(i, verdict);
+    if (shadow !== undefined) {
+      issues.push(shadow);
+      if (shadow.undecided === undefined) {
+        return;
+      }
+    }
     if (verdict === "no" && startCommand(t.on) !== undefined) {
       push("unfireable-row", subject, table.firesReason(i) ?? "the row never fires", true);
       return;
@@ -238,7 +289,7 @@ export function machineIssues(
       push(kind, subject, message, true, carriedRow(i));
       return;
     }
-    if (verdict === "unknown") {
+    if (verdict === "unknown" && shadow === undefined) {
       const reason = table.firesReason(i);
       push(
         "unfireable-row",

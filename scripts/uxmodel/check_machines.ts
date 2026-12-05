@@ -153,8 +153,23 @@ export function takenFirst(model: Model, machine: string, surface?: string) {
 export function surroundingsOf(model: Model, machine: string, surface?: string): Surroundings {
   return {
     takenFirst: takenFirst(model, machine, surface),
+    takers    : (event) => takersOf(model, machine, event, surface),
     starts    : commandStarts(model, machine),
   };
+}
+
+/** Names the machines listed before a machine on its surfaces that have a start row on an event. */
+function takersOf(model: Model, machine: string, event: string, surface?: string): string[] {
+  const names = [...model.surfaces.values()]
+    .filter(
+      (def) => def.machines.includes(machine) && (surface === undefined || def.node === surface)
+    )
+    .flatMap((def) => def.machines.slice(0, def.machines.indexOf(machine)))
+    .filter((id) => {
+      const other = model.machines.get(id);
+      return (other?.transitions ?? []).some((t) => t.from === other?.initial && t.on === event);
+    });
+  return [...new Set(names)];
 }
 
 /** Reads the writes each command of a model declares, and the model's derived terms. */
