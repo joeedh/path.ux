@@ -1,0 +1,418 @@
+// Review 5: probes of the six commits e70ce2fa..31222712. Each test pins what the checker does
+// today: `FAULT:` marks a wrong claim, `LOST:` a result given up that could have been kept, and
+// `OK:` a right one
+import { describe, expect, it } from "vitest";
+import { check, type Finding } from "../../../scripts/uxmodel/check";
+import { TOUCH } from "../../../scripts/uxmodel/library";
+import { machine, row, type MachineDef } from "../../../scripts/uxmodel/machine";
+import { tool, type ToolDef } from "../../../scripts/uxmodel/mockhost/host";
+import { type Rule, type Via } from "../../../scripts/uxmodel/model";
+import { and, eq, not, state } from "../../../scripts/uxmodel/predicate";
+import { bool } from "../../../scripts/uxmodel/types";
+import { appOf, Probe, run } from "../probe";
+
+interface Doc {
+  flag: boolean;
+  other: boolean;
+}
+
+const flag = state("r5.flag", bool);
+const other = state("r5.other", bool);
+const either = state("r5.either", bool);
+const sound: Rule = { kind: "machines-sound", id: "machines-sound", why: "test" };
+const quiet: Rule = { kind: "quiet-press", id: "quiet-press", why: "test" };
+const route = (command: string, anyOf: Via[]): Rule => ({
+  kind    : "route",
+  id      : `route.${command}`,
+  why     : "test",
+  commands: { ids: [command] },
+  anyOf,
+});
+const lines = (findings: readonly Finding[], rule: string) =>
+  findings.filter((f) => f.rule === rule).map((f) => `${f.status} ${f.subject}: ${f.message}`);
+const statuses = (findings: readonly Finding[], rule: string) =>
+  findings.filter((f) => f.rule === rule).map((f) => f.status);
+const steps = (trace: readonly { takenBy: string; ran: boolean; step?: { to: string } }[]) =>
+  trace.map((e) => [e.takenBy, e.ran, e.step?.to]);
+
+interface Setup {
+  readonly machines: readonly (readonly [MachineDef, Record<string, () => void>?])[];
+  readonly arm?: (doc: Doc) => ToolDef<Doc>;
+  readonly surfaces?: number;
+  /** A second editor whose one surface holds these machines. */
+  readonly second?: readonly MachineDef[];
+}
+
+/** One editor with `arm` on a button, `act` (needs the flag false) and `act2` in a menu. */
+function appWith(setup: Setup) {
+  const doc: Doc = { flag: true, other: false };
+  const Arm = setup.arm?.(doc) ?? tool<Doc>({ id: "arm", name: "Arm", writes: [], run: () => {} });
+  const Act = tool<Doc>({
+    id      : "act",
+    name    : "Act",
+    requires: eq(flag, false),
+    writes  : [],
+    run     : () => {},
+  });
+  const Act2 = tool<Doc>({ id: "act2", name: "Act2", writes: [], run: () => {} });
+  const surfaces: string[] = [];
+  const editors = [
+    new Probe<Doc>("ed", [], (ux) => {
+      ux.state(flag, () => doc.flag);
+      ux.state(other, () => doc.other);
+      ux.toolbar().tool(Arm);
+      ux.menu("m", "M").tool(Act).tool(Act2);
+      for (let n = 0; n < (setup.surfaces ?? 1); n++) {
+        surfaces.push(
+          ux.surface(`v${n}`, {
+            facts   : () => new Map(),
+            machines: setup.machines.map(([def, handlers]) => [def, handlers ?? {}] as const),
+          })
+        );
+      }
+    }),
+    ...(setup.second === undefined
+      ? []
+      : [
+          new Probe<Doc>("ed2", [], (ux) => {
+            surfaces.push(
+              ux.surface("w", {
+                facts   : () => new Map(),
+                machines: setup.second!.map((def) => [def, {}] as const),
+              })
+            );
+          }),
+        ]),
+  ];
+  const app = appOf(doc, ...editors);
+  app.derive(either, and(eq(flag, true), eq(other, true)));
+  return { app, doc, surfaces, editors };
+}
+
+/** A machine that a press drags, a release ends and Escape cancels. */
+const drag = (id: string, cancel = "key:Escape") =>
+  machine(id, "idle", [
+    row("idle", "press", "drag"),
+    row("drag", "release", "idle"),
+    row("drag", cancel, "idle", { restores: true }),
+  ]);
+
+/** A machine that starts on arm, with its release running `command`. */
+const armed = (id: string, command?: string, when?: ReturnType<typeof eq>) =>
+  machine(id, "idle", [
+    row("idle", "command:arm", "armed", { when }),
+    row("armed", "release", "idle", { command }),
+    row("armed", "key:Escape", "idle", { restores: true }),
+  ]);
+
+describe("review 5: F5, event names", () => {
+  it("FAULT: a key row spelled as the host never sends it is proved to cancel", () => {
+    for (const on of ["key:Ctrl+Z", "key:a"]) {
+      const { app, surfaces } = appWith({ machines: [[drag("k", on)]] });
+      // FAULT: the host sends a chord only as normalizeChord spells it (`ctrl+Z`, `A`), so the row
+      // never fires, and drag has no cancel; knownEvent accepts any `key:` name
+      expect(lines(run(app, [sound]), "machines-sound")).toEqual([
+        "proved k: 3 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events",
+      ]);
+      app.pointer(surfaces[0], "press", {});
+      app.pressKey(on.slice(4));
+      expect(steps(app.trace)).toEqual([
+        ["machine k", true, "drag"],
+        ["machine k", false, undefined],
+      ]);
+    }
+  });
+
+  it("OK: names that are almost known never fire, and no profile revives them", () => {
+    for (const on of ["Press", "key:", "command:arm now"]) {
+      const { app } = appWith({
+        machines: [
+          [
+            machine("k", "idle", [
+              row("idle", "press", "drag"),
+              row("drag", on, "idle", { restores: true }),
+              row("drag", "release", "idle"),
+            ]),
+          ],
+        ],
+      });
+      for (const profile of [undefined, TOUCH]) {
+        const found = lines(run(app, [sound], { profile }), "machines-sound");
+        // `command:arm now` names a command the model lacks, so it is malformed rather than unknown
+        expect(found[0]).toMatch(
+          on.startsWith("command:")
+            ? /^violated k: drag --command:arm now--> idle \(restores\): a command:arm now row has to leave the start state/
+            : new RegExp(`^violated k: drag --${on}--> idle \\(restores\\): ${on} is not an event`)
+        );
+        expect(found.join("\n")).not.toMatch(/^proved/m);
+      }
+    }
+  });
+});
+
+describe("review 5: F4, copies of a machine", () => {
+  it("FAULT: a cancel is compared with all state, so another copy's change is blamed on it", () => {
+    const box: { doc?: Doc } = {};
+    const k = machine(
+      "k",
+      "idle",
+      [
+        row("idle", "press", "drag", { does: "set" }),
+        row("drag", "key:Escape", "idle", { does: "unset", restores: true }),
+        row("idle", "command:arm", "armed", { does: "set2" }),
+        row("armed", "key:Escape", "idle", { does: "unset2", restores: true }),
+      ],
+      undefined,
+      { set: [flag], unset: [flag], set2: [other], unset2: [other] }
+    );
+    const { app, surfaces, doc } = appWith({
+      surfaces: 2,
+      machines: [
+        [
+          k,
+          {
+            set   : () => void (box.doc!.flag = false),
+            unset : () => void (box.doc!.flag = true),
+            set2  : () => void (box.doc!.other = true),
+            unset2: () => void (box.doc!.other = false),
+          },
+        ],
+      ],
+    });
+    box.doc = doc;
+    app.pointer(surfaces[0], "press", {});
+    app.click("ed/cmd:arm");
+    app.pressKey("Escape");
+    app.pressKey("Escape");
+    // each copy undoes exactly what it did
+    expect(
+      app.trace.map((e) => [e.step?.surface, e.step?.to, [...e.after.values.values()]])
+    ).toEqual([
+      [surfaces[0], "drag", [false, false, false]],
+      [surfaces[1], "armed", [false, true, false]],
+      [surfaces[0], "idle", [true, true, true]],
+      [surfaces[1], "idle", [true, false, false]],
+    ]);
+    const findings = run(app, [], { trace: true });
+    // FAULT: neither cancel left anything of its own copy behind. The faults do not rest on
+    // exclusive-gesture:k, which the same trace breaks
+    expect(lines(findings, "conformance.machines")).toEqual([
+      "violated machines: input 2 (key Escape): k cancelled without restoring r5.other, r5.either",
+      "violated machines: input 3 (key Escape): k cancelled without restoring r5.flag",
+    ]);
+    expect(findings.find((f) => f.rule === "conformance.machines")?.given).toBeUndefined();
+    expect(statuses(findings, "exclusive-gesture:k")).toEqual(["violated", "violated"]);
+  });
+
+  it("FAULT: a step on a surface the model does not list for the machine makes a phantom copy", () => {
+    const { app, surfaces } = appWith({ machines: [[drag("k")]] });
+    app.pointer(surfaces[0], "press", {});
+    app.pointer(surfaces[0], "release", {});
+    const relabel = (at: readonly number[]) =>
+      app.trace.map((e, i) =>
+        !at.includes(i) || e.step === undefined
+          ? e
+          : { ...e, step: { ...e.step, surface: "ed/surface:nowhere" } }
+      );
+    // FAULT: one step relabelled reads as a second copy of k interposing on the first
+    const one = check(app.model, { name: "t", rules: [] }, { trace: relabel([1]) });
+    expect(lines(one, "conformance.machines")).toEqual([
+      "violated machines: input 1 (pointer release ed/surface:v0): k started in drag but the machine was in idle",
+    ]);
+    expect(lines(one, "exclusive-gesture:k")).toEqual([
+      "violated k: input 1 (pointer release ed/surface:v0): machine k took it while k was in drag; k went from drag to idle",
+    ]);
+    // FAULT: every step relabelled is accepted silently, though no surface ed/surface:nowhere lists k
+    const all = check(app.model, { name: "t", rules: [] }, { trace: relabel([0, 1]) });
+    expect(lines(all, "conformance.machines")).toEqual([
+      "observed machines: a declared row fired in each of 2 recorded input(s)",
+    ]);
+  });
+
+  it("LOST: a trace rule whose mark and check name different machines compares nothing", () => {
+    const box: { doc?: Doc } = {};
+    const a = machine(
+      "a",
+      "idle",
+      [
+        row("idle", "command:arm", "armed", { does: "set" }),
+        row("armed", "release", "idle"),
+        row("armed", "key:Escape", "idle", { restores: true }),
+      ],
+      undefined,
+      { set: [flag] }
+    );
+    const { app, surfaces, doc } = appWith({
+      machines: [[a, { set: () => void (box.doc!.flag = false) }], [drag("b")]],
+    });
+    box.doc = doc;
+    app.click("ed/cmd:arm");
+    app.pointer(surfaces[0], "release", {});
+    app.pointer(surfaces[0], "press", {});
+    app.pointer(surfaces[0], "release", {});
+    expect(app.trace.map((e) => e.step?.machine)).toEqual(["a", "a", "b", "b"]);
+    const cross: Rule = {
+      kind : "trace",
+      id   : "cross",
+      why  : "test",
+      at   : { step: { machine: "b", to: "start" } },
+      keeps: { terms: [flag] },
+      since: { event: { step: { machine: "a", from: "start", to: "away" } }, state: "before" },
+    };
+    // LOST: the flag did change since a left its start, which the rule exists to report; per-copy
+    // marks key the mark by a and look it up by b
+    expect(lines(run(app, [cross], { trace: true }), "cross")).toEqual([
+      "unverified trace: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
+    ]);
+  });
+});
+
+describe("review 5: F1, a path is no surer than its least sure row", () => {
+  it("OK: a sure start row next to a doubtful one decides the rows behind both", () => {
+    const m2 = machine("m2", "idle", [
+      row("idle", "command:arm", "armed"),
+      row("idle", "press", "armed"),
+      row("armed", "move", "b"),
+      row("b", "move", "c"),
+      row("c", "release", "idle", { command: "act2" }),
+      row("armed", "key:Escape", "idle", { restores: true }),
+      row("b", "key:Escape", "idle", { restores: true }),
+      row("c", "key:Escape", "idle", { restores: true }),
+    ]);
+    const { app, surfaces } = appWith({ machines: [[armed("m1")], [m2]] });
+    const findings = run(app, [sound, route("act2", ["gesture"])]);
+    expect(lines(findings, "machines-sound").filter((l) => l.includes("m2"))).toEqual([
+      "unverified m2: idle --command:arm--> armed: could not decide whether the row can fire: m1 also start on arm and may take it first",
+    ]);
+    expect(statuses(findings, "route.act2")).toEqual(["proved"]);
+    // m1 is idle and has no press row, so the press goes to m2
+    for (const name of ["press", "move", "move", "release"]) {
+      app.pointer(surfaces[0], name, {});
+    }
+    expect(app.trace.at(-1)).toMatchObject({ command: "act2", ran: true });
+  });
+
+  it("OK: rows three deep behind a doubtful start row are undecided, never refuted", () => {
+    const m3 = machine("m3", "idle", [
+      row("idle", "command:arm", "armed", { when: eq(flag, true) }),
+      row("armed", "move", "b"),
+      row("b", "move", "c"),
+      row("c", "release", "idle", { command: "act" }),
+      row("c", "press", "idle", { command: "act2" }),
+      row("armed", "key:Escape", "idle", { restores: true }),
+      row("b", "key:Escape", "idle", { restores: true }),
+      row("c", "key:Escape", "idle", { restores: true }),
+    ]);
+    const { app } = appWith({ machines: [[armed("m1")], [m3]] });
+    const findings = run(app, [sound, quiet, route("act", ["gesture"])]);
+    // the release runs act, which needs the flag false, while the flag is true since the start
+    expect(statuses(findings, "machines-sound").filter((s) => s !== "unverified")).toEqual([
+      "proved",
+    ]);
+    expect(lines(findings, "machines-sound")).toContain(
+      "unverified m3: c --release--> idle: could not decide whether the row can fire while act refuses: it is reached through idle --command:arm--> armed [r5.flag = true], which may not fire: m1 also start on arm and may take it first"
+    );
+    expect(statuses(findings, "quiet-press")).toEqual(["unverified"]);
+    expect(statuses(findings, "route.act")).toEqual(["unverified"]);
+  });
+
+  it("LOST: a rival whose start row can never fire still makes the start row doubtful", () => {
+    const { app } = appWith({
+      machines: [[armed("m1", undefined, and(eq(flag, true), not(eq(flag, true))))], [armed("m2")]],
+    });
+    expect(lines(run(app, [sound]), "machines-sound")).toContain(
+      "unverified m2: idle --command:arm--> armed: could not decide whether the row can fire: m1 also start on arm and may take it first"
+    );
+    app.click("ed/cmd:arm");
+    expect(app.trace[0].step?.machine).toBe("m2");
+  });
+});
+
+describe("review 5: F3, a command's declared writes", () => {
+  const liar = (doc: Doc) =>
+    tool<Doc>({ id: "arm", name: "Arm", writes: [], run: () => void (doc.other = true) });
+
+  it("OK: a broken command declaration withdraws the results of every machine that starts on it", () => {
+    const { app, editors } = appWith({
+      machines: [[armed("m1")]],
+      second  : [armed("m2")],
+      arm     : liar,
+    });
+    app.click("ed/cmd:arm");
+    const findings = run(app, [sound], { trace: true });
+    expect(lines(findings, "command-writes:arm")).toEqual([
+      "violated arm: input 0 (click ed/cmd:arm): arm changed r5.other, which it does not declare",
+    ]);
+    expect(statuses(findings, "machines-sound")).toEqual(["unverified", "unverified"]);
+    // the host does start m2 when its editor is active
+    app.active = editors[1];
+    app.pressKey("Escape");
+    app.click("ed/cmd:arm");
+    expect(app.trace.at(-1)?.step?.machine).toBe("m2");
+  });
+
+  it("LOST: a route violation that rests on no gesture is withdrawn with the gesture's command", () => {
+    const { app } = appWith({ machines: [[armed("m1", "act2")]], arm: liar });
+    app.click("ed/cmd:arm");
+    // act2 has no button route whatever arm writes, yet the violation lists arm's declaration
+    expect(lines(run(app, [route("act2", ["button"])]), "route.act2")).toEqual([
+      "violated act2: needs a route by button; has menu, gesture",
+    ]);
+    expect(lines(run(app, [route("act2", ["button"])], { trace: true }), "route.act2")).toEqual([
+      "unverified act2: needs a route by button; has menu, gesture, but only given command-writes:arm, which the evidence breaks",
+    ]);
+  });
+});
+
+describe("review 5: F2, a command: row's guard read across its handler", () => {
+  it("FAULT: a handler that declares no writes and clears the guard makes a conforming step violated", () => {
+    const box: { doc?: Doc } = {};
+    const m = machine(
+      "m",
+      "idle",
+      [
+        row("idle", "command:arm", "armed", { when: eq(flag, true), does: "h" }),
+        row("armed", "release", "idle"),
+        row("armed", "key:Escape", "idle", { restores: true }),
+      ],
+      undefined,
+      { h: [] }
+    );
+    const { app, doc } = appWith({
+      machines: [[m, { h: () => void (box.doc!.flag = false) }]],
+      arm     : () => tool<Doc>({ id: "arm", name: "Arm", run: () => {} }),
+    });
+    box.doc = doc;
+    app.click("ed/cmd:arm");
+    // the host read the guard after arm and before h, and it held
+    expect(steps(app.trace)).toEqual([["control ed/cmd:arm", true, "armed"]]);
+    const findings = run(app, [], { trace: true });
+    // FAULT: the same input leaves h's declaration undecided, yet the step is refuted on it
+    expect(lines(findings, "handler-writes:m.h")).toEqual([
+      "unverified the handler h of m: input 0 (click ed/cmd:arm): r5.flag changed, and arm declares no writes, so the change is not attributed to the handler",
+    ]);
+    expect(lines(findings, "conformance.machines")).toEqual([
+      "violated machines: input 0 (click ed/cmd:arm): m no row handles command:arm in idle with the recorded facts",
+    ]);
+  });
+
+  it("OK: a handler that writes what a guard reads through a derived term hides the guard", () => {
+    const box: { doc?: Doc } = {};
+    const m = machine(
+      "m",
+      "idle",
+      [
+        row("idle", "command:arm", "armed", { when: eq(either, false), does: "h" }),
+        row("armed", "release", "idle"),
+        row("armed", "key:Escape", "idle", { restores: true }),
+      ],
+      undefined,
+      { h: [other] }
+    );
+    const { app, doc } = appWith({ machines: [[m, { h: () => void (box.doc!.other = true) }]] });
+    box.doc = doc;
+    app.click("ed/cmd:arm");
+    expect(steps(app.trace)).toEqual([["control ed/cmd:arm", true, "armed"]]);
+    expect(statuses(run(app, [], { trace: true }), "conformance.machines")).toEqual(["unverified"]);
+  });
+});
