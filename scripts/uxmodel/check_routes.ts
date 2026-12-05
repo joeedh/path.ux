@@ -43,7 +43,7 @@ function routeWorks(
     profile,
     frame.assume,
     effectsOf(model),
-    surroundingsOf(model, def.id, route.node)
+    surroundingsOf(model, def.id, route.node, frame.assume)
   );
   return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [], claims };
 }

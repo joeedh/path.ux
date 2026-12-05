@@ -14,6 +14,7 @@ import { checkEnabled, definitionsInSnapshot, profileInTrace } from "./check_evi
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
 import { checkConsistentVia, checkRoute } from "./check_routes";
+import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
 import { DESKTOP, startCommand, transitionText, type Profile } from "./machine";
 import {
@@ -674,6 +675,10 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
           ...def.transitions.flatMap((t) => [
             ...(t.when ? [t.when] : []),
             ...(t.command ? [model.commands.get(t.command)?.requires ?? always] : []),
+            // a machine that starts on the same command, ruled out only by the assumptions
+            ...(startCommand(t.on) === undefined
+              ? []
+              : startRivals(model, id, startCommand(t.on)!, frame.profile, frame.assume).assumed),
           ]),
         ];
   };

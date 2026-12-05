@@ -464,18 +464,19 @@ describe("review 3: path analysis against an independent interpreter", () => {
     const { wrong, asked } = search(77, 600, true);
     // FIXED (K1): a key row out of the start state is rejected, so none is generated; a row on
     // the command a binding runs is judged with the binding's route, and no claim about it is
-    // contradicted. FIXED (K2): as in the search above
+    // contradicted. FIXED (K2): as in the search above. FIXED (review 5): a rival whose start row
+    // cannot fire no longer makes a start row doubtful, which decides one more
     expect(wrong).toEqual({});
     expect(asked).toEqual({
-      fires                               : "312/4151 undecided",
+      fires                               : "311/4151 undecided",
       holds                               : "589/1914 undecided",
       "holds undecided, never-refused"    : "6/6 undecided",
       "holds undecided, refused-somewhere": "583/583 undecided",
       stateReach                          : "75/3600 undecided",
       "shadowed-row"                      : "0/268 undecided",
       "command row fires no"              : "0/164 undecided",
-      "command row fires unknown"         : "61/61 undecided",
-      "command row fires yes"             : "0/79 undecided",
+      "command row fires unknown"         : "60/60 undecided",
+      "command row fires yes"             : "0/80 undecided",
     });
   }, 60_000);
 

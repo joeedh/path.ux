@@ -409,15 +409,37 @@ describe("review 5: F1, a path is no surer than its least sure row", () => {
     expect(statuses(findings, "route.act")).toEqual(["unverified"]);
   });
 
-  it("LOST: a rival whose start row can never fire still makes the start row doubtful", () => {
+  it("FIXED: a rival whose start row can never fire leaves the start row sure", () => {
     const { app } = appWith({
       machines: [[armed("m1", undefined, and(eq(flag, true), not(eq(flag, true))))], [armed("m2")]],
     });
+    // FIXED: a rival counts only where its start row's condition can hold
+    expect(lines(run(app, [sound]), "machines-sound")).toEqual([
+      "violated m1: idle --command:arm--> armed [r5.flag = true and not r5.flag = true]: its condition can never hold",
+      "violated m1: armed: no sequence of events leads to the state armed",
+      "proved m2: 3 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events",
+    ]);
+    app.click("ed/cmd:arm");
+    expect(app.trace[0].step?.machine).toBe("m2");
+  });
+
+  it("OK: a rival ruled out only by an invariant leaves a proof that rests on the invariant", () => {
+    const { app } = appWith({
+      machines: [[armed("m1", undefined, eq(other, true))], [armed("m2")]],
+    });
+    const never: Rule = {
+      kind: "invariant",
+      id: "never-other",
+      why: "test",
+      holds: eq(other, false),
+    };
+    const proved = run(app, [sound, never]).find((f) => f.subject === "m2");
+    expect(proved?.status).toBe("proved");
+    expect(proved?.given).toContain("never-other");
+    // without the invariant m1 may take arm first
     expect(lines(run(app, [sound]), "machines-sound")).toContain(
       "unverified m2: idle --command:arm--> armed: could not decide whether the row can fire: m1 also start on arm and may take it first"
     );
-    app.click("ed/cmd:arm");
-    expect(app.trace[0].step?.machine).toBe("m2");
   });
 });
 

@@ -47,7 +47,7 @@ export function checkQuietPress(
       profile,
       frame.assume,
       effectsOf(model),
-      surroundingsOf(model, def.id)
+      surroundingsOf(model, def.id, undefined, frame.assume)
     );
     const unfired = def.transitions.filter(
       (t) =>
@@ -169,13 +169,19 @@ export function takenFirst(model: Model, machine: string, surface?: string) {
 
 /**
  * Gathers what the rest of a model does to a machine, judged on one surface or, without one, on
- * every surface that lists it.
+ * every surface that lists it. `assume` rules out a machine that starts on a command first only
+ * where its start row cannot fire under it.
  */
-export function surroundingsOf(model: Model, machine: string, surface?: string): Surroundings {
+export function surroundingsOf(
+  model: Model,
+  machine: string,
+  surface?: string,
+  assume: readonly Pred[] = []
+): Surroundings {
   return {
     takenFirst: takenFirst(model, machine, surface),
     takers    : (event) => takersOf(model, machine, event, surface),
-    starts    : commandStarts(model, machine),
+    starts    : commandStarts(model, machine, assume),
   };
 }
 
@@ -219,7 +225,7 @@ export function checkMachines(
   for (const def of model.machines.values()) {
     const before = out.length;
     const effects = effectsOf(model);
-    const around = surroundingsOf(model, def.id);
+    const around = surroundingsOf(model, def.id, undefined, frame.assume);
     const issues = machineIssues(def, profile, frame.assume, effects, around);
     const paths = new MachinePaths(def, {
       profile,
