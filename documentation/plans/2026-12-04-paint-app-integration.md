@@ -296,8 +296,8 @@ Blocking later stages:
 
 1. **The mobile target.** Proposed: a phone in portrait first. How a tablet with a keyboard is treated is open question 22 of the language plan.
 2. **Whether the toolmode layer stays in the app** or moves into the library once it works.
-3. **Whether stage 4 waits for the pressure test of the language plan** (F1 in the task list).
-4. **Which review findings to accept** (A1 in the task list). Stage 4 builds on them.
+3. **Whether stage 4 waits for the pressure test of the language plan** (F1 in the task list). Decided 2026-12-04: it waits.
+4. **Which review findings to accept** (A1 in the task list). Stage 4 builds on them. Decided 2026-12-04: all five.
 
 ## Risks
 

@@ -100,7 +100,7 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 - **Owner's direction (2026-12-04):** the slice is to be more substantial than the review proposed. It is a paint app with a mobile shell, planned in [2026-12-04-paint-app-integration.md](2026-12-04-paint-app-integration.md).
 - The tasks below are the library work that plan's stage 4 carries out against the app. That plan holds its own stages and its own decisions for the owner.
 
-- [ ] C1. **Owner:** F1 comes first. It decides whether this group waits for the pressure test.
+- [x] C1. **Owner:** F1 comes first. It decides whether this group waits for the pressure test. Decided 2026-12-04: the group waits.
 - [x] C2. **Owner:** settle the decisions that block stage 1 of the paint app plan. Settled on 2026-12-04, and stage 1 is done. The app has to offer what the review's slice asked for: two instances of one editor, one command reachable by a button, a menu row and a hotkey, a refusal that resolves asynchronously, and a modal ToolOp that can be cancelled.
 - [ ] C3. **Owner:** where the implementation lives (question 6). scripts/uxmodel imports nothing from the rest of path.ux today, and the `pathux` barrel does not export it.
 - [ ] C4. An action id on `HotKey`, so a key, a button and a menu row name one command (11.1 item 8, 11.4).
@@ -150,8 +150,12 @@ Each is the **owner's**. The question numbers are those of section 9.
 
 The repository's rule is that a plan is pressure-tested by an agent with fresh context. The owner deferred it for this plan until the design is settled, and suspended it for the prototype run.
 
-- [ ] F1. **Owner:** say when the design is settled enough, and whether group C waits for the pressure test. resume.md put the first implementation slice after it. This is a gate on group C, and the first task of that group points here.
+- [x] F1. **Owner:** say when the design is settled enough, and whether group C waits for the pressure test. resume.md put the first implementation slice after it. This is a gate on group C, and the first task of that group points here.
+  - Decided 2026-12-04: the pressure test runs now, and group C and stage 4 of the paint app plan wait for it.
 - [ ] F2. Run it: a fresh agent gets the plan and the code and tries to falsify each claim in section 10.
+  - Two tests run apart from each other, so that neither reads the other's findings: agents of this project's own with fresh context, and a Codex session the owner starts.
+  - The Codex session works in the worktree `C:\dev\path.ux-uxmodel-pressure-codex`, on the branch `uxmodel-pressure-codex`. The branch is `master` with the commits of `uxmodel-trace-rules` on top, so the plan and the code it describes are in one tree.
+  - Its report is documentation/plans/2026-12-04-ux-model-pressure-test-codex.md in that worktree, and its probes are under tests/uxmodel/pressure/. Neither is committed by the session.
 - [ ] F3. Fold the results into the plan and into this list.
 
 ### G. Deferred
@@ -171,7 +175,7 @@ No task here is scheduled. Each is named in the plan as deferred or untested.
 - [ ] H2. Fold what is still current in resume.md (repository root, untracked) into the plan files, and delete it. It predates the prototype.
 - [ ] H3. **Owner:** remove the worktree at `C:\dev\path.ux-uxmodel-prototype` and the branch `uxmodel-prototype`, which are landed and still on disk.
   - The worktree now holds the branch `uxmodel-trace-rules` (B1), so it stays until that branch lands.
-- [ ] H7. **Owner:** say when `uxmodel-trace-rules` lands on `master`. It changes scripts/uxmodel and tests/uxmodel only, and sits on top of `master` as of 2026-12-04.
+- [ ] H7. Land `uxmodel-trace-rules` on `master`. It changes scripts/uxmodel and tests/uxmodel only. Decided by the owner on 2026-12-04: not before the pressure test is folded in (F3).
 - [ ] H4. **Owner:** push `master` again once H1 is committed.
 - [ ] H5. Run the plan's own formatting and prose checks after each change (`pnpm run format:check`, `pnpm run lint:prose`).
 - [ ] H6. Split scripts/uxmodel/check.ts, which is 38 KB. The file-size rule being added to CLAUDE.md sets the limit for a source file at 35 KB.
