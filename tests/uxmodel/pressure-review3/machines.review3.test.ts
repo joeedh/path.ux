@@ -119,7 +119,14 @@ describe("review 3: what the host does that the analysis does not model", () => 
         "keymap km",
         "arm",
         true,
-        { machine: "k", from: "idle", on: "command:arm", row: 0, to: "armed" },
+        {
+          machine: "k",
+          from   : "idle",
+          on     : "command:arm",
+          row    : 0,
+          to     : "armed",
+          surface: "ed/surface:view",
+        },
       ],
     ]);
     const traced = run(app, [rule("machines-sound")], { trace: true });

@@ -182,6 +182,8 @@ export interface MachineStep {
   /** The index of the row that fired. */
   readonly row: number;
   readonly to: string;
+  /** The surface the machine is on, which tells apart two copies of one machine. */
+  readonly surface?: string;
 }
 
 /** Runs a declared machine: the declaration decides, and the host supplies the handlers. */
@@ -190,7 +192,8 @@ export class MachineRunner<E> {
 
   constructor(
     readonly def: MachineDef,
-    private readonly handlers: Readonly<Record<string, (event: E) => void>>
+    private readonly handlers: Readonly<Record<string, (event: E) => void>>,
+    readonly surface?: string
   ) {
     this.state = def.initial;
   }
@@ -209,7 +212,14 @@ export class MachineRunner<E> {
   /** Fires a row found by `match`: moves, runs the row's handler, and reports the step. */
   fire(index: number, payload: E): MachineStep {
     const t = this.def.transitions[index];
-    const step = { machine: this.def.id, from: this.state, on: t.on, row: index, to: t.to };
+    const step: MachineStep = {
+      machine: this.def.id,
+      from   : this.state,
+      on     : t.on,
+      row    : index,
+      to     : t.to,
+      ...(this.surface === undefined ? {} : { surface: this.surface }),
+    };
     this.state = t.to;
     if (t.does !== undefined) {
       this.handlers[t.does]?.(payload);

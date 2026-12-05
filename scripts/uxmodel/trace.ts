@@ -5,7 +5,14 @@ import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
-import { evalTraceRule, noRowMatched, rowHandler, UNNAMED_ROW } from "./trace_rules";
+import {
+  copyOf,
+  evalTraceRule,
+  noRowMatched,
+  rowHandler,
+  surfacesOf,
+  UNNAMED_ROW,
+} from "./trace_rules";
 import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
@@ -180,7 +187,9 @@ export function traceFindings(
   // one tally for each handler that declares its writes, keyed by the claim's id
   const handlers = new Map<string, { readonly subject: string; readonly tally: Tally }>();
   const derived = new Set(model.definitions.map((definition) => definition.term.path));
+  // the state of each copy of a machine, and the machines whose copies could not be told apart
   const machineState = new Map<string, string>();
+  const untold = new Set<string>();
   // a command's declaration broken by a change no handler can explain
   const commandClaims: Finding[] = [];
 
@@ -204,8 +213,8 @@ export function traceFindings(
         const rule = commandWritesId(hit.subject);
         commandClaims.push({
           rule,
-          status: "violated",
-          tier: "trace",
+          status : "violated",
+          tier   : "trace",
           subject: hit.subject,
           message,
         });
@@ -379,8 +388,19 @@ export function traceFindings(
     if (event.step !== undefined) {
       machines.checked++;
       const def = model.machines.get(event.step.machine);
+      const copy = copyOf(model, event.step.machine, event.step.surface);
       if (def === undefined) {
         machines.faults.push(`${at}: the machine ${event.step.machine} is not declared`);
+      } else if (copy === undefined || untold.has(def.id)) {
+        // each copy of a machine is walked apart, so a step that does not say which copy took it
+        // leaves where the copies are unknown from there
+        machines.checked--;
+        if (!untold.has(def.id)) {
+          untold.add(def.id);
+          machines.doubts.push(
+            `${at}: ${def.id} has more than one copy and the step does not say which took it, so where its copies were is not known and no later step of ${def.id} was checked`
+          );
+        }
       } else {
         // a command: row is taken after its command ran, so its guard reads the state after it,
         // which the trace holds only after the fired row's handler ran as well
@@ -388,19 +408,14 @@ export function traceFindings(
         const does = def.transitions[event.step.row]?.does;
         const handler = does === undefined ? "none" : def.writes?.[does];
         let hidden = false;
-        const result = stepCheck(
-          def,
-          machineState.get(def.id) ?? def.initial,
-          event.step,
-          (pred) => {
-            if (started === undefined) {
-              return evalRecorded(pred, event.facts, event.before.values);
-            }
-            const answer = startGuard(model, handler, pred, event.after.values);
-            hidden = answer === "hidden";
-            return answer === "hidden" ? undefined : answer;
+        const result = stepCheck(def, machineState.get(copy) ?? def.initial, event.step, (pred) => {
+          if (started === undefined) {
+            return evalRecorded(pred, event.facts, event.before.values);
           }
-        );
+          const answer = startGuard(model, handler, pred, event.after.values);
+          hidden = answer === "hidden";
+          return answer === "hidden" ? undefined : answer;
+        });
         if (started !== undefined && (started !== event.command || !event.ran)) {
           machines.faults.push(
             `${at}: ${def.id} took ${event.step.on}, and ${started} did not run at the input`
@@ -425,14 +440,13 @@ export function traceFindings(
             `${at}: a guard of ${def.id} reads ${unrecorded(result.unread, event.facts, event.before.values)}, which was not recorded, so the step was not checked`
           );
         }
-        machineState.set(def.id, event.step.to);
-
-        const left = unrestored.get(i);
-        if (left !== undefined) {
-          machines.faults.push(
-            `${at}: ${def.id} cancelled without restoring ${left.changed.join(", ")}`
-          );
-        }
+        machineState.set(copy, event.step.to);
+      }
+      const left = unrestored.get(i);
+      if (def !== undefined && left !== undefined) {
+        machines.faults.push(
+          `${at}: ${def.id} cancelled without restoring ${left.changed.join(", ")}`
+        );
       }
     }
 
@@ -512,87 +526,129 @@ export function traceFindings(
 
 /**
  * Tests the assumption `exclusive-gesture:<machine>` for each machine: between the input that
- * takes the machine away from its start state and the input that returns it, no input taken by
- * anything else changes declared state. The named rows of the machine's own inputs say where it
- * is, and an input it held with no row matching leaves it where it was. An input it took that ran
- * something with no row named leaves that unknown, so the machine is followed no further.
+ * takes a copy of the machine away from its start state and the input that returns it, no input
+ * taken by anything else changes declared state or moves another copy of the machine. Each copy
+ * is walked apart, by the named rows of its own inputs; an input a copy held with no row matching
+ * leaves it where it was. An input the machine took that ran something with no row named, or a
+ * step that does not say which copy took it, leaves where the copies are unknown, so the machine
+ * is followed no further.
  */
 function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): Finding[] {
-  const walks = [...model.machines.values()].map((def) => ({
-    def,
-    state   : def.initial,
-    lost    : false,
-    gestures: 0,
-    tally   : tally(),
-  }));
+  const walks = new Map(
+    [...model.machines.values()].map((def) => [
+      def.id,
+      {
+        def,
+        // the state of each copy that has moved, keyed as `copyOf` keys it
+        copies  : new Map<string, string>(),
+        lost    : false,
+        gestures: 0,
+        tally   : tally(),
+      },
+    ])
+  );
   const declared = [...model.terms.values()].filter((term) => !term.fact);
+  // a copy is named by its surface only where the machine has more than one
+  const copyText = (machine: string, copy: string) =>
+    surfacesOf(model, machine).length > 1
+      ? `${machine} on ${copy.slice(machine.length + 1)}`
+      : machine;
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
     const command = event.command === undefined ? undefined : model.commands.get(event.command);
-    for (const walk of walks) {
+    const step = event.step;
+    const taker =
+      step?.machine ??
+      (event.takenBy.startsWith("machine ") ? event.takenBy.slice("machine ".length) : undefined);
+    const stepCopy = step === undefined ? undefined : copyOf(model, step.machine, step.surface);
+    // the copy that took the input: the one its step names, or else the machine's only copy away
+    // from its start state. Undefined when that cannot be told
+    const takerCopy = (() => {
+      const walk = taker === undefined ? undefined : walks.get(taker);
+      if (step !== undefined || walk === undefined) {
+        return stepCopy;
+      }
+      const away = [...walk.copies].filter(([, state]) => state !== walk.def.initial);
+      return away.length === 1 ? away[0][0] : copyOf(model, walk.def.id);
+    })();
+
+    for (const walk of walks.values()) {
       const { def } = walk;
-      const own = event.takenBy === `machine ${def.id}`;
-      if (walk.lost || own || walk.state === def.initial) {
+      if (walk.lost) {
         continue;
       }
-      const { changed, missing } = compareStates(event.before, event.after);
-      const unseen = declared
-        .filter((term) => !event.before.values.has(term) && !event.after.values.has(term))
-        .map((term) => term.path);
-      // a command that ran breaks the assumption by what it may write, whether or not it did
-      const writes = command?.writes;
-      const wrote =
-        !event.ran || event.command === undefined
-          ? undefined
-          : writes === undefined
-            ? `it ran ${event.command}, which declares no writes`
-            : writes.length > 0
-              ? `it ran ${event.command}, which writes ${writes.map((term) => term.path).join(", ")}`
-              : undefined;
-      const during = `${event.takenBy} took it while ${def.id} was in ${walk.state}`;
-      if (changed.length > 0 || wrote !== undefined) {
+      for (const [copy, state] of walk.copies) {
+        if (state === def.initial || copy === takerCopy) {
+          continue;
+        }
+        const { changed, missing } = compareStates(event.before, event.after);
+        const unseen = declared
+          .filter((term) => !event.before.values.has(term) && !event.after.values.has(term))
+          .map((term) => term.path);
+        // a command that ran breaks the assumption by what it may write, whether or not it did
+        const writes = command?.writes;
+        const wrote =
+          !event.ran || event.command === undefined
+            ? undefined
+            : writes === undefined
+              ? `it ran ${event.command}, which declares no writes`
+              : writes.length > 0
+                ? `it ran ${event.command}, which writes ${writes.map((term) => term.path).join(", ")}`
+                : undefined;
+        const moved =
+          step !== undefined && step.machine === def.id && stepCopy !== undefined
+            ? `${copyText(def.id, stepCopy)} went from ${step.from} to ${step.to}`
+            : undefined;
+        const during = `${event.takenBy} took it while ${copyText(def.id, copy)} was in ${state}`;
+        // the input may have been this copy's own, when the machine took it and its copy is unknown
+        const maybeOwn = taker === def.id && takerCopy === undefined;
         const what = [
           ...(wrote === undefined ? [] : [wrote]),
           ...(changed.length === 0 ? [] : [`${changed.join(", ")} changed`]),
+          ...(moved === undefined ? [] : [moved]),
         ];
-        walk.tally.faults.push(`${at}: ${during}; ${what.join(", and ")}`);
-      } else if (missing.length + unseen.length > 0) {
-        const paths = [...missing, ...unseen];
-        walk.tally.doubts.push(
-          `${at}: ${during}; ${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} not recorded on both sides, so a change could not be ruled out`
-        );
-      } else {
-        walk.tally.checked++;
+        if (what.length > 0 && maybeOwn) {
+          walk.tally.doubts.push(
+            `${at}: ${def.id} took it while ${copyText(def.id, copy)} was in ${state}, and which copy took it is not known; ${what.join(", and ")}`
+          );
+        } else if (what.length > 0) {
+          walk.tally.faults.push(`${at}: ${during}; ${what.join(", and ")}`);
+        } else if (missing.length + unseen.length > 0) {
+          const paths = [...missing, ...unseen];
+          walk.tally.doubts.push(
+            `${at}: ${during}; ${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} not recorded on both sides, so a change could not be ruled out`
+          );
+        } else {
+          walk.tally.checked++;
+        }
       }
     }
 
-    const step = event.step;
-    const walk = walks.find((entry) =>
-      step === undefined
-        ? event.takenBy === `machine ${entry.def.id}`
-        : step.machine === entry.def.id
-    );
+    const walk = taker === undefined ? undefined : walks.get(taker);
     if (walk === undefined || walk.lost || noRowMatched(event)) {
       return;
     }
-    if (step === undefined) {
+    if (step === undefined || stepCopy === undefined) {
       walk.lost = true;
       // what broke the assumption before stands, and nothing after it is tested
       if (walk.tally.faults.length === 0) {
         walk.tally.doubts.push(
-          `${at}: ${walk.def.id} took it and the trace names no row, so where ${walk.def.id} was after it is not known and no later input was tested`
+          step === undefined
+            ? `${at}: ${walk.def.id} took it and the trace names no row, so where ${walk.def.id} was after it is not known and no later input was tested`
+            : `${at}: ${walk.def.id} has more than one copy and the step does not say which took it, so where its copies were is not known and no later input was tested`
         );
       }
       return;
     }
-    if (walk.state === walk.def.initial && step.to !== walk.def.initial) {
+    const from = walk.copies.get(stepCopy) ?? walk.def.initial;
+    if (from === walk.def.initial && step.to !== walk.def.initial) {
       walk.gestures++;
     }
-    walk.state = step.to;
+    walk.copies.set(stepCopy, step.to);
   });
 
-  return walks.flatMap(({ def, gestures, tally: { checked, faults, doubts } }): Finding[] => {
+  return [...walks.values()].flatMap(({ def, gestures, tally: { checked, faults, doubts } }) => {
     const base = { rule: exclusiveGestureId(def.id), tier: "trace", subject: def.id } as const;
     const out: Finding[] = [
       ...faults.map((message): Finding => ({ ...base, status: "violated", message })),

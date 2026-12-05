@@ -2,7 +2,7 @@
 // no-row-matched rule. Each test pins what the checker does today: `FAULT:` marks a wrong claim,
 // `OK:` a right one, and `FIXED:` a claim that was wrong and is now right
 import { describe, expect, it } from "vitest";
-import { type Finding } from "../../../scripts/uxmodel/check";
+import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { TOUCH } from "../../../scripts/uxmodel/library";
 import { machine, row, type MachineDef } from "../../../scripts/uxmodel/machine";
 import {
@@ -254,12 +254,75 @@ describe("review 4: command start rows", () => {
       ["drag", "idle"],
       ["armed", "idle"],
     ]);
-    // FAULT: the host did what its notes say, and each step is called a fault, because the trace
-    // follows one state per machine
-    expect(lines(run(app, [], { trace: true }), "conformance.machines")).toEqual([
-      "violated machines: input 1 (click ed/cmd:arm): k started in idle but the machine was in drag",
-      "violated machines: input 2 (pointer release ed/surface:v0): k started in drag but the machine was in armed",
-      "violated machines: input 3 (pointer release ed/surface:v1): k started in armed but the machine was in idle",
+    // FIXED: each step names its surface, and the trace follows each copy of k apart
+    expect(app.trace.map((e) => e.step?.surface)).toEqual([...surfaces, ...surfaces]);
+    const findings = run(app, [], { trace: true });
+    expect(lines(findings, "conformance.machines")).toEqual([
+      "observed machines: a declared row fired in each of 4 recorded input(s)",
+    ]);
+    // the click moved the copy on v1 while the copy on v0 was held, which breaks the assumption
+    expect(lines(findings, "exclusive-gesture:k")).toEqual([
+      "violated k: input 1 (click ed/cmd:arm): control ed/cmd:arm took it while k on ed/surface:v0 was in drag; k on ed/surface:v1 went from idle to armed",
+      "violated k: input 2 (pointer release ed/surface:v0): machine k took it while k on ed/surface:v1 was in armed; k on ed/surface:v0 went from drag to idle",
+    ]);
+
+    // a cancel is compared with the state before its own copy left the start, not another's
+    const box: { doc?: Doc } = {};
+    const marked = appWith({
+      flag    : false,
+      surfaces: 2,
+      machines: [
+        [
+          machine(
+            "k",
+            "idle",
+            [
+              row("idle", "press", "drag", { does: "set" }),
+              row("drag", "key:Escape", "idle", { does: "unset", restores: true }),
+              row("idle", "command:arm", "armed"),
+              row("armed", "key:Escape", "idle", { restores: true }),
+            ],
+            undefined,
+            { set: [flag], unset: [flag] }
+          ),
+          { set: () => void (box.doc!.flag = true), unset: () => void (box.doc!.flag = false) },
+        ],
+      ],
+    });
+    box.doc = marked.doc;
+    marked.app.pointer(marked.surfaces[0], "press", {});
+    marked.app.click("ed/cmd:arm");
+    marked.app.pressKey("Escape");
+    expect(marked.app.trace.map((e) => [e.step?.surface, e.step?.to])).toEqual([
+      ["ed/surface:v0", "drag"],
+      ["ed/surface:v1", "armed"],
+      ["ed/surface:v0", "idle"],
+    ]);
+    expect(lines(run(marked.app, [], { trace: true }), "conformance.machines")).toEqual([
+      "observed machines: a declared row fired in each of 3 recorded input(s)",
+    ]);
+
+    // a step that names no surface cannot say which copy of k took it
+    const bare = app.trace.map((e) =>
+      e.step === undefined
+        ? e
+        : {
+            ...e,
+            step: {
+              machine: e.step.machine,
+              from   : e.step.from,
+              on     : e.step.on,
+              row    : e.step.row,
+              to     : e.step.to,
+            },
+          }
+    );
+    const unnamed = check(app.model, { name: "test", rules: [] }, { trace: bare });
+    expect(lines(unnamed, "conformance.machines")).toEqual([
+      "unverified machines: input 0 (pointer press ed/surface:v0): k has more than one copy and the step does not say which took it, so where its copies were is not known and no later step of k was checked",
+    ]);
+    expect(lines(unnamed, "exclusive-gesture:k")).toEqual([
+      "unverified k: input 0 (pointer press ed/surface:v0): k has more than one copy and the step does not say which took it, so where its copies were is not known and no later input was tested",
     ]);
   });
 

@@ -270,7 +270,7 @@ describe("review 2: what an earlier row leaves in place", () => {
       run(app, [rule("machines-sound")]).find((f) => f.rule === "machines-sound")
     ).toMatchObject({
       status: "proved",
-      given: ["handler-writes:m.flip", "command-writes:act", "exclusive-gesture:m"],
+      given : ["handler-writes:m.flip", "command-writes:act", "exclusive-gesture:m"],
     });
   });
 

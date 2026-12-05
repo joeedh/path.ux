@@ -116,6 +116,29 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
 /** Stands for a mark that may or may not have been taken or cleared, so nothing is compared with it. */
 const UNKNOWN_MARK = { unknown: true } as const;
 
+type Mark = { readonly state: TraceState; readonly index: number } | typeof UNKNOWN_MARK;
+
+/** Lists the surfaces that list a machine, once for each time a surface lists it. */
+export function surfacesOf(model: Model, machine: string): string[] {
+  return [...model.surfaces.values()].flatMap((surface) =>
+    surface.machines.filter((id) => id === machine).map(() => surface.node)
+  );
+}
+
+/**
+ * Names a copy of a machine, as the machine and its surface. Without a surface it names the
+ * machine's only copy. Undefined means the copy cannot be told: no surface is given and the model
+ * lists the machine on several, or the one surface lists it twice.
+ */
+export function copyOf(model: Model, machine: string, surface?: string): string | undefined {
+  const on = surfacesOf(model, machine);
+  const node = surface ?? (on.length > 1 ? undefined : (on[0] ?? ""));
+  if (node === undefined || on.filter((other) => other === node).length > 1) {
+    return undefined;
+  }
+  return `${machine}@${node}`;
+}
+
 /** Ties a pattern to the machine or the command a rule is being checked for. */
 function bound(pattern: EventPattern, rule: TraceRule, subject: string | undefined): EventPattern {
   if (subject === undefined) {
@@ -273,25 +296,55 @@ export function evalTraceRule(
     const since = rule.since === undefined ? undefined : bound(rule.since.event, rule, subject);
     const until =
       rule.since?.until === undefined ? undefined : bound(rule.since.until, rule, subject);
-    let mark:
-      { readonly state: TraceState; readonly index: number } | typeof UNKNOWN_MARK | undefined;
+    // when both patterns speak about steps, each copy of a machine keeps a mark of its own. A
+    // step whose copy cannot be told leaves every mark unknown until its copy marks again
+    const perCopy = since?.step !== undefined && at.step !== undefined;
+    const marks = new Map<string, Mark | null>();
+    let poisoned = false;
+    const keyOf = (event: TraceEvent): string | undefined =>
+      !perCopy
+        ? ""
+        : event.step === undefined
+          ? undefined
+          : copyOf(model, event.step.machine, event.step.surface);
+    const markOf = (key: string | undefined): Mark | undefined => {
+      const entry = key === undefined ? UNKNOWN_MARK : marks.get(key);
+      return entry === undefined ? (poisoned ? UNKNOWN_MARK : undefined) : (entry ?? undefined);
+    };
+    const setMark = (key: string | undefined, mark: Mark | undefined) => {
+      if (key !== undefined) {
+        marks.set(key, mark ?? null);
+        return;
+      }
+      poisoned = true;
+      for (const other of marks.keys()) {
+        marks.set(other, UNKNOWN_MARK);
+      }
+    };
     // a mark pattern that cannot be read leaves the mark unknown until a readable one matches
-    const remark = (matched: boolean | undefined, state: TraceState, index: number) => {
+    const remark = (
+      matched: boolean | undefined,
+      state: TraceState,
+      index: number,
+      key: string | undefined
+    ) => {
       if (matched === true) {
-        mark = { state, index };
+        setMark(key, { state, index });
       } else if (matched === undefined) {
-        mark = UNKNOWN_MARK;
+        setMark(key, UNKNOWN_MARK);
       }
     };
 
     trace.forEach((event, index) => {
-      const marks = since === undefined ? false : eventMatches(model, since, event);
+      const key = keyOf(event);
+      const marking = since === undefined ? false : eventMatches(model, since, event);
       // the state before an input can be compared with the state after that same input, and
       // the state after it cannot, so a mark taken after an input serves only later inputs
       if (rule.since?.state === "before") {
-        remark(marks, event.before, index);
+        remark(marking, event.before, index, key);
       }
       const matches = eventMatches(model, at, event);
+      const mark = markOf(key);
       const known = mark === undefined || "state" in mark ? mark : undefined;
       if (matches === undefined) {
         uncompared++;
@@ -346,13 +399,18 @@ export function evalTraceRule(
         }
       }
       if (rule.since?.state === "after") {
-        remark(marks, event.after, index);
+        remark(marking, event.after, index, key);
       }
       const clears = until === undefined ? false : eventMatches(model, until, event);
-      if (clears === true) {
-        mark = undefined;
-      } else if (clears === undefined && mark !== undefined) {
-        mark = UNKNOWN_MARK;
+      // an end pattern that speaks about no step ends the mark of every copy
+      const every = perCopy && until?.step === undefined;
+      if (clears === true && every) {
+        marks.clear();
+        poisoned = false;
+      } else if (clears === true) {
+        setMark(key, undefined);
+      } else if (clears === undefined && (every || markOf(key) !== undefined)) {
+        setMark(every ? undefined : key, UNKNOWN_MARK);
       }
     });
   }

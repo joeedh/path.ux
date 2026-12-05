@@ -235,7 +235,7 @@ export class EditorBuilder<CTX> {
     const runners: MachineRunner<unknown>[] = [];
     for (const [def, handlers] of options.machines) {
       this.app.model.addMachine(def);
-      runners.push(new MachineRunner(def, handlers as Handlers<unknown>));
+      runners.push(new MachineRunner(def, handlers as Handlers<unknown>, name));
       for (const t of def.transitions) {
         if (t.command !== undefined) {
           this.app.model.addRoute({
