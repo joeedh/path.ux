@@ -31,7 +31,9 @@ import {
   type Term,
 } from "./predicate";
 import { implies, relevantTo, satisfiable, witnessText } from "./solve";
-import { changedPaths, traceFindings, type TraceEvent } from "./trace";
+import { QuietPressTrace } from "./library";
+import { traceFindings, type TraceEvent } from "./trace";
+import { checkTraceRule, evalTraceRule } from "./trace_rules";
 import { typeText, validateValue, type StateType } from "./types";
 
 /**
@@ -591,23 +593,21 @@ function checkQuietPress(frame: Frame, rule: Extract<Rule, { kind: "quiet-press"
     }
   }
 
-  let presses = 0;
-  evidence.trace?.forEach((event, i) => {
-    if (event.step?.on !== "press") {
-      return;
-    }
-    presses++;
-    const changed = changedPaths(event.before, event.after);
-    if (changed.length > 0) {
-      out.push({
-        rule   : rule.id,
-        status : "violated",
-        tier   : "trace",
-        subject: `input ${i} (${event.input})`,
-        message: `the press changed ${changed.join(", ")}`,
-      });
-    }
-  });
+  // the half a trace decides is a trace rule from the library, reported in this rule's words
+  const recorded =
+    evidence.trace === undefined
+      ? undefined
+      : evalTraceRule(model, QuietPressTrace, evidence.trace);
+  const presses = recorded?.checked ?? 0;
+  for (const hit of recorded?.hits ?? []) {
+    out.push({
+      rule   : rule.id,
+      status : "violated",
+      tier   : "trace",
+      subject: `input ${hit.index} (${hit.event.input})`,
+      message: `the press changed ${hit.changed.join(", ")}`,
+    });
+  }
   if (out.length > 0) {
     return out;
   }
@@ -877,6 +877,9 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
 
     case "max-controls":
       return checkMaxControls(frame, rule);
+
+    case "trace":
+      return checkTraceRule(model, rule, evidence.trace);
 
     case "custom":
       return rule.check(model).map((result) => ({

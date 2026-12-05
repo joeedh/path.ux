@@ -1,7 +1,7 @@
-import { implId, type ProtocolDef, type Rule } from "./model";
+import { implId, type ProtocolArgs, type ProtocolDef, type Rule } from "./model";
 import { type Profile } from "./machine";
-import { eq, fact, isEmpty, memberOf, or, within } from "./predicate";
-import { enumOf, optional, orderedSet, ref, setOf, type Kind } from "./types";
+import { eq, fact, is, isEmpty, memberOf, not, or, within, type Term } from "./predicate";
+import { enumOf, optional, orderedSet, ref, setOf, type Kind, type StateType } from "./types";
 
 /** The facts of a pointer event that every host computes the same way. */
 export const Pointer = {
@@ -72,5 +72,102 @@ export const Selection: ProtocolDef = {
       });
     }
     return rules;
+  },
+};
+
+type TraceRule = Extract<Rule, { kind: "trace" }>;
+
+/** A press alone changes nothing. This is the half of `quiet-press` that a trace decides. */
+export const QuietPressTrace: TraceRule = {
+  kind : "trace",
+  id   : "trace.quiet-press",
+  why  : "A press that changes something leaves nothing to call off.",
+  at   : { step: { on: "press" } },
+  keeps: { all: true },
+};
+
+/** A restoring row leaves all state as it was before its machine left the start state. */
+export const RestoringRows: TraceRule = {
+  kind : "trace",
+  id   : "trace.restoring-rows",
+  why  : "A cancel that leaves part of a gesture behind is a change the user did not make.",
+  each : "machine",
+  at   : { step: { restores: true } },
+  keeps: { all: true },
+  since: {
+    event: { step: { from: "start", to: "away" } },
+    state: "before",
+    until: { step: { to: "start" } },
+  },
+};
+
+/** A command changes only the state it declares, and the state derived from it. */
+export const DeclaredWrites: TraceRule = {
+  kind : "trace",
+  id   : "trace.declared-writes",
+  why  : "A proof about a command is only as good as the list of what the command may change.",
+  each : "command",
+  at   : {},
+  keeps: { all: true, exceptWrites: true, exceptDerived: true },
+};
+
+/** An input that runs nothing changes nothing, whether a command refused it or nothing took it. */
+export const QuietRefusal: TraceRule = {
+  kind : "trace",
+  id   : "trace.quiet-refusal",
+  why  : "A command that says it cannot run and still changes something has half run.",
+  at   : { ran: false },
+  keeps: { all: true },
+};
+
+/** The values a mode state can take: the tags of a variant, or the values of an enum. */
+function modeValues(type: StateType): readonly string[] {
+  return type.t === "variant" ? Object.keys(type.tags) : type.t === "enum" ? type.values : [];
+}
+
+/**
+ * Entering a mode again finds a slot as it was when the mode was left. The first time a mode is
+ * entered there is nothing to compare with, and the rule says nothing.
+ */
+export function slotRestored(id: string, mode: Term, value: string, slot: Term): TraceRule {
+  const inMode = mode.type.t === "variant" ? is(mode, value) : eq(mode, value);
+  return {
+    kind: "trace",
+    id,
+    why  : "A tool chosen in a mode is expected to be there when the user comes back to the mode.",
+    at   : { before: not(inMode), after: inMode },
+    keeps: { terms: [slot] },
+    since: { event: { before: inMode, after: not(inMode) }, state: "before" },
+  };
+}
+
+function typeArg(args: ProtocolArgs, name: string): StateType {
+  const type = args.types?.[name];
+  if (type === undefined) {
+    throw new Error(`Mode needs the type of ${name}`);
+  }
+  return type;
+}
+
+/**
+ * A mode: one state that says which of several ways of working is live. An editor that claims it
+ * binds that state, and may bind a slot that each mode remembers, such as the active tool. The
+ * claim names both types.
+ */
+export const Mode: ProtocolDef = {
+  name   : "Mode",
+  slots: {
+    mode: { type: (args) => typeArg(args, "mode"), required: true },
+    slot: { type: (args) => typeArg(args, "slot"), required: false },
+  },
+  actions: {},
+  rules(impl): Rule[] {
+    const { mode, slot } = impl.state;
+    if (mode === undefined || slot === undefined) {
+      return [];
+    }
+    return modeValues(mode.type).map((value) =>
+      slotRestored(`Mode.slot-restored.${value}@${implId(impl)}`, mode, value, slot)
+    );
   },
 };

@@ -15,7 +15,7 @@ import {
 } from "../model";
 import { always, evalPred, predText, type Pred, type Term } from "../predicate";
 import { type TraceEvent, type TraceState } from "../trace";
-import { type Kind } from "../types";
+import { type Kind, type StateType } from "../types";
 
 export interface Refusal {
   readonly reason: string;
@@ -135,6 +135,8 @@ export class Bar<CTX> {
 
 export interface ImplementOptions<CTX> {
   readonly kind?: Kind;
+  /** The types of the slots whose type the claim chooses, by slot name. */
+  readonly types?: Readonly<Record<string, StateType>>;
   readonly state: Readonly<Record<string, Term>>;
   readonly actions: Readonly<Record<string, ToolDef<CTX>>>;
   /** Tells two claims of one protocol in one editor apart. */
@@ -316,7 +318,7 @@ export class EditorBuilder<CTX> {
       protocol,
       scope: this.editor.scope.id,
       as   : options.as,
-      args : { kind: options.kind },
+      args : { kind: options.kind, types: options.types },
       state: options.state,
       actions,
     });

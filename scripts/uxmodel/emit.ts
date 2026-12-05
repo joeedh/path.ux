@@ -3,6 +3,7 @@ import { keyOrderText, normalizeChord } from "./keys";
 import { transitionText } from "./machine";
 import { implId, type Model, type Rule, type Snapshot } from "./model";
 import { predText } from "./predicate";
+import { traceRuleText } from "./trace_rules";
 import { namedTypesIn, typeDefinitionText, typeText } from "./types";
 
 function byKey<T>(items: Iterable<T>, key: (item: T) => string): T[] {
@@ -198,6 +199,8 @@ function ruleText(rule: Rule): string {
       return `require every pressable control to be at least ${rule.min} pixels on its shorter side`;
     case "max-controls":
       return `forbid more than ${rule.max} controls with the role ${rule.role} in one scope`;
+    case "trace":
+      return traceRuleText(rule);
     case "custom":
       return `${rule.text} (checked in code)`;
   }

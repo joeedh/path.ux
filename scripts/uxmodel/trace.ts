@@ -1,8 +1,11 @@
 import { type Finding } from "./check";
 import { normalizeChord, resolveKey } from "./keys";
+import { DeclaredWrites, RestoringRows } from "./library";
 import { stepFault, type MachineStep } from "./machine";
 import { type Model } from "./model";
 import { evalPred, predText, type Pred, type Term } from "./predicate";
+import { evalTraceRule } from "./trace_rules";
+import { changedPaths } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
 export interface TraceState {
@@ -35,38 +38,7 @@ export interface TraceEvent {
   readonly notified: readonly string[];
 }
 
-/** Spells a value so that two values of one term are equal exactly when their spellings are. */
-export function canonical(term: Term, value: unknown): string {
-  const ordered = term.type.t === "set" && term.type.ordered;
-  const spell = (part: unknown, sorted: boolean): string => {
-    if (part === undefined || part === null) {
-      return "unset";
-    }
-    if (part instanceof Set || Array.isArray(part)) {
-      const members = [...part].map((member) => spell(member, true));
-      return `{${(sorted ? members.sort() : members).join(",")}}`;
-    }
-    if (typeof part === "object") {
-      const fields = Object.entries(part)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([name, field]) => `${name}:${spell(field, true)}`);
-      return `(${fields.join(",")})`;
-    }
-    return JSON.stringify(part);
-  };
-  return spell(value, !ordered);
-}
-
-/** The paths of the terms whose values differ between two states. */
-export function changedPaths(before: TraceState, after: TraceState): string[] {
-  const out: string[] = [];
-  for (const [term, value] of after.values) {
-    if (canonical(term, value) !== canonical(term, before.values.get(term))) {
-      out.push(term.path);
-    }
-  }
-  return out;
-}
+export { canonical, changedPaths } from "./trace_values";
 
 interface Tally {
   checked: number;
@@ -113,7 +85,18 @@ export function traceFindings(
   const machines = tally();
   const held = new Map(invariants.map((invariant) => [invariant.id, tally()]));
   const machineState = new Map<string, string>();
-  const leftIdleAt = new Map<string, TraceState>();
+
+  // two of the checks are trace rules from the library, reported here in this function's words
+  const strayWrites = evalTraceRule(model, DeclaredWrites, trace);
+  writes.checked = strayWrites.checked;
+  for (const hit of strayWrites.hits) {
+    writes.faults.push(
+      `input ${hit.index} (${hit.event.input}): ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`
+    );
+  }
+  const unrestored = new Map(
+    evalTraceRule(model, RestoringRows, trace).hits.map((hit) => [hit.index, hit])
+  );
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
@@ -149,22 +132,6 @@ export function traceFindings(
       declared.faults.push(`${at}: ${changed.join(", ")} changed though nothing declared took it`);
     } else if (changed.length > 0 && event.takenBy.startsWith("raw ")) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
-    }
-
-    const command = event.command === undefined ? undefined : model.commands.get(event.command);
-    if (command?.writes !== undefined) {
-      writes.checked++;
-      // a derived state moves with the state it is defined over, so it is never a stray write
-      const allowed = new Set([
-        ...command.writes.map((term) => term.path),
-        ...model.definitions.map((definition) => definition.term.path),
-      ]);
-      const stray = changed.filter((path) => !allowed.has(path));
-      if (stray.length > 0) {
-        writes.faults.push(
-          `${at}: ${command.id} changed ${stray.join(", ")}, which it does not declare`
-        );
-      }
     }
 
     // an opaque check that flips while none of its declared reads moved has an undeclared read
@@ -203,21 +170,11 @@ export function traceFindings(
         }
         machineState.set(def.id, event.step.to);
 
-        // a row marked as restoring has to leave state as it was when the machine left idle
-        if (event.step.from === def.initial && event.step.to !== def.initial) {
-          leftIdleAt.set(def.id, event.before);
-        }
-        const origin = leftIdleAt.get(def.id);
-        if (def.transitions[event.step.row]?.restores === true && origin !== undefined) {
-          const unrestored = changedPaths(origin, event.after);
-          if (unrestored.length > 0) {
-            machines.faults.push(
-              `${at}: ${def.id} cancelled without restoring ${unrestored.join(", ")}`
-            );
-          }
-        }
-        if (event.step.to === def.initial) {
-          leftIdleAt.delete(def.id);
+        const left = unrestored.get(i);
+        if (left !== undefined) {
+          machines.faults.push(
+            `${at}: ${def.id} cancelled without restoring ${left.changed.join(", ")}`
+          );
         }
       }
     }

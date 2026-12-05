@@ -1,5 +1,6 @@
 import { type RuleSet } from "./check";
 import { TOUCH } from "./library";
+import { hasEvent } from "./machine";
 import { type Rule } from "./model";
 
 /**
@@ -96,6 +97,22 @@ function one(rule: Rule, options: TouchOptions): { rules: Rule[]; entry: Transfo
         rules: [rule],
         entry: entry("kept", "same rule; the touch profile changes which events and facts exist"),
       };
+
+    case "trace": {
+      const events = [rule.at, rule.since?.event, rule.since?.until].flatMap((pattern) =>
+        pattern?.step?.on === undefined ? [] : [pattern.step.on]
+      );
+      const missing = events.filter((event) => !hasEvent(TOUCH, event));
+      return missing.length === 0
+        ? { rules: [rule], entry: entry("kept", "names no event that touch input lacks") }
+        : {
+            rules: [rule],
+            entry: entry(
+              "judgement",
+              `speaks about ${missing.join(", ")}, which touch input does not send, so no trace can test it`
+            ),
+          };
+    }
 
     case "custom":
       return {

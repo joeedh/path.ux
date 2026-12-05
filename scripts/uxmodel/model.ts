@@ -140,6 +140,8 @@ export interface ProtocolAction {
 
 export interface ProtocolArgs {
   readonly kind?: Kind;
+  /** The types of the slots whose type the claim chooses, by slot name. */
+  readonly types?: Readonly<Record<string, StateType>>;
 }
 
 /** A contract an editor claims. Its obligations are expanded into rules and checked. */
@@ -168,6 +170,55 @@ export function implId(impl: Pick<Implementation, "scope" | "as">): string {
 
 export type CommandSelector =
   { readonly ids: readonly string[] } | { readonly all: true; readonly except?: readonly string[] };
+
+/** Picks the steps of pointer machines that an event pattern speaks about. */
+export interface StepPattern {
+  /** The machine's id. A rule checked for each machine leaves it out. */
+  readonly machine?: string;
+  /** The event name, such as `press`. */
+  readonly on?: string;
+  /** True picks the rows marked as restoring. */
+  readonly restores?: boolean;
+  /** Whether the step starts at the machine's start state or away from it. */
+  readonly from?: "start" | "away";
+  /** Whether the step ends at the machine's start state or away from it. */
+  readonly to?: "start" | "away";
+}
+
+/**
+ * Picks recorded inputs. Every part that is present has to match. `before` and `after` are
+ * tested on the state on either side of the input, so a change of state is the pair of them.
+ */
+export interface EventPattern {
+  readonly step?: StepPattern;
+  /** The command the input ran. A rule checked for each command leaves it out. */
+  readonly command?: string;
+  /** False picks the inputs that ran nothing: a command that refused, or an input nothing took. */
+  readonly ran?: boolean;
+  readonly before?: Pred;
+  readonly after?: Pred;
+}
+
+/** The state a trace rule asks to keep its value. */
+export type TermSelector =
+  | { readonly terms: readonly Term[] }
+  | {
+      readonly all: true;
+      /** Leaves out what the command of the input declares it writes. */
+      readonly exceptWrites?: boolean;
+      /** Leaves out state defined by a predicate over other state. */
+      readonly exceptDerived?: boolean;
+    };
+
+/** An earlier point in a trace that a later input is compared with. */
+export interface TraceMark {
+  /** The latest earlier input that matches sets the mark. */
+  readonly event: EventPattern;
+  /** Which side of that input the values are taken from. */
+  readonly state: "before" | "after";
+  /** An input that matches clears the mark, after it has been compared. */
+  readonly until?: EventPattern;
+}
 
 /** A lint rule, held as data so that a rule set can be printed, compared and transformed. */
 export type Rule =
@@ -227,6 +278,24 @@ export type Rule =
       /** The role counted, such as `tool-button`. */
       readonly role: string;
       readonly max: number;
+    }
+  | {
+      /**
+       * At every recorded input that matches `at`, the state in `keeps` has the value it had
+       * before that input, or at the mark when `since` names one, and `ensures` holds in the
+       * state after it. An input with no mark set is not compared. A rule states at least one
+       * of `keeps` and `ensures`.
+       */
+      readonly kind: "trace";
+      readonly id: string;
+      readonly why: string;
+      /** Checks the rule once for each machine, or once for each command that declares writes. */
+      readonly each?: "machine" | "command";
+      readonly at: EventPattern;
+      readonly keeps?: TermSelector;
+      readonly since?: TraceMark;
+      /** Read over the state after the input, and over the facts of the input. */
+      readonly ensures?: Pred;
     }
   | {
       /** A check written as code, for what the other kinds cannot say. It cannot be transformed. */
