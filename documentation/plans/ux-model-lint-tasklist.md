@@ -156,6 +156,7 @@ The repository's rule is that a plan is pressure-tested by an agent with fresh c
   - Two tests run apart from each other, so that neither reads the other's findings: agents of this project's own with fresh context, and a Codex session the owner starts.
   - The Codex session works in the worktree `C:\dev\path.ux-uxmodel-pressure-codex`, on the branch `uxmodel-pressure-codex`. The branch is `master` with the commits of `uxmodel-trace-rules` on top, so the plan and the code it describes are in one tree.
   - Its report is documentation/plans/2026-12-04-ux-model-pressure-test-codex.md in that worktree, and its probes are under tests/uxmodel/pressure/. Neither is committed by the session.
+  - The project's own test is done: three agents, 23 probes on the branch `uxmodel-trace-rules`, and the record [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md). Nine of the seventeen claims were falsified and eight weakened. The Codex session's test is still to come.
 - [ ] F3. Fold the results into the plan and into this list.
 
 ### G. Deferred
