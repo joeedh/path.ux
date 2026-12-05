@@ -451,6 +451,9 @@ const theme = {
     "border-width"    : 1,
     "border-style"    : "solid",
     ProgressBarBG     : "rgb(74,148,183)",
+    MessageColor      : "rgba(51,229,25, 1)",
+    WarningColor      : "rgba(198,198,51, 1)",
+    ErrorColor        : "rgba(255,0,0, 1)",
     ProgressBar       : "rgb(250,132,58)",
   },
 

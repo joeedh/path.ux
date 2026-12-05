@@ -283,13 +283,14 @@ export class NoteFrame<CTX extends IContextBase = IContextBase> extends RowFrame
     const note = UIBase.createElement(tagname) as Note<CTX>;
 
     note.color = color;
+    // setLabel builds the mark, so the flag must be set first
+    note.showExclMark = showExclMark;
     note.setLabel(msg);
     (note.style as StyleRecord)["text-align"] = "center";
     (note.style as StyleRecord)["font"] = getFont(note, undefined, "DefaultText");
     (note.style as StyleRecord)["color"] = (
       this.getDefault("DefaultText") as { color: string }
     ).color;
-    note.showExclMark = showExclMark;
 
     this.add(note);
     note.checkInit();
@@ -366,16 +367,22 @@ export function sendNote(
 
 window._sendNote = sendNote as (...args: unknown[]) => void;
 
+/** The colour a notice is tinted with, from the `notification` theme, or `fallback` without one. */
+function noteColor(key: "ErrorColor" | "WarningColor" | "MessageColor", fallback: number[]) {
+  const value = (ui_base.theme.notification as Record<string, unknown> | undefined)?.[key];
+  return typeof value === "string" ? value : ui_base.color2css(fallback);
+}
+
 export function error(screen: Screen, msg: string, timeout?: number) {
-  return sendNote(screen, msg, ui_base.color2css([1.0, 0.0, 0.0, 1.0]), timeout);
+  return sendNote(screen, msg, noteColor("ErrorColor", [1.0, 0.0, 0.0, 1.0]), timeout);
 }
 
 export function warning(screen: Screen, msg: string, timeout?: number) {
-  return sendNote(screen, msg, ui_base.color2css([0.78, 0.78, 0.2, 1.0]), timeout);
+  return sendNote(screen, msg, noteColor("WarningColor", [0.78, 0.78, 0.2, 1.0]), timeout);
 }
 
 export function message(screen: Screen, msg: string, timeout?: number) {
-  return sendNote(screen, msg, ui_base.color2css([0.2, 0.9, 0.1, 1.0]), timeout, false);
+  return sendNote(screen, msg, noteColor("MessageColor", [0.2, 0.9, 0.1, 1.0]), timeout, false);
 }
 
 // with a screen running, a refused hotkey or button shows its reason instead of only logging it
