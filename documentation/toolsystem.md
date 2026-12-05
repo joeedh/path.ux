@@ -252,9 +252,14 @@ either override the following methods in ScreenArea.Area.prototype, or subclass 
 
 ## Undo
 
-Typically tools will inherit from a base class with a general, brute-force undo (i.e. saving the
-entire application and then reloading it on undo). Additionally to save on speed and memory subclasses
-can override undoPre and undo with their own implementation.
+There is no default undo. `ToolOp.undoPre` and `ToolOp.undo` throw, so every tool that goes on
+the undo stack overrides both: `undoPre` saves what the tool is about to change, and `undo`
+restores it. A tool that changes nothing the undo stack should restore (a view change, a file
+save) sets `undoflag: UndoFlags.NO_UNDO` in its `tooldef()` and is not pushed.
+
+`setDefaultUndoHandlers` stores a pair of handlers, but no code calls them, so it does not give
+tools an undo. An app that wants a brute-force undo (saving the whole state and loading it back)
+writes it in a base class of its own tools.
 
 ## tooldef()
 

@@ -25,6 +25,7 @@ Blender, a 3D animation/modeling/visualization app.
 - [Tool System](toolsystem.md)
 - [STRUCT](nstructjs.md)
 - [FrameManager](FrameManager.md)
+- [The simple app framework](simple.md)
 - [Theming](theming.md)
 - [JSX](jsx.md)
 - [Meta tags](meta_tags.md)
