@@ -67,13 +67,12 @@ describe("review: trace conformance over missing terms", () => {
     model.bind(tool, () => "brush", true);
     const trace = [ev(st(), st([[tool, "brush"]]), { takenBy: "nothing", ran: false })];
     const findings = check(model, set([]), { trace });
-    // FAULT: the before-state holds no value for the tool, which is no evidence it changed.
-    // The trace rules were fixed for this (E2); traceFindings still uses changedPaths
+    // FIXED: the before-state holds no value for the tool, so the input is not compared
     expect(one(findings, "conformance.declared-change")).toMatchObject({
-      status : "violated",
-      message: "input 0 (click ed/cmd:act): t1.tool changed though nothing declared took it",
+      status : "unverified",
+      message: "input 0 (click ed/cmd:act): t1.tool was recorded on one side only and not compared",
     });
-    expect(statuses(findings, "conformance.watched")).toEqual(["violated"]);
+    expect(statuses(findings, "conformance.watched")).toEqual(["unverified"]);
   });
 
   it("T2 a term missing from one input's after-state reads as drift before the next", () => {
@@ -81,10 +80,11 @@ describe("review: trace conformance over missing terms", () => {
     const model = new Model();
     model.addTerm(x);
     const trace = [ev(st([[x, true]]), st()), ev(st([[x, true]]), st([[x, true]]))];
-    // FAULT: nothing shows x changed between the inputs
+    // FIXED: nothing shows x changed between the inputs, so the drift check says unverified
     expect(one(check(model, set([]), { trace }), "conformance.declared-change")).toMatchObject({
-      status : "violated",
-      message: "before input 1 (click ed/cmd:act): t2.x changed outside any input",
+      status : "unverified",
+      message:
+        "before input 1 (click ed/cmd:act): t2.x was recorded on one side only and not compared",
     });
   });
 
@@ -122,14 +122,14 @@ describe("review: trace conformance over missing terms", () => {
     const findings = check(model, set([enabled]), { trace });
     // the drift itself is reported
     expect(statuses(findings, "conformance.declared-change")).toEqual(["violated"]);
-    // FAULT: a recorded state breaks the definition; only before input 0 and the after-states
-    // are tested, so it is "observed" and the proof resting on it is kept
+    // FIXED: a before-state that differs from the previous after-state is tested too
     expect(one(findings, "definition:t3.derived")).toMatchObject({
-      status : "observed",
-      message: "held in each of 3 recorded state(s)",
+      status : "violated",
+      message:
+        "before input 1 (click ed/cmd:act): (t3.derived = true and t3.x = true) or (t3.derived = false and not t3.x = true) does not hold",
     });
     expect(one(findings, "enabled")).toMatchObject({
-      status: "proved",
+      status: "unverified",
       given : ["definition:t3.derived"],
     });
   });
@@ -145,10 +145,11 @@ describe("review: trace conformance over missing terms", () => {
     const trace = [
       ev(st(), st(), { input: "key X", scope: "ed", takenBy: "keymap k", command: "act" }),
     ];
-    // FAULT: the flag was not recorded, so the model's answer is unknown, not "nothing"
+    // FIXED: the flag was not recorded, so the model's answer is unknown, not "nothing"
     expect(one(check(model, set([]), { trace }), "conformance.keys")).toMatchObject({
-      status : "violated",
-      message: "input 0 (key X): the model says nothing takes it, and keymap k did",
+      status : "unverified",
+      message:
+        "input 0 (key X): a keymap condition reads t4.flag, which was not recorded, so the model's answer is unknown",
     });
   });
 
@@ -163,11 +164,11 @@ describe("review: trace conformance over missing terms", () => {
     const trace = [
       ev(st(), st(), { input: "pointer press ed/surface:v", takenBy: "machine m", step }),
     ];
-    // FAULT: same as T4, for conformance.machines
+    // FIXED: same as T4, for conformance.machines
     expect(one(check(model, set([]), { trace }), "conformance.machines")).toMatchObject({
-      status : "violated",
+      status : "unverified",
       message:
-        "input 0 (pointer press ed/surface:v): m no row handles press in idle with the recorded facts",
+        "input 0 (pointer press ed/surface:v): a guard of m reads t5.armed, which was not recorded, so the step was not checked",
     });
   });
 });

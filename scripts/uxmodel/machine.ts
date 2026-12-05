@@ -589,28 +589,51 @@ export class MachineRunner<E> {
 
 /**
  * Checks one recorded step against a machine's declaration, given the state the machine should
- * be in and the facts recorded with the step. Returns the fault, or undefined when it conforms.
+ * be in. `holds` answers a guard over the recorded facts and state, or undefined when it reads a
+ * term that was not recorded. Returns the fault, or `unread` with the guard that could not be
+ * answered, or nothing when the step conforms.
  */
+export function stepCheck(
+  def: MachineDef,
+  expected: string,
+  step: MachineStep,
+  holds: (pred: Pred) => boolean | undefined
+): { readonly fault?: string; readonly unread?: Pred } {
+  if (step.from !== expected) {
+    return { fault: `started in ${step.from} but the machine was in ${expected}` };
+  }
+  let first = -1;
+  for (const [i, t] of def.transitions.entries()) {
+    if (t.from !== step.from || t.on !== step.on) {
+      continue;
+    }
+    const matched = holds(t.when ?? always);
+    if (matched === undefined) {
+      return { unread: t.when ?? always };
+    }
+    if (matched) {
+      first = i;
+      break;
+    }
+  }
+  if (first < 0) {
+    return { fault: `no row handles ${step.on} in ${step.from} with the recorded facts` };
+  }
+  if (step.row !== first) {
+    return { fault: `fired row ${step.row} but the first matching row is ${first}` };
+  }
+  if (def.transitions[first].to !== step.to) {
+    return { fault: `ended in ${step.to} but the row goes to ${def.transitions[first].to}` };
+  }
+  return {};
+}
+
+/** Checks one recorded step as `stepCheck` does, with every term read from `env`. */
 export function stepFault(
   def: MachineDef,
   expected: string,
   step: MachineStep,
   env: Env
 ): string | undefined {
-  if (step.from !== expected) {
-    return `started in ${step.from} but the machine was in ${expected}`;
-  }
-  const first = def.transitions.findIndex(
-    (t) => t.from === step.from && t.on === step.on && evalPred(t.when ?? always, env)
-  );
-  if (first < 0) {
-    return `no row handles ${step.on} in ${step.from} with the recorded facts`;
-  }
-  if (step.row !== first) {
-    return `fired row ${step.row} but the first matching row is ${first}`;
-  }
-  if (def.transitions[first].to !== step.to) {
-    return `ended in ${step.to} but the row goes to ${def.transitions[first].to}`;
-  }
-  return undefined;
+  return stepCheck(def, expected, step, (pred) => evalPred(pred, env)).fault;
 }

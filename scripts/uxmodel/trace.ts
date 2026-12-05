@@ -1,11 +1,11 @@
 import { type Finding } from "./check";
-import { normalizeChord, resolveKey } from "./keys";
+import { keyCandidates, normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
-import { stepFault, type MachineStep } from "./machine";
+import { stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
-import { always, evalRecorded, predText, type Pred, type Term } from "./predicate";
+import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
 import { evalTraceRule } from "./trace_rules";
-import { changedPaths } from "./trace_values";
+import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
 export interface TraceState {
@@ -38,7 +38,7 @@ export interface TraceEvent {
   readonly notified: readonly string[];
 }
 
-export { canonical, changedPaths } from "./trace_values";
+export { canonical, changedPaths, compareStates } from "./trace_values";
 
 interface Tally {
   checked: number;
@@ -73,6 +73,36 @@ function summarize(
 }
 
 const tally = (): Tally => ({ checked: 0, faults: [], doubts: [] });
+
+/** Names the terms a predicate reads that a recorded state lacks. */
+function unrecorded(pred: Pred, ...sources: (ReadonlyMap<Term, unknown> | undefined)[]): string {
+  return termsOf(pred)
+    .filter((term) => !sources.some((source) => source?.has(term)))
+    .map((term) => term.path)
+    .join(", ");
+}
+
+/**
+ * Answers which keymap takes a key in one recorded state. Returns `unread` with the missing terms
+ * when a keymap condition that has to be read before the answer reads a term not recorded.
+ */
+function recordedKey(
+  model: Model,
+  scope: string,
+  chord: string,
+  values: ReadonlyMap<Term, unknown>
+): { keymap?: string; unread?: string } {
+  for (const candidate of keyCandidates(model, scope, chord)) {
+    const applies = evalRecorded(candidate.when, values);
+    if (applies === undefined) {
+      return { unread: unrecorded(candidate.when, values) };
+    }
+    if (applies) {
+      return { keymap: candidate.keymap };
+    }
+  }
+  return {};
+}
 
 /**
  * Checks a recorded trace against what the model declares. These checks are not house rules:
@@ -113,38 +143,54 @@ export function traceFindings(
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
-    const changed = changedPaths(event.before, event.after);
+    const { changed, missing } = compareStates(event.before, event.after);
+    const notCompared = (paths: readonly string[]) =>
+      `${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} recorded on one side only and not compared`;
 
     // the model's own answer to who takes a key has to match what the host did
     if (event.input.startsWith("key ") && event.scope !== undefined) {
-      keys.checked++;
       const chord = normalizeChord(event.input.slice(4));
-      const hit = resolveKey(model, event.scope, chord, (term) => event.before.values.get(term));
+      const hit = recordedKey(model, event.scope, chord, event.before.values);
       const expected =
         event.before.focus !== undefined
           ? `field ${event.before.focus}`
           : event.before.owner !== undefined
             ? `machine ${event.before.owner}`
-            : hit === undefined
-              ? "nothing"
-              : `keymap ${hit.keymap}`;
-      if (expected !== event.takenBy) {
-        keys.faults.push(`${at}: the model says ${expected} takes it, and ${event.takenBy} did`);
+            : hit.unread !== undefined
+              ? undefined
+              : hit.keymap === undefined
+                ? "nothing"
+                : `keymap ${hit.keymap}`;
+      if (expected === undefined) {
+        keys.doubts.push(
+          `${at}: a keymap condition reads ${hit.unread}, which was not recorded, so the model's answer is unknown`
+        );
+      } else {
+        keys.checked++;
+        if (expected !== event.takenBy) {
+          keys.faults.push(`${at}: the model says ${expected} takes it, and ${event.takenBy} did`);
+        }
       }
     }
 
     declared.checked++;
     const previous = trace[i - 1];
     if (previous !== undefined) {
-      const drift = changedPaths(previous.after, event.before);
-      if (drift.length > 0) {
-        declared.faults.push(`before ${at}: ${drift.join(", ")} changed outside any input`);
+      const drift = compareStates(previous.after, event.before);
+      if (drift.changed.length > 0) {
+        declared.faults.push(`before ${at}: ${drift.changed.join(", ")} changed outside any input`);
+      }
+      if (drift.missing.length > 0) {
+        declared.doubts.push(`before ${at}: ${notCompared(drift.missing)}`);
       }
     }
     if (changed.length > 0 && event.takenBy === "nothing") {
       declared.faults.push(`${at}: ${changed.join(", ")} changed though nothing declared took it`);
     } else if (changed.length > 0 && event.takenBy.startsWith("raw ")) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
+    }
+    if (missing.length > 0 && (event.takenBy === "nothing" || event.takenBy.startsWith("raw "))) {
+      declared.doubts.push(`${at}: ${notCompared(missing)}`);
     }
 
     // an opaque check that flips while none of its declared reads moved has an undeclared read.
@@ -160,7 +206,12 @@ export function traceFindings(
     for (const opaque of opaques) {
       const flipped = event.before.enabled.get(opaque.id) !== event.after.enabled.get(opaque.id);
       const moved = opaque.reads.some((term) => changed.includes(term.path));
-      if (flipped && !moved) {
+      const unread = opaque.reads.filter((term) => missing.includes(term.path));
+      if (flipped && !moved && unread.length > 0) {
+        reads.doubts.push(
+          `${at}: ${opaque.id} changed its answer, and ${notCompared(unread.map((term) => term.path))}`
+        );
+      } else if (flipped && !moved) {
         reads.faults.push(
           `${at}: ${opaque.id} changed its answer though none of its declared reads changed`
         );
@@ -168,11 +219,14 @@ export function traceFindings(
     }
 
     for (const binding of model.bindings.values()) {
-      if (binding.watched && changed.includes(binding.term.path)) {
+      const path = binding.term.path;
+      if (binding.watched && changed.includes(path)) {
         watched.checked++;
-        if (!event.notified.includes(binding.term.path)) {
-          watched.faults.push(`${at}: ${binding.term.path} changed and its watchers were not told`);
+        if (!event.notified.includes(path)) {
+          watched.faults.push(`${at}: ${path} changed and its watchers were not told`);
         }
+      } else if (binding.watched && missing.includes(path) && !event.notified.includes(path)) {
+        watched.doubts.push(`${at}: its watchers were not told, and ${notCompared([path])}`);
       }
     }
 
@@ -182,11 +236,16 @@ export function traceFindings(
       if (def === undefined) {
         machines.faults.push(`${at}: the machine ${event.step.machine} is not declared`);
       } else {
-        const env = (term: Term) =>
-          event.facts?.has(term) ? event.facts.get(term) : event.before.values.get(term);
-        const fault = stepFault(def, machineState.get(def.id) ?? def.initial, event.step, env);
-        if (fault !== undefined) {
-          machines.faults.push(`${at}: ${def.id} ${fault}`);
+        const result = stepCheck(def, machineState.get(def.id) ?? def.initial, event.step, (pred) =>
+          evalRecorded(pred, event.facts, event.before.values)
+        );
+        if (result.fault !== undefined) {
+          machines.faults.push(`${at}: ${def.id} ${result.fault}`);
+        } else if (result.unread !== undefined) {
+          machines.checked--;
+          machines.doubts.push(
+            `${at}: a guard of ${def.id} reads ${unrecorded(result.unread, event.facts, event.before.values)}, which was not recorded, so the step was not checked`
+          );
         }
         machineState.set(def.id, event.step.to);
 
@@ -199,9 +258,11 @@ export function traceFindings(
       }
     }
 
-    // the state before the first input is tested too, and a state missing a term tests nothing
+    // a before-state is tested unless it repeats the previous after-state, and a state missing a
+    // term tests nothing
     const sides: [string, TraceState][] = [["after", event.after]];
-    if (i === 0) {
+    const repeat = previous === undefined ? undefined : compareStates(previous.after, event.before);
+    if (repeat === undefined || repeat.changed.length > 0 || repeat.missing.length > 0) {
       sides.unshift(["before", event.before]);
     }
     for (const invariant of invariants) {

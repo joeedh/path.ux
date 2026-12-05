@@ -62,13 +62,32 @@ export function canonical(term: Term, value: unknown): string {
   return spell(term.type, value);
 }
 
-/** The paths of the terms whose values differ between two states. */
-export function changedPaths(before: TraceState, after: TraceState): string[] {
-  const out: string[] = [];
+/**
+ * Compares two states term by term. A term recorded in only one of them has no value in the
+ * other, so it is listed as missing and not compared.
+ */
+export function compareStates(
+  before: TraceState,
+  after: TraceState
+): { changed: string[]; missing: string[] } {
+  const changed: string[] = [];
+  const missing: string[] = [];
   for (const [term, value] of after.values) {
-    if (canonical(term, value) !== canonical(term, before.values.get(term))) {
-      out.push(term.path);
+    if (!before.values.has(term)) {
+      missing.push(term.path);
+    } else if (canonical(term, value) !== canonical(term, before.values.get(term))) {
+      changed.push(term.path);
     }
   }
-  return out;
+  for (const term of before.values.keys()) {
+    if (!after.values.has(term)) {
+      missing.push(term.path);
+    }
+  }
+  return { changed, missing };
+}
+
+/** The paths of the terms recorded in both states whose values differ between them. */
+export function changedPaths(before: TraceState, after: TraceState): string[] {
+  return compareStates(before, after).changed;
 }
