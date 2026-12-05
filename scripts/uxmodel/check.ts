@@ -595,6 +595,13 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
           message: `${finding.message}; waived: ${waiver.why}`,
         };
       }
+      // an empty list of profiles is a waiver judged for none
+      if (waiver.profiles?.length === 0) {
+        return {
+          ...finding,
+          message: `${finding.message}; a waiver judged for no profile names it, and needs a judgement for ${frame.profile.name} input`,
+        };
+      }
       const judged = waiver.profiles?.join(" and ") ?? rules.movedFrom;
       return {
         ...finding,

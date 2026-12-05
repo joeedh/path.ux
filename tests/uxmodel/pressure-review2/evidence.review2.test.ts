@@ -162,11 +162,12 @@ describe("review 2: waivers", () => {
       when   : always,
       expect : true,
     };
-    // OK: the violation is not waived. FAULT (cosmetic): the note names an empty profile list
+    // OK: the violation is not waived. FIXED (cosmetic): the note says the waiver was judged for
+    // no profile
     expect(one(check(model, { name: "r", rules: [enabled] }), "en")).toMatchObject({
       status : "violated",
       message:
-        "not enabled when e6.x = false; a waiver judged for  input names it, and needs a new judgement for desktop input",
+        "not enabled when e6.x = false; a waiver judged for no profile names it, and needs a judgement for desktop input",
     });
   });
 });

@@ -354,6 +354,7 @@ export interface Waiver {
   /**
    * The profiles the reason was judged for. Absent means the profile of the rule set the
    * application wrote it against, and a rule set moved to another profile does not carry it.
+   * An empty list means the reason was judged for no profile, so the waiver excuses nothing.
    */
   readonly profiles?: readonly string[];
 }
