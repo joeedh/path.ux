@@ -1,5 +1,5 @@
 import { type Finding } from "./check";
-import { exclusiveGestureId, handlerWritesId } from "./check_frame";
+import { commandWritesId, exclusiveGestureId, handlerWritesId } from "./check_frame";
 import { keyCandidates, normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
@@ -181,6 +181,8 @@ export function traceFindings(
   const handlers = new Map<string, { readonly subject: string; readonly tally: Tally }>();
   const derived = new Set(model.definitions.map((definition) => definition.term.path));
   const machineState = new Map<string, string>();
+  // a command's declaration broken by a change no handler can explain
+  const commandClaims: Finding[] = [];
 
   // two of the checks are trace rules from the library, reported here in this function's words
   const strayWrites = evalTraceRule(model, DeclaredWrites, trace);
@@ -191,13 +193,23 @@ export function traceFindings(
     // the row's handler ran with the command, so either may have made the change
     if (own !== undefined) {
       writes.breaks.push(handlerWritesId(own.machine, own.name));
+      writes.breaks.push(...(hit.subject === undefined ? [] : [commandWritesId(hit.subject)]));
       writes.faults.push(
         `${at}: ${hit.subject} or the handler ${own.name} of ${own.machine} changed ${hit.changed.join(", ")}, which neither declares`
       );
     } else {
-      writes.faults.push(
-        `${at}: ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`
-      );
+      const message = `${at}: ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`;
+      writes.faults.push(message);
+      if (hit.subject !== undefined) {
+        const rule = commandWritesId(hit.subject);
+        commandClaims.push({
+          rule,
+          status: "violated",
+          tier: "trace",
+          subject: hit.subject,
+          message,
+        });
+      }
     }
   }
   for (const entry of strayWrites.unattributed) {
@@ -466,6 +478,7 @@ export function traceFindings(
       writes,
       "commands changed only what they declare"
     ),
+    ...commandClaims,
     ...[...undeclared].map(([command, inputs]): Finding => ({
       rule   : "conformance.writes",
       status : "unverified",

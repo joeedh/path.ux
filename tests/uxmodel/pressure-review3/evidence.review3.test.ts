@@ -72,13 +72,13 @@ describe("review 3: handlers in trace evidence", () => {
     const app = pressApp("z", { h: [x] });
     // OK: machines-sound rests on the handler's declaration and says so
     expect(show(run(app, [sound]), "machines-sound")).toEqual([
-      "proved machines-sound m: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events [handler-writes:m.h]",
+      "proved machines-sound m: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events [handler-writes:m.h, command-writes:c]",
     ]);
     const findings = run(app, [sound], { trace: true });
     // OK: the trace cannot tell which of the two wrote z, so both are named, and the proof that
     // rests on h is withdrawn. A lost result in fact: h wrote only x
     expect(show(findings, "conformance.writes", "machines-sound")).toEqual([
-      "unverified machines-sound m: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events, but only given handler-writes:m.h, which the evidence breaks [handler-writes:m.h]",
+      "unverified machines-sound m: 2 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events, but only given handler-writes:m.h, which the evidence breaks [handler-writes:m.h, command-writes:c]",
       "violated conformance.writes commands: input 0 (pointer press ed/surface:view): c or the handler h of m changed r3e.z, which neither declares",
     ]);
   });

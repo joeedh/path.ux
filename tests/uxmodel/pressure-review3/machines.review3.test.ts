@@ -107,7 +107,7 @@ describe("review 3: what the host does that the analysis does not model", () => 
     expect(findings.find((f) => f.rule === "machines-sound")).toMatchObject({
       status : "proved",
       subject: "k",
-      given  : ["exclusive-gesture:k"],
+      given  : ["command-writes:arm", "exclusive-gesture:k"],
     });
     // a refused arm starts nothing; once it runs, k takes the row with the key's input
     app.pressKey("Escape");
@@ -263,7 +263,7 @@ describe("review 3: what the host does that the analysis does not model", () => 
     expect(findings.find((f) => f.rule === "machines-sound")).toMatchObject({
       status : "proved",
       subject: "m",
-      given  : ["exclusive-gesture:m"],
+      given  : ["command-writes:move", "exclusive-gesture:m"],
     });
     app.pointer(surface, "press", {});
     app.click("ed/cmd:clear");

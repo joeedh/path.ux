@@ -235,6 +235,7 @@ describe("review 2: the trace", () => {
     app.click("a/cmd:r2.grow");
     expect(listed(run(app, [], { trace: true }), "violated")).toEqual([
       "conformance.writes: input 0 (click a/cmd:r2.grow): r2.grow changed r2.size, which it does not declare",
+      "command-writes:r2.grow: input 0 (click a/cmd:r2.grow): r2.grow changed r2.size, which it does not declare",
     ]);
   });
 

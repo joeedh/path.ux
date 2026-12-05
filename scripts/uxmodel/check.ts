@@ -1,4 +1,5 @@
 import {
+  commandWritesId,
   definitionPred,
   handlerWritesId,
   restsOn,
@@ -542,9 +543,12 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   for (const rule of rules.rules) {
     for (const finding of checkRule(frame, rule)) {
-      // a path through a machine is judged by what its handlers declare they write, and what a
-      // check names itself, such as an exclusive gesture, is added after what the rule consulted
-      const handlers = handlerClaims(frame, rule, finding.subject);
+      // a path through a machine is judged by what its handlers and commands declare they write,
+      // and what a check names itself, such as an exclusive gesture, is added after those
+      const handlers = [
+        ...handlerClaims(frame, rule, finding.subject),
+        ...commandClaims(frame, rule, finding.subject),
+      ];
       const stated = finding.given ?? [];
       if (finding.status === "proved") {
         const consulted = restsOn(frame, consultedBy(frame, rule, finding.subject));
@@ -758,6 +762,23 @@ function handlerClaims(frame: Frame, rule: Rule, subject: string): string[] {
       .filter((name) => used.has(name))
       .map((name) => handlerWritesId(id, name));
   });
+}
+
+/**
+ * Names the command declarations a finding may rest on: those of every command a row of a
+ * consulted machine runs or starts on. A command that declares no writes is no declaration.
+ */
+function commandClaims(frame: Frame, rule: Rule, subject: string): string[] {
+  if (rule.kind === "press-covered") {
+    return [];
+  }
+  const { model } = frame;
+  const ids = machinesConsulted(frame, rule, subject).flatMap((id) =>
+    (model.machines.get(id)?.transitions ?? []).flatMap((t) => [t.command, startCommand(t.on)])
+  );
+  return [...new Set(ids)]
+    .filter((id) => id !== undefined && model.commands.get(id)?.writes !== undefined)
+    .map((id) => commandWritesId(id!));
 }
 
 function predTextOf(rule: Rule): string | undefined {

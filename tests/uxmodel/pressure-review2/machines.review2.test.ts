@@ -268,7 +268,10 @@ describe("review 2: what an earlier row leaves in place", () => {
     // rests on
     expect(
       run(app, [rule("machines-sound")]).find((f) => f.rule === "machines-sound")
-    ).toMatchObject({ status: "proved", given: ["handler-writes:m.flip", "exclusive-gesture:m"] });
+    ).toMatchObject({
+      status: "proved",
+      given: ["handler-writes:m.flip", "command-writes:act", "exclusive-gesture:m"],
+    });
   });
 
   it("M6 a row with a handler and a command: the handler's write is laid on the command", () => {

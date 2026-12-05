@@ -203,11 +203,14 @@ describe("review 4: command start rows", () => {
     expect(lines(findings, "conformance.machines")).toEqual([
       "observed machines: a declared row fired in each of 1 recorded input(s)",
     ]);
-    // FAULT: the static violation rests on arm's declared writes, names no such assumption, and
-    // stands beside a trace in which the row fired
+    // FIXED: the static violation names arm's declared writes, and the trace breaks them, so it
+    // is withdrawn
+    expect(lines(findings, "command-writes:arm")).toEqual([
+      "violated arm: input 0 (click ed/cmd:arm): arm changed r4.flag, which it does not declare",
+    ]);
     expect(lines(findings, "machines-sound")).toEqual([
-      "violated k: idle --command:arm--> armed [r4.flag = true]: its condition can never hold",
-      "violated k: armed: no sequence of events leads to the state armed",
+      "unverified k: idle --command:arm--> armed [r4.flag = true]: its condition can never hold, but only given command-writes:arm, which the evidence breaks",
+      "unverified k: armed: no sequence of events leads to the state armed, but only given command-writes:arm, which the evidence breaks",
     ]);
 
     // the proof form: arm needs the flag and clears it, so act refuses at the release
@@ -221,10 +224,13 @@ describe("review 4: command start rows", () => {
       ["arm", true],
       ["act", false],
     ]);
-    // FAULT: proved, given only the exclusive gesture, which the trace observes holding
+    // FIXED: the proof names arm's declared writes, which the trace breaks, so it is withdrawn
     expect(
       run(proof.app, [sound], { trace: true }).find((f) => f.rule === "machines-sound")
-    ).toMatchObject({ status: "proved", given: ["exclusive-gesture:k"] });
+    ).toMatchObject({
+      status: "unverified",
+      given : ["command-writes:arm", "command-writes:act", "exclusive-gesture:k"],
+    });
   });
 
   it("F4 a click mid-gesture starts a second copy of a machine listed on two surfaces", () => {

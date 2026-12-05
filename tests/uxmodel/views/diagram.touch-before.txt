@@ -82,11 +82,11 @@ rule touch.quiet-press: forbid a press from changing anything before the pointer
   why The system can take a touch away at any moment, so a press alone must change nothing.
 
 violated (29)
-  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input
-  [static] house.machines-sound: canvas.pick: pressed: the machine holds the input in pressed with no touch event that restores what it changed
-  [static] house.machines-sound: canvas.pick: dragging: the machine holds the input in dragging with no touch event that restores what it changed
-  [static] house.machines-sound: canvas.pick: toggle: no row that does toggle can fire with touch input
-  [static] house.machines-sound: canvas.pick: restore: no row that does restore can fire with touch input
+  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input (given command-writes:diagram.select_none)
+  [static] house.machines-sound: canvas.pick: pressed: the machine holds the input in pressed with no touch event that restores what it changed (given command-writes:diagram.select_none)
+  [static] house.machines-sound: canvas.pick: dragging: the machine holds the input in dragging with no touch event that restores what it changed (given command-writes:diagram.select_none)
+  [static] house.machines-sound: canvas.pick: toggle: no row that does toggle can fire with touch input (given command-writes:diagram.select_none)
+  [static] house.machines-sound: canvas.pick: restore: no row that does restore can fire with touch input (given command-writes:diagram.select_none)
   [static] house.min-target: canvas/cmd:diagram.select_all: is 28 pixels on its shorter side, and needs 44
   [static] house.min-target: canvas/cmd:diagram.select_none: is 28 pixels on its shorter side, and needs 44
   [static] house.min-target: canvas/cmd:diagram.delete: is 28 pixels on its shorter side, and needs 44
@@ -110,4 +110,4 @@ violated (29)
   [static] house.min-target: outline/item:Shape/*: is 22 pixels on its shorter side, and needs 44
   [static] touch.toolbar-fits: canvas: holds 6 control(s) with the role tool-button, and 5 fit
   [static] touch.quiet-press: canvas.draw: idle --press--> idle [pointer.button = left]: run diagram.place_shape: runs diagram.place_shape on the press itself, so nothing can call it off
-  [static] touch.quiet-press: canvas.pick: idle --press--> idle [pointer.button = left and pointer.target = empty and doc.selection is not empty]: run diagram.select_none: runs diagram.select_none on the press itself, so nothing can call it off
+  [static] touch.quiet-press: canvas.pick: idle --press--> idle [pointer.button = left and pointer.target = empty and doc.selection is not empty]: run diagram.select_none: runs diagram.select_none on the press itself, so nothing can call it off (given command-writes:diagram.select_none)

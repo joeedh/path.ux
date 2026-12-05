@@ -134,7 +134,7 @@ describe("a machine that starts on a command", () => {
     expect(run(kept.app, [sound]).find((f) => f.rule === "machines-sound")).toMatchObject({
       status : "proved",
       subject: "k",
-      given  : ["exclusive-gesture:k"],
+      given  : ["command-writes:arm", "command-writes:act", "exclusive-gesture:k"],
     });
     const written = appWith({ armRequires: eq(flag, true), armWrites: [flag] });
     expect(lines(run(written.app, [sound]), "machines-sound")).toEqual([

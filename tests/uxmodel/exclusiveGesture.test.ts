@@ -75,11 +75,11 @@ describe("exclusive gestures: what a static result names", () => {
     const { app } = makeApp([carrying()]);
     const findings = run(app, [sound, route("move", ["gesture"])]);
     expect(of(findings, "machines-sound")).toMatchObject([
-      { status: "proved", subject: "m", given: ["exclusive-gesture:m"] },
+      { status: "proved", subject: "m", given: ["command-writes:move", "exclusive-gesture:m"] },
     ]);
     // the only row that runs move leaves drag, so the route rests on the gesture too
     expect(of(findings, "route.move")).toMatchObject([
-      { status: "proved", given: ["exclusive-gesture:m"] },
+      { status: "proved", given: ["command-writes:move", "exclusive-gesture:m"] },
     ]);
   });
 
@@ -98,6 +98,7 @@ describe("exclusive gestures: what a static result names", () => {
         tier   : "static",
         subject: "m: idle --press--> held",
         message: "the row can fire while move refuses: xg.sel = {}",
+        given  : ["command-writes:move"],
       },
     ]);
     expect(of(findings, "route.move")).toEqual([
@@ -107,6 +108,7 @@ describe("exclusive gestures: what a static result names", () => {
         tier   : "static",
         subject: "move",
         message: "reachable by button, gesture",
+        given  : ["command-writes:move"],
       },
     ]);
   });
@@ -307,8 +309,8 @@ describe("exclusive gestures: what a trace says", () => {
       "observed",
     ]);
     expect(of(findings, "machines-sound")).toMatchObject([
-      { subject: "a", status: "unverified", given: ["exclusive-gesture:a"] },
-      { subject: "b", status: "proved", given: ["exclusive-gesture:b"] },
+      { subject: "a", status: "unverified", given: ["command-writes:move", "exclusive-gesture:a"] },
+      { subject: "b", status: "proved", given: ["command-writes:move", "exclusive-gesture:b"] },
     ]);
   });
 });

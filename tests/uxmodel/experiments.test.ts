@@ -239,6 +239,7 @@ describe("X3: formal preconditions", () => {
     app.click("a/cmd:x3.sneaky");
     expect(listed(run(app, [], { trace: true }), "violated")).toEqual([
       "conformance.writes: input 0 (click a/cmd:x3.sneaky): x3.sneaky changed x3.hidden, which it does not declare",
+      "command-writes:x3.sneaky: input 0 (click a/cmd:x3.sneaky): x3.sneaky changed x3.hidden, which it does not declare",
     ]);
   });
 });

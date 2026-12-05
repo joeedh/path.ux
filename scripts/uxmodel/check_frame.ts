@@ -21,8 +21,9 @@ export interface Finding {
   readonly subject: string;
   readonly message: string;
   /**
-   * Names the invariants a proof rests on, and the handler declarations and the exclusive gestures
-   * a proof or a refutation of a machine rests on. The result is only as good as they are.
+   * Names the invariants a proof rests on, and the handler and command declarations and the
+   * exclusive gestures a proof or a refutation of a machine rests on. The result is only as good
+   * as they are.
    */
   readonly given?: readonly string[];
   /** Names declarations a violation may have broken, besides its own rule. */
@@ -80,6 +81,14 @@ export function restsOn(frame: Frame, preds: readonly Pred[]): string[] {
 /** Names the claim that a machine's handler writes only what the machine declares for it. */
 export function handlerWritesId(machine: string, handler: string): string {
   return `handler-writes:${machine}.${handler}`;
+}
+
+/**
+ * Names the claim that a command writes only what it declares. A machine's facts are kept or
+ * killed by the declared writes of the commands its rows run or start on.
+ */
+export function commandWritesId(command: string): string {
+  return `command-writes:${command}`;
 }
 
 /**
