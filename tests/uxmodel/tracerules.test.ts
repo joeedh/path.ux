@@ -13,7 +13,7 @@ import { tool } from "../../scripts/uxmodel/mockhost/host";
 import { type Rule } from "../../scripts/uxmodel/model";
 import { eq, fact, not, state, type Term } from "../../scripts/uxmodel/predicate";
 import { toTouch, transformText } from "../../scripts/uxmodel/transform";
-import { bool, enumOf } from "../../scripts/uxmodel/types";
+import { bool, enumOf, num } from "../../scripts/uxmodel/types";
 import { appOf, listed, Probe, run, statusOf } from "./probe";
 
 const noop = () => {};
@@ -343,5 +343,51 @@ describe("T3: what holds after an input", () => {
     expect(rulesText(rulesFor(app.model, "t3", [fresh])).split("\n")).toContain(
       "rule t3.fresh-status: ensure [t3.message = none] after an input that runs t3.go"
     );
+  });
+});
+
+describe("T4: a finding the form was not designed from", () => {
+  const selected = state("t4.selected", bool);
+  const depth = state("t4.undo-depth", num);
+
+  // from the paint app's UX review: a selection click leaves an undo step
+  const quietSelect: Rule = {
+    kind : "trace",
+    id   : "t4.select-leaves-no-step",
+    why  : "test",
+    at   : { command: "t4.select" },
+    keeps: { terms: [depth] },
+  };
+
+  function undoApp(selectIsAStep: boolean) {
+    const doc = { selected: false, depth: 0 };
+    const Select = tool({
+      id    : "t4.select",
+      name  : "Select",
+      writes: [selected, depth],
+      run: (ctx: typeof doc) => {
+        ctx.selected = true;
+        ctx.depth += selectIsAStep ? 1 : 0;
+      },
+    });
+    const app = appOf(
+      doc,
+      new Probe<typeof doc>("a", [], (ux) => {
+        ux.state(selected, () => doc.selected);
+        ux.state(depth, () => doc.depth);
+        ux.toolbar().tool(Select);
+      })
+    );
+    app.click("a/cmd:t4.select");
+    return app;
+  }
+
+  it("reports a selection that adds an undo step, and observes one that does not", () => {
+    expect(listed(run(undoApp(true), [quietSelect], { trace: true }), "violated")).toEqual([
+      "t4.select-leaves-no-step: t4.undo-depth changed",
+    ]);
+    expect(
+      statusOf(run(undoApp(false), [quietSelect], { trace: true }), "t4.select-leaves-no-step")
+    ).toEqual(["observed"]);
   });
 });
