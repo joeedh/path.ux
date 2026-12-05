@@ -1,5 +1,6 @@
 // Second review: trace conformance, trace rules, snapshots, unique keys and waivers. `// FAULT:`
-// marks an output that is wrong today, `// OK:` one that is right
+// marks an output that is wrong today, `// FIXED:` one that was wrong and is now asserted correct,
+// and `// OK:` one that was right all along
 import { describe, expect, it } from "vitest";
 import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { Model, scope, type Rule, type Snapshot } from "../../../scripts/uxmodel/model";
@@ -48,19 +49,19 @@ describe("review 2: conformance that compares nothing", () => {
     model.bind(x, () => true, false);
     model.addCommand({ id: "paste", name: "Paste", opaque: true, reads: [x] });
     const oneSided = [ev(st([[x, true]], [["paste", true]]), st([[x, true]]))];
-    // FAULT: the after-state records no answer for paste, and undefined !== true reads as a flip
+    // FIXED: the after-state records no answer for paste, so nothing was compared
     expect(
       one(check(model, { name: "r", rules: [] }, { trace: oneSided }), "conformance.opaque-reads")
     ).toMatchObject({
-      status : "violated",
+      status : "unverified",
       message:
-        "input 0 (key X): paste changed its answer though none of its declared reads changed",
+        "input 0 (key X): the answer of paste was recorded on one side only and not compared",
     });
     const neither = [ev(st([[x, true]]), st([[x, true]]))];
-    // FAULT: neither state records paste's answer, and the input is counted as a test of it
+    // FIXED: neither state records paste's answer, so the input tests nothing and nothing is said
     expect(
       one(check(model, { name: "r", rules: [] }, { trace: neither }), "conformance.opaque-reads")
-    ).toMatchObject({ status: "observed" });
+    ).toBeUndefined();
   });
 
   it("E3 or() with one side true and the other unrecorded", () => {

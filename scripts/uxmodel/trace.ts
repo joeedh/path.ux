@@ -224,9 +224,22 @@ export function traceFindings(
         evalRecorded(entry.requires ?? always, event.before.values) === true &&
         evalRecorded(entry.requires ?? always, event.after.values) === true
     );
-    reads.checked += opaques.length > 0 ? 1 : 0;
+    // an answer recorded on one side only is no change, and one recorded on neither tests nothing
+    let comparedAnswers = false;
     for (const opaque of opaques) {
-      const flipped = event.before.enabled.get(opaque.id) !== event.after.enabled.get(opaque.id);
+      const was = event.before.enabled.get(opaque.id);
+      const is = event.after.enabled.get(opaque.id);
+      if (was === undefined && is === undefined) {
+        continue;
+      }
+      if (was === undefined || is === undefined) {
+        reads.doubts.push(
+          `${at}: the answer of ${opaque.id} was recorded on one side only and not compared`
+        );
+        continue;
+      }
+      comparedAnswers = true;
+      const flipped = was !== is;
       const moved = opaque.reads.some((term) => changed.includes(term.path));
       const unread = opaque.reads.filter((term) => missing.includes(term.path));
       if (flipped && !moved && unread.length > 0) {
@@ -239,6 +252,7 @@ export function traceFindings(
         );
       }
     }
+    reads.checked += comparedAnswers ? 1 : 0;
 
     for (const binding of model.bindings.values()) {
       const path = binding.term.path;
