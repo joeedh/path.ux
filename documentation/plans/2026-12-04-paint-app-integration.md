@@ -236,6 +236,15 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
   - The command that adds a raster layer had menu rows and no hotkey, against the design.
   - A refused hotkey repeats its warning for as long as the key is held.
   - The wheel zoom changed the view without a command.
+
+**The review stop after milestone 6** (2026-12-04). The builder reported all six milestones done at `f683ec0d`. Three agents with fresh context reviewed that commit, all held to the reading ban.
+
+- Typecheck, 1576 unit tests, eslint and 25 Playwright specs of the app pass. Undo and redo were traced for every new op and hold. The blur brush, paste and the file round trip came out clean.
+- **The worst fault:** opening a file that the app refuses makes that file the remembered one, so the next save writes the document over it. The fix for the stale remembered file after milestone 3 brought it in.
+- The fix list went to the builder: 10 items in the app and 13 in the library. Rule 4 is the one code rule with breaches.
+- **The UX review is [a record of its own](2026-12-04-paint-app-ux-review.md)** with 46 findings. The builder has not been sent it, and nothing in it is fixed before stage 4 writes its rules.
+- The transcripts are in `paint/artifacts/transcripts/2026-12-04-milestone-6` in the builder's worktree.
+- Still to do before the stage is done: the builder's fixes, and the owner's try of the file dialogs by hand in the three runtimes.
 - Tasks B1, B4, B6 and B7 of the task list can run on the mock while this stage runs.
 
 ### Stage 4: the UX model on the desktop app — todo
