@@ -74,16 +74,13 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
   if (pattern.ran !== undefined && pattern.ran !== event.ran) {
     return false;
   }
-  if (pattern.before !== undefined) {
-    const env = (term: Term) =>
-      event.facts?.has(term) ? event.facts.get(term) : event.before.values.get(term);
-    if (!evalPred(pattern.before, env)) {
-      return false;
-    }
+  // a fact belongs to the input, so a predicate on either side may read it
+  const env = (side: TraceState) => (term: Term) =>
+    event.facts?.has(term) ? event.facts.get(term) : side.values.get(term);
+  if (pattern.before !== undefined && !evalPred(pattern.before, env(event.before))) {
+    return false;
   }
-  return (
-    pattern.after === undefined || evalPred(pattern.after, (term) => event.after.values.get(term))
-  );
+  return pattern.after === undefined || evalPred(pattern.after, env(event.after));
 }
 
 /** Ties a pattern to the machine or the command a rule is being checked for. */
@@ -92,9 +89,8 @@ function bound(pattern: EventPattern, rule: TraceRule, subject: string | undefin
     return pattern;
   }
   if (rule.each === "machine") {
-    return pattern.step === undefined
-      ? pattern
-      : { ...pattern, step: { ...pattern.step, machine: pattern.step.machine ?? subject } };
+    // every pattern of such a rule speaks about a step of that machine
+    return { ...pattern, step: { ...pattern.step, machine: pattern.step?.machine ?? subject } };
   }
   return { ...pattern, command: pattern.command ?? subject };
 }
