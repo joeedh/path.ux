@@ -23,6 +23,7 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 | [2026-12-04-paint-app-stage-3-record.md](2026-12-04-paint-app-stage-3-record.md)       | The code reviews of the desktop paint app after milestones 3 and 6, and what was fixed                          |
 | [2026-12-04-paint-app-ux-review.md](2026-12-04-paint-app-ux-review.md)                 | A review of the desktop paint app's UX, made before any rule was written. Stage 4 compares its rules against it |
 | [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md)           | The pressure test of the language plan: two tests, the verdict on each claim, and every fault with its probe    |
+| [2026-12-05-ux-model-checker-fixes.md](2026-12-05-ux-model-checker-fixes.md)           | The fixes to the checker after the pressure test: three rounds, what the reviews measured, and what is left     |
 
 - The prototype's code is in scripts/uxmodel and its tests are in tests/uxmodel.
 - A reference below such as "question 19" or "11.4" is a section or question number of the language plan. The plan's entry point says which file holds each.
@@ -82,9 +83,9 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
   - Done 2026-12-04 on the branch `uxmodel-trace-rules`, which has not landed. The rule kind is `trace` (3.7), and the record of the run is 12.4.
   - The test passed. Against the paint app's UX review the form stated two of the nine findings about what an input changes, and B12 holds what it lacked.
   - A review with fresh context found five faults in the evaluator, all fixed. The limits that remain are listed in 12.4.
-- [ ] B2. Test the solver against a brute-force evaluator on generated formulas (R3, section 7). Reviews found three false proofs by reading the code, after the solver's own tests had passed.
-- [ ] B3. Replay each counterexample through the type validator and the predicate evaluator before it is reported as `violated` (R3).
-- [ ] B4. Make sub-kinds disjoint in the solver's abstraction (R3, question 16).
+- [x] B2. Test the solver against a brute-force evaluator on generated formulas (R3, section 7). Reviews found three false proofs by reading the code, after the solver's own tests had passed.
+- [x] B3. Replay each counterexample through the type validator and the predicate evaluator before it is reported as `violated` (R3).
+- [x] B4. Make sub-kinds disjoint in the solver's abstraction (R3, question 16).
 - [ ] B5. **Owner:** whether the predicate language gains a test for the kind of a member of a set, once B4 is in (question 16). The prototype's proposal was to leave it out for now.
 - [ ] B6. Menus and toolbars as data that the builder and the emitter both read, with a static anchor map made from the data alone (R1).
 - [ ] B7. Two instances of one editor in the mock host, with state bound for each instance, and an instance field beside the id in snapshots and traces (R4).
@@ -171,19 +172,21 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 
 - [x] I0. **Owner:** say whether these are fixed now on the mock, before stage 4 of the paint app plan, and whether questions 33 to 36 are answered before or after it.
   - Decided 2026-12-04: the faults are fixed now. Question 36 is answered now (a trace marks its gaps), and questions 33 to 35 wait for the paint app's mobile rules.
-- [ ] I1. False proofs (A1, D1, D2): a keymap condition that can never hold, a route behind a machine that takes every press, variant values in the solver's domains, a named string that equals a stand-in, a negative `atLeast`, and proofs that some state exists where sub-kinds share a universe. B2 and B4 are the wider tasks.
-- [ ] I2. False violations (A2, D3, D5): a row that an earlier row always takes, a counterexample no value can have, the blame on a coded check for a closed precondition, and `ensures` at an input with no mark. B3 covers the replay.
-- [ ] I3. Proofs that stand (A3, D7): a definition that a snapshot contradicts, an invariant broken before the first input, `quiet-press`, a machine id with a colon, and a profile's assumptions.
-- [ ] I4. Results with nothing tested (A5, D4, D6, C6): values missing from a trace, an empty trace, a command with no declared writes, and a `press-covered` rule whose condition can never hold.
-- [ ] I5. Changes not seen (A5): `canonical` sorting an ordered set inside another value, and the mock host's `copy` of an iterable class.
-- [ ] I6. Ids (D12): two families that give the same ids, and a `#` inside a command key.
-- [ ] I7. The `enabled` rule reads the node's own flag, as 3.5 says it does (D8).
-- [ ] I8. The move to touch: a waiver written for desktop, and a rule that the move leaves with nothing to test (C6).
-- [ ] I9. A `custom` rule is given the snapshot and the trace (D14).
+- [x] I1. False proofs (A1, D1, D2): a keymap condition that can never hold, a route behind a machine that takes every press, variant values in the solver's domains, a named string that equals a stand-in, a negative `atLeast`, and proofs that some state exists where sub-kinds share a universe. B2 and B4 are the wider tasks.
+- [x] I2. False violations (A2, D3, D5): a row that an earlier row always takes, a counterexample no value can have, the blame on a coded check for a closed precondition, and `ensures` at an input with no mark. B3 covers the replay.
+- [x] I3. Proofs that stand (A3, D7): a definition that a snapshot contradicts, an invariant broken before the first input, `quiet-press`, a machine id with a colon, and a profile's assumptions.
+- [x] I4. Results with nothing tested (A5, D4, D6, C6): values missing from a trace, an empty trace, a command with no declared writes, and a `press-covered` rule whose condition can never hold.
+- [x] I5. Changes not seen (A5): `canonical` sorting an ordered set inside another value, and the mock host's `copy` of an iterable class.
+- [x] I6. Ids (D12): two families that give the same ids, and a `#` inside a command key.
+- [x] I7. The `enabled` rule reads the node's own flag, as 3.5 says it does (D8).
+- [x] I8. The move to touch: a waiver written for desktop, and a rule that the move leaves with nothing to test (C6).
+- [x] I9. A `custom` rule is given the snapshot and the trace (D14).
 - [x] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). Decided by the owner on 2026-12-04: fix them now, on the branch `fix-menu-meta-and-meta-key`.
   - Done 2026-12-04 on the branch `fix-menu-meta-and-meta-key`, in the worktree ../path.ux-fix-menu-meta-and-meta-key, with the same branch in `scripts/path-controller`. Not landed on `master`.
   - The Meta fault was wider than the record says: no binding that names Meta ever ran, with or without another modifier.
   - Two probes on `uxmodel-trace-rules` pin these faults (the Meta test in tests/uxmodel/pressure-claude/b/keymap.test.ts, and H4 in tests/uxmodel/pressure/host.pressure.test.ts). Each has to assert the fixed behaviour once that branch is rebased over this one.
+- [ ] I12. **Owner:** three faults are left after three rounds of fixes, and each depends on what a host does ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md), K1 to K3): a key row out of a machine's start state, a machine that an earlier one always shadows, and a click elsewhere during a gesture.
+- I1 to I9, B2 to B4 and H6 were done on 2026-12-05 on the branch `uxmodel-trace-rules`, in three rounds, each reviewed by an agent that did not see the fix being made. The record of the fixes holds what each round did, what the reviews measured and what the fixes cost.
 - [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
 ### G. Deferred
@@ -206,4 +209,4 @@ No task here is scheduled. Each is named in the plan as deferred or untested.
 - [ ] H7. Land `uxmodel-trace-rules` on `master`. It changes scripts/uxmodel and tests/uxmodel only. Decided by the owner on 2026-12-04: not before the pressure test is folded in (F3).
 - [ ] H4. **Owner:** push `master` again once H1 is committed.
 - [ ] H5. Run the plan's own formatting and prose checks after each change (`pnpm run format:check`, `pnpm run lint:prose`).
-- [ ] H6. Split scripts/uxmodel/check.ts, which is 38 KB. The file-size rule being added to CLAUDE.md sets the limit for a source file at 35 KB.
+- [x] H6. Split scripts/uxmodel/check.ts, which is 38 KB. The file-size rule being added to CLAUDE.md sets the limit for a source file at 35 KB.

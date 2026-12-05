@@ -249,5 +249,5 @@ On the other eleven claims the verdicts are the same.
 
 ## What this record does not hold
 
-- Any fix. A2's second item, A5's third and part of C5 are faults of the mock host and would not carry over to a real recorder as they stand.
+- Any fix. [The record of the fixes](2026-12-05-ux-model-checker-fixes.md) holds those. A2's second item, A5's third and part of C5 are faults of the mock host and would not carry over to a real recorder as they stand.
 - A decision on what the findings change. The largest are B1 and B4 for the recorder (task C11), A1 to A3 for the checker's soundness (tasks B2 to B4), and C1 and C2 for goal G1.

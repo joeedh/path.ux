@@ -162,7 +162,8 @@ export class CanvasEditor extends Editor<DiagramDoc> {
   - A `violated` from the static tier claims that some real state breaks the rule. The solver can answer with a state no app can be in, because a reference to a sub-kind ranges over the universe of its root kind.
   - Direction: sub-kinds are disjoint in the solver's abstraction. Each counterexample is replayed through the type validator and the predicate evaluator before it is reported, and one that fails the replay is `unverified`.
   - A finding from a snapshot or a trace was taken to show a recorded state. As built that is false: a value missing from a trace is read as unset and reported as a change.
-- **Pressure test (2026-12-04): the checker as built is unsound in both directions.** Two tests that did not see each other agree on it. [the record](2026-12-04-ux-model-pressure-test.md) holds every case with its probe.
+- **Fixed on the branch `uxmodel-trace-rules` (2026-12-05):** every fault in the list below, in three reviewed rounds. [The record of the fixes](2026-12-05-ux-model-checker-fixes.md) holds what is left and what the fixes cost.
+- **Pressure test (2026-12-04): the checker as built on `master` is unsound in both directions.** Two tests that did not see each other agree on it. [the record](2026-12-04-ux-model-pressure-test.md) holds every case with its probe.
   - False proofs: a binding whose keymap condition can never hold, a route behind a machine that takes every press, variant values in sets, a named string that equals a stand-in, a negative `atLeast`, and any proof that some state exists where sub-kinds share a universe.
   - False violations: a row that an earlier row always takes, a counterexample with a variant tag no value can have, and a value missing before an input.
   - Proofs not withdrawn: a broken definition, an invariant broken before the first input, `quiet-press`, a machine whose id holds a colon, and a profile's assumptions.
