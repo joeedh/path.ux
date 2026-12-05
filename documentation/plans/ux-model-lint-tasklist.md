@@ -12,7 +12,7 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 | [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)           | The core language (section 3)                                                                                   |
 | [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)     | Library protocols and 3D workflows (sections 4 and 5)                                                           |
 | [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)   | Emission and checks (sections 6 to 8)                                                                           |
-| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 36, and the claims for the pressure test (sections 9, 10)                                   |
+| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 37, and the claims for the pressure test (sections 9, 10)                                   |
 | [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)   | Grounding against code, and the record of the prototype (sections 11, 12)                                       |
 | [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md)                   | The prototype run: stages, experiments X1 to X9, the mobile test, three reviews                                 |
 | [2026-12-03-interaction-behaviour-model.md](2026-12-03-interaction-behaviour-model.md) | The first draft, partly superseded                                                                              |
@@ -185,8 +185,9 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
   - Done 2026-12-04 on the branch `fix-menu-meta-and-meta-key`, in the worktree ../path.ux-fix-menu-meta-and-meta-key, with the same branch in `scripts/path-controller`. Not landed on `master`.
   - The Meta fault was wider than the record says: no binding that names Meta ever ran, with or without another modifier.
   - Two probes on `uxmodel-trace-rules` pin these faults (the Meta test in tests/uxmodel/pressure-claude/b/keymap.test.ts, and H4 in tests/uxmodel/pressure/host.pressure.test.ts). Each has to assert the fixed behaviour once that branch is rebased over this one.
-- [ ] I12. **Owner:** three faults are left after three rounds of fixes, and each depends on what a host does ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md), K1 to K3): a key row out of a machine's start state, a machine that an earlier one always shadows, and a click elsewhere during a gesture.
+- [x] I12. **Owner:** three faults are left after three rounds of fixes, and each depends on what a host does ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md), K1 to K3): a key row out of a machine's start state, a machine that an earlier one always shadows, and a click elsewhere during a gesture.
 - I1 to I9, B2 to B4 and H6 were done on 2026-12-05 on the branch `uxmodel-trace-rules`, in three rounds, each reviewed by an agent that did not see the fix being made. The record of the fixes holds what each round did, what the reviews measured and what the fixes cost.
+- [ ] I13. Build the three decisions of I12 on `uxmodel-trace-rules`: the `exclusive-gesture` assumption, the `command:<id>` start row with key rows out of a start state rejected, and shadowed rows under `machines-sound`. Decided 2026-12-05; the record of the fixes holds each decision.
 - [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
 ### G. Deferred

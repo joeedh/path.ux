@@ -1,6 +1,6 @@
 # UX model checker: fixing what the pressure test found
 
-Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each followed by a review that did not see the fix being made. Three faults are left, and each waits for a decision.** Date: 2026-12-05.
+Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each followed by a review that did not see the fix being made. Three faults were left, the owner decided all three on 2026-12-05, and the work for them is in progress.** Date: 2026-12-05.
 
 - This is the record of group I in [the task list](ux-model-lint-tasklist.md).
 - [The pressure test record](2026-12-04-ux-model-pressure-test.md) holds the faults the work began from.
@@ -46,7 +46,18 @@ Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each f
 - **K2. A machine that an earlier machine on its surface always shadows.** `machines-sound` reports it `proved`, with every state reachable, as a statement about the table. On that surface the machine never leaves its start state. The route check already says so.
 - **K3. A click elsewhere during a gesture.** The analysis assumes that only the gesture's rows write state while the machine is away from its start state. The mock host lets a toolbar click through during a gesture, so a guard proved at release can be false. A trace of that sequence does not withdraw the proof.
 
-All three are about what a host does, and the answer for the mock should follow what path.ux does. They are put to the owner.
+All three are about what a host does, and the answer for the mock should follow what path.ux does.
+
+## Decided by the owner on 2026-12-05
+
+- **K1: a key does not start a machine. A command does.**
+  - A key row out of a machine's start state is a mistake in the model, and the checker rejects it.
+  - A machine may have a start row on a command, written `command:<id>`. The key is bound in a keymap to that command, so the checks for dead, shadowed and borrowed keys apply to it unchanged.
+  - The command may be a tool macro. In path.ux a `ToolMacro` subclass can declare its own toolpath, and a macro is modal when one of its members is. To the model it is one command with one id, and its declared writes cover all its members.
+  - The row fires when the command runs, so a gesture can be reached by whatever reaches the command: a key, a button or a menu row. The command's `requires` holds as the gesture begins, apart from what the command writes.
+  - On path.ux the recorder takes the row when the modal tool starts.
+- **K2: `machines-sound` is a claim about the app.** A row that no surface ever delivers, because an earlier machine always takes its event, is `violated` and names that machine. A row shadowed only in some states is live. A machine shadowed on one of two surfaces is not reported. Where the checker cannot decide, the row is `unverified`.
+- **K3: gesture exclusivity is a named assumption.** Every result that rests on a fact carried from one event to a later one lists `exclusive-gesture:<machine>`. A trace tests it: an input taken by something else while the machine is away from its start state, which changes state, breaks the assumption and withdraws those results. The mock host keeps letting a toolbar click through, so that a trace can show it.
 
 ## Known limits that are not faults
 

@@ -107,6 +107,8 @@ Raised by the pressure test of 2026-12-04 ([the record](2026-12-04-ux-model-pres
     - A scripted test may call a helper that waits until an input has settled, as `flushPathNotifications()` is used today. The recorder itself never holds an input back, because that would change the app's timing and hide a fault that two overlapping inputs cause.
     - A log of operations (each tool's start and end and each notification, with ids) is acceptable as a second debugging tool if a need for it arises. It is not planned.
 
+37. **A key that starts a gesture.** Decided by the owner on 2026-12-05: a key never starts a machine. The key is bound in a keymap to a command, which may be a registered tool macro, and the machine has a start row on that command, written `command:<id>`. [The record of the fixes](2026-12-05-ux-model-checker-fixes.md) holds the detail. Open: how a claim binds such a command (question 35).
+
 ## 10. Claims to falsify in the pressure test
 
 The pressure test ran on 2026-12-04, as two tests that did not see each other: three agents of this project's own, and a Codex session. [the record](2026-12-04-ux-model-pressure-test.md) holds both. Each claim below ends with their verdicts.
