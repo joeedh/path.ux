@@ -30,6 +30,8 @@ export interface TraceRuleResult {
   readonly checked: number;
   /** Counts the inputs that matched while there was nothing to compare them with. */
   readonly uncompared: number;
+  /** The kept terms that the trace holds no value for, so that no input could be compared. */
+  readonly unrecorded: readonly string[];
   readonly hits: readonly TraceHit[];
 }
 
@@ -99,10 +101,16 @@ const usesWrites = (keeps: TermSelector | undefined) =>
   keeps !== undefined && "all" in keeps && keeps.exceptWrites === true;
 
 function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
+  // a rule that names its machine or command is about that one, and is checked once
   if (rule.each === "machine") {
-    return [...model.machines.keys()];
+    return rule.at.step?.machine === undefined
+      ? [...model.machines.keys()]
+      : [rule.at.step.machine];
   }
   if (rule.each === "command") {
+    if (rule.at.command !== undefined) {
+      return [rule.at.command];
+    }
     return [...model.commands.values()]
       .filter((command) => !usesWrites(rule.keeps) || command.writes !== undefined)
       .map((command) => command.id);
@@ -155,6 +163,8 @@ export function evalTraceRule(
   let checked = 0;
   let uncompared = 0;
   const hits: TraceHit[] = [];
+  const unrecorded = new Set<string>();
+  const kept = rule.keeps !== undefined && "terms" in rule.keeps ? rule.keeps.terms : [];
 
   for (const subject of subjectsOf(model, rule)) {
     const at = bound(rule.at, rule, subject);
@@ -164,26 +174,37 @@ export function evalTraceRule(
     let mark: { readonly state: TraceState; readonly index: number } | undefined;
 
     trace.forEach((event, index) => {
-      if (rule.since !== undefined && since !== undefined && eventMatches(model, since, event)) {
-        mark = { state: rule.since.state === "before" ? event.before : event.after, index };
+      const marks = since !== undefined && eventMatches(model, since, event);
+      // the state before an input can be compared with the state after that same input, and
+      // the state after it cannot, so a mark taken after an input serves only later inputs
+      if (marks && rule.since?.state === "before") {
+        mark = { state: event.before, index };
       }
       if (eventMatches(model, at, event)) {
         const from = rule.since === undefined ? event.before : mark?.state;
+        const missing = kept.filter((term) => !event.after.values.has(term));
+        for (const term of missing) {
+          unrecorded.add(term.path);
+        }
         const changed =
-          rule.keeps === undefined || from === undefined
+          rule.keeps === undefined || from === undefined || missing.length > 0
             ? undefined
             : differing(model, rule.keeps, event, from);
         const env = (term: Term) =>
           event.facts?.has(term) ? event.facts.get(term) : event.after.values.get(term);
         const broke = rule.ensures !== undefined && !evalPred(rule.ensures, env);
-        if (changed === undefined && rule.ensures === undefined) {
+        // an input counts as checked only when every part the rule states was checked at it
+        if (rule.keeps !== undefined && changed === undefined) {
           uncompared++;
         } else {
           checked++;
-          if (broke || (changed !== undefined && changed.length > 0)) {
-            hits.push({ index, event, subject, changed: changed ?? [], broke, since: mark?.index });
-          }
         }
+        if (broke || (changed !== undefined && changed.length > 0)) {
+          hits.push({ index, event, subject, changed: changed ?? [], broke, since: mark?.index });
+        }
+      }
+      if (marks && rule.since?.state === "after") {
+        mark = { state: event.after, index };
       }
       if (until !== undefined && eventMatches(model, until, event)) {
         mark = undefined;
@@ -191,7 +212,7 @@ export function evalTraceRule(
     });
   }
   hits.sort((a, b) => a.index - b.index);
-  return { checked, uncompared, hits };
+  return { checked, uncompared, unrecorded: [...unrecorded], hits };
 }
 
 function stepText(step: StepPattern): string {
@@ -205,19 +226,21 @@ function stepText(step: StepPattern): string {
 
 /** Renders an event pattern the way the canonical text form spells it. */
 export function eventPatternText(pattern: EventPattern): string {
-  const input = pattern.ran === false ? "an input that runs nothing" : "an input";
-  const what =
-    pattern.step !== undefined
-      ? stepText(pattern.step)
-      : pattern.command !== undefined
-        ? pattern.ran === false
-          ? `an input that ${pattern.command} refuses`
-          : `an input that runs ${pattern.command}`
-        : input;
+  const what = pattern.step === undefined ? "an input" : stepText(pattern.step);
+  // a command is named on an input it refused as well, so the three cases read differently
+  const command = pattern.command;
   const runs =
-    pattern.step !== undefined && pattern.command !== undefined
-      ? ` that runs ${pattern.command}`
-      : "";
+    command !== undefined
+      ? pattern.ran === undefined
+        ? ` that reaches ${command}`
+        : pattern.ran
+          ? ` that runs ${command}`
+          : ` that ${command} refuses`
+      : pattern.ran === undefined
+        ? ""
+        : pattern.ran
+          ? " that runs something"
+          : " that runs nothing";
   const from = pattern.before === undefined ? "" : ` from [${predText(pattern.before)}]`;
   const to = pattern.after === undefined ? "" : ` to [${predText(pattern.after)}]`;
   return `${what}${runs}${from}${to}`;
@@ -275,9 +298,11 @@ export function checkTraceRule(
   }
   const result = evalTraceRule(model, rule, trace);
   const idle =
-    result.uncompared > 0
-      ? `; ${result.uncompared} matching input(s) had nothing to be compared with`
-      : "";
+    result.unrecorded.length > 0
+      ? `; the trace records no value for ${result.unrecorded.join(", ")}`
+      : result.uncompared > 0
+        ? `; ${result.uncompared} matching input(s) had nothing to be compared with`
+        : "";
   if (result.hits.length > 0) {
     return result.hits.map((hit) => {
       const who = hit.subject === undefined ? "" : `${hit.subject}: `;

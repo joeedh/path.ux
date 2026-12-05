@@ -191,7 +191,10 @@ export interface StepPattern {
  */
 export interface EventPattern {
   readonly step?: StepPattern;
-  /** The command the input ran. A rule checked for each command leaves it out. */
+  /**
+   * The command the input reached, whether it ran or refused. A rule checked for each command
+   * leaves it out.
+   */
   readonly command?: string;
   /** False picks the inputs that ran nothing: a command that refused, or an input nothing took. */
   readonly ran?: boolean;
@@ -212,9 +215,12 @@ export type TermSelector =
 
 /** An earlier point in a trace that a later input is compared with. */
 export interface TraceMark {
-  /** The latest earlier input that matches sets the mark. */
+  /** The latest input that matches sets the mark. */
   readonly event: EventPattern;
-  /** Which side of that input the values are taken from. */
+  /**
+   * Which side of that input the values are taken from. A mark taken before an input serves
+   * that input as well, and a mark taken after one serves only later inputs.
+   */
   readonly state: "before" | "after";
   /** An input that matches clears the mark, after it has been compared. */
   readonly until?: EventPattern;

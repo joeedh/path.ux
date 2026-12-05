@@ -11,7 +11,8 @@ import {
 import { machine, row } from "../../scripts/uxmodel/machine";
 import { tool } from "../../scripts/uxmodel/mockhost/host";
 import { type Rule } from "../../scripts/uxmodel/model";
-import { eq, fact, not, state, type Term } from "../../scripts/uxmodel/predicate";
+import { always, eq, fact, not, state, type Term } from "../../scripts/uxmodel/predicate";
+import { eventPatternText } from "../../scripts/uxmodel/trace_rules";
 import { toTouch, transformText } from "../../scripts/uxmodel/transform";
 import { bool, enumOf, num } from "../../scripts/uxmodel/types";
 import { appOf, listed, Probe, run, statusOf } from "./probe";
@@ -72,13 +73,17 @@ describe("T1: the three hard-coded trace checks as rule records", () => {
     expect(listed(findings, "violated")).toEqual([]);
   });
 
-  it("does not compare a restoring row with a gesture that already ended", () => {
+  it("does not judge a restoring row when the trace missed the start of its gesture", () => {
     const { app, view } = dragApp(noop);
     app.pointer(view(), "press", {});
-    app.pointer(view(), "release", {});
-    // nothing was recorded on leaving the start state since the last return to it
-    expect(statusOf(run(app, [RestoringRows], { trace: true }), "trace.restoring-rows")).toEqual([
-      "unverified",
+    app.pressKey("Escape");
+    // a recording that began in the middle of the gesture holds the cancel and not the press
+    const rules = rulesFor(app.model, "test", [RestoringRows]);
+    const findings = check(app.model, rules, { trace: app.trace.slice(1) });
+    expect(
+      listed(findings, "unverified").filter((line) => line.startsWith("trace.restoring-rows"))
+    ).toEqual([
+      "trace.restoring-rows: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
     ]);
   });
 
@@ -210,9 +215,20 @@ describe("T2: a slot that a mode remembers", () => {
   it("says nothing about the first time a mode is entered", () => {
     const app = modeApp(false, noop);
     app.click("a/cmd:t2.enter-shape");
-    expect(statusOf(run(app, [paintSlot], { trace: true }), "t2.slot-restored")).toEqual([
-      "unverified",
-    ]);
+    const shapeSlot: Rule = {
+      kind : "trace",
+      id   : "t2.shape-slot",
+      why  : "test",
+      at   : { before: not(eq(mode, "shape")), after: eq(mode, "shape") },
+      keeps: { terms: [active] },
+      since: {
+        event: { before: eq(mode, "shape"), after: not(eq(mode, "shape")) },
+        state: "before",
+      },
+    };
+    expect(listed(run(app, [shapeSlot], { trace: true }), "unverified")).toContain(
+      "t2.shape-slot: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with"
+    );
   });
 
   it("comes from a protocol claim, one rule for each mode", () => {
@@ -253,7 +269,7 @@ describe("T2: a slot that a mode remembers", () => {
       [
         "rule trace.quiet-press: keep all state across a press step",
         "rule trace.restoring-rows: for each machine, keep all state at a restoring step of that machine as it was before the last step of that machine from start to away, until a step of that machine to start",
-        "rule trace.declared-writes: for each command, keep all state but derived state and what the input's command declares it writes across an input that runs that command",
+        "rule trace.declared-writes: for each command, keep all state but derived state and what the input's command declares it writes across an input that reaches that command",
         "rule trace.quiet-refusal: keep all state across an input that runs nothing",
         "rule t2.slot-restored: keep t2.tool at an input from [not t2.mode = paint] to [t2.mode = paint] as it was before the last input from [t2.mode = paint] to [not t2.mode = paint]",
       ]
@@ -389,5 +405,150 @@ describe("T4: a finding the form was not designed from", () => {
     expect(
       statusOf(run(undoApp(false), [quietSelect], { trace: true }), "t4.select-leaves-no-step")
     ).toEqual(["observed"]);
+  });
+});
+
+describe("T5: faults a review found in the evaluator", () => {
+  const x = state("t5.x", bool);
+  const y = state("t5.y", bool);
+
+  function app5(...clicks: string[]) {
+    const doc = { x: false };
+    const Set = tool({
+      id    : "t5.set",
+      name  : "Set",
+      writes: [x],
+      run   : (ctx: typeof doc) => void (ctx.x = true),
+    });
+    const Idle = tool({ id: "t5.idle", name: "Idle", writes: [], run: noop });
+    const app = appOf(
+      doc,
+      new Probe<typeof doc>("a", [], (ux) => {
+        ux.state(x, () => doc.x);
+        ux.toolbar().tool(Set).tool(Idle);
+      })
+    );
+    for (const name of clicks) {
+      app.click(`a/cmd:t5.${name}`);
+    }
+    return app;
+  }
+  const of = (app: ReturnType<typeof app5>, rule: Rule) =>
+    run(app, [rule], { trace: true })
+      .filter((finding) => finding.rule === rule.id)
+      .map((finding) => `${finding.status}: ${finding.message}`);
+
+  it("checks a rule that names its command once, whatever `each` says", () => {
+    const rule: Rule = {
+      kind : "trace",
+      id   : "t5.once",
+      why  : "test",
+      each : "command",
+      at   : { command: "t5.set" },
+      keeps: { terms: [x] },
+    };
+    expect(of(app5("set"), rule)).toEqual(["violated: t5.set: t5.x changed"]);
+  });
+
+  it("checks a rule that names its machine once, whatever `each` says", () => {
+    const doc = { x: false };
+    const One = machine("t5.one", "idle", [
+      row("idle", "press", "held", { does: "arm" }),
+      row("held", "release", "idle"),
+    ]);
+    const Two = machine("t5.two", "idle", [
+      row("idle", "press", "held"),
+      row("held", "release", "idle"),
+    ]);
+    let first = "";
+    const app = appOf(
+      doc,
+      new Probe<typeof doc>("a", [], (ux) => {
+        ux.state(x, () => doc.x);
+        first = ux.surface<{ on?: string }>("one", {
+          facts,
+          machines: [[One, { arm: () => void (doc.x = true) }]],
+        });
+        ux.surface<{ on?: string }>("two", { facts, machines: [[Two, {}]] });
+      })
+    );
+    app.pointer(first, "press", {});
+    const rule: Rule = {
+      kind : "trace",
+      id   : "t5.one-press",
+      why  : "test",
+      each : "machine",
+      at   : { step: { machine: "t5.one", on: "press" } },
+      keeps: { all: true },
+    };
+    const findings = run(app, [rule], { trace: true }).filter((f) => f.rule === rule.id);
+    expect(findings.map((f) => `${f.status}: ${f.message}`)).toEqual([
+      "violated: t5.one: t5.x changed",
+    ]);
+  });
+
+  it("does not compare an input with a mark taken after that same input", () => {
+    const rule: Rule = {
+      kind : "trace",
+      id   : "t5.after-mark",
+      why  : "test",
+      at   : { command: "t5.set" },
+      keeps: { terms: [x] },
+      since: { event: {}, state: "after" },
+    };
+    expect(of(app5("set"), rule)).toEqual([
+      "unverified: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
+    ]);
+    expect(of(app5("idle", "set"), rule)).toEqual([
+      "violated: t5.x changed since after input 0 (click a/cmd:t5.idle)",
+    ]);
+  });
+
+  it("is not observed on what it ensures alone while what it keeps was never compared", () => {
+    const rule: Rule = {
+      kind   : "trace",
+      id     : "t5.half",
+      why    : "test",
+      at     : { command: "t5.set" },
+      keeps  : { terms: [x] },
+      since  : { event: { command: "t5.idle" }, state: "before" },
+      ensures: always,
+    };
+    expect(of(app5("set"), rule)).toEqual([
+      "unverified: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
+    ]);
+  });
+
+  it("is not observed for a term the trace holds no value for", () => {
+    const rule: Rule = {
+      kind : "trace",
+      id   : "t5.unbound",
+      why  : "test",
+      at   : { command: "t5.set" },
+      keeps: { terms: [y] },
+    };
+    expect(of(app5("set"), rule)).toEqual([
+      "unverified: no recorded input was compared, so the trace does not test it; the trace records no value for t5.y",
+    ]);
+  });
+
+  it("prints whether the input ran, since the evaluator tests it", () => {
+    expect(
+      [
+        { step: { on: "press" }, ran: false },
+        { command: "X" },
+        { command: "X", ran: true },
+        { command: "X", ran: false },
+        { ran: true },
+        { step: { on: "press" }, command: "X", ran: false },
+      ].map(eventPatternText)
+    ).toEqual([
+      "a press step that runs nothing",
+      "an input that reaches X",
+      "an input that runs X",
+      "an input that X refuses",
+      "an input that runs something",
+      "a press step that X refuses",
+    ]);
   });
 });
