@@ -14,12 +14,32 @@ import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from
 import { checkConsistentVia, checkRoute } from "./check_routes";
 import { normalizeChord } from "./keys";
 import { DESKTOP, type Profile } from "./machine";
-import { implId, type Implementation, type Model, type Rule, type Waiver } from "./model";
-import { always, evalRecorded, predText, termsOf, type Pred } from "./predicate";
+import {
+  familyMember,
+  implId,
+  nodeId,
+  type FamilyDef,
+  type Implementation,
+  type Model,
+  type Rule,
+  type Waiver,
+} from "./model";
+import {
+  always,
+  and,
+  contains,
+  evalRecorded,
+  memberOf,
+  nonEmpty,
+  predText,
+  state,
+  termsOf,
+  type Pred,
+} from "./predicate";
 import { satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkTraceRule } from "./trace_rules";
-import { typeText, validateValue, type StateType } from "./types";
+import { optional, typeText, validateValue, type StateType } from "./types";
 
 export type { Evidence, Finding, RuleSet, Status, Tier } from "./check_frame";
 
@@ -204,6 +224,86 @@ function checkMaxControls(frame: Frame, rule: Extract<Rule, { kind: "max-control
   });
 }
 
+/** Splits a family's full id pattern at its `*`. */
+function patternParts(family: FamilyDef): [string, string] {
+  const [head, tail = ""] = nodeId({ scope: family.scope, key: family.pattern }).split("*");
+  return [head, tail];
+}
+
+/** Answers whether two families can give a member of each one id, by the solver. */
+function membersMeet(frame: Frame, a: FamilyDef, b: FamilyDef) {
+  if (a.members === b.members) {
+    return satisfiable(nonEmpty(a.members), frame.assume).status;
+  }
+  const type = a.members.type;
+  const probe = state("unique-keys.member", optional(type.t === "set" ? type.of : type));
+  return satisfiable(and(memberOf(probe, a.members), memberOf(probe, b.members)), frame.assume)
+    .status;
+}
+
+/**
+ * Checks that no two nodes can share an id. A family member's id is its family's pattern with
+ * the member's id in place of `*`, so a plain node or another family's members can take the same
+ * id. Where only the alphabet of member ids could decide it, the clash is unverified.
+ */
+function checkUniqueKeys(frame: Frame, rule: Extract<Rule, { kind: "unique-keys" }>): Finding[] {
+  const { model } = frame;
+  const violated = model.problems.filter((problem) => problem.includes("appears twice"));
+  const unverified: string[] = [];
+  const record = (status: "yes" | "no" | "unknown", message: string) => {
+    if (status === "yes") {
+      violated.push(message);
+    } else if (status === "unknown") {
+      unverified.push(`${message}, which could not be decided`);
+    }
+  };
+  for (const family of model.families) {
+    const where = `the family ${nodeId({ scope: family.scope, key: family.pattern })}`;
+    for (const id of model.nodes.keys()) {
+      const member = familyMember(family, id);
+      if (member !== undefined) {
+        const status = satisfiable(contains(family.members, member), frame.assume).status;
+        record(status, `the node ${id} has the id that the member ${member} of ${where} has`);
+      }
+    }
+  }
+  model.families.forEach((a, i) => {
+    for (const b of model.families.slice(i + 1)) {
+      // one pattern in one scope is reported when the second family is added
+      if (a.scope === b.scope && a.pattern === b.pattern) {
+        continue;
+      }
+      const [headA, tailA] = patternParts(a);
+      const [headB, tailB] = patternParts(b);
+      const where = `the families ${a.pattern} in ${a.scope} and ${b.pattern} in ${b.scope}`;
+      if (headA === headB && tailA === tailB) {
+        record(membersMeet(frame, a, b), `${where} give their members the same ids`);
+      } else if (
+        (headA.startsWith(headB) || headB.startsWith(headA)) &&
+        (tailA.endsWith(tailB) || tailB.endsWith(tailA))
+      ) {
+        unverified.push(
+          `${where} can give two members one id only if a member id holds the text between them`
+        );
+      }
+    }
+  });
+  if (violated.length === 0 && unverified.length === 0) {
+    return [
+      {
+        rule   : rule.id,
+        status : "proved",
+        tier   : "static",
+        subject: "nodes",
+        message: `${model.nodes.size} node keys are unique within their scopes`,
+      },
+    ];
+  }
+  const finding = (status: Status) => (message: string) =>
+    ({ rule: rule.id, status, tier: "static", subject: "nodes", message }) as const;
+  return [...violated.map(finding("violated")), ...unverified.map(finding("unverified"))];
+}
+
 function checkRule(frame: Frame, rule: Rule): Finding[] {
   const { model, evidence } = frame;
   switch (rule.kind) {
@@ -257,27 +357,8 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
       ];
     }
 
-    case "unique-keys": {
-      const clashes = model.problems.filter((problem) => problem.includes("appears twice"));
-      if (clashes.length === 0) {
-        return [
-          {
-            rule   : rule.id,
-            status : "proved",
-            tier   : "static",
-            subject: "nodes",
-            message: `${model.nodes.size} node keys are unique within their scopes`,
-          },
-        ];
-      }
-      return clashes.map((message) => ({
-        rule   : rule.id,
-        status : "violated",
-        tier   : "static",
-        subject: "nodes",
-        message,
-      }));
-    }
+    case "unique-keys":
+      return checkUniqueKeys(frame, rule);
 
     case "no-dead-bindings":
       return checkDeadBindings(frame, rule);

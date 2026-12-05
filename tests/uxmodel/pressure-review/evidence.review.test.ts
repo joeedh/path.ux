@@ -570,8 +570,43 @@ describe("review: ids", () => {
     model.addFamily({ scope: "ed", pattern: "list/*", roles: ["item"], members: items });
     model.addFamily({ scope: "ed/list", pattern: "*", roles: ["item"], members: items });
     const findings = check(model, set([{ kind: "unique-keys", id: "unique", why: "review" }]));
-    // FAULT: both collisions pass; addFamily compares only scope and pattern
-    expect(statuses(findings, "unique")).toEqual(["proved"]);
+    // FIXED: unique-keys matches node ids against family patterns, and full family patterns
+    // against each other
+    expect(
+      findings.filter((f) => f.rule === "unique").map((f) => `${f.status}: ${f.message}`)
+    ).toEqual([
+      "violated: the node ed/item:1 has the id that the member 1 of the family ed/item:* has",
+      "violated: the families list/* in ed and * in ed/list give their members the same ids",
+    ]);
+    // a pattern that holds another one's text is undecided, since member ids may hold a slash
+    const nested = new Model();
+    nested.addScope(scope("ed", "Ed"));
+    nested.addFamily({ scope: "ed", pattern: "row:*", roles: [], members: items });
+    nested.addFamily({ scope: "ed", pattern: "row:a/*", roles: [], members: items });
+    expect(
+      statuses(check(nested, set([{ kind: "unique-keys", id: "unique", why: "review" }])), "unique")
+    ).toEqual(["unverified"]);
+    // two kinds under one root share no element, so their families never clash
+    const Leaf = kind("RiLeaf", Item);
+    const Twig = kind("RiTwig", Item);
+    const apart = new Model();
+    apart.addScope(scope("ed", "Ed"));
+    apart.addScope(scope("ed/list", "List", "editor"));
+    apart.addFamily({
+      scope  : "ed",
+      pattern: "list/*",
+      roles  : [],
+      members: state("ri.leaves", setOf(ref(Leaf))),
+    });
+    apart.addFamily({
+      scope  : "ed/list",
+      pattern: "*",
+      roles  : [],
+      members: state("ri.twigs", setOf(ref(Twig))),
+    });
+    expect(
+      statuses(check(apart, set([{ kind: "unique-keys", id: "unique", why: "review" }])), "unique")
+    ).toEqual(["proved"]);
     // OK
     expect(commandKey("a%23b")).not.toBe(commandKey("a#b"));
     expect(commandKey("a", "b#c")).not.toBe(commandKey("a#b", "c"));
