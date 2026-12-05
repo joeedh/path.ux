@@ -456,8 +456,11 @@ export class platform extends PlatformAPI {
       if (isMimeText(mime)) {
         accept(fs.readFileSync(p, "utf8"));
       } else {
-        const buf = fs.readFileSync(p) as unknown as Buffer;
-        accept(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+        // copied into the page's own ArrayBuffer: Node's fails the page's `instanceof`
+        const buf = fs.readFileSync(p) as unknown as Uint8Array;
+        const bytes = new Uint8Array(buf.byteLength);
+        bytes.set(buf);
+        accept(bytes.buffer);
       }
     });
   }

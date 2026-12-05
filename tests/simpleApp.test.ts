@@ -1,3 +1,4 @@
+import vm from "node:vm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { AppState, StartArgs } from "../scripts/simple/app";
 import {
@@ -147,6 +148,21 @@ describe("binary files", () => {
     const view = host.subarray(37, 37 + data.length);
 
     expect(Array.from(loadBlock(state, view).bytes)).toEqual([9, 8, 7, 6, 5]);
+  });
+
+  test("a load reads an ArrayBuffer from another realm as bytes", () => {
+    const state = new TestAppState(TestContext);
+    const block = new ByteBlock();
+    block.bytes = new Uint8Array([4, 3, 2, 1]);
+    const data = saveBlock(state, block);
+
+    // NW.js hands the page Node's ArrayBuffer, which fails the page's instanceof
+    const Foreign = vm.runInNewContext("ArrayBuffer") as ArrayBufferConstructor;
+    const foreign = new Foreign(data.length);
+    new Uint8Array(foreign).set(data);
+    expect(foreign instanceof ArrayBuffer).toBe(false);
+
+    expect(Array.from(loadBlock(state, foreign).bytes)).toEqual([4, 3, 2, 1]);
   });
 
   test("a load hands the file's version to the structs it reads", () => {

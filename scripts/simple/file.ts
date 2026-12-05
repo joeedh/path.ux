@@ -145,6 +145,13 @@ export function saveFile(
   }
 }
 
+/** Whether `data` is an ArrayBuffer from any realm; Node's under NW.js fails `instanceof`. */
+function isArrayBuffer(data: unknown): data is ArrayBuffer {
+  return (
+    data instanceof ArrayBuffer || Object.prototype.toString.call(data) === "[object ArrayBuffer]"
+  );
+}
+
 /** The bytes of a binary file as a DataView, keeping the offset of any view it was given. */
 function toDataView(data: unknown): DataView {
   if (data instanceof DataView) {
@@ -153,7 +160,7 @@ function toDataView(data: unknown): DataView {
   if (Array.isArray(data)) {
     return new DataView(new Uint8Array(data as number[]).buffer);
   }
-  if (data instanceof ArrayBuffer) {
+  if (isArrayBuffer(data)) {
     return new DataView(data);
   }
   // a Uint8Array, or Node's Buffer, which is one
@@ -166,7 +173,7 @@ function toDataView(data: unknown): DataView {
 
 /** The bytes of `data` when it is a binary form, or undefined for a string or an object. */
 function asBytes(data: unknown): Uint8Array | undefined {
-  if (data instanceof ArrayBuffer || ArrayBuffer.isView(data) || Array.isArray(data)) {
+  if (isArrayBuffer(data) || ArrayBuffer.isView(data) || Array.isArray(data)) {
     const view = toDataView(data);
     return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
   }
