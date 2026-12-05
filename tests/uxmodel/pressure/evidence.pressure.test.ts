@@ -102,7 +102,7 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     console.log("E5", actual);
   });
 
-  it("E6 a broken definition does not withdraw its dependent proof", () => {
+  it("E6 a snapshot that breaks a definition withdraws the proof that rests on it", () => {
     const x = state("x", bool);
     const derived = state("derived", bool);
     const model = new Model();
@@ -133,13 +133,13 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
       ]),
     });
     expect(actual.find((f) => f.rule === "enabled")).toMatchObject({
-      status: "proved",
+      status: "unverified",
       given : ["definition:derived"],
     });
-    console.log("E6", actual, "snapshot x=true derived=false");
+    expect(actual.find((f) => f.rule === "definition:derived")?.status).toBe("violated");
   });
 
-  it("E7 an invariant broken before the first input is never tested there", () => {
+  it("E7 an invariant broken before the first input is violated", () => {
     const x = state("x", bool);
     const model = new Model();
     model.addTerm(x);
@@ -158,12 +158,11 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     const actual = run(model, rules, {
       trace: [event(traceState([[x, false]]), traceState([[x, true]]))],
     });
-    expect(actual.find((f) => f.rule === "enabled")?.status).toBe("proved");
-    expect(actual.find((f) => f.rule === "assumption")?.status).toBe("observed");
-    console.log("E7", actual);
+    expect(actual.find((f) => f.rule === "enabled")?.status).toBe("unverified");
+    expect(actual.find((f) => f.rule === "assumption")?.status).toBe("violated");
   });
 
-  it("E8 quiet-press loses its assumption because its subject is machines", () => {
+  it("E8 quiet-press keeps its assumption although its subject is machines", () => {
     const x = state("x", bool);
     const model = new Model();
     model.addTerm(x);
@@ -182,11 +181,13 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
       { snapshot: snapshot([[x, false]]) }
     );
     expect(actual.find((f) => f.rule === "assumption")?.status).toBe("violated");
-    expect(actual.find((f) => f.rule === "quiet")?.status).toBe("proved");
-    console.log("E8", actual);
+    expect(actual.find((f) => f.rule === "quiet")).toMatchObject({
+      status: "unverified",
+      given : ["assumption"],
+    });
   });
 
-  it("E9 machines-sound loses assumptions when the machine id contains a colon", () => {
+  it("E9 machines-sound keeps its assumptions when the machine id contains a colon", () => {
     const x = state("x", bool);
     const model = new Model();
     model.addTerm(x);
@@ -203,8 +204,10 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
       { snapshot: snapshot([[x, false]]) }
     );
     expect(actual.find((f) => f.rule === "assumption")?.status).toBe("violated");
-    expect(actual.find((f) => f.rule === "sound")?.status).toBe("proved");
-    console.log("E9", actual);
+    expect(actual.find((f) => f.rule === "sound")).toMatchObject({
+      status: "unverified",
+      given : ["assumption"],
+    });
   });
 
   it("E10 a command's enabled snapshot hides its disabled control", () => {

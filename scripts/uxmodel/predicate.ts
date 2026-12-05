@@ -158,6 +158,25 @@ export function evalPred(pred: Pred, env: Env): boolean {
   }
 }
 
+/**
+ * Evaluates a predicate over recorded values, reading each term from the first map that holds
+ * it. Returns undefined when a term the predicate reads has no recorded value.
+ */
+export function evalRecorded(
+  pred: Pred,
+  ...sources: (ReadonlyMap<Term, unknown> | undefined)[]
+): boolean | undefined {
+  const values = new Map<Term, unknown>();
+  for (const term of termsOf(pred)) {
+    const source = sources.find((map) => map?.has(term));
+    if (source === undefined) {
+      return undefined;
+    }
+    values.set(term, source.get(term));
+  }
+  return evalPred(pred, (term) => values.get(term));
+}
+
 /** Collects every term a predicate tests, without duplicates. */
 export function termsOf(pred: Pred, out: Term[] = []): Term[] {
   switch (pred.op) {

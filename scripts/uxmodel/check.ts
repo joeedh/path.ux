@@ -12,6 +12,7 @@ import {
 import {
   implId,
   type CommandSelector,
+  type Definition,
   type Implementation,
   type Model,
   type RouteDef,
@@ -24,6 +25,7 @@ import {
   and,
   eq,
   evalPred,
+  evalRecorded,
   never,
   not,
   or,
@@ -84,10 +86,84 @@ interface Frame {
   readonly evidence: Evidence;
 }
 
-/** Names the invariants that bear on a question, so that a proof can say what it rests on. */
+/** Names the assumptions of the profile, which a trace tests like an invariant. */
+function profileId(profile: Profile): string {
+  return `profile:${profile.name}`;
+}
+
+/**
+ * Names the invariants and the profile assumptions that bear on a question, so that a proof can
+ * say what it rests on.
+ */
 function restsOn(frame: Frame, preds: readonly Pred[]): string[] {
-  const used = new Set(relevantTo(preds, frame.assume));
-  return frame.assumptions.filter((entry) => used.has(entry.pred)).map((entry) => entry.id);
+  const used = new Set(relevantTo(preds, [...frame.assume, ...frame.profile.assume]));
+  const ids = frame.assumptions.filter((entry) => used.has(entry.pred)).map((entry) => entry.id);
+  return frame.profile.assume.some((pred) => used.has(pred))
+    ? [...ids, profileId(frame.profile)]
+    : ids;
+}
+
+/** States a definition as a predicate: the term is true exactly when its predicate holds. */
+function definitionPred(definition: Definition): Pred {
+  const { term, is } = definition;
+  return or(and(eq(term, true), is), and(eq(term, false), not(is)));
+}
+
+/** Tests each definition against a snapshot, as an invariant is tested. */
+function definitionsInSnapshot(model: Model, snapshot: Snapshot): Finding[] {
+  return model.definitions.flatMap((definition): Finding[] => {
+    const ok = evalRecorded(definitionPred(definition), snapshot.values);
+    if (ok === undefined) {
+      return [];
+    }
+    const { term, is } = definition;
+    return [
+      {
+        rule   : `definition:${term.path}`,
+        status : ok ? "observed" : "violated",
+        tier   : "snapshot",
+        subject: term.path,
+        message: ok
+          ? `agrees with ${predText(is)} in this snapshot`
+          : `is ${String(snapshot.values.get(term))} in this snapshot, and ${predText(is)} disagrees`,
+      },
+    ];
+  });
+}
+
+/** Tests the profile's assumptions on the facts of every recorded input that has facts. */
+function profileInTrace(profile: Profile, trace: readonly TraceEvent[]): Finding[] {
+  if (profile.assume.length === 0) {
+    return [];
+  }
+  const rule = profileId(profile);
+  const out: Finding[] = [];
+  let checked = 0;
+  trace.forEach((event, i) => {
+    for (const pred of profile.assume) {
+      const ok = evalRecorded(pred, event.facts);
+      checked += ok === undefined ? 0 : 1;
+      if (ok === false) {
+        out.push({
+          rule,
+          status : "violated",
+          tier   : "trace",
+          subject: `input ${i} (${event.input})`,
+          message: `${predText(pred)} does not hold of the input's facts`,
+        });
+      }
+    }
+  });
+  if (out.length === 0 && checked > 0) {
+    out.push({
+      rule,
+      status : "observed",
+      tier   : "trace",
+      subject: profile.name,
+      message: `the ${profile.name} profile's assumptions held in each of ${checked} test(s)`,
+    });
+  }
+  return out;
 }
 
 function sameType(a: StateType, b: StateType): boolean {
@@ -1012,9 +1088,9 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
  * invariant the evidence breaks is reported as unverified.
  */
 export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Finding[] {
-  const assumptions: Assumption[] = model.definitions.map(({ term, is }) => ({
-    id  : `definition:${term.path}`,
-    pred: or(and(eq(term, true), is), and(eq(term, false), not(is))),
+  const assumptions: Assumption[] = model.definitions.map((definition) => ({
+    id  : `definition:${definition.term.path}`,
+    pred: definitionPred(definition),
   }));
   for (const rule of rules.rules) {
     const known = assumptions.some((entry) => predText(entry.pred) === predTextOf(rule));
@@ -1075,11 +1151,22 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       out.push(finding.status === "proved" && given.length > 0 ? { ...finding, given } : finding);
     }
   }
+  if (evidence.snapshot !== undefined) {
+    out.push(...definitionsInSnapshot(model, evidence.snapshot));
+  }
   if (evidence.trace !== undefined) {
-    const invariants = rules.rules.flatMap((rule) =>
-      rule.kind === "invariant" ? [{ id: rule.id, pred: rule.holds }] : []
-    );
+    const invariants = [
+      ...model.definitions.map((definition) => ({
+        id     : `definition:${definition.term.path}`,
+        pred   : definitionPred(definition),
+        subject: definition.term.path,
+      })),
+      ...rules.rules.flatMap((rule) =>
+        rule.kind === "invariant" ? [{ id: rule.id, pred: rule.holds }] : []
+      ),
+    ];
     out.push(...traceFindings(model, invariants, evidence.trace));
+    out.push(...profileInTrace(frame.profile, evidence.trace));
   }
 
   const broken = new Set(
@@ -1168,8 +1255,14 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
     case "consistent-chords":
       return [...model.keymaps.values()].flatMap((keymap) => (keymap.when ? [keymap.when] : []));
     case "machines-sound":
-    case "quiet-press":
-      return ofMachine(subject.split(":")[0]);
+    case "quiet-press": {
+      // a subject names one machine, as its id alone or followed by `: `, or names them all
+      const ids = [...model.machines.keys()];
+      const own = ids
+        .filter((id) => subject === id || subject.startsWith(`${id}: `))
+        .sort((a, b) => b.length - a.length)[0];
+      return own === undefined ? ids.flatMap(ofMachine) : ofMachine(own);
+    }
     case "press-covered":
       return [...(model.surfaces.get(subject)?.machines ?? []).flatMap(ofMachine), rule.within];
     case "route":

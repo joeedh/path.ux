@@ -3,7 +3,7 @@ import { normalizeChord, resolveKey } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { stepFault, type MachineStep } from "./machine";
 import { type Model } from "./model";
-import { always, evalPred, predText, termsOf, type Pred, type Term } from "./predicate";
+import { always, evalRecorded, predText, type Pred, type Term } from "./predicate";
 import { evalTraceRule } from "./trace_rules";
 import { changedPaths } from "./trace_values";
 
@@ -46,7 +46,13 @@ interface Tally {
   readonly doubts: string[];
 }
 
-function summarize(rule: string, subject: string, tally: Tally, what: string): Finding[] {
+function summarize(
+  rule: string,
+  subject: string,
+  tally: Tally,
+  what: string,
+  unit = "input(s)"
+): Finding[] {
   const out: Finding[] = [];
   for (const message of tally.faults) {
     out.push({ rule, status: "violated", tier: "trace", subject, message });
@@ -60,7 +66,7 @@ function summarize(rule: string, subject: string, tally: Tally, what: string): F
       status: "observed",
       tier  : "trace",
       subject,
-      message: `${what} in each of ${tally.checked} recorded input(s)`,
+      message: `${what} in each of ${tally.checked} recorded ${unit}`,
     });
   }
   return out;
@@ -68,21 +74,13 @@ function summarize(rule: string, subject: string, tally: Tally, what: string): F
 
 const tally = (): Tally => ({ checked: 0, faults: [], doubts: [] });
 
-/** Tells whether a predicate holds in a recorded state that holds every term it reads. */
-function holdsIn(pred: Pred, side: TraceState): boolean {
-  return (
-    termsOf(pred).every((term) => side.values.has(term)) &&
-    evalPred(pred, (term) => side.values.get(term))
-  );
-}
-
 /**
  * Checks a recorded trace against what the model declares. These checks are not house rules:
  * each asks whether the running app did what its own registration said it would.
  */
 export function traceFindings(
   model: Model,
-  invariants: readonly { readonly id: string; readonly pred: Pred }[],
+  invariants: readonly { readonly id: string; readonly pred: Pred; readonly subject?: string }[],
   trace: readonly TraceEvent[]
 ): Finding[] {
   const keys = tally();
@@ -148,8 +146,8 @@ export function traceFindings(
     const opaques = [...model.commands.values()].filter(
       (entry) =>
         entry.opaque &&
-        holdsIn(entry.requires ?? always, event.before) &&
-        holdsIn(entry.requires ?? always, event.after)
+        evalRecorded(entry.requires ?? always, event.before.values) === true &&
+        evalRecorded(entry.requires ?? always, event.after.values) === true
     );
     reads.checked += opaques.length > 0 ? 1 : 0;
     for (const opaque of opaques) {
@@ -194,11 +192,21 @@ export function traceFindings(
       }
     }
 
+    // the state before the first input is tested too, and a state missing a term tests nothing
+    const sides: [string, TraceState][] = [["after", event.after]];
+    if (i === 0) {
+      sides.unshift(["before", event.before]);
+    }
     for (const invariant of invariants) {
       const entry = held.get(invariant.id)!;
-      entry.checked++;
-      if (!evalPred(invariant.pred, (term) => event.after.values.get(term))) {
-        entry.faults.push(`after ${at}: ${predText(invariant.pred)} does not hold`);
+      for (const [side, values] of sides) {
+        const ok = evalRecorded(invariant.pred, values.values);
+        if (ok !== undefined) {
+          entry.checked++;
+        }
+        if (ok === false) {
+          entry.faults.push(`${side} ${at}: ${predText(invariant.pred)} does not hold`);
+        }
       }
     }
   });
@@ -221,7 +229,13 @@ export function traceFindings(
     ...summarize("conformance.watched", "state", watched, "watchers were told"),
     ...summarize("conformance.machines", "machines", machines, "a declared row fired"),
     ...invariants.flatMap((invariant) =>
-      summarize(invariant.id, predText(invariant.pred), held.get(invariant.id)!, "held")
+      summarize(
+        invariant.id,
+        invariant.subject ?? predText(invariant.pred),
+        held.get(invariant.id)!,
+        "held",
+        "state(s)"
+      )
     ),
   ];
 }

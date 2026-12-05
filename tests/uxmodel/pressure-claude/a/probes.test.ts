@@ -280,7 +280,7 @@ describe("claim 1: brute force", () => {
 });
 
 describe("claim 2: proofs that survive broken evidence", () => {
-  it("A: quiet-press proof rests on an invariant but records no given", () => {
+  it("A: a quiet-press proof records the invariant it rests on, and is withdrawn", () => {
     const allowed = state("p2.allowed", bool);
     const armed = state("p2.armed", bool);
     const doc = { allowed: true, armed: false };
@@ -303,15 +303,18 @@ describe("claim 2: proofs that survive broken evidence", () => {
       { kind: "invariant", id: "inv.never-allowed", why: "", holds: eq(allowed, false) },
       { kind: "quiet-press", id: "r.quiet", why: "" },
     ];
-    show("2A static only", run(app, rules), byRule("r.", "inv."));
-    show(
-      "2A with snapshot breaking the invariant",
-      run(app, rules, { snapshot: true }),
-      byRule("r.", "inv.")
-    );
+    const alone = run(app, rules);
+    show("2A static only", alone, byRule("r.", "inv."));
+    expect(alone.find((f) => f.rule === "r.quiet")).toMatchObject({
+      status: "proved",
+      given : ["inv.never-allowed"],
+    });
+    const broken = run(app, rules, { snapshot: true });
+    show("2A with snapshot breaking the invariant", broken, byRule("r.", "inv."));
+    expect(broken.find((f) => f.rule === "r.quiet")?.status).toBe("unverified");
   });
 
-  it("B: an invariant broken only in the first recorded state is reported as held", () => {
+  it("B: an invariant broken only in the first recorded state is violated", () => {
     const Item = kind("P2Item");
     const items = state("p2b.items", orderedSet(ref(Item)));
     const all = state("p2b.all", setOf(ref(Item)));
@@ -347,10 +350,13 @@ describe("claim 2: proofs that survive broken evidence", () => {
         ([k, v]) => `${k.path}=${JSON.stringify([...(v as Iterable<unknown>)])}`
       )
     );
-    show("2B trace only", run(app, rules, { trace: true }), byRule("r.", "inv."));
+    const findings = run(app, rules, { trace: true });
+    show("2B trace only", findings, byRule("r.", "inv."));
+    expect(findings.find((f) => f.rule === "inv.items-exist")?.status).toBe("violated");
+    expect(findings.find((f) => f.rule === "r.del")?.status).toBe("unverified");
   });
 
-  it("C: a proof under a profile assumption survives a trace that breaks it", () => {
+  it("C: a proof under a profile assumption is withdrawn by a trace that breaks it", () => {
     const M = machine("p2c.m", "idle", [
       row("idle", "press", "idle", { when: eq(Pointer.button, "left") }),
     ]);
@@ -374,11 +380,13 @@ describe("claim 2: proofs that survive broken evidence", () => {
       "2C trace:",
       app.trace.map((e) => `${e.input} -> ${e.takenBy}`)
     );
-    show(
-      "2C touch + trace",
-      run(app, rules, { trace: true, profile: TOUCH }),
-      byRule("r.", "conformance")
-    );
+    const findings = run(app, rules, { trace: true, profile: TOUCH });
+    show("2C touch + trace", findings, byRule("r.", "conformance", "profile"));
+    expect(findings.find((f) => f.rule === "profile:touch")?.status).toBe("violated");
+    expect(findings.find((f) => f.rule === "r.cover")).toMatchObject({
+      status: "unverified",
+      given : ["profile:touch"],
+    });
   });
 });
 
