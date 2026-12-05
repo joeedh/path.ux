@@ -343,21 +343,28 @@ export const theme = {
   // the Layers editor's list
   paintlayers: {
     // the gap between rows shows this, so rows are parted by a value step and not a line
-    ListBG          : vars.chrome,
-    RowBG           : vars.field,
-    RowHover        : vars.hover,
-    RowActiveBG     : vars.selected,
-    RowText         : vars.ink,
-    RowActiveText   : vars.inkOnDark,
-    RowDimText      : vars.inkDim,
-    RowFont         : vars.bodyFont,
-    RowHeight       : 28,
-    RowGap          : 1,
-    RowPadding      : 4,
-    ToggleSize      : 20,
-    TypeIconSize    : 16,
+    ListBG           : vars.chrome,
+    RowBG            : vars.field,
+    RowHover         : vars.hover,
+    RowActiveBG      : vars.selected,
+    RowText          : vars.ink,
+    RowActiveText    : vars.inkOnDark,
+    RowDimText       : vars.inkDim,
+    RowFont          : vars.bodyFont,
+    RowHeight        : 28,
+    RowGap           : 1,
+    RowPadding       : 4,
+    ToggleSize       : 20,
+    TypeIconSize     : 16,
     // a toggle in its common state is drawn faint, so the rarer state stands out down the column
-    ToggleOffOpacity: 0.35,
+    ToggleOffOpacity : 0.35,
+    // a shape's row sits under its layer, indented past the two toggles
+    ShapeRowHeight   : 22,
+    ShapeIndent      : 52,
+    ShapeRowFont     : vars.labelFont,
+    // a selected shape is marked a step lighter than the active layer, so the two stay apart
+    ShapeSelectedBG  : vars.pressed,
+    ShapeSelectedText: vars.ink,
   },
   paintcanvas: {
     WellColor       : vars.well,
@@ -373,6 +380,15 @@ export const theme = {
     // the brush's outline: a dark ring inside a light one, so it shows on any colour
     BrushOutline    : "rgba(0, 0, 0, 0.75)",
     BrushOutlineHalo: "rgba(255, 255, 255, 0.75)",
+    // a selected shape's dashed box: dark dashes on a light line, so it shows on any colour
+    SelectionOutline: "rgba(0, 0, 0, 0.85)",
+    SelectionHalo   : "rgba(255, 255, 255, 0.85)",
+    BoxSelectFill   : "rgba(0, 0, 0, 0.06)",
+    BoxSelectEdge   : "rgba(0, 0, 0, 0.7)",
+    // the squares on the active shape's two corner points, in CSS pixels
+    HandleSize      : 6,
+    // the gap between a selected shape's stroke and its dashed box, in CSS pixels
+    SelectionGap    : 4,
   },
 } satisfies ThemeRecordWithVar<VarKeys<typeof vars>>;
 

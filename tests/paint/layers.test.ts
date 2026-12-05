@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { ContextLike, ToolOp } from "path.ux";
 
-import { ToolRefusedError } from "path.ux";
 import { getDataPathToolOp } from "../../scripts/path-controller/controller/controller";
 import { PaintAppState } from "../../paint/core/appstate";
-import { LayerTypes, RasterLayer } from "../../paint/model/layer";
+import { LayerTypes, RasterLayer, VectorLayer } from "../../paint/model/layer";
+import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { AddBrushOp, DeleteBrushOp } from "../../paint/ops/brush_ops";
 import { BrushTypes } from "../../paint/model/brush";
 import {
@@ -96,15 +96,53 @@ describe("layer commands", () => {
     expect(after.selection).toEqual([]);
   });
 
-  test("layer.add refuses a vector layer for now, in canRun and again in exec", () => {
+  test("layer.add makes a vector layer, and redo keeps its id", async () => {
     const s = setup();
     const op = new AddLayerOp();
     op.inputs.type.setValue(LayerTypes.VECTOR);
-    const before = snapshot(s);
 
-    expect(AddLayerOp.canRun(s.ctx, op)).toMatchObject({ reason: expect.any(String) });
-    expect(() => op.exec(s.ctx)).toThrow(ToolRefusedError);
-    expect(snapshot(s)).toEqual(before);
+    const { after } = await roundTrip(s, op);
+
+    expect(after.layers[2].cls).toBe("VectorLayer");
+    expect(after.layers[2].id).toBe(after.active);
+  });
+
+  test("layer.duplicate of a vector layer gives the copied shapes new ids, the same on redo", async () => {
+    const s = setup(1);
+    const layer = s.doc.makeVectorLayer();
+    s.doc.layers.push(layer);
+    layer.insertShape(makeShape(ShapeTypes.RECT, s.doc.newId(), 0, 0, 10, 10));
+    s.doc.setActiveLayer(layer.id);
+
+    await s.toolstack.execTool(s.ctx, new DuplicateLayerOp());
+    const copy = s.doc.active as VectorLayer;
+    const ids = copy.shapes.map((shape) => shape.id);
+    expect(ids[0]).not.toBe(layer.shapes[0].id);
+
+    await s.toolstack.undo();
+    await s.toolstack.redo();
+    expect((s.doc.active as VectorLayer).shapes.map((shape) => shape.id)).toEqual(ids);
+    expect(s.doc.getShape(ids[0])?.owner).toBe(s.doc.active);
+  });
+
+  test("layer.clear empties a vector layer and undo puts its shapes back", async () => {
+    const s = setup(1);
+    const layer = s.doc.makeVectorLayer();
+    s.doc.layers.push(layer);
+    for (let i = 0; i < 3; i++) {
+      layer.insertShape(makeShape(ShapeTypes.ELLIPSE, s.doc.newId(), i, i, 10 + i, 10));
+    }
+    s.doc.setActiveLayer(layer.id);
+    const ids = layer.shapes.map((shape) => shape.id);
+
+    await s.toolstack.execTool(s.ctx, new ClearLayerOp());
+    expect(layer.shapes).toEqual([]);
+
+    await s.toolstack.undo();
+    expect(layer.shapes.map((shape) => shape.id)).toEqual(ids);
+
+    await s.toolstack.redo();
+    expect(layer.shapes).toEqual([]);
   });
 
   test("layer.delete removes the active layer, and undo puts it back in its place", async () => {

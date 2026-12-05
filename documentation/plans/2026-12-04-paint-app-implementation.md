@@ -254,7 +254,7 @@ Status: `done`.
 
 ### Milestone 5: vector layers, shapes and the shape mode
 
-Status: `todo`.
+Status: `done`.
 
 - The vector layer, the three shapes, hit testing and drawing.
 - `ShapeMode`, the three modal gestures and every shape command in 4.8.
@@ -268,6 +268,14 @@ Status: `todo`.
   - A Playwright spec drags out a rectangle, selects it by a click and by a box, moves it, finds its row marked in the Layers editor, selects another shape from the Layers editor and finds it marked on the canvas, and deletes it with the pointer over the Layers editor.
   - A Playwright spec leaves paint mode, returns, and finds the same brush active and the shape tools gone from the header.
   - Alt+A is checked in all three runtimes.
+- Done on 2026-12-04.
+  - The model is in paint/model/shape.ts and `VectorLayer` in paint/model/layer.ts. A shape tells its layer of every change, including a datapath set, so the layer's `revision` moves and the view draws again. `doc.shapes` reaches a shape by id on any vector layer.
+  - The commands are in paint/ops: shape_ops.ts, shape_gestures.ts, clipboard_ops.ts and toolmode_ops.ts. `layer.add` makes vector layers, `layer.duplicate` gives copied shapes new ids that a redo keeps, and `layer.clear` empties a vector layer. The milestone 3 `CLAUDENOTE:` in layer_ops.ts is gone.
+  - `tests/paint/shapes.test.ts` runs, undoes and redoes every shape command. It adds a shape, moves it, undoes both, redoes both and finds the same id moved. Each gesture leaves one entry, and none when cancelled with Escape or a pointer cancel; a press and drag on an unselected shape moves it alone. Paste is refused with an empty clipboard and allowed after a copy, with the clipboard backend replaced. `tests/paint/layers.test.ts` covers the vector cases of the layer commands.
+  - `playwright/paint/shapes.spec.ts` drags out a rectangle, selects it by click and by box, moves it, finds its row marked, selects it from the Layers editor and finds its corner squares on the canvas, and deletes it with the pointer over the Layers editor. A second spec leaves paint mode and returns, and finds the same brush active, the shape tools gone from the header, and the header's fill unchanged. A third checks Ctrl+A and Alt+A.
+  - `playwright/paint/shell.spec.ts` now checks Ctrl+D and Ctrl+A against the shape mode's own bindings, refused with nothing selected, instead of binding them itself.
+  - Alt+A clears the selection in Chromium (the spec), and in NW.js and Electron through CDP on port 9333.
+  - The main menu has Cut, Copy, Paste, Duplicate and Delete under Edit, a Select menu, and New Vector Layer. That needed the library fault in section 9: a menu row could not carry its own label.
 
 ### Milestone 6: files, export and finish
 
@@ -333,6 +341,7 @@ Filled in as the work goes.
 | A refused undo or redo step was logged with a stack rather than reported, and `registerUndoRedo` replaced an app's own `app.undo` or `app.redo`                                                 | scripts/simple/app_ops.ts                      | d832a239                           |
 | A generic `Editor` subclass needed a cast for `findEditor`, `defaultEditorClass` and `ToolOp.isRegistered`                                                                                      | scripts/simple/editor.ts, app.ts, toolop.ts    | submodule de1798f, parent f7c338ae |
 | A JSON save handed the platform an object, which no platform writes, so `app.save` failed in an app with `saveFilesInJSON` on                                                                   | scripts/simple/app_ops.ts                      | d5a48ec3                           |
+| A menu row written `path\|Label` or `path::Hotkey`, as documentation/menus.md describes, became "(tool path error)": `createMenu` never split the suffixes off                                  | scripts/menu/menu_ops.ts                       | c8760cf1                           |
 
 ### Library changes the owner asked for
 
@@ -347,6 +356,7 @@ Filled in as the work goes.
 - The library's undoable set op reports no memory to the undo stack.
 - `AppState.saveFileSync` and `loadFileSync` ignore `saveFilesInJSON` unless the caller passes `useJSON`, because `_makeFileArgs` fills in `false`. Loading no longer depends on it. Saving through the file ops passes the flag, and a direct `saveFileSync` call still writes binary.
 - Touch reaches a modal op as mouse events, and a system cancel of a touch arrives as a release. Touch is out of scope here.
+- A header rebuilt with `Area.makeHeader` after the area's first `setCSS` has no `AreaHeaderBG` fill until the next theme change, because the row sets its fill in a `setCSSAfter` callback. The app no longer rebuilds a header (see the choices below), so the fault is not reached.
 
 ### Choices recorded
 
@@ -364,12 +374,22 @@ Filled in as the work goes.
 - **The editors' `copy()` builds the new editor with `createElement`, not `constructElement`.** The library's `Area.copy` protocol returns an element that is not initialised yet, and the caller sets its `ctx` and `parentWidget` before its first update.
 - **Wheel zoom runs `view.zoom`** (review item A6). The op takes the step's direction and an optional point to zoom about.
 - **Two tests import from `scripts/` directly** (review item A11). `tests/paint/layers.test.ts` imports `getDataPathToolOp` to find the op an opacity set pushed. An app sets values through the exported `setPathValue` and never needs the op, so the entry point stays as it is. `tests/paint/stroke.test.ts` imports `_setModalAreaClass`, a test hook that the screen module normally calls.
+- **The canvas header keeps its row and rebuilds only a sub-row of mode controls** when the mode changes. Rebuilding the whole header with `makeHeader` left it without height for a frame or more, and the view jumped 8 px on every mode switch.
+- **The shape panel of the Tool tab is built once** and pointed at each new active shape by setting its widgets' `datapath` attributes, through a `ToolMode.updateProperties` hook. Rebuilding the tab on every selection change flashed unstyled widgets. Each path still holds the shape's id, so an undo lands on the shape it changed.
+- **`pick` finds a shape on the top visible, unlocked vector layer** that has one under the point, active or not. `shape.select` and `shape.translate` then make that layer active.
+- **A box selects the shapes of the active layer whose bounds it touches.** A click on empty canvas selects nothing, and runs no command when nothing was selected, so it leaves no undo entry.
+- **A gesture's preview lives on the canvas editor** (`shapePreview`), typed in paint/render/shape_render.ts. The renderer draws a moved shape at its preview place, so the model changes only when the gesture commits.
+- **A vector layer below full opacity is drawn on a scratch canvas first,** so its overlapping shapes do not show through each other.
+- **The clipboard holds a marker line and the shapes as JSON** (paint/core/clipboard.ts). The marker tells a paste the text is shapes. A failed system write still keeps the copy in the app.
+- **`shape.order` has no menu row or hotkey.** The design lists none; the Tool tab's shape panel has Raise and Lower buttons.
+- **`toolmode.set` is never refused,** so B in paint mode does nothing rather than reporting a refusal.
 - **The library's undo and redo tiles are coloured.** The app draws neutral ones and points the names `UNDO` and `REDO` at them through the `icons` start argument. The library's tiles are unchanged.
 
 ### Limits accepted
 
 - A view command from the main menu reaches the canvas the pointer was over last, and `canvas.*` datapaths reach that canvas only.
 - A paste followed at once by an undo may run in the other order.
+- In a browser, reading the system clipboard may ask the person for permission, and opening the Edit menu asks the clipboard whether Paste can run. Where the read is refused, the copy kept in the app is used.
 
 ### Measurements
 

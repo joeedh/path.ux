@@ -48,8 +48,18 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 - **A row reads left to right:** visibility, lock, the layer's type, the name. The toggles are 20 px and the type icon 16 px, so the toggles read as the things to press.
 - **A toggle in its usual state is faint** (35 % opacity): a visible layer's eye and an unlocked layer's lock. A hidden or locked layer's icon is full strength, so the exceptions stand out down the column. A hidden layer's name is dimmed as well.
 - **The active row is the dark `selected` fill with light text and inverted icons,** the same mark as the checked tool button. The active brush in the brush list takes the same fill, with `ListActiveText` giving it light text.
-- **Under the list** are the active layer's opacity and the layer commands. The commands are short words (New, Duplicate, Delete, Up, Down, Clear), because their full names are in the Layer menu and in each button's tooltip.
+- **A vector layer's shapes** follow its row, top first, as 22 px rows indented past the two toggles, named by kind and id ("Rectangle 3"). A triangle at the end of the layer's row closes them.
+- **A selected shape's row takes the `pressed` grey with dark text,** a step short of the active layer's dark fill. A shape is selected only on the active layer, so the two marks sit together, and the lighter one keeps them apart.
+- **Under the list** are the active layer's opacity and the layer commands. The commands are short words (Raster, Vector, Duplicate, Delete, Up, Down, Clear), because their full names are in the Layer menu and in each button's tooltip.
 - **The brush list** is four rows high and scrolls past that. It shows scrollbars only when it overflows.
+
+## Marks on the canvas
+
+- **Every mark on the canvas is dark on light,** so it shows on any colour the picture holds: a dark line or dash laid on a light one. The brush's outline is a dark ring inside a light one.
+- **A selected shape gets a dashed box** 4 px clear of its stroke. An outline traced on the shape would vanish into a dark stroke.
+- **The active shape adds 6 px squares** on its two corner points, which are the numbers the Tool tab edits.
+- **The selection box** is a dashed line over a 6 % dark wash.
+- **A shape being drawn** is shown in the new-shape style, with a dark line on a light one along its outline.
 
 ## Layout
 

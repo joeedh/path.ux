@@ -24,6 +24,9 @@ import { ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
 import type { StrokeHost } from "../../ops/stroke";
 import { getToolMode, type PickTarget, type ToolMode } from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
+import "../../toolmodes/shape_mode";
+import { VectorLayer } from "../../model/layer";
+import type { ShapePreview } from "../../render/shape_render";
 
 /** Space kept between the document and the edge of the view when it is fitted, in CSS pixels. */
 const FIT_MARGIN = 24;
@@ -31,6 +34,8 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 32;
 /** One step of the zoom commands, and of one notch of the wheel. */
 const ZOOM_STEP = 1.25;
+/** How far from a shape a press still hits it, in CSS pixels. */
+const PICK_TOLERANCE = 6;
 
 type PaintEditorCtx = IContextBase & {
   doc?: PaintDocument;
@@ -69,6 +74,9 @@ paint.CanvasEditor {
   /** The pointer's position in the view, in CSS pixels, while it is over the view. */
   hoverView: [number, number] | undefined;
 
+  /** What a shape gesture in this editor shows before it commits. The gesture writes it. */
+  shapePreview: ShapePreview | undefined;
+
   private _spaceDown = false;
   // a modal op swallows the key-ups the editor would get, so Space's release and a window
   // blur are heard from the window directly
@@ -83,6 +91,9 @@ paint.CanvasEditor {
   };
   // the document the view was last placed for; a new document is fitted again
   private _placedDoc: PaintDocument | undefined;
+  // the part of the header holding the mode's controls, and the mode it was built for
+  private _modeControls: Container<CTX> | undefined;
+  private _headerMode: number | undefined;
 
   constructor() {
     super();
@@ -92,6 +103,8 @@ paint.CanvasEditor {
       new HotKey("-", [], ToolPaths.ZOOM_OUT),
       new HotKey("Home", [], ToolPaths.FIT),
       new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
+      new HotKey("B", [], ToolPaths.MODE_PAINT),
+      new HotKey("V", [], ToolPaths.MODE_SHAPE),
     ]) as typeof this.keymap;
   }
 
@@ -137,9 +150,22 @@ paint.CanvasEditor {
     row.tool(ToolPaths.UNDO, PackFlags.USE_ICONS);
     row.tool(ToolPaths.REDO, PackFlags.USE_ICONS);
     row.prop("tools.mode", PackFlags.USE_ICONS);
-    this.mode?.buildHeader(row as unknown as Container<ContextLike>);
+    this._modeControls = row.row();
+    this._buildModeControls();
 
     return row;
+  }
+
+  // a mode's controls exist only in that mode; the rest of the header stays, so its height
+  // does not jump while the new controls are laid out
+  private _buildModeControls() {
+    const con = this._modeControls;
+    if (!con) {
+      return;
+    }
+    con.clear();
+    this._headerMode = this.paintCtx?.tools?.mode;
+    this.mode?.buildHeader(con as unknown as Container<ContextLike>);
   }
 
   init() {
@@ -170,6 +196,10 @@ paint.CanvasEditor {
   update() {
     super.update();
 
+    if (this.paintCtx?.tools?.mode !== this._headerMode && this.ctx) {
+      this._buildModeControls();
+    }
+
     const doc = this.doc;
     if (doc && doc !== this._placedDoc && this.view && this.view.width > 0) {
       this._placeView(doc);
@@ -180,7 +210,7 @@ paint.CanvasEditor {
       setText(this.status.zoom, `${Math.round(this.zoom * 100)}%`);
       setText(
         this.status.pos,
-        hover?.kind === "canvas" ? `${Math.floor(hover.x)}, ${Math.floor(hover.y)}` : ""
+        hover && hover.kind !== "none" ? `${Math.floor(hover.x)}, ${Math.floor(hover.y)}` : ""
       );
       setText(this.status.refusal, this.paintCtx?.state?.lastRefusal ?? "");
     }
@@ -211,12 +241,31 @@ paint.CanvasEditor {
     }
   }
 
-  /** What lies under a point of the view, given in CSS pixels. Hover and press both use it. */
+  /**
+   * What lies under a point of the view, given in CSS pixels. Hover and press both use it. A
+   * shape is found on the top visible, unlocked vector layer that has one there.
+   */
   pick(x: number, y: number): PickTarget {
-    if (!this.doc) {
+    const doc = this.doc;
+    if (!doc) {
       return { kind: "none" };
     }
-    return { kind: "canvas", x: (x - this.panX) / this.zoom, y: (y - this.panY) / this.zoom };
+
+    const dx = (x - this.panX) / this.zoom;
+    const dy = (y - this.panY) / this.zoom;
+    const tolerance = PICK_TOLERANCE / this.zoom;
+
+    for (let i = doc.layers.length - 1; i >= 0; i--) {
+      const layer = doc.layers[i];
+      if (!(layer instanceof VectorLayer) || !layer.visible || layer.locked) {
+        continue;
+      }
+      const shape = layer.hitTest(dx, dy, tolerance);
+      if (shape) {
+        return { kind: "shape", x: dx, y: dy, id: shape.id, layer: layer.id };
+      }
+    }
+    return { kind: "canvas", x: dx, y: dy };
   }
 
   /** The point under a pointer event, in document pixels. */
@@ -293,8 +342,20 @@ paint.CanvasEditor {
 
   overlayKey() {
     const tools = this.paintCtx?.tools;
+    const doc = this.doc;
     const hover = this.hoverView;
-    return [tools?.mode, tools?.brush.radius, hover ? hover.join() : "", this._spaceDown].join(" ");
+    return [
+      tools?.mode,
+      tools?.brush.radius,
+      hover ? hover.join() : "",
+      this._spaceDown,
+      doc?.selection.join(),
+      doc?.activeShape,
+      JSON.stringify(this.shapePreview ?? null),
+      tools
+        ? [...tools.fill, ...tools.stroke, tools.strokeWidth, tools.useFill, tools.useStroke].join()
+        : "",
+    ].join(" ");
   }
 
   drawOverlay(g: CanvasRenderingContext2D) {

@@ -1,15 +1,24 @@
 import { KeyMap, type Container, type ContextLike, type ToolOp } from "path.ux";
 
 import type { StrokeHost } from "../ops/stroke";
+import type { ShapeGestureHost } from "../ops/shape_gestures";
+import type { ViewTransform } from "../render/view_render";
 
-/** What lies under a point of a canvas, as the canvas editor's `pick` finds it. */
-export type PickTarget = { kind: "none" } | { kind: "canvas"; x: number; y: number };
+/**
+ * What lies under a point of a canvas, as the canvas editor's `pick` finds it: a shape, the
+ * canvas, or nothing. `x` and `y` are in document pixels.
+ */
+export type PickTarget =
+  | { kind: "none" }
+  | { kind: "canvas"; x: number; y: number }
+  | { kind: "shape"; x: number; y: number; id: number; layer: number };
 
 /** What a mode may use of the canvas editor it acts in. */
-export interface ModeEditor extends StrokeHost {
+export interface ModeEditor extends StrokeHost, ShapeGestureHost {
   readonly ctx: unknown;
   /** CSS pixels of view for each document pixel. */
   readonly zoom: number;
+  readonly viewTransform: ViewTransform;
   /** The pointer's position in the view, in CSS pixels, while it is over the view. */
   readonly hoverView: [number, number] | undefined;
   /** Runs a tool, showing the reason in the status line if it is refused. */
@@ -63,6 +72,9 @@ export abstract class ToolMode {
 
   /** Adds the mode's controls to the Tool tab of the Properties editor. */
   buildProperties(_container: Container<ContextLike>) {}
+
+  /** Called on each update of a Tool tab this mode built, to follow a change such as a new active item. */
+  updateProperties(_container: Container<ContextLike>) {}
 }
 
 const modes = new Map<number, ToolMode>();

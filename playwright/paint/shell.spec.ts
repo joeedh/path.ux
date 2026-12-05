@@ -79,17 +79,6 @@ test("a matched hotkey stops the browser's own action", async ({ page }) => {
   await openApp(page);
 
   await page.evaluate(() => {
-    const screen = (window as unknown as PaintWindow).C.screen;
-
-    // Ctrl+D and Ctrl+A belong to the shape mode, written later; bind them here
-    const HotKey = screen.keymap[0]!.constructor as new (
-      key: string,
-      mods: string[],
-      action: string
-    ) => unknown;
-    screen.keymap.add(new HotKey("D", ["ctrl"], "app.undo()"));
-    screen.keymap.add(new HotKey("A", ["ctrl"], "app.undo()"));
-
     const seen: Record<string, boolean> = {};
     (window as unknown as { hotkeySeen: Record<string, boolean> }).hotkeySeen = seen;
     window.addEventListener("keydown", (e) => {
@@ -101,6 +90,10 @@ test("a matched hotkey stops the browser's own action", async ({ page }) => {
 
   const box = (await page.locator("paint-canvas-view-x").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+  // Ctrl+D and Ctrl+A belong to shape mode; with nothing selected both are refused, and the
+  // browser's action must still be stopped
+  await page.keyboard.press("v");
 
   for (const key of ["s", "o", "d", "a"]) {
     await page.keyboard.press(`Control+${key.toUpperCase()}`);

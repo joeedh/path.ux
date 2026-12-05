@@ -1,6 +1,7 @@
 import type { PaintDocument } from "../model/document";
-import { RasterLayer } from "../model/layer";
+import { RasterLayer, VectorLayer } from "../model/layer";
 import { layerCanvas } from "./layer_cache";
+import { cssColor, drawVectorLayer, type ShapePreview } from "./shape_render";
 
 /** Where the document sits in a view: CSS pixels of view per document pixel, and its offset. */
 export interface ViewTransform {
@@ -44,14 +45,10 @@ function checkerPattern(g: CanvasRenderingContext2D, style: ViewStyle, dpi: numb
   return pattern;
 }
 
-function cssColor(c: Iterable<number>) {
-  const [r, g, b, a] = c;
-  return `rgba(${r * 255}, ${g * 255}, ${b * 255}, ${a})`;
-}
-
 /**
  * Draws the well, the transparency pattern, the background and every visible layer under
- * `t`. The context's transform is reset to CSS pixels when it returns.
+ * `t`. Shapes a move preview holds are drawn moved. The context's transform is reset to CSS
+ * pixels when it returns.
  */
 export function drawDocument(
   g: CanvasRenderingContext2D,
@@ -60,7 +57,8 @@ export function drawDocument(
   cssWidth: number,
   cssHeight: number,
   dpi: number,
-  style: ViewStyle
+  style: ViewStyle,
+  preview?: ShapePreview
 ) {
   g.setTransform(dpi, 0, 0, dpi, 0, 0);
   g.globalAlpha = 1;
@@ -82,11 +80,15 @@ export function drawDocument(
   g.fillRect(0, 0, doc.width, doc.height);
 
   for (const layer of doc.layers) {
-    if (!layer.visible || !(layer instanceof RasterLayer)) {
+    if (!layer.visible) {
       continue;
     }
-    g.globalAlpha = layer.opacity;
-    g.drawImage(layerCanvas(layer, doc.width, doc.height), 0, 0);
+    if (layer instanceof RasterLayer) {
+      g.globalAlpha = layer.opacity;
+      g.drawImage(layerCanvas(layer, doc.width, doc.height), 0, 0);
+    } else if (layer instanceof VectorLayer) {
+      drawVectorLayer(g, layer, preview);
+    }
   }
 
   g.globalAlpha = 1;

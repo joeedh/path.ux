@@ -1,5 +1,6 @@
 import { simple, nstructjs, Vector4, type DataAPI, type DataStruct } from "path.ux";
-import { Layer, RasterLayer } from "./layer";
+import { Layer, RasterLayer, VectorLayer } from "./layer";
+import { Shape, RectShape, EllipseShape, LineShape } from "./shape";
 
 export const DEFAULT_WIDTH = 1024;
 export const DEFAULT_HEIGHT = 768;
@@ -72,6 +73,45 @@ paint.PaintDocument {
     const layer = new RasterLayer(this.width, this.height);
     layer.id = id;
     return layer;
+  }
+
+  /** A vector layer, not yet added. */
+  makeVectorLayer(id = this.newId()) {
+    this.reserveId(id);
+    const layer = new VectorLayer();
+    layer.id = id;
+    return layer;
+  }
+
+  /** Every vector layer, bottom first. */
+  get vectorLayers(): VectorLayer[] {
+    return this.layers.filter((layer): layer is VectorLayer => layer instanceof VectorLayer);
+  }
+
+  /** The shape with `id` and the layer holding it. */
+  findShape(id: number): { layer: VectorLayer; shape: Shape } | undefined {
+    for (const layer of this.vectorLayers) {
+      const shape = layer.getShape(id);
+      if (shape) {
+        return { layer, shape };
+      }
+    }
+    return undefined;
+  }
+
+  getShape(id: number): Shape | undefined {
+    return this.findShape(id)?.shape;
+  }
+
+  /** Every shape of every vector layer, bottom first. */
+  get allShapes(): Shape[] {
+    return this.vectorLayers.flatMap((layer) => layer.shapes);
+  }
+
+  /** The selected shapes that still exist, in the order their layer draws them. */
+  get selectedShapes(): Shape[] {
+    const selected = new Set(this.selection);
+    return this.allShapes.filter((shape) => selected.has(shape.id));
   }
 
   getLayer(id: number): Layer | undefined {
@@ -171,7 +211,33 @@ paint.PaintDocument {
       },
     });
     // each layer class, so the datapath catalogue lists every class's fields
-    layers.validStructs = [api.mapStruct(RasterLayer, true)];
+    layers.validStructs = [api.mapStruct(RasterLayer, true), api.mapStruct(VectorLayer, true)];
+
+    // every shape of every vector layer, by id (doc.shapes[12].x1)
+    const shapes = st.list<PaintDocument | undefined, number, Shape | undefined>("", "shapes", {
+      getStruct(api: DataAPI, doc: PaintDocument | undefined, key: number) {
+        const shape = doc?.getShape(key);
+        return api.mapStruct((shape?.constructor ?? Shape) as typeof Shape, false);
+      },
+      get(_api: DataAPI, doc: PaintDocument, key: number) {
+        return doc.getShape(key);
+      },
+      getKey(_api: DataAPI, _doc: PaintDocument, shape: Shape | undefined) {
+        return shape?.id;
+      },
+      getActive(_api: DataAPI, doc: PaintDocument) {
+        return doc.getShape(doc.activeShape);
+      },
+      getIter(_api: DataAPI, doc: PaintDocument) {
+        return doc.allShapes;
+      },
+      getLength(_api: DataAPI, doc: PaintDocument) {
+        return doc.allShapes.length;
+      },
+    });
+    shapes.validStructs = [RectShape, EllipseShape, LineShape].map((cls) =>
+      api.mapStruct(cls, true)
+    );
 
     return st;
   }

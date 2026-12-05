@@ -1,7 +1,8 @@
 import { EnumProperty, IntProperty, type CanRunResult, type ContextLike } from "path.ux";
 
 import type { PaintDocument } from "../model/document";
-import { LayerTypes, RasterLayer, type Layer } from "../model/layer";
+import { LayerTypes, RasterLayer, VectorLayer, type Layer } from "../model/layer";
+import type { Shape } from "../model/shape";
 import { TileStore } from "../brush/tiles";
 import { DocOp, checkAgain, paintCtx } from "./op_base";
 
@@ -46,14 +47,6 @@ export class AddLayerOp extends DocOp<{ type: EnumProperty }> {
     };
   }
 
-  static canRun(_ctx: ContextLike, toolop?: AddLayerOp): CanRunResult {
-    if (toolop?.inputs.type.getValue() === LayerTypes.VECTOR) {
-      // CLAUDENOTE: vector layers arrive in milestone 5, which removes this refusal
-      return { reason: "Vector layers are not available yet." };
-    }
-    return true;
-  }
-
   undoPreDoc() {}
 
   calcUndoMem() {
@@ -61,10 +54,11 @@ export class AddLayerOp extends DocOp<{ type: EnumProperty }> {
   }
 
   exec(ctx: ContextLike) {
-    checkAgain(this, AddLayerOp.canRun(ctx, this));
-
     const doc = docOf(ctx);
-    const layer = doc.makeRasterLayer(this._id);
+    const layer =
+      this.inputs.type.getValue() === LayerTypes.VECTOR
+        ? doc.makeVectorLayer(this._id)
+        : doc.makeRasterLayer(this._id);
     this._id = layer.id;
     layer.name = `Layer ${layer.id}`;
 
@@ -135,9 +129,13 @@ export class DeleteLayerOp extends DocOp {
   }
 }
 
-/** Copies the active layer above itself and makes the copy active. */
+/**
+ * Copies the active layer above itself and makes the copy active. A vector layer's shapes
+ * get new ids, and a redo makes the same ones.
+ */
 export class DuplicateLayerOp extends DocOp {
   private _id: number | undefined;
+  private _shapeIds: number[] | undefined;
 
   static tooldef() {
     return {
@@ -173,6 +171,13 @@ export class DuplicateLayerOp extends DocOp {
     copy.name = `${source.name} copy`;
     if (copy instanceof RasterLayer) {
       copy.markAllDirty(doc.width, doc.height);
+    }
+    if (copy instanceof VectorLayer) {
+      const ids = (this._shapeIds ??= copy.shapes.map(() => doc.newId()));
+      copy.shapes.forEach((shape, i) => {
+        doc.reserveId(ids[i]);
+        shape.id = ids[i];
+      });
     }
 
     doc.layers.splice(indexOf(doc, source.id) + 1, 0, copy);
@@ -299,9 +304,11 @@ export class SetActiveLayerOp extends DocOp<{ id: IntProperty }> {
   }
 }
 
-/** Empties the active layer. A raster layer undoes from tiles. */
+/** Empties the active layer. A raster layer undoes from tiles, a vector layer from its shape list. */
 export class ClearLayerOp extends DocOp {
   private _tiles: TileStore | undefined;
+  // the removed shapes are out of the document, so holding them holds no live reference
+  private _shapes: Shape[] = [];
   private _id = -1;
 
   static tooldef() {
@@ -331,7 +338,7 @@ export class ClearLayerOp extends DocOp {
   }
 
   calcUndoMem() {
-    return this._tiles?.memSize() ?? 0;
+    return (this._tiles?.memSize() ?? 0) + this._shapes.length * 256;
   }
 
   exec(ctx: ContextLike) {
@@ -348,12 +355,26 @@ export class ClearLayerOp extends DocOp {
       this._tiles.finish(buf);
       layer.markAllDirty(doc.width, doc.height);
     }
+    if (layer instanceof VectorLayer) {
+      this._shapes = layer.shapes.slice();
+      for (const shape of this._shapes) {
+        layer.removeShape(shape.id);
+      }
+      doc.setSelection([], -1);
+    }
     notifyLayers(ctx);
   }
 
   undoDoc(ctx: ContextLike) {
     const doc = docOf(ctx);
     const layer = doc.getLayer(this._id);
+
+    if (layer instanceof VectorLayer) {
+      for (const shape of this._shapes) {
+        layer.insertShape(shape);
+      }
+      this._shapes = [];
+    }
 
     if (layer instanceof RasterLayer && this._tiles) {
       this._tiles.restoreBefore({ pixels: layer.pixels, width: doc.width, height: doc.height });

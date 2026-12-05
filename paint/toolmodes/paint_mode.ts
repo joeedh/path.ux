@@ -19,7 +19,7 @@ export class PaintMode extends ToolMode {
   }
 
   onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget) {
-    if (e.button !== 0 || target.kind !== "canvas") {
+    if (e.button !== 0 || target.kind === "none") {
       return false;
     }
 

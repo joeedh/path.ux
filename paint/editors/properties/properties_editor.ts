@@ -12,6 +12,7 @@ import { makeEditorBody } from "../editor_body";
 import type { ToolSettings } from "../../model/toolsettings";
 import { getToolMode } from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
+import "../../toolmodes/shape_mode";
 
 /**
  * The Properties editor: a Tool tab built by the active tool mode, and a Document tab. The
@@ -65,6 +66,11 @@ paint.PropertiesEditor {
     if (mode !== this._mode) {
       this._mode = mode;
       this._buildToolTab(mode);
+    }
+
+    const con = this._toolTab;
+    if (con && mode !== undefined) {
+      getToolMode(mode)?.updateProperties(con as unknown as Container<ContextLike>);
     }
   }
 

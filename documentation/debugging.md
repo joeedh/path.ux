@@ -361,3 +361,58 @@ is not a constructor`.
   type-checked, so nothing flagged it. `expect(...).rejects.toThrow(undefined)` passes on any
   error, so an assertion written that way checked nothing.
 - **Fix.** Import it from scripts/path-controller/toolsys/toolop.ts, or from `path.ux` in app code.
+
+## NW.js or Electron runs an old build after a rebuild
+
+- **Symptom.** `pnpm nwjs --app=paint --port=9333` returns at once, and the app on that port
+  behaves like a build from hours ago: a refusal the source no longer has, for example.
+- **Cause.** An instance launched earlier on the same port is still running. The new launch hands
+  off to it and exits, and CDP reaches the old instance.
+- **Fix.** List `nw.exe` and `electron.exe` with `Get-CimInstance Win32_Process`, stop the one
+  whose command line names this checkout and has no `--type=` argument, and launch again.
+
+## A Shift-click from Playwright arrives without Shift
+
+- **Symptom.** `page.mouse.click(x, y, { modifiers: ["Shift"] })` selects as a plain click would.
+- **Cause.** `page.mouse.click` has no `modifiers` option, and ignores it silently. Only a
+  locator's `click` takes one.
+- **Fix.** Hold the key around the click: `keyboard.down("Shift")`, `mouse.click`,
+  `keyboard.up("Shift")`.
+
+## A Playwright spec cannot find an editor with `document.querySelector`
+
+- **Symptom.** `document.querySelector("paint-canvas-editor-x")` returns `null` in a spec,
+  though the editor is on screen.
+- **Cause.** Every area sits inside the screen's shadow root, which `querySelector` does not
+  enter. A locator pierces open shadow roots; `page.evaluate` code does not.
+- **Fix.** Reach the editor through the app: `C.screen.sareas.map((s) => s.area)`, and match
+  its `constructor.define().areaname`. A search for an element inside it must walk the editor's
+  own `shadowRoot` first, then each child's.
+
+## A canvas drag in a spec lands a few pixels off after a mode change
+
+- **Symptom.** Right after a mode switch, a drag computed with `docToPage` lands about 8 CSS
+  pixels from where it was aimed, and only on some runs.
+- **Cause.** Rebuilding an area's whole header with `makeHeader` leaves the new header without
+  height until its widgets are laid out, a frame or more later. The view below it moves up and
+  back for about 140 ms. A person sees the same jump.
+- **Fix.** Keep the header, and rebuild only a sub-row holding what changes. A header rebuilt
+  with `makeHeader` after the area's first `setCSS` also lacks its `AreaHeaderBG` fill until the
+  next theme change, since the row sets it in a `setCSSAfter` callback.
+
+## A rebuilt Properties tab flashes unstyled widgets
+
+- **Symptom.** For a frame or two after a tab is cleared and built again, its widgets show raw:
+  a large letter where a check box goes, and "error" beside a colour swatch.
+- **Cause.** Widgets built by `Container.prop` finish their set-up on their first update.
+- **Fix.** Build the widgets once and point them elsewhere with
+  `widget.setAttribute("datapath", path)`; the widget watches its new path on its next update.
+  Build them against a path that resolves, since a widget takes its label from the first
+  resolve.
+
+## A toolpath with commas between arguments does not parse
+
+- **Symptom.** `api.execTool(ctx, "shape.add(type=0, x1=100)")` throws `Parse error at line 1:
+Expected ID, not COMMA`.
+- **Cause.** Toolpath arguments are separated by spaces.
+- **Fix.** Write `shape.add(type=0 x1=100)`.

@@ -5,12 +5,15 @@ import {
   type CSSFont,
   type ContextLike,
   type IContextBase,
+  type ToolOp,
   type UIBaseDefinition,
 } from "path.ux";
 
 import { PaintIcons } from "../../core/icon_ids";
 import type { PaintDocument } from "../../model/document";
-import { RasterLayer, type Layer } from "../../model/layer";
+import { RasterLayer, VectorLayer, type Layer } from "../../model/layer";
+import type { Shape } from "../../model/shape";
+import { SelectModes, SelectShapesOp } from "../../ops/shape_ops";
 
 /** The icon sheet the list draws from: the library's small sheet. */
 const SHEET = 0;
@@ -18,13 +21,16 @@ const SHEET = 0;
 /**
  * The document's layers, top first, one row each: a visibility toggle, a lock toggle, the
  * layer's type and its name. A click makes a layer active and a double-click renames it.
- * Every change goes through a command or an undoable datapath set.
+ * A vector layer's row opens to show its shapes, top first; a click on one selects it, with
+ * Shift to toggle. Every change goes through a command or an undoable datapath set.
  */
 export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<CTX> {
   private _list: HTMLDivElement;
   private _key = "";
   // the id of the layer whose name is being edited
   private _renaming: number | undefined;
+  // vector layers whose shape rows are closed
+  private _closed = new Set<number>();
 
   constructor() {
     super();
@@ -67,7 +73,12 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
       ? [
           doc.activeLayer,
           this._renaming,
-          ...doc.layers.map((l) => `${l.id}:${l.name}:${l.visible}:${l.locked}`),
+          doc.selection.join(),
+          [...this._closed].join(),
+          ...doc.layers.map((l) => {
+            const shapes = l instanceof VectorLayer ? l.shapes.map((s) => s.id).join() : "";
+            return `${l.id}:${l.name}:${l.visible}:${l.locked}:${shapes}`;
+          }),
         ].join("|")
       : "";
 
@@ -85,9 +96,81 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
       return;
     }
 
+    const selected = new Set(doc.selection);
     for (const layer of doc.layers.slice().reverse()) {
       this._list.appendChild(this._makeRow(layer, layer.id === doc.activeLayer));
+
+      if (layer instanceof VectorLayer && !this._closed.has(layer.id)) {
+        for (const shape of layer.shapes.slice().reverse()) {
+          this._list.appendChild(this._makeShapeRow(shape, selected.has(shape.id)));
+        }
+      }
     }
+  }
+
+  private _makeShapeRow(shape: Shape, selected: boolean) {
+    const height = this.getDefault("ShapeRowHeight") as number;
+    const pad = this.getDefault("RowPadding") as number;
+    const bg = this.getDefault(selected ? "ShapeSelectedBG" : "RowBG") as string;
+
+    const row = document.createElement("div");
+    row.setAttribute("data-shape-id", "" + shape.id);
+    row.setAttribute("aria-selected", selected ? "true" : "false");
+    row.style.display = "flex";
+    row.style.alignItems = "center";
+    row.style.height = `${height}px`;
+    row.style.padding = `0px ${pad}px 0px ${this.getDefault("ShapeIndent") as number}px`;
+    row.style.background = bg;
+    row.style.cursor = "default";
+    row.style.userSelect = "none";
+
+    if (!selected) {
+      const hover = this.getDefault("RowHover") as string;
+      row.addEventListener("pointerenter", () => (row.style.background = hover));
+      row.addEventListener("pointerleave", () => (row.style.background = bg));
+    }
+
+    const name = document.createElement("div");
+    name.textContent = `${shape.typeName} ${shape.id}`;
+    name.style.flexGrow = "1";
+    name.style.overflow = "hidden";
+    name.style.textOverflow = "ellipsis";
+    name.style.whiteSpace = "nowrap";
+    name.style.font = (this.getDefault("ShapeRowFont") as CSSFont).genCSS();
+    name.style.color = this.getDefault(selected ? "ShapeSelectedText" : "RowText") as string;
+    row.appendChild(name);
+
+    row.addEventListener("click", (e) => {
+      const mode = e.shiftKey ? SelectModes.TOGGLE : SelectModes.SET;
+      this._run(SelectShapesOp.of([shape.id], mode));
+    });
+    return row;
+  }
+
+  // the control that opens and closes a vector layer's shape rows
+  private _makeDisclosure(layer: VectorLayer, active: boolean) {
+    const closed = this._closed.has(layer.id);
+    const size = this.getDefault("ToggleSize") as number;
+    const div = document.createElement("div");
+    div.textContent = closed ? "\u25B8" : "\u25BE";
+    div.title = closed ? "Show this layer's shapes" : "Hide this layer's shapes";
+    div.setAttribute("data-toggle", "open");
+    div.setAttribute("role", "button");
+    div.style.width = div.style.minWidth = `${size}px`;
+    div.style.textAlign = "center";
+    div.style.font = (this.getDefault("RowFont") as CSSFont).genCSS();
+    div.style.color = this.getDefault(active ? "RowActiveText" : "RowDimText") as string;
+
+    div.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (closed) {
+        this._closed.delete(layer.id);
+      } else {
+        this._closed.add(layer.id);
+      }
+    });
+    div.addEventListener("dblclick", (e) => e.stopPropagation());
+    return div;
   }
 
   private _makeRow(layer: Layer, active: boolean) {
@@ -140,6 +223,9 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     row.appendChild(
       this._renaming === layer.id ? this._makeNameEditor(layer) : this._makeName(layer, active)
     );
+    if (layer instanceof VectorLayer && layer.shapes.length > 0) {
+      row.appendChild(this._makeDisclosure(layer, active));
+    }
 
     row.addEventListener("click", () => this._setActive(layer.id));
     return row;
@@ -261,6 +347,16 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     }
 
     ctx.api.execTool(ctx, `layer.set_active(id=${id})`).catch((error: unknown) => {
+      if (!reportIfRefused(error, ctx)) {
+        console.error(error);
+      }
+    });
+  }
+
+  // an id list cannot be written in a toolpath string, so the op is built as an object
+  private _run(op: ToolOp) {
+    const ctx = this.ctx as unknown as ContextLike | undefined;
+    ctx?.toolstack.execTool(ctx, op).catch((error: unknown) => {
       if (!reportIfRefused(error, ctx)) {
         console.error(error);
       }

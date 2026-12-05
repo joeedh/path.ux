@@ -11,6 +11,19 @@ import {
   SetActiveLayerOp,
 } from "./layer_ops";
 import { ViewActualSizeOp, ViewFitOp, ViewPanOp, ViewZoomOp } from "./view_ops";
+import {
+  AddShapeOp,
+  DeleteShapesOp,
+  DuplicateShapesOp,
+  OrderShapesOp,
+  SelectAllShapesOp,
+  SelectNoneOp,
+  SelectShapesOp,
+  TranslateShapesOp,
+} from "./shape_ops";
+import { BoxSelectOp, CreateShapeOp, PickDragOp } from "./shape_gestures";
+import { CopyShapesOp, CutShapesOp, PasteShapesOp } from "./clipboard_ops";
+import { SetShapeToolOp, SetToolModeOp } from "./toolmode_ops";
 
 /** Every op the app defines. They are registered from this list, and a test walks it. */
 export const paintOps = [
@@ -28,6 +41,22 @@ export const paintOps = [
   ViewZoomOp,
   ViewFitOp,
   ViewActualSizeOp,
+  SetToolModeOp,
+  SetShapeToolOp,
+  AddShapeOp,
+  TranslateShapesOp,
+  SelectShapesOp,
+  SelectAllShapesOp,
+  SelectNoneOp,
+  DeleteShapesOp,
+  DuplicateShapesOp,
+  OrderShapesOp,
+  CopyShapesOp,
+  CutShapesOp,
+  PasteShapesOp,
+  CreateShapeOp,
+  PickDragOp,
+  BoxSelectOp,
 ] as const;
 
 /** Registers the app's ops. Safe to call more than once. */

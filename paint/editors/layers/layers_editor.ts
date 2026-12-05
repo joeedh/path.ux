@@ -14,12 +14,14 @@ import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import { getToolMode } from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
+import "../../toolmodes/shape_mode";
 import type { LayerList } from "./layer_list";
 import "./layer_list";
 
 /** The commands under the list, each with the short label its button shows. */
 const COMMANDS: [string, string][] = [
-  [ToolPaths.LAYER_NEW_RASTER, "New"],
+  [ToolPaths.LAYER_NEW_RASTER, "Raster"],
+  [ToolPaths.LAYER_NEW_VECTOR, "Vector"],
   [ToolPaths.LAYER_DUPLICATE, "Duplicate"],
   [ToolPaths.LAYER_DELETE, "Delete"],
   [ToolPaths.LAYER_UP, "Up"],

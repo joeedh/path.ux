@@ -4,11 +4,14 @@ import type { PaintDocument } from "../../model/document";
 import { addFrameView, type FrameView } from "../../render/frame_loop";
 import { drawDocument } from "../../render/view_render";
 import type { ViewTransform } from "../../render/view_render";
+import type { ShapePreview } from "../../render/shape_render";
 
 /** What the view needs from the editor around it. */
 export interface CanvasViewHost {
   readonly doc: PaintDocument | undefined;
   readonly viewTransform: ViewTransform;
+  /** A shape gesture's preview; shapes it moves are drawn moved. */
+  readonly shapePreview: ShapePreview | undefined;
   /** Changes whenever the overlay must be drawn again. */
   overlayKey(): string;
   drawOverlay(g: CanvasRenderingContext2D): void;
@@ -144,12 +147,21 @@ export class CanvasView<CTX extends IContextBase = IContextBase>
       return;
     }
 
-    drawDocument(g, doc, host.viewTransform, this.width, this.height, dpi, {
-      well        : this.getDefault("WellColor") as string,
-      edge        : this.getDefault("DocumentEdge") as string,
-      checkerLight: this.getDefault("CheckerLight") as string,
-      checkerDark : this.getDefault("CheckerDark") as string,
-    });
+    drawDocument(
+      g,
+      doc,
+      host.viewTransform,
+      this.width,
+      this.height,
+      dpi,
+      {
+        well        : this.getDefault("WellColor") as string,
+        edge        : this.getDefault("DocumentEdge") as string,
+        checkerLight: this.getDefault("CheckerLight") as string,
+        checkerDark : this.getDefault("CheckerDark") as string,
+      },
+      host.shapePreview
+    );
 
     host.drawOverlay(g);
   }

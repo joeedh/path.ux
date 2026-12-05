@@ -1,5 +1,7 @@
 import { simple, nstructjs, type DataAPI, type DataStruct } from "path.ux";
 
+import type { Shape, ShapeOwner } from "./shape";
+
 /** The kinds of layer, as the `layer.add` command and the Layers editor name them. */
 export const LayerTypes = {
   RASTER: 0,
@@ -127,3 +129,95 @@ paint.RasterLayer {
   }
 }
 simple.DataModel.register(RasterLayer);
+
+/** A layer of shapes, drawn bottom first. Every shape it holds names it as its owner. */
+export class VectorLayer extends Layer implements ShapeOwner {
+  static STRUCT = nstructjs.inlineRegister(
+    this,
+    `
+paint.VectorLayer {
+  shapes : array(abstract(paint.Shape));
+}
+`
+  );
+
+  shapes: Shape[] = [];
+
+  constructor() {
+    super();
+    this.name = "Vector";
+  }
+
+  get layerType() {
+    return LayerTypes.VECTOR;
+  }
+
+  shapeChanged() {
+    this.revision++;
+  }
+
+  getShape(id: number): Shape | undefined {
+    return this.shapes.find((shape) => shape.id === id);
+  }
+
+  indexOfShape(id: number) {
+    return this.shapes.findIndex((shape) => shape.id === id);
+  }
+
+  /** Puts `shape` at `index`, or on top. */
+  insertShape(shape: Shape, index = this.shapes.length) {
+    shape.owner = this;
+    this.shapes.splice(Math.min(Math.max(index, 0), this.shapes.length), 0, shape);
+    this.revision++;
+  }
+
+  /** Takes a shape out, and returns it with the place it held. */
+  removeShape(id: number): { shape: Shape; index: number } | undefined {
+    const index = this.indexOfShape(id);
+    if (index < 0) {
+      return undefined;
+    }
+    const [shape] = this.shapes.splice(index, 1);
+    shape.owner = undefined;
+    this.revision++;
+    return { shape, index };
+  }
+
+  /** Puts the shapes in the order of `ids`. A shape the list leaves out keeps its place at the end. */
+  setOrder(ids: number[]) {
+    const byId = new Map(this.shapes.map((shape) => [shape.id, shape]));
+    const ordered = ids.flatMap((id) => byId.get(id) ?? []);
+    const rest = this.shapes.filter((shape) => !ids.includes(shape.id));
+    this.shapes = [...ordered, ...rest];
+    this.revision++;
+  }
+
+  /** The top shape that (x, y) touches, allowing `tolerance` document pixels. */
+  hitTest(x: number, y: number, tolerance: number): Shape | undefined {
+    for (let i = this.shapes.length - 1; i >= 0; i--) {
+      if (this.shapes[i].hitTest(x, y, tolerance)) {
+        return this.shapes[i];
+      }
+    }
+    return undefined;
+  }
+
+  /** Copies the layer. The copies of its shapes keep their ids, so callers give them new ones. */
+  copyTo(b: Layer) {
+    super.copyTo(b);
+    if (b instanceof VectorLayer) {
+      b.shapes = [];
+      for (const shape of this.shapes) {
+        b.insertShape(shape.copy(shape.id));
+      }
+    }
+  }
+
+  loadSTRUCT(reader: nstructjs.StructReader<this>) {
+    reader(this);
+    for (const shape of this.shapes) {
+      shape.owner = this;
+    }
+  }
+}
+simple.DataModel.register(VectorLayer);

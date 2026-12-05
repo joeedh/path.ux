@@ -121,13 +121,13 @@ test("double-clicking a layer's name renames it, and Escape leaves it as it was"
   expect((await layers(page))[0].name).toBe("Sky");
 });
 
-test("the New button adds a layer above, and clicking a row makes it active", async ({ page }) => {
+test("the Raster button adds a layer above, and clicking a row makes it active", async ({
+  page,
+}) => {
   await openApp(page);
   const [first] = await layers(page);
 
-  await page
-    .locator('paint-layers-editor-x button-x[title^="Add a layer above the active one"]')
-    .click();
+  await page.locator('paint-layers-editor-x button-x[name="Raster"]').click();
   await expect.poll(async () => (await layers(page)).length).toBe(2);
 
   const active = () => page.evaluate(() => (window as unknown as LayersWindow).C.doc.activeLayer);
