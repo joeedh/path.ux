@@ -22,9 +22,10 @@ changed (1)
 dropped (2)
   house.no-dead-bindings: speaks only about key bindings
   house.no-borrowed-keys: speaks only about key bindings
-judgement (2)
+judgement (3)
   house.select-all-key: one key in every editor becomes one kind of route in every editor, which asks for less
   house.select-none-key: one key in every editor becomes one kind of route in every editor, which asks for less
+  house.every-command-is-visible: the waiver for diagram.place_shape was judged for desktop input, and excuses nothing under touch until it is judged again
 added (2)
   touch.toolbar-fits: a consequence of the larger targets on a narrow screen
   touch.quiet-press: a mouse press is never taken away, so the desktop set did not ask
@@ -80,7 +81,8 @@ rule touch.toolbar-fits: forbid more than 5 controls with the role tool-button i
 rule touch.quiet-press: forbid a press from changing anything before the pointer lifts, holds or moves
   why The system can take a touch away at any moment, so a press alone must change nothing.
 
-violated (28)
+violated (29)
+  [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input
   [static] house.machines-sound: canvas.pick: pressed: the machine holds the input in pressed with no touch event that restores what it changed
   [static] house.machines-sound: canvas.pick: dragging: the machine holds the input in dragging with no touch event that restores what it changed
   [static] house.machines-sound: canvas.pick: toggle: no row that does toggle can fire with touch input

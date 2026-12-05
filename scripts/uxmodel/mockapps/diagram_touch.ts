@@ -404,9 +404,10 @@ export class CanvasEditor extends Editor<DiagramDoc> {
     });
 
     ux.waive({
-      rule   : "house.every-command-is-visible",
-      subject: PlaceShape.id,
+      rule    : "house.every-command-is-visible",
+      subject : PlaceShape.id,
       why: "Placing a shape is a touch on the canvas; the drawing tools that arm it are in a menu.",
+      profiles: ["desktop", "touch"],
     });
 
     ux.guarantee({

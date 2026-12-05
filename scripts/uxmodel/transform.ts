@@ -1,6 +1,6 @@
 import { type RuleSet } from "./check";
 import { TOUCH } from "./library";
-import { hasEvent } from "./machine";
+import { DESKTOP, hasEvent } from "./machine";
 import { type Rule } from "./model";
 
 /**
@@ -144,6 +144,18 @@ export function toTouch(
     out.push(...result.rules);
     log.push(result.entry);
   }
+  // a waiver's reason was judged for the input the set was written for
+  const from = rules.profile?.name ?? DESKTOP.name;
+  const ids = new Set(out.map((rule) => rule.id));
+  for (const waiver of rules.waivers ?? []) {
+    if (ids.has(waiver.rule) && !(waiver.profiles ?? []).includes(TOUCH.name)) {
+      log.push({
+        rule  : waiver.rule,
+        action: "judgement",
+        note: `the waiver for ${waiver.subject} was judged for ${from} input, and excuses nothing under touch until it is judged again`,
+      });
+    }
+  }
 
   if (!rules.rules.some((rule) => rule.kind === "min-target")) {
     out.push({
@@ -185,7 +197,16 @@ export function toTouch(
     });
   }
 
-  return { rules: { name: rules.name, rules: out, profile: TOUCH }, log };
+  return {
+    rules: {
+      name     : rules.name,
+      rules    : out,
+      profile  : TOUCH,
+      waivers  : rules.waivers,
+      movedFrom: from,
+    },
+    log,
+  };
 }
 
 /** Renders a transformation log, grouped by what happened to each rule. */

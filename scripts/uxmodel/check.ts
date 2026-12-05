@@ -64,6 +64,10 @@ export interface RuleSet {
   readonly name: string;
   readonly rules: readonly Rule[];
   readonly profile?: Profile;
+  /** The application's waivers, which a transformation lists for a new judgement. */
+  readonly waivers?: readonly Waiver[];
+  /** The profile a transformation moved the set from. */
+  readonly movedFrom?: string;
 }
 
 export interface Evidence {
@@ -216,7 +220,7 @@ export function rulesFor(model: Model, name: string, house: readonly Rule[]): Ru
     rules.push(...rulesOfImplementation(impl));
   }
   rules.push(...model.guarantees);
-  return { name, rules };
+  return { name, rules, waivers: model.waivers };
 }
 
 function selected(model: Model, selector: CommandSelector): string[] {
@@ -1209,7 +1213,18 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     );
     if (finding.status === "violated" && waiver !== undefined) {
       used.add(waiver);
-      return { ...finding, status: "waived", message: `${finding.message}; waived: ${waiver.why}` };
+      if (judgedFor(waiver, rules, frame.profile)) {
+        return {
+          ...finding,
+          status : "waived",
+          message: `${finding.message}; waived: ${waiver.why}`,
+        };
+      }
+      const judged = waiver.profiles?.join(" and ") ?? rules.movedFrom;
+      return {
+        ...finding,
+        message: `${finding.message}; a waiver judged for ${judged} input names it, and needs a new judgement for ${frame.profile.name} input`,
+      };
     }
     return finding;
   });
@@ -1222,7 +1237,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     ...out.map((finding) => finding.rule),
   ]);
   for (const waiver of model.waivers) {
-    if (!used.has(waiver) && applied.has(waiver.rule)) {
+    if (!used.has(waiver) && applied.has(waiver.rule) && judgedFor(waiver, rules, frame.profile)) {
       settled.push({
         rule   : waiver.rule,
         status : "violated",
@@ -1233,6 +1248,13 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     }
   }
   return settled;
+}
+
+/** Tells whether a waiver's reason was judged for the profile a rule set is checked under. */
+function judgedFor(waiver: Waiver, rules: RuleSet, profile: Profile): boolean {
+  return waiver.profiles === undefined
+    ? rules.movedFrom === undefined
+    : waiver.profiles.includes(profile.name);
 }
 
 /**

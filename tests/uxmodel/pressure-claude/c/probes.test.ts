@@ -1,4 +1,4 @@
-// Pressure-test probes (agent c). Each test pins what the code does today, not what it should do.
+// Pressure-test probes (agent c), kept as regression tests of the corrected output
 import { describe, expect, it } from "vitest";
 import { check, rulesFor, type RuleSet } from "../../../../scripts/uxmodel/check";
 import { Mode, Pointer } from "../../../../scripts/uxmodel/library";
@@ -175,7 +175,7 @@ describe("claim 5: transforms that weaken a rule without saying so", () => {
     `);
   });
 
-  it("lets a desktop waiver excuse a command that has no route left on touch", () => {
+  it("does not let a desktop waiver excuse a command that has no route left on touch", () => {
     const M = machine("p.hover", "idle", [
       row("idle", "press", "idle"),
       row("idle", "hover", "idle", { when: eq(target, "empty"), command: Zoom.id }),
@@ -204,10 +204,20 @@ describe("claim 5: transforms that weaken a rule without saying so", () => {
       .map((f) => `${f.rule} ${f.status}: ${f.message}`);
     expect(aboutZoom).toMatchInlineSnapshot(`
       [
-        "house.every-command-is-visible waived: needs a route by menu or button; has none, and 2 route(s) that never work with touch input; waived: Zoom is a key and a hover; it needs no button.",
+        "house.every-command-is-visible violated: needs a route by menu or button; has none, and 2 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input",
       ]
     `);
-    expect(listed(findings, "violated")).toMatchInlineSnapshot(`[]`);
+    expect(listed(findings, "violated")).toHaveLength(1);
+    expect(moved.log.filter((e) => e.action === "judgement" && e.note.includes("waiver")))
+      .toMatchInlineSnapshot(`
+      [
+        {
+          "action": "judgement",
+          "note": "the waiver for p.zoom was judged for desktop input, and excuses nothing under touch until it is judged again",
+          "rule": "house.every-command-is-visible",
+        },
+      ]
+    `);
   });
 });
 

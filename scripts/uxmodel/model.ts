@@ -331,6 +331,11 @@ export interface Waiver {
   /** The subject of the finding to waive, such as a command id. */
   readonly subject: string;
   readonly why: string;
+  /**
+   * The profiles the reason was judged for. Absent means the profile of the rule set the
+   * application wrote it against, and a rule set moved to another profile does not carry it.
+   */
+  readonly profiles?: readonly string[];
 }
 
 /** A boolean state whose value is a closed predicate over other state. */

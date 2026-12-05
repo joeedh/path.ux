@@ -39,7 +39,9 @@ describe("mobile test: the desktop diagram editor under touch rules", () => {
       "house.machines-sound: no row that does toggle can fire with touch input",
       "house.machines-sound: no row that does restore can fire with touch input",
     ]);
-    expect(violated).toHaveLength(28);
+    // the desktop waiver for place_shape needs a new judgement before it excuses anything
+    expect(count("needs a new judgement for touch input")).toBe(1);
+    expect(violated).toHaveLength(29);
   });
 
   it("still passes the desktop rules it was written for", () => {
