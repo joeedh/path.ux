@@ -1,17 +1,10 @@
 import { type Finding, type Frame } from "./check_frame";
 import { QuietPressTrace } from "./library";
-import {
-  firingRows,
-  hasEvent,
-  machineIssues,
-  rowWrites,
-  transitionText,
-  whenBlocked,
-  writesInto,
-  type CommandWrites,
-} from "./machine";
+import { hasEvent, transitionText } from "./machine";
+import { firingRows, machineIssues } from "./machine_issues";
+import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
-import { always, and, never, not, or, predText, type Pred } from "./predicate";
+import { always, and, never, or, predText, type Pred } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 import { evalTraceRule } from "./trace_rules";
 
@@ -39,7 +32,7 @@ export function checkQuietPress(
       profile,
       frame.assume,
       takenFirst(model, def.id),
-      commandWrites(model)
+      effectsOf(model)
     );
     for (const t of [...sure, ...maybe]) {
       if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
@@ -139,9 +132,9 @@ export function takenFirst(model: Model, machine: string, surface?: string) {
         );
 }
 
-/** Reads the writes each command of a model declares. */
-export function commandWrites(model: Model): CommandWrites {
-  return (id) => model.commands.get(id)?.writes;
+/** Reads the writes each command of a model declares, and the model's derived terms. */
+export function effectsOf(model: Model): Effects {
+  return { commandWrites: (id) => model.commands.get(id)?.writes, definitions: model.definitions };
 }
 
 export function checkMachines(
@@ -152,10 +145,14 @@ export function checkMachines(
   const out: Finding[] = [];
   for (const def of model.machines.values()) {
     const before = out.length;
-    const writes = commandWrites(model);
-    const issues = machineIssues(def, profile, frame.assume, writes);
-    const blocked = whenBlocked(def, writes);
-    const taken = takenFirst(model, def.id);
+    const effects = effectsOf(model);
+    const issues = machineIssues(def, profile, frame.assume, effects);
+    const paths = new MachinePaths(def, {
+      profile,
+      assume    : frame.assume,
+      takenFirst: takenFirst(model, def.id),
+      effects,
+    });
     const inert = issues.filter((issue) => issue.kind === "inert-row").length;
     for (const issue of issues) {
       // a row that only this platform cannot fire is no fault of the table
@@ -170,73 +167,61 @@ export function checkMachines(
         message: issue.message,
       });
     }
+    const unreachable = (state: string) =>
+      issues.some(
+        (issue) => issue.kind === "unreachable-state" && issue.subject === state && !issue.undecided
+      );
 
-    // a row that runs a command must not be able to fire while the command refuses, and a row
-    // fires only where no earlier row for the same state and event matches
+    // a row that runs a command must not be able to fire while the command refuses
     def.transitions.forEach((t, index) => {
       const command = t.command === undefined ? undefined : model.commands.get(t.command);
       if (t.command === undefined) {
         return;
       }
-      const subject = `${def.id}: ${t.from} --${t.on}--> ${t.to}`;
+      const base = {
+        rule   : rule.id,
+        tier   : "static",
+        subject: `${def.id}: ${t.from} --${t.on}--> ${t.to}`,
+      } as const;
       if (command === undefined) {
         out.push({
-          rule  : rule.id,
-          status: "violated",
-          tier  : "static",
-          subject,
+          ...base,
+          status : "violated",
           message: `the row runs the unknown command ${t.command}`,
         });
-      } else if (command.opaque) {
+        return;
+      }
+      if (command.opaque) {
         out.push({
-          rule  : rule.id,
-          status: "unverified",
-          tier  : "static",
-          subject,
+          ...base,
+          status : "unverified",
           message: `the row runs ${command.id}, whose availability is decided in opaque code`,
         });
-      } else {
-        const earlier = def.transitions
-          .slice(0, index)
-          .filter((other) => other.from === t.from && other.on === t.on)
-          .map((other) => other.when ?? always);
-        const requires = command.requires ?? always;
-        const assume = [...profile.assume, ...frame.assume];
-        // a press an earlier machine on the surface takes never reaches a row out of the start state
-        const free = t.from === def.initial ? not(taken(t.on)) : always;
-        const fires = and(t.when ?? always, not(or(...earlier)), free);
-        const result = implies(and(def.when ?? always, fires), requires, assume);
-        // at a row where `when` may no longer hold, a proof that needs it decides nothing
-        const loose =
-          result.status === "holds" && blocked.has(t) ? implies(fires, requires, assume) : result;
-        const base = { rule: rule.id, tier: "static", subject } as const;
-        // the row's handler runs before the command, so it may change what the command reads
-        if (
-          t.does !== undefined &&
-          writesInto(rowWrites(def, { ...t, command: undefined }, writes), requires)
-        ) {
-          out.push({
-            ...base,
-            status : "unverified",
-            message: `the row's handler ${t.does} runs before ${command.id} and may change what ${command.id} requires`,
-          });
-        } else if (result.status === "fails") {
-          out.push({
-            ...base,
-            status : "violated",
-            message: `the row can fire while ${command.id} refuses: ${witnessText(result.witness)}`,
-          });
-        } else if (result.status === "unknown") {
-          out.push({ ...base, status: "unverified", message: result.reason });
-        } else if (loose.status === "fails") {
-          out.push({
-            ...base,
-            status : "unverified",
-            message: `the row can fire while ${command.id} refuses (${witnessText(loose.witness)}) unless the machine's condition still holds here, and a handler or command on the way may change what it reads`,
-          });
-        } else if (loose.status === "unknown") {
-          out.push({ ...base, status: "unverified", message: loose.reason });
-        }
+        return;
+      }
+      const answer = paths.holds(
+        index,
+        command.requires ?? always,
+        `the requirement of ${command.id}`
+      );
+      if (answer.status === "never" && unreachable(t.from)) {
+        out.push({
+          ...base,
+          status : "violated",
+          message: `the row never fires, because no sequence of events leads to its state ${t.from}`,
+        });
+      } else if (answer.status === "violated") {
+        out.push({
+          ...base,
+          status : "violated",
+          message: `the row can fire while ${command.id} refuses: ${answer.witness}`,
+        });
+      } else if (answer.status === "unverified") {
+        out.push({
+          ...base,
+          status : "unverified",
+          message: `could not decide whether the row can fire while ${command.id} refuses: ${answer.reason}`,
+        });
       }
     });
 

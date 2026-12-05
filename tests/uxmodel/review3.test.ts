@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { check } from "../../scripts/uxmodel/check";
 import { Pointer, TOUCH } from "../../scripts/uxmodel/library";
-import { machine, machineIssues, row } from "../../scripts/uxmodel/machine";
+import { machine, row } from "../../scripts/uxmodel/machine";
+import { machineIssues } from "../../scripts/uxmodel/machine_issues";
 import { Model, scope, type Rule } from "../../scripts/uxmodel/model";
 import { eq } from "../../scripts/uxmodel/predicate";
 import { listed } from "./probe";

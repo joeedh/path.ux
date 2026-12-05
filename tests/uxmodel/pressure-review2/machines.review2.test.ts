@@ -1,5 +1,6 @@
 // Second review: machines, `when` and handler writes. `// FAULT:` marks an output that is wrong
-// today, `// OK:` one that is right. Each probe asserts what the checker does now
+// today, `// FIXED:` one that was wrong and is now asserted correct, and `// OK:` one that was
+// right all along. Each probe asserts what the checker does now
 import { describe, expect, it } from "vitest";
 import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { machine, row, type MachineDef } from "../../../scripts/uxmodel/machine";
@@ -77,12 +78,9 @@ describe("review 2: what an earlier row leaves in place", () => {
         surface = ux.surface("view", { facts: () => new Map(), machines: [[def, {}]] });
       })
     );
-    // FAULT: nothing writes sel while the machine holds the pointer, so the release always comes
-    // with the selection the press saw, and move never refuses. checkMachines judges the release
-    // row over every state, and the witness it gives cannot be reached
-    expect(statuses(run(app, [rule("machines-sound")]), "machines-sound")).toEqual([
-      "violated m: drag --release--> idle",
-    ]);
+    // FIXED: nothing writes sel while the machine holds the pointer, so the press guard is still
+    // a fact at the release, and move never refuses
+    expect(statuses(run(app, [rule("machines-sound")]), "machines-sound")).toEqual(["proved m"]);
     // with the selection empty the press finds no row, so the release reaches no row either
     app.pointer(surface, "press", {});
     app.pointer(surface, "release", {});
@@ -105,19 +103,23 @@ describe("review 2: what an earlier row leaves in place", () => {
     ];
     const commands = [{ id: "drop", requires: eq(dragging, true) }];
     const rules = { name: "r", rules: [rule("machines-sound")] };
-    // FAULT: grab declares no writes, so it may set dragging, and the release row's own-handler
-    // test in checkMachines looks only at the row's own `does`. Unverified is the sound answer
+    // FIXED: grab declares no writes, so it may set dragging, and no path to the release leaves
+    // dragging as the start state had it
     const open = surfaceModel([machine("m", "idle", rows)], commands);
-    expect(statuses(check(open, rules), "machines-sound")).toEqual([
-      "violated m: drag --release--> idle",
+    const openFindings = check(open, rules);
+    expect(statuses(openFindings, "machines-sound")).toEqual([
+      "unverified m: drag --release--> idle",
     ]);
-    // FAULT: the same when grab declares that it writes dragging
+    expect(openFindings.find((f) => f.rule === "machines-sound")?.message).toBe(
+      "could not decide whether the row can fire while drop refuses: the handler grab may change what the requirement of drop reads"
+    );
+    // FIXED: the same when grab declares that it writes dragging
     const declared = surfaceModel(
       [machine("m", "idle", rows, undefined, { grab: [dragging] })],
       commands
     );
     expect(statuses(check(declared, rules), "machines-sound")).toEqual([
-      "violated m: drag --release--> idle",
+      "unverified m: drag --release--> idle",
     ]);
     // OK: a grab that declares it writes nothing leaves dragging as the press found it
     const quiet = surfaceModel([machine("m", "idle", rows, undefined, { grab: [] })], commands);
@@ -143,10 +145,16 @@ describe("review 2: what an earlier row leaves in place", () => {
       rules: [rule("machines-sound"), rule("quiet-press"), route("act", ["gesture"])],
     };
     const first = check(released, rules);
-    // FAULT: x is true when the press leaves idle and nothing writes it, so the row that runs
-    // act never fires. commandReachable judges each row alone, over every state
-    expect(statuses(first, "route.act")).toEqual(["proved act"]);
-    expect(statuses(first, "machines-sound")).toEqual(["proved m"]);
+    // FIXED: x is true when the press leaves idle and nothing writes it, so the row that runs
+    // act never fires, and the route is refuted
+    expect(statuses(first, "route.act")).toEqual(["violated act"]);
+    expect(statuses(first, "machines-sound")).toEqual([
+      "violated m: drag --release--> idle [r2.x = false]: run act",
+      "violated m: act",
+    ]);
+    expect(first.find((f) => f.rule === "machines-sound")?.message).toBe(
+      "the guard can never hold in drag, where r2.x = true always holds"
+    );
 
     const pressed = surfaceModel(
       [
@@ -159,10 +167,8 @@ describe("review 2: what an earlier row leaves in place", () => {
       ],
       [{ id: "act" }]
     );
-    // FAULT: the same row on a second press, which firingRows calls sure to fire
-    expect(statuses(check(pressed, rules), "quiet-press")).toEqual([
-      "violated m: armed --press--> idle [r2.x = false]: run act",
-    ]);
+    // FIXED: the same row on a second press never fires, so no press runs a command
+    expect(statuses(check(pressed, rules), "quiet-press")).toEqual(["proved machines"]);
   });
 
   it("M4 a handler that writes the input of a derived term `when` reads", () => {
@@ -207,10 +213,9 @@ describe("review 2: what an earlier row leaves in place", () => {
     // the release fired the row, and save refused
     expect(app.trace[1]).toMatchObject({ takenBy: "machine w", command: "save", ran: false });
     const findings = run(app, [rule("machines-sound")], { trace: true });
-    // FAULT: writesInto compares the written terms with the terms `when` reads, and writing is
-    // not mode, so whenBlocked keeps `when` at the release and the proof stands. The trace that
-    // shows save refusing changes nothing
-    expect(statuses(findings, "machines-sound")).toEqual(["proved w"]);
+    // FIXED: `when` reads writing, which is derived from mode, and toRead writes mode, so `when`
+    // is not a fact at the release
+    expect(statuses(findings, "machines-sound")).toEqual(["unverified w: drag --release--> idle"]);
     expect(findings.filter((f) => f.status === "violated")).toEqual([]);
   });
 
@@ -332,8 +337,9 @@ describe("review 2: what an earlier row leaves in place", () => {
       "violated m: act",
       "violated m: ghost --release--> idle",
     ]);
-    // FAULT (cosmetic): the third finding says the row can fire, which it cannot; the rule is
-    // violated by the first two either way
-    expect(findings.at(-1)?.message).toBe("the row can fire while act refuses: r2.x = false");
+    // FIXED (cosmetic): the third finding says that the row never fires, and why
+    expect(findings.at(-1)?.message).toBe(
+      "the row never fires, because no sequence of events leads to its state ghost"
+    );
   });
 });

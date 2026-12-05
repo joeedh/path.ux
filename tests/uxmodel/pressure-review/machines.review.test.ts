@@ -298,10 +298,12 @@ describe("review: a machine's `when` is read only in its start state", () => {
       })
     );
     const findings = run(app, [rule("machines-sound"), route("act", ["gesture"])]);
-    // FIXED: toB declares no writes, so `when` is not assumed in drag and neither claim is made
+    // FIXED: toB declares no writes, so `when` is not assumed in drag and neither claim is made.
+    // The fallback row reads mode through its earlier row, so whether it fires is not decided
     expect(statuses(findings, "route.act")).toEqual(["unverified act"]);
     expect(statuses(findings, "machines-sound")).toEqual([
       "unverified switch: drag --release--> idle [rw.mode = b]: run act",
+      "unverified switch: drag --release--> idle",
       "unverified switch: act",
     ]);
     app.pointer(surface, "press", {});

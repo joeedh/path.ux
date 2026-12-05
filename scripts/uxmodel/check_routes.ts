@@ -1,7 +1,8 @@
 import { type Finding, type Frame } from "./check_frame";
-import { commandWrites, takenFirst } from "./check_machines";
+import { effectsOf, takenFirst } from "./check_machines";
 import { judgeBindings, normalizeChord } from "./keys";
-import { commandReachable, hasEvent, type Verdict } from "./machine";
+import { hasEvent, type Verdict } from "./machine";
+import { commandReachable } from "./machine_issues";
 import { implId, type CommandSelector, type Model, type RouteDef, type Rule } from "./model";
 
 export function selected(model: Model, selector: CommandSelector): string[] {
@@ -48,7 +49,7 @@ function routeWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
             profile,
             frame.assume,
             takenFirst(model, def.id, route.node),
-            commandWrites(model)
+            effectsOf(model)
           );
     }
     default:
