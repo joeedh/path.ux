@@ -88,12 +88,17 @@ function reportError(appstate: AppState, prefix: string, err: unknown) {
   }
 }
 
-function serialize(appstate: AppState) {
-  return appstate.saveFile(undefined, {
+/** The app's file as the platform writes it: bytes, or JSON text. */
+async function serialize(appstate: AppState) {
+  const data = await appstate.saveFile(undefined, {
     doScreen  : true,
     useJSON   : appstate.saveFilesInJSON,
     fromFileOp: true,
   });
+  // a JSON save is an object, which no platform's writeFile takes
+  const isBytes =
+    typeof data === "string" || data instanceof ArrayBuffer || ArrayBuffer.isView(data);
+  return isBytes ? data : JSON.stringify(data);
 }
 
 /**

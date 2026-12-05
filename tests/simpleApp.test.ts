@@ -277,6 +277,18 @@ describe("app.save and app.save_as", () => {
     expect(state.currentFileRef).toBe(fake.nextSavePath);
   });
 
+  test("a JSON save hands the platform text, which loads back", async () => {
+    const state = new FileAppState(TestContext);
+    state.saveFilesInJSON = true;
+    const fake = new FakePlatform();
+
+    await saveAppFile(state, false, fake.api());
+    const written = fake.written.get("/files/picture.data");
+
+    expect(typeof written).toBe("string");
+    expect(() => state.loadFileSync(written, { doScreen: false, useJSON: true })).not.toThrow();
+  });
+
   test("a write that fails for another reason is reported, and no dialog opens", async () => {
     const state = new FileAppState(TestContext);
     const fake = new FakePlatform();
