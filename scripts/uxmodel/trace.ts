@@ -100,6 +100,13 @@ export function traceFindings(
       `input ${hit.index} (${hit.event.input}): ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`
     );
   }
+  // a command that declares no writes has nothing to be held to, so its inputs test nothing
+  const undeclared = new Map<string, number>();
+  for (const event of trace) {
+    if (event.command !== undefined && model.commands.get(event.command)?.writes === undefined) {
+      undeclared.set(event.command, (undeclared.get(event.command) ?? 0) + 1);
+    }
+  }
   const unrestored = new Map(
     evalTraceRule(model, RestoringRows, trace).hits.map((hit) => [hit.index, hit])
   );
@@ -220,6 +227,13 @@ export function traceFindings(
       writes,
       "commands changed only what they declare"
     ),
+    ...[...undeclared].map(([command, inputs]): Finding => ({
+      rule   : "conformance.writes",
+      status : "unverified",
+      tier   : "trace",
+      subject: command,
+      message: `declares no writes, so what it changed in ${inputs} recorded input(s) was not checked`,
+    })),
     ...summarize(
       "conformance.opaque-reads",
       "commands",

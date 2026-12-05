@@ -605,7 +605,11 @@ describe("claim 5: declared state that changes unseen", () => {
           `${e.input}: ${[...e.after.values].filter(([k, v]) => v !== e.before.values.get(k)).map(([k]) => k.path)}`
       )
     );
-    show("5A all findings (trace)", run(app, [DeclaredWrites], { trace: true }));
+    const findings = run(app, [DeclaredWrites], { trace: true });
+    show("5A all findings (trace)", findings);
+    expect(
+      findings.filter((f) => f.rule === "conformance.writes").map((f) => `${f.status} ${f.subject}`)
+    ).toEqual(["observed commands", "unverified p5.silent"]);
   });
 
   it("B: reordering an ordered set inside a variant field is not a change", () => {

@@ -46,36 +46,34 @@ function traceRule(
 }
 
 describe("pressure: evidence boundaries and proof withdrawal", () => {
-  it("E1 observes an ensures over a value that was never recorded", () => {
+  it("E1 an ensures over a value that was never recorded tests nothing", () => {
     const term = state("selection", optional(str));
     const model = new Model();
     model.addTerm(term);
     const actual = run(model, [traceRule({ ensures: isEmpty(term) })], {
       trace: [event(traceState())],
     });
-    expect(actual.find((f) => f.rule === "contract")?.status).toBe("observed");
-    console.log("E1", actual);
+    expect(actual.find((f) => f.rule === "contract")?.status).toBe("unverified");
   });
 
-  it("E2 reports a false violation when only the after-value was recorded", () => {
+  it("E2 a term recorded only after the input is not compared", () => {
     const term = state("tool", str);
     const model = new Model();
     model.addTerm(term);
     const actual = run(model, [traceRule({ keeps: { terms: [term] } })], {
       trace: [event(traceState(), traceState([[term, "brush"]]))],
     });
-    expect(actual.find((f) => f.rule === "contract")?.status).toBe("violated");
-    console.log("E2", actual, "before is absent, not evidence of an unset string");
+    // before is absent, which is no evidence of an unset string
+    expect(actual.find((f) => f.rule === "contract")?.status).toBe("unverified");
   });
 
-  it("E3 keeps-all observes an empty trace state although declared state is missing", () => {
+  it("E3 keeps-all over an empty trace state tests nothing", () => {
     const model = new Model();
     model.addTerm(state("document", str));
     const actual = run(model, [traceRule({ keeps: { all: true } })], {
       trace: [event(traceState())],
     });
-    expect(actual.find((f) => f.rule === "contract")?.status).toBe("observed");
-    console.log("E3", actual);
+    expect(actual.find((f) => f.rule === "contract")?.status).toBe("unverified");
   });
 
   it("E4 an input with no mark is not compared, ensures included", () => {
@@ -93,13 +91,21 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     expect(actual.find((f) => f.rule === "contract")?.status).toBe("unverified");
   });
 
-  it("E5 legacy quiet-press calls zero recorded presses observed", () => {
+  it("E5 quiet-press over a trace with no press falls back to the static half", () => {
     const actual = run(new Model(), [{ kind: "quiet-press", id: "quiet", why: "pressure" }], {
       trace: [],
     });
-    expect(actual[0].status).toBe("observed");
-    expect(actual[0].message).toContain("0 press(es)");
-    console.log("E5", actual);
+    // no machine has a press row, so the static half proves it and the trace adds nothing
+    expect(actual[0].status).toBe("proved");
+    expect(actual[0].message).toBe("no press row runs a command or a handler");
+
+    // a press row with a handler is left to a recorded press, and the trace holds none
+    const model = new Model();
+    model.addMachine(machine("pick", "idle", [row("idle", "press", "idle", { does: "arm" })]));
+    const withHandler = run(model, [{ kind: "quiet-press", id: "quiet", why: "pressure" }], {
+      trace: [],
+    });
+    expect(withHandler.map((f) => f.status)).toEqual(["unverified"]);
   });
 
   it("E6 a snapshot that breaks a definition withdraws the proof that rests on it", () => {

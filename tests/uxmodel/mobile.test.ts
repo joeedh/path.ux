@@ -138,7 +138,10 @@ describe("mobile test: the reworked copy", () => {
       (finding) => finding.tier === "trace"
     );
     expect(listed(fromTrace, "violated")).toEqual([]);
-    expect(listed(fromTrace, "unverified")).toEqual([]);
+    // place_shape declares no writes, so nothing held it to a list
+    expect(listed(fromTrace, "unverified")).toEqual([
+      "conformance.writes: declares no writes, so what it changed in 1 recorded input(s) was not checked",
+    ]);
     expect(listed(fromTrace, "observed")).toContain(
       "touch.quiet-press: 9 press(es) were recorded, and none changed declared state"
     );

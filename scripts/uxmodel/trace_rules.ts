@@ -6,7 +6,7 @@ import {
   type StepPattern,
   type TermSelector,
 } from "./model";
-import { evalPred, predText, type Term } from "./predicate";
+import { evalRecorded, predText, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
 import { canonical } from "./trace_values";
 
@@ -76,13 +76,18 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
   if (pattern.ran !== undefined && pattern.ran !== event.ran) {
     return false;
   }
-  // a fact belongs to the input, so a predicate on either side may read it
-  const env = (side: TraceState) => (term: Term) =>
-    event.facts?.has(term) ? event.facts.get(term) : side.values.get(term);
-  if (pattern.before !== undefined && !evalPred(pattern.before, env(event.before))) {
+  // a fact belongs to the input, so a predicate on either side may read it. A predicate that
+  // reads a term the state does not hold does not match
+  if (
+    pattern.before !== undefined &&
+    evalRecorded(pattern.before, event.facts, event.before.values) !== true
+  ) {
     return false;
   }
-  return pattern.after === undefined || evalPred(pattern.after, env(event.after));
+  return (
+    pattern.after === undefined ||
+    evalRecorded(pattern.after, event.facts, event.after.values) === true
+  );
 }
 
 /** Ties a pattern to the machine or the command a rule is being checked for. */
@@ -119,39 +124,56 @@ function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
 }
 
 /**
- * The paths among the kept state whose values differ between two states. Undefined means the
- * rule cannot judge this input, because it leaves out a command's writes and the command does
- * not declare them.
+ * Compares the kept state of two recorded states. `changed` lists the paths whose values differ.
+ * `missing` lists the kept terms one of the states holds no value for, and `undeclared` means
+ * the rule leaves out the writes of a command that does not declare them. Neither of those two
+ * compares anything, and neither does a selection that keeps no term.
  */
 function differing(
   model: Model,
   keeps: TermSelector,
   event: TraceEvent,
   from: TraceState
-): string[] | undefined {
+):
+  | { readonly changed: string[] }
+  | { readonly missing: string[] }
+  | { readonly undeclared: true }
+  | { readonly empty: true } {
+  let terms: Term[];
+  if ("terms" in keeps) {
+    terms = [...keeps.terms];
+  } else {
+    const skip = new Set<string>();
+    if (keeps.exceptWrites === true && event.command !== undefined) {
+      const writes = model.commands.get(event.command)?.writes;
+      if (writes === undefined) {
+        return { undeclared: true };
+      }
+      for (const term of writes) {
+        skip.add(term.path);
+      }
+    }
+    if (keeps.exceptDerived === true) {
+      for (const definition of model.definitions) {
+        skip.add(definition.term.path);
+      }
+    }
+    // every bound state is expected, along with whatever either state recorded
+    const bound = [...model.bindings.keys()].filter((term) => !term.fact);
+    terms = [...new Set([...bound, ...from.values.keys(), ...event.after.values.keys()])].filter(
+      (term) => !skip.has(term.path)
+    );
+  }
+  const missing = terms.filter((term) => !from.values.has(term) || !event.after.values.has(term));
+  if (missing.length > 0) {
+    return { missing: missing.map((term) => term.path) };
+  }
+  if (terms.length === 0) {
+    return { empty: true };
+  }
   const differs = (term: Term) =>
     canonical(term, event.after.values.get(term)) !== canonical(term, from.values.get(term));
-  if ("terms" in keeps) {
-    return keeps.terms.filter(differs).map((term) => term.path);
-  }
-  const skip = new Set<string>();
-  if (keeps.exceptWrites === true && event.command !== undefined) {
-    const writes = model.commands.get(event.command)?.writes;
-    if (writes === undefined) {
-      return undefined;
-    }
-    for (const term of writes) {
-      skip.add(term.path);
-    }
-  }
-  if (keeps.exceptDerived === true) {
-    for (const definition of model.definitions) {
-      skip.add(definition.term.path);
-    }
-  }
-  return [...event.after.values.keys()]
-    .filter((term) => !skip.has(term.path) && differs(term))
-    .map((term) => term.path);
+  return { changed: terms.filter(differs).map((term) => term.path) };
 }
 
 /** Runs one trace rule over a recorded trace and lists the inputs that break it. */
@@ -164,7 +186,6 @@ export function evalTraceRule(
   let uncompared = 0;
   const hits: TraceHit[] = [];
   const unrecorded = new Set<string>();
-  const kept = rule.keeps !== undefined && "terms" in rule.keeps ? rule.keeps.terms : [];
 
   for (const subject of subjectsOf(model, rule)) {
     const at = bound(rule.at, rule, subject);
@@ -184,20 +205,27 @@ export function evalTraceRule(
       if (eventMatches(model, at, event) && rule.since !== undefined && mark === undefined) {
         uncompared++;
       } else if (eventMatches(model, at, event)) {
-        const from = rule.since === undefined ? event.before : mark?.state;
-        const missing = kept.filter((term) => !event.after.values.has(term));
-        for (const term of missing) {
-          unrecorded.add(term.path);
+        const from = mark?.state ?? event.before;
+        const compared =
+          rule.keeps === undefined ? undefined : differing(model, rule.keeps, event, from);
+        for (const path of compared !== undefined && "missing" in compared
+          ? compared.missing
+          : []) {
+          unrecorded.add(path);
         }
         const changed =
-          rule.keeps === undefined || from === undefined || missing.length > 0
+          compared !== undefined && "changed" in compared ? compared.changed : undefined;
+        // a term the state after the input does not hold leaves ensures untested
+        const ensured =
+          rule.ensures === undefined
             ? undefined
-            : differing(model, rule.keeps, event, from);
-        const env = (term: Term) =>
-          event.facts?.has(term) ? event.facts.get(term) : event.after.values.get(term);
-        const broke = rule.ensures !== undefined && !evalPred(rule.ensures, env);
+            : evalRecorded(rule.ensures, event.facts, event.after.values);
+        const broke = ensured === false;
         // an input counts as checked only when every part the rule states was checked at it
-        if (rule.keeps !== undefined && changed === undefined) {
+        if (
+          (rule.keeps !== undefined && changed === undefined) ||
+          (rule.ensures !== undefined && ensured === undefined)
+        ) {
           uncompared++;
         } else {
           checked++;

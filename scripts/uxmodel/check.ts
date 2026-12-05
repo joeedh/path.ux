@@ -714,6 +714,13 @@ function checkMinTarget(frame: Frame, rule: Extract<Rule, { kind: "min-target" }
 function checkQuietPress(frame: Frame, rule: Extract<Rule, { kind: "quiet-press" }>): Finding[] {
   const { model, profile, evidence } = frame;
   const out: Finding[] = [];
+  // the half a trace decides is a trace rule from the library, reported in this rule's words.
+  // A trace with no press compared says nothing about a handler
+  const recorded =
+    evidence.trace === undefined
+      ? undefined
+      : evalTraceRule(model, QuietPressTrace, evidence.trace);
+  const presses = recorded?.checked ?? 0;
   for (const def of model.machines.values()) {
     for (const t of firingRows(def, profile, frame.assume)) {
       if (t.on !== "press" || (t.command === undefined && t.does === undefined)) {
@@ -727,7 +734,7 @@ function checkQuietPress(frame: Frame, rule: Extract<Rule, { kind: "quiet-press"
           tier   : "static",
           message: `runs ${t.command} on the press itself, so nothing can call it off`,
         });
-      } else if (evidence.trace === undefined) {
+      } else if (presses === 0) {
         out.push({
           ...base,
           status : "unverified",
@@ -737,13 +744,6 @@ function checkQuietPress(frame: Frame, rule: Extract<Rule, { kind: "quiet-press"
       }
     }
   }
-
-  // the half a trace decides is a trace rule from the library, reported in this rule's words
-  const recorded =
-    evidence.trace === undefined
-      ? undefined
-      : evalTraceRule(model, QuietPressTrace, evidence.trace);
-  const presses = recorded?.checked ?? 0;
   for (const hit of recorded?.hits ?? []) {
     out.push({
       rule   : rule.id,
@@ -757,7 +757,7 @@ function checkQuietPress(frame: Frame, rule: Extract<Rule, { kind: "quiet-press"
     return out;
   }
   return [
-    evidence.trace === undefined
+    presses === 0
       ? {
           rule   : rule.id,
           status : "proved",
@@ -920,11 +920,17 @@ function checkPressCovered(
         .map((t) => t.when ?? always);
       return and(def?.when ?? always, guards.length === 0 ? never : or(...guards));
     });
-    const result = implies(rule.within, handled.length === 0 ? never : or(...handled), [
-      ...profile.assume,
-      ...frame.assume,
-    ]);
+    const assume = [...profile.assume, ...frame.assume];
+    const result = implies(rule.within, handled.length === 0 ? never : or(...handled), assume);
     const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
+    // a rule about presses that cannot occur says nothing, as the `enabled` rule does
+    if (!hasEvent(profile, "press") || satisfiable(rule.within, assume).status === "no") {
+      return {
+        ...base,
+        status : "unverified",
+        message: `no press with ${profile.name} input has ${predText(rule.within)}, so the rule says nothing`,
+      };
+    }
     if (result.status === "holds") {
       return { ...base, status: "proved", message: "every press has a declared row" };
     }

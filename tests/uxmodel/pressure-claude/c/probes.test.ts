@@ -131,7 +131,7 @@ describe("claim 5: transforms that weaken a rule without saying so", () => {
   const Zoom = tool({ id: "p.zoom", name: "Zoom", run: () => {} });
   const target = fact("p.target", enumOf("PTarget", "empty"));
 
-  it("proves press-covered vacuously when touch removes the presses it spoke about", () => {
+  it("leaves press-covered unverified when touch removes the presses it spoke about", () => {
     const M = machine("p.m", "idle", [
       row("idle", "press", "idle", { when: isEmpty(Pointer.mods) }),
     ]);
@@ -163,7 +163,7 @@ describe("claim 5: transforms that weaken a rule without saying so", () => {
     `);
     expect(status(moved.rules)).toMatchInlineSnapshot(`
       [
-        "proved: every press has a declared row",
+        "unverified: no press with touch input has pointer.mods contains shift, so the rule says nothing",
       ]
     `);
     expect(moved.log.find((e) => e.rule === rule.id)).toMatchInlineSnapshot(`
