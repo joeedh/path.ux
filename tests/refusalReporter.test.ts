@@ -97,6 +97,45 @@ describe("refusal reporter", () => {
     expect(seen).toEqual(["nothing to refuse with"]);
   });
 
+  test("a hotkey set to ignore refusals logs one to the console and skips the reporter", async () => {
+    const seen: string[] = [];
+    setRefusalReporter((error) => seen.push(error.reason));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const ctx = {
+      api: {
+        execTool: () =>
+          Promise.reject(new ToolRefusedError("Nothing to undo", undefined, "refusal_test.refuse")),
+      },
+    } as unknown as ContextLike;
+
+    const hotkey = new HotKey("Z", ["ctrl"], "refusal_test.refuse()");
+    hotkey.ignoreRefusal = true;
+    hotkey.exec(ctx);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(seen).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('could not run "refusal_test.refuse": Nothing to undo');
+  });
+
+  test("a hotkey set to ignore refusals still logs any other failure", async () => {
+    const seen: string[] = [];
+    setRefusalReporter((error) => seen.push(error.reason));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const ctx = {
+      api: { execTool: () => Promise.reject(new Error("no such tool")) },
+    } as unknown as ContextLike;
+
+    const hotkey = new HotKey("A", [], "missing.tool()");
+    hotkey.ignoreRefusal = true;
+    hotkey.exec(ctx);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(seen).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('hotkey: could not run "missing.tool()"', expect.any(Error));
+  });
+
   test("a hotkey that fails for another reason only logs", async () => {
     const seen: string[] = [];
     setRefusalReporter((error) => seen.push(error.reason));
