@@ -7,6 +7,7 @@ import {
   machineIssues,
   transitionText,
   type Profile,
+  type Verdict,
 } from "./machine";
 import {
   implId,
@@ -289,36 +290,62 @@ function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled" }>): F
   };
 }
 
+/** Says when a machine listed before `machine` on a surface takes an event in its start state. */
+function takenFirst(model: Model, surface: string | undefined, machine: string) {
+  const ids = model.surfaces.get(surface ?? "")?.machines ?? [];
+  const before = ids.slice(0, Math.max(0, ids.indexOf(machine)));
+  return (event: string): Pred =>
+    or(
+      ...before.flatMap((id) => {
+        const def = model.machines.get(id);
+        const guards = (def?.transitions ?? [])
+          .filter((t) => t.from === def?.initial && t.on === event)
+          .map((t) => t.when ?? always);
+        return guards.length === 0 ? [] : [and(def?.when ?? always, or(...guards))];
+      })
+    );
+}
+
 /**
  * Tells whether a route exists on the platform a rule set is checked under. A hotkey needs key
  * events, a button or a menu row needs a press, and a gesture needs a row that can still fire.
  */
-function routeWorks(frame: Frame, route: RouteDef, from?: string): boolean {
+function routeWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
   const { model, profile } = frame;
   switch (route.via) {
     case "hotkey": {
       const chord = normalizeChord(route.chord ?? "");
       if (!hasEvent(profile, `key:${chord}`)) {
-        return false;
+        return "no";
       }
       // a binding that an earlier keymap always takes is no way to run the command
       const scopes = from === undefined ? [...model.chains.keys()] : [from];
-      return scopes.some((scope) =>
-        judgeBindings(model, scope, frame.assume).some(
-          ({ candidate, verdict }) =>
-            verdict !== "dead" &&
-            candidate.keymap === route.keymap &&
-            candidate.command === route.command &&
-            candidate.chord === chord
-        )
+      const verdicts = scopes.flatMap((scope) =>
+        judgeBindings(model, scope, frame.assume)
+          .filter(
+            ({ candidate }) =>
+              candidate.keymap === route.keymap &&
+              candidate.command === route.command &&
+              candidate.chord === chord
+          )
+          .map((entry) => entry.verdict)
       );
+      return verdicts.includes("live") ? "yes" : verdicts.includes("unknown") ? "unknown" : "no";
     }
     case "gesture": {
       const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
-      return def !== undefined && commandReachable(def, route.command, profile, frame.assume);
+      return def === undefined
+        ? "no"
+        : commandReachable(
+            def,
+            route.command,
+            profile,
+            frame.assume,
+            takenFirst(model, route.node, def.id)
+          );
     }
     default:
-      return hasEvent(profile, "press") && canOpen(model, route.scope);
+      return hasEvent(profile, "press") && canOpen(model, route.scope) ? "yes" : "no";
   }
 }
 
@@ -341,11 +368,23 @@ function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Findi
     const routes = model
       .routesTo(id)
       .filter((route) => rule.scope === undefined || model.reaches(rule.scope, route.scope));
-    const working = routes.filter((route) => routeWorks(frame, route, rule.scope));
+    const verdicts = routes.map((route) => routeWorks(frame, route, rule.scope));
+    const working = routes.filter((_, i) => verdicts[i] === "yes");
+    const undecided = routes.filter((_, i) => verdicts[i] === "unknown");
     const ok = working.some((route) => rule.anyOf.includes(route.via));
+    const doubt = undecided.some((route) => rule.anyOf.includes(route.via));
     const have = [...new Set(working.map((route) => route.via))].join(", ") || "none";
-    const lost = routes.length - working.length;
+    const lost = routes.length - working.length - undecided.length;
     const where = rule.scope === undefined ? "" : ` from ${rule.scope}`;
+    if (!ok && doubt) {
+      return {
+        rule   : rule.id,
+        status : "unverified",
+        tier   : "static",
+        subject: id,
+        message: `could not decide whether a route${where} by ${rule.anyOf.join(" or ")} works; has ${have}`,
+      };
+    }
     return {
       rule   : rule.id,
       status : ok ? "proved" : "violated",
@@ -372,15 +411,18 @@ function checkDeadBindings(
     for (const { candidate, verdict, hiddenBy, reason } of verdicts) {
       const subject = `${chain.scope}: ${candidate.chord}`;
       if (verdict === "dead") {
-        const by = hiddenBy
-          .map((other) => `keymap ${other.keymap} binds ${other.chord} to ${other.command}`)
-          .join(", and ");
+        const by =
+          hiddenBy.length === 0
+            ? "the keymap's condition can never hold"
+            : `${hiddenBy
+                .map((other) => `keymap ${other.keymap} binds ${other.chord} to ${other.command}`)
+                .join(", and ")} first`;
         out.push({
           rule  : rule.id,
           status: "violated",
           tier  : "static",
           subject,
-          message: `${candidate.command} in keymap ${candidate.keymap} can never run: ${by} first`,
+          message: `${candidate.command} in keymap ${candidate.keymap} can never run: ${by}`,
         });
       } else if (verdict === "unknown") {
         out.push({
@@ -414,13 +456,14 @@ function checkBorrowedKeys(
     const borrowed = judgeBindings(frame.model, chain.scope, frame.assume).filter(
       (entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead"
     );
-    for (const { candidate } of borrowed) {
+    for (const { candidate, verdict } of borrowed) {
+      const runs = `${candidate.chord} pressed in ${chain.scope} runs ${candidate.command} from the keymap of ${candidate.borrowedFrom}`;
       out.push({
         rule   : rule.id,
-        status : "violated",
+        status : verdict === "live" ? "violated" : "unverified",
         tier   : "static",
         subject: `${chain.scope}: ${candidate.chord}`,
-        message: `${candidate.chord} pressed in ${chain.scope} runs ${candidate.command} from the keymap of ${candidate.borrowedFrom}`,
+        message: verdict === "live" ? runs : `could not decide whether ${runs}`,
       });
     }
     if (borrowed.length === 0) {
@@ -441,23 +484,35 @@ function checkConsistentChords(
   rule: Extract<Rule, { kind: "consistent-chords" }>
 ): Finding[] {
   const chordsByScope = new Map<string, string>();
+  let undecided = false;
   for (const impl of frame.model.implementations) {
     const command = impl.actions[rule.action];
     if (impl.protocol.name !== rule.protocol || command === undefined) {
       continue;
     }
     // only a binding that can run from the editor counts as the editor's key for the action
-    const chords = judgeBindings(frame.model, impl.scope, frame.assume)
+    const entries = judgeBindings(frame.model, impl.scope, frame.assume)
       .filter((entry) => entry.verdict !== "dead" && entry.candidate.borrowedFrom === undefined)
       .filter((entry) => entry.candidate.command === command)
-      .filter((entry) => hasEvent(frame.profile, `key:${entry.candidate.chord}`))
-      .map((entry) => entry.candidate.chord)
-      .sort();
+      .filter((entry) => hasEvent(frame.profile, `key:${entry.candidate.chord}`));
+    undecided ||= entries.some((entry) => entry.verdict === "unknown");
+    const chords = entries.map((entry) => entry.candidate.chord).sort();
     chordsByScope.set(implId(impl), [...new Set(chords)].join(", ") || "(no hotkey)");
   }
 
   const distinct = new Set(chordsByScope.values());
   const subject = `${rule.protocol}.${rule.action}`;
+  if (undecided) {
+    return [
+      {
+        rule  : rule.id,
+        status: "unverified",
+        tier  : "static",
+        subject,
+        message: "could not decide whether some of the editors' bindings can run",
+      },
+    ];
+  }
   if (distinct.size <= 1) {
     return [
       {
@@ -487,24 +542,38 @@ function checkConsistentVia(
 ): Finding[] {
   const { model } = frame;
   const viasByScope = new Map<string, Set<string>>();
+  // the routes that work, plus those that could not be decided
+  const maybeByScope = new Map<string, Set<string>>();
   for (const impl of model.implementations) {
     const command = impl.actions[rule.action];
     if (impl.protocol.name !== rule.protocol || command === undefined) {
       continue;
     }
-    const vias = model
+    const judged = model
       .routesTo(command)
-      .filter(
-        (route) => model.reaches(impl.scope, route.scope) && routeWorks(frame, route, impl.scope)
-      )
-      .map((route) => route.via);
-    viasByScope.set(implId(impl), new Set(vias));
+      .filter((route) => model.reaches(impl.scope, route.scope))
+      .map((route) => ({ via: route.via, works: routeWorks(frame, route, impl.scope) }));
+    const vias = (allowed: readonly Verdict[]) =>
+      new Set(judged.filter((entry) => allowed.includes(entry.works)).map((entry) => entry.via));
+    viasByScope.set(implId(impl), vias(["yes"]));
+    maybeByScope.set(implId(impl), vias(["yes", "unknown"]));
   }
 
+  const commonOf = (sets: Set<string>[]) =>
+    [...(sets[0] ?? [])].filter((via) => sets.every((vias) => vias.has(via)));
   const all = [...viasByScope.values()];
-  const common = [...(all[0] ?? [])].filter((via) => all.every((vias) => vias.has(via)));
+  const common = commonOf(all);
   const subject = `${rule.protocol}.${rule.action}`;
   const base = { rule: rule.id, tier: "static", subject } as const;
+  if (all.length > 0 && common.length === 0 && commonOf([...maybeByScope.values()]).length > 0) {
+    return [
+      {
+        ...base,
+        status : "unverified",
+        message: "could not decide whether the editors share a kind of route",
+      },
+    ];
+  }
   if (all.length === 0 || common.length > 0) {
     return [
       {
@@ -1084,7 +1153,7 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
         route.via === "hotkey"
           ? ofChord(normalizeChord(route.chord ?? ""))
           : route.via === "gesture"
-            ? ofMachine(route.machine)
+            ? (model.surfaces.get(route.node ?? "")?.machines ?? [route.machine]).flatMap(ofMachine)
             : []
       );
 

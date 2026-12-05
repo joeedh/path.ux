@@ -1,6 +1,6 @@
 import { type Model } from "./model";
 import { always, evalPred, or, type Env, type Pred } from "./predicate";
-import { implies } from "./solve";
+import { implies, satisfiable } from "./solve";
 
 /** Puts a key chord into one spelling, so that `Ctrl+a` and `ctrl+A` compare equal. */
 export function normalizeChord(chord: string): string {
@@ -85,8 +85,9 @@ export interface BindingVerdict {
 }
 
 /**
- * Judges every binding reachable from a scope. A binding is dead when, in every state where its
- * keymap applies, some earlier keymap that binds the same chord applies too.
+ * Judges every binding reachable from a scope. A binding is live when some state allowed by the
+ * assumptions has its keymap applying and no earlier keymap that binds the same chord applying.
+ * A binding whose keymap can never apply is dead with an empty `hiddenBy`.
  */
 export function judgeBindings(
   model: Model,
@@ -96,12 +97,10 @@ export function judgeBindings(
   const all = keyCandidates(model, scope);
   return all.map((candidate, i) => {
     const earlier = all.slice(0, i).filter((other) => other.chord === candidate.chord);
-    if (earlier.length === 0) {
-      return { candidate, verdict: "live", hiddenBy: [] };
-    }
     const result = implies(candidate.when, or(...earlier.map((other) => other.when)), assume);
     if (result.status === "holds") {
-      return { candidate, verdict: "dead", hiddenBy: earlier };
+      const applies = earlier.length > 0 && satisfiable(candidate.when, assume).status !== "no";
+      return { candidate, verdict: "dead", hiddenBy: applies ? earlier : [] };
     }
     if (result.status === "unknown") {
       return { candidate, verdict: "unknown", hiddenBy: earlier, reason: result.reason };

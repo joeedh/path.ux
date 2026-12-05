@@ -42,7 +42,7 @@ const byRule =
     ids.some((id) => f.rule.startsWith(id));
 
 describe("claim 1: false proofs", () => {
-  it("A: a keymap whose condition can never hold proves a hotkey route and a live binding", () => {
+  it("A: a keymap whose condition can never hold refutes the hotkey route and the binding", () => {
     const Mode = variant("P1Mode", { select: {}, paint: {} });
     const mode = state("p1.mode", Mode);
     const doc = { mode: { tag: "select" }, count: 0 };
@@ -64,11 +64,11 @@ describe("claim 1: false proofs", () => {
     );
     const rules: Rule[] = [
       {
-        kind: "route",
-        id: "r.selectAll",
-        why: "",
+        kind    : "route",
+        id      : "r.selectAll",
+        why     : "",
         commands: { ids: [SelectAll.id] },
-        anyOf: ["hotkey"],
+        anyOf   : ["hotkey"],
       },
       { kind: "no-dead-bindings", id: "r.dead", why: "" },
     ];
@@ -84,11 +84,12 @@ describe("claim 1: false proofs", () => {
       "count",
       doc.count
     );
-    expect(findings.find((f) => f.rule === "r.selectAll")?.status).toBe("proved");
+    expect(findings.find((f) => f.rule === "r.selectAll")?.status).toBe("violated");
+    expect(findings.find((f) => f.rule === "r.dead")?.status).toBe("violated");
     expect(doc.count).toBe(0);
   });
 
-  it("B: disjoint sub-kinds make a binding look live, so a route is proved", () => {
+  it("B: disjoint sub-kinds make the later binding dead, so the route is refuted", () => {
     const Shape = kind("P1Shape");
     const Circle = kind("P1Circle", Shape);
     const Square = kind("P1Square", Shape);
@@ -127,9 +128,13 @@ describe("claim 1: false proofs", () => {
       "b ran",
       doc.b
     );
+    // no circle is among the squares, so ed.first always takes x
+    expect(findings.find((f) => f.rule === "r.b")?.status).toBe("violated");
+    expect(findings.find((f) => f.rule === "r.dead")?.status).toBe("violated");
+    expect(doc.b).toBe(0);
   });
 
-  it("C: a set of variant values: membership never holds in the solver", () => {
+  it("C: membership of a variant value in a set is unverified", () => {
     const V = variant("P1V", { a: {}, b: {} });
     const cur = state("p1c.cur", V);
     const hist = state("p1c.hist", setOf(V));
@@ -160,6 +165,7 @@ describe("claim 1: false proofs", () => {
       "snapshot enabled:",
       app.snapshot().commands.get(Redo.id)
     );
+    expect(findings.find((f) => f.rule === "r.redo")?.status).toBe("unverified");
   });
 });
 
@@ -559,15 +565,15 @@ describe("claim 5: declared state that changes unseen", () => {
     const other = state("p5.other", bool);
     const doc = { flag: false, other: false };
     const Silent = tool({
-      id: "p5.silent",
+      id  : "p5.silent",
       name: "Silent",
-      run: (d: typeof doc) => void (d.flag = true),
+      run : (d: typeof doc) => void (d.flag = true),
     });
     const Honest = tool({
-      id: "p5.honest",
-      name: "Honest",
+      id    : "p5.honest",
+      name  : "Honest",
       writes: [other],
-      run: (d: typeof doc) => void (d.other = true),
+      run   : (d: typeof doc) => void (d.other = true),
     });
     const app = appOf(
       doc,
@@ -612,7 +618,7 @@ describe("claim 5: declared state that changes unseen", () => {
     show(
       "5B",
       run(app, [DeclaredWrites, { kind: "valid-state", id: "valid", why: "" }], {
-        trace: true,
+        trace   : true,
         snapshot: true,
       }),
       byRule("trace.", "conformance", "valid")

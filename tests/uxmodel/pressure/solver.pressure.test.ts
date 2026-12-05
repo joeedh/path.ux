@@ -37,9 +37,9 @@ function guarantee(requires: Pred, when = always, expectEnabled = true) {
   const model = new Model();
   model.addCommand({ id: "action", name: "Action", requires, opaque: false, reads: [] });
   const rule: Rule = {
-    kind: "enabled",
-    id: "guarantee",
-    why: "pressure",
+    kind   : "enabled",
+    id     : "guarantee",
+    why    : "pressure",
     command: "action",
     when,
     expect: expectEnabled,
@@ -89,8 +89,8 @@ function independent(p: Pred, values: ReadonlyMap<Term, unknown>): boolean {
   }
 }
 
-describe("pressure: solver claims, with defects asserted as observations", () => {
-  it("S1 proves a variant can never belong to a set that actually contains it", () => {
+describe("pressure: solver claims", () => {
+  it("S1 leaves membership of a variant value in a set unverified", () => {
     const item = variant("Item", { Ready: { selected: bool } });
     const x = state("x", item);
     const items = state("items", setOf(item));
@@ -103,11 +103,10 @@ describe("pressure: solver claims, with defects asserted as observations", () =>
     const requirement = not(memberOf(x, items));
     expect(evalPred(requirement, (t) => values.get(t))).toBe(false);
     const actual = guarantee(requirement);
-    expect(actual.status).toBe("proved");
-    console.log("S1", actual, "valid concrete requirement=false");
+    expect(actual.status).toBe("unverified");
   });
 
-  it("S2 proves a variant set is empty if it is contained in another", () => {
+  it("S2 leaves containment between sets of variant values unverified", () => {
     const item = variant("Item", { Ready: { selected: bool } });
     const a = state("a", orderedSet(item));
     const b = state("b", setOf(item));
@@ -120,20 +119,18 @@ describe("pressure: solver claims, with defects asserted as observations", () =>
     expect(independent(within(a, b), values)).toBe(true);
     expect(independent(isEmpty(a), values)).toBe(false);
     const actual = guarantee(isEmpty(a), within(a, b));
-    expect(actual.status).toBe("proved");
-    console.log("S2", actual, "a=b=[same Ready value]");
+    expect(actual.status).toBe("unverified");
   });
 
-  it("S3 a legal string constant collides with the solver's stand-in", () => {
+  it("S3 a stand-in never equals a string constant the predicates name", () => {
     const x = state("x", str);
     const actual = guarantee(eq(x, "\u00000"));
-    expect(actual.status).toBe("proved");
+    expect(actual.status).toBe("violated");
     expect(validateValue(x.type, "ordinary")).toBeUndefined();
     expect(evalPred(eq(x, "\u00000"), () => "ordinary")).toBe(false);
-    console.log("S3", actual, "counterexample x=ordinary");
   });
 
-  it("S4 negative atLeast erases witnesses needed by other atoms", () => {
+  it("S4 a negative atLeast leaves the witnesses other atoms need", () => {
     const x = state("x", str);
     const y = state("y", str);
     const s = state("s", setOf(str));
@@ -145,28 +142,22 @@ describe("pressure: solver claims, with defects asserted as observations", () =>
     ]);
     expect(independent(possible, values)).toBe(true);
     const actual = guarantee(not(possible));
-    expect(actual.status).toBe("proved");
-    console.log("S4", actual, "counterexample x=a y=b s={a}");
+    expect(actual.status).toBe("violated");
   });
 
-  it("S5 variant fields are absent from a refutation that uses an impossible tag", () => {
+  it("S5 a variant tag whose field type is empty is never part of a counterexample", () => {
     const mode = state(
       "mode",
       variant("Mode", {
         Impossible: { members: { t: "enum", name: "Empty", values: [] } },
-        Ready: {},
+        Ready     : {},
       })
     );
+    // Ready is the only tag a value can have
     const result = implies(always, { op: "is", term: mode, tag: "Ready" });
-    expect(result.status).toBe("fails");
-    if (result.status !== "fails") throw new Error("expected the observed refutation");
-    expect(validateValue(mode.type, result.witness.get(mode))).toBeDefined();
-    expect(guarantee({ op: "is", term: mode, tag: "Ready" }).status).toBe("violated");
-    console.log(
-      "S5",
-      [...result.witness].map(([t, v]) => [t.path, v]),
-      "Ready is the only inhabitable tag"
-    );
+    expect(result.status).toBe("holds");
+    expect(validateValue(mode.type, { tag: "Impossible", members: "x" })).toBeDefined();
+    expect(guarantee({ op: "is", term: mode, tag: "Ready" }).status).toBe("proved");
   });
 
   it("S6 cross element types stay unknown and ordinary optional witnesses remain distinct", () => {
@@ -184,7 +175,7 @@ describe("pressure: solver claims, with defects asserted as observations", () =>
     expect(guarantee(never, never).status).toBe("unverified");
   });
 
-  it("S8 one variant tag can have several distinct valid members", () => {
+  it("S8 counting a set of variant values is unverified", () => {
     const items = state("items", setOf(variant("Item", { Ready: { selected: bool } })));
     const values = new Set([
       { tag: "Ready", selected: false },
@@ -193,8 +184,7 @@ describe("pressure: solver claims, with defects asserted as observations", () =>
     expect(validateValue(items.type, values)).toBeUndefined();
     expect(evalPred(atLeast(items, 2), () => values)).toBe(true);
     const actual = guarantee(not(atLeast(items, 2)));
-    expect(actual.status).toBe("proved");
-    console.log("S8", actual, "two Ready members with distinct selected fields");
+    expect(actual.status).toBe("unverified");
   });
 
   it("S7 compares 1200 generated implications with a separate evaluator on 256 small states", () => {
@@ -260,7 +250,7 @@ describe("pressure: solver claims, with defects asserted as observations", () =>
     expect(proofs).toBeGreaterThan(0);
     expect(refutations).toBeGreaterThan(0);
     console.log("S7", {
-      generated: 1200,
+      generated     : 1200,
       concreteStates: all.length,
       proofs,
       refutations,

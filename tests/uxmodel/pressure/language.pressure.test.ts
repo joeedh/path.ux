@@ -25,12 +25,12 @@ import {
 import { appOf, Probe, run } from "../probe";
 
 describe("pressure: routes, identity, scale and behavioural contracts", () => {
-  it("L1 proves the first binding in an impossible keymap is reachable", () => {
+  it("L1 refutes the binding in an impossible keymap, and the route through it", () => {
     let runs = 0;
     const Act = tool({
-      id: "act",
+      id  : "act",
       name: "Act",
-      run : () => {
+      run: () => {
         runs++;
       },
     });
@@ -40,28 +40,29 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     );
     const actual = run(app, [
       {
-        kind: "route",
-        id: "route",
-        why: "pressure",
+        kind    : "route",
+        id      : "route",
+        why     : "pressure",
         commands: { ids: ["act"] },
-        anyOf: ["hotkey"],
+        anyOf   : ["hotkey"],
       },
       { kind: "no-dead-bindings", id: "live", why: "pressure" },
     ]);
     app.pressKey("A");
-    expect(actual.map((f) => f.status)).toEqual(["proved", "proved"]);
+    expect(actual.map((f) => f.status)).toEqual(["violated", "violated"]);
+    expect(actual[1].message).toContain("the keymap's condition can never hold");
     expect(runs).toBe(0);
     expect(app.trace[0].takenBy).toBe("nothing");
     console.log("L1", actual, app.trace[0]);
   });
 
-  it("L2 proves a gesture route always taken by the preceding machine", () => {
+  it("L2 refutes a gesture route whose press the preceding machine always takes", () => {
     let runs = 0;
     let surface = "";
     const Act = tool({
-      id: "act",
+      id  : "act",
       name: "Act",
-      run : () => {
+      run: () => {
         runs++;
       },
     });
@@ -72,7 +73,7 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
       new Probe("editor", [], (ux) => {
         ux.toolbar().tool(Act);
         surface = ux.surface("view", {
-          facts: () => new Map(),
+          facts   : () => new Map(),
           machines: [
             [first, {}],
             [second, {}],
@@ -82,15 +83,15 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     );
     const actual = run(app, [
       {
-        kind: "route",
-        id: "route",
-        why: "pressure",
+        kind    : "route",
+        id      : "route",
+        why     : "pressure",
         commands: { ids: ["act"] },
-        anyOf: ["gesture"],
+        anyOf   : ["gesture"],
       },
     ]);
     app.pointer(surface, "press", {});
-    expect(actual[0].status).toBe("proved");
+    expect(actual[0].status).toBe("violated");
     expect(runs).toBe(0);
     expect(app.trace[0].takenBy).toBe("machine first");
     console.log("L2", actual, "all presses taken by first; second never leaves idle");
@@ -107,7 +108,7 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     ]);
     model.addMachine(table);
     const actual = check(model, {
-      name: "pressure",
+      name : "pressure",
       rules: [{ kind: "machines-sound", id: "sound", why: "pressure" }],
     });
     expect(actual.some((f) => f.status === "violated" && f.message.includes("x = true"))).toBe(
@@ -144,20 +145,20 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     const model = new Model();
     model.addScope(scope("editor", "Editor"));
     model.addNode({
-      scope: "editor",
-      key: commandKey("paint#left"),
-      roles: [],
+      scope  : "editor",
+      key    : commandKey("paint#left"),
+      roles  : [],
       command: "paint#left",
     });
     model.addNode({
-      scope: "editor",
-      key: commandKey("paint", "left"),
-      roles: [],
+      scope  : "editor",
+      key    : commandKey("paint", "left"),
+      roles  : [],
       command: "paint",
     });
     expect(
       check(model, {
-        name: "pressure",
+        name : "pressure",
         rules: [{ kind: "unique-keys", id: "unique", why: "pressure" }],
       })[0].status
     ).toBe("violated");
@@ -201,7 +202,7 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     expect(emitted).toContain("item-99999");
     expect(emitted.length).toBeGreaterThan(1000000);
     console.log("L7", {
-      schemaChars: schemaText(large.model).length,
+      schemaChars  : schemaText(large.model).length,
       snapshotChars: emitted.length,
     });
   });
@@ -212,22 +213,22 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     const model = new Model();
     model.addTerm(selection);
     const rule: Rule = {
-      kind: "trace",
-      id: "add",
-      why: "add must preserve prior members",
-      at: { command: "add" },
+      kind   : "trace",
+      id     : "add",
+      why    : "add must preserve prior members",
+      at     : { command: "add" },
       ensures: memberOf(hit, selection),
     };
     const trace = [
       {
-        input: "click b",
-        command: "add",
-        takenBy: "button",
-        ran: true,
+        input   : "click b",
+        command : "add",
+        takenBy : "button",
+        ran     : true,
         notified: [],
-        facts: new Map<Term, unknown>([[hit, "b"]]),
-        before: { values: new Map([[selection, ["a"]]]), enabled: new Map() },
-        after: { values: new Map([[selection, ["b"]]]), enabled: new Map() },
+        facts   : new Map<Term, unknown>([[hit, "b"]]),
+        before  : { values: new Map([[selection, ["a"]]]), enabled: new Map() },
+        after   : { values: new Map([[selection, ["b"]]]), enabled: new Map() },
       },
     ];
     expect(
@@ -256,24 +257,24 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     for (const id of ["a", "b"])
       model.addCommand({ id, name: id, opaque: false, reads: [], writes: [x] });
     const rule: Rule = {
-      kind: "trace",
-      id: "marks",
-      why: "pressure",
-      each: "command",
-      at: { after: eq(mark, false) },
-      since: { event: { before: eq(mark, true) }, state: "after" },
-      keeps: { terms: [x] },
+      kind   : "trace",
+      id     : "marks",
+      why    : "pressure",
+      each   : "command",
+      at     : { after: eq(mark, false) },
+      since  : { event: { before: eq(mark, true) }, state: "after" },
+      keeps  : { terms: [x] },
       ensures: always,
     };
     const make = (command: string, isMark: boolean, before: boolean, after: boolean) => ({
       input: command,
       command,
-      takenBy: "button",
-      ran: true,
+      takenBy : "button",
+      ran     : true,
       notified: [],
-      facts: new Map<Term, unknown>([[mark, isMark]]),
-      before  : {
-        values: new Map<Term, unknown>([[x, before]]),
+      facts   : new Map<Term, unknown>([[mark, isMark]]),
+      before: {
+        values : new Map<Term, unknown>([[x, before]]),
         enabled: new Map<string, boolean>(),
       },
       after: { values: new Map<Term, unknown>([[x, after]]), enabled: new Map<string, boolean>() },
@@ -286,7 +287,7 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
     ];
     const actual = check(model, { name: "pressure", rules: [rule] }, { trace });
     expect(actual.find((f) => f.rule === "marks")).toMatchObject({
-      status: "observed",
+      status : "observed",
       message: "held at each of 2 matching input(s)",
     });
     const broken = [...trace.slice(0, 3), make("b", false, false, false)];

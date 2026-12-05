@@ -1,7 +1,7 @@
 import { and, atomsOf, evalPred, not, predText, termsOf, type Pred, type Term } from "./predicate";
-import { type StateType } from "./types";
+import { validateValue, type Kind, type StateType } from "./types";
 
-/** Prefixes every stand-in element, which no predicate names. */
+/** Prefixes every stand-in element. A stand-in that equals a named constant is skipped. */
 const ANON = "\u0000";
 
 const MAX_STATES = 400_000;
@@ -22,6 +22,23 @@ function subsets<T>(items: readonly T[]): T[][] {
   return out;
 }
 
+/** Tells whether some value has this type. A variant tag with a field of an empty type has none. */
+function inhabited(type: StateType): boolean {
+  switch (type.t) {
+    case "enum":
+      return type.values.length > 0;
+    case "variant":
+      return Object.keys(type.tags).some((tag) => tagInhabited(type, tag));
+    default:
+      return true;
+  }
+}
+
+function tagInhabited(type: Extract<StateType, { t: "variant" }>, tag: string): boolean {
+  return Object.values(type.tags[tag] ?? {}).every(inhabited);
+}
+
+/** Lists the values of a closed type. A variant value carries only its tag, which `is` reads. */
 function closedDomain(type: StateType): unknown[] | undefined {
   switch (type.t) {
     case "bool":
@@ -29,7 +46,9 @@ function closedDomain(type: StateType): unknown[] | undefined {
     case "enum":
       return [...type.values];
     case "variant":
-      return Object.keys(type.tags).map((tag) => ({ tag }));
+      return Object.keys(type.tags)
+        .filter((tag) => tagInhabited(type, tag))
+        .map((tag) => ({ tag }));
     default:
       return undefined;
   }
@@ -42,8 +61,8 @@ function memberType(type: StateType): StateType {
 
 /**
  * Names the universe an open element type draws from, or undefined for a closed type. Every
- * kind shares its root kind's universe, so a reference to a sub-kind ranges over more elements
- * than it really can. That keeps a proof sound, and it can make a refutation spurious.
+ * kind shares its root kind's universe, and the search keeps two kinds neither of which
+ * descends from the other from sharing an element (see `kindsAgree`).
  */
 function universeKey(element: StateType): string | undefined {
   switch (element.t) {
@@ -121,7 +140,8 @@ function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, 
         named.get(key)!.add(value);
       }
     } else if (atom.op === "atLeast") {
-      bump(key, atom.n);
+      // a threshold of zero or less holds of every set and needs no member
+      bump(key, Math.max(0, Math.ceil(atom.n)));
     } else if (atom.op === "within" || (atom.op === "empty" && isSet)) {
       bump(key, 1);
     }
@@ -131,8 +151,12 @@ function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, 
   for (const [key, constants] of named) {
     const universe = [...constants];
     const count = Math.max(1, extra.get(key) ?? 0);
-    for (let i = 0; i < count; i++) {
-      universe.push(`${ANON}${i}`);
+    for (let i = 0, made = 0; made < count; i++) {
+      const standIn = `${ANON}${i}`;
+      if (!constants.has(standIn)) {
+        universe.push(standIn);
+        made++;
+      }
     }
     out.set(key, universe);
   }
@@ -176,6 +200,18 @@ function findModel(preds: readonly Pred[]): SolveResult {
   const shared = universes(terms, atoms);
   const domains: unknown[][] = [];
 
+  // a variant value is an object, which a set holds and a member test matches by identity
+  for (const atom of atoms) {
+    const held = atom.op === "member" ? atom.of : "term" in atom ? atom.term : undefined;
+    const identity = ["member", "contains", "within", "atLeast"].includes(atom.op);
+    if (identity && held !== undefined && memberType(held.type).t === "variant") {
+      return {
+        status: "unknown",
+        reason: `${predText(atom)} compares variant values, whose identity the solver does not model`,
+      };
+    }
+  }
+
   // two terms compared with each other have to draw their elements from one place
   for (const atom of atoms) {
     if (atom.op === "within" || atom.op === "member") {
@@ -209,10 +245,11 @@ function findModel(preds: readonly Pred[]): SolveResult {
   const index = new Map(terms.map((term, i) => [term, i]));
   const current = domains.map((domain) => domain[0]);
   const env = (term: Term) => current[index.get(term)!];
+  const agree = kindsAgree(terms);
 
   const walk = (depth: number): boolean => {
     if (depth === terms.length) {
-      return evalPred(all, env);
+      return agree(current) && evalPred(all, env);
     }
     for (const value of domains[depth]) {
       current[depth] = value;
@@ -224,9 +261,88 @@ function findModel(preds: readonly Pred[]): SolveResult {
   };
 
   if (walk(0)) {
-    return { status: "fails", witness: new Map(terms.map((term, i) => [term, current[i]])) };
+    const witness = new Map(terms.map((term, i) => [term, current[i]]));
+    // a state the declared types do not allow is no counterexample
+    const misfit = terms.find((term) => !fits(term.type, witness.get(term)));
+    if (misfit !== undefined || !evalPred(all, (term) => witness.get(term))) {
+      return {
+        status: "unknown",
+        reason: `the state found for ${misfit?.path ?? "the question"} is not one the declared types allow`,
+      };
+    }
+    return { status: "fails", witness };
   }
   return { status: "holds" };
+}
+
+function descends(kind: Kind, from: Kind): boolean {
+  for (let at: Kind | undefined = kind; at !== undefined; at = at.parent) {
+    if (at === from) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Builds a test that an assignment gives no element two kinds neither of which descends from
+ * the other. An id names one element of its root kind, and an element has one kind, so a
+ * circle is never among the squares.
+ */
+function kindsAgree(terms: readonly Term[]): (values: readonly unknown[]) => boolean {
+  const kinds = terms.map((term) => {
+    const member = memberType(term.type);
+    return member.t === "ref" ? member.kind : undefined;
+  });
+  const distinct = [...new Set(kinds.filter((k) => k !== undefined))];
+  const clash = distinct.some((a) => distinct.some((b) => !descends(a, b) && !descends(b, a)));
+  if (!clash) {
+    return () => true;
+  }
+  return (values) => {
+    const seen = new Map<unknown, Kind>();
+    for (let i = 0; i < values.length; i++) {
+      const kind = kinds[i];
+      if (kind === undefined) {
+        continue;
+      }
+      const value = values[i];
+      for (const element of value instanceof Set ? value : value === undefined ? [] : [value]) {
+        const other = seen.get(element);
+        if (other !== undefined && !descends(kind, other) && !descends(other, kind)) {
+          return false;
+        }
+        // keep the more specific kind, which every later kind has to agree with
+        if (other === undefined || descends(kind, other)) {
+          seen.set(element, kind);
+        }
+      }
+    }
+    return true;
+  };
+}
+
+/**
+ * Replays one value of a counterexample against its declared type. A stand-in counts as any
+ * element of an open type, and a variant value is judged by its tag alone.
+ */
+function fits(type: StateType, value: unknown): boolean {
+  switch (type.t) {
+    case "ref":
+    case "number":
+    case "string":
+      return isAnon(value) || validateValue(type, value) === undefined;
+    case "variant": {
+      const tag = (value as { tag?: unknown } | undefined)?.tag;
+      return typeof tag === "string" && tag in type.tags && tagInhabited(type, tag);
+    }
+    case "optional":
+      return value === undefined || fits(type.of, value);
+    case "set":
+      return value instanceof Set && [...value].every((member) => fits(type.of, member));
+    default:
+      return validateValue(type, value) === undefined;
+  }
 }
 
 /**

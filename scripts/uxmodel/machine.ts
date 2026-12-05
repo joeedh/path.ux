@@ -1,4 +1,4 @@
-import { always, evalPred, never, or, predText, type Env, type Pred } from "./predicate";
+import { always, and, evalPred, never, not, or, predText, type Env, type Pred } from "./predicate";
 import { implies, satisfiable, witnessText } from "./solve";
 
 /** A row takes a machine from one state to another on an event, while its guard holds. */
@@ -157,16 +157,74 @@ export function firingRows(
   return liveRows(def, profile, [...profile.assume, ...invariants, def.when ?? always]);
 }
 
-/** Tells whether some row that runs a command can fire on a platform, from a state it can reach. */
+/** The answer to a question about whether something can happen. */
+export type Verdict = "yes" | "no" | "unknown";
+
+/**
+ * Tells whether a row can fire on a platform: its event occurs, and some state allowed by the
+ * assumptions matches its guard and no earlier row for the same state and event. A row that
+ * leaves the initial state also needs the machine to apply and `takenFirst` to be false, which
+ * says when an earlier machine on the surface takes the event.
+ */
+function rowFires(
+  def: MachineDef,
+  index: number,
+  profile: Profile,
+  assume: readonly Pred[],
+  takenFirst: (event: string) => Pred
+): Verdict {
+  const t = def.transitions[index];
+  if (!hasEvent(profile, t.on)) {
+    return "no";
+  }
+  const earlier = def.transitions
+    .slice(0, index)
+    .filter((other) => other.from === t.from && other.on === t.on)
+    .map((other) => other.when ?? always);
+  const start = t.from === def.initial ? [def.when ?? always, not(takenFirst(t.on))] : [];
+  return satisfiable(and(t.when ?? always, not(or(...earlier)), ...start), [
+    ...profile.assume,
+    ...assume,
+  ]).status;
+}
+
+function reachedBy(def: MachineDef, rows: readonly TransitionDef[]): Set<string> {
+  const seen = new Set([def.initial]);
+  const queue = [def.initial];
+  while (queue.length > 0) {
+    const state = queue.pop()!;
+    for (const t of rows) {
+      if (t.from === state && !seen.has(t.to)) {
+        seen.add(t.to);
+        queue.push(t.to);
+      }
+    }
+  }
+  return seen;
+}
+
+/**
+ * Tells whether some row that runs a command can fire on a platform, from a state the machine
+ * can reach. `yes` needs a row that can fire from a state reached through rows that can fire.
+ */
 export function commandReachable(
   def: MachineDef,
   command: string,
   profile: Profile,
-  invariants: readonly Pred[]
-): boolean {
-  const assume = [...profile.assume, ...invariants, def.when ?? always];
-  const reach = reachable(def, profile, assume);
-  return liveRows(def, profile, assume).some((t) => t.command === command && reach.has(t.from));
+  invariants: readonly Pred[],
+  takenFirst: (event: string) => Pred = () => never
+): Verdict {
+  const verdicts = def.transitions.map((_, i) => rowFires(def, i, profile, invariants, takenFirst));
+  const rows = (allowed: readonly Verdict[]) =>
+    def.transitions.filter((_, i) => allowed.includes(verdicts[i]));
+  const runs = (allowed: readonly Verdict[]) => {
+    const reach = reachedBy(def, rows(allowed));
+    return rows(allowed).some((t) => t.command === command && reach.has(t.from));
+  };
+  if (runs(["yes"])) {
+    return "yes";
+  }
+  return runs(["yes", "unknown"]) ? "unknown" : "no";
 }
 
 const POINTER_EVENTS = ["press", "release", "move", "hold", "cancel", "hover", "wheel"];
