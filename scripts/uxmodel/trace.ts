@@ -231,6 +231,7 @@ export function traceFindings(
       undeclared.set(event.command, (undeclared.get(event.command) ?? 0) + 1);
     }
   }
+  const gestures = exclusiveGestures(model, trace);
   const unrestored = new Map(
     evalTraceRule(model, RestoringRows, trace).hits.map((hit) => [hit.index, hit])
   );
@@ -436,8 +437,15 @@ export function traceFindings(
         }
         machineState.set(copy, event.step.to);
       }
+      // a cancel answers only for its own copy, so a change another input made while the copy was
+      // away leaves the comparison with the copy's start unattributed
       const left = unrestored.get(i);
-      if (def !== undefined && left !== undefined) {
+      const other = gestures.interposed.get(i);
+      if (def !== undefined && left !== undefined && other !== undefined) {
+        machines.doubts.push(
+          `${at}: ${def.id} cancelled, but ${other}, so whether the cancel restored what ${def.id} changed was not compared`
+        );
+      } else if (def !== undefined && left !== undefined) {
         machines.faults.push(
           `${at}: ${def.id} cancelled without restoring ${left.changed.join(", ")}`
         );
@@ -514,6 +522,6 @@ export function traceFindings(
         "state(s)"
       )
     ),
-    ...exclusiveGestures(model, trace),
+    ...gestures.findings,
   ];
 }

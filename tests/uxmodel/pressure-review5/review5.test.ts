@@ -166,7 +166,7 @@ describe("review 5: F5, event names", () => {
 });
 
 describe("review 5: F4, copies of a machine", () => {
-  it("FAULT: a cancel is compared with all state, so another copy's change is blamed on it", () => {
+  it("FIXED: a cancel is not compared across another copy's change", () => {
     const box: { doc?: Doc } = {};
     const k = machine(
       "k",
@@ -209,14 +209,37 @@ describe("review 5: F4, copies of a machine", () => {
       [surfaces[1], "idle", [true, false, false]],
     ]);
     const findings = run(app, [], { trace: true });
-    // FAULT: neither cancel left anything of its own copy behind. The faults do not rest on
-    // exclusive-gesture:k, which the same trace breaks
+    // FIXED: neither cancel left anything of its own copy behind. A comparison with the copy's
+    // start is made only when no other input changed state while the copy was away
     expect(lines(findings, "conformance.machines")).toEqual([
-      "violated machines: input 2 (key Escape): k cancelled without restoring r5.other, r5.either",
-      "violated machines: input 3 (key Escape): k cancelled without restoring r5.flag",
+      "unverified machines: input 2 (key Escape): k cancelled, but input 1 (click ed/cmd:arm) changed r5.other while k on ed/surface:v0 was away, so whether the cancel restored what k changed was not compared",
+      "unverified machines: input 3 (key Escape): k cancelled, but input 2 (key Escape) changed r5.flag, r5.either while k on ed/surface:v1 was away, so whether the cancel restored what k changed was not compared",
     ]);
-    expect(findings.find((f) => f.rule === "conformance.machines")?.given).toBeUndefined();
     expect(statuses(findings, "exclusive-gesture:k")).toEqual(["violated", "violated"]);
+  });
+
+  it("OK: a cancel is still compared across an input of something else that changed nothing", () => {
+    const box: { doc?: Doc } = {};
+    const k = machine(
+      "k",
+      "idle",
+      [
+        row("idle", "press", "drag", { does: "set" }),
+        row("drag", "key:Escape", "idle", { restores: true }),
+      ],
+      undefined,
+      { set: [flag] }
+    );
+    const { app, surfaces, doc } = appWith({
+      machines: [[k, { set: () => void (box.doc!.flag = false) }]],
+    });
+    box.doc = doc;
+    app.pointer(surfaces[0], "press", {});
+    app.click("ed/cmd:arm");
+    app.pressKey("Escape");
+    expect(lines(run(app, [], { trace: true }), "conformance.machines")).toEqual([
+      "violated machines: input 2 (key Escape): k cancelled without restoring r5.flag",
+    ]);
   });
 
   it("FAULT: a step on a surface the model does not list for the machine makes a phantom copy", () => {

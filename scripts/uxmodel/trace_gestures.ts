@@ -13,8 +13,15 @@ import { compareStates } from "./trace_values";
  * leaves it where it was. An input the machine took that ran something with no row named, or a
  * step that does not say which copy took it, leaves where the copies are unknown, so the machine
  * is followed no further.
+ *
+ * `interposed` maps each input that moved a copy to a sentence naming the first input that was not
+ * the copy's own and changed state, or may have, while the copy was away from its start state. A
+ * comparison of the copy's state with its start is attributable to the copy only without one.
  */
-export function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): Finding[] {
+export function exclusiveGestures(
+  model: Model,
+  trace: readonly TraceEvent[]
+): { readonly findings: Finding[]; readonly interposed: ReadonlyMap<number, string> } {
   const walks = new Map(
     [...model.machines.values()].map((def) => [
       def.id,
@@ -22,12 +29,15 @@ export function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): F
         def,
         // the state of each copy that has moved, keyed as `copyOf` keys it
         copies  : new Map<string, string>(),
-        lost    : false,
+        // the first input that changed state while a copy was away, keyed by the copy
+        others  : new Map<string, string>(),
+        lost    : undefined as string | undefined,
         gestures: 0,
         tally   : { checked: 0, faults: [] as string[], doubts: [] as string[] },
       },
     ])
   );
+  const interposed = new Map<number, string>();
   const declared = [...model.terms.values()].filter((term) => !term.fact);
   // a copy is named by its surface only where the machine has more than one
   const copyText = (machine: string, copy: string) =>
@@ -56,7 +66,7 @@ export function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): F
 
     for (const walk of walks.values()) {
       const { def } = walk;
-      if (walk.lost) {
+      if (walk.lost !== undefined) {
         continue;
       }
       for (const [copy, state] of walk.copies) {
@@ -67,6 +77,13 @@ export function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): F
         const unseen = declared
           .filter((term) => !event.before.values.has(term) && !event.after.values.has(term))
           .map((term) => term.path);
+        if (changed.length + missing.length + unseen.length > 0 && !walk.others.has(copy)) {
+          const did =
+            changed.length > 0
+              ? `changed ${changed.join(", ")}`
+              : `may have changed ${[...missing, ...unseen].join(", ")}, which were not recorded on both sides`;
+          walk.others.set(copy, `${at} ${did} while ${copyText(def.id, copy)} was away`);
+        }
         // a command that ran breaks the assumption by what it may write, whether or not it did
         const writes = command?.writes;
         const wrote =
@@ -107,11 +124,14 @@ export function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): F
     }
 
     const walk = taker === undefined ? undefined : walks.get(taker);
-    if (walk === undefined || walk.lost || noRowMatched(event)) {
+    if (walk !== undefined && walk.lost !== undefined && step !== undefined) {
+      interposed.set(i, `where the copies of ${walk.def.id} were after ${walk.lost} is not known`);
+    }
+    if (walk === undefined || walk.lost !== undefined || noRowMatched(event)) {
       return;
     }
     if (step === undefined || stepCopy === undefined) {
-      walk.lost = true;
+      walk.lost = at;
       // what broke the assumption before stands, and nothing after it is tested
       if (walk.tally.faults.length === 0) {
         walk.tally.doubts.push(
@@ -123,30 +143,40 @@ export function exclusiveGestures(model: Model, trace: readonly TraceEvent[]): F
       return;
     }
     const from = walk.copies.get(stepCopy) ?? walk.def.initial;
+    const other = walk.others.get(stepCopy);
+    if (other !== undefined) {
+      interposed.set(i, other);
+    }
+    if (from === walk.def.initial || step.to === walk.def.initial) {
+      walk.others.delete(stepCopy);
+    }
     if (from === walk.def.initial && step.to !== walk.def.initial) {
       walk.gestures++;
     }
     walk.copies.set(stepCopy, step.to);
   });
 
-  return [...walks.values()].flatMap(({ def, gestures, tally: { checked, faults, doubts } }) => {
-    const base = { rule: exclusiveGestureId(def.id), tier: "trace", subject: def.id } as const;
-    const out: Finding[] = [
-      ...faults.map((message): Finding => ({ ...base, status: "violated", message })),
-      ...doubts.map((message): Finding => ({ ...base, status: "unverified", message })),
-    ];
-    if (out.length > 0 || gestures === 0) {
-      return out;
+  const findings = [...walks.values()].flatMap(
+    ({ def, gestures, tally: { checked, faults, doubts } }): Finding[] => {
+      const base = { rule: exclusiveGestureId(def.id), tier: "trace", subject: def.id } as const;
+      const out: Finding[] = [
+        ...faults.map((message): Finding => ({ ...base, status: "violated", message })),
+        ...doubts.map((message): Finding => ({ ...base, status: "unverified", message })),
+      ];
+      if (out.length > 0 || gestures === 0) {
+        return out;
+      }
+      return [
+        {
+          ...base,
+          status : "observed",
+          message:
+            checked === 0
+              ? `${gestures} recorded gesture(s), and no input taken by anything else came during them`
+              : `${gestures} recorded gesture(s), and none of the ${checked} input(s) taken by anything else during them changed declared state`,
+        },
+      ];
     }
-    return [
-      {
-        ...base,
-        status : "observed",
-        message:
-          checked === 0
-            ? `${gestures} recorded gesture(s), and no input taken by anything else came during them`
-            : `${gestures} recorded gesture(s), and none of the ${checked} input(s) taken by anything else during them changed declared state`,
-      },
-    ];
-  });
+  );
+  return { findings, interposed };
 }
