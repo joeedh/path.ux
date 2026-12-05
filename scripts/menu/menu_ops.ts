@@ -2,6 +2,7 @@ import * as util from "../path-controller/util/util";
 import { UIBase } from "../core/ui_base";
 import { HotKey } from "../path-controller/util/simple_events";
 import { toolopRefusal } from "../path-controller/toolsys/toolop";
+import { parsePathOverrides } from "../path-controller/controller/path_overrides";
 import type { IToolOpConstructor, Refusal, ToolOp } from "../path-controller/toolsys/toolop";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "../screen/FrameManager";
@@ -41,34 +42,6 @@ function toolpathRefusal<CTX extends IContextBase>(
   }
 
   return toolopRefusal(ctx as never, cls, toolop as never);
-}
-
-/**
- * Splits a menu entry `path|Label::Hotkey` into its parts. The label and the hotkey text
- * are optional, and each overrides what the tool definition says.
- */
-function parseMenuToolEntry(entry: string): {
-  toolpath: string;
-  label?: string;
-  hotkey?: string;
-} {
-  let rest = entry;
-  let hotkey: string | undefined;
-  let label: string | undefined;
-
-  const hotkeyAt = rest.indexOf("::");
-  if (hotkeyAt >= 0) {
-    hotkey = rest.slice(hotkeyAt + 2).trim();
-    rest = rest.slice(0, hotkeyAt);
-  }
-
-  const labelAt = rest.indexOf("|");
-  if (labelAt >= 0) {
-    label = rest.slice(labelAt + 1).trim();
-    rest = rest.slice(0, labelAt);
-  }
-
-  return { toolpath: rest.trim(), label, hotkey };
 }
 
 export function createMenu<CTX extends IContextBase = IContextBase>(
@@ -120,8 +93,9 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
     if (item !== undefined && item instanceof Menu) {
       menu.addItem(item);
     } else if (typeof item == "string") {
-      const entry = parseMenuToolEntry(item);
-      const toolpath = entry.toolpath;
+      // the api's own parser, so a row reads its suffixes as getToolDef would
+      const entry = parsePathOverrides(item);
+      const toolpath = entry.path;
       let def: { uiname: string; hotkey?: string; icon?: number };
       let hotkey: string | undefined = entry.hotkey;
 
@@ -145,7 +119,7 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
         hotkey = def.hotkey;
       }
 
-      menu.addItemExtra(entry.label ?? def.uiname, id, hotkey, def.icon);
+      menu.addItemExtra(entry.uiname ?? def.uiname, id, hotkey, def.icon);
       applyRefusal(id, toolpathRefusal(ctx, toolpath));
 
       // addItemExtra keeps only the id, so the row has to be fetched back to be tagged
