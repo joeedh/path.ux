@@ -377,6 +377,16 @@ describe("the clipboard", () => {
     });
   });
 
+  test("shapes whose marker line came back with a CRLF ending still paste", async () => {
+    const s = setup();
+    const board = memoryClipboard();
+    s.doc.setSelection([s.ids[0]], s.ids[0]);
+    await s.toolstack.execTool(s.ctx, new CopyShapesOp());
+    board.text = board.text.replace("\n", "\r\n");
+
+    await expect(PasteShapesOp.canRun(s.ctx)).resolves.toBe(true);
+  });
+
   test("where the system clipboard cannot be read, the copy kept in the app is pasted", async () => {
     const s = setup();
     setClipboardBackend({
@@ -534,6 +544,16 @@ describe("shape gestures", () => {
 
     expect(s.toolstack.length).toBe(0);
     expect(snapshot(s)).toEqual(before);
+  });
+
+  test("a gesture checks again as it starts, and needs a press on a canvas", () => {
+    const s = setup();
+    s.layer.locked = true;
+    const locked = CreateShapeOp.fromPress(host(), press(5, 5), ShapeTypes.RECT, 5, 5);
+    expect(() => locked.modalStart(s.ctx)).toThrow(/locked/);
+
+    s.layer.locked = false;
+    expect(() => new BoxSelectOp().modalStart(s.ctx)).toThrow(/press on a canvas/);
   });
 
   test("a pointer cancel ends a gesture the same way", async () => {

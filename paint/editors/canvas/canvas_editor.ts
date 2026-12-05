@@ -105,7 +105,7 @@ paint.CanvasEditor {
       new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
       new HotKey("B", [], ToolPaths.MODE_PAINT),
       new HotKey("V", [], ToolPaths.MODE_SHAPE),
-    ]) as typeof this.keymap;
+    ]);
   }
 
   static define() {
@@ -223,9 +223,9 @@ paint.CanvasEditor {
       maps.push(mode.keymap);
     }
     if (this.keymap) {
-      maps.push(this.keymap as unknown as KeyMap);
+      maps.push(this.keymap);
     }
-    return maps as ReturnType<simple.Editor<CTX>["getKeyMaps"]>;
+    return maps;
   }
 
   on_keydown(e: KeyboardEvent) {
@@ -330,7 +330,8 @@ paint.CanvasEditor {
     }
     e.preventDefault();
     const [x, y] = this.view.eventToView(e);
-    this.runTool(ViewZoomOp.about(e.deltaY < 0 ? 1 : -1, x, y));
+    // this canvas's point, so the zoom is this canvas's, whichever one the context names
+    this.runTool(ViewZoomOp.about(e.deltaY < 0 ? 1 : -1, x, y, this));
   }
 
   onViewResize(width: number, height: number) {
@@ -444,6 +445,12 @@ paint.CanvasEditor {
     super.on_area_inactive();
     this._watchSpace(false);
     this._setSpace(false);
+  }
+
+  // a canvas thrown away, as an open does to the whole screen, stops watching the window
+  _ondestroy() {
+    this._watchSpace(false);
+    super._ondestroy();
   }
 
   private _watchSpace(on: boolean) {

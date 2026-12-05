@@ -68,7 +68,7 @@ paint.LayersEditor {
     const tools = (this.ctx as unknown as { tools?: ToolSettings } | undefined)?.tools;
     const mode = tools ? getToolMode(tools.mode) : undefined;
     const maps: KeyMap[] = mode ? [mode.keymap] : [];
-    return maps as ReturnType<simple.Editor<CTX>["getKeyMaps"]>;
+    return maps;
   }
 
   init() {

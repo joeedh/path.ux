@@ -450,3 +450,10 @@ Expected ID, not COMMA`.
   in a vitest test.
 - **Cause.** esbuild renames classes when it bundles them (`_VectorLayer`, for one).
 - **Fix.** Tell objects apart by a field they carry, such as a vector layer's `shapes`.
+
+## A measured size in a happy-dom test is zero or ignores the style
+
+- **Symptom.** `getComputedStyle(el).width` is empty and the measured size ignores padding, so a
+  size read in the widget comes out wrong only in a unit test.
+- **Cause.** happy-dom computes styles only for an element attached to the document.
+- **Fix.** Append the widget to `document.body` before measuring it, and remove it afterwards.

@@ -16,7 +16,7 @@ import { sampleFalloff } from "../brush/falloff";
 import { dabRect, drawDab, type PixelBuffer } from "../brush/draw";
 import { blurDab } from "../brush/blur";
 import { TileStore } from "../brush/tiles";
-import { DocOp, paintCtx } from "./op_base";
+import { checkAgain, DocOp, paintCtx } from "./op_base";
 
 /** What the stroke needs from the editor it was started in, while it is modal. */
 export interface StrokeHost {
@@ -213,7 +213,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
     // checked again here, since a hotkey or a script can reach exec past a disabled control
     const reason = layer === doc.active ? strokeRefusal(doc) : "The stroke's layer is gone.";
     if (reason) {
-      throw new Error(reason);
+      checkAgain(this, { reason });
     }
 
     const { radius, spacing } = this.getInputs();

@@ -124,6 +124,8 @@ export class DeleteLayerOp extends DocOp {
     const removed = this._removed;
     if (removed) {
       docOf(ctx).layers.splice(removed.index, 0, removed.layer);
+      // the layer is back in the document, so the op no longer holds it; a redo removes it again
+      this._removed = undefined;
       notifyLayers(ctx);
     }
   }

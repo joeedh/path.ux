@@ -8,6 +8,8 @@ export interface ClipboardBackend {
 
 /** The first line of the text a shape copy writes, so a paste knows the text is shapes. */
 export const SHAPES_MARKER = "path.ux-paint shapes v1\n";
+// the marker's line without its line ending, which may come back as CRLF
+const MARKER_LINE = SHAPES_MARKER.trimEnd();
 
 const systemBackend: ClipboardBackend = {
   readText() {
@@ -54,11 +56,17 @@ export async function readShapes(): Promise<unknown[] | undefined> {
 }
 
 function parseShapes(text: string | undefined): unknown[] | undefined {
-  if (!text?.startsWith(SHAPES_MARKER)) {
+  const newline = text?.indexOf("\n") ?? -1;
+  // the first line, with any carriage return a system clipboard added
+  if (
+    text === undefined ||
+    newline < 0 ||
+    text.slice(0, newline).replace(/\r$/, "") !== MARKER_LINE
+  ) {
     return undefined;
   }
   try {
-    const data: unknown = JSON.parse(text.slice(SHAPES_MARKER.length));
+    const data: unknown = JSON.parse(text.slice(newline + 1));
     return Array.isArray(data) && data.length > 0 ? data : undefined;
   } catch {
     return undefined;

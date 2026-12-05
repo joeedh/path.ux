@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { PaintAppState } from "../../paint/core/appstate";
+import { FILE_VERSION, PaintAppState } from "../../paint/core/appstate";
+import { ToolPaths } from "../../paint/core/toolpaths";
 import { PaintDocument } from "../../paint/model/document";
-import { RasterLayer } from "../../paint/model/layer";
+import { RasterLayer, VectorLayer } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { ToolSettings, ToolModes, ShapeTools } from "../../paint/model/toolsettings";
 import { BrushTypes } from "../../paint/model/brush";
@@ -106,16 +107,72 @@ describe("paint file", () => {
     expect((loaded.doc.layers[0] as RasterLayer).pixels).toBeInstanceOf(Uint8ClampedArray);
   });
 
-  test("a file whose pixels do not fit its size is refused and changes nothing", () => {
+  test("a file whose pixels do not fit its size is refused and changes nothing", async () => {
     const bad = makeEditedState();
     (bad.doc.layers[2] as RasterLayer).pixels = new Uint8ClampedArray(12);
     const data = bad.saveFileSync(undefined, NO_SCREEN);
 
     const state = new PaintAppState();
+    const ctx = state.ctx as unknown as Parameters<typeof state.api.execTool>[0];
+    await state.api.execTool(ctx, ToolPaths.LAYER_NEW_RASTER);
     const doc = state.doc;
+    const remembered = { data: "/files/mine.pxpaint", filename: "mine.pxpaint" };
+    state.currentFileRef = remembered;
+    const generation = state.fileGeneration;
 
-    expect(() => state.loadFileSync(data, NO_SCREEN)).toThrow(/damaged/);
+    const damaged = { data: "/files/damaged.pxpaint", filename: "damaged.pxpaint" };
+    expect(() => state.loadFileSync(data, { ...NO_SCREEN, fileRef: damaged })).toThrow(/damaged/);
+
+    // a save after the refusal writes to the file the document came from, not the damaged one
     expect(state.doc).toBe(doc);
+    expect(state.currentFileRef).toBe(remembered);
+    expect(state.fileGeneration).toBe(generation);
+    expect(state.toolstack.length).toBe(1);
+  });
+
+  test("a file that uses one id twice is refused", () => {
+    const bad = makeEditedState();
+    bad.doc.layers[2].id = bad.doc.layers[0].id;
+    const data = bad.saveFileSync(undefined, NO_SCREEN);
+
+    expect(() => new PaintAppState().loadFileSync(data, NO_SCREEN)).toThrow(/used twice/);
+  });
+
+  test("a file saved by a later major version is refused", () => {
+    const state = makeEditedState();
+    const data = state.saveFileSync(undefined, {
+      ...NO_SCREEN,
+      version: [FILE_VERSION[0] + 1, 0, 0],
+    });
+
+    expect(() => new PaintAppState().loadFileSync(data, NO_SCREEN)).toThrow(/later version/);
+  });
+
+  test("a file carries the app's version", () => {
+    const state = makeEditedState();
+    const data = state.saveFileSync(undefined, NO_SCREEN);
+
+    const file = new PaintAppState().loadFileSync(data, NO_SCREEN);
+    expect([file.version_major, file.version_minor, file.version_micro]).toEqual(FILE_VERSION);
+  });
+
+  test("a low id counter and a selection naming nothing are put right on load", () => {
+    const odd = makeEditedState();
+    const shapes = odd.doc.layers[1] as VectorLayer;
+    const kept = shapes.shapes[0].id;
+    odd.doc.idgen = 1;
+    // a shape that is gone, the active one among them, and one id twice
+    odd.doc.selection = [kept, 999, kept];
+    odd.doc.activeShape = 999;
+    const data = odd.saveFileSync(undefined, NO_SCREEN);
+
+    const state = new PaintAppState();
+    state.loadFileSync(data, NO_SCREEN);
+
+    const ids = [...state.doc.layers.map((l) => l.id), ...state.doc.allShapes.map((s) => s.id)];
+    expect(state.doc.newId()).toBeGreaterThan(Math.max(...ids));
+    expect(state.doc.selection).toEqual([kept]);
+    expect(state.doc.activeShape).toBe(-1);
   });
 
   test("app.new makes a new document and empties the undo stack", () => {

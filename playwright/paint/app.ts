@@ -86,3 +86,41 @@ export async function drag(
   }
   await page.mouse.up();
 }
+
+/** What the replaced file pickers keep on the window. */
+export type MemoryFiles = {
+  /** Files the replaced pickers hold, by name. */
+  __files: Map<string, Blob>;
+  /** The name the next save picker answers with, and the file the next open picker returns. */
+  __saveName: string;
+  __openName: string;
+};
+
+/** Replaces the File System Access pickers with ones that read and write `__files`. */
+export function memoryPickers() {
+  const win = window as unknown as MemoryFiles;
+  win.__files = new Map();
+  win.__saveName = "drawing.pxpaint";
+  win.__openName = "drawing.pxpaint";
+
+  const handle = (name: string) => ({
+    name,
+    getFile       : async () => new File([win.__files.get(name) ?? new Blob()], name),
+    createWritable: async () => {
+      const parts: BlobPart[] = [];
+      return {
+        write: async (data: BlobPart) => {
+          parts.push(data);
+        },
+        close: async () => {
+          win.__files.set(name, new Blob(parts));
+        },
+      };
+    },
+  });
+
+  Object.assign(window, {
+    showSaveFilePicker: async () => handle(win.__saveName),
+    showOpenFilePicker: async () => [handle(win.__openName)],
+  });
+}

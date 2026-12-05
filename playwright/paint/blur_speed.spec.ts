@@ -113,11 +113,14 @@ test("blur stroke speed, radius 100, default spacing, 1024 × 768", async ({ pag
     const step = spacing * 2 * 100;
     for (const stepPx of [step, step / 2]) {
       const r = await measuredDrag(page, stepPx);
-      console.log(
-        `${name}: moves of ${stepPx} px (${(stepPx / step).toFixed(1)} dab each), ` +
+      // the measurement is the result, shown by the reporter rather than logged
+      test.info().annotations.push({
+        type       : "measurement",
+        description:
+          `${name}: moves of ${stepPx} px (${(stepPx / step).toFixed(1)} dab each), ` +
           `${r.moves} moves, handler median ${r.moveMedian.toFixed(1)} ms, worst ${r.moveWorst.toFixed(1)} ms; ` +
-          `${r.frames} frames, ${r.fps.toFixed(1)} fps, worst frame ${r.worstMs.toFixed(1)} ms`
-      );
+          `${r.frames} frames, ${r.fps.toFixed(1)} fps, worst frame ${r.worstMs.toFixed(1)} ms`,
+      });
     }
   }
 });

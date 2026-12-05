@@ -13,20 +13,31 @@ import "../ops/index";
 /** The undo stack's memory limit. Older entries are dropped past it. */
 export const UNDO_MEMORY_LIMIT = 256 * 1024 * 1024;
 
-type FileObjects = { objects: unknown[] };
+/** The file format's version. A file saved with a later major version is refused. */
+export const FILE_VERSION: [number, number, number] = [1, 0, 0];
 
-/** The document and tool settings a file holds, or a reason the file cannot be opened. */
+type FileObjects = Pick<simple.FileFull, "objects" | "version_major">;
+
+/**
+ * The document and tool settings a file holds, or a reason the file cannot be opened. What
+ * can be put right without guessing, such as an id counter that is too low, is.
+ */
 function readObjects(file: FileObjects): { doc: PaintDocument; tools: ToolSettings } {
+  if (file.version_major > FILE_VERSION[0]) {
+    throw new Error(`the file was saved by a later version of the app (${file.version_major}.x)`);
+  }
+
   const doc = file.objects.find((ob) => ob instanceof PaintDocument);
   const tools = file.objects.find((ob) => ob instanceof ToolSettings);
 
   if (!doc) {
     throw new Error("the file holds no document");
   }
-  const bad = doc.checkPixels();
+  const bad = doc.checkPixels() ?? doc.checkIds();
   if (bad) {
     throw new Error("the file is damaged: " + bad);
   }
+  doc.repairLoaded();
 
   return { doc, tools: tools ?? ToolSettings.create() };
 }
@@ -42,6 +53,7 @@ export class PaintAppState extends simple.AppState {
     super(PaintContext);
 
     this.fileMagic = "PXPT";
+    this.fileVersion = [...FILE_VERSION];
     this.fileExt = "pxpaint";
     this.defaultEditorClass = CanvasEditor;
 
@@ -71,7 +83,8 @@ export class PaintAppState extends simple.AppState {
 
   /**
    * Loads a file. It is read once without touching the app to check it, so a file that
-   * is refused leaves the document, the undo stack and the screen as they were.
+   * is refused leaves the document, the undo stack, the screen and the remembered file as
+   * they were.
    */
   override loadFileSync(data: unknown, args: Record<string, unknown> = {}) {
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));

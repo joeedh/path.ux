@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ToolOp, type ContextLike } from "path.ux";
+import { ToolOp, ToolRefusedError, type ContextLike } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState, UNDO_MEMORY_LIMIT } from "../../paint/core/appstate";
@@ -189,6 +189,13 @@ describe("paint.stroke", () => {
     layer.locked = true;
 
     expect(() => strokeFrom(ctx, [1, 1]).exec(ctx)).toThrow(/locked/);
+  });
+
+  test("a stroke started past its check is refused, so the reporter hears of it", () => {
+    const { ctx, layer } = setup();
+    layer.locked = true;
+
+    expect(() => strokeFrom(ctx, [1, 1]).modalStart(ctx)).toThrow(ToolRefusedError);
   });
 });
 

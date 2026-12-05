@@ -237,8 +237,7 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     div.style.height = `${size}px`;
     getIconManager().setCSS(icon, div, SHEET, size);
     if (inverted) {
-      // icons are drawn in ink, so the active row's dark fill needs them light
-      div.style.filter = "invert(1)";
+      div.style.filter = this.getDefault("ActiveIconFilter") as string;
     }
     return div;
   }

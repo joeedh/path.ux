@@ -117,6 +117,9 @@ export class ShapeMode extends ToolMode {
         boxEdge     : editor.getDefault("BoxSelectEdge") as string,
         handleSize  : editor.getDefault("HandleSize") as number,
         selectionGap: editor.getDefault("SelectionGap") as number,
+        haloWidth   : editor.getDefault("OutlineHaloWidth") as number,
+        outlineWidth: editor.getDefault("OutlineWidth") as number,
+        dash: [editor.getDefault("DashLength") as number, editor.getDefault("DashGap") as number],
       }
     );
   }

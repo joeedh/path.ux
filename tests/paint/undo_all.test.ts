@@ -13,7 +13,8 @@ import { StrokeOp } from "../../paint/ops/stroke";
 import { docFields } from "./fields";
 
 // Every op the app puts on the undo stack, run, undone, redone and undone again, comparing
-// the whole document each time. A test fails when an op on the stack has no case here
+// the whole document each time, and checking the op holds nothing still in the document. A
+// test fails when an op on the stack has no case here
 
 // the screen module normally sets this; a modal push locks the active area through it
 _setModalAreaClass({ lock() {}, unlock() {} });
@@ -52,6 +53,8 @@ function setup() {
 type Setup = ReturnType<typeof setup>;
 
 type UndoCase = {
+  /** What this case adds to the others for the same op, when there are several. */
+  variant?: string;
   /** Puts the document in the state the op needs, beyond what `setup` gives. */
   prepare?: (s: Setup) => void | Promise<void>;
   /** The op, or a toolpath the data API builds it from. */
@@ -74,7 +77,7 @@ function memoryClipboard() {
   });
 }
 
-const cases: Record<string, UndoCase> = {
+const cases: Record<string, UndoCase | UndoCase[]> = {
   "paint.stroke": {
     prepare: (s) => s.doc.setActiveLayer(s.top.id),
     op: (s) => {
@@ -85,7 +88,14 @@ const cases: Record<string, UndoCase> = {
     },
   },
   "layer.add"        : { op: () => ToolPaths.LAYER_NEW_VECTOR },
-  "layer.delete"     : { op: () => ToolPaths.LAYER_DELETE },
+  "layer.delete": [
+    { op: () => ToolPaths.LAYER_DELETE },
+    {
+      variant: "a vector layer holding a selection",
+      prepare: (s) => select(s, [s.ids[0], s.ids[1]]),
+      op     : () => ToolPaths.LAYER_DELETE,
+    },
+  ],
   "layer.duplicate"  : { op: () => ToolPaths.LAYER_DUPLICATE },
   "layer.move"       : { op: () => ToolPaths.LAYER_UP },
   "layer.set_active" : { op: (s) => `layer.set_active(id=${s.top.id})` },
@@ -94,11 +104,38 @@ const cases: Record<string, UndoCase> = {
     op     : () => ToolPaths.LAYER_CLEAR,
   },
   "shape.add": { op: () => `shape.add(type=${ShapeTypes.ELLIPSE} x1=10 y1=20 x2=90 y2=60)` },
-  "shape.translate"  : { op: (s) => TranslateShapesOp.of([s.ids[0], s.ids[2]], 7, -3) },
-  "shape.select": {
-    prepare: (s) => select(s, [s.ids[0]]),
-    op     : (s) => SelectShapesOp.of([s.ids[1]], SelectModes.ADD),
-  },
+  "shape.translate": [
+    { op: (s) => TranslateShapesOp.of([s.ids[0], s.ids[2]], 7, -3) },
+    {
+      variant: "of the selection, with no ids",
+      prepare: (s) => select(s, [s.ids[1], s.ids[2]]),
+      op     : () => TranslateShapesOp.of([], 12, 5),
+    },
+    {
+      variant: "by a fraction, from a fractional corner",
+      prepare: (s) => {
+        s.vector.shapes[0].x1 = 0.1;
+        s.vector.shapes[0].y1 = 0.7;
+      },
+      op     : (s) => TranslateShapesOp.of([s.ids[0]], 123.456789, -0.3),
+    },
+    {
+      variant: "that makes the shapes' layer active",
+      prepare: (s) => s.doc.setActiveLayer(s.top.id),
+      op     : (s) => TranslateShapesOp.of([s.ids[1]], 4, 4),
+    },
+  ],
+  "shape.select": [
+    {
+      prepare: (s) => select(s, [s.ids[0]]),
+      op     : (s) => SelectShapesOp.of([s.ids[1]], SelectModes.ADD),
+    },
+    {
+      variant: "that makes the shapes' layer active",
+      prepare: (s) => s.doc.setActiveLayer(s.top.id),
+      op     : (s) => SelectShapesOp.of([s.ids[2]], SelectModes.SET),
+    },
+  ],
   "shape.select_all" : { op: () => ToolPaths.SHAPE_SELECT_ALL },
   "shape.select_none": {
     prepare: (s) => select(s, [s.ids[0], s.ids[1]]),
@@ -148,7 +185,67 @@ function snapshot(s: Setup) {
   return { ...docFields(s.doc), idgen: 0 };
 }
 
+// the toolstack's and the context's own fields, which reach the whole app state
+const NOT_THE_OPS_OWN = new Set([
+  "inputs",
+  "outputs",
+  "modal_ctx",
+  "execCtx",
+  "_accept",
+  "_reject",
+  "_on_cancel",
+]);
+
+/**
+ * The paths through `op`'s own fields to a layer or a shape still in the document. An op holds
+ * ids; it may keep only what it removed, as its undo data.
+ */
+function heldLive(op: ToolOp, s: Setup): string[] {
+  const live = new Set<unknown>([...s.doc.layers, ...s.doc.allShapes]);
+  const seen = new Set<unknown>();
+  const found: string[] = [];
+
+  const visit = (value: unknown, path: string, depth: number) => {
+    if (!value || typeof value !== "object" || seen.has(value) || depth > 4) {
+      return;
+    }
+    seen.add(value);
+    if (live.has(value)) {
+      found.push(path);
+      return;
+    }
+    if (value === s.doc || value === s.state || ArrayBuffer.isView(value)) {
+      return;
+    }
+    const entries =
+      value instanceof Map
+        ? Array.from(value, ([k, v]) => [String(k), v] as const)
+        : Object.entries(value);
+    for (const [key, child] of entries) {
+      visit(child, `${path}.${key}`, depth + 1);
+    }
+  };
+
+  for (const [key, value] of Object.entries(op)) {
+    if (!NOT_THE_OPS_OWN.has(key)) {
+      visit(value, key, 0);
+    }
+  }
+  return found;
+}
+
 const onStack = paintOps.filter(isOnStack);
+
+/** Every case, one row each, named by its toolpath and its variant. */
+const rows = onStack.flatMap((cls) => {
+  const toolpath = toolpathOf(cls);
+  const listed = cases[toolpath];
+  const list = listed === undefined ? [undefined] : Array.isArray(listed) ? listed : [listed];
+  return list.map(
+    (undoCase) =>
+      [undoCase?.variant ? `${toolpath}, ${undoCase.variant},` : toolpath, cls, undoCase] as const
+  );
+});
 
 describe("undo for every op on the stack", () => {
   test("every op on the undo stack has a case, and every case names one", () => {
@@ -156,33 +253,32 @@ describe("undo for every op on the stack", () => {
     expect(Object.keys(cases).sort()).toEqual(paths);
   });
 
-  test.each(onStack.map((cls) => [toolpathOf(cls), cls] as const))(
-    "%s undoes and redoes the whole document",
-    async (toolpath, cls) => {
-      const s = setup();
-      const undoCase = cases[toolpath];
-      expect(undoCase, `no undo case for ${toolpath}`).toBeDefined();
+  test.each(rows)("%s undoes and redoes the whole document", async (name, cls, undoCase) => {
+    const s = setup();
+    expect(undoCase, `no undo case for ${name}`).toBeDefined();
 
-      await undoCase.prepare?.(s);
-      const made = undoCase.op(s);
-      const op = typeof made === "string" ? s.state.api.createTool(s.ctx, made) : made;
-      expect(op.constructor).toBe(cls);
+    await undoCase!.prepare?.(s);
+    const made = undoCase!.op(s);
+    const op = typeof made === "string" ? s.state.api.createTool(s.ctx, made) : made;
+    expect(op.constructor).toBe(cls);
 
-      const toolstack = s.state.toolstack;
-      const before = snapshot(s);
+    const toolstack = s.state.toolstack;
+    const before = snapshot(s);
 
-      await toolstack.execTool(s.ctx, op);
-      const after = snapshot(s);
-      expect(after).not.toEqual(before);
+    await toolstack.execTool(s.ctx, op);
+    const after = snapshot(s);
+    expect(after).not.toEqual(before);
+    expect(heldLive(op, s), "held after the run").toEqual([]);
 
-      await toolstack.undo();
-      expect(snapshot(s)).toEqual(before);
+    await toolstack.undo();
+    expect(snapshot(s)).toEqual(before);
+    expect(heldLive(op, s), "held after the undo").toEqual([]);
 
-      await toolstack.redo();
-      expect(snapshot(s)).toEqual(after);
+    await toolstack.redo();
+    expect(snapshot(s)).toEqual(after);
+    expect(heldLive(op, s), "held after the redo").toEqual([]);
 
-      await toolstack.undo();
-      expect(snapshot(s)).toEqual(before);
-    }
-  );
+    await toolstack.undo();
+    expect(snapshot(s)).toEqual(before);
+  });
 });

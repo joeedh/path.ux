@@ -26,6 +26,11 @@ export interface OverlayStyle {
   handleSize: number;
   /** The gap between a selected shape's stroke and its dashed box, in CSS pixels. */
   selectionGap: number;
+  /** A traced outline's light halo and dark line widths, in CSS pixels. */
+  haloWidth: number;
+  outlineWidth: number;
+  /** The dash and the gap of a dashed box, in CSS pixels. */
+  dash: [number, number];
 }
 
 export function cssColor(c: Iterable<number>) {
@@ -158,10 +163,10 @@ export function drawShapeOverlay(
   const toView = () => g.setTransform(dpi, 0, 0, dpi, 0, 0);
   const outline = () => {
     toView();
-    g.lineWidth = 3;
+    g.lineWidth = style.haloWidth;
     g.strokeStyle = style.halo;
     g.stroke();
-    g.lineWidth = 1;
+    g.lineWidth = style.outlineWidth;
     g.strokeStyle = style.outline;
     g.stroke();
   };
@@ -182,10 +187,10 @@ export function drawShapeOverlay(
     const right = Math.round(t.panX + Math.max(x1, x2) * t.zoom + reach) + 0.5;
     const bottom = Math.round(t.panY + Math.max(y1, y2) * t.zoom + reach) + 0.5;
 
-    g.lineWidth = 1;
+    g.lineWidth = style.outlineWidth;
     g.strokeStyle = style.halo;
     g.strokeRect(left, top, right - left, bottom - top);
-    g.setLineDash([4, 3]);
+    g.setLineDash(style.dash);
     g.strokeStyle = style.outline;
     g.strokeRect(left, top, right - left, bottom - top);
     g.setLineDash([]);
@@ -216,8 +221,8 @@ export function drawShapeOverlay(
     const h = Math.abs(preview.y2 - preview.y1) * t.zoom;
     g.fillStyle = style.boxFill;
     g.fillRect(x, y, w, h);
-    g.setLineDash([4, 3]);
-    g.lineWidth = 1;
+    g.setLineDash(style.dash);
+    g.lineWidth = style.outlineWidth;
     g.strokeStyle = style.boxEdge;
     g.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w), Math.round(h));
     g.setLineDash([]);

@@ -49,6 +49,9 @@ export class ViewZoomOp extends ToolOp<
   {},
   ContextLike
 > {
+  /** The canvas a wheel turned over, which need not be the one the context names. Held only until the op runs. */
+  host: ViewHost | undefined;
+
   static tooldef() {
     return {
       ...viewDef("view.zoom", "Zoom", "Zoom the view in or out"),
@@ -61,9 +64,10 @@ export class ViewZoomOp extends ToolOp<
     };
   }
 
-  /** A zoom by one step about a point of the view. */
-  static about(dir: number, x: number, y: number) {
+  /** A zoom by one step about a point of `host`'s view, or of the context's canvas without one. */
+  static about(dir: number, x: number, y: number, host?: ViewHost) {
     const op = new ViewZoomOp();
+    op.host = host;
     op.inputs.dir.setValue(dir);
     op.inputs.atPoint.setValue(true);
     op.inputs.x.setValue(x);
@@ -71,13 +75,15 @@ export class ViewZoomOp extends ToolOp<
     return op;
   }
 
-  static canRun(ctx: ContextLike): CanRunResult {
-    return needsCanvas(ctx);
+  static canRun(ctx: ContextLike, toolop?: ViewZoomOp): CanRunResult {
+    return toolop?.host ? true : needsCanvas(ctx);
   }
 
   exec(ctx: ContextLike) {
     const { dir, atPoint, x, y } = this.getInputs();
-    viewFor(this, ctx).zoomStep(dir, atPoint ? [x, y] : undefined);
+    const host = this.host ?? viewFor(this, ctx);
+    this.host = undefined;
+    host.zoomStep(dir, atPoint ? [x, y] : undefined);
   }
 }
 
@@ -131,6 +137,18 @@ export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
       is_modal: true,
       inputs  : {},
     };
+  }
+
+  /** A pan started from a press has its canvas; one started by toolpath needs a canvas to pan. */
+  static canRun(ctx: ContextLike, toolop?: ViewPanOp): CanRunResult {
+    return toolop?.host ? true : needsCanvas(ctx);
+  }
+
+  modalStart(ctx: ContextLike) {
+    checkAgain(this, ViewPanOp.canRun(ctx, this));
+    this.host ??= viewOf(ctx);
+    this._start ??= this.host!.getView();
+    return super.modalStart(ctx);
   }
 
   /** A pan of `host` from the press `e`. */

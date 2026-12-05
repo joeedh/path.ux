@@ -4,6 +4,7 @@ import { VectorLayer } from "../model/layer";
 import type { ShapePreview } from "../render/shape_render";
 import { AddShapeOp, SelectModes, SelectShapesOp, TranslateShapesOp } from "./shape_ops";
 import { docOf, layerOfShapes, needsVectorLayer } from "./shape_common";
+import { checkAgain } from "./op_base";
 
 /** A drag shorter than this, in CSS pixels, is a click. */
 export const CLICK_DISTANCE = 4;
@@ -38,6 +39,22 @@ abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
     this._startY = y;
     this._pressX = e?.clientX ?? 0;
     this._pressY = e?.clientY ?? 0;
+  }
+
+  /**
+   * Checks the gesture's `canRun` again as it starts, since a hotkey or a script can start it
+   * past a disabled control, and refuses a gesture with no press on a canvas behind it.
+   */
+  modalStart(ctx: ContextLike) {
+    const cls = this.constructor as unknown as {
+      canRun(ctx: ContextLike, toolop?: ToolOp): CanRunResult;
+    };
+    checkAgain(this, cls.canRun(ctx, this));
+    checkAgain(
+      this,
+      this.host ? true : { reason: "A shape gesture starts from a press on a canvas." }
+    );
+    return super.modalStart(ctx);
   }
 
   /** Updates the preview for the pointer at (x, y) in document pixels. */

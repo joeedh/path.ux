@@ -370,6 +370,8 @@ export const theme = {
     // a selected shape is marked a step lighter than the active layer, so the two stay apart
     ShapeSelectedBG  : vars.pressed,
     ShapeSelectedText: vars.ink,
+    // the icons are drawn in ink, so on the active row's dark fill they are turned light
+    ActiveIconFilter : "invert(1)",
   },
   paintcanvas: {
     WellColor       : vars.well,
@@ -394,6 +396,12 @@ export const theme = {
     HandleSize      : 6,
     // the gap between a selected shape's stroke and its dashed box, in CSS pixels
     SelectionGap    : 4,
+    // a traced outline: a light halo this wide under a dark line this wide, in CSS pixels
+    OutlineHaloWidth: 3,
+    OutlineWidth    : 1,
+    // the dashes of a selected shape's box and of the box select, in CSS pixels
+    DashLength      : 4,
+    DashGap         : 3,
   },
 } satisfies ThemeRecordWithVar<VarKeys<typeof vars>>;
 

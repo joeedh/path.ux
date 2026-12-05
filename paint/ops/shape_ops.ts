@@ -173,6 +173,8 @@ export class TranslateShapesOp extends DocOp<{
   dy: FloatProperty;
 }> {
   private _ids: number[] | undefined;
+  /** Each moved shape's corners before the move, by id; undo puts them back exactly. */
+  private _corners: Map<number, [number, number, number, number]> | undefined;
 
   static tooldef() {
     return {
@@ -209,7 +211,7 @@ export class TranslateShapesOp extends DocOp<{
   undoPreDoc() {}
 
   calcUndoMem() {
-    return 64 + (this._ids?.length ?? 0) * 8;
+    return 64 + (this._ids?.length ?? 0) * 48;
   }
 
   exec(ctx: ContextLike) {
@@ -225,6 +227,13 @@ export class TranslateShapesOp extends DocOp<{
     }
 
     const { dx, dy } = this.getInputs();
+    // a redo starts where the undo left the shapes, which is where the first run found them
+    this._corners ??= new Map(
+      ids.map((id) => {
+        const shape = doc.getShape(id)!;
+        return [id, [shape.x1, shape.y1, shape.x2, shape.y2]];
+      })
+    );
     for (const id of ids) {
       doc.getShape(id)?.translate(dx, dy);
     }
@@ -237,9 +246,14 @@ export class TranslateShapesOp extends DocOp<{
 
   undoDoc(ctx: ContextLike) {
     const doc = docOf(ctx);
-    const { dx, dy } = this.getInputs();
-    for (const id of this._ids ?? []) {
-      doc.getShape(id)?.translate(-dx, -dy);
+    for (const [id, [x1, y1, x2, y2]] of this._corners ?? []) {
+      const shape = doc.getShape(id);
+      if (shape) {
+        shape.x1 = x1;
+        shape.y1 = y1;
+        shape.x2 = x2;
+        shape.y2 = y2;
+      }
     }
     notifyShapes(ctx);
   }

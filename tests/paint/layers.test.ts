@@ -7,6 +7,7 @@ import { LayerTypes, RasterLayer, VectorLayer } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { AddBrushOp, DeleteBrushOp } from "../../paint/ops/brush_ops";
 import { BrushTypes } from "../../paint/model/brush";
+import { pixelHash } from "./fields";
 import {
   AddLayerOp,
   ClearLayerOp,
@@ -38,15 +39,6 @@ function setup(layerCount = 3) {
 }
 
 type Setup = ReturnType<typeof setup>;
-
-/** FNV-1a over a layer's bytes, so two snapshots compare every pixel cheaply. */
-function pixelHash(pixels: Uint8ClampedArray) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < pixels.length; i++) {
-    h = Math.imul(h ^ pixels[i], 0x01000193);
-  }
-  return h >>> 0;
-}
 
 function snapshot({ doc }: Setup) {
   return {

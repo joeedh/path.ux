@@ -147,6 +147,45 @@ paint.PaintDocument {
     return undefined;
   }
 
+  /** Every id in use: each layer's and each shape's, in the order the layers hold them. */
+  private usedIds(): number[] {
+    return this.layers.flatMap((layer) => [
+      layer.id,
+      ...(layer instanceof VectorLayer ? layer.shapes.map((shape) => shape.id) : []),
+    ]);
+  }
+
+  /** The reason a loaded file's ids cannot be trusted, or undefined. One id used twice makes every lookup by id ambiguous. */
+  checkIds(): string | undefined {
+    const seen = new Set<number>();
+    for (const id of this.usedIds()) {
+      if (seen.has(id)) {
+        return `the id ${id} is used twice`;
+      }
+      seen.add(id);
+    }
+    return undefined;
+  }
+
+  /**
+   * Puts right what a loaded file can hold but the app never writes: an id counter at or
+   * below an id in use, an active layer that is gone, and a selection naming shapes that are
+   * not on the active layer.
+   */
+  repairLoaded() {
+    this.idgen = Math.max(this.idgen, ...this.usedIds().map((id) => id + 1));
+
+    if (!this.getLayer(this.activeLayer)) {
+      this.activeLayer = this.layers.length > 0 ? this.layers[this.layers.length - 1].id : -1;
+    }
+
+    const active = this.active;
+    const selection = [...new Set(this.selection)].filter(
+      (id) => active instanceof VectorLayer && active.getShape(id) !== undefined
+    );
+    this.setSelection(selection, selection.includes(this.activeShape) ? this.activeShape : -1);
+  }
+
   loadSTRUCT(reader: nstructjs.StructReader<this>) {
     reader(this);
     this.selection = Array.from(this.selection);

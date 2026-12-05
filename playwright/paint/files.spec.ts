@@ -1,16 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { docToPage, drag, nextFrames, openApp } from "./app";
+import { docToPage, drag, memoryPickers, nextFrames, openApp, type MemoryFiles } from "./app";
 
 // Files end to end in Chromium: a save and an open through the browser's file pickers, which
 // are replaced by ones that keep files in memory, and Export PNG. Run `pnpm run build` first
 
-type FileWindow = {
-  /** Files the replaced pickers hold, by name. */
-  __files: Map<string, Blob>;
-  /** The name the next save picker answers with, and the file the next open picker returns. */
-  __saveName: string;
-  __openName: string;
+type FileWindow = MemoryFiles & {
   C: {
     api: { execTool(ctx: unknown, path: string): Promise<unknown> };
     toolstack: { length: number };
@@ -28,35 +23,6 @@ type CanvasLike = {
   view: { canvas: HTMLCanvasElement };
   constructor: { define(): { areaname: string } };
 };
-
-/** Replaces the File System Access pickers with ones that read and write `__files`. */
-function memoryPickers() {
-  const win = window as unknown as FileWindow;
-  win.__files = new Map();
-  win.__saveName = "drawing.pxpaint";
-  win.__openName = "drawing.pxpaint";
-
-  const handle = (name: string) => ({
-    name,
-    getFile       : async () => new File([win.__files.get(name) ?? new Blob()], name),
-    createWritable: async () => {
-      const parts: BlobPart[] = [];
-      return {
-        write: async (data: BlobPart) => {
-          parts.push(data);
-        },
-        close: async () => {
-          win.__files.set(name, new Blob(parts));
-        },
-      };
-    },
-  });
-
-  Object.assign(window, {
-    showSaveFilePicker: async () => handle(win.__saveName),
-    showOpenFilePicker: async () => [handle(win.__openName)],
-  });
-}
 
 /**
  * Everything a file should bring back, as plain values: the document with each raster
@@ -213,17 +179,45 @@ test("a file with raster and vector layers, brushes and two canvases saves and o
   expect(await page.evaluate(() => (window as unknown as FileWindow).C.toolstack.length)).toBe(0);
 });
 
-test("Export PNG writes the visible layers at the document's size", async ({ page }) => {
-  // a red rectangle, coloured through its datapath; a toolpath's shape has the op's own style
-  await run(page, "layer.add(type='VECTOR')");
-  await run(page, "shape.add(type=0 x1=100 y1=100 x2=300 y2=250)");
-  await page.evaluate(() => {
-    const C = (window as unknown as { C: Record<string, unknown> }).C as {
-      doc: { activeShape: number };
-      api: { setValue(ctx: unknown, path: string, value: number[]): void };
-    };
-    C.api.setValue(C, `doc.shapes[${C.doc.activeShape}].fill`, [1, 0, 0, 1]);
-  });
+test("Export PNG writes the visible layers at the document's size, in order and opacity", async ({
+  page,
+}) => {
+  /** A new vector layer holding one rectangle filled with `fill`, through the data API. */
+  async function layerWithRect(corners: number[], fill: number[]) {
+    await run(page, "layer.add(type='VECTOR')");
+    const [x1, y1, x2, y2] = corners;
+    await run(page, `shape.add(type=0 x1=${x1} y1=${y1} x2=${x2} y2=${y2})`);
+    // a toolpath's shape has the op's own style, so the fill is set through its datapath
+    await page.evaluate((fill) => {
+      const C = (window as unknown as { C: Record<string, unknown> }).C as {
+        doc: { activeShape: number };
+        api: { setValue(ctx: unknown, path: string, value: number[]): void };
+      };
+      C.api.setValue(C, `doc.shapes[${C.doc.activeShape}].fill`, fill);
+    }, fill);
+  }
+
+  /** Sets a field of the active layer, as the Layers editor's controls would. */
+  function setActiveLayer(field: "visible" | "opacity", value: boolean | number) {
+    return page.evaluate(
+      ([field, value]) => {
+        const C = (window as unknown as { C: Record<string, unknown> }).C as {
+          doc: { activeLayer: number };
+          api: { setValue(ctx: unknown, path: string, value: unknown): void };
+        };
+        C.api.setValue(C, `doc.layers[${C.doc.activeLayer}].${field}`, value);
+      },
+      [field, value] as const
+    );
+  }
+
+  // red under blue where they overlap; green on a hidden layer; black at half opacity
+  await layerWithRect([100, 100, 300, 250], [1, 0, 0, 1]);
+  await layerWithRect([200, 100, 400, 250], [0, 0, 1, 1]);
+  await layerWithRect([500, 500, 600, 600], [0, 1, 0, 1]);
+  await setActiveLayer("visible", false);
+  await layerWithRect([700, 100, 800, 200], [0, 0, 0, 1]);
+  await setActiveLayer("opacity", 0.5);
   await page.evaluate(() => {
     (window as unknown as FileWindow).__saveName = "picture.png";
   });
@@ -247,17 +241,26 @@ test("Export PNG writes the visible layers at the document's size", async ({ pag
     const at = (x: number, y: number) => Array.from(g.getImageData(x, y, 1, 1).data);
     return {
       head,
-      width : bitmap.width,
-      height: bitmap.height,
-      inside: at(200, 175),
-      corner: at(5, 5),
+      width  : bitmap.width,
+      height : bitmap.height,
+      red    : at(150, 175),
+      overlap: at(250, 175),
+      hidden : at(550, 550),
+      half   : at(750, 150),
+      corner : at(5, 5),
     };
   });
 
-  // a PNG's signature, the document's size, the red rectangle and the white background
+  // a PNG's signature, the document's size, and each layer as the canvas draws it
   expect(image.head).toEqual([137, 80, 78, 71]);
   expect([image.width, image.height]).toEqual([1024, 768]);
-  expect(image.inside).toEqual([255, 0, 0, 255]);
+  expect(image.red).toEqual([255, 0, 0, 255]);
+  expect(image.overlap).toEqual([0, 0, 255, 255]);
+  expect(image.hidden).toEqual([255, 255, 255, 255]);
+  // black over white at half opacity, within the rounding of compositing and encoding
+  for (const channel of image.half.slice(0, 3)) {
+    expect(Math.abs(channel - 128)).toBeLessThanOrEqual(3);
+  }
   expect(image.corner).toEqual([255, 255, 255, 255]);
 
   // the export leaves the undo stack alone
