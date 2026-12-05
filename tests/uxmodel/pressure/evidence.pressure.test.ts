@@ -246,7 +246,7 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     console.log("E10", actual, "node.enabled=false, command.enabled=true");
   });
 
-  it("E11 ordered state nested inside a variant changes without being detected", () => {
+  it("E11 a reorder of ordered state nested inside a variant is a change", () => {
     const v = state("mode", variant("Mode", { Edit: { selection: orderedSet(str) } }));
     const a = { tag: "Edit", selection: ["a", "b"] };
     const b = { tag: "Edit", selection: ["b", "a"] };
@@ -259,9 +259,8 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
         event(traceState([[v, a]]), traceState([[v, b]]), { takenBy: "nothing", ran: false }),
       ],
     });
-    expect(actual.find((f) => f.rule === "contract")?.status).toBe("observed");
-    expect(actual.find((f) => f.rule === "conformance.declared-change")?.status).toBe("observed");
-    console.log("E11", actual);
+    expect(actual.find((f) => f.rule === "contract")?.status).toBe("violated");
+    expect(actual.find((f) => f.rule === "conformance.declared-change")?.status).toBe("violated");
   });
 
   it("E12 missing marks and the keeps/ensures combination remain unverified when ensures passes", () => {

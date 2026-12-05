@@ -424,7 +424,7 @@ describe("claim 3: violations no real state shows", () => {
     expect(findings.filter(byRule("r.")).map((f) => f.status)).toEqual(["proved"]);
   });
 
-  it("B: a custom iterable selection is copied into a plain object, so invariants fail", () => {
+  it("B: a custom iterable selection is copied by its items, so its changes are seen", () => {
     const Shape = kind("P3Shape");
     const items = state("p3b.items", orderedSet(ref(Shape)));
     const active = state("p3b.active", optional(ref(Shape)));
@@ -461,18 +461,24 @@ describe("claim 3: violations no real state shows", () => {
       })
     );
     console.log("3B real: active in sel?", [...doc.sel].includes(doc.active!));
-    show(
-      "3B snapshot",
-      run(app, [{ kind: "valid-state", id: "valid", why: "" }], { snapshot: true }),
-      byRule("valid", "Selection")
-    );
+    const snap = run(app, [{ kind: "valid-state", id: "valid", why: "" }], { snapshot: true });
+    show("3B snapshot", snap, byRule("valid", "Selection"));
+    expect(snap.filter((f) => f.tier === "snapshot").map((f) => `${f.status} ${f.rule}`)).toEqual([
+      "observed valid",
+      "observed valid",
+      "observed Selection.active-is-selected@ed",
+    ]);
     app.click("ed/cmd:p3b.add");
     console.log("3B/5 real after Add:", [...doc.sel]);
+    const trace = run(app, [DeclaredWrites], { trace: true });
     show(
       "3B/5 trace after Add (declares writes: [])",
-      run(app, [DeclaredWrites], { trace: true }),
+      trace,
       byRule("trace.", "conformance.writes", "conformance.declared")
     );
+    // Add declares that it writes nothing, and it added to the selection
+    expect(trace.find((f) => f.rule === "trace.declared-writes")?.status).toBe("violated");
+    expect(trace.find((f) => f.rule === "conformance.writes")?.status).toBe("violated");
   });
 
   it("C: an opaque check is not blamed when only its closed requires changed", () => {
@@ -612,7 +618,7 @@ describe("claim 5: declared state that changes unseen", () => {
     ).toEqual(["observed commands", "unverified p5.silent"]);
   });
 
-  it("B: reordering an ordered set inside a variant field is not a change", () => {
+  it("B: reordering an ordered set inside a variant field is a change", () => {
     const Layer = kind("P5Layer");
     const Tool = variant("P5Tool", { arrange: { order: orderedSet(ref(Layer)) }, idle: {} });
     const toolState = state("p5b.tool", Tool);
@@ -632,14 +638,13 @@ describe("claim 5: declared state that changes unseen", () => {
     );
     app.click("ed/cmd:p5b.swap");
     console.log("5B real after:", JSON.stringify(doc.tool));
-    show(
-      "5B",
-      run(app, [DeclaredWrites, { kind: "valid-state", id: "valid", why: "" }], {
-        trace   : true,
-        snapshot: true,
-      }),
-      byRule("trace.", "conformance", "valid")
-    );
+    const findings = run(app, [DeclaredWrites, { kind: "valid-state", id: "valid", why: "" }], {
+      trace   : true,
+      snapshot: true,
+    });
+    show("5B", findings, byRule("trace.", "conformance", "valid"));
+    expect(findings.find((f) => f.rule === "trace.declared-writes")?.status).toBe("violated");
+    expect(findings.find((f) => f.rule === "conformance.writes")?.status).toBe("violated");
   });
 });
 

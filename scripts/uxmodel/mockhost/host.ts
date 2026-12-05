@@ -355,6 +355,10 @@ function copy(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(copy);
   }
+  // an iterable class of the application's own is copied by its items, in order
+  if (typeof value === "object" && value !== null && Symbol.iterator in value) {
+    return [...(value as Iterable<unknown>)].map(copy);
+  }
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(Object.entries(value).map(([name, field]) => [name, copy(field)]));
   }
