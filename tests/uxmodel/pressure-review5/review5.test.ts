@@ -1,6 +1,6 @@
 // Review 5: probes of the six commits e70ce2fa..31222712. Each test pins what the checker does
-// today: `FAULT:` marks a wrong claim, `LOST:` a result given up that could have been kept, and
-// `OK:` a right one
+// today: `FIXED:` marks a wrong claim or a lost result that has since been fixed, with the
+// reason, and `OK:` a right one
 import { describe, expect, it } from "vitest";
 import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { TOUCH } from "../../../scripts/uxmodel/library";
@@ -242,7 +242,7 @@ describe("review 5: F4, copies of a machine", () => {
     ]);
   });
 
-  it("FAULT: a step on a surface the model does not list for the machine makes a phantom copy", () => {
+  it("FIXED: a step on a surface the model does not list for the machine is a malformed record", () => {
     const { app, surfaces } = appWith({ machines: [[drag("k")]] });
     app.pointer(surfaces[0], "press", {});
     app.pointer(surfaces[0], "release", {});
@@ -428,9 +428,9 @@ describe("review 5: F1, a path is no surer than its least sure row", () => {
       machines: [[armed("m1", undefined, eq(other, true))], [armed("m2")]],
     });
     const never: Rule = {
-      kind: "invariant",
-      id: "never-other",
-      why: "test",
+      kind : "invariant",
+      id   : "never-other",
+      why  : "test",
       holds: eq(other, false),
     };
     const proved = run(app, [sound, never]).find((f) => f.subject === "m2");
