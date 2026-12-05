@@ -11,6 +11,9 @@ function spellLoose(value: unknown): string {
   if (value === undefined || value === null) {
     return "unset";
   }
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    return String(value);
+  }
   if (isIterable(value)) {
     return `{${[...value].map(spellLoose).sort().join(",")}}`;
   }
@@ -53,7 +56,7 @@ function spell(type: StateType, value: unknown): string {
       return `(${parts.join(",")})`;
     }
     default:
-      return typeof value === "object" ? spellLoose(value) : JSON.stringify(value);
+      return spellLoose(value);
   }
 }
 

@@ -415,11 +415,13 @@ describe("review: canonical", () => {
 
   it("C2 non-finite numbers all spell as null", () => {
     const zoom = state("rc.zoom", num);
-    // FAULT (minor): Infinity, -Infinity and NaN read as one value, so a change among them is unseen
-    expect(canonical(zoom, Number.POSITIVE_INFINITY)).toBe(
+    // FIXED: Infinity, -Infinity and NaN spell distinctly, so a change among them is seen
+    expect(canonical(zoom, Number.POSITIVE_INFINITY)).not.toBe(
       canonical(zoom, Number.NEGATIVE_INFINITY)
     );
-    expect(canonical(zoom, Number.NaN)).toBe(canonical(zoom, Number.POSITIVE_INFINITY));
+    expect(canonical(zoom, Number.NaN)).not.toBe(canonical(zoom, Number.POSITIVE_INFINITY));
+    expect(canonical(zoom, Number.NaN)).not.toBe(canonical(zoom, null));
+    expect(canonical(zoom, Number.NaN)).toBe(canonical(zoom, Number.NaN));
   });
 });
 
@@ -629,8 +631,8 @@ describe("review: custom rules and waivers", () => {
         },
       ],
     };
-    // FAULT: no trace was supplied, so nothing was observed
-    expect(statuses(check(new Model(), set([rule])), "custom")).toEqual(["observed"]);
+    // FIXED: no trace was supplied, so nothing was observed
+    expect(statuses(check(new Model(), set([rule])), "custom")).toEqual(["unverified"]);
   });
 
   it("V2 a waiver for a finding the rule could not decide is called stale", () => {
@@ -646,10 +648,13 @@ describe("review: custom rules and waivers", () => {
       expect : true,
     };
     const findings = check(model, set([rule], { waivers: model.waivers }));
-    expect(statuses(findings, "enabled")).toEqual([
-      "unverified",
-      // FAULT: the rule reported nothing either way, so whether the waiver is needed is unknown
-      "violated",
+    // FIXED: the rule reported nothing either way, so the waiver is kept and noted
+    expect(findings.filter((f) => f.rule === "enabled")).toEqual([
+      expect.objectContaining({
+        status : "unverified",
+        message:
+          "availability is decided in opaque code, and no snapshot was supplied; a waiver names it, which applies only if the rule finds a violation",
+      }),
     ]);
   });
 
@@ -676,12 +681,12 @@ describe("review: custom rules and waivers", () => {
     const twice = toTouch(once.rules, options);
     // OK: still not excused
     expect(statuses(check(model, twice.rules), "visible")).toEqual(["violated"]);
-    // FAULT (text): the waiver was judged for desktop
+    // FIXED: the waiver was judged for desktop, and a second move keeps that
     expect(twice.log.find((e) => e.rule === "visible" && e.action === "judgement")?.note).toBe(
-      "the waiver for act was judged for touch input, and excuses nothing under touch until it is judged again"
+      "the waiver for act was judged for desktop input, and excuses nothing under touch until it is judged again"
     );
     expect(one(check(model, twice.rules), "visible")?.message).toContain(
-      "a waiver judged for touch input"
+      "a waiver judged for desktop input"
     );
   });
 });

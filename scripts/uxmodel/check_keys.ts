@@ -9,9 +9,10 @@ export function checkDeadBindings(
 ): Finding[] {
   const out: Finding[] = [];
   for (const chain of frame.model.chains.values()) {
-    const verdicts = judgeBindings(frame.model, chain.scope, frame.assume).filter(
-      (entry) => entry.candidate.borrowedFrom === undefined
-    );
+    const verdicts = judgeBindings(frame.model, chain.scope, [
+      ...frame.profile.assume,
+      ...frame.assume,
+    ]).filter((entry) => entry.candidate.borrowedFrom === undefined);
     for (const { candidate, verdict, hiddenBy, reason } of verdicts) {
       const subject = `${chain.scope}: ${candidate.chord}`;
       if (verdict === "dead") {
@@ -57,9 +58,10 @@ export function checkBorrowedKeys(
 ): Finding[] {
   const out: Finding[] = [];
   for (const chain of frame.model.chains.values()) {
-    const borrowed = judgeBindings(frame.model, chain.scope, frame.assume).filter(
-      (entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead"
-    );
+    const borrowed = judgeBindings(frame.model, chain.scope, [
+      ...frame.profile.assume,
+      ...frame.assume,
+    ]).filter((entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead");
     for (const { candidate, verdict } of borrowed) {
       const runs = `${candidate.chord} pressed in ${chain.scope} runs ${candidate.command} from the keymap of ${candidate.borrowedFrom}`;
       out.push({

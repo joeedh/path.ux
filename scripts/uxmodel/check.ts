@@ -398,12 +398,24 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
         .check(model, { snapshot: evidence.snapshot, trace: evidence.trace })
         .map((result) => {
           const tier = result.tier ?? "static";
+          // a result drawn from evidence that was not supplied decides nothing
+          const absent =
+            (tier === "trace" && evidence.trace === undefined) ||
+            (tier === "snapshot" && evidence.snapshot === undefined);
           return {
             rule  : rule.id,
-            status: !result.ok ? "violated" : tier === "static" ? "proved" : "observed",
+            status: absent
+              ? "unverified"
+              : !result.ok
+                ? "violated"
+                : tier === "static"
+                  ? "proved"
+                  : "observed",
             tier,
             subject: result.subject,
-            message: result.message,
+            message: absent
+              ? `${result.message}; the rule reports ${tier} evidence, and none was supplied`
+              : result.message,
           };
         });
 
@@ -552,6 +564,14 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     const waiver = model.waivers.find(
       (entry) => entry.rule === finding.rule && entry.subject === finding.subject
     );
+    // a waiver for a finding the rule could not decide is kept, and is neither used nor stale
+    if (finding.status === "unverified" && waiver !== undefined) {
+      used.add(waiver);
+      return {
+        ...finding,
+        message: `${finding.message}; a waiver names it, which applies only if the rule finds a violation`,
+      };
+    }
     if (finding.status === "violated" && waiver !== undefined) {
       used.add(waiver);
       if (judgedFor(waiver, rules, frame.profile)) {

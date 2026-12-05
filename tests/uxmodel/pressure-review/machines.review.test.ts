@@ -122,14 +122,10 @@ describe("review: keymap liveness", () => {
       rules  : [rule("no-dead-bindings"), route("c1", ["hotkey"])],
       profile: OneButton,
     });
-    // FAULT: under this profile the button is always left, so the keymap never applies;
-    // judgeBindings is given frame.assume and not the profile's assumptions. Only matters if
-    // a keymap condition may read an event fact
-    expect(statuses(findings, "no-dead-bindings")).toEqual(["proved ed"]);
-    expect(findings.find((f) => f.rule === "route.c1")).toMatchObject({
-      status: "proved",
-      given : ["profile:one-button"],
-    });
+    // FIXED: judgeBindings is given the profile's assumptions, under which the button is always
+    // left, so the keymap never applies
+    expect(statuses(findings, "no-dead-bindings")).toEqual(["violated ed: X"]);
+    expect(statuses(findings, "route.c1")).toEqual(["violated c1"]);
   });
 });
 

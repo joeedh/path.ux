@@ -145,14 +145,16 @@ export function toTouch(
     log.push(result.entry);
   }
   // a waiver's reason was judged for the input the set was written for
-  const from = rules.profile?.name ?? DESKTOP.name;
+  // a set moved before keeps the profile its waivers were judged for
+  const from = rules.movedFrom ?? rules.profile?.name ?? DESKTOP.name;
   const ids = new Set(out.map((rule) => rule.id));
   for (const waiver of rules.waivers ?? []) {
-    if (ids.has(waiver.rule) && !(waiver.profiles ?? []).includes(TOUCH.name)) {
+    const judged = waiver.profiles ?? [from];
+    if (ids.has(waiver.rule) && !judged.includes(TOUCH.name)) {
       log.push({
         rule  : waiver.rule,
         action: "judgement",
-        note: `the waiver for ${waiver.subject} was judged for ${from} input, and excuses nothing under touch until it is judged again`,
+        note: `the waiver for ${waiver.subject} was judged for ${judged.join(" and ")} input, and excuses nothing under touch until it is judged again`,
       });
     }
   }
@@ -203,7 +205,8 @@ export function toTouch(
       rules    : out,
       profile  : TOUCH,
       waivers  : rules.waivers,
-      movedFrom: from,
+      // a set written for touch has not moved
+      movedFrom: from === TOUCH.name ? undefined : from,
     },
     log,
   };

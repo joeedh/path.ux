@@ -27,7 +27,7 @@ function routeWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
       // a binding that an earlier keymap always takes is no way to run the command
       const scopes = from === undefined ? [...model.chains.keys()] : [from];
       const verdicts = scopes.flatMap((scope) =>
-        judgeBindings(model, scope, frame.assume)
+        judgeBindings(model, scope, [...profile.assume, ...frame.assume])
           .filter(
             ({ candidate }) =>
               candidate.keymap === route.keymap &&
