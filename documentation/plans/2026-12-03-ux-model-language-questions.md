@@ -82,18 +82,30 @@ Raised by the review of 2026-12-04. The owner accepted all five findings and the
 27. **The boundary between the schema and a snapshot (3.4).** Direction: the emitter reads menu and control templates as data, and content computed at runtime is `unverified`.
     - Open: which path.ux builders can be read as templates without a DOM, and what a route rule reports for a menu that a function fills.
 28. **Instances of one editor (3.3).** Direction: an instance id beside the scope, and state bound once for each instance.
-    - path.ux already resolves the context to the editor an event came from, so the open part is the model's: where the instance id comes from, whether it survives a saved layout, and how a rule speaks about "the other copy".
+    - Open on the model's side: where the instance id comes from, whether it survives a saved layout, and how a rule speaks about "the other copy".
+    - Pressure test: open on the host's side too. path.ux pins the context to the event's editor on some paths only (3.3), so the host has to say which instance an input and each read belong to.
 29. **Protocols against rule kinds (3.7).** Direction: one general rule over a trace. Built on the mock as the rule kind `trace` (task B1).
     - Open: question 32.
 30. **Soundness of refutations (section 7).** Direction: disjoint sub-kinds, and a replay of each counterexample before it is reported.
     - Open: whether a replay can run for a counterexample that names stand-in elements, which have no real value.
+    - Pressure test: sharing a universe between sub-kinds also gives false proofs, wherever the proof is that some state exists (a live binding, a route, a row that can fire). The direction above covers refutations only.
 31. **Trace boundaries (6.4).** Direction: the recorder states where an input ends, and a check that needs a boundary it cannot give is `unverified`.
     - Open: what the recorder does with a `canRun` answer that never settles, and whether a boundary costs a frame of delay for each recorded input.
+    - Pressure test: the boundary as written ends too early, and two inputs can overlap (6.4). Open: whether the recorder serialises inputs, or records each operation with its cause and marks what it could not bound.
 32. **What the `trace` rule kind should grow.** The paint app's UX review asked for four things the form cannot say (3.7): state that must change at an input, a count over a run of inputs, who took the input, and what is drawn between an input and the state after it.
     - Each is a `custom` rule today. Adding a part to the form for each would cover the review, and would also be a form fitted to one app's findings.
     - The mobile rules of the paint app (stage 7 of its integration plan) are the next findings the form has not seen.
 
+Raised by the pressure test of 2026-12-04 ([the record](2026-12-04-ux-model-pressure-test.md)):
+
+33. **Relations across an input.** A predicate reads one state. "Adding to a selection keeps what was selected" relates the state before an input to the state after it, and so does "the committed result equals the preview". Does a predicate get terms qualified by before, after and a mark, and a set relation to go with them?
+34. **Keyed state and keyed marks.** A tool slot remembered for each workspace and mode needs a mark for each value of a key, and undo needs marks paired last in, first out. Question 5 deferred keyed state, and section 4 lists `ToolSlot` with `keyedBy` in the shipped library. One of the two has to change.
+35. **What a protocol may bind.** A claim binds state and commands. `Gesture`, `Request` and a focus owner need a machine, a surface, a keymap or a focus term, and the rule kinds about machines take no subject. Does a claim bind those, and do those rule kinds take a subject?
+36. **What a trace says about itself.** A trace holds values and nothing that says a value was not recorded, or that an input's end was not reached. Both tests found `observed` and `violated` results that came from reading a missing value as unset.
+
 ## 10. Claims to falsify in the pressure test
+
+The pressure test ran on 2026-12-04, as two tests that did not see each other: three agents of this project's own, and a Codex session. [the record](2026-12-04-ux-model-pressure-test.md) holds both. Each claim below ends with their verdicts.
 
 A fresh agent, given the files of this plan and the code but not the reasoning. The grounding pass (section 11) has already answered some of these as written; each such claim carries a note. Sections 0 to 10 were revised from the prototype on 2026-12-03, and each claim below also says what the prototype did and did not show. The prototype was not a pressure test, and it ran on a mock host.
 
@@ -101,35 +113,52 @@ A fresh agent, given the files of this plan and the code but not the reasoning. 
   - Grounding: `Selection<K>` as written does not fit NodeEditor (11.1 item 7), and `Mode` as written is smaller than a real toolmode (item 12).
   - Prototype: `Selection` and three protocols of an app were written with no engine primitive. Two obligations needed a rule written as code. `Gesture` and `Request` were not written as protocols.
   - Task B1: `Mode` in its minimal form was written as a protocol, with its slot-restored invariant at the trace tier (3.7).
+  - Pressure test: falsified by both tests (record C1, C2; questions 33 to 35).
 - Static, snapshot and trace tiers cover the checks in section 7 without needing a fourth.
   - Grounding: Visualnovel's state fixtures were a candidate fourth. They are left out for now (question 11).
   - Prototype: three tiers were enough for two mock apps. The results needed two more values, `observed` and `waived`.
+  - Pressure test: weakened by one test (three checks in section 7's table that no tier can decide, record A6), and survived the other as a sorting of evidence.
 - A closed predicate language plus small machines expresses the sketch's rules and the survey's keymap layering without escaping to code.
   - Grounding: false for NodeEditor's double press (elapsed time), its click slop (distance on each axis) and its link pick (nearest within a radius). Each needs a fact the host computes.
   - Prototype: true for both mock apps, with pointer facts that the host computes and with conditional keymaps for layering. Neither app has a double press, click slop or a nearest pick.
+  - Pressure test: weakened by both. The notation holds ordinary layering, the checks over it give false proofs, and path.ux's real key order differs from the stated one (record B2, B5).
 - Registration-is-description can be added to path.ux's builders without breaking existing widgets, and `StdUXMeta` can emit nodes of this form. Verify against `ui_meta_tags.ts`, `ui_meta_walk.ts`, and the NodeEditor selection code.
   - Grounding: most widgets carry no tag, and builders cannot run without a DOM (11.1 items 1, 10 and 11).
   - Prototype: not tested. The mock host is not path.ux.
+  - Pressure test: weakened by both. A tag can be added safely. A menu row that refuses reads as enabled through its `StdUXMeta` record, which reads a different property from the one the menu writes, and the record has no scope, role or size (record B6, D).
 - Anchor families with layer and order give a total pick order for a viewport with gizmos, scene elements and widgets over it.
   - Grounding: the one 3D editor read has no such order in code (11.1 item 13).
   - Prototype: not tested.
+  - Pressure test: falsified by argument in one test (record C4), since layer and order rank families and not members. The other found nothing built to test.
 - Emission of a 3D editor with 100k elements stays small with families and sampling.
   - Prototype: not tested.
+  - Pressure test: the schema stays small. A snapshot of 100,000 members is 1.2 million characters, because state is never sampled, and every recorded input holds all state twice (record C5, D). Sampling is not built, so one test called this falsified and the other untestable.
 - A tool's `canRun` and refusal can be wrapped as `opaque(fn, {reads})` by `container.tool` with honest `reads`, and `require enabled when P` can be checked from the node's actual flag. Verify against path.ux `ToolOp.canRun`, `Refusal` and the meta walk.
   - Grounding: no tool button reads `canRun` today, and reads are observable only at the context and datapath boundary (11.1 items 1 and 3).
   - Prototype: a closed `requires` replaces the wrapper for most tools (3.5). The wrapper was used for one tool, on a mock host where every read is observable.
+  - Pressure test: falsified by both. The `enabled` rule reads the command's answer and never the node's flag. In path.ux a `canRun` may read a path named by its own input, and a second refusal at `exec` is one that `canRun` never sees (record B3, D).
 - An id made of a declared scope and a key for what the control does is unique within its scope and survives a rebuild, a reorder and a change of data prefix. (This replaces the earlier claim about structural ids, which grounding answered; see question 10.)
   - Prototype: a rule checks that keys are unique in a scope, and both mock apps pass it. Rebuilds, reorders and data prefixes were not tested.
+  - Pressure test: a rebuild and a reorder are survived. Two families of one kind in one scope share ids and are proved unique, and path.ux's `widgetSegment` changes with the data prefix (record B7, D).
 - Multi-object edit fits as a `participants` set on one mode variant, with no keyed state and no quantifier beyond the `all` form invariants already use.
   - Prototype: not tested.
+  - Pressure test: falsified by both. The predicate language has no `all` form and no relation from an element to its parent (record C3).
 
 Claims the prototype adds:
 
 - The solver never reports a false proof. Reviews found three after its own tests passed (section 7).
+  - Pressure test: falsified by both, with nine more cases (section 7, record A1, D).
 - The checker never reports a violation that no real state shows. The static tier fails this today where a refutation depends on two sub-kinds being disjoint (section 7, question 30).
+  - Pressure test: falsified by both, in the static tier and in the trace tier (record A2, D).
 - A contract about what an input may change can be stated as a `trace` record, with no rule written as code. Task B1 showed it for five contracts, and for two of nine findings of a UX review the form was not designed from (12.4).
+  - Pressure test: weakened by both. Keeping and restoring a whole term can be stated. A relation across the input, a keyed mark and paired marks cannot (questions 33, 34), and the evaluator reads missing values as evidence (question 36).
 - A recorder on path.ux can give the state before and after an input, with asynchronous `canRun` answers and notifications delivered on a later frame (6.4, question 31).
+  - Pressure test: weakened by both. A recorder may be possible, and the boundary the plan gave is not enough (6.4, record B4).
 - A proof is withdrawn whenever evidence breaks something it rests on, for every rule kind that uses the solver.
+  - Pressure test: falsified by both, in five ways (section 7, record A3, D).
 - One model of a real editor can pass a desktop rule set and a touch rule set. The prototype showed it for a mock app that was reworked with that aim.
+  - Pressure test: untestable for a real editor. One test weakened the mock result: the move to touch can lower a demand without saying so, and the reworked app changed its desktop behaviour with no desktop rule noticing (record C6).
 - A machine table can be both run and recorded by path.ux's modal ToolOps.
+  - Pressure test: survived for a minimal adapter that the Codex test ran through a real modal ToolOp. Still open: the press happens before the op exists, nothing times a `hold`, and a commit is sent with its promise dropped (record B8).
 - Coverage by declaration leaves nothing unseen that changes declared state, given a trace that exercises it.
+  - Pressure test: falsified by both (record A5, D).

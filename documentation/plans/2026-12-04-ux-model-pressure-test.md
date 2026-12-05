@@ -1,15 +1,15 @@
 # UX model language: the pressure test
 
-Status: **record of the first of two tests. Nothing here is folded into the plan yet.** Date: 2026-12-04. Tasks F2 and F3 of [the task list](ux-model-lint-tasklist.md).
+Status: **record of both tests. Folded into the plan on 2026-12-04 as verdicts and marked corrections. No fault is fixed and the design is unchanged.** Date: 2026-12-04. Tasks F2 and F3 of [the task list](ux-model-lint-tasklist.md).
 
 - Three agents with fresh context each got the files of [the language plan](2026-12-03-ux-model-language.md), the code, and a third of the claims in section 10. Each was told to falsify its claims and was given none of the reasoning behind them.
 - They read the tree of the branch `uxmodel-trace-rules`, which is `master` plus the trace rule experiment (12.4).
-- A Codex session that the owner starts runs a second test in its own worktree. It has not seen this record, and this record does not hold its findings.
-- The probes are 23 tests in tests/uxmodel/pressure-claude/ on the branch `uxmodel-trace-rules`. Each pins what the code does today, faults included.
+- A Codex session that the owner started ran a second test in its own worktree, without seeing sections A to C. Section D holds what it found.
+- The probes are 23 tests in tests/uxmodel/pressure-claude/ and the Codex session's 37 in tests/uxmodel/pressure/, all on the branch `uxmodel-trace-rules`. Each pins what the code does today, faults included.
 - "Ran" marks a finding a probe showed. "Read" marks one that comes from reading code or the plan.
 - The planning session checked two things itself: all 23 probes pass, and the code cited in finding B1 reads as the agent reported.
 
-## Verdicts
+## Verdicts of the project's own test
 
 | Claim of section 10, shortened                                             | Verdict   | Findings |
 | -------------------------------------------------------------------------- | --------- | -------- |
@@ -195,8 +195,59 @@ Three statements that the plan makes as fact about path.ux were also tested: con
 - The comment on `each: "command"` says it covers the commands that declare writes. The code filters that way only when `exceptWrites` is set.
 - Checked and found accurate: the counts in 3.8, and 12.4's statement that the checker reads three library records.
 
+## D. The Codex session's test
+
+- Its report, as written, is documentation/plans/2026-12-04-ux-model-pressure-test-codex.md on the branch `uxmodel-pressure-codex`. It is 46 KB and is not copied to `master`.
+- It ran 37 probes, four of them against real library code in happy-dom, and a search of 1200 generated implications against an evaluator of its own.
+
+**Where the two tests gave different verdicts.**
+
+| Claim                              | This project's test | Codex                                                   |
+| ---------------------------------- | ------------------- | ------------------------------------------------------- |
+| Three tiers are enough             | Weakened            | Survived, read as a sorting of evidence                 |
+| A total pick order                 | Falsified, argued   | Not testable: nothing is built                          |
+| Emission stays small               | Falsified           | Not testable for 3D; a full snapshot is measured        |
+| Ids are unique and stable          | Weakened            | Falsified: two families share ids and are proved unique |
+| One model passes desktop and touch | Weakened            | Not testable for a real editor                          |
+| A machine table in a modal ToolOp  | Weakened            | Survived for a minimal adapter it ran                   |
+
+On the other eleven claims the verdicts are the same.
+
+**Found by both, each with its own probe.**
+
+- A binding whose keymap condition can never hold is proved reachable.
+- A row that an earlier row always takes is reported as firing while its command refuses.
+- A set of variant values gives a false proof.
+- `quiet-press` stays proved after a snapshot breaks what it rests on, and an invariant broken before the first input is `observed`.
+- A reorder of an ordered set inside a variant is not seen.
+- The context is not pinned on every path, and a gesture takes a key before a focused text input.
+- The recorder's boundary ends before a trailing debounce and before a deferred `exec`.
+- Adding to a selection cannot be stated, and a mark cannot be kept for each workspace.
+- Multi-object edit's invariant has no form.
+- `NodeState.present` already exists, so task B11 describes the mock wrongly.
+
+**Found only by the Codex test.**
+
+- D1. More false proofs (ran): containment of an ordered set in a plain one over variant values, two values of one variant tag counted as one, a named string that equals a generated stand-in, and a negative `atLeast` that removes witnesses other atoms need.
+- D2. A route is proved through a machine that never gets the press, because an earlier machine on the surface takes every press (ran).
+- D3. A counterexample holds a variant tag that no value can have, since a field of it has an empty type. It is reported `violated` (ran).
+- D4. Values missing from a trace are read as unset (ran). `ensures` over a missing term is `observed`, "keep all state" over empty states is `observed`, and a term recorded only after an input is `violated` as a change. The guard added after the review of the evaluator covers only named terms missing after the input.
+- D5. `ensures` is tested at an input that has no mark, and the comment on the rule says such an input is not compared (ran).
+- D6. An empty trace gives `quiet-press` as `observed` (ran).
+- D7. More proofs that stand (ran): a snapshot that contradicts a definition, and a machine whose id holds a colon, which the lookup splits.
+- D8. The `enabled` rule over a coded check reads the command's answer and never the node's own flag. A node disabled through its parent is `observed` as enabled (ran). 3.5 says the node's flag is what is read.
+- D9. In path.ux a menu row that refuses writes `_disabled` and `_refusalReason`, and its `StdUXMeta` record reads `disabled` and `refusalReason`. The record says the row is enabled (ran against the real menu).
+- D10. A text box's inner input handler is not wrapped, so its callback reads whichever editor is current (ran with a stand-in for the wrapper; the sequence with two editors is read from source).
+- D11. Two tools overlap when the first waits on `canRun`. The second finishes first, and the two recorded pairs of states do not form a sequence (ran against the real toolstack).
+- D12. Two families of one kind in one scope give the same ids, and `unique-keys` is proved. `commandKey("paint#left")` equals `commandKey("paint", "left")` (ran).
+- D13. A machine table was run and recorded through a real modal ToolOp, with Escape taken from a focused input (ran). This is the one claim a test confirmed by running it.
+- D14. A `custom` rule is given the model and no snapshot or trace, so the rules 3.7 calls "custom today" cannot be written through it (read).
+- D15. `valid-state` is one rule among others and not a gate. 3.1 says checks over wrong values mean nothing, and nothing stops them running (read).
+- D16. A menu template may hold a built `Menu` element as well as a function, so "menus are data" covers a subset (read).
+
+**Found only by this project's test:** the faults of proofs that some state exists where sub-kinds share a universe (A1), the mock host's `copy` (A2), the blame on a coded check (A2), profile assumptions (A3), commands with no declared writes (A5), the update walk and the unwrapped `exec` (B1), the Meta binding and the second pointer (B2), the second refusal at `exec` (B3), the vacuous `press-covered` and the surviving waiver (C6), and what a protocol can bind (C2).
+
 ## What this record does not hold
 
-- The Codex session's findings.
 - Any fix. A2's second item, A5's third and part of C5 are faults of the mock host and would not carry over to a real recorder as they stand.
 - A decision on what the findings change. The largest are B1 and B4 for the recorder (task C11), A1 to A3 for the checker's soundness (tasks B2 to B4), and C1 and C2 for goal G1.

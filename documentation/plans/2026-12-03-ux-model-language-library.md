@@ -14,6 +14,7 @@ The list below predates the rule in section 2 that keeps DCC logic out, and mixe
 - That supports the split and tests only its first entry. Every other entry of both lists below is untested.
 - `Gesture` was not written as a protocol. Two of its obligations exist as rule kinds: `machines-sound` holds "a cancel restores", and `quiet-press` holds "no action on press" (3.6).
 - _Prototype, task B1:_ `Mode` in its minimal form is written as a protocol in the core. A claim binds the mode state and may bind one slot that each mode remembers, and it gets one slot-restored rule of the `trace` kind for each mode (3.7). Variants that name a selection, transitions and `participants` are not built.
+- **Pressure test:** `ToolSlot` with `keyedBy`, `Combine`, `Gesture` and `Request` cannot be written with the language as built (3.7). The invariant of multi-object edit needs a quantifier and a parent relation that the predicate language lacks (record C3).
 - The library also holds four `trace` records: a press changes nothing, a restoring row puts back what its gesture changed, a command changes only what it declares, and an input that runs nothing changes nothing. The checker's own trace checks read the first three.
 
 - **General library, shipped with the language:**

@@ -12,7 +12,7 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 | [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)           | The core language (section 3)                                                                                   |
 | [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)     | Library protocols and 3D workflows (sections 4 and 5)                                                           |
 | [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)   | Emission and checks (sections 6 to 8)                                                                           |
-| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 26, and the claims for the pressure test (sections 9, 10)                                   |
+| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 36, and the claims for the pressure test (sections 9, 10)                                   |
 | [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)   | Grounding against code, and the record of the prototype (sections 11, 12)                                       |
 | [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md)                   | The prototype run: stages, experiments X1 to X9, the mobile test, three reviews                                 |
 | [2026-12-03-interaction-behaviour-model.md](2026-12-03-interaction-behaviour-model.md) | The first draft, partly superseded                                                                              |
@@ -22,6 +22,7 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 | [2026-12-04-paint-app-library-notes.md](2026-12-04-paint-app-library-notes.md)         | What the library offers an app's author, and its faults                                                         |
 | [2026-12-04-paint-app-stage-3-record.md](2026-12-04-paint-app-stage-3-record.md)       | The code reviews of the desktop paint app after milestones 3 and 6, and what was fixed                          |
 | [2026-12-04-paint-app-ux-review.md](2026-12-04-paint-app-ux-review.md)                 | A review of the desktop paint app's UX, made before any rule was written. Stage 4 compares its rules against it |
+| [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md)           | The pressure test of the language plan: two tests, the verdict on each claim, and every fault with its probe    |
 
 - The prototype's code is in scripts/uxmodel and its tests are in tests/uxmodel.
 - A reference below such as "question 19" or "11.4" is a section or question number of the language plan. The plan's entry point says which file holds each.
@@ -44,7 +45,7 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 - [x] Prototype run, stages 0 to 5: a mock host, two mock apps, a checker, nine experiments, the mobile test and three code reviews (the prototype plan).
 - [x] Lessons of the prototype applied to the language plan, each marked _prototype_ (sections 0 to 10, with the record in section 12).
 - [x] Prototype branch landed on `master` (commits `ce570db5` to `a08be953`).
-- [x] An outside review of the language plan read and assessed (2026-12-04). Its findings are listed under group A and are not yet in the plan.
+- [x] An outside review of the language plan read and assessed (2026-12-04). Its findings are listed under group A, and were written into the plan on 2026-12-04 (A2).
 - [x] Language plan split into six files, and this list written (2026-12-04).
 - [x] This list checked against the plan files by an agent with fresh context, and its findings folded in (2026-12-04). The check did not test the design, which is group F.
 - [x] `master` pushed, up to the landed prototype (`a08be953`).
@@ -91,6 +92,7 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - [ ] B9. Record the invariants a proof really used, in place of every invariant that shares state with it (question 25).
 - [ ] B10. Report rules that no model can meet together (question 26).
 - [ ] B11. An "absent" state beside "disabled" for a control that is not drawn, since a hidden control and a refused control are different facts (11.1 item 11).
+  - Both pressure tests point out that the mock already has it, as `NodeState.present`. What is open is the real host.
 - [ ] B12. Decide what the `trace` rule kind grows (question 32): state that must change at an input, a count over a run of inputs, and who took the input. Each is a rule written as code today. Decided by the owner on 2026-12-04: wait for the paint app's mobile rules, which the form has not seen, and write these rules as code until then.
 
 ### C. First slice on real path.ux
@@ -111,6 +113,7 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 - [ ] C9. Change notification for closed predicates from path.ux's datapath watching, and a debug check of declared reads at the context and datapath boundary (question 4, 11.1 item 3).
 - [ ] C10. A machine table that a modal ToolOp runs and records, and a modal stack that records who owns the input (3.6, 11.1 items 5 and 6).
 - [ ] C11. A trace recorder with stated boundaries: when notifications are flushed, how state is captured, how an input is tied to the command it ran, and what happens to an asynchronous answer that arrives late (R5).
+  - The pressure test changed what this needs (6.4, questions 28, 31 and 36): the boundary has to follow the toolstack's lock and the debounce timers, the host has to say which editor instance an input belongs to, and a trace has to mark what it does not hold.
 - [ ] C12. Emission of the slice as schema, snapshot and text, and in the typed JSON form that the prototype did not build (6.3). Ids and diagnostics have to survive a rebuild, a split, a close and a restore (R4, the claim about ids in section 10).
 - [ ] C13. Run the checker and the house rules on the slice, and record what did not fit the language.
 - [ ] C14. Sizes that the host measures, reported in a snapshot (question 20).
@@ -152,12 +155,31 @@ The repository's rule is that a plan is pressure-tested by an agent with fresh c
 
 - [x] F1. **Owner:** say when the design is settled enough, and whether group C waits for the pressure test. resume.md put the first implementation slice after it. This is a gate on group C, and the first task of that group points here.
   - Decided 2026-12-04: the pressure test runs now, and group C and stage 4 of the paint app plan wait for it.
-- [ ] F2. Run it: a fresh agent gets the plan and the code and tries to falsify each claim in section 10.
+- [x] F2. Run it: a fresh agent gets the plan and the code and tries to falsify each claim in section 10.
   - Two tests run apart from each other, so that neither reads the other's findings: agents of this project's own with fresh context, and a Codex session the owner starts.
   - The Codex session works in the worktree `C:\dev\path.ux-uxmodel-pressure-codex`, on the branch `uxmodel-pressure-codex`. The branch is `master` with the commits of `uxmodel-trace-rules` on top, so the plan and the code it describes are in one tree.
   - Its report is documentation/plans/2026-12-04-ux-model-pressure-test-codex.md in that worktree, and its probes are under tests/uxmodel/pressure/. Neither is committed by the session.
-  - The project's own test is done: three agents, 23 probes on the branch `uxmodel-trace-rules`, and the record [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md). Nine of the seventeen claims were falsified and eight weakened. The Codex session's test is still to come.
-- [ ] F3. Fold the results into the plan and into this list.
+  - The project's own test is done: three agents, 23 probes on the branch `uxmodel-trace-rules`, and the record [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md). Nine of the seventeen claims were falsified and eight weakened. The Codex session's test is done too: 37 probes, now on the same branch, and its report on the branch `uxmodel-pressure-codex`.
+- [x] F3. Fold the results into the plan and into this list.
+  - Done 2026-12-04. Each claim in section 10 carries the verdicts, each statement a test found false is marked **Pressure test** where it stands, questions 33 to 36 are new, and group I below holds the faults.
+  - Both tests falsified seven of the seventeen claims, and none survived both. The design itself is not revised.
+
+### I. Faults the pressure test found
+
+Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a fix turns the probe into a regression test. Letters and numbers such as A1 and D4 are findings in [the record](2026-12-04-ux-model-pressure-test.md).
+
+- [ ] I0. **Owner:** say whether these are fixed now on the mock, before stage 4 of the paint app plan, and whether questions 33 to 36 are answered before or after it.
+- [ ] I1. False proofs (A1, D1, D2): a keymap condition that can never hold, a route behind a machine that takes every press, variant values in the solver's domains, a named string that equals a stand-in, a negative `atLeast`, and proofs that some state exists where sub-kinds share a universe. B2 and B4 are the wider tasks.
+- [ ] I2. False violations (A2, D3, D5): a row that an earlier row always takes, a counterexample no value can have, the blame on a coded check for a closed precondition, and `ensures` at an input with no mark. B3 covers the replay.
+- [ ] I3. Proofs that stand (A3, D7): a definition that a snapshot contradicts, an invariant broken before the first input, `quiet-press`, a machine id with a colon, and a profile's assumptions.
+- [ ] I4. Results with nothing tested (A5, D4, D6, C6): values missing from a trace, an empty trace, a command with no declared writes, and a `press-covered` rule whose condition can never hold.
+- [ ] I5. Changes not seen (A5): `canonical` sorting an ordered set inside another value, and the mock host's `copy` of an iterable class.
+- [ ] I6. Ids (D12): two families that give the same ids, and a `#` inside a command key.
+- [ ] I7. The `enabled` rule reads the node's own flag, as 3.5 says it does (D8).
+- [ ] I8. The move to touch: a waiver written for desktop, and a rule that the move leaves with nothing to test (C6).
+- [ ] I9. A `custom` rule is given the snapshot and the trace (D14).
+- [ ] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). **Owner:** say whether to fix them in the library now.
+- [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
 ### G. Deferred
 

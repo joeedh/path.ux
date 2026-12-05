@@ -91,9 +91,9 @@ node viewport/toolbar/select-all {
 - **Instances of one editor (review of 2026-12-04, accepted, not built; question 28).**
   - A scope names an editor definition, and a state term is a constant at module level. Splitting an area makes a second copy of an editor, and the two copies then share one scope and one binding for each term.
   - Direction: a node id gains an instance id beside the scope. State that belongs to one copy of an editor is bound once for each instance, and state of the document stays bound once.
-  - path.ux already resolves the context to the editor an event came from. `Area.push_ctx_active` and `pop_ctx_active` keep one stack for each editor type in `AreaWrangler`. The screen wraps them around hotkey dispatch, widget event listeners, updates, popups and the modal path.
-  - A reader bound through the context therefore reads the right instance during an event. Between events it reads the instance that was current last.
-  - What is missing is on the model's side: the instance id, and a snapshot that reads the state of each instance.
+  - path.ux resolves the context to the editor an event came from on some paths. `Area.push_ctx_active` and `pop_ctx_active` keep one stack for each editor type in `AreaWrangler`, and the screen wraps them around hotkey dispatch, listeners added through `UIBase`, and updates.
+  - **Pressure test:** the wrap is missing on the modal path, popups, a text box's inner input, a listener on a raw element, timers, the notification flush and every tool's `exec`. Between events the context gives the area the update walk visited last (record B1, D).
+  - Both sides are therefore missing: an instance id in the model, and a way for the host to say which instance an input and each read belong to.
 
 ### 3.4 Anchors and anchor families
 
@@ -299,6 +299,7 @@ export const PickMachine = machine("canvas.pick", "idle", [
 - A trace is checked against the declared order. For every recorded key, the model's answer has to match what the host did.
 - **The model carries the host's dispatch facts as plain sentences,** and the emitted text prints them. In the readability test every guess by a reader of the frontend code was about the host's dispatch order (6.5).
 - Not tested: the order among gizmos, a mode and navigation on the pointer, and the area's `on_keydown` fallback.
+- **Pressure test: this order is the mock host's and not path.ux's (record B2).** In path.ux a gesture in progress takes a key before a focused text input, a draggable element under the pointer suppresses every key, the fallback walks the active area again, and a gesture captures only its own pointer. The check for dead bindings also calls a binding live when its keymap's condition can never hold.
 
 ### 3.7 Protocols (contracts)
 
@@ -340,7 +341,8 @@ node viewport {
 - A slot states one exact type. A protocol that wanted "any variant" for a mode took a derived boolean in its place.
 - An app defines protocols of its own with the same API (section 4).
 - The prototype's `Selection` has slots for the items, an optional active element and an optional set of everything selectable. It asks for select-all and select-none routes. It has no mask and asks for no pick machine.
-- Not built: `extends`, `with` and parameters other than a kind. Invariants at the trace tier came later, below.
+- Not built: `extends`, `with` and parameters other than a kind and the type of a slot. Invariants at the trace tier came later, below.
+- **Pressure test:** a claim binds state and commands and nothing else. It cannot name a machine, a surface, a keymap or the owner of focus, so `Gesture` and `Request` cannot be written as protocols, and the pick-machine obligation in 6.4 cannot be stated (record C2, question 35).
 - Not fixed: two editors that share one selection each contribute the same invariant, and it is reported twice.
 
 **One general rule over a trace (review of 2026-12-04, accepted; _prototype_, task B1).**
@@ -378,7 +380,9 @@ const paintSlot: Rule = {
   - A count over a run of inputs, such as one undo step for one typed value. Predicates have no arithmetic (question 3), and a pattern picks one input at a time.
   - Who took the input, such as a focused text field.
   - Anything between the input and the state after it. A frame drawn half built is outside it (6.4).
-- Each of those is a `custom` rule today (question 32).
+  - **Pressure test:** a relation between a term's value before an input and after it, other than equality. Adding to a selection needs one, so `Combine` cannot be stated (question 33).
+  - **Pressure test:** one mark for each value of a key, which a tool slot keyed by workspace needs, and marks paired last in, first out, which undo needs (question 34).
+- Each of those needs code today. A `custom` rule is given the model and no trace, so it cannot hold them either (question 32).
 
 ### 3.8 Input profiles
 
@@ -411,6 +415,7 @@ export const TOUCH: Profile = {
 | Added                     | 2                              | A limit on tool buttons in one editor, and `quiet-press`                                               |
 
 - The move never lowers a demand. A desktop rule that already asks for more keeps what it asks.
+  - **Pressure test:** false in three cases (record C6). A `press-covered` rule over a fact touch fixes is proved with nothing to test, a desktop waiver still excuses a command with no route left, and the chord rule asks for less.
 - Three sorts of rule go to a person: a rule written as code, a route rule that names only a hotkey, and "the same key in every editor", whose touch counterpart asks for much less (question 23).
 - **Limits:**
   - A profile constrains the core's pointer facts and the standard event names. It cannot constrain a fact an app declared for itself, which is why the core has to own the standard facts (3.6).

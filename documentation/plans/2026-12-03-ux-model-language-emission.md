@@ -119,6 +119,8 @@ export class CanvasEditor extends Editor<DiagramDoc> {
   - Direction: the recorder states its boundaries. An input ends when every pending `canRun` answer has settled and the notification flush that follows it has run. A check that needs a boundary the recorder cannot give is `unverified`.
   - A rule of the `trace` kind names its sampling points only as the state before an input and the state after it (3.7). The recorder's definition of those two points therefore applies to every such rule.
   - State bound through the context has to be read for the instance the input went to (3.3).
+  - **Pressure test: the boundary above ends too early (record B4, D).** `exec` is always deferred and its promise is dropped, the undo gate awaits further steps, a watcher with a trailing debounce fires up to 200 ms after the flush, and two inputs overlap when the first waits on `canRun`.
+  - A recorder therefore has to follow the toolstack's lock and the debounce timers. A trace needs a field that says a boundary was not reached, and a value missing from a trace must not read as unset (question 36).
 - **Notes for LLMs** (`note`) are ordinary data, shown in snapshots and diffs, and checked for presence on protocol instances (not for content).
 
 ### 6.5 Making the code read as the model
@@ -158,7 +160,15 @@ export class CanvasEditor extends Editor<DiagramDoc> {
 - **Soundness of refutations (review of 2026-12-04, accepted, not built; question 30, tasks B2 to B4).**
   - A `violated` from the static tier claims that some real state breaks the rule. The solver can answer with a state no app can be in, because a reference to a sub-kind ranges over the universe of its root kind.
   - Direction: sub-kinds are disjoint in the solver's abstraction. Each counterexample is replayed through the type validator and the predicate evaluator before it is reported, and one that fails the replay is `unverified`.
-  - A finding from a snapshot or a trace shows a recorded state, so the fault is in the static tier alone.
+  - A finding from a snapshot or a trace was taken to show a recorded state. As built that is false: a value missing from a trace is read as unset and reported as a change.
+- **Pressure test (2026-12-04): the checker as built is unsound in both directions.** Two tests that did not see each other agree on it. [the record](2026-12-04-ux-model-pressure-test.md) holds every case with its probe.
+  - False proofs: a binding whose keymap condition can never hold, a route behind a machine that takes every press, variant values in sets, a named string that equals a stand-in, a negative `atLeast`, and any proof that some state exists where sub-kinds share a universe.
+  - False violations: a row that an earlier row always takes, a counterexample with a variant tag no value can have, and a value missing before an input.
+  - Proofs not withdrawn: a broken definition, an invariant broken before the first input, `quiet-press`, a machine whose id holds a colon, and a profile's assumptions.
+  - `observed` with nothing tested: terms a trace does not hold, an empty trace, and a command that declares no writes.
+  - Changes not seen: a reorder of an ordered set inside another value.
+  - Generated tests of plain predicates found no false proof about every state, in either test. The faults are in proofs that some state exists, in variant values, and in how evidence is read.
+- **Three checks in the table above cannot be decided as the tiers are defined** (record A6): duplicate selection stores that are not declared, every mode reachable and exitable, and a family member of the wrong kind. The Codex test read the table as a sorting of evidence and found no need for a fourth tier.
 - **What no tier sees (_prototype_):** state the model does not declare, what a named handler does, and measured sizes.
 
 ## 8. Worked sketch: the scratch example, normalised
