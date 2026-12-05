@@ -433,7 +433,7 @@ describe("review 5: F3, a command's declared writes", () => {
 });
 
 describe("review 5: F2, a command: row's guard read across its handler", () => {
-  it("FAULT: a handler that declares no writes and clears the guard makes a conforming step violated", () => {
+  it("FIXED: a handler that declares no writes and clears the guard leaves the step unchecked", () => {
     const box: { doc?: Doc } = {};
     const m = machine(
       "m",
@@ -455,12 +455,43 @@ describe("review 5: F2, a command: row's guard read across its handler", () => {
     // the host read the guard after arm and before h, and it held
     expect(steps(app.trace)).toEqual([["control ed/cmd:arm", true, "armed"]]);
     const findings = run(app, [], { trace: true });
-    // FAULT: the same input leaves h's declaration undecided, yet the step is refuted on it
     expect(lines(findings, "handler-writes:m.h")).toEqual([
       "unverified the handler h of m: input 0 (click ed/cmd:arm): r5.flag changed, and arm declares no writes, so the change is not attributed to the handler",
     ]);
+    // FIXED: the same input leaves h's declaration undecided, so the state after it does not
+    // answer for the guard, and the step is not refuted on that declaration
+    expect(lines(findings, "conformance.machines")).toEqual([
+      "unverified machines: input 0 (click ed/cmd:arm): a guard of m is read after arm ran and before the handler h ran, which declares writes that the same input puts in doubt, and the trace records the state only after both, so the step was not checked",
+    ]);
+  });
+
+  it("OK: a guard read across a handler the input does not put in doubt still refutes a step", () => {
+    const m = machine(
+      "m",
+      "idle",
+      [
+        row("idle", "command:arm", "armed", { when: eq(flag, true), does: "h" }),
+        row("armed", "release", "idle"),
+        row("armed", "key:Escape", "idle", { restores: true }),
+      ],
+      undefined,
+      { h: [other] }
+    );
+    const { app, doc } = appWith({ machines: [[m, { h: () => {} }]] });
+    doc.flag = false;
+    app.click("ed/cmd:arm");
+    expect(steps(app.trace)).toEqual([["control ed/cmd:arm", true, undefined]]);
+    // a forged step: m took arm while its guard was false, and h changed only what it declares
+    const after = { ...app.trace[0].after, values: new Map(app.trace[0].after.values) };
+    after.values.set(other, true);
+    const step = { machine: "m", from: "idle", on: "command:arm", row: 0, to: "armed" };
+    const trace = [{ ...app.trace[0], after, step: { ...step, surface: "ed/surface:v0" } }];
+    const findings = check(app.model, { name: "t", rules: [] }, { trace });
     expect(lines(findings, "conformance.machines")).toEqual([
       "violated machines: input 0 (click ed/cmd:arm): m no row handles command:arm in idle with the recorded facts",
+    ]);
+    expect(findings.find((f) => f.rule === "conformance.machines")?.given).toEqual([
+      "handler-writes:m.h",
     ]);
   });
 

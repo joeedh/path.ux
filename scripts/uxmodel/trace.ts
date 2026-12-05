@@ -121,21 +121,52 @@ function closure(model: Model, terms: readonly Term[]): Set<Term> {
   return out;
 }
 
+/** What the input tells about the handler of a fired `command:` row, which ran after its guard. */
+interface StartHandler {
+  /** The terms the handler declares it writes, or `none` when the row runs no handler. */
+  readonly writes: readonly Term[] | "none" | undefined;
+  /** True when the input changed, or may have changed, state outside both declarations. */
+  readonly doubted: boolean;
+  /** The terms the command declares it writes. */
+  readonly command: readonly Term[] | undefined;
+  readonly changed: readonly string[];
+}
+
 /**
  * Answers a guard of a `command:` row, which the host reads after the command ran and before the
- * fired row's handler ran, from the state the trace records after both. The answer is `hidden`
- * when the handler declares no writes, or declares a write to what the guard reads.
+ * fired row's handler ran, from the state the trace records after both. That state answers only
+ * when the handler declares writes that leave what the guard reads alone, the input does not put
+ * that declaration in doubt, and the command declares every change the input made to what the
+ * guard reads. Otherwise the answer is `hidden`, with the reason.
  */
 function startGuard(
   model: Model,
-  handler: readonly Term[] | "none" | undefined,
+  handler: StartHandler,
   pred: Pred,
   after: ReadonlyMap<Term, unknown>
-): boolean | "hidden" | undefined {
+): boolean | { readonly hidden: string } | undefined {
   const reads = closure(model, termsOf(pred));
-  const writes = handler === "none" ? new Set<Term>() : handler && closure(model, handler);
-  if (writes === undefined ? reads.size > 0 : [...reads].some((term) => writes.has(term))) {
-    return "hidden";
+  const { writes } = handler;
+  if (writes !== "none" && reads.size > 0) {
+    const own = writes === undefined ? undefined : closure(model, writes);
+    const declared = closure(model, handler.command ?? []);
+    const unexplained = [...reads]
+      .filter((term) => handler.changed.includes(term.path) && !declared.has(term))
+      .map((term) => term.path);
+    if (own === undefined) {
+      return { hidden: "declares no writes" };
+    }
+    if ([...reads].some((term) => own.has(term))) {
+      return { hidden: "may write what the guard reads" };
+    }
+    if (handler.doubted) {
+      return { hidden: "declares writes that the same input puts in doubt" };
+    }
+    if (unexplained.length > 0) {
+      return {
+        hidden: `leaves the guard alone, while ${unexplained.join(", ")} changed and the command does not declare it`,
+      };
+    }
   }
   return evalRecorded(pred, undefined, after);
 }
@@ -356,6 +387,8 @@ export function traceFindings(
 
     // a handler that declares its writes is held to them where no command shares the input
     const own = rowHandler(model, event);
+    // a handler's declaration that this input leaves in doubt answers nothing at this input
+    let handlerDoubted = false;
     if (own?.writes !== undefined) {
       const id = handlerWritesId(own.machine, own.name);
       const entry = handlers.get(id) ?? {
@@ -369,6 +402,7 @@ export function traceFindings(
         paths.filter((path) => !allowed.has(path) && !derived.has(path));
       const stray = outside(changed);
       const unseen = outside(missing);
+      handlerDoubted = stray.length + unseen.length > 0;
       if (stray.length > 0 && event.command !== undefined && command?.writes === undefined) {
         entry.tally.doubts.push(
           `${at}: ${stray.join(", ")} changed, and ${event.command} declares no writes, so the change is not attributed to the handler`
@@ -425,14 +459,21 @@ export function traceFindings(
         const started = startCommand(event.step.on);
         const does = def.transitions[event.step.row]?.does;
         const handler = does === undefined ? "none" : def.writes?.[does];
-        let hidden = false;
+        const ran = event.command === undefined ? undefined : model.commands.get(event.command);
+        const read: StartHandler = {
+          writes: handler,
+          doubted: handlerDoubted,
+          command: ran?.writes,
+          changed,
+        };
+        let hidden: string | undefined;
         const result = stepCheck(def, machineState.get(copy) ?? def.initial, event.step, (pred) => {
           if (started === undefined) {
             return evalRecorded(pred, event.facts, event.before.values);
           }
-          const answer = startGuard(model, handler, pred, event.after.values);
-          hidden = answer === "hidden";
-          return answer === "hidden" ? undefined : answer;
+          const answer = startGuard(model, read, pred, event.after.values);
+          hidden = typeof answer === "object" ? answer.hidden : undefined;
+          return typeof answer === "object" ? undefined : answer;
         });
         if (started !== undefined && (started !== event.command || !event.ran)) {
           machines.faults.push(
@@ -445,12 +486,10 @@ export function traceFindings(
           if (started !== undefined && does !== undefined && handler !== undefined) {
             machines.given.set(message, [handlerWritesId(def.id, does)]);
           }
-        } else if (result.unread !== undefined && hidden) {
+        } else if (result.unread !== undefined && hidden !== undefined) {
           machines.checked--;
           machines.doubts.push(
-            `${at}: a guard of ${def.id} is read after ${started} ran and before the handler ${does} ran, which ${
-              handler === undefined ? "declares no writes" : "may write what the guard reads"
-            }, and the trace records the state only after both, so the step was not checked`
+            `${at}: a guard of ${def.id} is read after ${started} ran and before the handler ${does} ran, which ${hidden}, and the trace records the state only after both, so the step was not checked`
           );
         } else if (result.unread !== undefined) {
           machines.checked--;
