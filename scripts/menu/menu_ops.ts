@@ -43,6 +43,34 @@ function toolpathRefusal<CTX extends IContextBase>(
   return toolopRefusal(ctx as never, cls, toolop as never);
 }
 
+/**
+ * Splits a menu entry `path|Label::Hotkey` into its parts. The label and the hotkey text
+ * are optional, and each overrides what the tool definition says.
+ */
+function parseMenuToolEntry(entry: string): {
+  toolpath: string;
+  label?: string;
+  hotkey?: string;
+} {
+  let rest = entry;
+  let hotkey: string | undefined;
+  let label: string | undefined;
+
+  const hotkeyAt = rest.indexOf("::");
+  if (hotkeyAt >= 0) {
+    hotkey = rest.slice(hotkeyAt + 2).trim();
+    rest = rest.slice(0, hotkeyAt);
+  }
+
+  const labelAt = rest.indexOf("|");
+  if (labelAt >= 0) {
+    label = rest.slice(labelAt + 1).trim();
+    rest = rest.slice(0, labelAt);
+  }
+
+  return { toolpath: rest.trim(), label, hotkey };
+}
+
 export function createMenu<CTX extends IContextBase = IContextBase>(
   ctx: CTX,
   title: string,
@@ -92,39 +120,42 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
     if (item !== undefined && item instanceof Menu) {
       menu.addItem(item);
     } else if (typeof item == "string") {
+      const entry = parseMenuToolEntry(item);
+      const toolpath = entry.toolpath;
       let def: { uiname: string; hotkey?: string; icon?: number };
-      let hotkey: string | undefined;
+      let hotkey: string | undefined = entry.hotkey;
 
       try {
-        def = ctx.api.getToolDef(item) as typeof def;
+        def = ctx.api.getToolDef(toolpath) as typeof def;
       } catch (error: unknown) {
         menu.addItem("(tool path error)", id++);
         return;
       }
 
-      if (!def.hotkey) {
+      // the entry's own hotkey text wins over the tool's
+      if (hotkey === undefined && !def.hotkey) {
         try {
-          hotkey = ctx.api.getToolPathHotkey(ctx, item) as string | undefined;
+          hotkey = ctx.api.getToolPathHotkey(ctx, toolpath) as string | undefined;
         } catch (error: unknown) {
           util.print_stack(error as Error);
-          console.warn("error getting hotkey for tool " + item);
+          console.warn("error getting hotkey for tool " + toolpath);
           hotkey = undefined;
         }
-      } else {
+      } else if (hotkey === undefined) {
         hotkey = def.hotkey;
       }
 
-      menu.addItemExtra(def.uiname, id, hotkey, def.icon);
-      applyRefusal(id, toolpathRefusal(ctx, item));
+      menu.addItemExtra(entry.label ?? def.uiname, id, hotkey, def.icon);
+      applyRefusal(id, toolpathRefusal(ctx, toolpath));
 
       // addItemExtra keeps only the id, so the row has to be fetched back to be tagged
       const row = menu.itemById(id);
       if (row) {
-        ensureMeta(row, StdUXMeta).tools.push(new PathToolMeta(item));
+        ensureMeta(row, StdUXMeta).tools.push(new PathToolMeta(toolpath));
       }
 
       cbs[id] = () => {
-        return ctx.api.execTool(ctx, item);
+        return ctx.api.execTool(ctx, toolpath);
       };
 
       id++;

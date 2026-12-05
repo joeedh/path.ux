@@ -46,7 +46,7 @@ function makeCtx(): IContextBase {
       },
       getToolPathHotkey: () => undefined,
       parseToolPath    : (path: string) => tools[path],
-      createTool       : (_ctx: unknown, path: string) =>
+      createTool: (_ctx: unknown, path: string) =>
         (tools[path] as unknown as { invoke(): ToolOp }).invoke(),
       execTool: (_ctx: unknown, path: string) => {
         ran.push(path);
@@ -136,6 +136,29 @@ describe("toolpath entries", () => {
     expect(menu.items[0]._disabled).toBeFalsy();
   });
 
+  test("a label after a bar replaces the tool's, and the row runs the path alone", () => {
+    registerTool("test.labelled", () => true);
+    ran.length = 0;
+
+    const menu = createMenu(makeCtx(), "", ["test.labelled|New Vector Layer"]);
+    const row = menu.items[0];
+
+    expect(row.textContent).toContain("New Vector Layer");
+    expect(row.textContent).not.toContain("test.labelled");
+    menu._onselect!(row._id);
+    expect(ran).toEqual(["test.labelled"]);
+  });
+
+  test("hotkey text after a double colon replaces the looked-up hotkey", () => {
+    registerTool("test.hotkeyed", () => true);
+
+    const menu = createMenu(makeCtx(), "", ["test.hotkeyed|Open::Ctrl-O"]);
+    const row = menu.items[0] as (typeof menu.items)[0] & { hotkey?: string };
+
+    expect(row.textContent).toContain("Open");
+    expect(row.hotkey).toBe("Ctrl-O");
+  });
+
   test("an unknown toolpath still yields the error row", () => {
     const menu = createMenu(makeCtx(), "", ["test.missing"]);
 
@@ -164,9 +187,7 @@ describe("custom entries", () => {
   });
 
   test("the static disabled flag needs no closure", () => {
-    const menu = createMenu(makeCtx(), "", [
-      { name: "Redo", callback: () => {}, disabled: true },
-    ]);
+    const menu = createMenu(makeCtx(), "", [{ name: "Redo", callback: () => {}, disabled: true }]);
 
     expect(menu.items[0]._disabled).toBe(true);
   });
