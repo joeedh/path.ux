@@ -1,11 +1,11 @@
 # UX model checker: fixing what the pressure test found
 
-Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each followed by a review that did not see the fix being made. Three faults were left, the owner decided all three on 2026-12-05, and the work for them is in progress.** Date: 2026-12-05.
+Status: **three rounds of fixes done on the branch `uxmodel-trace-rules`, each followed by a review that did not see the fix being made. Three faults were left, the owner decided all three on 2026-12-05, and all three are built. A review of them found five more faults, which are fixed. A review of those fixes is running.** Date: 2026-12-05.
 
 - This is the record of group I in [the task list](ux-model-lint-tasklist.md).
 - [The pressure test record](2026-12-04-ux-model-pressure-test.md) holds the faults the work began from.
-- Nothing here is on `master`. The branch is 32 commits past the Codex probes, in the worktree ../path.ux-uxmodel-prototype.
-- 259 tests pass in tests/uxmodel. Typecheck and eslint are clean.
+- Nothing here is on `master`. The work is in the worktree ../path.ux-uxmodel-prototype.
+- 293 tests pass in tests/uxmodel. Typecheck and eslint are clean.
 
 ## What was done
 
@@ -58,6 +58,28 @@ All three are about what a host does, and the answer for the mock should follow 
   - On path.ux the recorder takes the row when the modal tool starts.
 - **K2: `machines-sound` is a claim about the app.** A row that no surface ever delivers, because an earlier machine always takes its event, is `violated` and names that machine. A row shadowed only in some states is live. A machine shadowed on one of two surfaces is not reported. Where the checker cannot decide, the row is `unverified`.
 - **K3: gesture exclusivity is a named assumption.** Every result that rests on a fact carried from one event to a later one lists `exclusive-gesture:<machine>`. A trace tests it: an input taken by something else while the machine is away from its start state, which changes state, breaks the assumption and withdraws those results. The mock host keeps letting a toolbar click through, so that a trace can show it.
+
+## Building the three decisions
+
+- All three are built, with the probes K1 to K3 turned into regression tests.
+- Two more things came with them:
+  - A machine stays where it is at a recorded input that it took with no row matched. A pointer move during a drag is the usual case, and without this rule almost every recorded drag left `exclusive-gesture` as `unverified`.
+  - A row on `command:<id>` may not read a pointer fact, since a command has no pointer event.
+- The mock host starts at most one machine on a command: the first idle one. A command run by a machine's own row starts no other machine.
+
+**The review of the three decisions found five wrong claims.** Shadowed rows, exclusivity and most of the command start row held. All five are fixed, each with its probe (tests/uxmodel/pressure-review4).
+
+| Fault                                                                                  | Fix                                                                                 |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| A row behind a start row that may never fire was said to fire                          | A path is no surer than its least sure row                                          |
+| The trace check read the guard of a `command:` row after the row's own handler had run | Where the handler may have changed what the guard reads, that input is not compared |
+| A command's declared writes were trusted, and a trace that broke them withdrew nothing | Results list `command-writes:<id>`, and a trace that breaks it withdraws them       |
+| One machine on two surfaces was followed as one                                        | A recorded step names its surface, and each copy is followed apart                  |
+| A start row on an event no host sends was treated as able to fire                      | An unknown event never fires                                                        |
+
+- The third and the fifth were there before the decisions. Command start rows made the third matter more, since every command that starts a machine now carries facts into it.
+- `command-writes:<id>` is listed for each machine as a whole, so some results list it that did not need it. That loses results and makes none wrong.
+- **The simulator is no longer written apart from the code for command start rows.** The agent that built them also extended it, from the same notes on the host. It still agrees with the real host on each rule the review checked. It does not cover button and menu routes, several surfaces, touch, or a command that writes more than it declares.
 
 ## Known limits that are not faults
 
