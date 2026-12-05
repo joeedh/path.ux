@@ -1,7 +1,10 @@
 import { and, atomsOf, evalPred, not, predText, termsOf, type Pred, type Term } from "./predicate";
 import { validateValue, type Kind, type StateType } from "./types";
 
-/** Prefixes every stand-in element. A stand-in that equals a named constant is skipped. */
+/**
+ * Prefixes every stand-in element. A stand-in that equals a named constant is skipped, and a
+ * named constant with this prefix is no stand-in (see `fits`).
+ */
 const ANON = "\u0000";
 
 const MAX_STATES = 400_000;
@@ -104,7 +107,11 @@ function unsupported(type: StateType): boolean {
  * of each optional or scalar term. Every atom keeps its truth under that cut, so searching a
  * universe with that many unnamed elements misses no state that matters.
  */
-function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, unknown[]> {
+function universes(
+  terms: readonly Term[],
+  atoms: readonly Pred[],
+  standIns: Set<unknown>
+): Map<string, unknown[]> {
   const named = new Map<string, Set<unknown>>();
   const extra = new Map<string, number>();
   const bump = (key: string, by: number) => extra.set(key, (extra.get(key) ?? 0) + by);
@@ -155,6 +162,7 @@ function universes(terms: readonly Term[], atoms: readonly Pred[]): Map<string, 
       const standIn = `${ANON}${i}`;
       if (!constants.has(standIn)) {
         universe.push(standIn);
+        standIns.add(standIn);
         made++;
       }
     }
@@ -197,7 +205,16 @@ function findModel(preds: readonly Pred[]): SolveResult {
   const all = and(...preds);
   const terms = termsOf(all);
   const atoms = atomsOf(all);
-  const shared = universes(terms, atoms);
+  // a threshold that is not a whole number has no witness count, and NaN holds of no set
+  const odd = atoms.find((atom) => atom.op === "atLeast" && !Number.isInteger(atom.n));
+  if (odd !== undefined) {
+    return {
+      status: "unknown",
+      reason: `${predText(odd)} has a threshold that is not a whole number`,
+    };
+  }
+  const standIns = new Set<unknown>();
+  const shared = universes(terms, atoms, standIns);
   const domains: unknown[][] = [];
 
   // a variant value is an object, which a set holds and a member test matches by identity
@@ -263,7 +280,7 @@ function findModel(preds: readonly Pred[]): SolveResult {
   if (walk(0)) {
     const witness = new Map(terms.map((term, i) => [term, current[i]]));
     // a state the declared types do not allow is no counterexample
-    const misfit = terms.find((term) => !fits(term.type, witness.get(term)));
+    const misfit = terms.find((term) => !fits(term.type, witness.get(term), standIns));
     if (misfit !== undefined || !evalPred(all, (term) => witness.get(term))) {
       return {
         status: "unknown",
@@ -323,23 +340,23 @@ function kindsAgree(terms: readonly Term[]): (values: readonly unknown[]) => boo
 }
 
 /**
- * Replays one value of a counterexample against its declared type. A stand-in counts as any
- * element of an open type, and a variant value is judged by its tag alone.
+ * Replays one value of a counterexample against its declared type. A stand-in this search made
+ * counts as any element of an open type, and a variant value is judged by its tag alone.
  */
-function fits(type: StateType, value: unknown): boolean {
+function fits(type: StateType, value: unknown, standIns: ReadonlySet<unknown>): boolean {
   switch (type.t) {
     case "ref":
     case "number":
     case "string":
-      return isAnon(value) || validateValue(type, value) === undefined;
+      return standIns.has(value) || validateValue(type, value) === undefined;
     case "variant": {
       const tag = (value as { tag?: unknown } | undefined)?.tag;
       return typeof tag === "string" && tag in type.tags && tagInhabited(type, tag);
     }
     case "optional":
-      return value === undefined || fits(type.of, value);
+      return value === undefined || fits(type.of, value, standIns);
     case "set":
-      return value instanceof Set && [...value].every((member) => fits(type.of, member));
+      return value instanceof Set && [...value].every((member) => fits(type.of, member, standIns));
     default:
       return validateValue(type, value) === undefined;
   }

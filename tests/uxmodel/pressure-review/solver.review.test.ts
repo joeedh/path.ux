@@ -88,11 +88,14 @@ describe("review: solver", () => {
 
   it("SR2 atLeast with n = NaN takes every stand-in away", () => {
     const s = state("sr2.s", setOf(ref(Shape)));
-    // FAULT: a set of size 1 satisfies nonEmpty and not(atLeast NaN); the universe is empty
-    expect(satisfiable(and(nonEmpty(s), not(atLeast(s, Number.NaN)))).status).toBe("no");
+    // FIXED: a threshold that is not a whole number is answered unknown
+    expect(satisfiable(and(nonEmpty(s), not(atLeast(s, Number.NaN)))).status).toBe("unknown");
     const findings = enabledRule(new Model(), atLeast(s, Number.NaN), [], nonEmpty(s));
-    // FAULT: proved, though atLeast(s, NaN) is never true
-    expect(findings.find((f) => f.rule === "enabled")?.status).toBe("proved");
+    // FIXED: atLeast(s, NaN) is never true, and the rule is not proved
+    expect(findings.find((f) => f.rule === "enabled")?.status).toBe("unverified");
+    // Infinity no longer asks for endless stand-ins, and a fraction is unknown as well
+    expect(satisfiable(atLeast(s, Number.POSITIVE_INFINITY)).status).toBe("unknown");
+    expect(implies(atLeast(s, 1.5), nonEmpty(s)).status).toBe("unknown");
   });
 
   it("SR2b atLeast with n = 0, -3 and 50", () => {
@@ -107,9 +110,9 @@ describe("review: solver", () => {
 
   it("SR3 a named constant that starts with the stand-in prefix passes the replay as any element", () => {
     const n = state("sr3.n", num);
-    // FAULT: a number never equals a string, and replay accepts the string as a stand-in
-    expect(satisfiable(eq(n, "\u0000x")).status).toBe("yes");
-    expect(enabledRule(new Model(), not(eq(n, "\u0000x")))[0].status).toBe("violated");
+    // FIXED: replay accepts only the stand-ins the search made, so the string is caught
+    expect(satisfiable(eq(n, "\u0000x")).status).toBe("unknown");
+    expect(enabledRule(new Model(), not(eq(n, "\u0000x")))[0].status).toBe("unverified");
     // OK: an ordinary string constant on a number term is caught by the replay
     expect(satisfiable(eq(n, "x")).status).toBe("unknown");
   });
