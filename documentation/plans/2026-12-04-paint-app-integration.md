@@ -227,7 +227,8 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - The builder fixed the list in ten commits, `2bdddc0d` to `aaac6d04`. The planning session ran typecheck and the unit tests at that tip, and 1497 tests pass.
 - Two changes went to the owner.
   - **A refused hotkey shows a warning in every app** (decided). The warning stays, and `HotKey` gets an `ignoreRefusal` field that sends the refusal to the console. Nothing sets the field yet, so the repeated warning below still happens in the app.
-  - **The merged `saveFilesInJSON` flag** can change another app's file format or extension. Open.
+  - **The merged `saveFilesInJSON` flag** could change another app's file format or extension (decided). A file now loads in either format whatever the flag says, and `start()` warns when the two flags disagree. Saves still follow the flag.
+  - On the way the builder found that `app.save` failed in any app with JSON on, because no platform's `writeFile` accepts the object that `saveFile` returns. That is fixed.
 - The session's transcripts are in `paint/artifacts/transcripts/2026-12-04-milestone-3` in the builder's worktree. They move to the main checkout when the branch lands.
 - **Faults in the UX that the code review found.** Stage 4 checks whether a rule can state each one.
   - The canvas kept treating Space as held after a pan, because the pan op took the key-up. The next drag panned and painted nothing.
