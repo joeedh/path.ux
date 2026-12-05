@@ -1,6 +1,6 @@
 # Paint app: the next integration test for the UX model
 
-Status: **rough high-level plan, pressure-tested once. Stages 0 to 2 are done, and stage 3 is in progress.** Date: 2026-12-04. Owner's direction of the same date.
+Status: **rough high-level plan, pressure-tested once. Stages 0 to 3 are done.** Date: 2026-12-04. Owner's direction of the same date.
 Related: [the UX model language plan](2026-12-03-ux-model-language.md), [the master task list](ux-model-lint-tasklist.md), [the prototype run](2026-12-03-ux-model-prototype.md), [the smartphone UX report](../research/smartphone-productivity-ux.md).
 
 This plan is deliberately rough. Nothing below fixes an API or a file layout. Stage 1 wrote the detailed documents for the desktop app, and the agent that builds the app reads those and not this file:
@@ -200,7 +200,7 @@ What the builder reported, as 16 commits on `paint-app` from `b2c6bae1` to `4220
 - happy-dom cannot hold a whole screen, so the load hooks of task L2 were checked in NW.js and not in a unit test.
 - The planning session checked that no commit touches a path on the reading ban and that the settings file is not committed. It did not run the tests again.
 
-### Stage 3: the desktop app — in progress
+### Stage 3: the desktop app — done
 
 Built by an agent in milestones, each one runnable and committed. Section 6 of the implementation plan gives each milestone's contents and its done conditions. The builder stops for a code review after milestones 3 and 6. In outline:
 
@@ -220,7 +220,7 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - **A review of the UX follows as well, before any rule is written.** It records what is inconsistent or awkward in the running app. Stage 4 compares its rules against that record.
 - Faults found in path.ux are listed in this plan and fixed in the library.
 - **The reviews are recorded in [the stage 3 record](2026-12-04-paint-app-stage-3-record.md)**: the code reviews after milestones 3 and 6, what the builder fixed, and the UX faults that the code reviews found. The UX review is [a record of its own](2026-12-04-paint-app-ux-review.md).
-- **Where the stage stands.** The builder's six milestones and both rounds of review fixes are committed on `paint-app`, ending at `cbdc321a`. The stage is done when the owner has tried the file dialogs by hand in the three runtimes.
+- **Where the stage stands.** The builder's six milestones and both rounds of review fixes are committed on `paint-app`, ending at `cbdc321a`. The owner tried the file dialogs by hand in Electron, NW.js and a browser on 2026-12-04, and marked the stage done. The branch has not landed on `master`.
 - Tasks B1, B4, B6 and B7 of the task list can run on the mock while this stage runs.
 
 ### Stage 4: the UX model on the desktop app — todo
