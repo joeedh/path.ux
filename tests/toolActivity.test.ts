@@ -449,6 +449,89 @@ describe("tool events", () => {
   });
 });
 
+/** A modal tool with the library's own `modalStart`, which takes the input until `modalEnd`. */
+class CaptureOp extends ToolOp<{}, {}, any> {
+  /** What the next keydown's handler returns. */
+  handle: () => unknown = () => undefined;
+  constructor() {
+    super();
+    this.is_modal = true;
+  }
+  static tooldef() {
+    return {
+      toolpath: "activity.capture",
+      uiname  : "Capture",
+      is_modal: true,
+      undoflag: UndoFlags.NO_UNDO,
+      inputs  : {},
+      outputs : {},
+    };
+  }
+  undoPre() {}
+  undo() {}
+  on_keydown() {
+    return this.handle();
+  }
+}
+
+if (!ToolOp.isRegistered(CaptureOp as never)) {
+  ToolOp.register(CaptureOp as never);
+}
+
+const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("a tool waiting for input", () => {
+  test("a modal tool that holds the input is idle, though not settled", async () => {
+    const op = new CaptureOp();
+    await ctx.toolstack.execTool(c(), op);
+    expect(openTools().map((t) => [t.start.toolpath, t.stage, t.awaitsInput])).toEqual([
+      ["activity.capture", "modal", true],
+    ]);
+    expect(settleState()).toMatchObject({ settled: false, idle: true, handlers: 0 });
+
+    op.modalEnd(false);
+    expect(settleState()).toMatchObject({ idle: false });
+    expect((await whenSettled()).idle).toBe(true);
+  });
+
+  test("a modal tool that has not taken the input through modalStart is not idle", async () => {
+    const op = new DragOp();
+    await ctx.toolstack.execTool(c(), op);
+    expect(openTools()[0].awaitsInput).toBe(false);
+    expect(settleState().idle).toBe(false);
+    op.modalEnd(false);
+  });
+
+  test("a modal handler's promise keeps the tool from being idle until it settles", async () => {
+    const op = new CaptureOp();
+    let finish!: () => void;
+    op.handle = () => new Promise<void>((resolve) => (finish = resolve));
+    await ctx.toolstack.execTool(c(), op);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    expect(settleState()).toMatchObject({ idle: false, handlers: 1 });
+
+    finish();
+    await macrotask();
+    expect(settleState()).toMatchObject({ idle: true, handlers: 0 });
+    op.modalEnd(false);
+  });
+
+  test("a macro waits for input through its modal child", async () => {
+    const capture = new CaptureOp();
+    const macro = new ToolMacro().add(new SetOp()).add(capture);
+    await ctx.toolstack.execTool(c(), macro);
+    await macrotask();
+    expect(openTools().map((t) => [t.start.toolpath, t.stage, t.awaitsInput])).toEqual([
+      [undefined, "modal", true],
+      ["activity.capture", "modal", true],
+    ]);
+    expect(settleState().idle).toBe(true);
+
+    capture.modalEnd(false);
+    expect((await whenSettled()).settled).toBe(true);
+  });
+});
+
 describe("path work", () => {
   test("a queued flush and a trailing debounce are pending, by datapath, until they run", async () => {
     const seen: unknown[] = [];

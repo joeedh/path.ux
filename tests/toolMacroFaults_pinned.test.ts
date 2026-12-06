@@ -146,7 +146,11 @@ async function seen(events: ToolEvent[], since: number) {
   expect(tools[0].order).toBeGreaterThan(0);
   expect(tools[0].since).toBeGreaterThanOrEqual(since);
   expect(tools[0].since).toBeLessThanOrEqual(Date.now());
-  expect((await whenSettled(50)).settled).toBe(false);
+  const state = await whenSettled(50);
+  expect(state.settled).toBe(false);
+  // nor idle: no child holds the input, so a recorder reads every later input as unsettled
+  expect(state).toMatchObject({ idle: false, handlers: 0 });
+  expect(tools[0].awaitsInput).toBe(false);
   return events.filter((e) => e.phase === "end").map((e) => `${e.call} ${e.toolpath}:${e.ended}`);
 }
 

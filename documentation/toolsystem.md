@@ -377,6 +377,10 @@ Not seen by the events:
   Each also carries the `id` and `order` of the event that started it, and `since`, its
   `Date.now()` at the start. A recorder that gives up waiting can report which tool it waited
   on and since when.
+- Each open tool also says whether it `awaitsInput`. A modal tool awaits input from the moment
+  the library's `modalStart` takes the event capture until its `modalEnd`. A macro awaits input
+  while one of its open modal children does. A modal tool whose own `modalStart` never takes the
+  capture does not.
 - `pendingCanRun()` counts the `canRun` answers still pending from every caller of
   `toolopRefusal`, which includes a menu greying its rows. A `canRun` called directly is not
   counted.
@@ -393,6 +397,12 @@ Not seen by the events:
 - `isSettled()` is true when no tool is open and no answer, lock, flush or debounce is pending.
   `settleState()` returns the same answer with what is pending. Both throw while tracking is
   off, since they would otherwise report a running tool as settled.
+- `settleState().idle` is true when nothing is running: every open tool awaits input, nothing
+  else is pending, and no modal event handler is still running. `settleState().handlers` counts
+  the handlers that returned a promise which has not settled. A synchronous handler has always
+  finished by the time anything reads the state. `idle` is what a recorder reads to decide that
+  the state inside a gesture is a real state of the app; `settled` stays false until the gesture
+  ends.
 - `whenSettled(timeout)` resolves with the state once it has settled on two reads a macrotask
   apart. After `timeout` milliseconds it resolves with the unsettled state. It only reads, and
   holds no input back.
@@ -423,7 +433,8 @@ afterwards:
 So the app keeps working, but the toolstack goes on saying that a modal tool is running, and
 anything that waits on `modal_running` waits forever. The hooks say the same: the child ends as
 `threw` and the macro stays open at stage `modal`. `isSettled()` stays false, and every later
-`whenSettled` resolves unsettled at its timeout. `tests/toolMacroFaults_pinned.test.ts` pins
+`whenSettled` resolves unsettled at its timeout. Nothing holds the input, so the macro does not
+await input and `idle` stays false as well. `tests/toolMacroFaults_pinned.test.ts` pins
 both faults as they behave today.
 
 ### What a canRun reads
