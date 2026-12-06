@@ -102,7 +102,10 @@ export function bareModifier(model: Model, chord: string): boolean {
  */
 export function traceFormFindings(model: Model, trace: readonly TraceEvent[]): Finding[] {
   const out = trace.flatMap((event, i): Finding[] => {
-    const problem = inputProblem(event.input) ?? takerProblem(model, event.takenBy);
+    const problem =
+      inputProblem(event.input) ??
+      gestureStepProblem(event.input, event.step) ??
+      takerProblem(model, event.takenBy);
     return problem === undefined
       ? []
       : [
@@ -202,6 +205,31 @@ export function inputProblem(input: string): string | undefined {
   return input === ["other", event, ...detail].join(" ")
     ? undefined
     : `spells the input ${spelled}, and the words of an input are separated by one space`;
+}
+
+/**
+ * Says what is wrong with an `other gesture <machine> <row>` record, which a host writes for a
+ * machine step that happened apart from any input: it carries the step, and the step names the
+ * same machine and row. The row's own event is not the record's input and is not compared with it.
+ */
+export function gestureStepProblem(
+  input: string,
+  step: { readonly machine?: unknown; readonly row?: unknown } | undefined
+): string | undefined {
+  if (!input.startsWith("other gesture ")) {
+    return undefined;
+  }
+  const [machine, row, ...rest] = input.slice("other gesture ".length).split(" ");
+  const spelled = JSON.stringify(input);
+  if (row === undefined || rest.length > 0 || !/^\d+$/.test(row)) {
+    return `spells the input ${spelled}, and a gesture record names a machine and a row number`;
+  }
+  if (step === undefined) {
+    return `spells the input ${spelled}, and the record carries no step`;
+  }
+  return step.machine === machine && step.row === Number(row)
+    ? undefined
+    : `spells the input ${spelled}, and its step is row ${String(step.row)} of ${String(step.machine)}`;
 }
 
 /**
