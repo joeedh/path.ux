@@ -325,13 +325,13 @@ const ROWS: Row[] = [
     // an undo keeps the length
     skip  : field === "length" ? ["undo"] : [],
   })),
-  // terms of the plan's list that the schema keeps out of the model
-  ...(["zoom", "panX"] as const).map((field): Row => ({
+  // each canvas's own view, a term of each instance of the canvas
+  ...(["zoom", "panX", "panY"] as const).map((field): Row => ({
     term : `canvases[n].${field}`,
     watch: (fx) => `canvases[${fx.canvas!._area_id}].${field}`,
     prep : (fx) => void fx.withCanvas(),
     // a canvas never shown has no size, so a zoom about its middle keeps its pan
-    skip : field === "panX" ? ["tool"] : [],
+    skip : field === "zoom" ? [] : ["tool"],
     tool: async (fx) => {
       const op = fx.api.createTool(fx.ctx as never, "view.zoom(dir=1)") as ToolOp & {
         host?: CanvasEditor;
@@ -341,9 +341,19 @@ const ROWS: Row[] = [
     },
     raw: {
       how: "canvas.setView",
-      run: (fx) => fx.canvas!.setView(fx.canvas!.panX + 5, 0, fx.canvas!.zoom * 2),
+      run: (fx) =>
+        fx.canvas!.setView(fx.canvas!.panX + 5, fx.canvas!.panY + 5, fx.canvas!.zoom * 2),
     },
   })),
+  {
+    term : "canvases[n].spaceDown",
+    watch: (fx) => `canvases[${fx.canvas!._area_id}].spaceDown`,
+    prep : (fx) => void fx.withCanvas(),
+    raw: {
+      how: "canvas._setSpace (the canvas's Space press and release)",
+      run: (fx) => (fx.canvas as unknown as { _setSpace(down: boolean): void })._setSpace(true),
+    },
+  },
   {
     term : "doc.layers[n].revision",
     watch: (fx) => `doc.layers[${activeId(fx)}].revision`,

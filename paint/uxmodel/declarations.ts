@@ -167,7 +167,7 @@ const notModelled: Declarations["notModelled"] = [
   },
   {
     path: "canvas.",
-    why: "the active canvas editor's own view state (context.ts canvas). It has one value per canvas, and the model has no instances yet; with two canvases it changes when the pointer moves to the other, with no write. With the only canvas closed, canvases is empty and canvas still reads the closed editor, a fault in the app. Each canvas's values are in stateExtras",
+    why: "the view state of whichever canvas the context names (context.ts canvas), which each canvas instance holds as canvases[n]; with two canvases it changes when the pointer moves to the other, with no write. With the only canvas closed, canvases is empty and canvas still reads the closed editor, a fault in the app",
   },
 ];
 
@@ -453,4 +453,12 @@ export const paintDeclarations: Declarations = {
   notModelled,
   untoldTies,
   finishesLater,
+  instances: [
+    {
+      scope : "paint_canvas",
+      list  : "canvases",
+      fields: ["zoom", "panX", "panY", "spaceDown"],
+      why: "each canvas area keeps its own view and its own held Space (canvas_editor.ts defineAPI), over the one document",
+    },
+  ],
 };

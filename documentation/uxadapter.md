@@ -252,6 +252,19 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
     page nor the panel is a scope of the model, and no term holds which page is open or
     whether a panel is collapsed, so the snapshot cannot say what they would show.
 
+### Instances
+
+- A declaration in `instances` names an editor that may be shown in several areas, the list
+  datapath holding each open editor keyed by its area id, and the fields each holds alone. The
+  editor's scope is built `instanced`, and each field is a term `<list>[n].<field>` declared
+  `instanceOf` the scope. A field the data API lacks, or a scope no editor of that name was read
+  for, fails the read.
+- `readSnapshot` records each area of an instanced scope as an instance named `<scope>#<area id>`.
+  An instance's values are read through the list by its area id, and its controls are those
+  its area draws. The shared `values`, `nodes` and `openScopes` leave the instanced scope out.
+- The snapshot names the instance in use only when the caller tracks it (`inUse`).
+  `InUseTracker` takes it to be the area that last received a press or a key.
+
 ## The paint app
 
 - `paint/uxmodel/` holds the paint app's states, its declarations, and `readPaintModel`.
@@ -259,10 +272,11 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
   into `paint/dist/uxmodel.js`, which is git-ignored and outside `dist/`, so
   `build_package_new.sh` does not ship it. It is a second paint bundle, so the reader shares
   the app's copy of path.ux.
-- `canvas.*` is not modelled: it is the active canvas's view, one value per canvas, and with
-  two canvases it changes when the pointer moves to the other. Each canvas's values are in
-  `side.stateExtras`. With the only canvas closed, `canvases` is empty and `canvas` still reads
-  the closed editor, which is a fault in the app.
+- The canvas is an instanced scope. Each canvas's zoom, pan and held Space are the terms
+  `canvases[n].zoom`, `panX`, `panY` and `spaceDown` of its instance. `canvas.*` is not
+  modelled: it reads whichever canvas the context names, and with two canvases it changes when
+  the pointer moves to the other. With the only canvas closed, `canvases` is empty and `canvas`
+  still reads the closed editor, which is a fault in the app.
 - `playwright/paint/uxmodel_schema.spec.ts` runs it, writes the JSON to `paint/artifacts/`,
   and checks it against the app and against tables written by hand from the app's source:
   - the menus;
@@ -309,7 +323,7 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
 
 ### Snapshots of the paint app, and the first run of slice A
 
-- `playwright/paint/uxmodel_snapshots.spec.ts` takes 45 snapshots, each about 17 KB:
+- `playwright/paint/uxmodel_snapshots.spec.ts` takes 47 snapshots, each about 17 KB:
   - the adapter's four states;
   - the requires spec's 23 states, which live in `playwright/paint/uxmodel_states.ts`;
   - one state for each entry of `side.brokenByLoading`, which is a loaded file with no brushes;
@@ -319,6 +333,9 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
   - a layer rename in progress, where the name is an input;
   - the New Shape panel collapsed by a press on its title. A press on the title's label
     toggles the panel (`ui_panel.ts:330-345`);
+  - two canvases with the second zoomed by its own key, and then the first put in use and
+    zoomed from the View menu. Each canvas is an instance, and the one in use is the canvas
+    the key went to;
   - each menu open on a fresh page, each again after some edits, and Edit after an undo;
   - Edit open while a clipboard answers two seconds late, and again once it has answered.
 - `paint/uxmodel/page.ts` exposes `readSnapshot(schema)`. Beside each snapshot it puts the

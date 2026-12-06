@@ -4,9 +4,11 @@
 export { readApp, PATHUX_DISPATCH } from "./read_app";
 export type { AdapterContext, AdapterOutput, AppStateDef, ReadOptions } from "./read_app";
 export { buildModel } from "./build";
-export { readSnapshot } from "./snapshot";
+export { readLive, readSnapshot } from "./snapshot";
+export { wranglerState } from "./area_context";
 export type { SnapshotOptions, SnapshotRead } from "./snapshot";
 export { measuredSizes } from "./sizes";
+export { InUseTracker } from "./in_use";
 export type { MeasuredSizes, MeasuredState } from "./sizes";
 // the reader a page needs to take a snapshot against a schema it was handed
 export { schemaFromJSON } from "../uxmodel/json";

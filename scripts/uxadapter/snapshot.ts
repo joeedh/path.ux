@@ -9,18 +9,23 @@ import { MenuBarEditor } from "../simple/menubar";
 import { ListBox, ListItem } from "../widgets/ui_listbox";
 import { PanelFrame } from "../widgets/ui_panel";
 import { snapshotToJSON, type SnapshotJSON } from "../uxmodel/json";
+import { isInstanced, ownAnswerCounts } from "../uxmodel/instances";
 import {
   commandKey,
   nodeId,
   type CommandState,
+  type InstanceRecord,
   type Model,
   type NodeState,
+  type Snapshot,
 } from "../uxmodel/model";
 import { type Term } from "../uxmodel/predicate";
 import { type StateType } from "../uxmodel/types";
 import { MENU_BAR, popupId } from "./build";
+import { keepingContext, withAreaContext } from "./area_context";
 import { commandId } from "./commands";
 import { controlElements, shown, walkElements } from "./controls";
+import { instanceAreas, instanceTermPath, isInstancedScope } from "./instances";
 import { controlKey } from "./merge";
 import { areaDef, editors, listKeys, settle, type AdapterContext, type AreaLike } from "./read_app";
 import { type FamilyDecl } from "./types";
@@ -52,6 +57,8 @@ export interface SnapshotOptions<CTX extends AdapterContext = AdapterContext> {
   readonly families?: readonly FamilyDecl[];
   /** Values the app keeps beside the snapshot, read after it. */
   readonly extras?: (ctx: CTX) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  /** The instance in use, as the caller tracks it; see `InUseTracker`. */
+  readonly inUse?: () => string | undefined;
 }
 
 type ToolClass = { canRun(ctx: unknown, toolop?: unknown): unknown };
@@ -182,7 +189,7 @@ function reached(el: Element): boolean {
 }
 
 /** The open menu of each menu-bar dropbox, by the popup scope it stands for. */
-function openPopups(ctx: AdapterContext): Map<string, Menu> {
+export function openPopups(ctx: AdapterContext): Map<string, Menu> {
   const out = new Map<string, Menu>();
   for (const sarea of ctx.screen.sareas) {
     if (!(sarea.area instanceof MenuBarEditor)) {
@@ -199,7 +206,7 @@ function openPopups(ctx: AdapterContext): Map<string, Menu> {
 }
 
 /** The node key of each toolpath row of a menu, numbered as the adapter numbers them. */
-function menuRowKeys(menu: Menu): [string, MenuItem][] {
+export function menuRowKeys(menu: Menu): [string, MenuItem][] {
   const counts = new Map<string, number>();
   const out: [string, MenuItem][] = [];
   for (const row of menu.items) {
@@ -217,40 +224,97 @@ function menuRowKeys(menu: Menu): [string, MenuItem][] {
   return out;
 }
 
-/**
- * Reads one snapshot of the running app against a model: every term's value, what each
- * command's `canRun` answers at once, and each control of a shown scope as the app draws it. A
- * command whose `canRun` answers with a promise is recorded pending. A fact the app does not show
- * one way, such as a control two editors of one class draw differently, is left out.
- */
-export async function readSnapshot<CTX extends AdapterContext>(
-  ctx: CTX,
-  options: SnapshotOptions<CTX>
-): Promise<SnapshotRead> {
-  const { model } = options;
-  await settle(ctx);
-  const leftOut: string[] = [];
+/** One read of the running app's state, as a snapshot holds it, and what the read measured. */
+export interface LiveRead {
+  readonly snapshot: Snapshot;
+  /** The node id of the text input that has focus, if a control holds it. */
+  readonly focus?: string;
+  readonly pendingRows: Readonly<Record<string, string>>;
+  readonly sizes: Readonly<Record<string, number>>;
+  readonly leftOut: readonly string[];
+  readonly unreached: readonly string[];
+}
 
+/** The element that has focus, looked for through every shadow root. */
+export function deepActiveElement(): Element | null {
+  let active: Element | null = document.activeElement;
+  for (let depth = 0; depth < 64; depth++) {
+    let inner: Element | null | undefined;
+    try {
+      inner = (active instanceof UIBase ? active.shadow : active?.shadowRoot)?.activeElement;
+    } catch {
+      // happy-dom throws for a shadow root whose host has left the document
+      return active;
+    }
+    if (inner === null || inner === undefined) {
+      return active;
+    }
+    active = inner;
+  }
+  return active;
+}
+
+/** Whether an element takes typed text. */
+export function isTextInput(el: Element | null): boolean {
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    (el instanceof HTMLElement && el.isContentEditable)
+  );
+}
+
+/** Whether `inner` lies inside `outer`, seen through every shadow root. */
+export function deepContains(outer: Element, inner: Element): boolean {
+  let node: Node | null = inner;
+  while (node !== null) {
+    if (node === outer) {
+      return true;
+    }
+    node = node instanceof ShadowRoot ? node.host : node.parentNode;
+  }
+  return false;
+}
+
+/** The value of each term of the model that is shared, or of one area of an instanced scope. */
+function readValues(
+  ctx: AdapterContext,
+  model: Model,
+  leftOut: string[],
+  instance?: { scope: string; areaId: number }
+): Map<Term, unknown> {
   const values = new Map<Term, unknown>();
   for (const term of model.terms.values()) {
-    if (term.fact) {
+    if (term.fact || term.instanceOf !== instance?.scope) {
       continue;
     }
+    const path = instance === undefined ? term.path : instanceTermPath(term, instance.areaId);
     try {
-      const read = typedValue(ctx, term);
+      const read = typedValue(ctx, { ...term, path });
       if (read === undefined) {
-        leftOut.push(`value ${term.path}: the path does not resolve`);
+        leftOut.push(`value ${path}: the path does not resolve`);
       } else {
         values.set(term, read.value);
       }
     } catch (error) {
-      leftOut.push(`value ${term.path}: reading it throws ${String(error)}`);
+      leftOut.push(`value ${path}: reading it throws ${String(error)}`);
     }
   }
+  return values;
+}
 
+/** What each command's `canRun` answers now; `only` picks the commands to ask. */
+function readAnswers(
+  ctx: AdapterContext,
+  model: Model,
+  leftOut: string[],
+  only: (id: string) => boolean
+): Map<string, CommandState> {
   const api = ctx.api as unknown as ToolApi;
   const commands = new Map<string, CommandState>();
   for (const id of model.commands.keys()) {
+    if (!only(id)) {
+      continue;
+    }
     try {
       const cls = api.parseToolPath(id);
       if (cls === undefined) {
@@ -269,17 +333,73 @@ export async function readSnapshot<CTX extends AdapterContext>(
       leftOut.push(`command ${id}: canRun throws ${String(error)}`);
     }
   }
+  return commands;
+}
 
+type AreaWithCtx = AreaLike & {
+  ctx?: AdapterContext;
+  push_ctx_active?(): void;
+  pop_ctx_active?(): void;
+};
+
+/** Each control's state as the editors drew it, joined: one drawn two ways is left out. */
+function joinSeen(seen: Map<string, NodeState[]>, leftOut: string[]): Map<string, NodeState> {
   const nodes = new Map<string, NodeState>();
+  for (const [id, states] of seen) {
+    const first = states[0];
+    const agree = states.every(
+      (s) =>
+        s.present === first.present && s.enabled === first.enabled && s.refusal === first.refusal
+    );
+    if (agree) {
+      nodes.set(id, first);
+    } else {
+      leftOut.push(`node ${id}: ${states.length} editors draw it, and not alike`);
+    }
+  }
+  return nodes;
+}
+
+/**
+ * Reads the state of the running app at once, with no wait and no write: every term's value,
+ * what each command's `canRun` answers, each control of a shown scope as the app draws it, and
+ * each instance of an instanced scope. `measure` adds the size of each drawn control and whether
+ * a press reaches it, which costs a hit test for each.
+ */
+export function readLive<CTX extends AdapterContext>(
+  ctx: CTX,
+  options: SnapshotOptions<CTX> & { readonly measure?: boolean }
+): LiveRead {
+  // a control's context may be an open popup's proxy, which writes the wrangler when read
+  return keepingContext(() => readLiveOnce(ctx, options));
+}
+
+function readLiveOnce<CTX extends AdapterContext>(
+  ctx: CTX,
+  options: SnapshotOptions<CTX> & { readonly measure?: boolean }
+): LiveRead {
+  const { model } = options;
+  const measure = options.measure !== false;
+  const leftOut: string[] = [];
+
+  const values = readValues(ctx, model, leftOut);
+  const commands = readAnswers(ctx, model, leftOut, (id) => !commandReadsOnlyInstance(model, id));
+
   const sizes: Record<string, number> = {};
   const open: string[] = [];
   const seen = new Map<string, NodeState[]>();
   const unreached = new Set<string>();
   // controls the snapshot cannot speak for, which are not recorded absent either
   const unsure = new Map<string, string>();
-  const note = (id: string, el: Element, state: NodeState) => {
-    seen.set(id, [...(seen.get(id) ?? []), state]);
-    const side = state.present && shown(el) ? targetSide(el) : undefined;
+  const active = deepActiveElement();
+  const typing = isTextInput(active) ? active : null;
+  let focus: string | undefined;
+  const note = (into: Map<string, NodeState[]>, id: string, el: Element, state: NodeState) => {
+    into.set(id, [...(into.get(id) ?? []), state]);
+    if (typing !== null && deepContains(el, typing)) {
+      focus = id;
+    }
+    const side = measure && state.present && shown(el) ? targetSide(el) : undefined;
     if (side !== undefined) {
       sizes[id] = Math.min(sizes[id] ?? side, side);
       if (!reached(el)) {
@@ -288,15 +408,8 @@ export async function readSnapshot<CTX extends AdapterContext>(
     }
   };
 
-  const areas: AreaLike[] = editors(ctx).filter((area) => shown(area));
-  for (const area of areas) {
-    const scope = areaDef(area).areaname;
-    if (!model.scopes.has(scope)) {
-      continue;
-    }
-    if (!open.includes(scope)) {
-      open.push(scope);
-    }
+  // the controls of one area, into the record of the instance it is or the shared one
+  const readArea = (area: AreaLike, scope: string, into: Map<string, NodeState[]>) => {
     const counts = new Map<string, number>();
     for (const { read, el } of controlElements(area)) {
       const base = controlKey(read);
@@ -317,7 +430,7 @@ export async function readSnapshot<CTX extends AdapterContext>(
         unsure.set(id, "its parts are drawn enabled and disabled at once");
         continue;
       }
-      note(id, el, state);
+      note(into, id, el, state);
     }
     for (const family of options.families ?? []) {
       if (family.scope !== scope || family.memberAttribute === undefined) {
@@ -329,13 +442,55 @@ export async function readSnapshot<CTX extends AdapterContext>(
           : null;
         const member = holder?.getAttribute(family.memberAttribute);
         if (member !== null && member !== undefined && shown(el)) {
-          note(nodeId({ scope, key: family.pattern.replace("*", member) }), el, {
+          note(into, nodeId({ scope, key: family.pattern.replace("*", member) }), el, {
             present: true,
             enabled: true,
           });
         }
       }
     }
+  };
+
+  const instances: InstanceRecord[] = [];
+  for (const { id, scope, area } of instanceAreas(ctx, model)) {
+    const own = new Map<string, NodeState[]>();
+    const visible = shown(area);
+    if (visible) {
+      readArea(area, scope, own);
+    }
+    const nodes = joinSeen(own, leftOut);
+    for (const node of model.nodes.values()) {
+      const key = nodeId(node);
+      if (visible && node.scope === scope && !own.has(key) && !unsure.has(key)) {
+        nodes.set(key, { present: false, enabled: false });
+      }
+    }
+    // an instance's own answers are asked in its context, which is put back as it was
+    const withCtx = area as AreaWithCtx;
+    const answers = withAreaContext(withCtx, () =>
+      readAnswers(withCtx.ctx ?? ctx, model, leftOut, (command) =>
+        ownAnswerCounts(model, command, scope)
+      )
+    );
+    instances.push({
+      id,
+      scope,
+      values: readValues(ctx, model, leftOut, { scope, areaId: area._area_id }),
+      nodes,
+      ...(answers.size > 0 ? { commands: answers } : {}),
+      ...(visible ? {} : { openScopes: [] }),
+    });
+  }
+
+  for (const area of editors(ctx).filter((each) => shown(each))) {
+    const scope = areaDef(area).areaname;
+    if (!model.scopes.has(scope) || isInstancedScope(model, scope)) {
+      continue;
+    }
+    if (!open.includes(scope)) {
+      open.push(scope);
+    }
+    readArea(area, scope, seen);
   }
 
   const menuBar = [...ctx.screen.sareas].find((sarea) => sarea.area instanceof MenuBarEditor);
@@ -346,7 +501,7 @@ export async function readSnapshot<CTX extends AdapterContext>(
       if (el instanceof DropBox) {
         const popup = popupId(el.getAttribute("name") ?? el._name ?? "");
         const state = shown(el) ? controlState(el) : { present: false, enabled: false };
-        note(nodeId({ scope: MENU_BAR, key: `open:${popup}` }), el, state);
+        note(seen, nodeId({ scope: MENU_BAR, key: `open:${popup}` }), el, state);
       }
     }
     for (const [popup, menu] of popups) {
@@ -356,7 +511,7 @@ export async function readSnapshot<CTX extends AdapterContext>(
       }
       open.push(popup);
       for (const [key, row] of menuRowKeys(menu)) {
-        note(nodeId({ scope: popup, key }), row, controlState(row));
+        note(seen, nodeId({ scope: popup, key }), row, controlState(row));
       }
     }
   }
@@ -367,20 +522,9 @@ export async function readSnapshot<CTX extends AdapterContext>(
     }
   }
 
-  for (const [id, states] of seen) {
-    const first = states[0];
-    const agree = states.every(
-      (s) =>
-        s.present === first.present && s.enabled === first.enabled && s.refusal === first.refusal
-    );
-    if (agree) {
-      nodes.set(id, first);
-    } else {
-      leftOut.push(`node ${id}: ${states.length} editors draw it, and not alike`);
-    }
-  }
+  const nodes = joinSeen(seen, leftOut);
   for (const [id, why] of unsure) {
-    if (!seen.has(id)) {
+    if (!seen.has(id) && !instances.some((record) => record.nodes?.has(id) === true)) {
       leftOut.push(`node ${id}: ${why}`);
     }
   }
@@ -403,24 +547,60 @@ export async function readSnapshot<CTX extends AdapterContext>(
     }
   }
 
-  const active = (ctx.screen as { sareas: { active?: { area?: AreaLike | null } } }).sareas.active
-    ?.area;
+  const activeArea = (ctx.screen as { sareas: { active?: { area?: AreaLike | null } } }).sareas
+    .active?.area;
   const openPopup = [...popups.keys()].filter((popup) => open.includes(popup)).at(-1);
-  const activeScope = openPopup ?? (active ? areaDef(active).areaname : undefined);
-  const snapshot = snapshotToJSON({
+  const activeScope = openPopup ?? (activeArea ? areaDef(activeArea).areaname : undefined);
+  const inUse = options.inUse?.();
+  const instanced = isInstanced(model);
+  const snapshot: Snapshot = {
     values,
     commands,
     nodes,
     openScopes: open,
     ...(activeScope !== undefined && model.scopes.has(activeScope) ? { activeScope } : {}),
-  });
-  const extras = options.extras === undefined ? undefined : await options.extras(ctx);
+    ...(instanced ? { instances } : {}),
+    ...(instanced && inUse !== undefined && instances.some((record) => record.id === inUse)
+      ? { activeInstance: inUse }
+      : {}),
+  };
   return {
     snapshot,
+    ...(focus === undefined ? {} : { focus }),
     pendingRows,
     sizes,
     leftOut,
     unreached: [...unreached].sort(),
+  };
+}
+
+/** Whether a command's answer is recorded with each instance rather than at the top level. */
+function commandReadsOnlyInstance(model: Model, id: string): boolean {
+  return [...model.scopes.values()].some(
+    (scope) => scope.instanced === true && ownAnswerCounts(model, id, scope.id)
+  );
+}
+
+/**
+ * Reads one snapshot of the running app against a model, once the screen has settled: every
+ * term's value, what each command's `canRun` answers at once, and each control of a shown scope
+ * as the app draws it. A command whose `canRun` answers with a promise is recorded pending. A fact
+ * the app does not show one way, such as a control two editors of one class draw differently, is
+ * left out. Each area of an instanced scope is recorded as an instance of it.
+ */
+export async function readSnapshot<CTX extends AdapterContext>(
+  ctx: CTX,
+  options: SnapshotOptions<CTX>
+): Promise<SnapshotRead> {
+  await settle(ctx);
+  const read = readLive(ctx, options);
+  const extras = options.extras === undefined ? undefined : await options.extras(ctx);
+  return {
+    snapshot   : snapshotToJSON(read.snapshot),
+    pendingRows: read.pendingRows,
+    sizes      : read.sizes,
+    leftOut    : read.leftOut,
+    unreached  : read.unreached,
     ...(extras === undefined ? {} : { extras }),
   };
 }

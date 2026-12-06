@@ -10,7 +10,14 @@ import { DESKTOP } from "../../scripts/uxmodel/machine";
 import { nodeId, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { and, eq, nonEmpty } from "../../scripts/uxmodel/predicate";
 import { nextFrames, screenPasses } from "./app";
-import { drawnPaths, openRows } from "./uxmodel_dom";
+import {
+  canvasInstance,
+  canvasViews,
+  commandAt,
+  pointAtCanvas,
+  splitCanvas,
+} from "./uxmodel_canvases";
+import { boundAt, drawnPaths, openRows } from "./uxmodel_dom";
 import { findingsText, runOnSnapshots, sizesText, type Taken } from "./uxmodel_run";
 import {
   BROKEN_BY_LOADING,
@@ -137,13 +144,22 @@ function shapePanelDrawn(page: Page) {
   });
 }
 
+/** The controls a snapshot records, a canvas's with its instance included. */
+function allNodes(snapshot: Snapshot) {
+  return [
+    ...snapshot.nodes,
+    ...(snapshot.instances ?? []).flatMap((record) => [...(record.nodes ?? [])]),
+  ];
+}
+
 /**
  * Where a snapshot's presence disagrees with the page read by `drawnPaths`: a control recorded
  * present and not drawn, or drawn and recorded absent, or built and hidden and recorded present.
  */
 function presenceAgainstPage(snapshot: Snapshot, paths: { shown: string[]; hidden: string[] }) {
   const recorded = new Map<string, boolean>();
-  for (const [id, node] of snapshot.nodes) {
+  // the page is read across every canvas
+  for (const [id, node] of allNodes(snapshot)) {
     if (!id.startsWith("menu") && /^[^/]*\/(prop|list|cmd):/.test(id)) {
       const at = boundPath(id);
       recorded.set(at, (recorded.get(at) ?? false) || node.present);
@@ -343,6 +359,34 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   await nextFrames(page);
   const collapsed = await take("the New Shape panel collapsed");
 
+  // two canvases on one document, each in use in turn: a key the screen sends to a canvas makes
+  // it the one in use. The second is zoomed by its own key, then the first is put in use and
+  // the View menu's Zoom In run
+  await drive(page, [["fresh page"]]);
+  await splitCanvas(page);
+  const second = await pointAtCanvas(page, 1);
+  await page.keyboard.press("=");
+  const ownKey = await take("two canvases, the second zoomed by its own key");
+  const ownKeyViews = await canvasViews(page);
+  const first = await pointAtCanvas(page, 0);
+  await page.keyboard.press("Shift");
+  await openMenu(page, "View");
+  const zoomIn = await commandAt(page, "view.zoom(dir=1)");
+  await page.mouse.click(zoomIn.x, zoomIn.y);
+  await expect.poll(async () => (await openRows(page)).length).toBe(0);
+  const fromMenu = await take("two canvases, the first in use, zoomed from the View menu");
+  const fromMenuViews = await canvasViews(page);
+  // the first still in use while the pointer rests on the second, whose hover pushes its context,
+  // and then with the brush name focused; a read must name the first in use in both
+  await pointAtCanvas(page, 1);
+  const hovered = await take("two canvases, the first in use, the pointer on the second");
+  const hoveredViews = await canvasViews(page);
+  const nameField = await boundAt(page, "tools.brush.name");
+  await page.mouse.click(nameField.x, nameField.y);
+  const focused = await take("two canvases, the first in use, the brush name focused");
+  const focusedViews = await canvasViews(page);
+  await page.keyboard.press("Escape");
+
   // each menu open, before any edit and after some, the clipboard answering at once
   await drive(page, [["fresh page"]]);
   for (const menu of MENUS) {
@@ -431,6 +475,23 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
     )
   ).toBe(false);
 
+  // the two-canvas states: one instance for each canvas, holding what the editor itself holds,
+  // and the one in use the canvas the key was sent to
+  for (const [read, views, inUse] of [
+    [ownKey, ownKeyViews, second.areaId],
+    [fromMenu, fromMenuViews, first.areaId],
+    [hovered, hoveredViews, first.areaId],
+    [focused, focusedViews, first.areaId],
+  ] as const) {
+    expect(read.snapshot.activeInstance).toBe(canvasInstance(inUse));
+    const recorded = (read.snapshot.instances ?? []).map((record) => ({
+      id  : record.id,
+      zoom: record.values.find(([path]) => path === "canvases[n].zoom")?.[1],
+    }));
+    expect(recorded).toEqual(views.map((v) => ({ id: canvasInstance(v.areaId), zoom: v.zoom })));
+  }
+  console.log(JSON.stringify({ ownKeyViews, fromMenuViews, hoveredViews, focusedViews }));
+
   // 1. Undo, Redo and New Raster Layer each have a button, a menu row and a hotkey
   const THREE = ["app.undo()", "app.redo()", "layer.add(type='RASTER')"];
   for (const command of THREE) {
@@ -502,7 +563,7 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
     );
   }
   const absent = (name: string) =>
-    [...run(name).snapshot.nodes]
+    allNodes(run(name).snapshot)
       .filter(([id, s]) => !s.present && !id.startsWith("menu"))
       .map(([id]) => boundPath(id));
   const only = (a: string, b: string) =>

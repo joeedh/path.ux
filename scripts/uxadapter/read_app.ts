@@ -3,6 +3,7 @@ import { type KeyMap } from "../path-controller/util/simple_events";
 import { DropBox } from "../menu/dropbox";
 import { MenuBarEditor } from "../simple/menubar";
 import { schemaToJSON, type SchemaJSON } from "../uxmodel/json";
+import { keepingContext } from "./area_context";
 import { buildModel, type SideTables } from "./build";
 import { commandFacts, registeredTools } from "./commands";
 import { countChrome, countMatches, readControls, walkElements } from "./controls";
@@ -76,13 +77,16 @@ export function areaDef(area: AreaLike): { areaname: string; uiname?: string } {
   ).define();
 }
 
-/** Lets the screen rebuild what a state change asked for: an update pass, then two frames. */
+/**
+ * Lets the screen rebuild what a state change asked for: an update pass, then two frames. Each
+ * pass pushes every area's context in turn, so the wrangler is put back after it.
+ */
 export async function settle(ctx: AdapterContext) {
-  ctx.screen.completeUpdate?.();
+  keepingContext(() => ctx.screen.completeUpdate?.());
   for (let i = 0; i < 2; i++) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
-  ctx.screen.completeUpdate?.();
+  keepingContext(() => ctx.screen.completeUpdate?.());
 }
 
 export function editors(ctx: AdapterContext): AreaLike[] {

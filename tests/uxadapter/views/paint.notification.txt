@@ -42,6 +42,8 @@ toolstack.cur                  notified by: -; has to be polled: widget, tool, u
 toolstack.length               notified by: -; has to be polled: widget, tool
 canvases[n].zoom               notified by: tool, raw; has to be polled: -
 canvases[n].panX               notified by: raw; has to be polled: -
+canvases[n].panY               notified by: raw; has to be polled: -
+canvases[n].spaceDown          notified by: raw; has to be polled: -
 doc.layers[n].revision         notified by: tool, undo; has to be polled: raw
 
 # raw writes
@@ -78,4 +80,6 @@ tools.useFill                  tools.useFill =
 tools.useStroke                tools.useStroke =
 canvases[n].zoom               canvas.setView
 canvases[n].panX               canvas.setView
+canvases[n].panY               canvas.setView
+canvases[n].spaceDown          canvas._setSpace (the canvas's Space press and release)
 doc.layers[n].revision         layer.markDirty (as a stroke's apply does)

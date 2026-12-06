@@ -243,6 +243,20 @@ export interface NotModelledDecl {
   readonly why: string;
 }
 
+/**
+ * An editor that may be shown in several areas at once. Each open editor is an instance with
+ * state of its own, read through the data API's list of the editors, keyed by area id.
+ */
+export interface InstanceDecl {
+  /** The editor's scope: its area name. */
+  readonly scope: string;
+  /** The list datapath holding each open editor of the scope, keyed by its area id. */
+  readonly list: string;
+  /** The fields of a list member that each instance holds alone; each is a term `<list>[n].<field>`. */
+  readonly fields: readonly string[];
+  readonly why: string;
+}
+
 /** Terms that constrain each other in a way the predicate language cannot write. */
 export interface UntoldTieDecl {
   readonly terms: readonly string[];
@@ -375,4 +389,6 @@ export interface Declarations {
   readonly finishesLater?: readonly FinishesLaterDecl[];
   /** The paths of the terms an input may change when its command refuses it. */
   readonly refusalWrites?: readonly string[];
+  /** Editors that may be shown more than once, with the state each instance holds alone. */
+  readonly instances?: readonly InstanceDecl[];
 }

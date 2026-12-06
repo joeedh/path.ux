@@ -1,5 +1,7 @@
 import type { CanRunResult, ContextLike } from "path.ux";
 import {
+  InUseTracker,
+  readLive,
   readSnapshot,
   schemaFromJSON,
   Selection,
@@ -28,6 +30,7 @@ import { withoutSurface } from "./machines";
 import { enterPaintState, readPaintModel } from "./read";
 // puts gestureProbe on the window, for the spec that holds the gesture tables to the app
 import "./gesture_probe";
+import { appFingerprint } from "./unchanged";
 
 // the entry of the page a test loads to read the app's model: the app itself, plus a reader
 // the test calls through the window
@@ -132,6 +135,10 @@ function shapeTargets() {
   return { shapeTargets: out };
 }
 
+// the canvas that last received input, heard from the page's load
+const tracker = new InUseTracker(adapterCtx);
+tracker.listen();
+
 /** One snapshot of the app against the schema a test read from it, with the shapes' targets. */
 function snapshot(schema: SchemaJSON) {
   const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
@@ -139,6 +146,7 @@ function snapshot(schema: SchemaJSON) {
     model,
     families: paintDeclarations.families,
     extras  : shapeTargets,
+    inUse   : () => tracker.current(model),
   }).then(withoutSurface);
 }
 
@@ -216,4 +224,10 @@ Object.assign(window, {
   refusals: async (ids: string[]) =>
     Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await refusal(id)]))),
   useMemoryClipboard,
+  // for a test that a read changes nothing
+  appFingerprint: (schema: SchemaJSON) => appFingerprint(state, schema),
+  readLiveNow: (schema: SchemaJSON) => {
+    const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
+    readLive(adapterCtx, { model, families: paintDeclarations.families });
+  },
 });

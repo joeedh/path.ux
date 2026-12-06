@@ -94,7 +94,9 @@ test("what each closed canRun reads, against the terms its requires names", asyn
     .readFileSync(SCHEMA, "utf8")
     .split(/\r?\n/)
     .filter((line) => line.startsWith("state "))
-    .map((line) => line.slice(6, line.indexOf(":")));
+    .map((line) => line.slice(6, line.indexOf(":")))
+    // an instance's term (canvases[n].zoom) has no one datapath, and no requires names one
+    .filter((term) => !term.includes("[n]"));
 
   await openReader(page);
   await page.evaluate(() => (window as unknown as PageWindow).useMemoryClipboard());

@@ -18,6 +18,7 @@ import {
   type ChromeCount,
   type CommandFacts,
   type Declarations,
+  type InstanceDecl,
   type KindDecl,
   type MenuRead,
   type StateRead,
@@ -158,7 +159,7 @@ export function buildModel(
   checkKinds(read, decl, check);
 
   const terms = readStateTerms(read, decl, check, model, side);
-  addScopes(read, model, side);
+  addScopes(read, decl, check, model, side);
   const conditions = decl.keymapConditions?.(pathPreds(terms, check, "a keymap condition")) ?? {};
   side.declared.keymapConditions = Object.keys(conditions).length;
   addKeys(read, decl, check, conditions, model, side);
@@ -284,6 +285,15 @@ function readStateTerms(
       continue;
     }
     const none = hand?.none === undefined ? {} : { none: hand.none };
+    const instance = instanceOfPath(decl, term.path);
+    if (instance !== undefined) {
+      // one value for each open editor of the scope, read through its member of the list
+      const made = state(term.path, type, { ...none, instanceOf: instance.scope });
+      terms.set(term.path, made);
+      model.addTerm(made);
+      record(side, `term:${term.path}`, "declared", `an instance of ${instance.scope}`);
+      continue;
+    }
     if (term.keyed) {
       side.keyedTerms.push({ path: term.path, type: typeText(type), ...none });
       continue;
@@ -301,16 +311,51 @@ function readStateTerms(
       check.fail(`the term ${path} is declared by hand, and the data API has no such path`);
     }
   }
+  for (const instance of decl.instances ?? []) {
+    for (const field of instance.fields) {
+      const path = instancePath(instance, field);
+      if (!read.terms.some((term) => term.path === path)) {
+        check.fail(
+          `the instance state ${path} of ${instance.scope} is declared, and the data API has no such path`
+        );
+      }
+    }
+  }
   return terms;
 }
 
-function addScopes(read: AppRead, model: Model, side: SideTables) {
+/** The term path of a field each instance of a declared editor holds. */
+export function instancePath(instance: InstanceDecl, field: string): string {
+  return `${instance.list}[n].${field}`;
+}
+
+/** The declared instanced editor whose state a term path is, if any. */
+function instanceOfPath(decl: Declarations, path: string): InstanceDecl | undefined {
+  return (decl.instances ?? []).find((instance) =>
+    instance.fields.some((field) => instancePath(instance, field) === path)
+  );
+}
+
+function addScopes(
+  read: AppRead,
+  decl: Declarations,
+  check: DeclarationCheck,
+  model: Model,
+  side: SideTables
+) {
+  const instanced = new Set((decl.instances ?? []).map((instance) => instance.scope));
   for (const s of read.states) {
     for (const area of s.areas) {
       if (!model.scopes.has(area.scope)) {
-        model.addScope(scope(area.scope, area.title, "editor"));
+        const made = scope(area.scope, area.title, "editor");
+        model.addScope(instanced.has(area.scope) ? { ...made, instanced: true } : made);
         record(side, `scope:${area.scope}`, "area", `the editor class ${area.title}`);
       }
+    }
+  }
+  for (const id of instanced) {
+    if (!model.scopes.has(id)) {
+      check.fail(`the scope ${id} is declared instanced, and no editor of that name was read`);
     }
   }
   if (read.screenKeymap !== undefined) {
