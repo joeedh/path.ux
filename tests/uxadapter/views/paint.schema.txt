@@ -1,0 +1,368 @@
+kind Brush
+kind EllipseShape in Shape
+kind Layer
+kind LineShape in Shape
+kind RasterLayer in Layer
+kind RectShape in Shape
+kind Shape
+kind VectorLayer in Layer
+type ToolsBrushType = DRAW | BLUR
+type ToolsMode = PAINT | SHAPE
+type ToolsShapeTool = SELECT | RECT | ELLIPSE | LINE
+state doc.activeLayer: ref Layer none -1 (unbound)
+state doc.activeShape: ref Shape none -1 (unbound)
+state doc.height: number (unbound)
+state doc.layers: ordered set<ref Layer> (unbound)
+state doc.selection: ordered set<ref Shape> (unbound)
+state doc.shapes: ordered set<ref Shape> (unbound)
+state doc.width: number (unbound)
+state lastRefusal: string (unbound)
+state tools.activeBrush: ref Brush none -1 (unbound)
+state tools.brush.name: string (unbound)
+state tools.brush.radius: number (unbound)
+state tools.brush.spacing: number (unbound)
+state tools.brush.strength: number (unbound)
+state tools.brush.type: ToolsBrushType (unbound)
+state tools.brushes: ordered set<ref Brush> (unbound)
+state tools.mode: ToolsMode (unbound)
+state tools.shapeTool: ToolsShapeTool (unbound)
+state tools.strokeWidth: number (unbound)
+state tools.useFill: bool (unbound)
+state tools.useStroke: bool (unbound)
+state toolstack.cur: number none -1 (unbound)
+state toolstack.length: number (unbound)
+scope menu header "Menu Bar"
+scope menu.Edit popup of menu "Edit"
+scope menu.File popup of menu "File"
+scope menu.Layer popup of menu "Layer"
+scope menu.Select popup of menu "Select"
+scope menu.View popup of menu "View"
+scope paint_canvas editor "Canvas"
+scope paint_layers editor "Layers"
+scope paint_properties editor "Properties"
+scope screen header "Screen"
+command app.new() "New"
+  not undoable
+  route menu menu.File/cmd:app.new()
+command app.open() "Open"
+  not undoable
+  finishes later
+  route hotkey ctrl+O in screen (keymap screen.keymap)
+  route menu menu.File/cmd:app.open()
+command app.redo() "Redo"
+  available when (opaque) reads nothing declared
+  not undoable
+  finishes later
+  route button paint_canvas/cmd:app.redo()
+  route hotkey ctrl+shift+Z in screen (keymap screen.keymap)
+  route menu menu.Edit/cmd:app.redo()
+command app.save_as() "Save As"
+  available when (opaque) reads nothing declared
+  not undoable
+  finishes later
+  route hotkey ctrl+shift+S in screen (keymap screen.keymap)
+  route menu menu.File/cmd:app.save_as()
+command app.save() "Save"
+  available when (opaque) reads nothing declared
+  not undoable
+  finishes later
+  route hotkey ctrl+S in screen (keymap screen.keymap)
+  route menu menu.File/cmd:app.save()
+command app.undo() "Undo"
+  available when (opaque) reads nothing declared
+  not undoable
+  finishes later
+  route button paint_canvas/cmd:app.undo()
+  route hotkey ctrl+Z in screen (keymap screen.keymap)
+  route menu menu.Edit/cmd:app.undo()
+command brush.add() "New Brush"
+  not undoable
+  route button paint_properties/cmd:brush.add()
+command brush.delete() "Delete Brush"
+  available when (opaque) reads nothing declared
+  not undoable
+  route button paint_properties/cmd:brush.delete()
+command brush.step_radius(dir=-1) "Brush Size"
+  available when (opaque) reads nothing declared
+  not undoable
+  route hotkey [ in paint_canvas (keymap toolmode.paint)
+  route hotkey [ in paint_layers (keymap toolmode.paint)
+command brush.step_radius(dir=1) "Brush Size"
+  available when (opaque) reads nothing declared
+  not undoable
+  route hotkey ] in paint_canvas (keymap toolmode.paint)
+  route hotkey ] in paint_layers (keymap toolmode.paint)
+command layer.add(type='RASTER') "New Layer"
+  undoable
+  route button paint_layers/cmd:layer.add(type='RASTER')
+  route hotkey ctrl+shift+N in screen (keymap screen.keymap)
+  route menu menu.Layer/cmd:layer.add(type='RASTER')
+command layer.add(type='VECTOR') "New Layer"
+  undoable
+  route button paint_layers/cmd:layer.add(type='VECTOR')
+  route menu menu.Layer/cmd:layer.add(type='VECTOR')
+command layer.clear() "Clear Layer"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_layers/cmd:layer.clear()
+  route menu menu.Layer/cmd:layer.clear()
+command layer.delete() "Delete Layer"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_layers/cmd:layer.delete()
+  route menu menu.Layer/cmd:layer.delete()
+command layer.duplicate() "Duplicate Layer"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_layers/cmd:layer.duplicate()
+  route menu menu.Layer/cmd:layer.duplicate()
+command layer.move(dir=-1) "Move Layer"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_layers/cmd:layer.move(dir=-1)
+  route menu menu.Layer/cmd:layer.move(dir=-1)
+command layer.move(dir=1) "Move Layer"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_layers/cmd:layer.move(dir=1)
+  route menu menu.Layer/cmd:layer.move(dir=1)
+command paint.export_png() "Export PNG"
+  not undoable
+  finishes later
+  route menu menu.File/cmd:paint.export_png()
+command shape.copy() "Copy"
+  available when (opaque) reads nothing declared
+  not undoable
+  finishes later
+  route hotkey ctrl+C in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+C in paint_layers (keymap toolmode.shape)
+  route menu menu.Edit/cmd:shape.copy()
+command shape.cut() "Cut"
+  available when (opaque) reads nothing declared
+  undoable
+  finishes later
+  route hotkey ctrl+X in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+X in paint_layers (keymap toolmode.shape)
+  route menu menu.Edit/cmd:shape.cut()
+command shape.delete() "Delete"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey Delete in paint_canvas (keymap toolmode.shape)
+  route hotkey Delete in paint_layers (keymap toolmode.shape)
+  route menu menu.Edit/cmd:shape.delete()
+command shape.duplicate() "Duplicate"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey ctrl+D in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+D in paint_layers (keymap toolmode.shape)
+  route menu menu.Edit/cmd:shape.duplicate()
+command shape.order(dir=-1) "Order Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_properties/cmd:shape.order(dir=-1)
+command shape.order(dir=1) "Order Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route button paint_properties/cmd:shape.order(dir=1)
+command shape.paste() "Paste"
+  available when (opaque) reads nothing declared
+  undoable
+  finishes later
+  route hotkey ctrl+V in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+V in paint_layers (keymap toolmode.shape)
+  route menu menu.Edit/cmd:shape.paste()
+command shape.select_all() "Select All"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey ctrl+A in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+A in paint_layers (keymap toolmode.shape)
+  route menu menu.Select/cmd:shape.select_all()
+command shape.select_none() "Select None"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey alt+A in paint_canvas (keymap toolmode.shape)
+  route hotkey alt+A in paint_layers (keymap toolmode.shape)
+  route menu menu.Select/cmd:shape.select_none()
+command shape.translate(dx=-1) "Move Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey Left in paint_canvas (keymap toolmode.shape)
+  route hotkey Left in paint_layers (keymap toolmode.shape)
+command shape.translate(dx=1) "Move Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey Right in paint_canvas (keymap toolmode.shape)
+  route hotkey Right in paint_layers (keymap toolmode.shape)
+command shape.translate(dy=-1) "Move Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey Up in paint_canvas (keymap toolmode.shape)
+  route hotkey Up in paint_layers (keymap toolmode.shape)
+command shape.translate(dy=1) "Move Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route hotkey Down in paint_canvas (keymap toolmode.shape)
+  route hotkey Down in paint_layers (keymap toolmode.shape)
+command toolmode.set_shape_tool(tool='ELLIPSE') "Set Shape Tool"
+  not undoable
+  route hotkey E in paint_canvas (keymap toolmode.shape)
+  route hotkey E in paint_layers (keymap toolmode.shape)
+command toolmode.set_shape_tool(tool='LINE') "Set Shape Tool"
+  not undoable
+  route hotkey L in paint_canvas (keymap toolmode.shape)
+  route hotkey L in paint_layers (keymap toolmode.shape)
+command toolmode.set_shape_tool(tool='RECT') "Set Shape Tool"
+  not undoable
+  route hotkey R in paint_canvas (keymap toolmode.shape)
+  route hotkey R in paint_layers (keymap toolmode.shape)
+command toolmode.set_shape_tool(tool='SELECT') "Set Shape Tool"
+  not undoable
+  route hotkey S in paint_canvas (keymap toolmode.shape)
+  route hotkey S in paint_layers (keymap toolmode.shape)
+command toolmode.set(mode='PAINT') "Set Tool Mode"
+  not undoable
+  route hotkey B in paint_canvas (keymap paint_canvas.keymap)
+command toolmode.set(mode='SHAPE') "Set Tool Mode"
+  not undoable
+  route hotkey V in paint_canvas (keymap paint_canvas.keymap)
+command view.actual_size() "Actual Size"
+  available when (opaque) reads nothing declared
+  not undoable
+  route hotkey Key1 in paint_canvas (keymap paint_canvas.keymap)
+  route menu menu.View/cmd:view.actual_size()
+command view.fit() "Fit"
+  available when (opaque) reads nothing declared
+  not undoable
+  route hotkey Home in paint_canvas (keymap paint_canvas.keymap)
+  route menu menu.View/cmd:view.fit()
+command view.zoom(dir=-1) "Zoom"
+  available when (opaque) reads nothing declared
+  not undoable
+  route hotkey - in paint_canvas (keymap paint_canvas.keymap)
+  route menu menu.View/cmd:view.zoom(dir=-1)
+command view.zoom(dir=1) "Zoom"
+  available when (opaque) reads nothing declared
+  not undoable
+  route hotkey = in paint_canvas (keymap paint_canvas.keymap)
+  route menu menu.View/cmd:view.zoom(dir=1)
+node menu.Edit/cmd:app.redo() roles menu-row
+node menu.Edit/cmd:app.undo() roles menu-row
+node menu.Edit/cmd:shape.copy() roles menu-row
+node menu.Edit/cmd:shape.cut() roles menu-row
+node menu.Edit/cmd:shape.delete() roles menu-row
+node menu.Edit/cmd:shape.duplicate() roles menu-row
+node menu.Edit/cmd:shape.paste() roles menu-row
+node menu.File/cmd:app.new() roles menu-row
+node menu.File/cmd:app.open() roles menu-row
+node menu.File/cmd:app.save_as() roles menu-row
+node menu.File/cmd:app.save() roles menu-row
+node menu.File/cmd:paint.export_png() roles menu-row
+node menu.Layer/cmd:layer.add(type='RASTER') roles menu-row
+node menu.Layer/cmd:layer.add(type='VECTOR') roles menu-row
+node menu.Layer/cmd:layer.clear() roles menu-row
+node menu.Layer/cmd:layer.delete() roles menu-row
+node menu.Layer/cmd:layer.duplicate() roles menu-row
+node menu.Layer/cmd:layer.move(dir=-1) roles menu-row
+node menu.Layer/cmd:layer.move(dir=1) roles menu-row
+node menu.Select/cmd:shape.select_all() roles menu-row
+node menu.Select/cmd:shape.select_none() roles menu-row
+node menu.View/cmd:view.actual_size() roles menu-row
+node menu.View/cmd:view.fit() roles menu-row
+node menu.View/cmd:view.zoom(dir=-1) roles menu-row
+node menu.View/cmd:view.zoom(dir=1) roles menu-row
+node menu/open:menu.Edit roles menu-opener opens menu.Edit
+node menu/open:menu.File roles menu-opener opens menu.File
+node menu/open:menu.Layer roles menu-opener opens menu.Layer
+node menu/open:menu.Select roles menu-opener opens menu.Select
+node menu/open:menu.View roles menu-opener opens menu.View
+node paint_canvas/cmd:app.redo() roles tool-button
+node paint_canvas/cmd:app.undo() roles tool-button
+node paint_canvas/prop:tools.mode[PAINT] roles bound-control writes tools.mode
+node paint_canvas/prop:tools.mode[SHAPE] roles bound-control writes tools.mode
+node paint_canvas/prop:tools.shapeTool[ELLIPSE] roles bound-control writes tools.shapeTool
+node paint_canvas/prop:tools.shapeTool[LINE] roles bound-control writes tools.shapeTool
+node paint_canvas/prop:tools.shapeTool[RECT] roles bound-control writes tools.shapeTool
+node paint_canvas/prop:tools.shapeTool[SELECT] roles bound-control writes tools.shapeTool
+node paint_layers/cmd:layer.add(type='RASTER') roles tool-button
+node paint_layers/cmd:layer.add(type='VECTOR') roles tool-button
+node paint_layers/cmd:layer.clear() roles tool-button
+node paint_layers/cmd:layer.delete() roles tool-button
+node paint_layers/cmd:layer.duplicate() roles tool-button
+node paint_layers/cmd:layer.move(dir=-1) roles tool-button
+node paint_layers/cmd:layer.move(dir=1) roles tool-button
+node paint_layers/prop:doc.layers[n].opacity roles bound-control
+node paint_properties/cmd:brush.add() roles tool-button
+node paint_properties/cmd:brush.delete() roles tool-button
+node paint_properties/cmd:shape.order(dir=-1) roles tool-button
+node paint_properties/cmd:shape.order(dir=1) roles tool-button
+node paint_properties/list:tools.brushes roles list-box writes tools.activeBrush, tools.brush.name, tools.brush.type, tools.brush.radius, tools.brush.spacing, tools.brush.strength
+node paint_properties/prop:doc.background roles bound-control
+node paint_properties/prop:doc.height roles display
+node paint_properties/prop:doc.shapes[n].fill roles bound-control
+node paint_properties/prop:doc.shapes[n].stroke roles bound-control
+node paint_properties/prop:doc.shapes[n].strokeWidth roles bound-control
+node paint_properties/prop:doc.shapes[n].useFill roles bound-control
+node paint_properties/prop:doc.shapes[n].useStroke roles bound-control
+node paint_properties/prop:doc.shapes[n].x1 roles bound-control
+node paint_properties/prop:doc.shapes[n].x2 roles bound-control
+node paint_properties/prop:doc.shapes[n].y1 roles bound-control
+node paint_properties/prop:doc.shapes[n].y2 roles bound-control
+node paint_properties/prop:doc.width roles display
+node paint_properties/prop:tools.brush.color roles bound-control
+node paint_properties/prop:tools.brush.falloff roles bound-control
+node paint_properties/prop:tools.brush.name roles bound-control writes tools.brush.name
+node paint_properties/prop:tools.brush.radius roles bound-control writes tools.brush.radius
+node paint_properties/prop:tools.brush.spacing roles bound-control writes tools.brush.spacing
+node paint_properties/prop:tools.brush.strength roles bound-control writes tools.brush.strength
+node paint_properties/prop:tools.brush.type roles bound-control writes tools.brush.type
+node paint_properties/prop:tools.fill roles bound-control
+node paint_properties/prop:tools.stroke roles bound-control
+node paint_properties/prop:tools.strokeWidth roles bound-control writes tools.strokeWidth
+node paint_properties/prop:tools.useFill roles bound-control writes tools.useFill
+node paint_properties/prop:tools.useStroke roles bound-control writes tools.useStroke
+nodes paint_layers/item:Layer/* roles list-row for each of doc.layers
+nodes paint_layers/locked:Layer/* roles toggle for each of doc.layers
+nodes paint_layers/name:Layer/* roles rename for each of doc.layers
+nodes paint_layers/visible:Layer/* roles toggle for each of doc.layers
+keymap paint_canvas.keymap
+  = -> view.zoom(dir=1)
+  - -> view.zoom(dir=-1)
+  Home -> view.fit()
+  Key1 -> view.actual_size()
+  B -> toolmode.set(mode='PAINT')
+  V -> toolmode.set(mode='SHAPE')
+keymap paint_canvas.on_keydown
+  Space -> code of its own
+keymap screen.keymap
+  ctrl+Z -> app.undo()
+  ctrl+shift+Z -> app.redo()
+  ctrl+S -> app.save()
+  ctrl+shift+S -> app.save_as()
+  ctrl+O -> app.open()
+  ctrl+shift+N -> layer.add(type='RASTER')
+keymap toolmode.paint when tools.mode = PAINT
+  [ -> brush.step_radius(dir=-1)
+  ] -> brush.step_radius(dir=1)
+keymap toolmode.shape when tools.mode = SHAPE
+  S -> toolmode.set_shape_tool(tool='SELECT')
+  R -> toolmode.set_shape_tool(tool='RECT')
+  E -> toolmode.set_shape_tool(tool='ELLIPSE')
+  L -> toolmode.set_shape_tool(tool='LINE')
+  ctrl+A -> shape.select_all()
+  alt+A -> shape.select_none()
+  Delete -> shape.delete()
+  ctrl+D -> shape.duplicate()
+  ctrl+C -> shape.copy()
+  ctrl+X -> shape.cut()
+  ctrl+V -> shape.paste()
+  Left -> shape.translate(dx=-1)
+  Right -> shape.translate(dx=1)
+  Up -> shape.translate(dy=-1)
+  Down -> shape.translate(dy=1)
+keys paint_canvas: focused text input > gesture in progress > toolmode.paint > toolmode.shape > paint_canvas.keymap > screen.keymap > paint_canvas.on_keydown (own handler)
+keys paint_layers: focused text input > gesture in progress > toolmode.paint > toolmode.shape > screen.keymap
+dispatch keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/FrameManager.ts:2746, haveModal)
+dispatch keys: a text box under the pointer takes the key first (scripts/screen/FrameManager.ts:2741, checkForTextBox)
+dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)
+dispatch keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts:1029-1036 and 934-948)
+dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)

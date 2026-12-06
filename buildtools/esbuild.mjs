@@ -15,22 +15,25 @@ let onEndPlugin = {
   },
 };
 
-// Each app is bundled to dist/<name>/app.js and copied into <name>/dist, so its
-// host pages load it relative to the app's own folder
+// Each app is bundled to dist/<name>/<out>.js and copied into <name>/dist, so its
+// host pages load it relative to the app's own folder. paint's uxmodel bundle (the app
+// plus the reader a test calls) goes straight to the git-ignored paint/dist and so
+// stays out of the package, which ships all of dist
 const apps = [
-  { name: "example", entry: "example/core/app.ts" },
-  { name: "paint", entry: "paint/app.ts" },
+  { name: "example", entry: "example/core/app.ts", out: "app" },
+  { name: "paint", entry: "paint/app.ts", out: "app" },
+  { name: "paint", entry: "paint/uxmodel/page.ts", out: "uxmodel", outdir: "paint/dist" },
 ];
 
-function copyAppPlugin(name) {
+function copyAppPlugin(name, out) {
   return {
-    name: `copyAppPlugin:${name}`,
+    name: `copyAppPlugin:${name}:${out}`,
     setup(build) {
       build.onEnd(() => {
-        console.log(`built ${name}`);
+        console.log(`built ${name}/${out}`);
         fs.mkdirSync(`${name}/dist`, { recursive: true });
 
-        for (let file of ["app.js", "app.js.map"]) {
+        for (let file of [`${out}.js`, `${out}.js.map`]) {
           let src = path.join("dist", name, file);
           if (fs.existsSync(src)) {
             fs.copyFileSync(src, path.join(name, "dist", file));
@@ -62,8 +65,8 @@ const appCtxs = [];
 for (const app of apps) {
   appCtxs.push(
     await esbuild.context({
-      entryPoints: [{ in: app.entry, out: `${app.name}/app` }],
-      outdir     : "dist",
+      entryPoints: [{ in: app.entry, out: app.outdir ? app.out : `${app.name}/${app.out}` }],
+      outdir     : app.outdir ?? "dist",
       sourcemap  : "linked",
       bundle     : true,
       target     : "es2022",
@@ -73,7 +76,7 @@ for (const app of apps) {
       jsxFragment: "Fragment",
       external,
       treeShaking: false,
-      plugins    : [copyAppPlugin(app.name)],
+      plugins    : app.outdir ? [] : [copyAppPlugin(app.name, app.out)],
     })
   );
 }

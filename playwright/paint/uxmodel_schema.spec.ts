@@ -1,0 +1,447 @@
+import fs from "fs";
+import path from "path";
+import { expect, test, type Page } from "@playwright/test";
+
+import { schemaText } from "../../scripts/uxmodel/emit";
+import { schemaFromJSON } from "../../scripts/uxmodel/json";
+import { PLAYWRIGHT_HOST } from "../location";
+import { nextFrames } from "./app";
+import {
+  boundAt,
+  menuRowAt,
+  openEachMenu,
+  otherBrushRowAt,
+  settledControls,
+  termValues,
+} from "./uxmodel_dom";
+
+// The paint app's UX model, read in the page by paint/uxmodel, against what the app shows in
+// each driven state, against tables written from the app's source, and against one real input
+// on every control that writes. Run `pnpm run build` first. The schema is written to
+// paint/artifacts
+
+const READER_PAGE = `${PLAYWRIGHT_HOST}/paint/uxmodel/index.html`;
+const OUT_FILE = "paint/artifacts/uxmodel/paint.schema.json";
+const VIEW_FILE = "tests/uxadapter/views/paint.schema.txt";
+
+type Chrome = { dock: number; dockAdd: number; page: number; panel: number; border: number };
+type Side = {
+  states: string[];
+  presence: Record<string, { drawn: Record<string, number> }>;
+  presenceConditions: Record<string, { text: string }>;
+  tags: Record<string, string>;
+  chrome: Record<string, Record<string, Chrome>>;
+  chainsByState: Record<string, Record<string, string[]>>;
+  invariants: { id: string }[];
+  notModelled: { path: string }[];
+  issues: string[];
+  writeMode: Record<string, { undoable: boolean; runs?: string }>;
+  familyCommands: Record<string, { command: string; memberArg: string }>;
+  requiresLater: Record<string, string>;
+  undescribed: { control: string }[];
+  unrouted: { tool: string; sort?: string }[];
+};
+type Output = { schema: unknown; side: Side; problems: string[] };
+type ReaderWindow = {
+  readPaintModel(): Promise<Output>;
+  enterPaintState(i: number): Promise<void>;
+  C: {
+    tools: { brush: { type: number } };
+    screen: { sareas: { area?: { view?: { canvas: HTMLCanvasElement } } }[] };
+  };
+};
+
+// written from the app's source, not from the adapter's output
+
+/** Every binding of each keymap, in order: simple/app.ts:261-277, appstate.ts:119, canvas_editor.ts:101-108, paint_mode.ts:17-18, shape_mode.ts:57-71. */
+const BINDINGS: Record<string, [string, string][]> = {
+  "screen.keymap": [
+    ["ctrl+Z", "app.undo()"],
+    ["ctrl+shift+Z", "app.redo()"],
+    ["ctrl+S", "app.save()"],
+    ["ctrl+shift+S", "app.save_as()"],
+    ["ctrl+O", "app.open()"],
+    ["ctrl+shift+N", "layer.add(type='RASTER')"],
+  ],
+  "paint_canvas.keymap": [
+    ["=", "view.zoom(dir=1)"],
+    ["-", "view.zoom(dir=-1)"],
+    ["Home", "view.fit()"],
+    ["Key1", "view.actual_size()"],
+    ["B", "toolmode.set(mode='PAINT')"],
+    ["V", "toolmode.set(mode='SHAPE')"],
+  ],
+  "toolmode.paint": [
+    ["[", "brush.step_radius(dir=-1)"],
+    ["]", "brush.step_radius(dir=1)"],
+  ],
+  "toolmode.shape": [
+    ["S", "toolmode.set_shape_tool(tool='SELECT')"],
+    ["R", "toolmode.set_shape_tool(tool='RECT')"],
+    ["E", "toolmode.set_shape_tool(tool='ELLIPSE')"],
+    ["L", "toolmode.set_shape_tool(tool='LINE')"],
+    ["ctrl+A", "shape.select_all()"],
+    ["alt+A", "shape.select_none()"],
+    ["Delete", "shape.delete()"],
+    ["ctrl+D", "shape.duplicate()"],
+    ["ctrl+C", "shape.copy()"],
+    ["ctrl+X", "shape.cut()"],
+    ["ctrl+V", "shape.paste()"],
+    ["Left", "shape.translate(dx=-1)"],
+    ["Right", "shape.translate(dx=1)"],
+    ["Up", "shape.translate(dy=-1)"],
+    ["Down", "shape.translate(dy=1)"],
+  ],
+};
+
+/** Each mode keymap is returned only in its mode (canvas_editor.ts:225-235, layers_editor.ts:73-79). */
+const WHEN: Record<string, string | undefined> = {
+  "screen.keymap"      : undefined,
+  "paint_canvas.keymap": undefined,
+  "toolmode.paint"     : "PAINT",
+  "toolmode.shape"     : "SHAPE",
+};
+
+/** What each editor's getKeyMaps() returns in each driven state: the mode's, then its own. */
+const SHAPE_STATES = ["shape mode", "shape mode, active shape", "two canvases"];
+const CHAINS: Record<string, Record<string, string[]>> = {
+  paint_canvas: {
+    "paint mode": ["toolmode.paint", "paint_canvas.keymap"],
+    ...Object.fromEntries(SHAPE_STATES.map((s) => [s, ["toolmode.shape", "paint_canvas.keymap"]])),
+  },
+  paint_layers: {
+    "paint mode": ["toolmode.paint"],
+    ...Object.fromEntries(SHAPE_STATES.map((s) => [s, ["toolmode.shape"]])),
+  },
+  paint_properties: Object.fromEntries(["paint mode", ...SHAPE_STATES].map((s) => [s, []])),
+};
+
+/**
+ * undoflag, and whether exec finishes later: absent means unknown, never no. clipboard_ops.ts,
+ * file_ops.ts, layer_ops.ts, view_ops.ts, brush_ops.ts, simple/app_ops.ts:242-373.
+ */
+const COMMANDS: Record<string, { undoable: boolean; asynchronous?: true }> = {
+  "shape.copy()"            : { undoable: false, asynchronous: true },
+  "shape.paste()"           : { undoable: true, asynchronous: true },
+  "paint.export_png()"      : { undoable: false, asynchronous: true },
+  "layer.add(type='RASTER')": { undoable: true },
+  "view.zoom(dir=1)"        : { undoable: false },
+  "brush.delete()"          : { undoable: false },
+  "app.undo()"              : { undoable: false, asynchronous: true },
+  "app.redo()"              : { undoable: false, asynchronous: true },
+  "app.save()"              : { undoable: false, asynchronous: true },
+  "app.save_as()"           : { undoable: false, asynchronous: true },
+  "app.open()"              : { undoable: false, asynchronous: true },
+  "app.new()"               : { undoable: false },
+};
+
+/** What each control may change: document.ts:195-196 (read-only), toolsettings.ts:84-136. */
+const BRUSH_VIEW = [
+  "tools.brush.name",
+  "tools.brush.radius",
+  "tools.brush.spacing",
+  "tools.brush.strength",
+  "tools.brush.type",
+];
+const own = (path: string) => [path];
+const WRITES: Record<string, string[]> = {
+  "paint_properties/prop:doc.width"    : [],
+  "paint_properties/prop:doc.height"   : [],
+  "paint_properties/list:tools.brushes": ["tools.activeBrush", ...BRUSH_VIEW],
+  ...Object.fromEntries(BRUSH_VIEW.map((p) => [`paint_properties/prop:${p}`, own(p)])),
+  "paint_canvas/prop:tools.mode[PAINT]": own("tools.mode"),
+  "paint_canvas/prop:tools.mode[SHAPE]": own("tools.mode"),
+  ...Object.fromEntries(
+    ["SELECT", "RECT", "ELLIPSE", "LINE"].map((t) => [
+      `paint_canvas/prop:tools.shapeTool[${t}]`,
+      own("tools.shapeTool"),
+    ])
+  ),
+  "paint_properties/prop:tools.useFill"    : own("tools.useFill"),
+  "paint_properties/prop:tools.useStroke"  : own("tools.useStroke"),
+  "paint_properties/prop:tools.strokeWidth": own("tools.strokeWidth"),
+};
+
+/** Undoable properties write through app.prop_set; `.noUndo()` ones directly. */
+const WRITE_MODES: Record<string, string | undefined> = {
+  "paint_properties/prop:doc.shapes[n].x1"  : "app.prop_set",
+  "paint_layers/prop:doc.layers[n].opacity" : "app.prop_set",
+  "paint_properties/prop:tools.brush.radius": undefined,
+  "paint_properties/list:tools.brushes"     : undefined,
+};
+
+/** The controls the model leaves out, each listed with its reason. */
+const UNDESCRIBED = [
+  "paint_layers/disclosure:Layer/*",
+  "paint_layers/item:Shape/*",
+  "paint_canvas/dock:*",
+  "paint_canvas/dockAdd:*",
+  "paint_properties/dock:*",
+  "paint_properties/dockAdd:*",
+  "paint_properties/page:*",
+  "paint_properties/panel:*",
+  "paint_layers/dock:*",
+  "paint_layers/dockAdd:*",
+  "screen/border:*",
+];
+
+/** What the adapter is expected to report as wrong or missing; kept visible here on purpose. */
+const ISSUES: string[] = [
+  "the scope paint_properties has 29 controls and at most 19 are present at once; presence is not in the model yet, so the model lists all 29 as present together",
+];
+
+async function openReader(page: Page) {
+  await page.goto(READER_PAGE);
+  await page.waitForFunction(() =>
+    (window as unknown as Partial<ReaderWindow>).C?.screen?.sareas.some(
+      (s) => s.area?.view?.canvas.width
+    )
+  );
+  await nextFrames(page);
+}
+
+/** The model's drawn controls in one state, counted as `drawnControls` counts the page's. */
+function modelControls(side: Side, state: string) {
+  const counts: Record<string, number> = {};
+  const add = (key: string, n: number) => {
+    if (n > 0) {
+      counts[key] = (counts[key] ?? 0) + n;
+    }
+  };
+  for (const [id, presence] of Object.entries(side.presence)) {
+    add(`${id.slice(0, id.indexOf("/"))} ${side.tags[id]}`, presence.drawn[state] ?? 0);
+  }
+  // the chrome the adapter counts and lists as undescribed
+  for (const [scope, byState] of Object.entries(side.chrome)) {
+    const c = byState[state];
+    add(`${scope} tab-item-x`, (c?.dock ?? 0) + (c?.dockAdd ?? 0) + (c?.page ?? 0));
+    add(`${scope} iconcheck-x`, c?.panel ?? 0);
+    add(`${scope} screenborder-x`, c?.border ?? 0);
+  }
+  return counts;
+}
+
+const brushType = (page: Page) =>
+  page.evaluate(() => (window as unknown as ReaderWindow).C.tools.brush.type);
+
+async function click(page: Page, at: { x: number; y: number }) {
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+async function drag(page: Page, datapath: string) {
+  const at = await boundAt(page, datapath, "numslider-x");
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  // to the left, since a strength of 1 is already the most there is
+  await page.mouse.move(at.x - 40, at.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** One real input on each control that writes, in an order that leaves each a change to make. */
+const DRIVERS: [string, (page: Page) => Promise<void>][] = [
+  ["paint_properties/list:tools.brushes", async (page) => click(page, await otherBrushRowAt(page))],
+  [
+    "paint_properties/prop:tools.brush.name",
+    async (page) => {
+      await click(page, await boundAt(page, "tools.brush.name"));
+      await page.keyboard.press("Control+A");
+      await page.keyboard.type("Probe");
+      await page.keyboard.press("Enter");
+    },
+  ],
+  [
+    "paint_properties/prop:tools.brush.type",
+    async (page) => {
+      const other = (await brushType(page)) === 0 ? "blur" : "draw";
+      await click(page, await boundAt(page, "tools.brush.type"));
+      await click(page, await menuRowAt(page, other));
+    },
+  ],
+  ...["radius", "spacing", "strength"].map((field): [string, (page: Page) => Promise<void>] => [
+    `paint_properties/prop:tools.brush.${field}`,
+    (page) => drag(page, `tools.brush.${field}`),
+  ]),
+  [
+    "paint_canvas/prop:tools.mode[SHAPE]",
+    async (page) => click(page, await boundAt(page, "tools.mode[SHAPE]")),
+  ],
+  // the shape tool on at the start goes last, so each press changes it
+  ...["RECT", "ELLIPSE", "LINE", "SELECT"].map((tool): [string, (page: Page) => Promise<void>] => [
+    `paint_canvas/prop:tools.shapeTool[${tool}]`,
+    async (page) => click(page, await boundAt(page, `tools.shapeTool[${tool}]`)),
+  ]),
+  ...["useFill", "useStroke"].map((field): [string, (page: Page) => Promise<void>] => [
+    `paint_properties/prop:tools.${field}`,
+    async (page) => click(page, await boundAt(page, `tools.${field}`)),
+  ]),
+  ["paint_properties/prop:tools.strokeWidth", (page) => drag(page, "tools.strokeWidth")],
+  [
+    "paint_canvas/prop:tools.mode[PAINT]",
+    async (page) => click(page, await boundAt(page, "tools.mode[PAINT]")),
+  ],
+];
+
+test("the paint app's UX model holds what the app shows and its source says", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openReader(page);
+
+  // what the app shows in each driven state, counted with no help from the adapter
+  const menus = await openEachMenu(page);
+  const dom: Record<string, Record<string, number>> = {};
+  const states = ["paint mode", ...SHAPE_STATES];
+  for (const [i, state] of states.entries()) {
+    await page.evaluate((i) => (window as unknown as ReaderWindow).enterPaintState(i), i);
+    await nextFrames(page);
+    const found = await settledControls(page);
+    expect(found.unknown, `tags the count does not sort, in ${state}`).toEqual([]);
+    dom[state] = found.counts;
+  }
+
+  await openReader(page);
+  const output = await page.evaluate(() => (window as unknown as ReaderWindow).readPaintModel());
+  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
+  fs.writeFileSync(OUT_FILE, JSON.stringify(output, null, 1));
+  const saved = JSON.parse(fs.readFileSync(OUT_FILE, "utf8")) as Output;
+  const side = saved.side;
+  const { model } = schemaFromJSON(saved.schema as never, { protocols: [], terms: [] });
+  expect(side.states).toEqual(states);
+
+  // every menu row is in the schema, with its command and arguments
+  let opened = 0;
+  for (const [title, rows] of Object.entries(menus)) {
+    opened += rows.length;
+    const nodes = [...model.nodes.values()].filter((n) => n.scope === `menu.${title}`);
+    expect(nodes.map((n) => n.command).sort(), title).toEqual([...rows].sort());
+  }
+  expect([...model.nodes.values()].filter((n) => n.roles.includes("menu-row")).length).toBe(opened);
+
+  // the drawn controls of each state, counted from the page, are the model's plus its chrome
+  for (const state of states) {
+    expect(modelControls(side, state), state).toEqual(dom[state]);
+  }
+
+  // a control some states do not build has a presence condition, checked against each state
+  expect(side.presenceConditions["paint_properties/prop:tools.brush.radius"]?.text).toBe(
+    "tools.mode = PAINT"
+  );
+  expect(side.presenceConditions["paint_canvas/prop:tools.shapeTool[RECT]"]?.text).toBe(
+    "tools.mode = SHAPE"
+  );
+  expect(side.presenceConditions["paint_properties/prop:doc.shapes[n].x1"]?.text).toContain(
+    "doc.activeShape"
+  );
+  expect(side.presenceConditions["paint_properties/prop:doc.width"]).toBeUndefined();
+
+  // keys: every binding, the conditions, and each editor's keymaps in each state
+  for (const [id, bindings] of Object.entries(BINDINGS)) {
+    const keymap = model.keymaps.get(id);
+    expect(
+      keymap?.bindings.map((b) => [b.chord, b.command]),
+      id
+    ).toEqual(bindings);
+    const when = keymap!.when;
+    const mode = WHEN[id];
+    if (mode === undefined) {
+      expect(when, `${id} is always live`).toBeUndefined();
+    } else {
+      expect(when, `${id} is live only in its mode`).toMatchObject({ op: "eq", value: mode });
+      expect(when?.op === "eq" && when.term.path).toBe("tools.mode");
+    }
+  }
+  expect(Object.values(BINDINGS).flat().length).toBe(29);
+  expect(side.chainsByState).toEqual(CHAINS);
+  expect(model.chains.get("paint_canvas")?.handler).toBe("paint_canvas.on_keydown");
+  expect(model.chains.has("paint_properties")).toBe(false);
+
+  // commands: undo steps, and finishing later where the source says so
+  for (const [id, facts] of Object.entries(COMMANDS)) {
+    const command = model.commands.get(id);
+    expect(command, id).toBeDefined();
+    expect(command?.undoable, `${id} undoable`).toBe(facts.undoable);
+    expect(command?.asynchronous, `${id} finishes later`).toBe(facts.asynchronous);
+  }
+
+  // writes: a read-only property is only shown, and the brush list writes its views too
+  const writing = [...model.nodes.values()].filter((n) => (n.writes ?? []).length > 0);
+  expect(writing.length).toBe(15);
+  for (const [id, writes] of Object.entries(WRITES)) {
+    expect((model.nodes.get(id)?.writes ?? []).map((t) => t.path).sort(), id).toEqual(
+      [...writes].sort()
+    );
+  }
+  for (const [id, runs] of Object.entries(WRITE_MODES)) {
+    expect(side.writeMode[id]?.runs, id).toBe(runs);
+  }
+
+  // terms another decides, or that have one value per canvas, are out; the ties are invariants
+  for (const gone of ["doc.selectionCount", "tools.brush.id", "canvas.zoom", "canvas.panX"]) {
+    expect(model.terms.has(gone), gone).toBe(false);
+    expect(side.notModelled.map((n) => n.path)).toContain(gone);
+  }
+  expect(side.invariants.map((i) => i.id)).toEqual([
+    "active-layer-is-a-layer",
+    "active-shape-is-selected",
+    "selection-is-of-shapes",
+    "active-brush-is-a-brush",
+  ]);
+  expect(model.guarantees.filter((g) => g.kind === "invariant").length).toBe(4);
+
+  // the layer rows run layer.set_active except on the active row, which the model cannot say
+  const layerRows = model.families.find((f) => f.pattern === "item:Layer/*");
+  expect(layerRows?.command).toBeUndefined();
+  expect(model.commands.has("layer.set_active")).toBe(false);
+  expect(side.familyCommands["paint_layers/item:Layer/*"]).toEqual({
+    command  : "layer.set_active",
+    memberArg: "id",
+  });
+  expect(side.requiresLater["paint_layers/item:Layer/*"]).toContain("already active");
+  expect(side.undescribed.map((u) => u.control)).toEqual(UNDESCRIBED);
+
+  // every registered tool no route names is sorted
+  const sorts = new Map(side.unrouted.map((u) => [u.tool, u.sort]));
+  expect(side.unrouted.filter((u) => u.sort === undefined)).toEqual([]);
+  expect(sorts.get("paint.stroke")).toBe("gesture");
+  expect(sorts.get("shape.select")).toBe("raw handler");
+  expect(sorts.get("layer.set_active")).toBe("raw handler");
+  expect(sorts.get("app.prop_set")).toBe("run by bound widgets");
+  expect(sorts.get("graph.add_node")).toBe("library only");
+
+  expect(side.issues).toEqual(ISSUES);
+  expect(model.problems).toEqual([]);
+  expect(saved.problems).toEqual([]);
+
+  // the text view is committed; UPDATE_VIEWS=1 rewrites it after a change to the app
+  const text = schemaText(model);
+  if (process.env.UPDATE_VIEWS) {
+    fs.writeFileSync(VIEW_FILE, text);
+  }
+  expect(text).toBe(fs.readFileSync(VIEW_FILE, "utf8").replace(/\r\n/g, "\n"));
+
+  // one real input on every control that writes changes some term, and only terms it writes
+  await openReader(page);
+  const paths = [...model.terms.keys()];
+  const differ = (a: Record<string, string>, b: Record<string, string>) =>
+    paths.filter((p) => a[p] !== b[p]);
+  expect(DRIVERS.map(([id]) => id).sort()).toEqual(
+    writing.map((n) => `${n.scope}/${n.key}`).sort()
+  );
+  for (const [id, drive] of DRIVERS) {
+    const writes = (model.nodes.get(id)?.writes ?? []).map((t) => t.path);
+    await nextFrames(page);
+    const before = await termValues(page, paths);
+    await drive(page);
+    await expect
+      .poll(async () => differ(before, await termValues(page, paths)).length, {
+        message: `${id} changed no term`,
+      })
+      .toBeGreaterThan(0);
+    await nextFrames(page);
+    const changed = differ(before, await termValues(page, paths));
+    expect(
+      changed.filter((p) => !writes.includes(p)),
+      `${id} changed terms it does not write`
+    ).toEqual([]);
+  }
+});
