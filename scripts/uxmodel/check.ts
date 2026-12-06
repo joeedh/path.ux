@@ -19,11 +19,11 @@ import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
 import { DESKTOP, startCommand, transitionText, type Profile } from "./machine";
 import { implId, type Implementation, type Model, type Rule, type Waiver } from "./model";
-import { always, evalRecorded, predText, termsOf, type Pred } from "./predicate";
+import { always, evalRecorded, predText, termsOf, validateTerm, type Pred } from "./predicate";
 import { satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkTraceRule } from "./trace_rules";
-import { typeText, validateValue, type StateType } from "./types";
+import { typeText, type StateType } from "./types";
 
 export type { Evidence, Finding, RuleSet, Status, Tier } from "./check_frame";
 
@@ -291,7 +291,7 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
           });
           continue;
         }
-        const problem = validateValue(term.type, snapshot.values.get(term));
+        const problem = validateTerm(term, snapshot.values.get(term));
         out.push({
           rule   : rule.id,
           status : problem === undefined ? "observed" : "violated",

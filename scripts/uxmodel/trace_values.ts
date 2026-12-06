@@ -1,4 +1,4 @@
-import { type Term } from "./predicate";
+import { readValue, type Term } from "./predicate";
 import { type TraceState } from "./trace";
 import { type StateType } from "./types";
 
@@ -60,9 +60,12 @@ function spell(type: StateType, value: unknown): string {
   }
 }
 
-/** Spells a value so that two values of one term are equal exactly when their spellings are. */
+/**
+ * Spells a value so that two values of one term are equal exactly when their spellings are. The
+ * term's value for none is spelled as unset.
+ */
 export function canonical(term: Term, value: unknown): string {
-  return spell(term.type, value);
+  return spell(term.type, readValue(term, value));
 }
 
 /**

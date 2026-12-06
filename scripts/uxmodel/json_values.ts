@@ -27,6 +27,7 @@ export interface TermJSON {
   readonly path: string;
   readonly type: TypeJSON;
   readonly fact: boolean;
+  readonly none?: Scalar;
 }
 
 /** A predicate in the JSON form, with each term named by its path. */
@@ -169,6 +170,7 @@ export class JsonNames {
       path: term.path,
       type: this.type(term.type),
       fact: term.fact,
+      ...(term.none === undefined ? {} : { none: scalar(term.none, `the term ${term.path}`) }),
     }));
   }
 
@@ -195,10 +197,10 @@ function kindsIn(type: StateType): Kind[] {
   }
 }
 
-/** Tells whether two terms are declared alike: one path, one type, and both facts or neither. */
+/** Tells whether two terms agree in path, type, value for none, and whether each is a fact. */
 function sameTerm(a: Term, b: Term): boolean {
   const spell = (term: Term) => JSON.stringify(new JsonNames().type(term.type));
-  return a.path === b.path && a.fact === b.fact && spell(a) === spell(b);
+  return a.path === b.path && a.fact === b.fact && a.none === b.none && spell(a) === spell(b);
 }
 
 /**
@@ -224,7 +226,12 @@ export class JsonLookup {
     }
     const byPath = new Map(shared.map((term) => [term.path, term]));
     for (const entry of terms) {
-      const built: Term = { path: entry.path, type: this.type(entry.type), fact: entry.fact };
+      const built: Term = {
+        path: entry.path,
+        type: this.type(entry.type),
+        fact: entry.fact,
+        ...(entry.none === undefined ? {} : { none: entry.none }),
+      };
       const known = byPath.get(entry.path);
       if (known !== undefined && !sameTerm(known, built)) {
         throw new Error(`the term ${entry.path} in the JSON form differs from the one in code`);

@@ -62,10 +62,11 @@ export function schemaText(model: Model): string {
           ? "watched"
           : "polled";
     const definition = model.definitions.find((entry) => entry.term === term);
+    const type = `${typeText(term.type)}${term.none === undefined ? "" : ` none ${String(term.none)}`}`;
     lines.push(
       definition === undefined
-        ? `state ${term.path}: ${typeText(term.type)} (${how})`
-        : `state ${term.path}: ${typeText(term.type)} = ${predText(definition.is)}`
+        ? `state ${term.path}: ${type} (${how})`
+        : `state ${term.path}: ${type} = ${predText(definition.is)}`
     );
   }
 

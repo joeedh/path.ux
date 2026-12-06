@@ -140,10 +140,13 @@ function universes(
       continue;
     }
     const isSet = atom.term.type.t === "set";
-    if (atom.op === "eq" || atom.op === "contains") {
+    // a term's value for none stands for unset, which every domain of such a term holds
+    const none = atom.term.none;
+    if (atom.op === "contains") {
       named.get(key)!.add(atom.value);
-    } else if (atom.op === "in") {
-      for (const value of atom.values) {
+    } else if (atom.op === "eq" || atom.op === "in") {
+      const values = atom.op === "eq" ? [atom.value] : atom.values;
+      for (const value of values.filter((value) => value !== none)) {
         named.get(key)!.add(value);
       }
     } else if (atom.op === "atLeast") {
@@ -172,6 +175,13 @@ function universes(
 }
 
 function domainOf(term: Term, all: Map<string, unknown[]>): unknown[] | string {
+  const domain = typedDomain(term, all);
+  // a term that names a value for none can be unset whatever its type
+  const unsettable = term.none !== undefined && term.type.t !== "optional" && term.type.t !== "set";
+  return unsettable && typeof domain !== "string" ? [undefined, ...domain] : domain;
+}
+
+function typedDomain(term: Term, all: Map<string, unknown[]>): unknown[] | string {
   const type = term.type;
   if (unsupported(type)) {
     return `${term.path} nests a set or an optional, which the solver does not model`;
@@ -280,7 +290,11 @@ function findModel(preds: readonly Pred[]): SolveResult {
   if (walk(0)) {
     const witness = new Map(terms.map((term, i) => [term, current[i]]));
     // a state the declared types do not allow is no counterexample
-    const misfit = terms.find((term) => !fits(term.type, witness.get(term), standIns));
+    const misfit = terms.find(
+      (term) =>
+        !(term.none !== undefined && witness.get(term) === undefined) &&
+        !fits(term.type, witness.get(term), standIns)
+    );
     if (misfit !== undefined || !evalPred(all, (term) => witness.get(term))) {
       return {
         status: "unknown",

@@ -1,4 +1,4 @@
-import { type Scalar, type StateType, type VariantValue } from "./types";
+import { validateValue, type Scalar, type StateType, type VariantValue } from "./types";
 
 /**
  * A named, typed piece of state that a predicate can test. A term is declared once at module
@@ -9,11 +9,34 @@ export interface Term {
   readonly type: StateType;
   /** A fact is computed by the host for one input event and has no reader of its own. */
   readonly fact: boolean;
+  /**
+   * The value the host holds while the state is unset, such as -1 for no active element. Every
+   * check reads that value as unset, and a term that names one can be unset whatever its type.
+   */
+  readonly none?: Scalar;
+}
+
+export interface StateOptions {
+  /** The value the host holds while the state is unset. */
+  readonly none?: Scalar;
 }
 
 /** Declares application state the model can see. */
-export function state(path: string, type: StateType): Term {
-  return { path, type, fact: false };
+export function state(path: string, type: StateType, options: StateOptions = {}): Term {
+  return options.none === undefined
+    ? { path, type, fact: false }
+    : { path, type, fact: false, none: options.none };
+}
+
+/** Reads a value of a term, with the term's value for none read as unset. */
+export function readValue(term: Term, value: unknown): unknown {
+  return term.none !== undefined && value === term.none ? undefined : value;
+}
+
+/** Checks a value of a term against its type, as `validateValue` does, reading none as unset. */
+export function validateTerm(term: Term, value: unknown): string | undefined {
+  const read = readValue(term, value);
+  return read === undefined && term.none !== undefined ? undefined : validateValue(term.type, read);
 }
 
 /** Declares a fact the host computes for an input event, such as what a press landed on. */
@@ -125,7 +148,9 @@ function hasMember(value: unknown, member: unknown): boolean {
   return value instanceof Set ? value.has(member) : membersOf(value).includes(member);
 }
 
+/** Evaluates a predicate. A term's value for none reads as unset, here and in each constant. */
 export function evalPred(pred: Pred, env: Env): boolean {
+  const read = (term: Term) => readValue(term, env(term));
   switch (pred.op) {
     case "const":
       return pred.value;
@@ -136,24 +161,26 @@ export function evalPred(pred: Pred, env: Env): boolean {
     case "not":
       return !evalPred(pred.arg, env);
     case "eq":
-      return env(pred.term) === pred.value;
-    case "in":
-      return pred.values.includes(env(pred.term) as Scalar);
+      return read(pred.term) === readValue(pred.term, pred.value);
+    case "in": {
+      const value = read(pred.term);
+      return pred.values.some((constant) => readValue(pred.term, constant) === value);
+    }
     case "is":
-      return (env(pred.term) as VariantValue | undefined)?.tag === pred.tag;
+      return (read(pred.term) as VariantValue | undefined)?.tag === pred.tag;
     case "empty":
-      return sizeOf(env(pred.term)) === 0;
+      return sizeOf(read(pred.term)) === 0;
     case "atLeast":
-      return sizeOf(env(pred.term)) >= pred.n;
+      return sizeOf(read(pred.term)) >= pred.n;
     case "contains":
-      return hasMember(env(pred.term), pred.value);
+      return hasMember(read(pred.term), pred.value);
     case "within": {
-      const of = env(pred.of);
-      return membersOf(env(pred.term)).every((member) => hasMember(of, member));
+      const of = read(pred.of);
+      return membersOf(read(pred.term)).every((member) => hasMember(of, member));
     }
     case "member": {
-      const value = env(pred.term);
-      return value !== undefined && value !== null && hasMember(env(pred.of), value);
+      const value = read(pred.term);
+      return value !== undefined && value !== null && hasMember(read(pred.of), value);
     }
   }
 }
