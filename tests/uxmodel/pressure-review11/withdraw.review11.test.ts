@@ -115,17 +115,18 @@ describe("review 11 claim 9: a `when` under which the control exists only while 
     anyOf   : ["button"],
     ...(when === undefined ? {} : { when }),
   });
-  it("with no `when` the route is refused, so the rule is violated", () => {
+  // a route rule says only that a control reaching the command exists; whether the command may
+  // run there is for `enabled` and the precondition rules, so both answers are proved
+  it("with no `when` the button exists, so the rule is proved", () => {
     const app = make();
     expect(pick(check(app.model, rulesFor(app.model, "t", [rule()])), ["rt"])[0]).toMatch(
-      /^rt violated/
+      /^rt proved r11w.save: reachable by button where r11w.mode = view \[present:a\/cmd:r11w.save\]$/
     );
   });
-  it("with `when` view, where the button is always there and Save always refused", () => {
+  it("with `when` view, where the button is always there, the rule is proved", () => {
     const app = make();
     const out = pick(check(app.model, rulesFor(app.model, "t", [rule(eq(mode, "view"))])), ["rt"]);
-    // the same button, the same refusal: by claim 9's reading it is no route here either
-    expect(out[0]).not.toMatch(/^rt proved/);
+    expect(out[0]).toMatch(/^rt proved r11w.save: reachable by button while r11w.mode = view/);
   });
 });
 

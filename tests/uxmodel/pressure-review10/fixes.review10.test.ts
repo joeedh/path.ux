@@ -63,7 +63,6 @@ const cases: Record<string, Case> = {
     concerns: () => [
       "node:a/cmd:r10x.guarded#command",
       "node:a/cmd:r10x.guarded#present",
-      "command:r10x.guarded#requires",
       "route:r10x.guarded",
     ],
   },

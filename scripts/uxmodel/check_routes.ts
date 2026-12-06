@@ -1,10 +1,4 @@
-import {
-  commandClaimsOf,
-  exclusiveGestureId,
-  requiresId,
-  type Finding,
-  type Frame,
-} from "./check_frame";
+import { commandClaimsOf, exclusiveGestureId, type Finding, type Frame } from "./check_frame";
 import { surroundingsOf, effectsOf } from "./check_machines";
 import { canOpen } from "./check_starts";
 import { judgeBindings, keyCandidates, normalizeChord } from "./keys";
@@ -30,11 +24,10 @@ interface Judged {
   readonly rests: string[];
   /** The command declarations a verdict about a gesture rests on. */
   readonly claims: string[];
-  /** The declared presence conditions and preconditions a verdict about a control rests on. */
+  /** The declared presence conditions a verdict about a control rests on. */
   readonly presence: string[];
   readonly where?: Pred;
   readonly absent?: boolean;
-  readonly refused?: boolean;
   /** Why a verdict was left unknown, where that is a gap in what the model states. */
   readonly note?: string;
 }
@@ -160,10 +153,10 @@ function plainRouteWorks(
 }
 
 /**
- * Tells whether a press on a control runs the command. A control that exists only in some
- * states is a route only where it exists and its command may run. Its popup's openers may help
- * prove the route and never refute it, as nothing says a popup closes when its opener goes:
- * only a popup that no opener can ever show refutes it.
+ * Tells whether a control that reaches the command exists. A control that exists only in some
+ * states is a route only where it exists; whether the command may run there is for other rules.
+ * Its popup's openers may help prove the route and never refute it, as nothing says a popup
+ * closes when its opener goes: only a popup that no opener can ever show refutes it.
  */
 function controlWorks(
   frame: Frame,
@@ -172,42 +165,30 @@ function controlWorks(
 ): Omit<Judged, "rests" | "claims" | "presence"> & { readonly presence?: string[] } {
   const { model, profile } = frame;
   const assume = [...profile.assume, ...frame.assume];
-  const { claims } = reachableWhen(model, route.node, route.scope);
+  const { claims: presence } = reachableWhen(model, route.node, route.scope);
   const row = route.node === undefined ? undefined : existence(model, route.node);
   const open = openWhen(model, route.scope).when;
   if (row === undefined && open === undefined) {
     return { verdict: "yes" };
   }
-  const requires = model.commands.get(route.command)?.requires;
-  const presence = [...claims, ...(requires === undefined ? [] : [requiresId(route.command)])];
   if (isUnstated(row) || isUnstated(open)) {
     return { verdict: "unknown", presence };
   }
   const own = row ?? always;
-  if (when !== undefined) {
-    const covers = alwaysWorks(satisfiable(and(when, not(own)), assume));
-    if (covers !== "yes") {
-      return { verdict: covers, presence, ...(covers === "no" ? { absent: true } : {}) };
-    }
-  }
-  // a control there only while its command is refused runs nothing
-  const runs = satisfiable(and(when ?? always, own, requires ?? always), assume).status;
-  if (runs !== "yes") {
-    const never = runs === "no" && satisfiable(and(when ?? always, own), assume).status === "no";
-    return runs === "unknown"
-      ? { verdict: "unknown", presence }
-      : { verdict: "no", presence, ...(never ? { absent: true } : { refused: true }) };
+  // the control itself: in some valid state, or in every state where `when` holds
+  const exists =
+    when === undefined
+      ? satisfiable(own, assume).status
+      : alwaysWorks(satisfiable(and(when, not(own)), assume));
+  if (exists !== "yes") {
+    return { verdict: exists, presence, ...(exists === "no" ? { absent: true } : {}) };
   }
   if (open === undefined) {
     return { verdict: "yes", ...(when === undefined ? { where: own } : {}), presence };
   }
-  const ever = openersEver(model, route.scope, assume);
-  if (ever !== "yes") {
-    return { verdict: ever, presence, ...(ever === "no" ? { absent: true } : {}) };
-  }
   const shown =
     when === undefined
-      ? satisfiable(and(open, own, requires ?? always), assume).status
+      ? satisfiable(and(open, own), assume).status
       : alwaysWorks(satisfiable(and(when, not(open)), assume));
   if (shown === "yes") {
     return {
@@ -215,6 +196,10 @@ function controlWorks(
       ...(when === undefined ? { where: both(row, open) as Pred } : {}),
       presence,
     };
+  }
+  const ever = openersEver(model, route.scope, assume);
+  if (ever === "no") {
+    return { verdict: "no", presence, absent: true };
   }
   // the row and its openers are never there together, or `when` leaves an opener absent
   const note = shown === "no" ? "whether a popup outlives its opener is not stated" : undefined;
@@ -264,8 +249,7 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     const when = rule.when === undefined ? "" : ` while ${predText(rule.when)}`;
     // a route through a control that is not there is no failure of the input profile
     const absent = judged.filter((entry) => entry.absent === true).length;
-    const refused = judged.filter((entry) => entry.refused === true).length;
-    const lost = routes.length - working.length - undecided.length - absent - refused;
+    const lost = routes.length - working.length - undecided.length - absent;
     const where = rule.scope === undefined ? "" : ` from ${rule.scope}`;
     const gaps = undecided.flatMap((route) => judged[routes.indexOf(route)]?.note ?? []);
     const notes = gaps.length === 0 ? "" : `; ${[...new Set(gaps)].join("; ")}`;
@@ -294,10 +278,6 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
               : rule.when === undefined
                 ? `, and ${absent} route(s) through a control present in no valid state`
                 : `, and ${absent} route(s) through a control that can be absent there`
-          }${
-            refused === 0
-              ? ""
-              : `, and ${refused} route(s) through a control present only where the command is refused`
           }`,
     };
   });

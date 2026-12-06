@@ -344,7 +344,8 @@ export class Model {
   /**
    * Settles a second declaration under a taken id against the first. The same one again is
    * silent, one that only adds fields is merged into the first, and one that gives a field
-   * another value is a problem, and the first is kept. Returns the declaration to keep.
+   * another value is a problem, and the first is kept. Where a second declaration is a second
+   * thing under one id, `repeat` is told of the first two cases. Returns the declaration to keep.
    */
   private settle<T extends object>(
     known: T,
@@ -354,6 +355,7 @@ export class Model {
     about: {
       readonly equal?: (key: string, a: unknown, b: unknown) => boolean;
       readonly concerns?: readonly string[];
+      readonly repeat?: () => void;
     } = {}
   ): T {
     const result = refine(known, def, {
@@ -369,6 +371,7 @@ export class Model {
       });
       return known;
     }
+    about.repeat?.();
     return result.kind === "refines" ? result.merged : known;
   }
 
@@ -450,14 +453,16 @@ export class Model {
     const id = nodeId(def);
     const known = this.nodes.get(id);
     if (known !== undefined) {
-      // an equal node placed again is a matter for the unique-keys rule alone; an unequal one
-      // is a fault in the node's declaration, which withdraws only what reads the node
-      if (sameShape(known, def)) {
+      // a node placed again is a second control under one key, a matter for unique-keys, when
+      // it is equal or adds only fields whose absence says nothing; any other difference is a
+      // fault in the node's declaration, which withdraws only what reads the node
+      const headline = `the node ${id} is declared twice, and the two differ`;
+      const repeat = () =>
         this.repeatedKeys.push(`the key ${def.key} appears twice in the scope ${def.scope}`);
-      } else {
-        const headline = `the node ${id} is declared twice, and the two differ`;
-        this.nodes.set(id, this.settle(known, def, headline, "node", { concerns: [`node:${id}`] }));
-      }
+      this.nodes.set(
+        id,
+        this.settle(known, def, headline, "node", { concerns: [`node:${id}`], repeat })
+      );
       return;
     }
     if (!this.scopes.has(def.scope)) {
@@ -550,12 +555,12 @@ export class Model {
       (other) => other.scope === def.scope && other.pattern === def.pattern
     );
     if (known !== undefined) {
+      // as with a node, a family equal or only adding to the first is a repeated key pattern
       const twice = `the key pattern ${def.pattern} appears twice in the scope ${def.scope}`;
-      if (sameShape(known, def)) {
-        this.repeatedKeys.push(twice);
-      } else {
-        this.families[this.families.indexOf(known)] = this.settle(known, def, twice, "family");
-      }
+      const repeat = () => this.repeatedKeys.push(twice);
+      this.families[this.families.indexOf(known)] = this.settle(known, def, twice, "family", {
+        repeat,
+      });
       return;
     }
     this.families.push(def);

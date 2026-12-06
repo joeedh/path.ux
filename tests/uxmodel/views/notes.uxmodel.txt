@@ -147,7 +147,7 @@ proved (30)
   [static] house.every-command-is-visible: notes.select_none: reachable by menu, hotkey
   [static] house.every-command-is-visible: notes.open: reachable by button where notes.all is not empty (given present:list/item:Note/*)
   [static] house.every-command-is-visible: page.write: reachable by button, hotkey
-  [static] house.every-command-is-visible: page.done: reachable by button where page.mode is Write, hotkey (given present:page/cmd:page.done, requires:page.done)
+  [static] house.every-command-is-visible: page.done: reachable by button where page.mode is Write, hotkey (given present:page/cmd:page.done)
   [static] house.every-command-is-visible: page.copy: reachable by menu, hotkey
   [static] house.every-command-is-visible: page.paste: reachable by menu, hotkey
   [static] house.select-all-key: Selection.selectAll: 1 editor(s) agree on ctrl+A

@@ -112,24 +112,23 @@ export function checkMaxControls(
           .map((family) => presentId(nodeId({ scope: family.scope, key: family.pattern }))),
       ],
     };
-    const together = presentTogether(
-      [
-        ...conditional.map(([, node]) => node.present!),
-        ...sized.flatMap((family) =>
-          Array.from(
-            { length: need },
-            (_, i) => both(family.present, atLeast(family.members, i + 1)) as Pred
-          )
-        ),
-      ],
-      need,
-      frame.assume
-    );
+    // a family counts one condition per member, up to the number asked for
+    const atLeastPresent = (count: number) =>
+      presentTogether(
+        [
+          ...conditional.map(([, node]) => node.present!),
+          ...sized.flatMap((family) =>
+            Array.from(
+              { length: count },
+              (_, i) => both(family.present, atLeast(family.members, i + 1)) as Pred
+            )
+          ),
+        ],
+        count,
+        frame.assume
+      );
+    const together = atLeastPresent(need);
     const unsized = families.length > sized.length;
-    const members =
-      families.length === 0
-        ? ""
-        : `; how many members ${families.map((f) => `${f.pattern}`).join(" and ")} can have is not stated`;
     if (together.status === "yes") {
       const facts = witnessText(together.witness);
       return {
@@ -139,18 +138,36 @@ export function checkMaxControls(
         message: `${holds}, more than ${rule.max} of them can be present together${facts ? `, as with ${facts}` : ""}, and ${rule.max} fit`,
       };
     }
-    return together.status === "no" && !unsized
-      ? {
-          ...base,
-          ...given,
-          status : "proved",
-          message: `${holds}, and no more than ${rule.max} of them can be present together`,
-        }
-      : {
-          ...base,
-          status : "unverified",
-          message: `${holds}, and whether more than ${rule.max} of them can be present together could not be decided${members}`,
-        };
+    if (together.status === "no" && !unsized) {
+      return {
+        ...base,
+        ...given,
+        status : "proved",
+        message: `${holds}, and no more than ${rule.max} of them can be present together`,
+      };
+    }
+    const undecided = `whether more than ${rule.max} of them can be present together could not be decided`;
+    if (unsized) {
+      const patterns = families.filter((f) => !sized.includes(f)).map((f) => f.pattern);
+      return {
+        ...base,
+        status : "unverified",
+        message: `${holds}, and ${undecided}; how many members ${patterns.join(" and ")} can have is not stated`,
+      };
+    }
+    // the most present together that the solver could build a state for, short of the limit
+    let found = 0;
+    while (found + 1 < need && atLeastPresent(found + 1).status === "yes") {
+      found++;
+    }
+    return {
+      ...base,
+      status : "unverified",
+      message:
+        found === 0
+          ? `${holds}, and ${undecided}`
+          : `${holds}; a state with ${fixed + found} of them present was found, and ${undecided}`,
+    };
   });
 }
 

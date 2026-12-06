@@ -771,18 +771,14 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
         keymap.bindings.some((binding) => normalizeChord(binding.chord) === chord)
       )
       .flatMap((keymap) => (keymap.when ? [keymap.when] : []));
-  // a route by a control rests on the control's presence and its command's precondition, as a
-  // key's on its keymap
+  // a route by a control rests on the control's presence, as a key's on its keymap
   const ofCommand = (command: string): Pred[] =>
     model.routesTo(command).flatMap((route) => {
       if (route.via === "hotkey") {
         return ofChord(normalizeChord(route.chord ?? ""));
       }
       const { when } = reachableWhen(model, route.node, route.scope);
-      const requires = model.commands.get(command)?.requires;
-      return when === undefined || isUnstated(when)
-        ? []
-        : [when, ...(requires === undefined ? [] : [requires])];
+      return when === undefined || isUnstated(when) ? [] : [when];
     });
   const present = (nodes: readonly NodeDef[]) =>
     nodes.flatMap((node) => (node.present === undefined ? [] : [node.present]));

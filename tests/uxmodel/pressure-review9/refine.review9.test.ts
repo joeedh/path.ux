@@ -13,7 +13,7 @@ describe("review 9 item 6: a declaration read again with more or other fields", 
     expect(model.commands.get("r9r.t")).toMatchObject({ undoable: true, note: "saves" });
   });
 
-  it("merges a node re-read with a label, and does not count it as placed twice", () => {
+  it("merges a node restated with a label, and counts it as placed twice like an equal one", () => {
     const model = new Model();
     model.addScope(scope("a", "A"));
     model.addNode({ scope: "a", key: "cmd:r9r.t", roles: ["button"], command: "r9r.t" });
@@ -24,8 +24,9 @@ describe("review 9 item 6: a declaration read again with more or other fields", 
       command: "r9r.t",
       label  : "T",
     });
+    // addNode places a control, so a second placement under one key is a second control
     expect(model.problems).toEqual([]);
-    expect(model.repeatedKeys).toEqual([]);
+    expect(model.repeatedKeys).toEqual(["the key cmd:r9r.t appears twice in the scope a"]);
     expect(model.nodes.get("a/cmd:r9r.t")?.label).toBe("T");
   });
 

@@ -61,9 +61,9 @@ describe("review 11 item 1: a menu row and its opener", () => {
     expect(run(make(never, eq(flag, true)))).toMatch(/^rt violated/);
   });
 
-  it("is violated when the row is present only where the command is refused", () => {
+  it("is proved when the row is present only where the command is refused, as requires is not read", () => {
     expect(run(make(undefined, eq(other, false)))).toMatch(
-      /^rt violated: .*present only where the command is refused/
+      /^rt proved: reachable by menu where r11x.other = false$/
     );
   });
 
@@ -101,9 +101,11 @@ describe("review 11 item 5: max-controls counts the members of a family", () => 
       ["mc"]
     )[0];
 
-  it("is unverified when how many members the family has is not stated", () => {
+  it("is unverified when the solver cannot build a state with that many members", () => {
     const set = state("r11y.many", setOf(ref(kind("R11YMany"))));
-    expect(max(make(set), 9)).toMatch(/^mc unverified: .*can have is not stated/);
+    expect(max(make(set), 9)).toMatch(
+      /^mc unverified: .*; a state with 3 of them present was found, and whether more than 9 of them can be present together could not be decided$/
+    );
   });
 
   it("is proved when the members' type bounds the family", () => {

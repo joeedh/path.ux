@@ -26,9 +26,9 @@ describe("review 10 B1: max-controls proved only under an invariant the snapshot
           .tool(Cut, { present: eq(a, true) })
           .tool(Copy, { present: eq(b, true) });
         ux.guarantee({
-          kind: "invariant",
-          id: "inv",
-          why: "",
+          kind : "invariant",
+          id   : "inv",
+          why  : "",
           holds: not(and(eq(a, true), eq(b, true))),
         });
       })
@@ -129,14 +129,9 @@ describe("review 10 B3: a button present only while its command is refused", () 
       anyOf   : ["button"],
     };
     const out = check(app.model, rulesFor(app.model, "t", [rule]));
-    // decision: the button is never there when Save can run, so it is no route
-    expect(pick(out, ["rt"])).toEqual([
-      "rt violated: needs a route by button; has none, and 1 route(s) through a control present only where the command is refused",
-    ]);
-    expect(out.find((f) => f.rule === "rt")?.given).toEqual([
-      `present:a/cmd:${Save.id}`,
-      `requires:${Save.id}`,
-    ]);
+    // a route rule does not read requires: the button exists, so it is a route
+    expect(pick(out, ["rt"])).toEqual(["rt proved: reachable by button where r10s.mode = view"]);
+    expect(out.find((f) => f.rule === "rt")?.given).toEqual([`present:a/cmd:${Save.id}`]);
   });
 });
 
