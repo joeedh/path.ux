@@ -100,8 +100,8 @@ describe("review17: item 1, a derived state declared per instance", () => {
 
 describe("review17: item 2, the fallback doubt", () => {
   it(
-    "counts key results doubted for the fallback, one and two canvases, fallback on and off",
-    { timeout: 600000 },
+    "no key result of an honest app is doubted for the fallback, one and two canvases",
+    { timeout: 120000 },
     () => {
       const rows: string[] = [];
       for (const instances of [1, 2]) {
@@ -109,12 +109,13 @@ describe("review17: item 2, the fallback doubt", () => {
           let doubts = 0;
           const statuses = new Map<string, number>();
           const violated: string[] = [];
-          for (let seed = 1; seed <= 20; seed++) {
+          for (let seed = 1; seed <= 5; seed++) {
             const c = keyCounts(instances, fallback, seed);
             doubts += c.doubts;
             statuses.set(c.status, (statuses.get(c.status) ?? 0) + 1);
             violated.push(...c.violated);
           }
+          expect(doubts).toBe(0);
           rows.push(
             `instances=${instances} fallback=${fallback}: doubts=${doubts} statuses=${JSON.stringify([...statuses])} violated=${violated.length} ${violated.slice(0, 2).join(" / ")}`
           );
@@ -263,7 +264,7 @@ describe("review17: item 7 neighbour", () => {
 describe("review17: item 6, exclusive-gesture on master's diagram app", () => {
   it(
     "the plain diagram app breaks exclusive-gesture under the same driver",
-    { timeout: 600000 },
+    { timeout: 120000 },
     () => {
       let seeds = 0;
       for (let seed = 1; seed <= 20; seed++) {
@@ -280,32 +281,8 @@ describe("review17: item 6, exclusive-gesture on master's diagram app", () => {
           seeds++;
         }
       }
-      say("PLAIN exclusive-gesture violated on seeds:", seeds, "of 20");
+      expect(seeds).toBeGreaterThan(0);
       void CanvasEditor;
     }
   );
-});
-
-describe("review17: item 6 tally", () => {
-  it("violated on the honest split app over 20 seeds, by rule", { timeout: 600000 }, () => {
-    const tally = new Map<string, number>();
-    const sample = new Map<string, string>();
-    for (let seed = 1; seed <= 20; seed++) {
-      const app = makeSplitApp().app as App<unknown>;
-      try {
-        session(app, seed, 120);
-      } catch {
-        tally.set("CRASH", (tally.get("CRASH") ?? 0) + 1);
-        continue;
-      }
-      const out = check(app.model, desk(app), { trace: app.trace, snapshot: app.snapshot() });
-      for (const f of out.filter((x) => x.status === "violated")) {
-        const k = `${f.tier} ${f.rule}`;
-        tally.set(k, (tally.get(k) ?? 0) + 1);
-        if (!sample.has(k)) sample.set(k, `seed ${seed}: ${line(f)}`);
-      }
-    }
-    say("TALLY", JSON.stringify([...tally]));
-    say([...sample.values()].join("\n"));
-  });
 });

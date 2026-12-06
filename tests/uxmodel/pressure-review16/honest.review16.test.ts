@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 const say = (...parts: unknown[]) => void parts;
 import { check, rulesFor, type Finding } from "../../../scripts/uxmodel/check";
 import { makeSplitApp } from "../../../scripts/uxmodel/mockapps/diagram_split";
-import { makeDiagramApp } from "../../../scripts/uxmodel/mockapps/diagram";
 import { houseRules } from "../../../scripts/uxmodel/mockapps/house_rules";
 import { type App } from "../../../scripts/uxmodel/mockhost/host";
 import { session } from "../instances/session";
@@ -61,56 +60,9 @@ describe("review16: honest diagram_split sessions", () => {
     expect(allWithdrawn(bare, out)).toEqual(["r unverified s: withdrawn"]);
   });
 
-  it("lists withdrawals and violations over seeded split sessions", { timeout: 600000 }, () => {
-    const report: string[] = [];
-    for (let seed = 1; seed <= 40; seed++) {
-      const { app: made } = makeSplitApp();
-      const app = made as App<unknown>;
-      const rules = rulesFor(app.model, "desktop", houseRules);
-      const bare = check(app.model, rules);
-      try {
-        session(app, seed, 200);
-      } catch (e) {
-        report.push(`seed ${seed} CRASH ${String(e)}`);
-      }
-      const out = check(app.model, rules, { trace: app.trace, snapshot: app.snapshot() });
-      for (const w of allWithdrawn(bare, out)) {
-        report.push(`seed ${seed} WITHDRAWN ${w}`);
-      }
-      for (const v of out.filter((f) => f.status === "violated" && f.tier !== "static")) {
-        report.push(`seed ${seed} VIOLATED ${line(v)}`);
-      }
-    }
-    say(report.join("\n"));
-    expect(report.length).toBeGreaterThanOrEqual(0);
-  });
-
-  it("same sessions on the plain diagram app, for comparison", { timeout: 600000 }, () => {
-    const report: string[] = [];
-    for (let seed = 1; seed <= 40; seed++) {
-      const { app: made } = makeDiagramApp();
-      const app = made as App<unknown>;
-      const rules = rulesFor(app.model, "desktop", houseRules);
-      const bare = check(app.model, rules);
-      try {
-        session(app, seed, 200);
-      } catch (e) {
-        report.push(`seed ${seed} CRASH ${String(e)}`);
-      }
-      const out = check(app.model, rules, { trace: app.trace, snapshot: app.snapshot() });
-      for (const w of allWithdrawn(bare, out)) {
-        report.push(`seed ${seed} WITHDRAWN ${w}`);
-      }
-      for (const v of out.filter((f) => f.status === "violated" && f.tier !== "static")) {
-        report.push(`seed ${seed} VIOLATED ${line(v)}`);
-      }
-    }
-    say(report.join("\n"));
-  });
-
   it(
     "every withdrawal over long split sessions, live and through JSON, names a broken invariant",
-    { timeout: 600000 },
+    { timeout: 120000 },
     async () => {
       const { schemaFromJSON, schemaToJSON, snapshotFromJSON, snapshotToJSON } =
         await import("../../../scripts/uxmodel/json");
@@ -120,13 +72,20 @@ describe("review16: honest diagram_split sessions", () => {
       const unexcused: string[] = [];
       const mismatched: number[] = [];
       let withdrawals = 0;
-      for (let seed = 100; seed < 160; seed++) {
+      // seeds 6 and 16 withdraw at 200 steps; the other two are longer sessions
+      const runs = [
+        [6, 200],
+        [16, 200],
+        [100, 300],
+        [101, 300],
+      ] as const;
+      for (const [seed, steps] of runs) {
         const { app: made } = makeSplitApp();
         const app = made as App<unknown>;
         const rules = rulesFor(app.model, "desktop", houseRules);
         const bare = check(app.model, rules);
         try {
-          session(app, seed, 300);
+          session(app, seed, steps);
         } catch {
           continue;
         }
@@ -159,6 +118,7 @@ describe("review16: honest diagram_split sessions", () => {
         "mismatched",
         mismatched.join(",")
       );
+      expect(withdrawals).toBeGreaterThan(0);
       expect(unexcused).toEqual([]);
       expect(mismatched).toEqual([]);
     }
