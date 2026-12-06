@@ -112,14 +112,15 @@ export const DeclaredWrites: TraceRule = {
 };
 
 /**
- * An input that runs nothing changes nothing, whether a command refused it or nothing took it. A
- * refused input may change the model's `refusalWrites`, and what is derived from them.
+ * An input a command refused, whatever took it, or that nothing took, changes nothing. A refused
+ * input may change the model's `refusalWrites`, and what is derived from them. What a control, a
+ * field, a keymap's handler or a machine changes with no command is held by other checks.
  */
 export const QuietRefusal: TraceRule = {
   kind : "trace",
   id   : "trace.quiet-refusal",
   why  : "A command that says it cannot run and still changes something has half run.",
-  at   : { ran: false },
+  at   : { refusedOrUntaken: true },
   keeps: { all: true },
 };
 

@@ -32,8 +32,14 @@ export interface EventPattern {
    * leaves it out.
    */
   readonly command?: string;
-  /** False picks the inputs that ran nothing: a command that refused, or an input nothing took. */
+  /** False picks the inputs on which no command ran, whatever took them. */
   readonly ran?: boolean;
+  /**
+   * Picks the inputs the trace says should change nothing: one whose command refused it, whatever
+   * taker the record names, and one nothing took. An input an unknown taker took with no command
+   * matches unknowably.
+   */
+  readonly refusedOrUntaken?: true;
   readonly before?: Pred;
   readonly after?: Pred;
 }

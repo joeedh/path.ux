@@ -275,7 +275,7 @@ describe("T2: a slot that a mode remembers", () => {
         "rule trace.quiet-press: keep all state across a press step",
         "rule trace.restoring-rows: for each machine, keep all state at a restoring step of that machine as it was before the last step of that machine from start to away, until a step of that machine to start",
         "rule trace.declared-writes: for each command, keep all state but derived state and what the input's command declares it writes across an input that reaches that command",
-        "rule trace.quiet-refusal: keep all state across an input that runs nothing",
+        "rule trace.quiet-refusal: keep all state across an input that a command refuses or nothing takes",
         "rule t2.slot-restored: keep t2.tool at an input from [not t2.mode = paint] to [t2.mode = paint] as it was before the last input from [t2.mode = paint] to [not t2.mode = paint]",
       ]
     `);

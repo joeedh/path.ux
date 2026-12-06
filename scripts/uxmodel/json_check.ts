@@ -281,6 +281,7 @@ class FormCheck {
       this.command(o.command, `${at}.command`);
     }
     this.bool(o, "ran", at, true);
+    this.field(o, "refusedOrUntaken", at, (v) => v === true, "true", true);
     this.optPred(o, "before", at);
     this.optPred(o, "after", at);
   }

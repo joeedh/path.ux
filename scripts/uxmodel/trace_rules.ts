@@ -8,7 +8,7 @@ import {
 } from "./model";
 import { evalRecorded, predText, termsOf, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
-import { outcomeUnread } from "./trace_forms";
+import { outcomeUnread, unknownTaker } from "./trace_forms";
 import { boundWrite } from "./trace_parts";
 import { markSettling, openAfter, openBefore } from "./trace_settle";
 import { canonical } from "./trace_values";
@@ -101,6 +101,21 @@ function stepMatches(model: Model, pattern: StepPattern, event: TraceEvent): boo
 }
 
 /**
+ * Why whether an input matches the outcome a pattern asks for is not known: the trace leaves its
+ * outcome unread, or, for `refusedOrUntaken`, does not say what took an input with no command.
+ */
+function quietUnread(pattern: EventPattern, event: TraceEvent): string | undefined {
+  const unread = outcomeUnread(event);
+  if (unread !== undefined) {
+    return `${unread}, so whether it ran is not said`;
+  }
+  const untold = event.command === undefined ? unknownTaker(event) : undefined;
+  return pattern.refusedOrUntaken === true && untold !== undefined
+    ? `${untold}, so whether anything took it is not said`
+    : undefined;
+}
+
+/**
  * Tells whether an input matches a pattern. Returns undefined when the rest of the pattern
  * matches and a predicate reads a term the state does not hold, so that the answer is unknown.
  */
@@ -112,10 +127,18 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
     return false;
   }
   // an input whose outcome the trace leaves unread matches a pattern on it unknowably
-  if (pattern.ran !== undefined && outcomeUnread(event) !== undefined) {
-    return eventMatches(model, { ...pattern, ran: undefined }, event) === false ? false : undefined;
+  const onOutcome = pattern.ran !== undefined || pattern.refusedOrUntaken === true;
+  if (onOutcome && quietUnread(pattern, event) !== undefined) {
+    const rest = { ...pattern, ran: undefined, refusedOrUntaken: undefined };
+    return eventMatches(model, rest, event) === false ? false : undefined;
   }
   if (pattern.ran !== undefined && pattern.ran !== event.ran) {
+    return false;
+  }
+  // a refusal is held whatever taker the record names; a taker with no command is held elsewhere
+  const refused = event.command !== undefined && !event.ran;
+  const untaken = event.takenBy === "nothing" && !event.ran;
+  if (pattern.refusedOrUntaken === true && !refused && !untaken) {
     return false;
   }
   // a fact belongs to the input, so a predicate on either side may read it
@@ -494,7 +517,8 @@ export function evalTraceRule(
         event
       );
       // a pattern on whether the input ran says nothing where its outcome is unread
-      const outcome = at.ran === undefined ? undefined : outcomeUnread(event);
+      const outcome =
+        at.ran === undefined && at.refusedOrUntaken !== true ? undefined : quietUnread(at, event);
       const mark = markOf(key);
       const known = mark === undefined || "state" in mark ? mark : undefined;
       const moving =
@@ -507,7 +531,7 @@ export function evalTraceRule(
             : known?.open);
       if (outcome !== undefined && matches !== false) {
         uncompared++;
-        unsettled.push({ index, event, subject, why: `${outcome}, so whether it ran is not said` });
+        unsettled.push({ index, event, subject, why: outcome });
       } else if (matches === true && moving !== undefined) {
         uncompared++;
         unsettled.push({ index, event, subject, why: moving });
@@ -609,17 +633,21 @@ export function eventPatternText(pattern: EventPattern): string {
   // a command is named on an input it refused as well, so the three cases read differently
   const command = pattern.command;
   const runs =
-    command !== undefined
-      ? pattern.ran === undefined
-        ? ` that reaches ${command}`
-        : pattern.ran
-          ? ` that runs ${command}`
-          : ` that ${command} refuses`
-      : pattern.ran === undefined
-        ? ""
-        : pattern.ran
-          ? " that runs something"
-          : " that runs nothing";
+    pattern.refusedOrUntaken === true
+      ? command === undefined
+        ? " that a command refuses or nothing takes"
+        : ` that ${command} refuses or nothing takes`
+      : command !== undefined
+        ? pattern.ran === undefined
+          ? ` that reaches ${command}`
+          : pattern.ran
+            ? ` that runs ${command}`
+            : ` that ${command} refuses`
+        : pattern.ran === undefined
+          ? ""
+          : pattern.ran
+            ? " that runs something"
+            : " that runs nothing";
   const from = pattern.before === undefined ? "" : ` from [${predText(pattern.before)}]`;
   const to = pattern.after === undefined ? "" : ` to [${predText(pattern.after)}]`;
   return `${what}${runs}${from}${to}`;
