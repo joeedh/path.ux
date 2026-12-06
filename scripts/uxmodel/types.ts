@@ -134,6 +134,11 @@ function isIterable(value: unknown): value is Iterable<unknown> {
   return typeof value === "object" && value !== null && Symbol.iterator in value;
 }
 
+// typeof calls null an object
+function got(value: unknown): string {
+  return value === null ? "null" : typeof value;
+}
+
 /**
  * Checks a live value against the type its source declared. Returns a description of the first
  * mismatch, or undefined when the value fits.
@@ -141,11 +146,11 @@ function isIterable(value: unknown): value is Iterable<unknown> {
 export function validateValue(type: StateType, value: unknown): string | undefined {
   switch (type.t) {
     case "bool":
-      return typeof value === "boolean" ? undefined : `expected a boolean, got ${typeof value}`;
+      return typeof value === "boolean" ? undefined : `expected a boolean, got ${got(value)}`;
     case "number":
-      return typeof value === "number" ? undefined : `expected a number, got ${typeof value}`;
+      return typeof value === "number" ? undefined : `expected a number, got ${got(value)}`;
     case "string":
-      return typeof value === "string" ? undefined : `expected a string, got ${typeof value}`;
+      return typeof value === "string" ? undefined : `expected a string, got ${got(value)}`;
     case "enum":
       return typeof value === "string" && type.values.includes(value)
         ? undefined
@@ -170,7 +175,7 @@ export function validateValue(type: StateType, value: unknown): string | undefin
     case "ref":
       return typeof value === "string" || typeof value === "number"
         ? undefined
-        : `expected an id of a ${type.kind.name}, got ${typeof value}`;
+        : `expected an id of a ${type.kind.name}, got ${got(value)}`;
     case "optional":
       return value === undefined || value === null ? undefined : validateValue(type.of, value);
     case "set": {

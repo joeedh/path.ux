@@ -1,8 +1,6 @@
 import { nodeIdProblem, printNodeId } from "./ids";
 import { type ReadSchema } from "./json";
-import { valueFromJSON, type ValueJSON } from "./json_values";
 import { familyMember } from "./model";
-import { validateTerm } from "./predicate";
 
 type Obj = Readonly<Record<string, unknown>>;
 
@@ -44,8 +42,9 @@ function valueShapeProblem(value: unknown): string | undefined {
 
 /**
  * Lists what is wrong with a snapshot's JSON form, read against the model it was taken from: a
- * path recorded twice or not declared, a value for a fact, a value its type does not allow, and
- * a node, command or scope the model does not declare. An empty list means none.
+ * path recorded twice or not declared, a value for a fact, a value no JSON form writes, and a
+ * node, command or scope the model does not declare. A value outside its declared type is read,
+ * and left to the valid-state rule. An empty list means none.
  */
 export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
   const problems: string[] = [];
@@ -82,10 +81,10 @@ export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
         `records ${path}, a fact, which a host computes for an input and a snapshot does not hold`
       );
     } else {
+      // a value outside its type is evidence, which valid-state reports
       const shape = valueShapeProblem(value);
-      const typed = shape ?? validateTerm(term, valueFromJSON(value as ValueJSON));
-      if (typed !== undefined) {
-        fail(at, `${path}: ${typed}`);
+      if (shape !== undefined) {
+        fail(at, `${path}: ${shape}`);
       }
     }
     seen.add(path);

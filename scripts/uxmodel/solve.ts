@@ -219,6 +219,26 @@ function typedDomain(term: Term, all: Map<string, unknown[]>): unknown[] | strin
   return members;
 }
 
+const recorders: Set<Term>[] = [];
+
+/**
+ * Runs `work`, and lists every term whose values the solver searched while it ran, including the
+ * terms of the assumptions it picked. A result that came from such a search rests on the declared
+ * type of each of them.
+ */
+export function recordSearched<T>(work: () => T): {
+  readonly result: T;
+  readonly terms: Set<Term>;
+} {
+  const terms = new Set<Term>();
+  recorders.push(terms);
+  try {
+    return { result: work(), terms };
+  } finally {
+    recorders.pop();
+  }
+}
+
 /**
  * Searches for an assignment of abstract values that makes every predicate true. The search
  * covers every value of each term the predicates mention, within the universes built above.
@@ -226,6 +246,9 @@ function typedDomain(term: Term, all: Map<string, unknown[]>): unknown[] | strin
 function findModel(preds: readonly Pred[]): SolveResult {
   const all = and(...preds);
   const terms = termsOf(all);
+  for (const record of recorders) {
+    terms.forEach((term) => record.add(term));
+  }
   const atoms = atomsOf(all);
   // a threshold that is not a whole number has no witness count, and NaN holds of no set
   const odd = atoms.find((atom) => atom.op === "atLeast" && !Number.isInteger(atom.n));

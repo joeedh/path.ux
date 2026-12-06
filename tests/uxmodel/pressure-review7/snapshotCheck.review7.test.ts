@@ -44,7 +44,7 @@ describe("review 7 item 5: a malformed snapshot form", () => {
     expect(snapshotFromJSON(good(), read).values.get(n)).toBe(1);
   });
 
-  it("refuses a path recorded twice, an undeclared path, a fact, and a value of the wrong type", () => {
+  it("refuses a path recorded twice, an undeclared path and a fact, and reads a value of the wrong type", () => {
     const message = refusal({
       ...good(),
       values: [
@@ -58,9 +58,9 @@ describe("review 7 item 5: a malformed snapshot form", () => {
     expect(message).toContain("values[1]: records r7s.n a second time");
     expect(message).toContain("values[2]: records r7s.ghost, which the model does not declare");
     expect(message).toContain("values[3]: records r7s.hit, a fact");
-    expect(refusal({ ...good(), values: [["r7s.n", "three"]] })).toContain(
-      "values[0]: r7s.n: expected a number, got string"
-    );
+    // review 8: a value outside its type is read, and the valid-state rule reports it
+    const wrong = snapshotFromJSON({ ...good(), values: [["r7s.n", "three"]] }, read);
+    expect(wrong.values.get(n)).toBe("three");
   });
 
   it("refuses an undeclared node, command or scope", () => {

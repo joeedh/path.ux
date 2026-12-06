@@ -43,10 +43,15 @@ export function readValue(term: Term, value: unknown): unknown {
     : value;
 }
 
-/** Checks a value of a term against its type, as `validateValue` does, reading none as unset. */
+/**
+ * Checks a value of a term against its type, as `validateValue` does. A term that names a value
+ * for none may hold it or any other unset value.
+ */
 export function validateTerm(term: Term, value: unknown): string | undefined {
   const read = readValue(term, value);
-  return read === undefined && term.none !== undefined ? undefined : validateValue(term.type, read);
+  return read === undefined && term.none !== undefined
+    ? undefined
+    : validateValue(term.type, value);
 }
 
 /** Declares a fact the host computes for an input event, such as what a press landed on. */

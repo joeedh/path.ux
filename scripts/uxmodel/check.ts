@@ -28,8 +28,16 @@ import {
   type Rule,
   type Waiver,
 } from "./model";
-import { always, evalRecorded, predText, termsOf, validateTerm, type Pred } from "./predicate";
-import { satisfiable } from "./solve";
+import {
+  always,
+  evalRecorded,
+  predText,
+  termsOf,
+  validateTerm,
+  type Pred,
+  type Term,
+} from "./predicate";
+import { recordSearched, satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkTraceRule } from "./trace_rules";
 import { typeText, type StateType } from "./types";
@@ -312,6 +320,35 @@ function unknownRule(subject: string, message: string): Finding {
  * invariant the evidence breaks is reported as unverified.
  */
 /**
+ * Lists the terms the evidence shows holding a value outside their declared type, in a snapshot
+ * or in the state or facts of a traced input.
+ */
+function illTyped(evidence: Evidence): Set<Term> {
+  const maps = [
+    ...(evidence.snapshot === undefined ? [] : [evidence.snapshot.values]),
+    ...(evidence.trace ?? []).flatMap((event) => [
+      event.before.values,
+      event.after.values,
+      ...(event.facts === undefined ? [] : [event.facts]),
+    ]),
+  ];
+  const out = new Set<Term>();
+  for (const values of maps) {
+    for (const [term, value] of values) {
+      if (validateTerm(term, value) !== undefined) {
+        out.add(term);
+      }
+    }
+  }
+  return out;
+}
+
+/** Names the assumption that a term holds only values of its declared type. */
+function typeId(term: Term): string {
+  return `type:${term.path}`;
+}
+
+/**
  * The problems of rows that neither the host nor the analysis ever fires, such as a key row out
  * of the start state. Every result already treats such a row as absent, so these problems
  * withdraw nothing.
@@ -393,20 +430,33 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   for (const impl of model.implementations) {
     out.push(...checkImplementation(model, impl));
   }
+  // a static result that searched a term's values rests on the term's declared type, which a
+  // value outside it refutes
+  const refuted = illTyped(evidence);
+  const typesOf = (terms: Set<Term>) => [...terms].filter((t) => refuted.has(t)).map(typeId);
   // invariants that cannot hold together would prove anything, so each is tested with the rest
   for (const entry of assumptions) {
-    if (satisfiable(entry.pred, frame.assume).status === "no") {
+    const { result, terms } = recordSearched(() => satisfiable(entry.pred, frame.assume));
+    if (result.status === "no") {
+      const types = typesOf(terms);
       out.push({
         rule   : entry.id,
         status : "violated",
         tier   : "static",
         subject: predText(entry.pred),
         message: "cannot hold together with the other invariants over the same state",
+        ...(types.length > 0 ? { given: types } : {}),
       });
     }
   }
   for (const rule of rules.rules) {
-    for (const finding of checkRule(frame, rule)) {
+    const { result: found, terms } = recordSearched(() => checkRule(frame, rule));
+    const types = typesOf(terms);
+    for (const checked of found) {
+      const finding =
+        types.length > 0 && checked.tier === "static"
+          ? { ...checked, given: [...(checked.given ?? []), ...types] }
+          : checked;
       // a path through a machine is judged by what its handlers and commands declare they write,
       // and what a check names itself, such as an exclusive gesture, is added after those
       const handlers = [
@@ -443,11 +493,12 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     out.push(...profileInTrace(frame.profile, evidence.trace));
   }
 
-  const broken = new Set(
-    out
+  const broken = new Set([
+    ...[...refuted].map(typeId),
+    ...out
       .filter((finding) => finding.status === "violated")
-      .flatMap((finding) => [finding.rule, ...(finding.breaks ?? [])])
-  );
+      .flatMap((finding) => [finding.rule, ...(finding.breaks ?? [])]),
+  ]);
   const used = new Set<Waiver>();
   const settled = out.map((finding): Finding => {
     const lost = finding.given?.find((id) => broken.has(id));
