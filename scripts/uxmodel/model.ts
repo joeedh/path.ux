@@ -476,8 +476,9 @@ export class Model {
    */
   readonly withdrawn: string[] = [];
   /**
-   * Problems a JSON form recorded that this model does not derive again, such as a machine row
-   * whose handler the writer's host lacked. They are kept for display and decide nothing.
+   * Problems a JSON form recorded that this model does not derive again, such as two tools the
+   * writer's host registered under one id. The checker cannot confirm them, so it reports none
+   * of them, and each one withdraws every decided result as a model problem does.
    */
   readonly formProblems: string[] = [];
 

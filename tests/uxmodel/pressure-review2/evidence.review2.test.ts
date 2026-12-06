@@ -96,10 +96,13 @@ describe("review 2: node ids", () => {
     model.addNode({ scope: "ed", key: "cell:a/a", roles: [] });
     model.addNode({ scope: "ed", key: "cell:a/", roles: [] });
     const findings = check(model, { name: "r", rules: [uniqueKeys] });
-    // FIXED: a pattern with two wildcards is refused as malformed, and no family is made of it
+    // FIXED: a pattern with two wildcards is refused as malformed, and no family is made of it.
+    // Review 8: the refused family's members may still collide, so nothing is proved
+    const problem =
+      "the key pattern cell:*/* in the scope ed has 2 wildcards, and a family pattern has exactly one";
     expect(findings.map((f) => `${f.status} ${f.rule}: ${f.message}`)).toEqual([
-      "violated well-formed: the key pattern cell:*/* in the scope ed has 2 wildcards, and a family pattern has exactly one",
-      "proved uk: 2 node keys are unique within their scopes",
+      `violated well-formed: ${problem}`,
+      `unverified uk: 2 node keys are unique within their scopes, but ${problem}`,
     ]);
   });
 

@@ -15,11 +15,11 @@ import { checkEnabled, definitionsInSnapshot, profileInTrace } from "./check_evi
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
 import { checkMaxControls, checkMinTarget, checkUniqueKeys } from "./check_nodes";
-import { strayNames, withdrawForStrayNames } from "./check_terms";
+import { strayNames, withdraw, withdrawForStrayNames } from "./check_terms";
 import { checkConsistentVia, checkRoute } from "./check_routes";
 import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
-import { DESKTOP, startCommand, transitionText, type Profile } from "./machine";
+import { DESKTOP, rowProblem, startCommand, transitionText, type Profile } from "./machine";
 import {
   implId,
   protocolRules,
@@ -311,6 +311,20 @@ function unknownRule(subject: string, message: string): Finding {
  * Invariants in the rule set are assumptions for the static proofs. A proof that rests on an
  * invariant the evidence breaks is reported as unverified.
  */
+/**
+ * The problems of rows that neither the host nor the analysis ever fires, such as a key row out
+ * of the start state. Every result already treats such a row as absent, so these problems
+ * withdraw nothing.
+ */
+function deadRows(model: Model): string[] {
+  return [...model.machines.values()].flatMap((def) =>
+    def.transitions.flatMap((t, i) => {
+      const problem = rowProblem(def, i);
+      return problem === undefined ? [] : [`machine ${def.id}: ${transitionText(t)}: ${problem}`];
+    })
+  );
+}
+
 export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Finding[] {
   const assumptions: Assumption[] = model.definitions.map((definition) => ({
     id  : `definition:${definition.term.path}`,
@@ -331,22 +345,29 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   };
   const out: Finding[] = [];
 
+  // the unique-keys rule reports a key that appears twice, where one is applied
+  const keysRule = rules.rules.some((rule) => rule.kind === "unique-keys");
+  const unknownStarts: string[] = [];
   for (const problem of model.problems) {
-    if (!problem.includes("appears twice")) {
-      out.push({
-        rule   : "well-formed",
-        status : "violated",
-        tier   : "static",
-        subject: "model",
-        message: problem,
-      });
+    if (keysRule && problem.includes("appears twice")) {
+      continue;
     }
+    out.push({
+      rule   : "well-formed",
+      status : "violated",
+      tier   : "static",
+      subject: "model",
+      message: problem,
+    });
   }
   // a command a row starts on may be registered after the machine, so it is looked up here
   for (const def of model.machines.values()) {
     for (const t of def.transitions) {
       const command = startCommand(t.on);
       if (command !== undefined && !model.commands.has(command)) {
+        unknownStarts.push(
+          `machine ${def.id}: ${transitionText(t)}: ${command} is not a command of the model`
+        );
         out.push({
           rule   : "well-formed",
           status : "violated",
@@ -501,7 +522,13 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         "the guarantee is written as code, which the JSON form does not hold; supply it in the reader's code to check it",
     });
   }
-  return withdrawForStrayNames(settled, strayNames(model, rules, evidence));
+  // any result may rest on the declaration a problem is about, and a problem only the JSON form
+  // states is not confirmed here, so it withdraws without being reported
+  const exempt = new Set([...unknownStarts, ...deadRows(model)]);
+  const problems = [...new Set([...model.problems, ...model.formProblems])].filter(
+    (problem) => !exempt.has(problem)
+  );
+  return withdrawForStrayNames(withdraw(settled, problems), strayNames(model, rules, evidence));
 }
 
 /** Tells whether a waiver's reason was judged for the profile a rule set is checked under. */

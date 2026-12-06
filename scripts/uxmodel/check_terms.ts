@@ -179,7 +179,6 @@ export function withdrawForStrayNames(
   if (reasons.length === 0) {
     return [...findings];
   }
-  const why = reasons.join("; ");
   return [
     ...reasons.map((message): Finding => ({
       rule   : "well-formed",
@@ -188,10 +187,24 @@ export function withdrawForStrayNames(
       subject: "names",
       message,
     })),
-    ...findings.map((finding): Finding =>
-      finding.status === "unverified" || finding.status === "waived"
-        ? finding
-        : { ...finding, status: "unverified", message: `${finding.message}, but ${why}` }
-    ),
+    ...withdraw(findings, reasons),
   ];
+}
+
+/**
+ * Turns every proved, observed or violated finding into an unverified one that names the
+ * reasons. A finding that states one of the reasons itself stands.
+ */
+export function withdraw(findings: readonly Finding[], reasons: readonly string[]): Finding[] {
+  if (reasons.length === 0) {
+    return [...findings];
+  }
+  const why = reasons.join("; ");
+  return findings.map((finding): Finding =>
+    finding.status === "unverified" ||
+    finding.status === "waived" ||
+    reasons.includes(finding.message)
+      ? finding
+      : { ...finding, status: "unverified", message: `${finding.message}, but ${why}` }
+  );
 }
