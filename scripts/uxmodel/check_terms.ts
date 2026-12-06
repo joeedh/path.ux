@@ -9,7 +9,7 @@ function patternTerms(pattern: EventPattern | undefined): Term[] {
   );
 }
 
-/** Lists the terms a rule names. A rule written as code names none that can be read. */
+/** Lists the terms a rule names. A rule written as code names those it declares it reads. */
 export function ruleTerms(rule: Rule): Term[] {
   switch (rule.kind) {
     case "enabled":
@@ -26,6 +26,8 @@ export function ruleTerms(rule: Rule): Term[] {
         ...(rule.keeps !== undefined && "terms" in rule.keeps ? rule.keeps.terms : []),
         ...(rule.ensures === undefined ? [] : termsOf(rule.ensures)),
       ];
+    case "custom":
+      return [...(rule.reads?.terms ?? [])];
     default:
       return [];
   }
@@ -108,6 +110,9 @@ export function strayNames(model: Model, rules: RuleSet): string[] {
     ...[...model.kinds.values()].flatMap((k) => kindsIn(ref(k))),
     ...terms.flatMap((term) => kindsIn(term.type)),
     ...model.implementations.flatMap(claimKinds),
+    ...[...model.guarantees, ...rules.rules]
+      .flatMap((rule) => (rule.kind === "custom" ? (rule.reads?.kinds ?? []) : []))
+      .flatMap((k) => kindsIn(ref(k))),
   ];
   const paths = clashes(terms, (term) => term.path);
   const names = clashes(kinds, (k) => k.name);

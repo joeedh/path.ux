@@ -247,20 +247,25 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
           const absent =
             (tier === "trace" && evidence.trace === undefined) ||
             (tier === "snapshot" && evidence.snapshot === undefined);
+          // a model read from JSON rebuilt its terms, and the rule may name code's own
+          const unread = !absent && model.fromJSON && rule.reads === undefined;
           return {
             rule  : rule.id,
-            status: absent
-              ? "unverified"
-              : !result.ok
-                ? "violated"
-                : tier === "static"
-                  ? "proved"
-                  : "observed",
+            status:
+              absent || unread
+                ? "unverified"
+                : !result.ok
+                  ? "violated"
+                  : tier === "static"
+                    ? "proved"
+                    : "observed",
             tier,
             subject: result.subject,
             message: absent
               ? `${result.message}; the rule reports ${tier} evidence, and none was supplied`
-              : result.message,
+              : unread
+                ? `${result.message}; the model was read from JSON, and the rule may name a term or kind the reader rebuilt: declare \`reads\` to have it checked`
+                : result.message,
           };
         });
 

@@ -346,8 +346,19 @@ export type Rule =
       readonly why: string;
       /** The rule in words, for the text form. */
       readonly text: string;
+      /**
+       * The terms and kinds the check names in code. On a model read from JSON a custom rule
+       * without them decides nothing, since it may name one the reader rebuilt.
+       */
+      readonly reads?: CustomReads;
       readonly check: (model: Model, evidence: CustomEvidence) => readonly CustomResult[];
     };
+
+/** What a custom rule's code names, which the checker compares with the model's own objects. */
+export interface CustomReads {
+  readonly terms?: readonly Term[];
+  readonly kinds?: readonly Kind[];
+}
 
 /** The evidence a check was run with, which a custom rule may read. */
 export interface CustomEvidence {
@@ -430,6 +441,8 @@ export class Model {
   /** Every problem met while registering, such as a key used twice in one scope. */
   readonly problems: string[] = [];
   keyFallbacks: KeyFallbacks = { otherEditors: false };
+  /** True for a model read from its JSON form, whose terms and kinds code did not build. */
+  fromJSON = false;
 
   addKind(k: Kind) {
     const known = this.kinds.get(k.name);

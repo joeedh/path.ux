@@ -476,6 +476,7 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
   const { protocols } = code;
   const lookup = new JsonLookup(json.kinds, json.terms, code.terms, code.kinds);
   const model = new Model();
+  model.fromJSON = true;
   for (const name of json.declaredKinds) {
     model.kinds.set(name, lookup.kind(name));
   }

@@ -78,6 +78,7 @@ export const Modal: ProtocolDef = {
         id   : `Modal.escape-leaves@${implId(impl)}`,
         why  : "Escape is the key people try first when they want out.",
         text : `require Escape to run ${leave} in ${impl.scope}`,
+        reads: {},
         check: (model) => {
           const escape = judgeBindings(model, impl.scope, []).filter(
             (entry) => entry.candidate.chord === "Escape" && entry.verdict !== "dead"
@@ -109,6 +110,7 @@ export const Searchable: ProtocolDef = {
         id   : `Searchable.has-a-field@${implId(impl)}`,
         why  : "A list that claims to be searchable needs somewhere to type the search.",
         text : `require a node with the role search-field in ${impl.scope}`,
+        reads: {},
         check: (model) => {
           const fields = [...model.nodes.values()].filter(
             (node) => node.scope === impl.scope && node.roles.includes("search-field")
