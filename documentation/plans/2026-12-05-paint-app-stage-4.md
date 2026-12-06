@@ -1,12 +1,13 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Step 4.0 is done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 and 4.1 are done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
 - The language is described in [the language plan](2026-12-03-ux-model-language.md). The checker it runs is on `master` since 2026-12-05 ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md)).
 - The app is on the branch `paint-app`, in `paint/`. [The UX review](2026-12-04-paint-app-ux-review.md) holds 46 findings about it that nothing has fixed.
 - [What the pressure test changed](2026-12-05-paint-app-stage-4-pressure-test.md) is a file of its own.
+- Sections 7 to 9 are in [the acceptance checks](2026-12-05-paint-app-stage-4-checks.md), and [the reviews](2026-12-05-paint-app-stage-4-reviews.md) have a record of their own.
 
 ## 1. What the stage has to answer
 
@@ -106,13 +107,19 @@ Each step ends with typecheck, the unit tests, eslint and the app's Playwright s
 
 ### Slice A: keys, controls and snapshots
 
-### 4.1 What the language needs for slice A — todo
+### 4.1 What the language needs for slice A — done 2026-12-05
 
-- [ ] **A model read from JSON (C12, D5).** A schema and a snapshot each have a typed JSON form, with a reader and a writer. The mock apps are written out and read back, and the checker's findings must not change.
-- [ ] **A stage for an area's `on_keydown`** in the key order. The pressure test found that the mock's order already matches path.ux's in the other stages, and that the order is held in one place.
-- [ ] **A value that stands for "none".** A term can name the value its host uses for unset, so that -1 in `activeShape` reads as empty.
-- [ ] **A command's attributes:** whether it can be undone, and whether it finishes later.
-- [ ] **A control that writes its own term (D10).**
+Landed on `master` after three reviews by fresh agents. [The record](2026-12-05-paint-app-stage-4-reviews.md) holds what each review found.
+
+- [x] **A model and a snapshot read from JSON (C12, D5).** `schemaToJSON`, `schemaFromJSON`, `snapshotToJSON` and `snapshotFromJSON` in scripts/uxmodel/json.ts. The reader builds through the `Model` methods, and refuses a malformed form with one error.
+  - The code that runs the checker passes the reader every term, kind and rule that its rule sets, protocols and profiles name. A rule written as code that is not passed is reported `unverified`.
+- [x] **A stage for an editor's own key handler**, `KeyChainDef.handler`. A binding there may have no command.
+- [x] **A value that stands for "none"**, `Term.none`. Unset is `undefined`, `null` or that value, in the evaluator, the solver and the trace comparison alike.
+- [x] **A command's attributes**, `undoable` and `asynchronous`.
+- [x] **A control that writes its own terms (D10)**, `NodeDef.writes`, a list.
+- [x] **Ids as three fields (O4)** in scripts/uxmodel/ids.ts, and command ids with arguments (O5).
+- [x] **A guard on term and kind identity.** The checker compares terms and kinds by identity. When two objects share a path or a name anywhere in the model, the rules or the evidence, every result is withdrawn.
+- Left for slice B: a key in the handler stage that changes state declares no writes, so a trace says nothing about it.
 
 ### 4.2 The adapter: what the app is — todo
 
@@ -224,46 +231,6 @@ What the planning session expects, corrected by the pressure test, to be checked
 - [ ] Update the task list: each task in group C, and B6, B7 and B11, with what was done and what was left.
 - [ ] Update the language plan where the stage showed a statement to be wrong.
 
-## 7. Acceptance checks
+## 7 to 9. Acceptance checks, the record, and risks
 
-One for each row of the integration plan's table that belongs to the desktop app. A check passes when the thing was done and its result written down, whichever way the result went. The pressure test found five of the first draft's checks unable to fail, and each now compares against something the adapter did not produce.
-
-| The app has                                             | The check                                                                                                                                                                        |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Menus built from data                                   | Every menu row is in the schema with its command and arguments, and no menu was opened to get it. The count matches one taken by opening each menu.                              |
-| A brush kept across a mode switch                       | The slot rule holds on a trace that leaves the paint mode and comes back. A test build that resets the brush on the switch makes it `violated`.                                  |
-| Raster and vector layers                                | A rule over raster layers and one over vector layers are decided, with no counterexample that is a layer of both kinds.                                                          |
-| Two canvas editors on one document                      | A snapshot holds zoom and pan for each. A trace of a view command names the canvas it changed, compared with the canvas the pixels changed on.                                   |
-| Paste, whose `canRun` answers later                     | With a clipboard that answers after a delay, the snapshot's pending mark agrees with the menu row's `aria-disabled`. A paste is not recorded as settled before its shapes exist. |
-| A stroke that Escape cancels                            | The paint machine is decided by `machines-sound`. A recorded Escape is `observed` to restore the pixel hash, and a test build that skips the restore makes it `violated`.        |
-| A stroke that marks the canvas on the press             | `quiet-press` reports the stroke's press row, and D2's two ways out are both tried and compared.                                                                                 |
-| Paint mode and shape mode                               | Each mode key pressed in the other mode is recorded as taken by nothing, which tests the conditions written by hand.                                                             |
-| Hotkeys in an editor, on the screen and in `on_keydown` | The Space key is in the model through the `on_keydown` stage, and U9 and U11 are reported by a rule.                                                                             |
-| Shapes selected in two editors                          | `Selection` is claimed twice over one term. A selection made in the Layers list is recorded as the same change the canvas makes.                                                 |
-| Brush settings bound to datapaths                       | Each bound widget is a control with its term. A slider drag is recorded as inputs that change only that term.                                                                    |
-| A command on a button, a menu row and a hotkey          | The three routes of Undo, Redo and New Raster Layer are in the schema, and the `enabled` rule compares the three controls on a snapshot.                                         |
-| Tools drawn only in their own mode                      | The controls a paint mode snapshot marks absent are the ones a comparison of the two built pages finds only in the shape mode.                                                   |
-| The canvas's own pointer listeners                      | The lint reports each raw listener of section 2, and each is covered by a declared surface or listed as not covered.                                                             |
-| Shapes as press targets                                 | A shape's measured size is in a snapshot, and `min-target` is decided for it.                                                                                                    |
-
-## 8. What the record holds
-
-A file of its own, `2026-12-05-paint-app-stage-4-record.md`, written in step 4.11.
-
-- **The two counts that answer the question.** Faults the rules found that the review did not have, and review findings that no rule could state, each as a list.
-- **The sorting of all 46 findings**, beside what step 4.9 expected.
-- **What did not fit the language**, each with the smallest example from the app. Bound widgets (D10), the canvas's choice on a press (D1) and commands with arguments (O5) are the three the plan already expects.
-- **Cost.** Lines of adapter, lines of model written by hand, lines the app changed to be described, lines the library changed. Hours of agent time by step. The counts of `requires` closed and left opaque, and of terms declared by hand.
-- **Checker faults found on a real app**, each with its probe.
-- **What the unreviewed last round of checker fixes got wrong**, if anything showed.
-- **What stage 7 should expect** when the rule set is moved to touch.
-
-## 9. Risks
-
-- **Much of the app's state changes with no command.** Every bound widget on a `noUndo` property writes directly. The rules about routes, refusals and enabled controls say nothing about those controls, and they are most of the Properties editor.
-- **Nearly half the `canRun` may stay opaque.** A rule over an opaque command is tested on snapshots and traces and proved for no state. The static tier would then say little about this app.
-- **The recorder's end of an input may never come.** A watcher with a trailing debounce fires up to 200 ms later, and a clipboard prompt can wait on the user. The stated time limit turns that into an input marked not settled, which the checker reads as `unverified`.
-- **The context names the wrong canvas.** A view command from the main menu reaches the canvas whose context was pushed last. The recorder takes the instance from the event, so a trace will show a command changing a canvas other than the one the input went to. That is a real finding, and the plan does not hide it.
-- **The checks over a trace were not reviewed after their last fixes.** Steps 4.4 and 4.8 sort each finding by where the fault is, so a wrong claim by the checker is caught there and not passed to the app as a fault.
-- **Reading the model from the app can hide a fault.** Where the adapter reads a fact from the record the control itself uses, the two always agree. Each acceptance check compares against something else for that reason.
-- **Size.** Instances (4.5) and the recorder (4.6) are each far larger than their lines here. Slice A is the answer to that: it needs neither.
+These three sections are in [a file of their own](2026-12-05-paint-app-stage-4-checks.md), with their numbers kept.
