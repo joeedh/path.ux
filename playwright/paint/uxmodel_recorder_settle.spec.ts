@@ -15,6 +15,7 @@ import { openRows } from "./uxmodel_dom";
 import {
   expectResults,
   finish,
+  traceFindings,
   readModel,
   startRecording,
   type RecorderWindow,
@@ -241,3 +242,39 @@ for (const key of ["Shift", "Control+z"]) {
     expect(zoomed).toEqual([ids[0]]);
   });
 }
+
+test("with the canvas used last joined away, a View command names no instance", async ({
+  page,
+}) => {
+  await startRecording(page, schema, () => splitCanvas(page));
+  const press = await docToPage(page, 200, 200, 1);
+  await page.mouse.click(press.x, press.y);
+  await screenPasses(page);
+  // the canvas just pressed is merged into the other, as dragging the border away does
+  await page.evaluate(() => {
+    type Sarea = { area?: { constructor: { define(): { areaname: string } } } };
+    type Screen = { sareas: Sarea[]; collapseArea(sarea: Sarea): void };
+    const screen = (window as unknown as { C: { screen: Screen } }).C.screen;
+    const canvases = screen.sareas.filter(
+      (s) => s.area?.constructor.define().areaname === "paint_canvas"
+    );
+    screen.collapseArea(canvases[1]);
+  });
+  await expect.poll(async () => (await canvasViews(page)).length).toBe(1);
+  await screenPasses(page);
+  await zoomInFromMenu(page);
+  await allClosed(page);
+  const json = await traceOf(page);
+  const done = await finish(page, schema, "in-use-closed");
+  expectResults("in-use-closed", done);
+  const zoom = json.events.find((e) => e.input === "click menu.View/cmd:view.zoom(dir=1)");
+  expect(zoom?.command).toBe("view.zoom(dir=1)");
+  expect(zoom?.instance).toBeUndefined();
+  // what the command wrote to a canvas cannot be held to one, so the checker doubts it
+  const doubts = traceFindings(done.model, done.trace).findings.filter(
+    (f) => f.status === "unverified" && f.message.includes("input " + json.events.indexOf(zoom!))
+  );
+  expect(doubts.map((f) => `${f.rule}: ${f.message}`)).toContainEqual(
+    expect.stringMatching(/instance/)
+  );
+});
