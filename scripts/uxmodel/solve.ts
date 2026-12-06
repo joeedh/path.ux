@@ -176,9 +176,11 @@ function universes(
 
 function domainOf(term: Term, all: Map<string, unknown[]>): unknown[] | string {
   const domain = typedDomain(term, all);
-  // a term that names a value for none can be unset whatever its type
-  const unsettable = term.none !== undefined && term.type.t !== "optional" && term.type.t !== "set";
-  return unsettable && typeof domain !== "string" ? [undefined, ...domain] : domain;
+  // a term that names a value for none can be unset whatever its type, a set included
+  if (typeof domain === "string" || term.none === undefined || domain.includes(undefined)) {
+    return domain;
+  }
+  return [undefined, ...domain];
 }
 
 function typedDomain(term: Term, all: Map<string, unknown[]>): unknown[] | string {
