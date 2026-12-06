@@ -453,6 +453,11 @@ export class Model {
    * one path. The checker withdraws every result for each reason, as it does for the live model.
    */
   readonly withdrawn: string[] = [];
+  /**
+   * Problems a JSON form recorded that this model does not derive again, such as a machine row
+   * whose handler the writer's host lacked. They are kept for display and decide nothing.
+   */
+  readonly formProblems: string[] = [];
 
   addKind(k: Kind) {
     const known = this.kinds.get(k.name);
@@ -574,6 +579,15 @@ export class Model {
 
   guarantee(rule: Rule) {
     this.guarantees.push(rule);
+  }
+
+  waive(waiver: Waiver) {
+    this.waivers.push(waiver);
+  }
+
+  define(term: Term, is: Pred) {
+    this.addTerm(term);
+    this.definitions.push({ term, is });
   }
 
   routesTo(command: string): RouteDef[] {

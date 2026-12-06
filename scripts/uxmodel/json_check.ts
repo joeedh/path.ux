@@ -32,6 +32,31 @@ class FormCheck {
   readonly paths = new Set<string>();
   readonly commands = new Set<string>();
   readonly nodes = new Set<string>();
+  readonly scopes = new Set<string>();
+  readonly keymaps = new Set<string>();
+  readonly machines = new Set<string>();
+
+  /** Adds a declared name, and refuses one that is declared twice. */
+  declare(names: Set<string>, name: string | undefined, at: string, what: string) {
+    if (name === undefined) {
+      return;
+    }
+    if (names.has(name)) {
+      this.fail(at, `declares the ${what} ${name} a second time`);
+    }
+    names.add(name);
+  }
+
+  /** Refuses a name that no entry of the form declares. */
+  known(names: ReadonlySet<string>, value: unknown, at: string, what: string) {
+    if (typeof value !== "string" || !names.has(value)) {
+      this.fail(at, `names the ${what} ${JSON.stringify(value)}, which the form does not declare`);
+    }
+  }
+
+  scope(value: unknown, at: string) {
+    this.known(this.scopes, value, at, "scope");
+  }
 
   fail(at: string, message: string) {
     this.problems.push(`${at}: ${message}`);
@@ -242,7 +267,9 @@ class FormCheck {
     if (o.step !== undefined) {
       const step = this.obj(o.step, `${at}.step`);
       if (step !== undefined) {
-        this.str(step, "machine", `${at}.step`, true);
+        if (step.machine !== undefined) {
+          this.known(this.machines, step.machine, `${at}.step.machine`, "machine");
+        }
         this.str(step, "on", `${at}.step`, true);
         this.bool(step, "restores", `${at}.step`, true);
         this.oneOf(step, "from", `${at}.step`, ["start", "away"], true);
@@ -285,7 +312,9 @@ class FormCheck {
             this.fail(`${at}.anyOf[${i}]`, `${via} is not a way to reach a command`);
           }
         });
-        this.str(o, "scope", at, true);
+        if (o.scope !== undefined) {
+          this.scope(o.scope, `${at}.scope`);
+        }
         return;
       }
       case "enabled":
@@ -359,10 +388,25 @@ export function schemaProblems(json: Obj): string[] {
     if (o?.parent !== undefined) {
       c.kind(o.parent, `kinds[${i}].parent`);
     }
-    if (name !== undefined) {
-      c.kinds.add(name);
-    }
+    c.declare(c.kinds, name, `kinds[${i}].name`, "kind");
   });
+  const declareAll = (key: string, field: string, names: Set<string>, what: string) => {
+    c.list(json[key], key).forEach((entry, i) => {
+      const o = c.obj(entry, `${key}[${i}]`);
+      c.declare(
+        names,
+        o === undefined ? undefined : c.str(o, field, `${key}[${i}]`),
+        `${key}[${i}]`,
+        what
+      );
+    });
+  };
+  declareAll("scopes", "id", c.scopes, "scope");
+  declareAll("keymaps", "id", c.keymaps, "keymap");
+  declareAll("machines", "id", c.machines, "machine");
+  declareAll("commands", "id", c.commands, "command");
+  declareAll("chains", "scope", new Set(), "key chain of the scope");
+  declareAll("surfaces", "node", new Set(), "surface of the node");
   const terms = c.list(json.terms, "terms").map((entry, i) => {
     const o = c.obj(entry, `terms[${i}]`);
     const path = o === undefined ? undefined : c.str(o, "path", `terms[${i}]`);
@@ -381,19 +425,17 @@ export function schemaProblems(json: Obj): string[] {
       c.field(o, "none", `terms[${i}]`, isScalar, "a string, number or boolean", true);
     }
   });
-  const commands = c.list(json.commands, "commands").map((entry, i) => {
-    const o = c.obj(entry, `commands[${i}]`);
-    const id = o === undefined ? undefined : c.str(o, "id", `commands[${i}]`);
-    if (id !== undefined) {
-      c.commands.add(id);
-    }
-    return o;
-  });
+  const commands = c
+    .list(json.commands, "commands")
+    .map((entry) => (isObj(entry) ? entry : undefined));
   const nodes = c.list(json.nodes, "nodes").map((entry, i) => {
     const o = c.obj(entry, `nodes[${i}]`);
     const id = o === undefined ? undefined : c.obj(o.id, `nodes[${i}].id`);
     if (id !== undefined) {
       const scope = c.str(id, "scope", `nodes[${i}].id`);
+      if (scope !== undefined) {
+        c.scope(scope, `nodes[${i}].id.scope`);
+      }
       const kind = c.str(id, "kind", `nodes[${i}].id`, true);
       const subject = c.str(id, "subject", `nodes[${i}].id`);
       if (
@@ -406,7 +448,7 @@ export function schemaProblems(json: Obj): string[] {
         if (problem !== undefined) {
           c.fail(`nodes[${i}].id`, problem);
         }
-        c.nodes.add(printNodeId(parts));
+        c.declare(c.nodes, printNodeId(parts), `nodes[${i}].id`, "node");
       }
     }
     return o;
@@ -432,10 +474,11 @@ export function schemaProblems(json: Obj): string[] {
   c.list(json.scopes, "scopes").forEach((entry, i) => {
     const o = c.obj(entry, `scopes[${i}]`);
     if (o !== undefined) {
-      c.str(o, "id", `scopes[${i}]`);
       c.str(o, "title", `scopes[${i}]`);
       c.oneOf(o, "kind", `scopes[${i}]`, SCOPE_KINDS);
-      c.str(o, "parent", `scopes[${i}]`, true);
+      if (o.parent !== undefined) {
+        c.scope(o.parent, `scopes[${i}].parent`);
+      }
     }
   });
   commands.forEach((o, i) => {
@@ -475,12 +518,16 @@ export function schemaProblems(json: Obj): string[] {
     if (o !== undefined) {
       c.command(o.command, `${at}.command`);
       c.oneOf(o, "via", at, VIAS);
-      c.str(o, "scope", at);
+      c.scope(o.scope, `${at}.scope`);
       if (o.node !== undefined) {
         c.node(o.node, `${at}.node`);
       }
-      for (const key of ["chord", "keymap", "machine"]) {
-        c.str(o, key, at, true);
+      c.str(o, "chord", at, true);
+      if (o.keymap !== undefined) {
+        c.known(c.keymaps, o.keymap, `${at}.keymap`, "keymap");
+      }
+      if (o.machine !== undefined) {
+        c.known(c.machines, o.machine, `${at}.machine`, "machine");
       }
     }
   });
@@ -488,7 +535,6 @@ export function schemaProblems(json: Obj): string[] {
     const at = `keymaps[${i}]`;
     const o = c.obj(entry, at);
     if (o !== undefined) {
-      c.str(o, "id", at);
       c.optPred(o, "when", at);
       c.list(o.bindings, `${at}.bindings`).forEach((b, j) => {
         const binding = c.obj(b, `${at}.bindings[${j}]`);
@@ -504,14 +550,18 @@ export function schemaProblems(json: Obj): string[] {
   c.list(json.chains, "chains").forEach((entry, i) => {
     const o = c.obj(entry, `chains[${i}]`);
     if (o !== undefined) {
-      c.str(o, "scope", `chains[${i}]`);
-      c.strings(o.keymaps, `chains[${i}].keymaps`);
+      c.scope(o.scope, `chains[${i}].scope`);
+      c.list(o.keymaps, `chains[${i}].keymaps`).forEach((id, j) =>
+        c.known(c.keymaps, id, `chains[${i}].keymaps[${j}]`, "keymap")
+      );
       c.str(o, "handler", `chains[${i}]`, true);
     }
   });
   const fallbacks = c.obj(json.keyFallbacks, "keyFallbacks");
   if (fallbacks !== undefined) {
-    c.str(fallbacks, "screenKeymap", "keyFallbacks", true);
+    if (fallbacks.screenKeymap !== undefined) {
+      c.known(c.keymaps, fallbacks.screenKeymap, "keyFallbacks.screenKeymap", "keymap");
+    }
     c.bool(fallbacks, "otherEditors", "keyFallbacks");
   }
   c.list(json.machines, "machines").forEach((entry, i) => {
@@ -520,7 +570,6 @@ export function schemaProblems(json: Obj): string[] {
     if (o === undefined) {
       return;
     }
-    c.str(o, "id", at);
     c.str(o, "initial", at);
     c.optPred(o, "when", at);
     c.list(o.transitions, `${at}.transitions`).forEach((t, j) => {
@@ -548,8 +597,10 @@ export function schemaProblems(json: Obj): string[] {
     const o = c.obj(entry, `surfaces[${i}]`);
     if (o !== undefined) {
       c.node(o.node, `surfaces[${i}].node`);
-      c.str(o, "scope", `surfaces[${i}]`);
-      c.strings(o.machines, `surfaces[${i}].machines`);
+      c.scope(o.scope, `surfaces[${i}].scope`);
+      c.list(o.machines, `surfaces[${i}].machines`).forEach((id, j) =>
+        c.known(c.machines, id, `surfaces[${i}].machines[${j}]`, "machine")
+      );
       c.num(o, "rawHandlers", `surfaces[${i}]`);
     }
   });
@@ -557,7 +608,7 @@ export function schemaProblems(json: Obj): string[] {
     const at = `families[${i}]`;
     const o = c.obj(entry, at);
     if (o !== undefined) {
-      c.str(o, "scope", at);
+      c.scope(o.scope, `${at}.scope`);
       c.str(o, "pattern", at);
       c.strings(o.roles, `${at}.roles`);
       c.path(o.members, `${at}.members`);
@@ -574,7 +625,7 @@ export function schemaProblems(json: Obj): string[] {
       return;
     }
     c.str(o, "protocol", at);
-    c.str(o, "scope", at);
+    c.scope(o.scope, `${at}.scope`);
     c.str(o, "as", at, true);
     const args = c.obj(o.args, `${at}.args`);
     if (args?.kind !== undefined) {

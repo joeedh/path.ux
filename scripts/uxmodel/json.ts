@@ -185,6 +185,7 @@ export interface SchemaJSON {
   readonly waivers: readonly Waiver[];
   readonly definitions: readonly { readonly term: string; readonly is: PredJSON }[];
   readonly hostNotes: readonly string[];
+  /** The writer's problems. A reader derives its own, and keeps these for display only. */
   readonly problems: readonly string[];
   /** Why no result read from this form can stand, such as two terms that share a path. */
   readonly withdrawn: readonly string[];
@@ -448,7 +449,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
     waivers: model.waivers.map((waiver) => ({ ...waiver })),
     definitions,
     hostNotes: [...model.hostNotes],
-    problems : [...model.problems],
+    problems : [...new Set([...model.problems, ...model.formProblems])],
     withdrawn: [...new Set([...model.withdrawn, ...names.clashes()])],
   } as const;
   const { json, nonFinite } = liftNonFinite(form);
@@ -487,9 +488,9 @@ export interface SchemaCode {
 }
 
 /**
- * Reads a model from its JSON form, with the code it is checked with. The problems the form
- * records are kept as they are and none is added, so a reader that checks the model sees what
- * the writer's checker saw.
+ * Reads a model from its JSON form, with the code it is checked with. The model is built through
+ * the methods code uses, so it derives its problems from what the form holds. The problems the
+ * form records are kept apart for display, and decide nothing.
  */
 export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema {
   const raw: unknown = input;
@@ -517,51 +518,53 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
   const lookup = new JsonLookup(json.kinds, json.terms, code.terms, code.kinds);
   const model = new Model();
   model.fromJSON = true;
+  // every part goes through the methods code uses, so the model derives its own problems
   for (const name of json.declaredKinds) {
-    model.kinds.set(name, lookup.kind(name));
+    model.addKind(lookup.kind(name));
   }
   for (const path of json.declaredTerms) {
-    model.terms.set(path, lookup.term(path));
+    model.addTerm(lookup.term(path));
   }
   for (const { path, watched } of json.bindings) {
-    const term = lookup.term(path);
-    model.bindings.set(term, { term, read: unreadable, watched });
+    model.bind(lookup.term(path), unreadable, watched);
   }
   for (const def of json.scopes) {
-    model.scopes.set(def.id, { ...def });
+    model.addScope({ ...def });
   }
   for (const def of json.commands) {
-    model.commands.set(def.id, commandFromJSON(lookup, def));
+    model.addCommand(commandFromJSON(lookup, def));
   }
   for (const { id, writes, ...rest } of json.nodes) {
-    model.nodes.set(printNodeId(id), {
+    model.addNode({
       scope: id.scope,
       key  : nodeKeyOf(id),
       ...rest,
       ...(writes === undefined ? {} : { writes: writes.map((path) => lookup.term(path)) }),
     });
   }
-  model.routes.push(...json.routes.map((route) => ({ ...route })));
+  for (const route of json.routes) {
+    model.addRoute({ ...route });
+  }
   for (const def of json.keymaps) {
-    model.keymaps.set(def.id, {
+    model.addKeymap({
       id: def.id,
       ...(def.when === undefined ? {} : { when: lookup.pred(def.when) }),
       bindings: def.bindings.map((binding) => ({ ...binding })),
     });
   }
   for (const def of json.chains) {
-    model.chains.set(def.scope, { ...def });
+    model.setChain({ ...def });
   }
   model.keyFallbacks = { ...json.keyFallbacks };
   for (const def of json.machines) {
-    model.machines.set(def.id, machineFromJSON(lookup, def));
+    model.addMachine(machineFromJSON(lookup, def));
   }
   for (const def of json.surfaces) {
-    model.surfaces.set(def.node, { ...def });
+    model.setSurface({ ...def });
   }
-  model.families.push(
-    ...json.families.map((def) => ({ ...def, members: lookup.term(def.members) }))
-  );
+  for (const def of json.families) {
+    model.addFamily({ ...def, members: lookup.term(def.members) });
+  }
   const byName = new Map(protocols.map((protocol) => [protocol.name, protocol]));
   for (const impl of json.implementations) {
     const protocol = byName.get(impl.protocol);
@@ -569,7 +572,7 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
       throw new Error(`a claim names the protocol ${impl.protocol}, and none was supplied`);
     }
     const { kind, types } = impl.args;
-    model.implementations.push({
+    model.implement({
       protocol,
       scope: impl.scope,
       ...(impl.as === undefined ? {} : { as: impl.as }),
@@ -589,24 +592,25 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
       actions: { ...impl.actions },
     });
   }
-  model.guarantees.push(...json.guarantees.map((rule) => ruleFromJSON(lookup, rule)));
+  for (const rule of json.guarantees) {
+    model.guarantee(ruleFromJSON(lookup, rule));
+  }
   for (const id of json.omitted) {
     const supplied = code.guarantees?.find((rule) => rule.id === id);
     if (supplied === undefined) {
       model.missingGuarantees.push(id);
     } else {
-      model.guarantees.push(supplied);
+      model.guarantee(supplied);
     }
   }
-  model.waivers.push(...json.waivers.map((waiver) => ({ ...waiver })));
-  model.definitions.push(
-    ...json.definitions.map((entry) => ({
-      term: lookup.term(entry.term),
-      is  : lookup.pred(entry.is),
-    }))
-  );
+  for (const waiver of json.waivers) {
+    model.waive({ ...waiver });
+  }
+  for (const entry of json.definitions) {
+    model.define(lookup.term(entry.term), lookup.pred(entry.is));
+  }
   model.hostNotes.push(...json.hostNotes);
-  model.problems.push(...json.problems);
+  model.formProblems.push(...json.problems.filter((problem) => !model.problems.includes(problem)));
   model.withdrawn.push(...json.withdrawn);
   return { model, terms: lookup.terms };
 }

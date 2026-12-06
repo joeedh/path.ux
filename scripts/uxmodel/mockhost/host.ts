@@ -189,7 +189,7 @@ export class EditorBuilder<CTX> {
 
   /** Exempts one subject from one rule, and says why. */
   waive(waiver: Waiver): this {
-    this.app.model.waivers.push(waiver);
+    this.app.model.waive(waiver);
     return this;
   }
 
@@ -499,7 +499,7 @@ export class App<CTX> {
    */
   derive(term: Term, is: Pred): this {
     this.model.bind(term, () => evalPred(is, this.model.env));
-    this.model.definitions.push({ term, is });
+    this.model.define(term, is);
     return this;
   }
 
