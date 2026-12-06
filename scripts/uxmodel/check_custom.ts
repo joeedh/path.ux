@@ -1,5 +1,5 @@
 import { type Finding, type Frame } from "./check_frame";
-import { modelTerms } from "./check_terms";
+import { evidenceTerms, modelTerms } from "./check_terms";
 import { type Binding, type CustomResult, type Model, type Rule, type Snapshot } from "./model";
 import { type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
@@ -7,16 +7,18 @@ import { type TraceEvent, type TraceState } from "./trace";
 type CustomRule = Extract<Rule, { kind: "custom" }>;
 
 /**
- * Wraps a map keyed by terms so that a lookup by a term object outside `own` is recorded. The
+ * Wraps a map keyed by terms so that a lookup by a second object at a path `own` holds is
+ * recorded. A path `own` does not hold names no object the lookup could be confused with. The
  * entries themselves are the map's own, so iterating needs no record.
  */
 function recording<V>(
   map: ReadonlyMap<Term, V>,
-  own: ReadonlySet<Term>,
+  own: ReadonlyMap<string, ReadonlySet<Term>>,
   foreign: Set<string>
 ): ReadonlyMap<Term, V> {
   const note = (term: Term) => {
-    if (!own.has(term)) {
+    const held = own.get(term.path);
+    if (held !== undefined && !held.has(term)) {
       foreign.add(term.path);
     }
   };
@@ -45,7 +47,12 @@ function recording<V>(
  * term objects the model does not own: snapshot values, a trace's values and facts, and the
  * model's bindings.
  */
-function watched(model: Model, own: ReadonlySet<Term>, frame: Frame, foreign: Set<string>) {
+function watched(
+  model: Model,
+  own: ReadonlyMap<string, ReadonlySet<Term>>,
+  frame: Frame,
+  foreign: Set<string>
+) {
   const { snapshot, trace } = frame.evidence;
   const state = (s: TraceState): TraceState => ({
     ...s,
@@ -72,8 +79,8 @@ function watched(model: Model, own: ReadonlySet<Term>, frame: Frame, foreign: Se
 /**
  * Runs a rule written as code. On a model read from JSON the rule decides nothing unless it
  * declares `reads`. On any model it decides nothing when it looks up evidence or a binding by a
- * term object the model does not own. A kind or a term the rule compares with `===` itself is
- * taken on faith.
+ * second object at a path the model, the evidence or its `reads` already hold. A kind or a
+ * term the rule compares with `===` itself is taken on faith.
  */
 export function checkCustom(frame: Frame, rule: CustomRule): Finding[] {
   const { model, evidence } = frame;
@@ -89,7 +96,17 @@ export function checkCustom(frame: Frame, rule: CustomRule): Finding[] {
     ];
   }
   const foreign = new Set<string>();
-  const given = watched(model, new Set(modelTerms(model)), frame, foreign);
+  // the model's terms, the evidence's keys and the terms the rule declares, which the stray
+  // guard has checked against each other
+  const own = new Map<string, Set<Term>>();
+  for (const term of [
+    ...modelTerms(model),
+    ...evidenceTerms(evidence),
+    ...(rule.reads?.terms ?? []),
+  ]) {
+    own.set(term.path, (own.get(term.path) ?? new Set()).add(term));
+  }
+  const given = watched(model, own, frame, foreign);
   let results: readonly CustomResult[];
   try {
     results = [...rule.check(given.model, given.evidence)];

@@ -97,7 +97,7 @@ function clashes<T>(items: readonly T[], key: (item: T) => string): string[] {
 }
 
 /** Lists the terms that key the values of a snapshot and of each traced input. */
-function evidenceTerms(evidence: Evidence): Term[] {
+export function evidenceTerms(evidence: Evidence): Term[] {
   return [
     ...(evidence.snapshot?.values.keys() ?? []),
     ...(evidence.trace ?? []).flatMap((event) => [

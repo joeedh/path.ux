@@ -20,9 +20,9 @@ describe("review 9 item 5: a button route that names a family member", () => {
     app.model.addRoute({ command: Pick.id, via: "button", scope: "a", node: "a/item:R9VItem/i1" });
     app.model.addRoute({
       command: "r9v.other",
-      via: "button",
-      scope: "a",
-      node: "a/item:R9VItem/i2",
+      via    : "button",
+      scope  : "a",
+      node   : "a/item:R9VItem/i2",
     });
     expect(app.model.routeProblems()).toEqual([
       "the button route to r9v.other names the node a/item:R9VItem/i2, which runs r9v.pick",
