@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { check } from "../../scripts/uxmodel/check";
 import { type Finding } from "../../scripts/uxmodel/check_frame";
+import { QuietRefusal } from "../../scripts/uxmodel/library";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { traceFromJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { type TraceEvent, type TraceState } from "../../scripts/uxmodel/trace";
@@ -331,9 +332,12 @@ export function unverifiedReason(
   return "other";
 }
 
-/** The checker's findings on a trace with the house rules, as a list to classify. */
+/**
+ * The checker's findings on a trace with the house rules and the library's quiet refusal, as a list
+ * to classify.
+ */
 export function traceFindings(model: Parameters<typeof check>[0], trace: readonly TraceEvent[]) {
-  const findings = check(model, runRules(model), { trace });
+  const findings = check(model, runRules(model, [QuietRefusal]), { trace });
   const text = (f: Finding) => `${f.rule} ${f.subject}: ${f.message}`;
   const unverified: Record<string, number> = {};
   for (const f of findings.filter((f) => f.status === "unverified" && f.tier === "trace")) {

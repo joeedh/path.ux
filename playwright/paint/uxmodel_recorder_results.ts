@@ -49,9 +49,8 @@ function panelWithheld(input: number, reason: string): Record<string, string> {
 }
 const WRONG_CANVAS =
   'true of the app: an update pass leaves ctx.canvas on the last canvas in screen order, so View > Zoom In zooms that canvas and not the one in use; pinned by "FAULT: after an update pass a View menu command acts on the last canvas in screen order" (faults_pinned.spec.ts)';
-const CHECKER_FIXED = "checker fault, fixed in `uxmodel-refusal-writes`";
-const REFUSAL_WRITE = `${CHECKER_FIXED}: trace.declared-writes holds a refused input (ran false) to the command's writes, so the refusal reporter's write of lastRefusal (paint/app.ts, setRefusalReporter) is charged to layer.delete(), which did not run`;
-const SECOND_RUN = `${CHECKER_FIXED}: it follows from the checker's own lost state after the first result, and is false about the mouse's run`;
+const SECOND_RUN =
+  "the trace's steps for one canvas do not form one run, which is the pinned second-pointer fault showing a second time";
 
 /** The results every session gives, from the model alone, and the model's problems. */
 export const STATIC: Expected & { readonly problems?: Readonly<Record<string, string>> } = {
@@ -93,14 +92,6 @@ export const STATIC: Expected & { readonly problems?: Readonly<Record<string, st
 
 /** Each session's own results, by the name its trace is written under. */
 export const RESULTS: Readonly<Record<string, Expected>> = {
-  "edge-refusals": {
-    violated: {
-      "command-writes:layer.delete() layer.delete(): input 3 (click paint_layers/cmd:layer.delete()): layer.delete() changed lastRefusal, which it does not declare":
-        REFUSAL_WRITE,
-      "conformance.writes commands: input 3 (click paint_layers/cmd:layer.delete()): layer.delete() changed lastRefusal, which it does not declare":
-        REFUSAL_WRITE,
-    },
-  },
   "in-use-layers": {
     violated: {
       "command-writes:view.zoom(dir=1) view.zoom(dir=1): input 5 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
@@ -121,30 +112,30 @@ export const RESULTS: Readonly<Record<string, Expected>> = {
   "settle-pick-then-key": { withdrawn: panelWithheld(6, RELEASE_UNDRAWN) },
   "gesture-a-second-pointer-during-a-pick": {
     violated: {
-      "conformance.machines machines: input 6 (pointer down paint_canvas/surface:view): canvas.shape started in idle but the machine was in moving":
+      "conformance.machines machines: input 6 (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input 5) ended in moving":
         SECOND_PICK,
-      "conformance.machines machines: input 9 (pointer up paint_canvas/surface:view): canvas.shape started in moving but the machine was in idle":
+      "conformance.machines machines: input 9 (pointer up paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in moving, and the step before it for that copy (input 8) ended in idle":
         SECOND_RUN,
     },
     withdrawn: panelWithheld(8, PICK_UNSETTLED),
   },
   "gesture-a-second-pointer-during-a-stroke": {
     violated: {
-      "conformance.machines machines: input 3 (pointer down paint_canvas/surface:view): canvas.paint started in idle but the machine was in stroking":
+      "conformance.machines machines: input 3 (pointer down paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input 2) ended in stroking":
         SECOND_STROKE,
-      "conformance.machines machines: input 6 (pointer move paint_canvas/surface:view): canvas.paint started in stroking but the machine was in idle":
+      "conformance.machines machines: input 6 (pointer move paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in stroking, and the step before it for that copy (input 5) ended in idle":
         SECOND_RUN,
     },
   },
   "gesture-a-touch-press-while-the-mouse-stroke-starts-late": {
     violated: {
-      "conformance.machines machines: input 5 (other gesture canvas.paint 5): canvas.paint started in idle but the machine was in stroking":
+      "conformance.machines machines: input 5 (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input 4) ended in stroking":
         STUCK_STROKE,
     },
   },
   "gesture-two-quick-clicks-each-stroke-started-late": {
     violated: {
-      "conformance.machines machines: input 7 (other gesture canvas.paint 5): canvas.paint started in idle but the machine was in stroking":
+      "conformance.machines machines: input 7 (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input 6) ended in stroking":
         STUCK_STROKE,
     },
   },

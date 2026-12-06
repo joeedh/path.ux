@@ -451,6 +451,8 @@ export const paintDeclarations: Declarations = {
   notModelled,
   untoldTies,
   finishesLater,
+  // the refusal reporter (paint/app.ts, setRefusalReporter) shows the reason in the status line
+  refusalWrites: ["lastRefusal"],
   instances: [
     {
       scope : "paint_canvas",

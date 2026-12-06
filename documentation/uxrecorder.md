@@ -19,9 +19,9 @@ recorder that cannot know everything:
   `canvases[n].zoom@paint_canvas#11`;
 - an `owner` on each instance record.
 
-The paint specs hand the trace to `traceFromJSON` as written, and hold each session's `violated`
-results, withdrawals and model problems to a table with a reason for each
-(playwright/paint/uxmodel_recorder_results.ts).
+The paint specs hand the trace to `traceFromJSON` as written, and check it with the house rules
+and the library's `QuietRefusal`. They hold each session's `violated` results, withdrawals and
+model problems to a table with a reason for each (playwright/paint/uxmodel_recorder_results.ts).
 
 ## Turning it on
 

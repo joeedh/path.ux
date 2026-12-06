@@ -317,6 +317,8 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
   the JSON, for a run outside the browser.
 - Each op's `availability` sits beside its `canRun` in `paint/ops/`. `paint/uxmodel/declarations.ts`
   gathers them, and writes the library's own commands' (undo, redo, save, save as).
+- A refused command may change `lastRefusal`, where the refusal reporter (`paint/app.ts`,
+  `setRefusalReporter`) puts its reason; `refusalWrites` declares it.
 - The same entries declare writes, built from the groups in `paint/ops/written.ts`. Undo, redo,
   new and open declare none: each changes whatever its step or file holds, and new and open
   reset the view of every canvas, which a write naming the input's own canvas cannot say.

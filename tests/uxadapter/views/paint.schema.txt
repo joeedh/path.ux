@@ -443,6 +443,7 @@ dispatch keys: a text box under the pointer takes the key first (scripts/screen/
 dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)
 dispatch keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts:1029-1036 and 934-948)
 dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)
+refusal writes lastRefusal
 machine canvas.paint starts idle when tools.mode = PAINT
   idle --press--> panning [pointer.button = middle or (pointer.button = left and pointer.space = true)]
   panning --move--> panning: pan.move

@@ -305,8 +305,8 @@ test("a late report that comes inside another input's dispatch", async ({ page }
   expect(trace[key + 1].notified).not.toContain("tools.brush.radius");
 });
 
-// a second press while a gesture is open starts a second run from idle on the same canvas, which
-// the checker reads as a step from a state the machine was not in
+// a second press while a gesture is open starts a second run from idle on the same canvas, so the
+// trace's steps for that canvas do not chain, and the checker says so twice
 for (const [name, session] of Object.entries(SECOND_POINTER)) {
   test(`FAULT: the checker finds the pinned fault in its trace: ${name}`, async ({ page }) => {
     const recorded = await recordSession(page, schema, name, session);
@@ -317,9 +317,11 @@ for (const [name, session] of Object.entries(SECOND_POINTER)) {
     const machines = found.filter((f) => f.startsWith("conformance.machines "));
     expect(machines).toHaveLength(2);
     expect(machines[0]).toMatch(
-      /pointer down .*started in idle but the machine was in (stroking|moving)/
+      /pointer down .*starts in idle, and the step before it for that copy \(input \d+\) ended in (stroking|moving)/
     );
-    expect(machines[1]).toMatch(/started in (stroking|moving) but the machine was in idle/);
+    expect(machines[1]).toMatch(
+      /starts in (stroking|moving), and the step before it for that copy \(input \d+\) ended in idle/
+    );
   });
 }
 
