@@ -218,9 +218,16 @@ export class App<CTX> {
     }
   }
 
-  /** Tells the watchers of a piece of state that it changed. */
-  notify(term: Term) {
-    this.notified.push(term.path);
+  /**
+   * Tells the watchers of a piece of state that it changed. A term with one value for each
+   * instance is named as `path@<instance id>`: the instance given, else the one being read, else
+   * the one in use.
+   */
+  notify(term: Term, instance?: string) {
+    const id = instance ?? this.reading ?? this.activeInstance;
+    this.notified.push(
+      term.instanceOf === undefined || id === undefined ? term.path : `${term.path}@${id}`
+    );
   }
 
   /** Adds an editor: declares its scope, lets it build, and records its keymap chain. */

@@ -294,6 +294,23 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
     });
     const before = stateProblems(p, schema, event.before, `${at}.before`);
     const after = stateProblems(p, schema, event.after, `${at}.after`);
+    // a notification about an instance term names the instance after an @
+    const notifiedProblem = (path: string): string | undefined => {
+      const mark = path.lastIndexOf("@");
+      const term = terms.get(mark < 0 ? path : path.slice(0, mark));
+      if (term === undefined) {
+        return "undeclared";
+      }
+      if (mark < 0) {
+        return undefined;
+      }
+      const id = path.slice(mark + 1);
+      return term.instanceOf === undefined
+        ? `but ${term.path} has one value, not one for each instance`
+        : before.has(id) || after.has(id)
+          ? undefined
+          : `and neither state of the input lists the instance ${JSON.stringify(id)}`;
+    };
     if (
       typeof event.instance === "string" &&
       !before.has(event.instance) &&
@@ -305,11 +322,14 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
       );
     }
     p.listAt(event, "notified", at).forEach((path, j) => {
-      if (typeof path !== "string" || !terms.has(path)) {
+      const problem = typeof path === "string" ? notifiedProblem(path) : undefined;
+      if (typeof path !== "string" || problem === "undeclared") {
         p.fail(
           `${at}.notified[${j}]`,
           `names ${JSON.stringify(path)}, which the model does not declare`
         );
+      } else if (problem !== undefined) {
+        p.fail(`${at}.notified[${j}]`, `names ${JSON.stringify(path)}, ${problem}`);
       }
     });
     // a trace's JSON form says of every input whether it settled, and absence is not settling

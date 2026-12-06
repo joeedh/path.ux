@@ -7,6 +7,7 @@ import { always, evalRecorded, predText, termsOf, type Pred, type Term } from ".
 import { otherInput, toolStillRunning, traceFormFindings, unknownTaker } from "./trace_forms";
 import { exclusiveGestures } from "./trace_gestures";
 import { bareKeysDoubt, keyDispatch, type BareKeys } from "./trace_keys";
+import { watchedChange } from "./trace_watched";
 import {
   copyOf,
   evalTraceRule,
@@ -110,7 +111,10 @@ export interface TraceEvent {
   readonly facts?: ReadonlyMap<Term, unknown>;
   readonly before: TraceState;
   readonly after: TraceState;
-  /** The paths of the state whose watchers the host notified during the input. */
+  /**
+   * The paths of the state whose watchers the host notified during the input. A term with one
+   * value for each instance is named as `path@<instance id>`; see `watchedChange`.
+   */
   readonly notified: readonly string[];
   /**
    * Whether the input had settled. An input has settled when, at the end of this input, nothing
@@ -349,14 +353,8 @@ export function traceFindings(
     reads.checked += comparedAnswers ? 1 : 0;
 
     for (const binding of model.bindings.values()) {
-      const path = binding.term.path;
-      if (binding.watched && changed.includes(path)) {
-        watched.checked += open === undefined ? 1 : 0;
-        if (!event.notified.includes(path)) {
-          fault(watched, `${at}: ${path} changed and its watchers were not told`, open);
-        }
-      } else if (binding.watched && missing.includes(path) && !event.notified.includes(path)) {
-        watched.doubts.push(`${at}: its watchers were not told, and ${notCompared([path])}`);
+      if (binding.watched) {
+        watchedChange(binding.term, event, at, { changed, missing }, watched, open);
       }
     }
 
