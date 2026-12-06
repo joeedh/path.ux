@@ -56,6 +56,13 @@ paint.LayersEditor {
   }
 
   static defineAPI(_api: DataAPI, st: DataStruct) {
+    st.int("_area_id", "areaId", "Area Id").readOnly().noUndo();
+    st.int("", "renaming", "Renaming Layer")
+      .customGet<LayersEditor>(function () {
+        return this.dataref.list?.renaming ?? -1;
+      })
+      .readOnly()
+      .noUndo();
     return st;
   }
 

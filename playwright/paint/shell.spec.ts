@@ -73,6 +73,38 @@ test("splitting the canvas area makes two canvases", async ({ page }) => {
   const names = await areaNames(page);
   expect(names.filter((name) => name === "paint_canvas").length).toBe(2);
   await expect(page.locator("paint-canvas-view-x")).toHaveCount(2);
+
+  // the data API reaches each canvas by its area id, not only the one the context names; the
+  // second canvas gets its own view first, so a lookup that always found one would show
+  const views = await page.evaluate(() => {
+    type Canvas = Area & {
+      _area_id: number;
+      zoom: number;
+      panX: number;
+      panY: number;
+      setView(panX: number, panY: number, zoom: number): void;
+    };
+    const C = (window as unknown as PaintWindow).C as PaintWindow["C"] & {
+      api: { getValue(ctx: unknown, path: string): unknown };
+    };
+    const canvases = C.screen.sareas
+      .map((s) => s.area as Canvas | undefined)
+      .filter((a) => a?.constructor.define().areaname === "paint_canvas")
+      .map((a) => a!);
+    canvases[1].setView(canvases[0].panX + 37, canvases[0].panY - 11, canvases[0].zoom * 1.5);
+
+    return canvases.map((a) => ({
+      own : [a.zoom, a.panX, a.panY],
+      read: ["zoom", "panX", "panY"].map((key) =>
+        C.api.getValue(C, `canvases[${a._area_id}].${key}`)
+      ),
+    }));
+  });
+  expect(views.length).toBe(2);
+  expect(views[0].own).not.toEqual(views[1].own);
+  for (const view of views) {
+    expect(view.read).toEqual(view.own);
+  }
 });
 
 test("a matched hotkey stops the browser's own action", async ({ page }) => {

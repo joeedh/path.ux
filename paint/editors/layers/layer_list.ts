@@ -52,6 +52,17 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     return (this.ctx as unknown as { doc?: PaintDocument } | undefined)?.doc;
   }
 
+  /** The id of the layer whose name is being edited, or -1 when none is. */
+  get renaming(): number {
+    return this._renaming ?? -1;
+  }
+
+  private _setRenaming(id: number | undefined) {
+    this._renaming = id;
+    // the list's editor is one entry of layersEditors, and the list does not know which
+    this.ctx?.api.notifyChange("layersEditors");
+  }
+
   init() {
     super.init();
     this.useDataPathUndo = true;
@@ -287,7 +298,7 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
 
     name.addEventListener("dblclick", (e) => {
       e.stopPropagation();
-      this._renaming = layer.id;
+      this._setRenaming(layer.id);
     });
     return name;
   }
@@ -307,7 +318,7 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
         return;
       }
       done = true;
-      this._renaming = undefined;
+      this._setRenaming(undefined);
 
       const text = input.value.trim();
       if (commit && text && text !== layer.name) {

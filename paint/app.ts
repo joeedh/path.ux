@@ -12,7 +12,7 @@ export function start() {
 
   // a refused hotkey, button or press shows its reason in the canvas's status line
   setRefusalReporter((refusal) => {
-    state.lastRefusal = refusal.reason;
+    state.showRefusal(refusal.reason);
   });
   state.start({
     registerSaveOpenOps: true,

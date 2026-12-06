@@ -123,6 +123,8 @@ paint.CanvasEditor {
     st.float("zoom", "zoom", "Zoom").readOnly().noUnits().noUndo();
     st.float("panX", "panX", "Pan X").readOnly().noUnits().noUndo();
     st.float("panY", "panY", "Pan Y").readOnly().noUnits().noUndo();
+    st.int("_area_id", "areaId", "Area Id").readOnly().noUndo();
+    st.bool("spaceDown", "spaceDown", "Space Held").readOnly().noUndo();
     return st;
   }
 
@@ -138,6 +140,11 @@ paint.CanvasEditor {
   get mode(): ToolMode | undefined {
     const tools = this.paintCtx?.tools;
     return tools ? getToolMode(tools.mode) : undefined;
+  }
+
+  /** Whether Space is held over this canvas, which turns a left press into a pan. */
+  get spaceDown(): boolean {
+    return this._spaceDown;
   }
 
   get viewTransform(): ViewTransform {
@@ -374,6 +381,7 @@ paint.CanvasEditor {
     this.panY = panY;
     this.zoom = Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM);
     this.viewSet = true;
+    this._notifyState();
   }
 
   /** Zooms by `factor` keeping the view point `center` over the same document point. */
@@ -470,10 +478,20 @@ paint.CanvasEditor {
   }
 
   private _setSpace(down: boolean) {
-    this._spaceDown = down;
+    if (this._spaceDown !== down) {
+      this._spaceDown = down;
+      this._notifyState();
+    }
     if (this.view) {
       this.view.canvas.style.cursor = down ? "grab" : "";
     }
+  }
+
+  // this editor's entry in the context's list, and canvas.*, since the context may name it
+  private _notifyState() {
+    const api = this.paintCtx?.api;
+    api?.notifyChange(`canvases[${this._area_id}]`);
+    api?.notifyChange("canvas");
   }
 }
 

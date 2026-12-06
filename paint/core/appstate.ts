@@ -64,6 +64,12 @@ export class PaintAppState extends simple.AppState {
     this.tools = ToolSettings.create();
   }
 
+  /** Records the reason a refused command gave, for the status line and `lastRefusal` watchers. */
+  showRefusal(reason: string) {
+    this.lastRefusal = reason;
+    this.api.notifyChange("lastRefusal");
+  }
+
   /**
    * A new document and new tool settings. The layout is kept, the undo stack emptied and
    * the remembered file forgotten.
