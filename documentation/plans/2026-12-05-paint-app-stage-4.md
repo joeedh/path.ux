@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 and 4.1 are done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.2 are done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -121,23 +121,38 @@ Landed on `master` after three reviews by fresh agents. [The record](2026-12-05-
 - [x] **A guard on term and kind identity.** The checker compares terms and kinds by identity. When two objects share a path or a name anywhere in the model, the rules or the evidence, every result is withdrawn.
 - Left for slice B: a key in the handler stage that changes state declares no writes, so a trace says nothing about it.
 
-### 4.2 The adapter: what the app is — todo
+### 4.2 The adapter: what the app is — done 2026-12-05
 
-In `scripts/uxadapter/`.
+Landed on `master` after two reviews. The adapter is scripts/uxadapter, its wiring to the app is paint/uxmodel, and documentation/uxadapter.md says what it reads and from where. The golden view of the result is tests/uxadapter/views/paint.schema.txt.
 
-- [ ] **Commands (O5, D9)** from the routes that name them, with their arguments, and from the tool registry for the name and the attributes.
-- [x] **`container.tool` records the full toolpath.** A library change. Done 2026-12-05.
-  - `PathToolMeta` gains `fullPath` and `classPath`, on a button and on a menu row. `toolPath` keeps what it held: the class's path on a button, the full path on a menu row.
-  - A record written at this version needs a reader at this version or later, since an older reader rejects a field it does not list. No record is saved to a file.
-  - `identity()` still reads `toolPath`, so two buttons that differ only in their arguments share a `widgetSegment`. Step 4.2 builds ids from `fullPath`.
-- [ ] **Keymaps** from each `KeyMap` and `HotKey`, with the editor that returns them. A hotkey with a callback has no command and is reported (C4).
-- [ ] **Menu rows from the menu's data, without opening the menu (B6).** A row that is a function or a built `Menu` element is reported as one the adapter could not read.
-- [ ] **Controls over the list of states (D11):** a tool button from its meta record, a bound widget from its datapath, an Area as a scope (C7), and for each its label, tooltip and hotkey text. Ids follow O4.
-- [ ] **Controls the builders do not make.** The rows of the Layers list are declared by hand as a family, and the lint of step 4.6 has to find their raw listeners.
-- [ ] **Absent controls (B11).** A snapshot marks a control that is not built as absent, which is a different flag from disabled.
-- [ ] **State terms (C8)** from datapaths, with the type from the property, and from accessors for what O7 does not give a datapath. A reference is declared by hand, since the data API has no type for one. The stage counts the terms declared by hand.
-- [ ] **Kinds.** `Layer` with `RasterLayer` and `VectorLayer` under it, `Shape` with its three, and `Brush`.
-- [ ] **A check that the hand-written parts name real things.** A `requires`, a machine or a claim that names a command, a term or a control the app does not have fails the build of the model.
+- [x] **Commands (O5, D9):** 42, each with its arguments. 37 registered tools have no route the adapter read, and each is sorted with a reason: 23 library only, 7 run by bound widgets, 6 gestures, 1 raw handler.
+- [x] **`container.tool` records the full toolpath.** `PathToolMeta` gains `fullPath` and `classPath`. `toolPath` keeps what it held, and step 4.2 builds ids from `fullPath`.
+- [x] **Keymaps:** 4 with 29 bindings, and the canvas's Space key declared by hand in the handler stage. The two mode keymaps carry a condition on `tools.mode`, which the adapter checks in every driven state.
+- [x] **Menu rows from the menu's data (B6):** 25, read from each `DropBox.template` with no menu opened. The spec compares them with the rows of the opened menus.
+- [x] **Controls over four driven states (D11):** 45 nodes, 15 of which write terms. 30 have a presence condition written by hand and checked in every driven state.
+- [x] **Controls the builders do not make:** four families declared by hand for the Layers list.
+- [x] **State terms (C8):** 22 in the model, three typed by hand as references, and four invariants.
+- [x] **A check that the hand-written parts name real things,** with their types, kinds and values in each driven state.
+- [x] **Provenance** for each fact, in a side table.
+
+What did not fit the language, each kept in a side table and out of the model:
+
+- **Keyed state.** A control on a member's field, such as `doc.layers[n].opacity`, cannot say what it writes. 9 controls and 30 terms.
+- **Colours, vectors and curves** have no state type. 6 controls.
+- **Presence of a control.** The language had no condition for it. The checker gains one in the follow-up to step 4.1, and the adapter passes its conditions to it then.
+- **A family whose command does nothing for one member.** A press on the active layer's row runs nothing, so the family has no command in the model.
+- **A term that reads through another.** `tools.brush.*` is the active brush, so a control that picks a brush writes those too. Declared by hand as a view.
+- **Terms tied by an ordering,** such as `toolstack.cur` below `toolstack.length`.
+- **A term that changes with no input.** `canvas.*` reads the canvas the pointer was over last, so it is left out until step 4.5.
+- **Whether a command finishes later** is known only when `exec` is declared `async` or the app's model says so. 9 are known, and for 32 the attribute is absent.
+
+What the hand-written parts rest on: conditions, invariants, id values and family counts are checked in the four driven states only. A state that none of them reaches needs a snapshot or a trace.
+
+Faults found in the app, recorded and not fixed:
+
+- `canvas.*` reads a closed editor when no canvas is open, and changes when the pointer moves to another canvas.
+- A loaded file's `tools.activeBrush` is never repaired, though the document's own ids are.
+- A slider on a read-only property still looks draggable.
 
 ### 4.3 The model of the app, first half — todo
 
