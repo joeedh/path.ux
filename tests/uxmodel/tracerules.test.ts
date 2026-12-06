@@ -11,13 +11,16 @@ import {
   RestoringRows,
 } from "../../scripts/uxmodel/library";
 import { machine, row } from "../../scripts/uxmodel/machine";
-import { tool } from "../../scripts/uxmodel/mockhost/host";
+import { makeSplitApp, V } from "../../scripts/uxmodel/mockapps/diagram_split";
+import { tool, type App } from "../../scripts/uxmodel/mockhost/host";
 import { type Rule } from "../../scripts/uxmodel/model";
 import { always, eq, fact, not, state, type Term } from "../../scripts/uxmodel/predicate";
+import { type TraceEvent } from "../../scripts/uxmodel/trace";
 import { eventPatternText } from "../../scripts/uxmodel/trace_rules";
 import { toTouch, transformText } from "../../scripts/uxmodel/transform";
 import { bool, enumOf, num } from "../../scripts/uxmodel/types";
 import { appOf, listed, Probe, run, statusOf } from "./probe";
+import { code } from "./traceforms/forms";
 
 const noop = () => {};
 const target = fact("t.target", enumOf("TTarget", "empty", "item"));
@@ -677,5 +680,149 @@ describe("T6: an input the command refused", () => {
     expect(schemaProblems({ ...json, refusalWrites: ["t6.none"] } as never).join(" ")).toMatch(
       /refusalWrites\[0\]/
     );
+  });
+});
+
+describe("T7: a rule that leaves out named terms", () => {
+  const armed = state("t7.armed", bool);
+  const hidden = state("t7.hidden", bool);
+  const lastRefusal = state("t7.lastRefusal", enumOf("T7Reason", "", "no"));
+  const hasRefusal = state("t7.hasRefusal", bool);
+
+  /** A rule over inputs that run nothing, as `QuietRefusal` is, leaving out `except`. */
+  const leaving = (except: readonly Term[]): Rule => ({
+    kind : "trace",
+    id   : "t7.quiet-but",
+    why  : "test",
+    at   : { ran: false },
+    keeps: { all: true, except },
+  });
+
+  function refusingApp() {
+    const doc = { armed: false, hidden: false, lastRefusal: "" };
+    const C = tool({ id: "t7.c", name: "C", writes: [armed], run: () => void (doc.armed = true) });
+    const app = appOf(
+      doc,
+      new Probe<typeof doc>("a", [], (ux) => {
+        ux.state(armed, () => doc.armed);
+        ux.state(hidden, () => doc.hidden);
+        ux.state(lastRefusal, () => doc.lastRefusal);
+        ux.toolbar().tool(C);
+      })
+    );
+    app.derive(hasRefusal, not(eq(lastRefusal, "")));
+    app.click("a/cmd:t7.c");
+    const ran = app.trace[0];
+    const across = (changes: [Term, unknown][], refused = true) => [
+      {
+        ...ran,
+        ...(refused ? { ran: false, refusal: "no" } : {}),
+        after: { ...ran.before, values: new Map([...ran.before.values, ...changes]) },
+      },
+    ];
+    return { app, across };
+  }
+  const found = (app: ReturnType<typeof refusingApp>["app"], trace: unknown[], rule: Rule) =>
+    check(app.model, rulesFor(app.model, "test", [rule]), { trace: trace as typeof app.trace })
+      .filter((f) => f.rule === rule.id)
+      .map((f) => `${f.status}: ${f.message}`);
+
+  it("leaves out the terms it names, and what is derived from them", () => {
+    const { app, across } = refusingApp();
+    const changes: [Term, unknown][] = [
+      [lastRefusal, "no"],
+      [hasRefusal, true],
+    ];
+    expect(found(app, across(changes), leaving([lastRefusal]))).toEqual([
+      "observed: held at each of 1 matching input(s)",
+    ]);
+    expect(found(app, across(changes), leaving([]))).toEqual([
+      'violated: t7.c refused it ("no"), and t7.lastRefusal, t7.hasRefusal changed',
+    ]);
+  });
+
+  it("reports any other term that changes, and names that term only", () => {
+    const { app, across } = refusingApp();
+    const changes: [Term, unknown][] = [
+      [lastRefusal, "no"],
+      [hasRefusal, true],
+      [hidden, true],
+    ];
+    expect(found(app, across(changes), leaving([lastRefusal]))).toEqual([
+      'violated: t7.c refused it ("no"), and t7.hidden changed',
+    ]);
+  });
+
+  it("works the same on a rule over inputs that ran", () => {
+    const { app, across } = refusingApp();
+    const rule: Rule = {
+      kind : "trace",
+      id   : "t7.ran-quietly",
+      why  : "test",
+      at   : { ran: true },
+      keeps: { all: true, except: [armed] },
+    };
+    expect(found(app, across([[armed, true]], false), rule)).toEqual([
+      "observed: held at each of 1 matching input(s)",
+    ]);
+    const both: [Term, unknown][] = [
+      [armed, true],
+      [hidden, true],
+    ];
+    expect(found(app, across(both, false), rule)).toEqual(["violated: t7.hidden changed"]);
+    expect(rulesText(rulesFor(app.model, "t7", [rule])).split("\n")).toContain(
+      "rule t7.ran-quietly: keep all state but t7.armed across an input that runs something"
+    );
+  });
+
+  it("leaves out an instanced term in the input's own instance only", () => {
+    const made = makeSplitApp();
+    made.app.pressKey("=");
+    const app = made.app as App<unknown>;
+    const zoom = app.trace[0];
+    expect(zoom.instance).toBe("A");
+    const refused = { ...zoom, ran: false, refusal: "no" };
+    const rule = leaving([V.zoom]);
+    const of = (trace: TraceEvent[]) =>
+      check(app.model, rulesFor(app.model, "test", [rule]), { trace })
+        .filter((f) => f.rule === rule.id)
+        .map((f) => `${f.status}: ${f.message}`);
+    // A's own zoom changed across A's input
+    expect(of([refused]).map((l) => l.split(":")[0])).toEqual(["observed"]);
+    // B's copy of the zoom is still kept
+    const otherCopy = {
+      ...refused,
+      after: {
+        ...zoom.before,
+        instances: zoom.before.instances!.map((r) =>
+          r.id === "B" ? { ...r, values: new Map([...r.values, [V.zoom, "4"] as const]) } : r
+        ),
+      },
+    };
+    expect(of([otherCopy])).toEqual([
+      `violated: ${zoom.command} refused it ("no"), and view.zoom@B changed`,
+    ]);
+  });
+
+  it("is carried by the JSON form, and a term the model does not have is a model problem", () => {
+    const { app } = refusingApp();
+    app.model.guarantees.push(leaving([lastRefusal]));
+    const json = JSON.parse(JSON.stringify(schemaToJSON(app.model))) as SchemaJSON;
+    const read = schemaFromJSON(json, code).model;
+    const back = read.guarantees.at(-1);
+    expect(back?.kind === "trace" && back.keeps).toEqual({
+      all   : true,
+      except: [read.terms.get("t7.lastRefusal")],
+    });
+    const stray = state("t7.nowhere", bool);
+    const problems = check(app.model, rulesFor(app.model, "test", [leaving([stray])]), {})
+      .filter((f) => f.rule === "well-formed" && f.status === "violated")
+      .map((f) => f.message);
+    expect(problems).toContain(
+      "the rule t7.quiet-but leaves out t7.nowhere, which the model does not have"
+    );
+    const guarantees = json.guarantees as unknown as { keeps?: { except?: string[] } }[];
+    guarantees.at(-1)!.keeps!.except = ["t7.nowhere"];
+    expect(schemaProblems(json as never).join(" ")).toMatch(/keeps\.except\[0\]/);
   });
 });

@@ -125,7 +125,9 @@ export type EventPatternJSON = Omit<EventPattern, "before" | "after"> & {
 
 export type TermSelectorJSON =
   | { readonly terms: readonly string[] }
-  | Exclude<TermSelector, { readonly terms: readonly Term[] }>;
+  | (Omit<Exclude<TermSelector, { readonly terms: readonly Term[] }>, "except"> & {
+      readonly except?: readonly string[];
+    });
 
 export type TraceMarkJSON = Omit<TraceMark, "event" | "until"> & {
   readonly event: EventPatternJSON;
@@ -281,7 +283,12 @@ function ruleToJSON(names: JsonNames, rule: Exclude<Rule, { kind: "custom" }>): 
           ? {}
           : {
               keeps:
-                "terms" in keeps ? { terms: keeps.terms.map((term) => names.term(term)) } : keeps,
+                "terms" in keeps
+                  ? { terms: keeps.terms.map((term) => names.term(term)) }
+                  : withExcept(
+                      keeps,
+                      keeps.except?.map((term) => names.term(term))
+                    ),
             }),
         ...(since === undefined
           ? {}
@@ -321,7 +328,12 @@ function ruleFromJSON(lookup: JsonLookup, json: RuleJSON): Rule {
           ? {}
           : {
               keeps:
-                "terms" in keeps ? { terms: keeps.terms.map((path) => lookup.term(path)) } : keeps,
+                "terms" in keeps
+                  ? { terms: keeps.terms.map((path) => lookup.term(path)) }
+                  : withExcept(
+                      keeps,
+                      keeps.except?.map((path) => lookup.term(path))
+                    ),
             }),
         ...(since === undefined
           ? {}
@@ -779,5 +791,18 @@ export function snapshotFromJSON(json: SnapshotJSON, schema: ReadSchema): Snapsh
           }),
         }),
     ...(json.activeInstance === undefined ? {} : { activeInstance: json.activeInstance }),
+  };
+}
+
+// the `all` form of a selector, with its left-out terms carried across the form
+function withExcept<T>(
+  keeps: { readonly all: true; readonly exceptWrites?: boolean; readonly exceptDerived?: boolean },
+  except: readonly T[] | undefined
+) {
+  return {
+    all: true as const,
+    ...(keeps.exceptWrites === undefined ? {} : { exceptWrites: keeps.exceptWrites }),
+    ...(keeps.exceptDerived === undefined ? {} : { exceptDerived: keeps.exceptDerived }),
+    ...(except === undefined ? {} : { except }),
   };
 }

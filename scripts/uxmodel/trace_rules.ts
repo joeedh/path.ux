@@ -363,9 +363,11 @@ function differing(
         skip.add(definition.term.path);
       }
     }
-    // a refusal may change what the model says a refusal writes, and what is derived from that
-    const refusal = refusedInput(event) ? model.refusalWrites.map((term) => term.path) : [];
-    for (const path of withDerived(model, refusal)) {
+    // left-out terms, and a refusal's writes at a refused input, take what is derived from them;
+    // the plain path is the input's own instance, and another instance's copy has its own path
+    const refusal = refusedInput(event) ? model.refusalWrites : [];
+    const left = [...(keeps.except ?? []), ...refusal].map((term) => term.path);
+    for (const path of withDerived(model, left)) {
       skip.add(path);
     }
     // every bound state is expected, along with whatever either state recorded; where the states
@@ -630,6 +632,7 @@ function keepsText(keeps: TermSelector): string {
   const but = [
     keeps.exceptDerived === true ? "derived state" : undefined,
     keeps.exceptWrites === true ? "what the input's command declares it writes" : undefined,
+    ...(keeps.except ?? []).map((term) => term.path),
   ].filter((part) => part !== undefined);
   return `all state${but.length > 0 ? ` but ${but.join(" and ")}` : ""}`;
 }

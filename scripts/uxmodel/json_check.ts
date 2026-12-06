@@ -363,6 +363,9 @@ class FormCheck {
       if (keeps !== undefined && keeps.all === true) {
         this.bool(keeps, "exceptWrites", `${at}.keeps`, true);
         this.bool(keeps, "exceptDerived", `${at}.keeps`, true);
+        if (keeps.except !== undefined) {
+          this.pathList(keeps.except, `${at}.keeps.except`);
+        }
       } else if (keeps !== undefined) {
         this.pathList(keeps.terms, `${at}.keeps.terms`);
       }

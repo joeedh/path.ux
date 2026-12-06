@@ -188,6 +188,7 @@ export function check(model: Model, rules: RuleSet, recorded: Evidence = {}): Fi
   const routeFaults = model.routeFaults();
   const modelProblems = [
     ...model.problems,
+    ...exceptProblems(model, [...model.guarantees, ...rules.rules]),
     ...routeFaults.map((fault) => fault.problem),
     ...model.scopeProblems(),
     ...misplaced.values(),
@@ -704,4 +705,17 @@ export function reportText(findings: readonly Finding[]): string {
     }
   }
   return lines.join("\n");
+}
+
+// a term a rule leaves out that the model does not have is a misspelling, and leaves out nothing
+function exceptProblems(model: Model, rules: readonly Rule[]): string[] {
+  return rules.flatMap((rule) =>
+    rule.kind !== "trace" || rule.keeps === undefined || !("all" in rule.keeps)
+      ? []
+      : (rule.keeps.except ?? [])
+          .filter((term) => model.terms.get(term.path) !== term)
+          .map(
+            (term) => `the rule ${rule.id} leaves out ${term.path}, which the model does not have`
+          )
+  );
 }

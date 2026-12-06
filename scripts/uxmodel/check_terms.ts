@@ -32,7 +32,11 @@ export function ruleTerms(rule: Rule): Term[] {
         ...patternTerms(rule.at),
         ...patternTerms(rule.since?.event),
         ...patternTerms(rule.since?.until),
-        ...(rule.keeps !== undefined && "terms" in rule.keeps ? rule.keeps.terms : []),
+        ...(rule.keeps === undefined
+          ? []
+          : "terms" in rule.keeps
+            ? rule.keeps.terms
+            : (rule.keeps.except ?? [])),
         ...(rule.ensures === undefined ? [] : termsOf(rule.ensures)),
       ];
     case "custom":

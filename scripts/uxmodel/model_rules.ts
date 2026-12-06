@@ -50,6 +50,13 @@ export type TermSelector =
       readonly exceptWrites?: boolean;
       /** Leaves out state defined by a predicate over other state. */
       readonly exceptDerived?: boolean;
+      /**
+       * Leaves out these terms, and the terms derived from them, as the model's
+       * `refusalWrites` are left out at a refused input. A term of an instanced scope is left out
+       * in the input's own instance only: another instance's copy of it is still kept, and an
+       * input that names no instance leaves out no copy.
+       */
+      readonly except?: readonly Term[];
     };
 
 /** An earlier point in a trace that a later input is compared with. */
