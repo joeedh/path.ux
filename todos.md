@@ -106,3 +106,12 @@ documentation/plans/node-editor-large-graphs.md.
 and `GroupOutputNode`, which adds a proxy that no definition uses. The menus
 don't offer these types. Found by the pressure test in
 documentation/plans/node-menu-hooks.md.
+[ ]: `ScreenArea.loadData` restores a saved `_sarea_id` without moving the id
+generator, as `Area` did with `_area_id` before 2026-12-05. A screen area made
+after a file is opened can get an id a loaded one holds. Found by the review of
+stage 4 of the paint app.
+[ ]: scripts/screen/ScreenArea.ts is 49 KB, over the 35 KB rule. Split it.
+[ ]: `UXToolMeta.identity()` reads `toolPath`, which on a `container.tool` button
+is the class's path. Two buttons that differ only in their arguments (Move Up and
+Move Down) share a `widgetSegment`. Reading `fullPath` would change existing
+`widgetPath`s, so it needs a migration. See documentation/meta_tags.md.

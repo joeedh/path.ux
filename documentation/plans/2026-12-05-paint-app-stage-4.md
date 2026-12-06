@@ -78,6 +78,10 @@ The owner decided all eight on 2026-12-05, each as the plan recommended.
   - Datapaths for the last refusal, the toolstack's position and each canvas's zoom and pan.
   - A term over a hash of a raster layer's pixels, read by the adapter in tests, since `revision` cannot show that a cancel restored anything.
   - An unsaved flag is new behaviour and waits for step 4.10.
+  - Done 2026-12-05, reviewed by a fresh agent, and landed on `master`. The new paths are `lastRefusal`, `toolstack.cur`, `toolstack.length`, `canvases[areaId].{zoom,panX,panY,spaceDown}` and `layersEditors[areaId].renaming`. The hash is `rasterPixelHash` in paint/model/layer.ts.
+  - `toolstack.*` and the membership of the two lists are not notified and have to be polled.
+  - The toolstack drops its oldest steps when it passes its memory limit, so `cur` and `length` can fall in a long run.
+  - The review found that a restored `_area_id` did not move the id generator, so an editor made after a file was opened could get an id that a loaded editor held. Fixed in the library, with a test.
 - **O8. Step 4.10 fixes** every fault that a rule states and the review also has, and every fault that only a rule found. The review's findings about look and layout (U29 to U37 and U41 to U44) wait for a later pass.
 
 ## 5. What is not in this stage
@@ -115,7 +119,10 @@ Each step ends with typecheck, the unit tests, eslint and the app's Playwright s
 In `scripts/uxadapter/`.
 
 - [ ] **Commands (O5, D9)** from the routes that name them, with their arguments, and from the tool registry for the name and the attributes.
-- [ ] **`container.tool` records the full toolpath.** A library change.
+- [x] **`container.tool` records the full toolpath.** A library change. Done 2026-12-05.
+  - `PathToolMeta` gains `fullPath` and `classPath`, on a button and on a menu row. `toolPath` keeps what it held: the class's path on a button, the full path on a menu row.
+  - A record written at this version needs a reader at this version or later, since an older reader rejects a field it does not list. No record is saved to a file.
+  - `identity()` still reads `toolPath`, so two buttons that differ only in their arguments share a `widgetSegment`. Step 4.2 builds ids from `fullPath`.
 - [ ] **Keymaps** from each `KeyMap` and `HotKey`, with the editor that returns them. A hotkey with a callback has no command and is reported (C4).
 - [ ] **Menu rows from the menu's data, without opening the menu (B6).** A row that is a function or a built `Menu` element is reported as one the adapter could not read.
 - [ ] **Controls over the list of states (D11):** a tool button from its meta record, a bound widget from its datapath, an Area as a scope (C7), and for each its label, tooltip and hotkey text. Ids follow O4.
