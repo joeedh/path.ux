@@ -13,36 +13,17 @@ import {
 import { checkEnabled, definitionsInSnapshot, profileInTrace } from "./check_evidence";
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
+import { checkMaxControls, checkMinTarget, checkUniqueKeys } from "./check_nodes";
 import { checkConsistentVia, checkRoute } from "./check_routes";
 import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
 import { DESKTOP, startCommand, transitionText, type Profile } from "./machine";
-import {
-  familyMember,
-  implId,
-  nodeId,
-  type FamilyDef,
-  type Implementation,
-  type Model,
-  type Rule,
-  type Waiver,
-} from "./model";
-import {
-  always,
-  and,
-  contains,
-  evalRecorded,
-  memberOf,
-  nonEmpty,
-  predText,
-  state,
-  termsOf,
-  type Pred,
-} from "./predicate";
+import { implId, type Implementation, type Model, type Rule, type Waiver } from "./model";
+import { always, evalRecorded, predText, termsOf, type Pred } from "./predicate";
 import { satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkTraceRule } from "./trace_rules";
-import { optional, typeText, validateValue, type StateType } from "./types";
+import { typeText, validateValue, type StateType } from "./types";
 
 export type { Evidence, Finding, RuleSet, Status, Tier } from "./check_frame";
 
@@ -165,146 +146,6 @@ function checkImplementation(model: Model, impl: Implementation): Finding[] {
     }
   }
   return out;
-}
-
-function checkMinTarget(frame: Frame, rule: Extract<Rule, { kind: "min-target" }>): Finding[] {
-  // what is pressed inside a pointer surface is not a node, so a surface is left out
-  const controls = [
-    ...[...frame.model.nodes.values()]
-      .filter((node) => !node.roles.includes("pointer-surface"))
-      .map((node) => ({ id: `${node.scope}/${node.key}`, size: node.size })),
-    ...frame.model.families.map((family) => ({
-      id  : `${family.scope}/${family.pattern}`,
-      size: family.size,
-    })),
-  ];
-
-  const out = controls.flatMap((entry): Finding[] => {
-    const base = { rule: rule.id, tier: "static", subject: entry.id } as const;
-    if (entry.size === undefined) {
-      return [{ ...base, status: "unverified", message: "declares no size" }];
-    }
-    return entry.size < rule.min
-      ? [
-          {
-            ...base,
-            status : "violated",
-            message: `is ${entry.size} pixels on its shorter side, and needs ${rule.min}`,
-          },
-        ]
-      : [];
-  });
-  if (out.length > 0) {
-    return out;
-  }
-  return [
-    {
-      rule   : rule.id,
-      status : "proved",
-      tier   : "static",
-      subject: "nodes",
-      message: `each of ${controls.length} control(s) declares at least ${rule.min} pixels`,
-    },
-  ];
-}
-
-function checkMaxControls(frame: Frame, rule: Extract<Rule, { kind: "max-controls" }>): Finding[] {
-  const counts = new Map<string, number>();
-  for (const node of frame.model.nodes.values()) {
-    if (node.roles.includes(rule.role)) {
-      counts.set(node.scope, (counts.get(node.scope) ?? 0) + 1);
-    }
-  }
-  return [...counts].map(([scope, count]): Finding => {
-    const ok = count <= rule.max;
-    return {
-      rule   : rule.id,
-      status : ok ? "proved" : "violated",
-      tier   : "static",
-      subject: scope,
-      message: `holds ${count} control(s) with the role ${rule.role}${ok ? "" : `, and ${rule.max} fit`}`,
-    };
-  });
-}
-
-/** Splits a family's full id pattern at its `*`. */
-function patternParts(family: FamilyDef): [string, string] {
-  const [head, tail = ""] = nodeId({ scope: family.scope, key: family.pattern }).split("*");
-  return [head, tail];
-}
-
-/** Answers whether two families can give a member of each one id, by the solver. */
-function membersMeet(frame: Frame, a: FamilyDef, b: FamilyDef) {
-  if (a.members === b.members) {
-    return satisfiable(nonEmpty(a.members), frame.assume).status;
-  }
-  const type = a.members.type;
-  const probe = state("unique-keys.member", optional(type.t === "set" ? type.of : type));
-  return satisfiable(and(memberOf(probe, a.members), memberOf(probe, b.members)), frame.assume)
-    .status;
-}
-
-/**
- * Checks that no two nodes can share an id. A family member's id is its family's pattern with
- * the member's id in place of `*`, so a plain node or another family's members can take the same
- * id. Where only the alphabet of member ids could decide it, the clash is unverified.
- */
-function checkUniqueKeys(frame: Frame, rule: Extract<Rule, { kind: "unique-keys" }>): Finding[] {
-  const { model } = frame;
-  const violated = model.problems.filter((problem) => problem.includes("appears twice"));
-  const unverified: string[] = [];
-  const record = (status: "yes" | "no" | "unknown", message: string) => {
-    if (status === "yes") {
-      violated.push(message);
-    } else if (status === "unknown") {
-      unverified.push(`${message}, which could not be decided`);
-    }
-  };
-  for (const family of model.families) {
-    const where = `the family ${nodeId({ scope: family.scope, key: family.pattern })}`;
-    for (const id of model.nodes.keys()) {
-      const member = familyMember(family, id);
-      if (member !== undefined) {
-        const status = satisfiable(contains(family.members, member), frame.assume).status;
-        record(status, `the node ${id} has the id that the member ${member} of ${where} has`);
-      }
-    }
-  }
-  model.families.forEach((a, i) => {
-    for (const b of model.families.slice(i + 1)) {
-      // one pattern in one scope is reported when the second family is added
-      if (a.scope === b.scope && a.pattern === b.pattern) {
-        continue;
-      }
-      const [headA, tailA] = patternParts(a);
-      const [headB, tailB] = patternParts(b);
-      const where = `the families ${a.pattern} in ${a.scope} and ${b.pattern} in ${b.scope}`;
-      if (headA === headB && tailA === tailB) {
-        record(membersMeet(frame, a, b), `${where} give their members the same ids`);
-      } else if (
-        (headA.startsWith(headB) || headB.startsWith(headA)) &&
-        (tailA.endsWith(tailB) || tailB.endsWith(tailA))
-      ) {
-        unverified.push(
-          `${where} can give two members one id only if a member id holds the text between them`
-        );
-      }
-    }
-  });
-  if (violated.length === 0 && unverified.length === 0) {
-    return [
-      {
-        rule   : rule.id,
-        status : "proved",
-        tier   : "static",
-        subject: "nodes",
-        message: `${model.nodes.size} node keys are unique within their scopes`,
-      },
-    ];
-  }
-  const finding = (status: Status) => (message: string) =>
-    ({ rule: rule.id, status, tier: "static", subject: "nodes", message }) as const;
-  return [...violated.map(finding("violated")), ...unverified.map(finding("unverified"))];
 }
 
 function checkRule(frame: Frame, rule: Rule): Finding[] {
