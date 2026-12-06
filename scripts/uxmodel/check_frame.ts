@@ -112,6 +112,20 @@ export function commandClaimsOf(model: Model, machines: readonly string[]): stri
 }
 
 /**
+ * Names the handler declarations of writes that a walk of the machines' paths reads: those of the
+ * handlers a row of each machine fires.
+ */
+export function handlerClaimsOf(model: Model, machines: readonly string[]): string[] {
+  return machines.flatMap((id) => {
+    const def = model.machines.get(id);
+    const used = new Set(def?.transitions.flatMap((t) => (t.does === undefined ? [] : [t.does])));
+    return Object.keys(def?.writes ?? {})
+      .filter((name) => used.has(name))
+      .map((name) => handlerWritesId(id, name));
+  });
+}
+
+/**
  * Names the assumption that while a machine is away from its start state, no input taken by
  * anything else changes declared state. Facts carried from one event of a gesture to a later one
  * hold only under it.

@@ -1,7 +1,7 @@
 import {
   commandClaimsOf,
   definitionPred,
-  handlerWritesId,
+  handlerClaimsOf,
   profileId,
   restsOn,
   type Assumption,
@@ -649,19 +649,14 @@ function machinesConsulted(frame: Frame, rule: Rule, subject: string): string[] 
 
 /**
  * Names the handler declarations a finding may rest on: those of the machines whose paths the
- * check walked. A check of a press alone walks no path.
+ * check walked. A check of a press alone walks no path, and a route check names its own.
  */
 function handlerClaims(frame: Frame, rule: Rule, subject: string): string[] {
-  if (rule.kind === "press-covered") {
+  // a route result names the declarations of the gestures its verdict read itself
+  if (rule.kind === "press-covered" || rule.kind === "route") {
     return [];
   }
-  return machinesConsulted(frame, rule, subject).flatMap((id) => {
-    const def = frame.model.machines.get(id);
-    const used = new Set(def?.transitions.flatMap((t) => (t.does === undefined ? [] : [t.does])));
-    return Object.keys(def?.writes ?? {})
-      .filter((name) => used.has(name))
-      .map((name) => handlerWritesId(id, name));
-  });
+  return handlerClaimsOf(frame.model, machinesConsulted(frame, rule, subject));
 }
 
 /**

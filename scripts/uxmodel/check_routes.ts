@@ -1,4 +1,10 @@
-import { commandClaimsOf, exclusiveGestureId, type Finding, type Frame } from "./check_frame";
+import {
+  commandClaimsOf,
+  exclusiveGestureId,
+  handlerClaimsOf,
+  type Finding,
+  type Frame,
+} from "./check_frame";
 import { surroundingsOf, effectsOf } from "./check_machines";
 import { canOpen } from "./check_starts";
 import { judgeBindings, keyCandidates, normalizeChord } from "./keys";
@@ -22,7 +28,7 @@ interface Judged {
   readonly verdict: Verdict;
   /** The exclusive gestures a verdict about a row past the start state rests on. */
   readonly rests: string[];
-  /** The command declarations a verdict about a gesture rests on. */
+  /** The handler and command declarations a verdict about a gesture rests on. */
   readonly claims: string[];
   /** The declared presence conditions a verdict about a control rests on. */
   readonly presence: string[];
@@ -70,7 +76,8 @@ function routeWorks(frame: Frame, route: RouteDef, from?: string, when?: Pred): 
   // the machines of the gesture's surface, as the check reads them
   const machines =
     model.surfaces.get(route.node ?? "")?.machines ?? (def === undefined ? [] : [def.id]);
-  const claims = commandClaimsOf(model, machines);
+  // the walk to the command's row reads what each handler and command on the path declares
+  const claims = [...handlerClaimsOf(model, machines), ...commandClaimsOf(model, machines)];
   if (def === undefined) {
     return { verdict: "no", rests: [], claims, presence };
   }
@@ -229,7 +236,8 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     );
     const standsAlone = ok && wanted.some((entry) => entry.rests.length === 0);
     const rests = standsAlone ? [] : [...new Set(wanted.flatMap((entry) => entry.rests))];
-    // a gesture's command declarations bear on the verdict only when no wanted plain route decides it
+    // a gesture's handler and command declarations bear on the verdict only when no wanted plain
+    // route decides it
     const plain = ok && wanted.some((entry) => entry.claims.length === 0);
     const claims = plain ? [] : [...new Set(wanted.flatMap((entry) => entry.claims))];
     // a proof rests on a control's presence only when no wanted route that always exists works
