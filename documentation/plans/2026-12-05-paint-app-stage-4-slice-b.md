@@ -196,10 +196,60 @@ Landed on `master` on 2026-12-06 after three reviews. A recorder for a real app 
 - **Who took a pointer press**, where the trace says nothing took it and gives no step.
 - **A gesture that starts after the release that would end it.** The trace now shows this truthfully for a click made while the toolstack's lock is busy. No rule reports it, because every input there arrives before the one before it has settled, and the checker reads nothing from an input that did not settle. A rule would need a link from the late step back to the press that caused it.
 
-## 5. For the owner
+## 5. Step 4.6: the recorder
+
+Landed on `master` on 2026-12-06 after four reviews. The code is in scripts/uxadapter/ (recorder.ts and the files beside it), and documentation/uxrecorder.md describes it.
+
+### What was built
+
+- **One record for each input**, with the state before and after, the command and its outcome from the tool events, the route, the machine row from the gesture reports, and what was notified.
+- **Reading the state does not disturb the app.** A read saves and restores the whole context wrangler. The first version left `ctx.canvas` on the last canvas it had read, which changed where a menu command acted.
+- **The recorder says "not known" where it does not know:** who took an input, which canvas is in use, and whether an input has settled.
+- **The exact results of every session are asserted**, in playwright/paint/uxmodel_recorder_results.ts, each with a reason.
+
+### What the sessions found
+
+- **A View menu command acts on the wrong canvas.** This is a fault of the library. A screen update pass pushes every area's context in turn and leaves it on the last canvas in screen order, so the menu acts on that canvas and not on the one used last. The checker reports it from the trace as a write the command does not declare, to a term of another canvas.
+  - Two earlier probes missed it by coincidence: in each, the canvas used last was the one the pass leaves current.
+- **A second pointer starts a second gesture**, reported twice in each session by `conformance.machines`.
+- **A press while the toolstack's lock is busy** starts its stroke after the release. The trace shows it truthfully, and no rule reports it.
+- **The zoom key on a freshly split canvas** zooms about the corner.
+- Each is pinned in playwright/paint/faults_pinned.spec.ts and not fixed.
+- **Honest sessions settle.** In the three ordinary sessions, 0 of 13, 0 of 9 and 2 of 5 inputs were unsettled, the two being a paste that waits on the clipboard.
+- Every session carries the 16 static `every-command-is-visible` results of slice A and nothing else that is not listed above.
+
+### What it cost in doubt
+
+- Counting a modal tool that waits for input as settled took the "not settled" doubts over all sessions from 3 798 to 468.
+- 88 doubts of `trace.quiet-refusal` come from inputs whose taker the recorder does not know.
+- Trace sizes with the table of states: 61 KB, 39 KB and 24 KB for the three ordinary sessions, and 212 KB for a stroke of 500 moves, which was 5.6 MB without the table.
+
+### Writes
+
+- Every command declares `writes` except undo, redo, new and open. Undo and redo change whatever their step changed. New and open reset every canvas's view, which a write naming the input's own canvas cannot say.
+- A change outside any term is declared as such: the clipboard, pixels, shape corners and files.
+- tests/uxadapter/views/paint.writes_unseen.txt lists the declared writes that no driven state changed, so a declaration made wider shows as a difference.
+
+### Faults of the checker that the recorded sessions found
+
+Each was fixed on `master` the same day, after a review.
+
+- **A refused command was charged with a write.** The app writes its last refusal into a declared term. The model now lists the terms a refusal may change (`refusalWrites`).
+- **A machine result stated the checker's belief as a fact about the app.** It now states what the trace shows: where this step starts, and where the step before it for that copy ended.
+- **`trace.quiet-refusal` matched every input on which no command ran**, including a control edit and typing in a field. It now holds a refused command or an input that nothing took.
+- **An instance id that holds a `#` was cut short**, so a change in a canvas during that canvas's own gesture went unreported in the paint app.
+- Two decisions of the planning session were wrong and a review reversed them: a refused input held to nothing at all, and a set of possible machine states after a refused step.
+
+### What is still not checked
+
+- Nothing holds a text field or the handler stage of a keymap to what it may change.
+- No command can declare a write to every instance, or a write to whatever an undo step changed.
+
+## 6. For the owner
 
 None of these blocks the next step.
 
 - **The hooks cannot be used by an app that runs the prebuilt bundle.** The bundle holds a private copy of the module. One exported name in the `pathux` barrel, holding the eight reader functions, would fix it. That adds public API.
 - **`pnpm run test:tracked` is run by nobody unless they know to.** It could join `pnpm run test`, which would double the suite's time, or be named in CLAUDE.md as the check for a change to the tool system.
 - **The two macro faults** are behaviour of the library that other applications may rely on.
+- **The update pass that leaves the context on the last canvas** is behaviour of the library too. Step 4.10 would fix it, since a rule now states it.

@@ -120,3 +120,14 @@ Three reviews on 2026-12-06 by the reviewer of step 4.5, each after the first li
 - **Review 3.** One slip was left: a change across an input that did not settle still decided a result.
 - **A decision against the reviewer.** It suggested `violated` where the model expects a keymap and the trace says the taker is unknown. The recorder writes "unknown" exactly where a library menu or a modal may have taken the key, so the result stays `unverified`.
 - **The lesson:** each new way for evidence to say "not known" was also a way for a dishonest host to hide something. Every form needed a probe from both sides before it was safe.
+
+## Step 4.6, the recorder
+
+Four reviews on 2026-12-06 by one reviewer, and five short reviews of the checker fixes they led to.
+
+- **Review 1.** Reading the state changed which canvas a menu command acted on. The planning session had already reported, from the builder's evidence, that the menu acts on the canvas in use. That evidence was produced by the fault.
+- **Review 2.** The planning session had told the builder that a late gesture report belongs to the input that caused it. The builder rewrote closed records, and a trace then said a press had stepped the machine before its release. The instruction was reversed.
+- **Review 3.** An input was marked settled before an earlier input's change had been drawn, which gave 11 false `violated` results on an honest session. The choice of the canvas in use was wrong for a bare modifier key and for the wheel.
+- **Review 4.** Land as is.
+- **The checker fixes.** Two decisions of the planning session opened a hole or gave a false `violated`, and the reviewer of the checker caught both before they landed.
+- **The lesson:** the wrong-canvas fault was missed twice by probes that happened to use the canvas the fault lands on. A probe for a fault of "the wrong one of two" has to be run from both.

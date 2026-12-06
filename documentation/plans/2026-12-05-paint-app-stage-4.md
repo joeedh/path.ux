@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Of slice B, step 4.5, the library half of step 4.6 and the machines of step 4.7 are done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Of slice B, steps 4.5 and 4.6 and the machines of step 4.7 are done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -190,17 +190,18 @@ Landed on `master` after three reviews. [The slice B record](2026-12-05-paint-ap
 - [x] **A trace that marks its gaps (question 36).** An input carries `settled` and what it waited on. Whatever reads the state after an input that did not settle is `unverified`.
 - [x] **A trace read from JSON**, with the same findings live and read back.
 
-### 4.6 The recorder — in progress
+### 4.6 The recorder — done 2026-12-06
 
-- [x] **The library's additions (O6)**, landed 2026-12-06 after two reviews. With tracking off the tool system runs the code it ran before, and three tests hold it to that.
-- [ ] **The recorder (C11).** It records each input with the state before and after.
-  - An input has ended when every tool it started has ended, no `canRun` answer is pending, the toolstack's lock is free, the notification flush has run and no debounce timer is pending on a declared term. This is question 36's definition with the two cases the pressure test found: a `canRun` that is awaited before the lock is taken, and a modal op that gives the lock back when it starts.
-  - An input that does not reach that end within a stated time is recorded as not settled, with what it was waiting on.
-  - It never holds an input back. A helper lets a scripted test wait for the end.
-  - The instance of an input is the Area of the event's target. For a key it is the Area that path.ux sends the key to.
-  - The command an input ran comes from the new tool event, with the route that reached it.
-  - Step 4.5 defined `settled` across inputs: nothing that any input started is still running. The recorder marks an input by that definition, and not by the input's own work.
-- [ ] **Where the trace goes.** The app holds it in the page, and a Playwright test reads it out and writes the JSON file that the checker reads in Node.
+Landed on `master` after four reviews. [The slice B record](2026-12-05-paint-app-stage-4-slice-b.md) says what was built and what it found, and documentation/uxrecorder.md describes the recorder.
+
+- [x] **The library's additions (O6)**, landed after two reviews. With tracking off the tool system runs the code it ran before, and three tests hold it to that.
+- [x] **The recorder (C11).** It records each input with the state before and after, and never holds an input back.
+  - An input has settled when nothing that any input started is still running: no tool, no pending `canRun` answer, no held lock, no notification flush, no debounce timer on a declared term, and no screen update pass that an earlier change still needs.
+  - A modal tool that has started and is waiting for its next input is not running. Without that, no state inside a gesture was ever tested.
+  - The instance of an input is the canvas in use: the one that last took a press, a wheel event or a key of its own. Where the recorder cannot say, the record names no instance.
+  - A gesture row reported after its input's record closed is a record of its own, written where it happened.
+- [x] **Where the trace goes.** The app holds it in the page, a Playwright test reads it out as JSON, and the checker reads it in Node. Each recorded session asserts the exact list of `violated` results and withdrawals, each with its reason.
+- [x] **Every command but four declares what it writes**, and a spec holds each declaration to what the command changed in 23 driven states.
 - [x] **Change notification (C9).** tests/uxadapter/views/paint.notification.txt lists each term with the kinds of write a watcher hears. Eleven terms are notified by nothing. The plan expected zoom and pan among them, and both are notified.
 - [x] **A debug check of what a `canRun` read.** Of 24 closed preconditions, 13 read only what their named terms read.
 - [x] **A lint for raw listeners in application code (C15)**, `no-raw-input-listeners`. It reports 19 listeners in `paint/`.
@@ -212,7 +213,7 @@ Landed on `master` after three reviews. [The slice B record](2026-12-05-paint-ap
   - A spec drives every row of both tables and checks each report against the table.
 - [x] **`shape.pick_drag` rewritten to run from its table.** The class grew from 64 lines to about 139, and its table of 40 lines is shared with the model. The pointer filter, the facts, the preview and the building of each command stayed as code.
 - [ ] **Sessions to record.** The app's Playwright specs with the recorder on, and new scripted sessions that follow the review's steps for each finding in step 4.9's table. The review's own scripts are not replayed: they hold fixed waits and pixel positions, make no assertion, and ran against an older build.
-  - The reviews of this step add two sessions that owe nothing to the UX review: a second pointer during a gesture, and a click while the toolstack's lock is busy.
+  - [x] Recorded with step 4.6, owing nothing to the UX review: three ordinary sessions, a stroke of 500 moves, a second pointer during a gesture, a click while the toolstack's lock is busy, and a View menu command after work in the other canvas.
 
 ### 4.8 The first run of slice B — todo
 

@@ -226,11 +226,16 @@ Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.
 - [x] J26. The solver multiplies the domains of every term in a conjunction, with no split into groups that share no term. Two rows of the paint app's box selection are undecided for that reason. Done 2026-12-06.
 - [ ] J27. A key-up event, and a held key as the state of a machine. The paint app's Space key is a fact read at the press, and its release is an event the language has no input for.
 - [ ] J28. A precondition over the thing a gesture picked.
-- [ ] J29. The adapter takes no machine declarations and reads no surface into a snapshot.
+- [x] J29. The adapter takes no machine declarations and reads no surface into a snapshot. Done 2026-12-06.
 - [ ] J30. `every-command-is-visible` does not count a gesture as a route. The assumptions it listed under `given` without reading them are gone.
 
 - [ ] J31. Nothing checks who took a pointer press where the trace says nothing took it and gives no step, even where a row of the table always matches. The facts a guard needs are optional in JSON, so only a row with no guard could be decided without them.
 - [ ] J32. A gesture that starts after the release that would end it. A rule needs a link from a late step back to the input that caused it.
+
+- [ ] J33. Nothing holds a text field or the handler stage of a keymap to what it may change. In the mock apps' sessions 2 963 field inputs fall in that gap.
+- [ ] J34. An instance id that holds an `@` is refused by the JSON trace reader, and two copy keys can collide where a node id holds a `#`.
+- [ ] J35. A command whose writes are whatever an undo step changed cannot declare them.
+- [ ] J36. `trace.quiet-refusal` is in no shipped rule set. With it added, the mock apps give nothing `violated`.
 
 ### G. Deferred
 
