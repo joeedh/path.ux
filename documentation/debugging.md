@@ -480,3 +480,15 @@ Expected ID, not COMMA`.
   two underscore fields. A write through either one repaints the row.
 - **How to tell.** `tests/menuRowMeta.test.ts` compares the record with the row after `canRun`
   refuses, after `setItemDisabled` and after a write through the record.
+
+## Two editors share an area id after a file is opened
+
+- **Symptom.** A list keyed by `Area._area_id`, such as the paint app's `canvases[id]`,
+  resolves an id to the wrong editor, or two editors on one screen carry the same id.
+- **Cause.** A new area takes its id from `contextWrangler.idgen++`. A loaded area takes the
+  id its file saved, through `Area.loadData` (from `saved_uidata`) or `Area.loadJSON`, and
+  neither moved the generator. A file saved late in a long session holds ids the fresh
+  session has not reached yet, so the next split hands one of them out again.
+- **Fix.** Both restore through `Area._restoreAreaId`, which moves `idgen` past the restored id.
+- **How to tell.** `tests/areaIdRestore.test.ts` restores an id ahead of the generator and
+  makes new areas until the generator passes it.

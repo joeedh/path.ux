@@ -362,10 +362,18 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
     const id = obj._area_id as number | undefined;
 
     if (id !== undefined && id !== null) {
-      this._area_id = id;
+      this._restoreAreaId(id);
     }
 
     return this;
+  }
+
+  /** Takes a saved area id, and moves the generator past it so no new area is given it again. */
+  private _restoreAreaId(id: number) {
+    this._area_id = id;
+    if (Number.isFinite(id)) {
+      contextWrangler.idgen = Math.max(contextWrangler.idgen, id + 1);
+    }
   }
 
   draw() {}
@@ -436,7 +444,7 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
 
   loadJSON(obj: Record<string, unknown>) {
     super.loadJSON(obj);
-    this._area_id = obj._area_id as number;
+    this._restoreAreaId(obj._area_id as number);
 
     return this;
   }
