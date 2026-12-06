@@ -197,7 +197,7 @@ Three statements that the plan makes as fact about path.ux were also tested: con
 
 ## D. The Codex session's test
 
-- Its report, as written, is documentation/plans/2026-12-04-ux-model-pressure-test-codex.md on the branch `uxmodel-pressure-codex`. It is 46 KB and is not copied to `master`.
+- Its report, as written, is [a file of its own](2026-12-04-ux-model-pressure-test-codex.md). It is 46 KB and is kept whole, since it is another session's record. It landed on `master` on 2026-12-05. The rest of the branch `uxmodel-pressure-codex` is older code that `master` already holds in a later form.
 - It ran 37 probes, four of them against real library code in happy-dom, and a search of 1200 generated implications against an evaluator of its own.
 
 **Where the two tests gave different verdicts.**
