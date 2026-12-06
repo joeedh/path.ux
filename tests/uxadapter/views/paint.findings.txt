@@ -1,0 +1,257 @@
+# The first run of slice A on the paint app: status | rule | subject | message | given | in
+# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
+# distinct findings by status: observed 97, proved 46, unverified 35, violated 31
+# s01 adapter: paint mode
+# s02 adapter: shape mode
+# s03 adapter: shape mode, active shape
+# s04 adapter: two canvases
+# s05 requires: fresh, paint mode
+# s06 requires: the brush at its largest
+# s07 requires: the brush at its smallest
+# s08 requires: one brush
+# s09 requires: shape mode
+# s10 requires: a vector layer on top
+# s11 requires: three shapes, the top one selected
+# s12 requires: the bottom shape selected, and copied
+# s13 requires: nothing selected
+# s14 requires: a selection on a locked layer
+# s15 requires: unlocked and hidden
+# s16 requires: the middle of three layers active
+# s17 requires: a raster layer at the bottom active
+# s18 requires: nothing to undo
+# s19 requires: one step redone
+# s20 requires: a save running
+# s21 requires: paint mode, the save done
+# s22 requires: one vector layer only, with no shapes
+# s23 requires: the active shape toggled off, two of three selected
+# s24 requires: selected, hidden and locked at once
+# s25 requires: undo all, then redo twice
+# s26 requires: delete a layer, undo, then move one
+# s27 requires: a file with no layers, loaded
+# s28 broken by loading (has-a-brush): a file with no brushes, loaded
+# s29 the Document page open
+# s30 the shape panel built and hidden, the Document page open
+# s31 a layer rename in progress
+# s32 the New Shape panel collapsed
+# s33 menu File open, fresh
+# s34 menu Edit open, fresh
+# s35 menu Select open, fresh
+# s36 menu Layer open, fresh
+# s37 menu View open, fresh
+# s38 menu File open, after edits
+# s39 menu Edit open, after edits
+# s40 menu Select open, after edits
+# s41 menu Layer open, after edits
+# s42 menu View open, after edits
+# s43 menu Edit open, after an undo
+# s44 menu Edit open, clipboard answering late
+# s45 menu Edit open, clipboard answered
+observed | Selection.active-is-selected@paint_canvas | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | given:  | in: all
+observed | Selection.active-is-selected@paint_layers | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | given:  | in: all
+observed | Selection.items-exist@paint_canvas | doc.selection within activeLayer.shapes | holds in this snapshot | given:  | in: all
+observed | Selection.items-exist@paint_layers | doc.selection within activeLayer.shapes | holds in this snapshot | given:  | in: all
+observed | conformance.presence | presence | each control's presence matched its condition, 22 time(s) | given:  | in: s30
+observed | conformance.presence | presence | each control's presence matched its condition, 24 time(s) | given:  | in: s29
+observed | conformance.presence | presence | each control's presence matched its condition, 29 time(s) | given:  | in: s32
+observed | conformance.presence | presence | each control's presence matched its condition, 30 time(s) | given:  | in: s27
+observed | conformance.presence | presence | each control's presence matched its condition, 33 time(s) | given:  | in: s31
+observed | conformance.presence | presence | each control's presence matched its condition, 34 time(s) | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s22 s23 s24 s25 s28 s33 s34 s35 s36 s37
+observed | conformance.presence | presence | each control's presence matched its condition, 38 time(s) | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s19 s20 s21 s38 s39 s40 s41 s42 s43 s44 s45
+observed | conformance.presence | presence | each control's presence matched its condition, 42 time(s) | given:  | in: s16 s17 s26
+observed | has-a-brush | tools.brushes is not empty | holds in this snapshot | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:app.redo() | drawn disabled as app.redo() refuses, in 1 recorded state | given:  | in: s34 s39
+observed | house.controls-follow-commands | menu.Edit/cmd:app.redo() | drawn enabled as app.redo() may run, in 1 recorded state | given:  | in: s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:app.undo() | drawn disabled as app.undo() refuses, in 1 recorded state | given:  | in: s34
+observed | house.controls-follow-commands | menu.Edit/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | given:  | in: s39 s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.copy() | drawn disabled as shape.copy() refuses, in 1 recorded state | given:  | in: s34
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.copy() | drawn enabled as shape.copy() may run, in 1 recorded state | given:  | in: s39 s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.cut() | drawn disabled as shape.cut() refuses, in 1 recorded state | given:  | in: s34
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.cut() | drawn enabled as shape.cut() may run, in 1 recorded state | given:  | in: s39 s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.delete() | drawn disabled as shape.delete() refuses, in 1 recorded state | given:  | in: s34
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.delete() | drawn enabled as shape.delete() may run, in 1 recorded state | given:  | in: s39 s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.duplicate() | drawn disabled as shape.duplicate() refuses, in 1 recorded state | given:  | in: s34
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.duplicate() | drawn enabled as shape.duplicate() may run, in 1 recorded state | given:  | in: s39 s43 s44 s45
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | drawn disabled as shape.paste() refuses, in 1 recorded state | given:  | in: s34
+observed | house.controls-follow-commands | menu.File/cmd:app.new() | drawn enabled as app.new() may run, in 1 recorded state | given:  | in: s33 s38
+observed | house.controls-follow-commands | menu.File/cmd:app.open() | drawn enabled as app.open() may run, in 1 recorded state | given:  | in: s33 s38
+observed | house.controls-follow-commands | menu.File/cmd:app.save() | drawn enabled as app.save() may run, in 1 recorded state | given:  | in: s33 s38
+observed | house.controls-follow-commands | menu.File/cmd:app.save_as() | drawn enabled as app.save_as() may run, in 1 recorded state | given:  | in: s33 s38
+observed | house.controls-follow-commands | menu.File/cmd:paint.export_png() | drawn enabled as paint.export_png() may run, in 1 recorded state | given:  | in: s33 s38
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | given:  | in: s36 s41
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | given:  | in: s36 s41
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.clear() | drawn enabled as layer.clear() may run, in 1 recorded state | given:  | in: s36 s41
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.delete() | drawn disabled as layer.delete() refuses, in 1 recorded state | given:  | in: s36
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.delete() | drawn enabled as layer.delete() may run, in 1 recorded state | given:  | in: s41
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.duplicate() | drawn enabled as layer.duplicate() may run, in 1 recorded state | given:  | in: s36 s41
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.move(dir=-1) | drawn disabled as layer.move(dir=-1) refuses, in 1 recorded state | given:  | in: s36
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.move(dir=-1) | drawn enabled as layer.move(dir=-1) may run, in 1 recorded state | given:  | in: s41
+observed | house.controls-follow-commands | menu.Layer/cmd:layer.move(dir=1) | drawn disabled as layer.move(dir=1) refuses, in 1 recorded state | given:  | in: s36 s41
+observed | house.controls-follow-commands | menu.Select/cmd:shape.select_all() | drawn disabled as shape.select_all() refuses, in 1 recorded state | given:  | in: s35
+observed | house.controls-follow-commands | menu.Select/cmd:shape.select_all() | drawn enabled as shape.select_all() may run, in 1 recorded state | given:  | in: s40
+observed | house.controls-follow-commands | menu.Select/cmd:shape.select_none() | drawn disabled as shape.select_none() refuses, in 1 recorded state | given:  | in: s35
+observed | house.controls-follow-commands | menu.Select/cmd:shape.select_none() | drawn enabled as shape.select_none() may run, in 1 recorded state | given:  | in: s40
+observed | house.controls-follow-commands | menu.View/cmd:view.actual_size() | drawn enabled as view.actual_size() may run, in 1 recorded state | given:  | in: s37 s42
+observed | house.controls-follow-commands | menu.View/cmd:view.fit() | drawn enabled as view.fit() may run, in 1 recorded state | given:  | in: s37 s42
+observed | house.controls-follow-commands | menu.View/cmd:view.zoom(dir=-1) | drawn enabled as view.zoom(dir=-1) may run, in 1 recorded state | given:  | in: s37 s42
+observed | house.controls-follow-commands | menu.View/cmd:view.zoom(dir=1) | drawn enabled as view.zoom(dir=1) may run, in 1 recorded state | given:  | in: s37 s42
+observed | house.controls-follow-commands | paint_canvas/cmd:app.redo() | drawn enabled as app.redo() may run, in 1 recorded state | given:  | in: s18 s19 s20 s21 s25 s43 s44 s45
+observed | house.controls-follow-commands | paint_canvas/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s16 s17 s19 s20 s21 s22 s23 s24 s25 s26 s30 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.controls-follow-commands | paint_layers/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | given:  | in: all
+observed | house.controls-follow-commands | paint_layers/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | given:  | in: all
+observed | house.controls-follow-commands | paint_layers/cmd:layer.clear() | drawn enabled as layer.clear() may run, in 1 recorded state | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16 s17 s18 s19 s20 s21 s22 s23 s25 s26 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.controls-follow-commands | paint_layers/cmd:layer.delete() | drawn enabled as layer.delete() may run, in 1 recorded state | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s16 s17 s19 s20 s21 s26 s30 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | drawn enabled as layer.duplicate() may run, in 1 recorded state | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | drawn enabled as layer.move(dir=-1) may run, in 1 recorded state | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s16 s19 s20 s21 s26 s30 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | drawn enabled as layer.move(dir=1) may run, in 1 recorded state | given:  | in: s16 s17 s26
+observed | house.controls-follow-commands | paint_properties/cmd:brush.add() | drawn enabled as brush.add() may run, in 1 recorded state | given:  | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s31 s33 s34 s35 s36 s37
+observed | house.controls-follow-commands | paint_properties/cmd:brush.delete() | drawn enabled as brush.delete() may run, in 1 recorded state | given:  | in: s01 s05 s06 s07 s22 s26 s27 s31 s33 s34 s35 s36 s37
+observed | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | drawn enabled as shape.order(dir=-1) may run, in 1 recorded state | given:  | in: s11 s43 s44 s45
+observed | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | drawn enabled as shape.order(dir=1) may run, in 1 recorded state | given:  | in: s12
+observed | house.valid-state | activeLayer.isBottom | fits bool | given:  | in: all
+observed | house.valid-state | activeLayer.isTop | fits bool | given:  | in: all
+observed | house.valid-state | activeLayer.isVector | fits bool | given:  | in: all
+observed | house.valid-state | activeLayer.locked | fits bool | given:  | in: all
+observed | house.valid-state | activeLayer.selectionAtBottom | fits bool | given:  | in: all
+observed | house.valid-state | activeLayer.selectionAtTop | fits bool | given:  | in: all
+observed | house.valid-state | activeLayer.shapes | fits ordered set<ref Shape> | given:  | in: all
+observed | house.valid-state | activeLayer.visible | fits bool | given:  | in: all
+observed | house.valid-state | brushAtLargest | fits bool | given:  | in: all
+observed | house.valid-state | brushAtSmallest | fits bool | given:  | in: all
+observed | house.valid-state | doc.activeLayer | fits ref Layer | given:  | in: all
+observed | house.valid-state | doc.activeShape | fits ref Shape? | given:  | in: all
+observed | house.valid-state | doc.height | fits number | given:  | in: all
+observed | house.valid-state | doc.layers | fits ordered set<ref Layer> | given:  | in: all
+observed | house.valid-state | doc.selection | fits ordered set<ref Shape> | given:  | in: all
+observed | house.valid-state | doc.shapes | fits ordered set<ref Shape> | given:  | in: all
+observed | house.valid-state | doc.width | fits number | given:  | in: all
+observed | house.valid-state | lastRefusal | fits string | given:  | in: all
+observed | house.valid-state | saveRunning | fits bool | given:  | in: all
+observed | house.valid-state | tools.activeBrush | fits ref Brush | given:  | in: all
+observed | house.valid-state | tools.brush.name | fits string | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.valid-state | tools.brush.radius | fits number | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.valid-state | tools.brush.spacing | fits number | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.valid-state | tools.brush.strength | fits number | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.valid-state | tools.brush.type | fits ToolsBrushType | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+observed | house.valid-state | tools.brushes | fits ordered set<ref Brush> | given:  | in: all
+observed | house.valid-state | tools.mode | fits ToolsMode | given:  | in: all
+observed | house.valid-state | tools.shapeTool | fits ToolsShapeTool | given:  | in: all
+observed | house.valid-state | tools.strokeWidth | fits number | given:  | in: all
+observed | house.valid-state | tools.useFill | fits bool | given:  | in: all
+observed | house.valid-state | tools.useStroke | fits bool | given:  | in: all
+observed | house.valid-state | toolstack.canRedo | fits bool | given:  | in: all
+observed | house.valid-state | toolstack.canUndo | fits bool | given:  | in: all
+observed | house.valid-state | toolstack.cur | fits number | given:  | in: all
+observed | house.valid-state | toolstack.length | fits number | given:  | in: all
+observed | selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | given:  | in: all
+proved | Selection.selectAll.route@paint_canvas | shape.select_all() | reachable from paint_canvas by hotkey, menu | given:  | in: all
+proved | Selection.selectAll.route@paint_layers | shape.select_all() | reachable from paint_layers by hotkey, menu | given:  | in: all
+proved | Selection.selectNone.route@paint_canvas | shape.select_none() | reachable from paint_canvas by hotkey, menu | given:  | in: all
+proved | Selection.selectNone.route@paint_layers | shape.select_none() | reachable from paint_layers by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | app.new() | reachable by menu | given:  | in: all
+proved | house.every-command-is-visible | app.open() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | app.redo() | reachable by hotkey, menu, button | given:  | in: all
+proved | house.every-command-is-visible | app.save() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | app.save_as() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | app.undo() | reachable by hotkey, menu, button | given:  | in: all
+proved | house.every-command-is-visible | brush.add() | reachable by button where tools.mode = PAINT | given: present:paint_properties/cmd:brush.add() | in: all
+proved | house.every-command-is-visible | brush.delete() | reachable by button where tools.mode = PAINT | given: present:paint_properties/cmd:brush.delete() | in: all
+proved | house.every-command-is-visible | layer.add(type='RASTER') | reachable by hotkey, menu, button | given:  | in: all
+proved | house.every-command-is-visible | layer.add(type='VECTOR') | reachable by menu, button | given:  | in: all
+proved | house.every-command-is-visible | layer.clear() | reachable by menu, button | given:  | in: all
+proved | house.every-command-is-visible | layer.delete() | reachable by menu, button | given:  | in: all
+proved | house.every-command-is-visible | layer.duplicate() | reachable by menu, button | given:  | in: all
+proved | house.every-command-is-visible | layer.move(dir=-1) | reachable by menu, button | given:  | in: all
+proved | house.every-command-is-visible | layer.move(dir=1) | reachable by menu, button | given:  | in: all
+proved | house.every-command-is-visible | paint.export_png() | reachable by menu | given:  | in: all
+proved | house.every-command-is-visible | shape.copy() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | shape.cut() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | shape.delete() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | shape.duplicate() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | shape.order(dir=-1) | reachable by button where tools.mode = SHAPE and doc.activeShape is not empty | given: present:paint_properties/cmd:shape.order(dir=-1) | in: all
+proved | house.every-command-is-visible | shape.order(dir=1) | reachable by button where tools.mode = SHAPE and doc.activeShape is not empty | given: present:paint_properties/cmd:shape.order(dir=1) | in: all
+proved | house.every-command-is-visible | shape.paste() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | shape.select_all() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | shape.select_none() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | view.actual_size() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | view.fit() | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | view.zoom(dir=-1) | reachable by hotkey, menu | given:  | in: all
+proved | house.every-command-is-visible | view.zoom(dir=1) | reachable by hotkey, menu | given:  | in: all
+proved | house.no-borrowed-keys | paint_canvas | no key pressed in paint_canvas reaches another editor's keymap | given:  | in: all
+proved | house.no-borrowed-keys | paint_layers | no key pressed in paint_layers reaches another editor's keymap | given:  | in: all
+proved | house.no-dead-bindings | paint_canvas | each of 30 binding(s) reachable from paint_canvas can run | given:  | in: all
+proved | house.no-dead-bindings | paint_layers | each of 23 binding(s) reachable from paint_layers can run | given:  | in: all
+proved | house.select-all-key | Selection.selectAll | 2 editor(s) agree on ctrl+A | given:  | in: all
+proved | house.select-none-key | Selection.selectNone | 2 editor(s) agree on alt+A | given:  | in: all
+proved | house.unique-keys | nodes | 75 node keys are unique within their scopes | given:  | in: all
+proved | protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | given:  | in: all
+proved | protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | given:  | in: all
+proved | protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | given:  | in: all
+proved | protocol:Selection@paint_layers | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | given:  | in: all
+proved | protocol:Selection@paint_layers | doc.activeShape | active is bound to doc.activeShape: ref Shape? | given:  | in: all
+proved | protocol:Selection@paint_layers | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | given:  | in: all
+unverified | house.controls-follow-commands | menu.Edit/cmd:app.redo() | never compared with app.redo(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.Edit/cmd:app.undo() | never compared with app.undo(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.copy() | never compared with shape.copy(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.cut() | never compared with shape.cut(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | never compared with shape.paste(): the app has asked whether shape.paste() may run and has no answer yet | given:  | in: s39 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36 s37 s38 s40 s41 s42
+unverified | house.controls-follow-commands | menu.File/cmd:app.new() | never compared with app.new(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s34 s35 s36 s37 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.File/cmd:app.open() | never compared with app.open(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s34 s35 s36 s37 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.File/cmd:app.save() | never compared with app.save(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s34 s35 s36 s37 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.File/cmd:app.save_as() | never compared with app.save_as(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s34 s35 s36 s37 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.File/cmd:paint.export_png() | never compared with paint.export_png(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s34 s35 s36 s37 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='RASTER') | never compared with layer.add(type='RASTER'): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='VECTOR') | never compared with layer.add(type='VECTOR'): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.clear() | never compared with layer.clear(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.delete() | never compared with layer.delete(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.move(dir=-1) | never compared with layer.move(dir=-1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Layer/cmd:layer.move(dir=1) | never compared with layer.move(dir=1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s37 s38 s39 s40 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Select/cmd:shape.select_all() | never compared with shape.select_all(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s36 s37 s38 s39 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.Select/cmd:shape.select_none() | never compared with shape.select_none(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s36 s37 s38 s39 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | menu.View/cmd:view.actual_size() | never compared with view.actual_size(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s38 s39 s40 s41 s43 s44 s45
+unverified | house.controls-follow-commands | menu.View/cmd:view.fit() | never compared with view.fit(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s38 s39 s40 s41 s43 s44 s45
+unverified | house.controls-follow-commands | menu.View/cmd:view.zoom(dir=-1) | never compared with view.zoom(dir=-1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s38 s39 s40 s41 s43 s44 s45
+unverified | house.controls-follow-commands | menu.View/cmd:view.zoom(dir=1) | never compared with view.zoom(dir=1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s38 s39 s40 s41 s43 s44 s45
+unverified | house.controls-follow-commands | paint_properties/cmd:brush.add() | never compared with brush.add(): the snapshot does not show the control | given:  | in: s02 s03 s04 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s23 s24 s25 s29 s30 s32 s38 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | paint_properties/cmd:brush.delete() | never compared with brush.delete(): the snapshot does not show the control | given:  | in: s02 s03 s04 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s23 s24 s25 s29 s30 s32 s38 s39 s40 s41 s42 s43 s44 s45
+unverified | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | given:  | in: s01 s02 s05 s06 s07 s08 s09 s10 s13 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37
+unverified | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | given:  | in: s01 s02 s05 s06 s07 s08 s09 s10 s13 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37
+unverified | house.valid-state | tools.brush.name | the snapshot does not record this state | given:  | in: s28
+unverified | house.valid-state | tools.brush.radius | the snapshot does not record this state | given:  | in: s28
+unverified | house.valid-state | tools.brush.spacing | the snapshot does not record this state | given:  | in: s28
+unverified | house.valid-state | tools.brush.strength | the snapshot does not record this state | given:  | in: s28
+unverified | house.valid-state | tools.brush.type | the snapshot does not record this state | given:  | in: s28
+violated | has-a-brush | tools.brushes is not empty | does not hold in this snapshot | given:  | in: s28
+violated | house.controls-follow-commands | paint_canvas/cmd:app.redo() | in the snapshot, drawn enabled while app.redo() refuses: Nothing to redo | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s22 s23 s24 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42
+violated | house.controls-follow-commands | paint_canvas/cmd:app.undo() | in the snapshot, drawn enabled while app.undo() refuses: Nothing to undo | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s27 s28 s29 s31 s32 s33 s34 s35 s36 s37
+violated | house.controls-follow-commands | paint_layers/cmd:layer.clear() | in the snapshot, drawn enabled while layer.clear() refuses: The active layer is locked. Unlock it to clear it. | given:  | in: s14 s24
+violated | house.controls-follow-commands | paint_layers/cmd:layer.clear() | in the snapshot, drawn enabled while layer.clear() refuses: There is no active layer. | given:  | in: s27
+violated | house.controls-follow-commands | paint_layers/cmd:layer.delete() | in the snapshot, drawn enabled while layer.delete() refuses: The last layer cannot be deleted. | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s22 s23 s24 s25 s27 s28 s29 s31 s32 s33 s34 s35 s36 s37
+violated | house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | in the snapshot, drawn enabled while layer.duplicate() refuses: There is no active layer. | given:  | in: s27
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | in the snapshot, drawn enabled while layer.move(dir=-1) refuses: The active layer is already at the bottom. | given:  | in: s01 s02 s05 s06 s07 s08 s09 s17 s18 s22 s23 s24 s25 s28 s29 s31 s32 s33 s34 s35 s36 s37
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | in the snapshot, drawn enabled while layer.move(dir=-1) refuses: There is no active layer. | given:  | in: s27
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | in the snapshot, drawn enabled while layer.move(dir=1) refuses: The active layer is already at the top. | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s18 s19 s20 s21 s22 s23 s24 s25 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s41 s42 s43 s44 s45
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | in the snapshot, drawn enabled while layer.move(dir=1) refuses: There is no active layer. | given:  | in: s27
+violated | house.controls-follow-commands | paint_properties/cmd:brush.delete() | in the snapshot, drawn enabled while brush.delete() refuses: The last brush cannot be deleted. | given:  | in: s08 s21 s28
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The layer is hidden. Show it to edit its shapes. | given:  | in: s15
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The layer is locked. Unlock it to edit its shapes. | given:  | in: s14
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The selected shapes are already at the bottom. | given:  | in: s03 s04 s12 s38 s39 s40 s41 s42
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The layer is hidden. Show it to edit its shapes. | given:  | in: s15
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The layer is locked. Unlock it to edit its shapes. | given:  | in: s14
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The selected shapes are already at the top. | given:  | in: s03 s04 s11 s38 s39 s40 s41 s42 s43 s44 s45
+violated | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20 | given:  | in: all

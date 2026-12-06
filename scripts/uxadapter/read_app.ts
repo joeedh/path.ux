@@ -20,7 +20,7 @@ import {
 } from "./types";
 
 /** The parts of an area the adapter reads. */
-interface AreaLike extends Element {
+export interface AreaLike extends Element {
   readonly _area_id: number;
   getKeyMaps(): (KeyMap | undefined)[];
   on_keydown?: unknown;
@@ -70,14 +70,14 @@ export const PATHUX_DISPATCH = [
   "keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)",
 ];
 
-function areaDef(area: AreaLike): { areaname: string; uiname?: string } {
+export function areaDef(area: AreaLike): { areaname: string; uiname?: string } {
   return (
     area.constructor as unknown as { define(): { areaname: string; uiname?: string } }
   ).define();
 }
 
 /** Lets the screen rebuild what a state change asked for: an update pass, then two frames. */
-async function settle(ctx: AdapterContext) {
+export async function settle(ctx: AdapterContext) {
   ctx.screen.completeUpdate?.();
   for (let i = 0; i < 2; i++) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -85,7 +85,7 @@ async function settle(ctx: AdapterContext) {
   ctx.screen.completeUpdate?.();
 }
 
-function editors(ctx: AdapterContext): AreaLike[] {
+export function editors(ctx: AdapterContext): AreaLike[] {
   const out: AreaLike[] = [];
   for (const sarea of ctx.screen.sareas) {
     if (sarea.area && !(sarea.area instanceof MenuBarEditor)) {
@@ -96,7 +96,7 @@ function editors(ctx: AdapterContext): AreaLike[] {
 }
 
 /** The keys of a list's members, in the order the list gives them. */
-function listKeys(ctx: AdapterContext, path: string): unknown[] {
+export function listKeys(ctx: AdapterContext, path: string): unknown[] {
   const found = ctx.api.resolvePath(ctx as never, path);
   const list = found?.dpath.data as ListDataPath | undefined;
   if (found === undefined || list === undefined) {

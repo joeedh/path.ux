@@ -45,9 +45,9 @@ export interface AppRead {
   readonly hostNotes: readonly string[];
 }
 
-const MENU_BAR = "menu";
+export const MENU_BAR = "menu";
 
-function popupId(title: string): string {
+export function popupId(title: string): string {
   return `${MENU_BAR}.${title}`;
 }
 

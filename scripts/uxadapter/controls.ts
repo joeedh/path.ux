@@ -52,7 +52,7 @@ function textOf(el: Element): string | undefined {
   return undefined;
 }
 
-function shown(el: Element): boolean {
+export function shown(el: Element): boolean {
   if (!el.isConnected) {
     return false;
   }
@@ -106,12 +106,23 @@ export function boundRead(el: Element): ControlRead | undefined {
   };
 }
 
+/** A control as `readControls` reads it, with the element it was read from. */
+export interface ControlElement {
+  readonly read: ControlRead;
+  readonly el: Element;
+}
+
 /**
  * Reads the controls under `root`: tool buttons from their meta records, and bound widgets
  * from their datapaths. The parts of a bound widget are not controls of their own.
  */
 export function readControls(root: Node): ControlRead[] {
-  const out: ControlRead[] = [];
+  return controlElements(root).map((entry) => entry.read);
+}
+
+/** Reads the controls under `root` as `readControls` does, each with its element. */
+export function controlElements(root: Node): ControlElement[] {
+  const out: ControlElement[] = [];
   const inside = new Set<Node>();
   const closed = new Set<Node>();
   for (const el of walkElements(root)) {
@@ -133,7 +144,7 @@ export function readControls(root: Node): ControlRead[] {
       continue;
     }
     const read = closed.has(el) ? { ...found, inClosedPage: true } : found;
-    out.push(read);
+    out.push({ read, el });
     if (read.kind !== "tool-button") {
       for (const part of walkElements(el)) {
         inside.add(part);

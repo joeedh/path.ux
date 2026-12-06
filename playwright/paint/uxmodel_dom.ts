@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 // uxmodel_schema.spec.ts to hold the adapter's model against
 
 /** The toolpaths of the rows of every open menu, read from each row's meta tag. */
-function openRows(page: Page) {
+export function openRows(page: Page) {
   return page.evaluate(() => {
     const rows: string[] = [];
     const visit = (root: Document | ShadowRoot) => {
@@ -276,4 +276,58 @@ export function menuRowAt(page: Page, text: string): Promise<Point> {
       return rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     }, text);
   return pointOf(find, `a menu row ${text}`);
+}
+
+/**
+ * Lists the path each control of an editor in the document is bound to, as `<scope> <path>`:
+ * `shown` holds the drawn ones, `hidden` the ones built and not drawn anywhere. The path of a
+ * bound widget is its datapath, with a member's index written `[n]`. The path of a tool button
+ * is the toolpath in its meta tag. A control with neither is not listed; a panel's open toggle
+ * is one. A page of a tab container that is not open is outside the document, so it is not read.
+ */
+export function drawnPaths(page: Page) {
+  return page.evaluate((tags) => {
+    type Area = Element & { _area_id?: number; constructor: { define?(): { areaname: string } } };
+    const out = new Set<string>();
+    const built = new Set<string>();
+    const toolOf = (el: Element) => {
+      const symbol = Object.getOwnPropertySymbols(el).find((s) => s.description === "uxMeta");
+      const metas = symbol && (el as unknown as Record<symbol, Map<string, unknown>>)[symbol];
+      for (const tag of metas?.values() ?? []) {
+        // the full path keeps a command's arguments, such as shape.order(dir=1)
+        for (const tool of (tag as { tools?: { toolPath?: string; fullPath?: string }[] }).tools ??
+          []) {
+          const written = tool.fullPath ?? tool.toolPath;
+          if (written) {
+            return written.split("|")[0].split("::")[0].trim();
+          }
+        }
+      }
+      return undefined;
+    };
+    const visit = (el: Element, scope: string) => {
+      const tag = el.tagName.toLowerCase();
+      const area = el as Area;
+      const here =
+        area._area_id !== undefined && area.constructor.define
+          ? area.constructor.define().areaname
+          : scope;
+      if (tag in tags.control) {
+        const datapath = el.getAttribute("datapath");
+        const bound = datapath?.replace(/\[[^\]]*\](?=.)/g, "[n]") ?? toolOf(el);
+        if (here !== "menu" && here !== "screen" && bound) {
+          (el.checkVisibility() ? out : built).add(`${here} ${bound}`);
+        }
+        return;
+      }
+      for (const child of Array.from(el.children)) {
+        visit(child, here);
+      }
+      for (const child of Array.from(el.shadowRoot?.children ?? [])) {
+        visit(child, here);
+      }
+    };
+    visit(document.body, "screen");
+    return { shown: [...out].sort(), hidden: [...built].filter((p) => !out.has(p)).sort() };
+  }, TAGS);
 }

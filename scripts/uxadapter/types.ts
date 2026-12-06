@@ -194,6 +194,11 @@ export interface FamilyDecl {
    * each area of the scope.
    */
   readonly selector: string;
+  /**
+   * The attribute that holds a member's id, on an element the selector matches or the nearest
+   * element above it. A snapshot lists the family's members only when this is given.
+   */
+  readonly memberAttribute?: string;
   readonly note: string;
   /**
    * A condition on the press that the model cannot hold yet, kept for the step that adds it.

@@ -1,0 +1,105 @@
+# The shorter side of each control in CSS pixels: id | smallest | each size, and the number of snapshots that measured it
+# A list box is measured by its rows, which are what a press lands on
+# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
+# varying: paint_properties/prop:tools.brush.falloff, paint_properties/prop:tools.brush.radius, paint_properties/prop:tools.brush.spacing, paint_properties/prop:tools.brush.strength
+menu.Edit/cmd:app.redo() | 25 | 25 in 5
+menu.Edit/cmd:app.undo() | 25 | 25 in 5
+menu.Edit/cmd:shape.copy() | 25 | 25 in 5
+menu.Edit/cmd:shape.cut() | 25 | 25 in 5
+menu.Edit/cmd:shape.delete() | 25 | 25 in 5
+menu.Edit/cmd:shape.duplicate() | 25 | 25 in 5
+menu.Edit/cmd:shape.paste() | 25 | 25 in 5
+menu.File/cmd:app.new() | 25 | 25 in 2
+menu.File/cmd:app.open() | 25 | 25 in 2
+menu.File/cmd:app.save() | 25 | 25 in 2
+menu.File/cmd:app.save_as() | 25 | 25 in 2
+menu.File/cmd:paint.export_png() | 25 | 25 in 2
+menu.Layer/cmd:layer.add(type='RASTER') | 25 | 25 in 2
+menu.Layer/cmd:layer.add(type='VECTOR') | 25 | 25 in 2
+menu.Layer/cmd:layer.clear() | 25 | 25 in 2
+menu.Layer/cmd:layer.delete() | 25 | 25 in 2
+menu.Layer/cmd:layer.duplicate() | 25 | 25 in 2
+menu.Layer/cmd:layer.move(dir=-1) | 25 | 25 in 2
+menu.Layer/cmd:layer.move(dir=1) | 25 | 25 in 2
+menu.Select/cmd:shape.select_all() | 25 | 25 in 2
+menu.Select/cmd:shape.select_none() | 25 | 25 in 2
+menu.View/cmd:view.actual_size() | 25 | 25 in 2
+menu.View/cmd:view.fit() | 25 | 25 in 2
+menu.View/cmd:view.zoom(dir=-1) | 25 | 25 in 2
+menu.View/cmd:view.zoom(dir=1) | 25 | 25 in 2
+menu/open:menu.Edit | 25 | 25 in 45
+menu/open:menu.File | 25 | 25 in 45
+menu/open:menu.Layer | 25 | 25 in 45
+menu/open:menu.Select | 25 | 25 in 45
+menu/open:menu.View | 25 | 25 in 45
+paint_canvas/cmd:app.redo() | 28 | 28 in 45
+paint_canvas/cmd:app.undo() | 28 | 28 in 45
+paint_canvas/prop:tools.mode[PAINT] | 28 | 28 in 45
+paint_canvas/prop:tools.mode[SHAPE] | 28 | 28 in 45
+paint_canvas/prop:tools.shapeTool[ELLIPSE] | 28 | 28 in 28
+paint_canvas/prop:tools.shapeTool[LINE] | 28 | 28 in 28
+paint_canvas/prop:tools.shapeTool[RECT] | 28 | 28 in 28
+paint_canvas/prop:tools.shapeTool[SELECT] | 28 | 28 in 28
+paint_layers/cmd:layer.add(type='RASTER') | 28 | 28 in 45
+paint_layers/cmd:layer.add(type='VECTOR') | 28 | 28 in 45
+paint_layers/cmd:layer.clear() | 28 | 28 in 45
+paint_layers/cmd:layer.delete() | 28 | 28 in 45
+paint_layers/cmd:layer.duplicate() | 28 | 28 in 45
+paint_layers/cmd:layer.move(dir=-1) | 28 | 28 in 45
+paint_layers/cmd:layer.move(dir=1) | 20.58 | 20.58 in 45
+paint_layers/item:Layer/* | 28 | 28 in 44
+paint_layers/locked:Layer/* | 20 | 20 in 44
+paint_layers/name:Layer/* | 17 | 17 in 43
+paint_layers/prop:doc.layers[n].opacity | 25 | 25 in 44
+paint_layers/visible:Layer/* | 20 | 20 in 44
+paint_properties/cmd:brush.add() | 28 | 28 in 16
+paint_properties/cmd:brush.delete() | 28 | 28 in 16
+paint_properties/cmd:shape.order(dir=-1) | 28 | 28 in 14
+paint_properties/cmd:shape.order(dir=1) | 28 | 28 in 14
+paint_properties/list:tools.brushes | 24 | 24 in 15
+paint_properties/prop:doc.background | 32 | 32 in 2
+paint_properties/prop:doc.height | 25 | 25 in 2
+paint_properties/prop:doc.shapes[n].fill | 32 | 32 in 14
+paint_properties/prop:doc.shapes[n].stroke | 32 | 32 in 14
+paint_properties/prop:doc.shapes[n].strokeWidth | 25 | 25 in 14
+paint_properties/prop:doc.shapes[n].useFill | 22 | 22 in 14
+paint_properties/prop:doc.shapes[n].useStroke | 22 | 22 in 14
+paint_properties/prop:doc.shapes[n].x1 | 25 | 25 in 14
+paint_properties/prop:doc.shapes[n].x2 | 25 | 25 in 14
+paint_properties/prop:doc.shapes[n].y1 | 25 | 25 in 14
+paint_properties/prop:doc.shapes[n].y2 | 25 | 25 in 14
+paint_properties/prop:doc.width | 25 | 25 in 2
+paint_properties/prop:tools.brush.color | 32 | 32 in 16
+paint_properties/prop:tools.brush.falloff | 260.92 | 260.92 in 15, 264.55 in 1
+paint_properties/prop:tools.brush.name | 21 | 21 in 16
+paint_properties/prop:tools.brush.radius | 25 | 25 in 15, 28 in 1
+paint_properties/prop:tools.brush.spacing | 25 | 25 in 15, 28 in 1
+paint_properties/prop:tools.brush.strength | 25 | 25 in 15, 28 in 1
+paint_properties/prop:tools.brush.type | 25 | 25 in 16
+paint_properties/prop:tools.fill | 32 | 32 in 26
+paint_properties/prop:tools.stroke | 32 | 32 in 26
+paint_properties/prop:tools.strokeWidth | 25 | 25 in 26
+paint_properties/prop:tools.useFill | 22 | 22 in 26
+paint_properties/prop:tools.useStroke | 22 | 22 in 26
+# Drawn and not reached by a press at their centre at 1280x720, being scrolled, clipped or covered: id | in
+paint_canvas/cmd:app.redo() | in: s33 s34 s38 s39 s43 s44 s45
+paint_canvas/cmd:app.undo() | in: s33 s38
+paint_canvas/prop:tools.mode[PAINT] | in: s33 s34 s35 s38 s39 s40 s43 s44 s45
+paint_canvas/prop:tools.mode[SHAPE] | in: s33 s34 s35 s38 s39 s40 s43 s44 s45
+paint_canvas/prop:tools.shapeTool[ELLIPSE] | in: s38 s39 s40 s41 s42 s43 s44 s45
+paint_canvas/prop:tools.shapeTool[LINE] | in: s38 s39 s41 s42 s43 s44 s45
+paint_canvas/prop:tools.shapeTool[RECT] | in: s38 s39 s40 s41 s42 s43 s44 s45
+paint_canvas/prop:tools.shapeTool[SELECT] | in: s38 s39 s40 s41 s43 s44 s45
+paint_properties/cmd:shape.order(dir=-1) | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/cmd:shape.order(dir=1) | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].fill | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].stroke | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].strokeWidth | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].useFill | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].useStroke | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].x2 | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].y1 | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:doc.shapes[n].y2 | in: s03 s04 s11 s12 s14 s15 s38 s39 s40 s41 s42 s43 s44 s45
+paint_properties/prop:tools.brush.color | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s31 s33 s34 s35 s36 s37
+paint_properties/prop:tools.brush.falloff | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s31 s33 s34 s35 s36 s37
+paint_properties/prop:tools.brush.strength | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s31 s33 s34 s35 s36 s37

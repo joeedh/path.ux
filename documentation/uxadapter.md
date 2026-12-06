@@ -202,6 +202,56 @@ states; the last column says what would catch a wrong declaration they do not re
   provenance. `ReadOptions.stateExtras` adds the caller's own values per state.
 - `problems`: the model's own problems.
 
+## Snapshots (`snapshot.ts`, `readSnapshot`)
+
+`readSnapshot(ctx, { model, families, extras })` reads the running app once, against a model
+`schemaFromJSON` read, and emits the snapshot with `snapshotToJSON`. The rule for a schema holds
+here too: a snapshot may leave a fact out, and must not record one the app did not show.
+
+| Fact                  | Read from                                                                                                                                                         | Left out when                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A term's value        | `api.resolvePath` and `api.getValue`; an enum by the name of its number, a flag set by its names, a list by its members' keys                                     | the path does not resolve or throws, such as `tools.brush.*` with no brushes                       |
+| A command's answer    | its class's `canRun(ctx, api.createTool(ctx, id))`, asked as a menu row asks it; a refusal's `reason` is its text                                                 | `canRun` throws; a promise is recorded `pending: true`, with no answer                             |
+| A control's `present` | drawn (`checkVisibility`); built and not drawn is absent                                                                                                          | its scope is not shown; it is on a tab page that is not open, or in a collapsed panel              |
+| A control's `enabled` | how it is drawn: its meta record's `enabled`, which reads the widget's `disabled` or a menu row's `disabled` accessor; else `UIBase.disabled`                     | a widget whose parts bound to its datapath disagree; a control that is absent is recorded disabled |
+| A control's refusal   | its meta record's `refusal` while it is disabled                                                                                                                  | the control is enabled, or carries no text                                                         |
+| A family member       | each element the family's selector matches, its member id from `memberAttribute` on it or above it; recorded enabled, since a plain element has no disabled state | the family names no `memberAttribute`                                                              |
+| `openScopes`          | each editor drawn, the menu bar, each menu-bar dropbox whose menu is on the menu wrangler's stack, and every header scope                                         | an open scope the model does not have, which goes to `leftOut`                                     |
+| `activeScope`         | the open menu, else the editor of `screen.sareas.active`                                                                                                          | the scope is not in the model                                                                      |
+| `sizes`               | the shorter side of each drawn control's `getBoundingClientRect`, in CSS pixels; a list box's from its smallest drawn row                                         | the control is not drawn; a list box with no rows                                                  |
+| `unreached`           | each drawn control a press at its centre does not land on, by `elementFromPoint` through every shadow root                                                        | nothing: it is layout, recorded beside the snapshot and not judged                                 |
+
+- Controls are keyed as the schema keys them (`controlKey`, numbered `#n` within an area), and
+  menu rows as `addMenus` keys them.
+- `enabled` records how a control is drawn to the user, not what a press on it does. A Layers
+  row is recorded enabled even where a press on the active row runs nothing, and a tool button
+  drawn enabled is recorded enabled while its command refuses. A press on such a button runs
+  the command, which refuses and shows its reason in the status line.
+- A widget made of parts bound to its own datapath, such as `numslider-textbox-x` (a slider and
+  a text box), is recorded from its parts: disabled when every part is, enabled when every part
+  is. With no brushes the outer element is not disabled while both parts are. Parts that
+  disagree leave the control out. No other widget in the paint app has bound parts; the curve
+  widget's parts are bound to nothing.
+- A control made of rows, such as the brush list, is measured by its rows, since a press lands
+  on a row. A control scrolled or clipped out of view is still present with its real size, and
+  is listed in `unreached`.
+- Two editors of one class that draw a control differently give no one answer, so the control
+  is left out and named in `leftOut`.
+- A control of a shown scope that no editor drew is recorded absent, unless it was left out.
+- `measuredSizes(schema, states)` (`sizes.ts`) puts the smallest size of each control over all
+  snapshots into the schema's `size`, a family's from its smallest member, and returns the
+  sizes per state, the controls whose size differs between states, and the provenance
+  `measured` for each.
+- What a snapshot leaves out by design, each named in `leftOut` where it applies:
+  - facts, and the values of keyed terms (`doc.layers[n].*`);
+  - whatever a pending `canRun` settles to: the answer comes after the moment the snapshot
+    records. Beside it, `pendingRows` keeps the `aria-disabled` of the command's row in an open
+    menu, which shows what a menu that asked the same question draws while it waits;
+  - the controls the model does not declare, and anything about a closed popup;
+  - a control on a tab page that is not open, and a control in a collapsed panel. Neither the
+    page nor the panel is a scope of the model, and no term holds which page is open or
+    whether a panel is collapsed, so the snapshot cannot say what they would show.
+
 ## The paint app
 
 - `paint/uxmodel/` holds the paint app's states, its declarations, and `readPaintModel`.
@@ -251,6 +301,69 @@ states; the last column says what would catch a wrong declaration they do not re
   no layers or no brushes loads, and with no brushes `brush.step_radius`'s `canRun` throws.
   `layer.clear` on an empty layer and `shape.select_all` with every shape selected change
   nothing and leave an undo step. The step that fixes one flips its test.
+- `playwright/paint/faults_pinned.spec.ts` pins three faults of the Layers list the same way:
+  - The visibility toggle writes through `DataPathSetOp`, which has no `calcUndoMem`. The tool
+    stack logs `calcUndoMem: implement me!` when it measures that step, before the next command.
+  - A press on the active layer's row runs nothing (`layer_list.ts:355`).
+  - Only the name text, about 17 px high, takes the double-click that renames a layer.
+
+### Snapshots of the paint app, and the first run of slice A
+
+- `playwright/paint/uxmodel_snapshots.spec.ts` takes 45 snapshots, each about 17 KB:
+  - the adapter's four states;
+  - the requires spec's 23 states, which live in `playwright/paint/uxmodel_states.ts`;
+  - one state for each entry of `side.brokenByLoading`, which is a loaded file with no brushes;
+  - the Properties editor's Document page, which no other state opens;
+  - the shape panel built for an active shape and hidden once none is active, with the
+    Document page open, so the hidden panel is on the closed page;
+  - a layer rename in progress, where the name is an input;
+  - the New Shape panel collapsed by a press on its title. A press on the title's label
+    toggles the panel (`ui_panel.ts:330-345`);
+  - each menu open on a fresh page, each again after some edits, and Edit after an undo;
+  - Edit open while a clipboard answers two seconds late, and again once it has answered.
+- `paint/uxmodel/page.ts` exposes `readSnapshot(schema)`. Beside each snapshot it puts the
+  press target of every shape a canvas can pick. To measure it, the page asks the canvas's own
+  `pick` along the two lines through the shape's middle, every quarter pixel, and keeps the
+  shortest run of points that pick the shape.
+- Each snapshot is read back with `snapshotFromJSON`. The measured sizes go into the schema,
+  and the run in `playwright/paint/uxmodel_run.ts` checks every snapshot against these rules,
+  under the desktop profile:
+  - the house rules, among them `controls-follow-commands`, which compares each drawn control
+    that names a command with the command's recorded answer;
+  - the rules of the claimed `Selection`;
+  - the model's invariants;
+  - the conformance rules the checker adds for a snapshot.
+- Checks in the spec that read the page without the adapter, so they fail on a wrong snapshot
+  before any view does:
+  - In every state, each control's recorded presence is compared with what `drawnPaths`
+    reads: drawn controls, and controls built and not drawn, which must not be recorded
+    present.
+  - On a fresh page, five sizes are compared with Playwright's `boundingBox`: the active
+    layer's name and row, a brush row, the paint mode button and the radius slider.
+- `tests/uxadapter/snapshot.test.ts` runs `readSnapshot` on a live page built for the
+  adapter's fixture model, once for each fact a snapshot records and each thing it leaves out.
+- The spec checks that every scope a snapshot records a control in is listed in
+  `openScopes`, and that the only other open scopes are header scopes, whose keymaps are live
+  while the app runs. The checker reads a node only in a scope listed open.
+- Two committed views hold the result. `UPDATE_VIEWS=1` rewrites them, and the spec fails
+  when one is stale:
+  - `tests/uxadapter/views/paint.findings.txt` lists each finding once, with the snapshots it
+    came from.
+  - `paint.sizes.txt` lists each control's sizes, then the controls a press at their centre
+    does not reach at 1280x720. Raise, Lower and the shape fields below X1 sit below the
+    Properties editor's fold; so do the brush color, falloff and strength in paint mode. An
+    open menu covers the canvas header's buttons. That is layout, which this stage records
+    and does not judge.
+- The snapshots are not committed. To reproduce them, run `pnpm run build`, then run the spec.
+  The snapshots go to `UXMODEL_SNAPSHOTS=<dir>`, or to `paint/artifacts/uxmodel/snapshots/`.
+  Each is written as `sNN.json`, beside `schema.json` and `schema.sized.json`.
+- The run's result: three faults that a rule reported, besides the three the Layers spec pins.
+  - `container.tool` (`scripts/core/utils/container_menu.ts:116`, `toolImpl`) never asks
+    `canRun`, so ten tool buttons are drawn enabled while their command refuses
+    (`house.controls-follow-commands`). A menu row asks (`menu_ops.ts:123`).
+  - A file with no brushes loads (`appstate.ts:25-43`), which breaks `has-a-brush`.
+  - A layer's name, the only target of the rename double-click, is 17 px high
+    (`layer_list.ts:280-304`, `house.min-target`).
 
 ## What it cannot read without input
 
