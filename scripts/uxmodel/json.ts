@@ -21,6 +21,7 @@ import {
   type Waiver,
 } from "./model";
 import { type Term } from "./predicate";
+import { type Kind } from "./types";
 import {
   JsonLookup,
   JsonNames,
@@ -456,6 +457,11 @@ export interface SchemaCode {
    * stand on an assumption that never applied. Pass every term the rules and profiles name.
    */
   readonly terms: readonly Term[];
+  /**
+   * The kinds that code names, such as one a protocol's slot type refers to. A kind the reader
+   * rebuilt from its name is a different object, and the checker compares kinds by identity.
+   */
+  readonly kinds?: readonly Kind[];
 }
 
 /**
@@ -468,7 +474,7 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
     throw new Error(`expected ${SCHEMA_FORMAT} version ${JSON_VERSION}`);
   }
   const { protocols } = code;
-  const lookup = new JsonLookup(json.kinds, json.terms, code.terms);
+  const lookup = new JsonLookup(json.kinds, json.terms, code.terms, code.kinds);
   const model = new Model();
   for (const name of json.declaredKinds) {
     model.kinds.set(name, lookup.kind(name));

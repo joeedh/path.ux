@@ -8,6 +8,26 @@ export function kind(name: string, parent?: Kind): Kind {
   return { name, parent };
 }
 
+/** Lists the kinds a type names, each with every kind it descends from. */
+export function kindsIn(type: StateType): Kind[] {
+  switch (type.t) {
+    case "ref": {
+      const out: Kind[] = [];
+      for (let at: Kind | undefined = type.kind; at !== undefined; at = at.parent) {
+        out.push(at);
+      }
+      return out;
+    }
+    case "optional":
+    case "set":
+      return kindsIn(type.of);
+    case "variant":
+      return Object.values(type.tags).flatMap((fields) => Object.values(fields).flatMap(kindsIn));
+    default:
+      return [];
+  }
+}
+
 export type Scalar = string | number | boolean;
 
 /** The value of a variant state: a tag plus the fields that tag declares. */

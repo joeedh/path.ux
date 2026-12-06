@@ -1,6 +1,7 @@
 import { type Finding, type RuleSet } from "./check_frame";
-import { type EventPattern, type Model, type Rule } from "./model";
+import { type EventPattern, type Implementation, type Model, type Rule } from "./model";
 import { termsOf, type Pred, type Term } from "./predicate";
+import { kindsIn, ref, type Kind } from "./types";
 
 function patternTerms(pattern: EventPattern | undefined): Term[] {
   return [pattern?.before, pattern?.after].flatMap((pred) =>
@@ -56,15 +57,46 @@ export function modelTerms(model: Model): Term[] {
   ];
 }
 
+/** Lists the kinds a protocol claim names in its arguments and in the types of its slots. */
+function claimKinds(impl: Implementation): Kind[] {
+  const types = [...Object.values(impl.args.types ?? {})];
+  for (const slot of Object.values(impl.protocol.slots)) {
+    // a slot whose type cannot be built is reported by the protocol check
+    try {
+      types.push(slot.type(impl.args));
+    } catch {
+      continue;
+    }
+  }
+  return [
+    ...(impl.args.kind === undefined ? [] : kindsIn(ref(impl.args.kind))),
+    ...types.flatMap(kindsIn),
+  ];
+}
+
+/** Names the keys at which more than one distinct object appears, in the order first met. */
+function clashes<T>(items: readonly T[], key: (item: T) => string): string[] {
+  const seen = new Map<string, T>();
+  const out = new Set<string>();
+  for (const item of items) {
+    const first = seen.get(key(item));
+    if (first === undefined) {
+      seen.set(key(item), item);
+    } else if (first !== item) {
+      out.add(key(item));
+    }
+  }
+  return [...out];
+}
+
 /**
- * Names every path at which two different term objects appear anywhere in the model, its
- * protocol obligations, the rule set or its profile. The checker tells terms apart by identity,
- * so a predicate over one of them says nothing about state that another one binds.
+ * Says why no result can stand when two different objects share a term's path or a kind's name
+ * anywhere in the model, its protocol claims, the rule set or its profile. The checker tells
+ * terms and kinds apart by identity, so a predicate or a type over one of them says nothing
+ * about state that the other one describes.
  */
-export function strayTerms(model: Model, rules: RuleSet): string[] {
-  const seen = new Map<string, Term>();
-  const stray = new Set<string>();
-  const named = [
+export function strayNames(model: Model, rules: RuleSet): string[] {
+  const terms = [
     ...modelTerms(model),
     ...model.implementations.flatMap((impl) =>
       (impl.protocol.rules?.(impl) ?? []).flatMap(ruleTerms)
@@ -72,45 +104,43 @@ export function strayTerms(model: Model, rules: RuleSet): string[] {
     ...rules.rules.flatMap(ruleTerms),
     ...(rules.profile?.assume ?? []).flatMap((pred) => termsOf(pred)),
   ];
-  for (const term of named) {
-    const first = seen.get(term.path);
-    if (first === undefined) {
-      seen.set(term.path, term);
-    } else if (first !== term) {
-      stray.add(term.path);
-    }
-  }
-  return [...stray];
+  const kinds = [
+    ...[...model.kinds.values()].flatMap((k) => kindsIn(ref(k))),
+    ...terms.flatMap((term) => kindsIn(term.type)),
+    ...model.implementations.flatMap(claimKinds),
+  ];
+  const paths = clashes(terms, (term) => term.path);
+  const names = clashes(kinds, (k) => k.name);
+  return [
+    ...(paths.length === 0 ? [] : [`two different terms share the path ${paths.join(", ")}`]),
+    ...(names.length === 0 ? [] : [`two different kinds share the name ${names.join(", ")}`]),
+  ];
 }
 
 /**
- * Reports the paths `strayTerms` names, and turns every proved, observed or violated finding
- * into an unverified one, since any of them may rest on one of those terms.
+ * Reports each reason `strayNames` gives, and turns every proved, observed or violated finding
+ * into an unverified one, since any of them may rest on one of those terms or kinds.
  */
-export function withdrawForStrayTerms(
+export function withdrawForStrayNames(
   findings: readonly Finding[],
-  stray: readonly string[]
+  reasons: readonly string[]
 ): Finding[] {
-  if (stray.length === 0) {
+  if (reasons.length === 0) {
     return [...findings];
   }
-  const paths = stray.join(", ");
+  const why = reasons.join("; ");
   return [
-    {
+    ...reasons.map((message): Finding => ({
       rule   : "well-formed",
       status : "violated",
       tier   : "static",
-      subject: "terms",
-      message: `two different terms share the path ${paths}`,
-    },
+      subject: "names",
+      message,
+    })),
     ...findings.map((finding): Finding =>
       finding.status === "unverified" || finding.status === "waived"
         ? finding
-        : {
-            ...finding,
-            status : "unverified",
-            message: `${finding.message}, but two different terms share the path ${paths}`,
-          }
+        : { ...finding, status: "unverified", message: `${finding.message}, but ${why}` }
     ),
   ];
 }

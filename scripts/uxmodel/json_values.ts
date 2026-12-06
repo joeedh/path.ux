@@ -1,5 +1,5 @@
 import { type Pred, type Term } from "./predicate";
-import { kind, type Kind, type Scalar, type StateType } from "./types";
+import { kind, kindsIn, type Kind, type Scalar, type StateType } from "./types";
 
 /** A kind in the JSON form, which names its parent. */
 export interface KindJSON {
@@ -183,20 +183,6 @@ export class JsonNames {
 }
 
 /** Lists the kinds a type refers to. */
-function kindsIn(type: StateType): Kind[] {
-  switch (type.t) {
-    case "ref":
-      return [type.kind];
-    case "optional":
-    case "set":
-      return kindsIn(type.of);
-    case "variant":
-      return Object.values(type.tags).flatMap((fields) => Object.values(fields).flatMap(kindsIn));
-    default:
-      return [];
-  }
-}
-
 /** Tells whether two terms agree in path, type, value for none, and whether each is a fact. */
 function sameTerm(a: Term, b: Term): boolean {
   const spell = (term: Term) => JSON.stringify(new JsonNames().type(term.type));
@@ -205,15 +191,21 @@ function sameTerm(a: Term, b: Term): boolean {
 
 /**
  * Rebuilds the terms and kinds of a JSON form, one object for each name, so that identity holds.
- * A term in `shared` is used in place of the one the form describes under its path, so that a
- * rule or a profile written in code names the same object as the model read.
+ * A term in `shared`, and a kind in `sharedKinds`, is used in place of the one the form describes
+ * under its name, so that a rule, a profile or a protocol written in code names the same object
+ * as the model read.
  */
 export class JsonLookup {
   readonly terms = new Map<string, Term>();
   readonly kinds = new Map<string, Kind>();
 
-  constructor(kinds: readonly KindJSON[], terms: readonly TermJSON[], shared: readonly Term[]) {
-    for (const k of shared.flatMap((term) => kindsIn(term.type))) {
+  constructor(
+    kinds: readonly KindJSON[],
+    terms: readonly TermJSON[],
+    shared: readonly Term[],
+    sharedKinds: readonly Kind[] = []
+  ) {
+    for (const k of [...sharedKinds, ...shared.flatMap((term) => kindsIn(term.type))]) {
       this.adopt(k);
     }
     for (const entry of kinds) {
