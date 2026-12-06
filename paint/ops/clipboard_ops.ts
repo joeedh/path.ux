@@ -1,4 +1,5 @@
 import { ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
+import type { Availability } from "path.ux/uxadapter";
 
 import { readShapes, writeShapes } from "../core/clipboard";
 import { shapeFromData, shapeToData } from "../model/shape";
@@ -8,6 +9,7 @@ import { DeleteShapesOp, removeShapes } from "./shape_ops";
 import {
   activeVector,
   docOf,
+  editableSelection,
   needsSelection,
   needsVectorLayer,
   notifyShapes,
@@ -37,6 +39,10 @@ export class CopyShapesOp extends ToolOp<{}, {}, ContextLike> {
     return needsSelection(ctx);
   }
 
+  static readonly availability: Record<string, Availability> = {
+    "shape.copy()": { requires: editableSelection },
+  };
+
   async exec(ctx: ContextLike) {
     checkAgain(this, CopyShapesOp.canRun(ctx));
     await writeShapes(docOf(ctx).selectedShapes.map(shapeToData));
@@ -54,6 +60,11 @@ export class CutShapesOp extends DeleteShapesOp {
       outputs    : {},
     };
   }
+
+  // canRun is DeleteShapesOp's
+  static readonly availability: Record<string, Availability> = {
+    "shape.cut()": { requires: editableSelection },
+  };
 
   async exec(ctx: ContextLike) {
     checkAgain(this, needsSelection(ctx));
@@ -95,6 +106,13 @@ export class PasteShapesOp extends DocOp {
       usableShapes(data).length > 0 ? true : { reason: EMPTY_CLIPBOARD }
     );
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "shape.paste()": {
+      opaque:
+        "reads the system clipboard, which answers later and which other programs change, so no term holds whether it has shapes",
+    },
+  };
 
   undoPreDoc() {}
 

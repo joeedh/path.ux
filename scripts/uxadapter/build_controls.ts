@@ -1,5 +1,5 @@
 import { type Model, type NodeDef } from "../uxmodel/model";
-import { type Term } from "../uxmodel/predicate";
+import { type Pred, type Term } from "../uxmodel/predicate";
 import { type DeclarationCheck } from "./declare";
 import { type MergedControl } from "./merge";
 import { addRoute, record, type SideTables, type WriteMode } from "./side";
@@ -44,12 +44,13 @@ function viewTerms(
 }
 
 /**
- * Adds a node per merged control. A tool button gets a route to its command. A bound control
- * writes its own term unless the term is read-only, and a write of a selecting term also writes
- * the terms read through it.
+ * Adds a node per merged control, with its presence condition when it has one. A tool button gets
+ * a route to its command. A bound control writes its own term unless the term is read-only, and a
+ * write of a selecting term also writes the terms read through it.
  */
 export function addControls(
   controls: readonly MergedControl[],
+  presence: ReadonlyMap<string, Pred>,
   terms: ReadonlyMap<string, Term>,
   termReads: readonly TermRead[],
   decl: Declarations,
@@ -142,7 +143,8 @@ export function addControls(
       record(side, `node:${id}`, "datapath", datapath ?? "");
       side.boundPaths[id] = [...control.datapaths].sort();
     }
-    model.addNode(node);
+    const present = presence.get(id);
+    model.addNode(present === undefined ? node : { ...node, present });
     if (node.command !== undefined) {
       addRoute(
         model,

@@ -1,12 +1,18 @@
 import { commandKey, Model, nodeId, scope, type NodeDef } from "../uxmodel/model";
 import { state, type Term } from "../uxmodel/predicate";
 import { typeText, type Kind } from "../uxmodel/types";
+import { addClaims, addCommands } from "./build_commands";
 import { addControls, addFamilies } from "./build_controls";
 import { addKeys, SCREEN } from "./build_keys";
-import { addInvariants, addPresence, checkConditionTerms, checkIdValues } from "./build_state";
-import { classPathOf } from "./commands";
+import {
+  addInvariants,
+  checkConditionTerms,
+  checkIdValues,
+  presenceConditions,
+} from "./build_state";
 import { declaredType, type DeclarationCheck } from "./declare";
 import { mergeControls } from "./merge";
+import { pathPreds } from "./path_preds";
 import { addRoute, record, type SideTables } from "./side";
 import {
   type ChromeCount,
@@ -95,35 +101,38 @@ export function buildModel(
 ): { model: Model; side: SideTables; terms: ReadonlyMap<string, Term> } {
   const model = new Model();
   const side: SideTables = {
-    states            : read.states.map((s) => s.name),
-    text              : {},
-    tags              : {},
-    presence          : {},
-    presenceConditions: {},
-    chainsByState     : {},
-    invariants        : [],
-    notModelled       : [],
-    untoldTies        : [],
-    finishesLater     : {},
-    stateExtras       : Object.fromEntries(read.states.map((s) => [s.name, { ...s.extras }])),
-    areaIds           : {},
-    boundPaths        : {},
-    writeMode         : {},
-    readOnlyTerms     : [],
-    views             : [],
-    keymapPresence    : {},
-    commandFacts      : {},
-    unrouted          : [],
-    familyCommands    : {},
-    requiresLater     : {},
-    undescribed       : [],
-    chrome            : {},
-    provenance        : {},
-    keyedTerms        : [],
-    enumValues        : {},
-    unfit             : [],
-    unreadable        : [],
-    issues            : [],
+    states         : read.states.map((s) => s.name),
+    text           : {},
+    tags           : {},
+    presence       : {},
+    chainsByState  : {},
+    invariants     : [],
+    notModelled    : [],
+    untoldTies     : [],
+    finishesLater  : {},
+    stateExtras    : Object.fromEntries(read.states.map((s) => [s.name, { ...s.extras }])),
+    areaIds        : {},
+    boundPaths     : {},
+    writeMode      : {},
+    readOnlyTerms  : [],
+    views          : [],
+    keymapPresence : {},
+    commandFacts   : {},
+    opaque         : {},
+    claims         : [],
+    notClaimed     : (decl.notClaimed ?? []).map((n) => ({ protocol: n.protocol, why: n.why })),
+    brokenByLoading: {},
+    unrouted       : [],
+    familyCommands : {},
+    requiresLater  : {},
+    undescribed    : [],
+    chrome         : {},
+    provenance     : {},
+    keyedTerms     : [],
+    enumValues     : {},
+    unfit          : [],
+    unreadable     : [],
+    issues         : [],
     declared: {
       kinds           : decl.kinds?.length ?? 0,
       terms           : decl.terms?.length ?? 0,
@@ -136,9 +145,11 @@ export function buildModel(
       notModelled     : decl.notModelled?.length ?? 0,
       untoldTies      : decl.untoldTies?.length ?? 0,
       finishesLater   : decl.finishesLater?.length ?? 0,
+      availability    : Object.keys(decl.availability ?? {}).length,
+      claims          : decl.claims?.length ?? 0,
       keymapConditions: 0,
     },
-    familyMatches     : {},
+    familyMatches  : {},
   };
   for (const k of read.kinds.values()) {
     model.addKind(k);
@@ -148,15 +159,16 @@ export function buildModel(
 
   const terms = readStateTerms(read, decl, check, model, side);
   addScopes(read, model, side);
-  const conditions = decl.keymapConditions?.(terms) ?? {};
+  const conditions = decl.keymapConditions?.(pathPreds(terms, check, "a keymap condition")) ?? {};
   side.declared.keymapConditions = Object.keys(conditions).length;
   addKeys(read, decl, check, conditions, model, side);
   addMenus(read, model, side);
   const controls = mergeControls(read.states);
-  addControls(controls, terms, read.terms, decl, check, model, side);
-  addPresence(controls, read.states, read.terms, decl, terms, model, check, side);
+  const presence = presenceConditions(controls, read.states, read.terms, decl, terms, model, check);
+  addControls(controls, presence, terms, read.terms, decl, check, model, side);
   addFamilies(read, decl, check, terms, model, side);
-  addCommands(read, decl, check, model, side);
+  addCommands(read, decl, terms, check, model, side);
+  addClaims(decl, terms, check, model, side);
   addInvariants(read.states, read.terms, decl, terms, model, check, side);
   checkIdValues(read.states, read.terms, decl, check);
   addChrome(read, side);
@@ -349,68 +361,6 @@ function addMenus(read: AppRead, model: Model, side: SideTables) {
     for (const why of menu.unreadable) {
       side.unreadable.push({ where: `the ${menu.title} menu`, why });
     }
-  }
-}
-
-/**
- * Adds a command for every id a route names. A registered tool no route names stays out of the
- * model; the caller sorts each one by why it has no route, and an unsorted one is an issue.
- */
-function addCommands(
-  read: AppRead,
-  decl: Declarations,
-  check: DeclarationCheck,
-  model: Model,
-  side: SideTables
-) {
-  const later = new Map((decl.finishesLater ?? []).map((d) => [d.tool, d.why]));
-  for (const [tool, why] of later) {
-    if (!read.registered.includes(tool)) {
-      check.fail(`the tool ${tool} is declared to finish later, and no registry holds it`);
-    }
-    side.finishesLater[tool] = why;
-  }
-  const ids = [...new Set(model.routes.map((route) => route.command))];
-  for (const id of ids) {
-    const found = read.facts(id);
-    // absent means unknown: only an async exec or the caller's declaration says it finishes later
-    const facts = later.has(found.classPath) ? { ...found, asynchronous: true } : found;
-    side.commandFacts[id] = facts;
-    if (!facts.registered) {
-      side.issues.push(`the command ${id} has a route, and no registry holds ${facts.classPath}`);
-    }
-    model.addCommand({
-      id,
-      name  : facts.name ?? id,
-      opaque: facts.hasCanRun ?? false,
-      reads : [],
-      ...(facts.undoable === undefined ? {} : { undoable: facts.undoable }),
-      ...(facts.asynchronous === undefined ? {} : { asynchronous: facts.asynchronous }),
-    });
-    record(side, `command:${id}`, "registry", facts.classPath);
-  }
-
-  const reached = new Set(ids.map(classPathOf));
-  const sorts = new Map((decl.toolSorts ?? []).map((s) => [s.tool, s]));
-  for (const sort of sorts.values()) {
-    if (!read.registered.includes(sort.tool)) {
-      check.fail(`the tool ${sort.tool} is sorted as ${sort.sort}, and no registry holds it`);
-    } else if (reached.has(sort.tool)) {
-      side.issues.push(`the tool ${sort.tool} is sorted as ${sort.sort}, and a route names it`);
-    }
-  }
-  for (const tool of read.registered.filter((path) => !reached.has(path)).sort()) {
-    const sort = sorts.get(tool);
-    side.unrouted.push(sort === undefined ? { tool } : { tool, sort: sort.sort, why: sort.why });
-    if (sort === undefined) {
-      side.issues.push(`the tool ${tool} is registered, no route names it, and no sort says why`);
-    }
-  }
-  const viaWidgets = Object.values(side.writeMode).some((mode) => mode.runs === "app.prop_set");
-  if (viaWidgets && sorts.get("app.prop_set")?.sort !== "run by bound widgets") {
-    side.issues.push(
-      "bound widgets run app.prop_set, and it is not sorted as run by bound widgets"
-    );
   }
 }
 

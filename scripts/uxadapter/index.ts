@@ -6,6 +6,6 @@ export type { AdapterContext, AdapterOutput, AppStateDef, ReadOptions } from "./
 export { buildModel } from "./build";
 export type { AppRead, ControlText, SideTables, WriteMode } from "./build";
 export type * from "./types";
-// the predicate builders a caller writes conditions and invariants with
-export { and, eq, isEmpty, memberOf, nonEmpty, not, oneOf, or, within } from "../uxmodel/predicate";
 export type { Pred, Term } from "../uxmodel/predicate";
+// the library's protocols a caller claims
+export { Mode, Selection } from "../uxmodel/library";

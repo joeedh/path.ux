@@ -1,27 +1,24 @@
 import {
-  and,
-  eq,
-  isEmpty,
-  memberOf,
-  nonEmpty,
-  or,
-  within,
+  Selection,
+  type Availability,
   type Declarations,
   type InvariantDecl,
+  type PathPreds,
   type Pred,
   type PresenceDecl,
-  type Term,
 } from "path.ux/uxadapter";
 
-// what the adapter cannot read from the app at step 4.2, written by hand and checked against
-// every driven state
+import { paintOps } from "../ops/index";
+
+// what the adapter cannot read from the app, written by hand and checked against every driven
+// state; each op's precondition is in its own file, beside its canRun
 
 /** Layers, shapes and brushes, with the lists whose members they are. */
 const kinds: Declarations["kinds"] = [
   { name: "Layer", lists: ["doc.layers"], struct: "paint.Layer" },
   { name: "RasterLayer", parent: "Layer", struct: "paint.RasterLayer" },
   { name: "VectorLayer", parent: "Layer", struct: "paint.VectorLayer" },
-  { name: "Shape", lists: ["doc.shapes"], struct: "paint.Shape" },
+  { name: "Shape", lists: ["doc.shapes", "activeLayer.shapes"], struct: "paint.Shape" },
   { name: "RectShape", parent: "Shape", struct: "paint.RectShape" },
   { name: "EllipseShape", parent: "Shape", struct: "paint.EllipseShape" },
   { name: "LineShape", parent: "Shape", struct: "paint.LineShape" },
@@ -40,7 +37,7 @@ const terms: Declarations["terms"] = [
   {
     path : "doc.activeShape",
     kind : "Shape",
-    shape: "ref",
+    shape: "optional",
     none : -1,
     why  : "the id of the active shape, or -1 when no shape is active",
   },
@@ -60,7 +57,7 @@ const terms: Declarations["terms"] = [
   {
     path: "toolstack.cur",
     none: -1,
-    why : "the index of the last step done, and -1 when there is none (context.ts:54)",
+    why : "the index of the last step done, and -1 when there is none (context.ts:147)",
   },
   {
     path : "layersEditors[n].renaming",
@@ -185,8 +182,32 @@ const untoldTies: Declarations["untoldTies"] = [
     why  : "doc.shapes holds the shapes of the vector layers in doc.layers, which is keyed state",
   },
   {
-    terms: ["doc.selection", "doc.activeLayer"],
-    why: "the selected shapes are all on the active layer (document.ts:170-186 repairs a file that breaks it), which is keyed state",
+    terms: ["activeLayer.shapes", "doc.activeLayer", "doc.layers"],
+    why: "activeLayer.shapes holds the shapes of the layer doc.activeLayer names, which is keyed state; the invariant selection-on-active-layer reads it instead of doc.activeLayer",
+  },
+  {
+    terms: [
+      "activeLayer.isVector",
+      "activeLayer.visible",
+      "activeLayer.locked",
+      "activeLayer.isTop",
+      "activeLayer.isBottom",
+      "doc.activeLayer",
+      "doc.layers",
+    ],
+    why: "each is a field or the place of the layer doc.activeLayer names (context.ts ActiveLayerFacts), which is keyed state and an ordering",
+  },
+  {
+    terms: ["activeLayer.selectionAtTop", "activeLayer.selectionAtBottom", "doc.selection"],
+    why: "each says whether shape.order can move a selected shape past an unselected one in the active layer's order (shape_ops.ts steppedOrder), which needs an ordering",
+  },
+  {
+    terms: ["brushAtLargest", "brushAtSmallest", "tools.brush.radius"],
+    why: "brushAtLargest is tools.brush.radius >= 256 and brushAtSmallest is tools.brush.radius <= 1 (brush_ops.ts:16-17), which needs an ordering",
+  },
+  {
+    terms: ["toolstack.canUndo", "toolstack.canRedo", "toolstack.cur", "toolstack.length"],
+    why: "canRedo is toolstack.cur + 1 < toolstack.length, and canUndo also reads the undo flags of the step at toolstack.cur (app_ops.ts:302-313), which needs arithmetic and keyed state",
   },
 ];
 
@@ -214,43 +235,81 @@ const finishesLater: Declarations["finishesLater"] = [
   },
 ];
 
-/** The facts that tie the id terms to their lists, checked in every driven state. */
-function invariants(model: ReadonlyMap<string, Term>): InvariantDecl[] {
-  const term = (path: string) => model.get(path)!;
+/**
+ * The facts some code of the app reads with no test of its own, and breaks without. Each is
+ * checked in every driven state; a fact that merely holds and that nothing relies on is left out.
+ */
+function invariants(p: PathPreds): InvariantDecl[] {
   return [
     {
-      id   : "active-layer-is-a-layer",
-      holds: or(
-        and(isEmpty(term("doc.activeLayer")), isEmpty(term("doc.layers"))),
-        memberOf(term("doc.activeLayer"), term("doc.layers"))
-      ),
-      why: "the active layer is a layer of the document, and none only when it has no layers: the last layer cannot be deleted (layer_ops.ts:95) and a loaded file is repaired (document.ts:178-180)",
+      id   : "selection-on-active-layer",
+      holds: p.within("doc.selection", "activeLayer.shapes"),
+      why: "needsSelection tests only the active layer (shape_common.ts:57-64), and then DeleteShapesOp removes the selected ids from the active layer alone (shape_ops.ts:478-481), DuplicateShapesOp copies every selected shape into the active layer (shape_ops.ts:530-538), and CopyShapesOp copies selected shapes whatever their layer (clipboard_ops.ts:48)",
     },
     {
-      id   : "active-shape-is-selected",
-      holds: or(
-        isEmpty(term("doc.activeShape")),
-        memberOf(term("doc.activeShape"), term("doc.selection"))
-      ),
-      why  : "setSelection takes the active shape with the selection (document.ts:186)",
-    },
-    {
-      id   : "selection-is-of-shapes",
-      holds: within(term("doc.selection"), term("doc.shapes")),
-      why  : "only shapes of the document are selected",
-    },
-    {
-      id   : "active-brush-is-a-brush",
-      holds: memberOf(term("tools.activeBrush"), term("tools.brushes")),
-      why: "every brush op sets it to a brush (brush_ops.ts:82, 116); a loaded file is not repaired, so a file naming a missing brush breaks it (toolsettings.ts:84-86 falls back), a fault in the app",
+      id             : "has-a-brush",
+      holds          : p.nonEmpty("tools.brushes"),
+      why: "tools.brush reads the first brush when the active one is missing (toolsettings.ts:84-86), and StepRadiusOp.canRun and exec (brush_ops.ts:41-48, 61-62), StrokeOp.fromBrush (stroke.ts:99) and the canvas's redraw check (canvas_editor.ts:357) read its fields with no test",
+      brokenByLoading:
+        "a file whose tool settings hold no brushes: readObjects keeps them as saved (appstate.ts:25-43)",
     },
   ];
 }
 
+/**
+ * When the library's own commands may run. Their `canRun` is in scripts/simple/app_ops.ts, which
+ * knows nothing of the paint app's terms, so the preconditions are written here.
+ */
+const libraryAvailability: Record<string, Availability> = {
+  "app.undo()"   : { requires: (p) => p.eq("toolstack.canUndo", true) },
+  "app.redo()"   : { requires: (p) => p.eq("toolstack.canRedo", true) },
+  "app.save()"   : { requires: (p) => p.eq("saveRunning", false) },
+  "app.save_as()": { requires: (p) => p.eq("saveRunning", false) },
+};
+
+/** Each command's availability, from the op beside whose `canRun` it is written, and the library's. */
+function availability(): Record<string, Availability> {
+  const out: Record<string, Availability> = { ...libraryAvailability };
+  for (const cls of paintOps) {
+    // a subclass inherits its parent's table, which names the parent's commands
+    if (!Object.hasOwn(cls, "availability")) {
+      continue;
+    }
+    const own = (cls as unknown as { availability: Record<string, Availability> }).availability;
+    for (const [id, entry] of Object.entries(own)) {
+      if (id in out) {
+        throw new Error(`two tables declare when ${id} may run`);
+      }
+      out[id] = entry;
+    }
+  }
+  return out;
+}
+
+/** The protocols the app's editors claim, written by hand. */
+const claims: Declarations["claims"] = ["paint_canvas", "paint_layers"].map((scope) => ({
+  protocol: Selection,
+  scope,
+  kind   : "Shape",
+  state  : { items: "doc.selection", active: "doc.activeShape", all: "activeLayer.shapes" },
+  actions: { selectAll: "shape.select_all()", selectNone: "shape.select_none()" },
+  why: "the canvas and the Layers list select shapes into the one document selection (shape_gestures.ts:241, layer_list.ts:154-156); all is the active layer's shapes, which Select All selects when it may run (shape_ops.ts)",
+}));
+
+/** The protocols the app is not described as claiming, and why. */
+const notClaimed: Declarations["notClaimed"] = [
+  {
+    protocol: "Clipboard",
+    why: "its required slot holds cannot be bound: whether the clipboard has shapes is known only when PasteShapesOp.canRun's read of the system clipboard answers, later (clipboard_ops.ts, clipboard.ts readShapes), and no term holds it",
+  },
+  {
+    protocol: "Mode",
+    why: "each mode keeps its tool in a term of its own (tools.activeBrush for PAINT, tools.shapeTool for SHAPE), and the protocol has one slot for every mode; with no slot bound it brings no rule",
+  },
+];
+
 /** When the controls that some states do not build are present. */
-function presenceConditions(model: ReadonlyMap<string, Term>): PresenceDecl[] {
-  const mode = model.get("tools.mode")!;
-  const shape = model.get("doc.activeShape")!;
+function presenceConditions(p: PathPreds): PresenceDecl[] {
   return [
     {
       nodes: [
@@ -261,7 +320,7 @@ function presenceConditions(model: ReadonlyMap<string, Term>): PresenceDecl[] {
           (field) => `paint_properties/prop:tools.brush.${field}`
         ),
       ],
-      when : eq(mode, "PAINT"),
+      when : p.eq("tools.mode", "PAINT"),
       why: "the Tool tab is built by the active mode, and rebuilt when it changes (properties_editor.ts:65-68)",
     },
     {
@@ -273,7 +332,7 @@ function presenceConditions(model: ReadonlyMap<string, Term>): PresenceDecl[] {
           (field) => `paint_properties/prop:tools.${field}`
         ),
       ],
-      when : eq(mode, "SHAPE"),
+      when : p.eq("tools.mode", "SHAPE"),
       why: "the shape mode builds the shape tools in the canvas header and the New Shape panel (shape_mode.ts:136-142)",
     },
     {
@@ -284,7 +343,7 @@ function presenceConditions(model: ReadonlyMap<string, Term>): PresenceDecl[] {
         "paint_properties/cmd:shape.order(dir=1)",
         "paint_properties/cmd:shape.order(dir=-1)",
       ],
-      when : and(eq(mode, "SHAPE"), nonEmpty(shape)),
+      when : p.and(p.eq("tools.mode", "SHAPE"), p.nonEmpty("doc.activeShape")),
       why: "the Shape panel shows while a shape is active, and is hidden while none is (shape_mode.ts:164-172)",
     },
   ];
@@ -302,7 +361,7 @@ const toolSorts: Declarations["toolSorts"] = [
   {
     tool: "shape.add",
     sort: "gesture",
-    why : "shape.create commits its shape by running it (shape_gestures.ts:91, shape_ops.ts:107)",
+    why : "shape.create commits its shape by running it (shape_gestures.ts:91, shape_ops.ts:110)",
   },
   {
     tool: "layer.set_active",
@@ -363,14 +422,14 @@ const toolSorts: Declarations["toolSorts"] = [
 ];
 
 /** The mode keymaps are returned only while their mode is on (canvas_editor.ts:225-235, layers_editor.ts:73-79). */
-function keymapConditions(model: ReadonlyMap<string, Term>): Record<string, Pred> {
-  const mode = model.get("tools.mode");
-  return mode === undefined
-    ? {}
-    : { "toolmode.paint": eq(mode, "PAINT"), "toolmode.shape": eq(mode, "SHAPE") };
+function keymapConditions(p: PathPreds): Record<string, Pred> {
+  return {
+    "toolmode.paint": p.eq("tools.mode", "PAINT"),
+    "toolmode.shape": p.eq("tools.mode", "SHAPE"),
+  };
 }
 
-/** Everything the paint app's model needs written by hand at step 4.2. */
+/** Everything the paint app's model needs written by hand. */
 export const paintDeclarations: Declarations = {
   kinds,
   terms,
@@ -384,6 +443,9 @@ export const paintDeclarations: Declarations = {
   presenceConditions,
   conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
   invariants,
+  availability: availability(),
+  claims,
+  notClaimed,
   notModelled,
   untoldTies,
   finishesLater,

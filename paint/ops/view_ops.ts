@@ -7,6 +7,7 @@ import {
   type CanRunResult,
   type ContextLike,
 } from "path.ux";
+import type { Availability } from "path.ux/uxadapter";
 
 import { checkAgain, paintCtx } from "./op_base";
 
@@ -28,6 +29,12 @@ function viewOf(ctx: ContextLike): ViewHost | undefined {
 function needsCanvas(ctx: ContextLike): CanRunResult {
   return viewOf(ctx) ? true : { reason: "There is no canvas to change the view of." };
 }
+
+/** Why the model holds no precondition for a view command. */
+const VIEW_OPAQUE: Availability = {
+  opaque:
+    "reads ctx.canvas, the canvas editor the library counts as current, which no term holds and which still names a closed editor when no canvas is open",
+};
 
 /** The canvas a view command acts on; refuses when there is none. */
 function viewFor(op: ToolOp, ctx: ContextLike): ViewHost {
@@ -79,6 +86,11 @@ export class ViewZoomOp extends ToolOp<
     return toolop?.host ? true : needsCanvas(ctx);
   }
 
+  static readonly availability: Record<string, Availability> = {
+    "view.zoom(dir=1)" : VIEW_OPAQUE,
+    "view.zoom(dir=-1)": VIEW_OPAQUE,
+  };
+
   exec(ctx: ContextLike) {
     const { dir, atPoint, x, y } = this.getInputs();
     const host = this.host ?? viewFor(this, ctx);
@@ -97,6 +109,10 @@ export class ViewFitOp extends ToolOp<{}, {}, ContextLike> {
     return needsCanvas(ctx);
   }
 
+  static readonly availability: Record<string, Availability> = {
+    "view.fit()": VIEW_OPAQUE,
+  };
+
   exec(ctx: ContextLike) {
     viewFor(this, ctx).fitView();
   }
@@ -114,6 +130,10 @@ export class ViewActualSizeOp extends ToolOp<{}, {}, ContextLike> {
   static canRun(ctx: ContextLike): CanRunResult {
     return needsCanvas(ctx);
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "view.actual_size()": VIEW_OPAQUE,
+  };
 
   exec(ctx: ContextLike) {
     viewFor(this, ctx).actualSize();

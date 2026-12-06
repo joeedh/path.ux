@@ -1,9 +1,14 @@
 import { describe, expect, test } from "vitest";
 
-import { and, eq, isEmpty, memberOf, not, type Term } from "../../scripts/uxmodel/predicate";
+import { predText } from "../../scripts/uxmodel/predicate";
 import { buildModel, type AppRead } from "../../scripts/uxadapter/build";
 import { DeclarationCheck } from "../../scripts/uxadapter/declare";
-import type { ControlRead, Declarations, StateRead } from "../../scripts/uxadapter/types";
+import type {
+  ControlRead,
+  Declarations,
+  PathPreds,
+  StateRead,
+} from "../../scripts/uxadapter/types";
 import { appRead, goodDeclarations } from "./fixture";
 
 // the checks of declarations against the values each driven state recorded
@@ -35,9 +40,7 @@ const RADIUS = "properties/prop:tools.brush.radius";
 describe("presence conditions", () => {
   const inPaint =
     (mode = "PAINT") =>
-    (terms: ReadonlyMap<string, Term>) => [
-      { nodes: [RADIUS], when: eq(terms.get("tools.mode")!, mode), why: "the paint tab" },
-    ];
+    (p: PathPreds) => [{ nodes: [RADIUS], when: p.eq("tools.mode", mode), why: "the paint tab" }];
 
   test("a control some states do not build needs a condition", () => {
     const { errors } = build(goodDeclarations(), radiusInPaintOnly());
@@ -46,18 +49,15 @@ describe("presence conditions", () => {
     ]);
   });
 
-  test("a condition that agrees with every state goes in the side table, by node", () => {
-    const { errors, side } = build(
+  test("a condition that agrees with every state is the node's presence", () => {
+    const { errors, model, side } = build(
       { ...goodDeclarations(), presenceConditions: inPaint() },
       radiusInPaintOnly()
     );
     expect(errors).toEqual([]);
-    expect(side.presenceConditions[RADIUS]).toEqual({
-      when: { op: "eq", term: "tools.mode", value: "PAINT" },
-      text: "tools.mode = PAINT",
-      why : "the paint tab",
-    });
-    // paint mode builds every control of the scope, so the model's list is true there
+    const present = model.nodes.get(RADIUS)?.present;
+    expect(present && predText(present)).toBe("tools.mode = PAINT");
+    expect(model.nodes.get("properties/prop:doc.height")?.present).toBeUndefined();
     expect(side.issues).toEqual([]);
   });
 
@@ -75,10 +75,10 @@ describe("presence conditions", () => {
   test("a condition may read only the terms allowed for its sort", () => {
     const decl: Declarations = {
       ...goodDeclarations(),
-      presenceConditions: (terms) => [
+      presenceConditions: (p) => [
         {
           nodes: [RADIUS],
-          when : and(eq(terms.get("tools.mode")!, "PAINT"), eq(terms.get("doc.width")!, 100)),
+          when : p.and(p.eq("tools.mode", "PAINT"), p.eq("doc.width", 100)),
           why  : "a stray term",
         },
       ],
@@ -88,7 +88,7 @@ describe("presence conditions", () => {
     ]);
   });
 
-  test("a scope never wholly present at once is an issue, since the model lists it whole", () => {
+  test("controls never present together each keep their own condition, and raise no issue", () => {
     const read = radiusInPaintOnly();
     const states = read.states.map((s): StateRead => {
       if (s.name !== "paint") {
@@ -100,28 +100,34 @@ describe("presence conditions", () => {
     });
     const decl: Declarations = {
       ...goodDeclarations(),
-      presenceConditions: (terms) => [
-        { nodes: [RADIUS], when: eq(terms.get("tools.mode")!, "PAINT"), why: "paint" },
-        {
-          nodes: ["properties/prop:doc.height"],
-          when : eq(terms.get("tools.mode")!, "SHAPE"),
-          why  : "shape",
-        },
+      presenceConditions: (p) => [
+        { nodes: [RADIUS], when: p.eq("tools.mode", "PAINT"), why: "paint" },
+        { nodes: ["properties/prop:doc.height"], when: p.eq("tools.mode", "SHAPE"), why: "shape" },
       ],
     };
-    const { errors, side } = build(decl, { ...read, states });
+    const { errors, model, side } = build(decl, { ...read, states });
     expect(errors).toEqual([]);
-    expect(side.issues).toEqual([
-      "the scope properties has 4 controls and at most 3 are present at once; presence is not in the model yet, so the model lists all 4 as present together",
-    ]);
+    expect(side.issues).toEqual([]);
+    const height = model.nodes.get("properties/prop:doc.height")?.present;
+    expect(height && predText(height)).toBe("tools.mode = SHAPE");
+  });
+
+  test("a condition that reads a path the model lacks fails the read", () => {
+    const decl: Declarations = {
+      ...goodDeclarations(),
+      presenceConditions: (p) => [{ nodes: [RADIUS], when: p.eq("tools.gone", 1), why: "" }],
+    };
+    expect(build(decl, radiusInPaintOnly()).errors).toContain(
+      "a presence condition reads tools.gone, which is no term of the model"
+    );
   });
 });
 
 describe("invariants", () => {
-  const activeIsLayer = (terms: ReadonlyMap<string, Term>) => [
+  const activeIsLayer = (p: PathPreds) => [
     {
       id   : "active-layer",
-      holds: memberOf(terms.get("doc.activeLayer")!, terms.get("doc.layers")!),
+      holds: p.memberOf("doc.activeLayer", "doc.layers"),
       why  : "the active layer is a layer",
     },
   ];
@@ -132,9 +138,9 @@ describe("invariants", () => {
     expect(model.guarantees.map((g) => g.id)).toEqual(["active-layer"]);
     expect(side.invariants).toEqual([
       {
-        id: "active-layer",
+        id  : "active-layer",
         text: "doc.activeLayer in doc.layers",
-        why: "the active layer is a layer",
+        why : "the active layer is a layer",
       },
     ]);
   });
@@ -142,9 +148,7 @@ describe("invariants", () => {
   test("an invariant a state breaks fails the build", () => {
     const decl: Declarations = {
       ...goodDeclarations(),
-      invariants: (terms) => [
-        { id: "no-layers", holds: isEmpty(terms.get("doc.layers")!), why: "false" },
-      ],
+      invariants: (p) => [{ id: "no-layers", holds: p.isEmpty("doc.layers"), why: "false" }],
     };
     expect(build(decl).errors).toEqual([
       "the invariant no-layers, doc.layers is empty, is false in paint",
@@ -236,12 +240,9 @@ describe("what the caller leaves out or adds", () => {
   test("a stray condition term on a keymap is refused too", () => {
     const decl: Declarations = {
       ...goodDeclarations(),
-      keymapConditions: (terms) => ({
-        "mode.paint": and(
-          eq(terms.get("tools.mode")!, "PAINT"),
-          not(isEmpty(terms.get("doc.layers")!))
-        ),
-        "mode.shape": eq(terms.get("tools.mode")!, "SHAPE"),
+      keymapConditions: (p) => ({
+        "mode.paint": p.and(p.eq("tools.mode", "PAINT"), p.nonEmpty("doc.layers")),
+        "mode.shape": p.eq("tools.mode", "SHAPE"),
       }),
     };
     expect(build(decl).errors).toEqual([

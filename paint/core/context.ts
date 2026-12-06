@@ -1,10 +1,70 @@
-import { simple, ToolStack, type DataAPI, type DataStruct } from "path.ux";
+import { simple, ToolStack, UndoFlags, type DataAPI, type DataStruct } from "path.ux";
 
 import { PaintDocument } from "../model/document";
+import { VectorLayer } from "../model/layer";
+import { EllipseShape, LineShape, RectShape, Shape } from "../model/shape";
 import { ToolSettings } from "../model/toolsettings";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { LayersEditor } from "../editors/layers/layers_editor";
+import { MAX_RADIUS, MIN_RADIUS } from "../ops/brush_ops";
+import { steppedOrder } from "../ops/shape_ops";
 import type { PaintAppState } from "./appstate";
+
+/**
+ * Facts about the active layer that no other datapath gives, which the UX model's preconditions
+ * read (paint/uxmodel). With no active layer the layer's flags are false, `shapes` is empty and
+ * both selection flags are true.
+ */
+export class ActiveLayerFacts {
+  constructor(private readonly doc: PaintDocument) {}
+
+  private get index() {
+    return this.doc.layers.findIndex((layer) => layer.id === this.doc.activeLayer);
+  }
+
+  get isVector() {
+    return this.doc.active instanceof VectorLayer;
+  }
+
+  get visible() {
+    return this.doc.active?.visible ?? false;
+  }
+
+  get locked() {
+    return this.doc.active?.locked ?? false;
+  }
+
+  /** True when the active layer is the top one, which is the last of the list. */
+  get isTop() {
+    const i = this.index;
+    return i >= 0 && i === this.doc.layers.length - 1;
+  }
+
+  get isBottom() {
+    return this.index === 0;
+  }
+
+  /** The shapes of the active layer, bottom first, when it is a vector layer. */
+  get shapes(): Shape[] {
+    const layer = this.doc.active;
+    return layer instanceof VectorLayer ? layer.shapes : [];
+  }
+
+  /** True when no selected shape of the active layer can move up a place, as `shape.order` finds; so true with nothing selected. */
+  get selectionAtTop() {
+    return this.cannotOrder(1);
+  }
+
+  /** True when no selected shape of the active layer can move down a place; so true with nothing selected. */
+  get selectionAtBottom() {
+    return this.cannotOrder(-1);
+  }
+
+  private cannotOrder(dir: number) {
+    const ids = this.shapes.map((shape) => shape.id);
+    return steppedOrder(ids, new Set(this.doc.selection), dir) === undefined;
+  }
+}
 
 /**
  * The app's context class. The simple framework wraps it and adds `screen`, `api`,
@@ -43,17 +103,55 @@ export class PaintContext {
     return editorsOf(this.state, LayersEditor);
   }
 
+  /** Facts about the active layer, read fresh each time. */
+  get activeLayer(): ActiveLayerFacts {
+    return new ActiveLayerFacts(this.doc);
+  }
+
+  /** True when the active brush is as large as `brush.step_radius` makes it; false with no brushes. */
+  get brushAtLargest(): boolean {
+    return this.tools.brushes.length > 0 && this.tools.brush.radius >= MAX_RADIUS;
+  }
+
+  /** True when the active brush is as small as `brush.step_radius` makes it; false with no brushes. */
+  get brushAtSmallest(): boolean {
+    return this.tools.brushes.length > 0 && this.tools.brush.radius <= MIN_RADIUS;
+  }
+
+  /** True while a save started earlier has not finished. */
+  get saveRunning(): boolean {
+    return this.state.saveRunning;
+  }
+
   static defineAPI(api: DataAPI, st: DataStruct): DataStruct {
     st.struct("doc", "doc", "Document", api.mapStruct(PaintDocument, true));
     st.struct("tools", "tools", "Tools", api.mapStruct(ToolSettings, true));
     st.struct("canvas", "canvas", "Canvas", api.mapStruct(CanvasEditor, true));
 
     st.string("lastRefusal", "lastRefusal", "Last Refusal").readOnly().noUndo();
+    st.bool("brushAtLargest", "brushAtLargest", "Brush at Largest").readOnly().noUndo();
+    st.bool("brushAtSmallest", "brushAtSmallest", "Brush at Smallest").readOnly().noUndo();
+    st.bool("saveRunning", "saveRunning", "Saving").readOnly().noUndo();
+    st.struct("activeLayer", "activeLayer", "Active Layer", activeLayerStruct(api));
 
     // cur is the index of the last step done, and -1 when there is none
     const toolstack = api.mapStruct(ToolStack, true);
     toolstack.int("cur", "cur", "Undo Position").readOnly().noUndo();
     toolstack.int("length", "length", "Undo Steps").readOnly().noUndo();
+    toolstack
+      .bool("", "canUndo", "Can Undo")
+      .customGet<ToolStack>(function () {
+        return canUndo(this.dataref);
+      })
+      .readOnly()
+      .noUndo();
+    toolstack
+      .bool("", "canRedo", "Can Redo")
+      .customGet<ToolStack>(function () {
+        return canRedo(this.dataref);
+      })
+      .readOnly()
+      .noUndo();
     st.struct("toolstack", "toolstack", "Undo History", toolstack);
 
     // each editor by its area id, which lasts as long as the editor does (canvases[3].zoom)
@@ -64,6 +162,53 @@ export class PaintContext {
 
     return st;
   }
+}
+
+// the library's canUndo and canRedo (scripts/simple/app_ops.ts) are not exported by the path.ux
+// barrel, so these repeat them; tests/paint/visible_state.test.ts holds the two to agree
+
+/** Whether `toolstack` has a step to undo, as the library's `canUndo` decides it. */
+function canUndo(toolstack: ToolStack) {
+  const head = toolstack.cur >= 0 ? toolstack[toolstack.cur] : undefined;
+  return head !== undefined && !(head.undoflag & UndoFlags.IS_UNDO_ROOT);
+}
+
+/** Whether `toolstack` has a step to redo, as the library's `canRedo` decides it. */
+function canRedo(toolstack: ToolStack) {
+  return toolstack.cur + 1 < toolstack.length;
+}
+
+/** The read-only struct of `ActiveLayerFacts`, with its shapes as a list keyed by id. */
+function activeLayerStruct(api: DataAPI): DataStruct {
+  const st = api.mapStruct(ActiveLayerFacts, true);
+  st.bool("isVector", "isVector", "Vector").readOnly().noUndo();
+  st.bool("visible", "visible", "Visible").readOnly().noUndo();
+  st.bool("locked", "locked", "Locked").readOnly().noUndo();
+  st.bool("isTop", "isTop", "Top").readOnly().noUndo();
+  st.bool("isBottom", "isBottom", "Bottom").readOnly().noUndo();
+  st.bool("selectionAtTop", "selectionAtTop", "Selection at Top").readOnly().noUndo();
+  st.bool("selectionAtBottom", "selectionAtBottom", "Selection at Bottom").readOnly().noUndo();
+
+  const shapes = st.list<ActiveLayerFacts, number, Shape | undefined>("", "shapes", {
+    getStruct(api: DataAPI, facts: ActiveLayerFacts | undefined, key: number) {
+      const shape = facts?.shapes.find((s) => s.id === key);
+      return api.mapStruct((shape?.constructor ?? Shape) as typeof Shape, false);
+    },
+    get(_api: DataAPI, facts: ActiveLayerFacts, key: number) {
+      return facts.shapes.find((s) => s.id === key);
+    },
+    getKey(_api: DataAPI, _facts: ActiveLayerFacts, shape: Shape | undefined) {
+      return shape?.id;
+    },
+    getIter(_api: DataAPI, facts: ActiveLayerFacts) {
+      return facts.shapes;
+    },
+    getLength(_api: DataAPI, facts: ActiveLayerFacts) {
+      return facts.shapes.length;
+    },
+  });
+  shapes.validStructs = [RectShape, EllipseShape, LineShape].map((cls) => api.mapStruct(cls, true));
+  return st;
 }
 
 /** The editors of class `cls` in every screen area, skipping closed ones. */

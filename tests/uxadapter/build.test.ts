@@ -207,9 +207,9 @@ describe("keymaps returned in only some states", () => {
     const conditions = modeConditions();
     const decl = {
       ...goodDeclarations(),
-      keymapConditions: (terms: Parameters<typeof conditions>[0]) => ({
-        ...conditions(terms),
-        "mode.gone": conditions(terms)["mode.paint"],
+      keymapConditions: (p: Parameters<typeof conditions>[0]) => ({
+        ...conditions(p),
+        "mode.gone": conditions(p)["mode.paint"],
       }),
     };
     buildModel(appRead(), decl, check);

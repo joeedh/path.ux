@@ -12,7 +12,10 @@ import { CanvasEditor } from "../../paint/editors/canvas/canvas_editor";
 import { LayersEditor } from "../../paint/editors/layers/layers_editor";
 import type { LayerList } from "../../paint/editors/layers/layer_list";
 import "../../paint/editors/layers/layer_list";
+import { makeShape, ShapeTypes } from "../../paint/model/shape";
+import { MAX_RADIUS, MIN_RADIUS } from "../../paint/ops/brush_ops";
 import { AddLayerOp } from "../../paint/ops/layer_ops";
+import { canRedo, canUndo } from "../../scripts/simple/app_ops";
 
 // State that had no datapath before stage 4, read through the data API
 
@@ -75,6 +78,121 @@ describe("state the data API reads", () => {
     expect(api.getValue(ctx, `layersEditors[${layers._area_id}].areaId`)).toBe(layers._area_id);
     // an editor never shown has no list, so nothing is being renamed
     expect(api.getValue(ctx, `layersEditors[${layers._area_id}].renaming`)).toBe(-1);
+  });
+});
+
+describe("facts the UX model's preconditions read", () => {
+  /** The keys of a list's members, as the adapter reads a list term. */
+  function keys(api: ReturnType<typeof setup>["api"], ctx: ContextLike, path: string) {
+    type ListPath = {
+      getIter(api: unknown, owner: unknown): Iterable<unknown>;
+      getKey(api: unknown, owner: unknown, item: unknown): unknown;
+    };
+    const found = api.resolvePath(ctx as never, path)!;
+    const list = found.dpath.data as unknown as ListPath;
+    return Array.from(list.getIter(api, found.value), (item) =>
+      list.getKey(api, found.value, item)
+    );
+  }
+
+  test("the active layer's kind, flags and place", () => {
+    const { state, ctx, api } = setup();
+    const read = (field: string) => api.getValue(ctx, `activeLayer.${field}`);
+    const background = state.doc.activeLayer;
+    expect([read("isVector"), read("visible"), read("locked")]).toEqual([false, true, false]);
+    expect([read("isTop"), read("isBottom")]).toEqual([true, true]);
+    expect(keys(api, ctx, "activeLayer.shapes")).toEqual([]);
+
+    const layer = state.doc.makeVectorLayer();
+    state.doc.layers.push(layer);
+    state.doc.setActiveLayer(layer.id);
+    layer.locked = true;
+    layer.visible = false;
+    expect([read("isVector"), read("visible"), read("locked")]).toEqual([true, false, true]);
+    expect([read("isTop"), read("isBottom")]).toEqual([true, false]);
+
+    state.doc.setActiveLayer(background);
+    expect([read("isTop"), read("isBottom")]).toEqual([false, true]);
+
+    // with no active layer every flag of the layer is false, and nothing selected can move
+    state.doc.setActiveLayer(-1);
+    expect(["isVector", "visible", "locked", "isTop", "isBottom"].map(read)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect([read("selectionAtTop"), read("selectionAtBottom")]).toEqual([true, true]);
+    expect(keys(api, ctx, "activeLayer.shapes")).toEqual([]);
+  });
+
+  test("the active layer's shapes, and whether the selection can move up or down", () => {
+    const { state, ctx, api } = setup();
+    const layer = state.doc.makeVectorLayer();
+    state.doc.layers.push(layer);
+    state.doc.setActiveLayer(layer.id);
+    const ids = [0, 1, 2].map((i) => {
+      const shape = makeShape(ShapeTypes.RECT, state.doc.newId(), i, 0, i + 10, 10);
+      layer.insertShape(shape);
+      return shape.id;
+    });
+    const atTop = () => api.getValue(ctx, "activeLayer.selectionAtTop");
+    const atBottom = () => api.getValue(ctx, "activeLayer.selectionAtBottom");
+    expect(keys(api, ctx, "activeLayer.shapes")).toEqual(ids);
+
+    // nothing selected, so nothing can move
+    expect([atTop(), atBottom()]).toEqual([true, true]);
+    state.doc.setSelection([ids[1]], ids[1]);
+    expect([atTop(), atBottom()]).toEqual([false, false]);
+    state.doc.setSelection([ids[2]], ids[2]);
+    expect([atTop(), atBottom()]).toEqual([true, false]);
+    state.doc.setSelection([ids[0], ids[1]], ids[1]);
+    expect([atTop(), atBottom()]).toEqual([false, true]);
+
+    // only the active layer's shapes, and none for a raster layer
+    const other = state.doc.makeVectorLayer();
+    state.doc.layers.push(other);
+    const lone = makeShape(ShapeTypes.RECT, state.doc.newId(), 0, 0, 5, 5);
+    other.insertShape(lone);
+    state.doc.setActiveLayer(other.id);
+    expect(keys(api, ctx, "activeLayer.shapes")).toEqual([lone.id]);
+    state.doc.setActiveLayer(state.doc.layers[0].id);
+    expect(keys(api, ctx, "activeLayer.shapes")).toEqual([]);
+  });
+
+  test("whether the toolstack can undo or redo, as the library's own functions say", async () => {
+    const { state, ctx, api } = setup();
+    const read = () => [
+      api.getValue(ctx, "toolstack.canUndo"),
+      api.getValue(ctx, "toolstack.canRedo"),
+    ];
+    const library = () => [canUndo(state.toolstack), canRedo(state.toolstack)];
+    expect(read()).toEqual([false, false]);
+    await state.toolstack.execTool(ctx, new AddLayerOp());
+    await state.toolstack.execTool(ctx, new AddLayerOp());
+    expect(read()).toEqual([true, false]);
+    expect(library()).toEqual(read());
+    await state.toolstack.undo();
+    expect(read()).toEqual([true, true]);
+    expect(library()).toEqual(read());
+    await state.toolstack.undo();
+    expect(read()).toEqual([false, true]);
+    expect(library()).toEqual(read());
+  });
+
+  test("the brush at either end of its size steps, and a save running", () => {
+    const { state, ctx, api } = setup();
+    const read = () => [api.getValue(ctx, "brushAtLargest"), api.getValue(ctx, "brushAtSmallest")];
+    expect(read()).toEqual([false, false]);
+    state.tools.brush.radius = MAX_RADIUS;
+    expect(read()).toEqual([true, false]);
+    state.tools.brush.radius = MIN_RADIUS;
+    expect(read()).toEqual([false, true]);
+
+    expect(api.getValue(ctx, "saveRunning")).toBe(false);
+    state.saveRunning = true;
+    expect(api.getValue(ctx, "saveRunning")).toBe(true);
   });
 });
 

@@ -1,4 +1,4 @@
-import { eq, type Pred, type Term } from "../../scripts/uxmodel/predicate";
+import { type Pred } from "../../scripts/uxmodel/predicate";
 import { enumOf, num, orderedSet, ref } from "../../scripts/uxmodel/types";
 import { type AppRead } from "../../scripts/uxadapter/build";
 import { buildKinds, DeclarationCheck } from "../../scripts/uxadapter/declare";
@@ -7,6 +7,7 @@ import type {
   CommandFacts,
   ControlRead,
   Declarations,
+  PathPreds,
 } from "../../scripts/uxadapter/types";
 
 // a small app read by hand, for the model builder's tests: a Layers editor whose keymap
@@ -152,9 +153,9 @@ export function appRead(): AppRead {
 }
 
 export function modeConditions(paint = "PAINT", shape = "SHAPE") {
-  return (terms: ReadonlyMap<string, Term>): Record<string, Pred> => ({
-    "mode.paint": eq(terms.get("tools.mode")!, paint),
-    "mode.shape": eq(terms.get("tools.mode")!, shape),
+  return (p: PathPreds): Record<string, Pred> => ({
+    "mode.paint": p.eq("tools.mode", paint),
+    "mode.shape": p.eq("tools.mode", shape),
   });
 }
 

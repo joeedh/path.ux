@@ -1,5 +1,6 @@
-import { type Pred, type Term } from "../uxmodel/predicate";
-import { type StateType } from "../uxmodel/types";
+import { type ProtocolDef } from "../uxmodel/model";
+import { type Pred } from "../uxmodel/predicate";
+import { type Scalar, type StateType } from "../uxmodel/types";
 
 // plain data the in-page readers produce and the model builder consumes, so the builder can be
 // tested without a screen
@@ -213,6 +214,18 @@ export interface PresenceDecl {
 export interface InvariantDecl {
   readonly id: string;
   readonly holds: Pred;
+  /** The code that reads the fact with no test of its own, and breaks without it. */
+  readonly why: string;
+  /**
+   * A file the app loads that breaks the invariant, when there is one. A later step can load
+   * that file and report the breach as a fault of the app.
+   */
+  readonly brokenByLoading?: string;
+}
+
+/** A protocol the caller does not claim, with why a claim would not be true or would bring no rule. */
+export interface NotClaimedDecl {
+  readonly protocol: string;
   readonly why: string;
 }
 
@@ -281,6 +294,50 @@ export interface ToolSortDecl {
   readonly why: string;
 }
 
+/**
+ * The predicate builders a hand declaration is written with. Each names a term by its path, and
+ * the adapter resolves the path to the model's own term; a path the model lacks fails the read.
+ */
+export interface PathPreds {
+  and(...args: Pred[]): Pred;
+  or(...args: Pred[]): Pred;
+  not(arg: Pred): Pred;
+  eq(path: string, value: Scalar): Pred;
+  oneOf(path: string, ...values: Scalar[]): Pred;
+  isEmpty(path: string): Pred;
+  nonEmpty(path: string): Pred;
+  atLeast(path: string, n: number): Pred;
+  contains(path: string, value: Scalar): Pred;
+  within(path: string, of: string): Pred;
+  memberOf(path: string, of: string): Pred;
+}
+
+/**
+ * When a command may run, written beside the `canRun` it describes. `requires` is a closed
+ * precondition, which must be true exactly where `canRun` lets the command run. Where none can
+ * be written, `opaque` says why.
+ */
+export type Availability =
+  | { readonly requires: (p: PathPreds) => Pred; readonly opaque?: undefined }
+  | { readonly opaque: string; readonly requires?: undefined };
+
+/** A protocol an editor claims, with its slots and actions named by path and by command id. */
+export interface ClaimDecl {
+  readonly protocol: ProtocolDef;
+  readonly scope: string;
+  /** Tells two claims of one protocol in one scope apart. */
+  readonly as?: string;
+  /** The declared kind the claim is over, by name. */
+  readonly kind?: string;
+  /** For each slot whose type the claim chooses, the path of the term whose type it takes. */
+  readonly types?: Readonly<Record<string, string>>;
+  /** The term bound to each slot, by path. */
+  readonly state: Readonly<Record<string, string>>;
+  /** The command bound to each action, by id. */
+  readonly actions: Readonly<Record<string, string>>;
+  readonly why: string;
+}
+
 /** Everything the caller writes by hand. Each name in it is checked against the app. */
 export interface Declarations {
   readonly kinds?: readonly KindDecl[];
@@ -293,15 +350,21 @@ export interface Declarations {
   /** Registered tools that no route the adapter reads names, each sorted by why. */
   readonly toolSorts?: readonly ToolSortDecl[];
   /** Conditions for keymaps returned only in some states, by keymap id. */
-  readonly keymapConditions?: (terms: ReadonlyMap<string, Term>) => Readonly<Record<string, Pred>>;
+  readonly keymapConditions?: (p: PathPreds) => Readonly<Record<string, Pred>>;
   /** Conditions for controls built only in some states. */
-  readonly presenceConditions?: (terms: ReadonlyMap<string, Term>) => readonly PresenceDecl[];
+  readonly presenceConditions?: (p: PathPreds) => readonly PresenceDecl[];
   /** The only terms each sort of condition may read, so a stray one is refused. */
   readonly conditionTerms?: {
     readonly keymap?: readonly string[];
     readonly presence?: readonly string[];
   };
-  readonly invariants?: (terms: ReadonlyMap<string, Term>) => readonly InvariantDecl[];
+  readonly invariants?: (p: PathPreds) => readonly InvariantDecl[];
+  /** When each command whose tool has a `canRun` may run, by command id. */
+  readonly availability?: Readonly<Record<string, Availability>>;
+  /** The protocols the app's editors claim. */
+  readonly claims?: readonly ClaimDecl[];
+  /** Protocols the app might be expected to claim and does not. */
+  readonly notClaimed?: readonly NotClaimedDecl[];
   readonly notModelled?: readonly NotModelledDecl[];
   readonly untoldTies?: readonly UntoldTieDecl[];
   readonly finishesLater?: readonly FinishesLaterDecl[];

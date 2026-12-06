@@ -1,10 +1,27 @@
 import type { CanRunResult, ContextLike } from "path.ux";
+import type { PathPreds } from "path.ux/uxadapter";
 
 import type { PaintDocument } from "../model/document";
 import { VectorLayer, type Layer } from "../model/layer";
 import { paintCtx } from "./op_base";
 
-// the refusals and lookups every shape command shares
+// the refusals and lookups every shape command shares, each with the UX model's precondition
+// for it (paint/uxmodel), which reads the terms paint/core/context.ts adds
+
+/** `layerRefusal` of the active layer finds nothing. */
+export const editableVectorLayer = (p: PathPreds) =>
+  p.and(
+    p.eq("activeLayer.isVector", true),
+    p.eq("activeLayer.visible", true),
+    p.eq("activeLayer.locked", false)
+  );
+
+/**
+ * `needsSelection` lets a command run. Selected shapes that still exist are the selection itself
+ * while the invariant selection-on-active-layer holds, and the model holds it.
+ */
+export const editableSelection = (p: PathPreds) =>
+  p.and(editableVectorLayer(p), p.nonEmpty("doc.selection"));
 
 export function docOf(ctx: ContextLike): PaintDocument {
   return paintCtx(ctx).doc;

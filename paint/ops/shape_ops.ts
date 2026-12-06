@@ -8,6 +8,7 @@ import {
   type CanRunResult,
   type ContextLike,
 } from "path.ux";
+import type { Availability } from "path.ux/uxadapter";
 
 import { makeShape, ShapeTypes, type Shape } from "../model/shape";
 import { VectorLayer } from "../model/layer";
@@ -16,6 +17,8 @@ import { DocOp, checkAgain, paintCtx } from "./op_base";
 import {
   activeVector,
   docOf,
+  editableSelection,
+  editableVectorLayer,
   idList,
   layerOfShapes,
   needsSelection,
@@ -208,6 +211,14 @@ export class TranslateShapesOp extends DocOp<{
     return "reason" in found ? found : true;
   }
 
+  // the keymap's moves name no ids, so canRun asks needsSelection
+  static readonly availability: Record<string, Availability> = Object.fromEntries(
+    ["dx=-1", "dx=1", "dy=-1", "dy=1"].map((arg) => [
+      `shape.translate(${arg})`,
+      { requires: editableSelection },
+    ])
+  );
+
   undoPreDoc() {}
 
   calcUndoMem() {
@@ -363,6 +374,12 @@ export class SelectAllShapesOp extends DocOp {
       : { reason: "The active layer has no shapes to select." };
   }
 
+  static readonly availability: Record<string, Availability> = {
+    "shape.select_all()": {
+      requires: (p) => p.and(editableVectorLayer(p), p.nonEmpty("activeLayer.shapes")),
+    },
+  };
+
   undoPreDoc() {}
 
   calcUndoMem() {
@@ -399,6 +416,10 @@ export class SelectNoneOp extends DocOp {
   static canRun(ctx: ContextLike): CanRunResult {
     return needsSelection(ctx);
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "shape.select_none()": { requires: editableSelection },
+  };
 
   undoPreDoc() {}
 
@@ -438,6 +459,10 @@ export class DeleteShapesOp extends DocOp {
   static canRun(ctx: ContextLike): CanRunResult {
     return needsSelection(ctx);
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "shape.delete()": { requires: editableSelection },
+  };
 
   undoPreDoc() {}
 
@@ -486,6 +511,10 @@ export class DuplicateShapesOp extends DocOp {
   static canRun(ctx: ContextLike): CanRunResult {
     return needsSelection(ctx);
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "shape.duplicate()": { requires: editableSelection },
+  };
 
   undoPreDoc() {}
 
@@ -577,6 +606,15 @@ export class OrderShapesOp extends DocOp<{ dir: IntProperty }> {
     }
     return true;
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "shape.order(dir=1)": {
+      requires: (p) => p.and(editableSelection(p), p.eq("activeLayer.selectionAtTop", false)),
+    },
+    "shape.order(dir=-1)": {
+      requires: (p) => p.and(editableSelection(p), p.eq("activeLayer.selectionAtBottom", false)),
+    },
+  };
 
   undoPreDoc() {}
 

@@ -15,8 +15,8 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
     `::Hotkey` suffix (`parsePathOverrides`).
   - Name, modal, undoable and the input names come from `api.toolPaths` and the class's
     `_getFinalToolDef()`.
-  - A command has a `canRun` when its class overrides `ToolOp.canRun`. Its availability is
-    then opaque.
+  - A command has a `canRun` when its class overrides `ToolOp.canRun`. When it may run is then
+    the caller's to declare (see "When a command may run" below).
   - A command finishes later when its `exec` is an async function, or when the caller declares
     that its `exec` starts work it does not await (`finishesLater`). Otherwise `asynchronous` is
     absent, which means unknown, never no.
@@ -76,15 +76,11 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
 
 ## Presence
 
-- The model has no presence condition on a node yet, so it lists every control of a scope as
-  if all were present at once.
 - A control present in only some of the states its scope was open in needs a condition in
   `Declarations.presenceConditions`. The condition must hold in exactly the states where the
   control was present, or the read fails. A control with no condition fails it too.
-- The conditions go in `side.presenceConditions` by node id, in the schema's JSON form, so a
-  later step can hand them to a `NodeDef` field.
-- A scope whose controls were never all present in one driven state is an issue that says the
-  model lists them together.
+- The condition becomes the node's `present`, so the model knows which controls are present
+  together.
 - A control is present when it is drawn or sits on a closed tab page. A control on a closed
   page that the app has also hidden in it counts as present, since the adapter cannot tell.
 
@@ -99,13 +95,46 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
 
 ## Conditions and invariants
 
+- Every hand-written condition, invariant and precondition is a function of a `PathPreds`
+  (`path_preds.ts`), which builds predicates over the model's terms by path. A path the model
+  lacks fails the read and names the declaration that reads it.
 - A keymap or presence condition may read only the terms `conditionTerms` allows for its sort,
   so a stray term that happens to agree with the driven states is refused.
-- An invariant is a fact about the terms that holds in every state, such as the active layer
-  being a layer. It goes in the model as a guarantee, after the adapter checks it in every
-  driven state; a breach fails the read.
+- An invariant is a fact about the terms that some code of the app reads with no test of its
+  own, and breaks without. Its `why` names that code. A fact that merely holds in the usual
+  states, and that nothing relies on, is not declared.
+- An invariant goes in the model as a guarantee, after the adapter checks it in every driven
+  state; a breach fails the read.
+- When a file the app loads can break an invariant, `brokenByLoading` names that file, and the
+  invariant goes in `side.brokenByLoading`. A later step can load the file and report the
+  breach as a fault of the app.
 - A tie the predicate language cannot write, such as `toolstack.cur < toolstack.length`, goes
   in `side.untoldTies`.
+
+## When a command may run
+
+- `Declarations.availability` maps a command id, the toolpath with its arguments, to either a
+  `requires` written over the model's terms or an `opaque` reason. A `requires` goes in the
+  command's `requires`; an opaque reason goes in `side.opaque`.
+- A command whose tool has a `canRun` and no declaration is an issue, and the command stays
+  opaque. The read fails on a declaration for a tool with no `canRun`. It fails on a
+  declaration for an id that no route names as well.
+- The adapter does not check a `requires` against `canRun`; the paint app's
+  `uxmodel_requires.spec.ts` does, in driven states.
+- A precondition that reads the op's inputs, `ctx.canvas`, the pointer, or an answer that
+  arrives later stays opaque.
+
+## Protocol claims
+
+- `Declarations.claims` binds a protocol's slots to terms and its actions to command ids, in
+  one scope, and with a kind or slot types where the protocol takes them. The adapter checks
+  that each name is in the model and calls `model.implement`; whether the claim is right is the
+  checker's question.
+- `side.claims` keeps each claim with its reason.
+- A claim whose required slot cannot be bound is not made, and neither is one that brings no
+  rule. `Declarations.notClaimed` lists such protocols with the reason, in `side.notClaimed`.
+- `Mode` and `Selection` (from `scripts/uxmodel/library.ts`) are re-exported from
+  `path.ux/uxadapter` for the caller to claim.
 
 ## Families
 
@@ -136,7 +165,8 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
   the value that means none.
 - Families, undescribed controls, the keys an editor's own `on_keydown` takes, extra control
   writes, views, tool sorts, keymap and presence conditions with the terms they may read,
-  invariants, paths not modelled, untold ties and tools that finish later, as above.
+  invariants, paths not modelled, untold ties, tools that finish later, each command's
+  availability and protocol claims, as above.
 - Every failure goes in one error (`declare.ts`, `DeclarationCheck`).
 
 ## What the hand declarations rest on
@@ -157,6 +187,9 @@ states; the last column says what would catch a wrong declaration they do not re
 | Keymap condition         | reads only allowed terms; agrees with every driven state                                                                | a state the driven ones miss, by a trace                                   |
 | Presence condition       | reads only allowed terms; agrees with every driven state                                                                | as above                                                                   |
 | Invariant                | reads terms of the model; holds in every driven state                                                                   | a breach elsewhere, by a snapshot or a trace (`check.ts` treats it so too) |
+| Requires                 | reads terms of the model; the tool has a `canRun`; a route names the command                                            | disagreement with `canRun`, by the app's own driven-state spec             |
+| Opaque reason            | the tool has a `canRun`; a route names the command                                                                      | nothing; it makes no claim                                                 |
+| Claim                    | the scope, kind, terms and commands are in the model                                                                    | whether it is right, by the checker's rules                                |
 | Not modelled, untold tie | the paths exist                                                                                                         | nothing; they say less                                                     |
 | Finishes later           | the tool is registered                                                                                                  | an exec that awaits everything, only by reading it                         |
 | Tool sort                | the tool is registered and no route names it                                                                            | a wrong sort, only by reading the source                                   |
@@ -164,8 +197,8 @@ states; the last column says what would catch a wrong declaration they do not re
 ## What it returns (`read_app.ts`, `readApp`)
 
 - `schema`: the model's JSON form.
-- `side`: tables the model has no field for, such as text, presence and its conditions,
-  command facts, write modes, views, chrome counts, terms not modelled, invariants, issues and
+- `side`: tables the model has no field for, such as text, presence, command facts, opaque
+  reasons, claims, write modes, views, chrome counts, terms not modelled, invariants, issues and
   provenance. `ReadOptions.stateExtras` adds the caller's own values per state.
 - `problems`: the model's own problems.
 
@@ -191,14 +224,41 @@ states; the last column says what would catch a wrong declaration they do not re
     writes;
   - that `side.issues` is the list the spec expects.
 - It also compares the text view with `tests/uxadapter/views/paint.schema.txt`. Run it with
-  `UPDATE_VIEWS=1` to rewrite the view.
+  `UPDATE_VIEWS=1` to rewrite the view. `UXMODEL_SCHEMA_COPY=<file>` writes a second copy of
+  the JSON, for a run outside the browser.
+- Each op's `availability` sits beside its `canRun` in `paint/ops/`. `paint/uxmodel/declarations.ts`
+  gathers them, and writes the library's own commands' (undo, redo, save, save as).
+- The preconditions read terms that `paint/core/context.ts` adds as read-only datapaths:
+  `activeLayer.*` (kind, flags, place and shapes of the active layer, and whether the selection
+  can move up or down), `toolstack.canUndo` and `canRedo`, `brushAtLargest`, `brushAtSmallest`
+  and `saveRunning`.
+- `playwright/paint/uxmodel_requires.spec.ts` drives 23 states, among them a loaded file with
+  no layers, and compares three answers for each closed command: a table written by hand from
+  the ops' source, what `canRun` answers, and the `requires` evaluated with the model's own
+  evaluator. Each `requires` must be seen both true and false, or the spec names why one side
+  is out of reach. The invariants are checked in the same states.
+- `playwright/paint/uxmodel_claims.spec.ts` runs the checker's static tier in Node on the schema
+  the app emits. It asserts that the model has no problems, and that every finding judging a
+  claim's bindings is proved, except a list written in the spec with a reason for each entry.
+- `playwright/paint/uxmodel_presence.spec.ts` holds the shape panel's presence condition
+  against the page with shapes selected and none active.
+- The paint app claims `Selection` in the canvas and in Layers, with `all` bound to the
+  active layer's shapes, which Select All selects. It does not claim `Clipboard`: whether the
+  clipboard has shapes is known only when paste's read of the system clipboard answers, later.
+  It does not claim `Mode`, which has one slot for every mode while each mode keeps its tool in
+  a term of its own.
+- `tests/paint/faults_pinned.test.ts` pins faults of the app as they behave today. A file with
+  no layers or no brushes loads, and with no brushes `brush.step_radius`'s `canRun` throws.
+  `layer.clear` on an empty layer and `shape.select_all` with every shape selected change
+  nothing and leave an undo step. The step that fixes one flips its test.
 
 ## What it cannot read without input
 
 - The listeners a control adds with `addEventListener`. A declared family's selector stands in
   for them. CDP's `DOMDebugger.getEventListeners` could find the ones nobody declared.
 - The keys an `on_keydown` handles.
-- Whether a `canRun` that returns a promise allows its command.
+- Whether a `canRun` that returns a promise allows its command, or what any `canRun` reads.
+  The caller's `availability` says.
 - Controls built only after input, such as the shape panel. The caller's states build them.
 - Which state decides a keymap or a control's presence. The caller's conditions say, and the
   adapter checks them.

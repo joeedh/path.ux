@@ -6,6 +6,7 @@ import {
   type CanRunResult,
   type ContextLike,
 } from "path.ux";
+import type { Availability } from "path.ux/uxadapter";
 
 import { BrushTypes } from "../model/brush";
 
@@ -48,6 +49,11 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
     }
     return true;
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "brush.step_radius(dir=1)" : { requires: (p) => p.eq("brushAtLargest", false) },
+    "brush.step_radius(dir=-1)": { requires: (p) => p.eq("brushAtSmallest", false) },
+  };
 
   exec(ctx: ContextLike) {
     checkAgain(this, StepRadiusOp.canRun(ctx, this));
@@ -102,6 +108,10 @@ export class DeleteBrushOp extends ToolOp<{}, {}, ContextLike> {
       ? true
       : { reason: "The last brush cannot be deleted." };
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "brush.delete()": { requires: (p) => p.atLeast("tools.brushes", 2) },
+  };
 
   exec(ctx: ContextLike) {
     checkAgain(this, DeleteBrushOp.canRun(ctx));

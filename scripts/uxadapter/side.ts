@@ -1,4 +1,3 @@
-import { type PredJSON } from "../uxmodel/json_values";
 import { type Model, type RouteDef } from "../uxmodel/model";
 import { type ChromeCount, type CommandFacts, type Provenance, type ToolSort } from "./types";
 
@@ -34,11 +33,6 @@ export interface SideTables {
     string,
     { builtIn: string[]; shownIn: string[]; presentIn: string[]; drawn: Record<string, number> }
   >;
-  /**
-   * When each control some driven states do not build is present, by node id. The model has no
-   * field for it yet; `when` is in the schema's JSON form for a later `NodeDef`.
-   */
-  readonly presenceConditions: Record<string, { when: PredJSON; text: string; why: string }>;
   /** The keymaps each scope's editor returned in each state, in order. */
   readonly chainsByState: Record<string, Record<string, string[]>>;
   /** The caller's invariants, which the model also holds as guarantees. */
@@ -64,6 +58,14 @@ export interface SideTables {
   /** The states each scope's `getKeyMaps()` returned a keymap in, by keymap id and scope. */
   readonly keymapPresence: Record<string, Record<string, string[]>>;
   readonly commandFacts: Record<string, CommandFacts>;
+  /** Why no closed precondition is written for each opaque command, by command id. */
+  readonly opaque: Record<string, string>;
+  /** The protocol claims the caller declared, with the reason for each. */
+  readonly claims: { protocol: string; scope: string; as?: string; why: string }[];
+  /** Protocols not claimed, with the reason for each. */
+  readonly notClaimed: { protocol: string; why: string }[];
+  /** Invariants a file the app loads can break, by invariant id, with the file that breaks it. */
+  readonly brokenByLoading: Record<string, string>;
   /** Registered tools that no route the adapter read names, each with the caller's sort. */
   readonly unrouted: { tool: string; sort?: ToolSort; why?: string }[];
   /** The input of each family's command that names the member, by family. */

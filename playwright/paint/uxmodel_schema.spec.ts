@@ -4,6 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { schemaText } from "../../scripts/uxmodel/emit";
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
+import { Selection } from "../../scripts/uxmodel/library";
+import { predText } from "../../scripts/uxmodel/predicate";
 import { PLAYWRIGHT_HOST } from "../location";
 import { nextFrames } from "./app";
 import {
@@ -28,7 +30,10 @@ type Chrome = { dock: number; dockAdd: number; page: number; panel: number; bord
 type Side = {
   states: string[];
   presence: Record<string, { drawn: Record<string, number> }>;
-  presenceConditions: Record<string, { text: string }>;
+  opaque: Record<string, string>;
+  claims: { protocol: string; scope: string }[];
+  notClaimed: { protocol: string }[];
+  brokenByLoading: Record<string, string>;
   tags: Record<string, string>;
   chrome: Record<string, Record<string, Chrome>>;
   chainsByState: Record<string, Record<string, string[]>>;
@@ -186,9 +191,7 @@ const UNDESCRIBED = [
 ];
 
 /** What the adapter is expected to report as wrong or missing; kept visible here on purpose. */
-const ISSUES: string[] = [
-  "the scope paint_properties has 29 controls and at most 19 are present at once; presence is not in the model yet, so the model lists all 29 as present together",
-];
+const ISSUES: string[] = [];
 
 async function openReader(page: Page) {
   await page.goto(READER_PAGE);
@@ -303,9 +306,16 @@ test("the paint app's UX model holds what the app shows and its source says", as
   const output = await page.evaluate(() => (window as unknown as ReaderWindow).readPaintModel());
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
   fs.writeFileSync(OUT_FILE, JSON.stringify(output, null, 1));
+  // a copy for a run outside the browser, such as the static rules in Node
+  if (process.env.UXMODEL_SCHEMA_COPY) {
+    fs.writeFileSync(process.env.UXMODEL_SCHEMA_COPY, JSON.stringify(output, null, 1));
+  }
   const saved = JSON.parse(fs.readFileSync(OUT_FILE, "utf8")) as Output;
   const side = saved.side;
-  const { model } = schemaFromJSON(saved.schema as never, { protocols: [], terms: [] });
+  const { model } = schemaFromJSON(saved.schema as never, {
+    protocols: [Selection],
+    terms    : [],
+  });
   expect(side.states).toEqual(states);
 
   // every menu row is in the schema, with its command and arguments
@@ -323,16 +333,14 @@ test("the paint app's UX model holds what the app shows and its source says", as
   }
 
   // a control some states do not build has a presence condition, checked against each state
-  expect(side.presenceConditions["paint_properties/prop:tools.brush.radius"]?.text).toBe(
-    "tools.mode = PAINT"
-  );
-  expect(side.presenceConditions["paint_canvas/prop:tools.shapeTool[RECT]"]?.text).toBe(
-    "tools.mode = SHAPE"
-  );
-  expect(side.presenceConditions["paint_properties/prop:doc.shapes[n].x1"]?.text).toContain(
-    "doc.activeShape"
-  );
-  expect(side.presenceConditions["paint_properties/prop:doc.width"]).toBeUndefined();
+  const present = (id: string) => {
+    const when = model.nodes.get(id)?.present;
+    return when && predText(when);
+  };
+  expect(present("paint_properties/prop:tools.brush.radius")).toBe("tools.mode = PAINT");
+  expect(present("paint_canvas/prop:tools.shapeTool[RECT]")).toBe("tools.mode = SHAPE");
+  expect(present("paint_properties/prop:doc.shapes[n].x1")).toContain("doc.activeShape");
+  expect(present("paint_properties/prop:doc.width")).toBeUndefined();
 
   // keys: every binding, the conditions, and each editor's keymaps in each state
   for (const [id, bindings] of Object.entries(BINDINGS)) {
@@ -380,13 +388,26 @@ test("the paint app's UX model holds what the app shows and its source says", as
     expect(model.terms.has(gone), gone).toBe(false);
     expect(side.notModelled.map((n) => n.path)).toContain(gone);
   }
-  expect(side.invariants.map((i) => i.id)).toEqual([
-    "active-layer-is-a-layer",
-    "active-shape-is-selected",
-    "selection-is-of-shapes",
-    "active-brush-is-a-brush",
+  expect(side.invariants.map((i) => i.id)).toEqual(["selection-on-active-layer", "has-a-brush"]);
+  expect(model.guarantees.filter((g) => g.kind === "invariant").length).toBe(2);
+  expect(Object.keys(side.brokenByLoading)).toEqual(["has-a-brush"]);
+
+  // when each command may run, and the claims, which the static rules check
+  const commands = [...model.commands.values()];
+  expect(commands.filter((c) => c.requires !== undefined).length).toBe(24);
+  expect(Object.keys(side.opaque).sort()).toEqual([
+    "shape.paste()",
+    "view.actual_size()",
+    "view.fit()",
+    "view.zoom(dir=-1)",
+    "view.zoom(dir=1)",
   ]);
-  expect(model.guarantees.filter((g) => g.kind === "invariant").length).toBe(4);
+  expect(side.claims.map((c) => `${c.protocol}@${c.scope}`)).toEqual([
+    "Selection@paint_canvas",
+    "Selection@paint_layers",
+  ]);
+  expect(model.implementations.length).toBe(2);
+  expect(side.notClaimed.map((n) => n.protocol)).toEqual(["Clipboard", "Mode"]);
 
   // the layer rows run layer.set_active except on the active row, which the model cannot say
   const layerRows = model.families.find((f) => f.pattern === "item:Layer/*");

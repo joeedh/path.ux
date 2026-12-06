@@ -1,4 +1,5 @@
 import { EnumProperty, IntProperty, type CanRunResult, type ContextLike } from "path.ux";
+import type { Availability, PathPreds } from "path.ux/uxadapter";
 
 import type { PaintDocument } from "../model/document";
 import { LayerTypes, RasterLayer, VectorLayer, type Layer } from "../model/layer";
@@ -25,6 +26,9 @@ function removeLayer(doc: PaintDocument, id: number) {
 function needsActive(ctx: ContextLike): CanRunResult {
   return docOf(ctx).active ? true : { reason: "There is no active layer." };
 }
+
+/** `needsActive` lets a command run: the active layer's id names a layer of the document. */
+const hasActive = (p: PathPreds) => p.memberOf("doc.activeLayer", "doc.layers");
 
 /** A layer list or the active layer changed, so every watcher looks again. */
 function notifyLayers(ctx: ContextLike) {
@@ -98,6 +102,10 @@ export class DeleteLayerOp extends DocOp {
     return needsActive(ctx);
   }
 
+  static readonly availability: Record<string, Availability> = {
+    "layer.delete()": { requires: (p) => p.and(p.atLeast("doc.layers", 2), hasActive(p)) },
+  };
+
   undoPreDoc() {}
 
   calcUndoMem() {
@@ -152,6 +160,10 @@ export class DuplicateLayerOp extends DocOp {
   static canRun(ctx: ContextLike): CanRunResult {
     return needsActive(ctx);
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "layer.duplicate()": { requires: hasActive },
+  };
 
   undoPreDoc() {}
 
@@ -230,6 +242,13 @@ export class MoveLayerOp extends DocOp<{ dir: IntProperty }> {
     }
     return true;
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "layer.move(dir=1)": { requires: (p) => p.and(hasActive(p), p.eq("activeLayer.isTop", false)) },
+    "layer.move(dir=-1)": {
+      requires: (p) => p.and(hasActive(p), p.eq("activeLayer.isBottom", false)),
+    },
+  };
 
   undoPreDoc() {}
 
@@ -333,6 +352,12 @@ export class ClearLayerOp extends DocOp {
     }
     return true;
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "layer.clear()": {
+      requires: (p) => p.and(hasActive(p), p.eq("activeLayer.locked", false)),
+    },
+  };
 
   undoPreDoc(ctx: ContextLike) {
     const doc = docOf(ctx);

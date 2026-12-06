@@ -1,9 +1,9 @@
-import { JsonNames } from "../uxmodel/json_values";
 import { type Model } from "../uxmodel/model";
 import { evalPred, predText, termsOf, type Pred, type Term } from "../uxmodel/predicate";
 import { stateEnv } from "./build_keys";
 import { type DeclarationCheck } from "./declare";
 import { type MergedControl } from "./merge";
+import { pathPreds } from "./path_preds";
 import { type SideTables } from "./side";
 import { type Declarations, type KindDecl, type StateRead, type TermRead } from "./types";
 
@@ -49,24 +49,25 @@ function recorded(pred: Pred, s: StateRead, owner: string, check: DeclarationChe
 }
 
 /**
- * Checks the presence of each control against the caller's conditions. A control present in
- * only some of the states its scope was open in needs a condition, and the condition must hold
- * exactly where it was present. A scope whose controls were never all present at once is an
- * issue, since the model lists them as if they were.
+ * Checks the presence of each control against the caller's conditions, and gives each condition
+ * that passes by node id, for the node's `present`. A control present in only some of the states
+ * its scope was open in needs a condition, and the condition must hold exactly where it was
+ * present.
  */
-export function addPresence(
+export function presenceConditions(
   controls: readonly MergedControl[],
   states: readonly StateRead[],
   termReads: readonly TermRead[],
   decl: Declarations,
   terms: ReadonlyMap<string, Term>,
   model: Model,
-  check: DeclarationCheck,
-  side: SideTables
-) {
+  check: DeclarationCheck
+): Map<string, Pred> {
   const reads = new Map(termReads.map((t) => [t.path, t]));
   const conditions = new Map<string, { when: Pred; why: string }>();
-  for (const group of decl.presenceConditions?.(terms) ?? []) {
+  const out = new Map<string, Pred>();
+  const p = pathPreds(terms, check, "a presence condition");
+  for (const group of decl.presenceConditions?.(p) ?? []) {
     for (const node of group.nodes) {
       if (conditions.has(node)) {
         check.fail(`the control ${node} has two presence conditions`);
@@ -81,10 +82,7 @@ export function addPresence(
     }
   }
 
-  const names = new JsonNames();
-  const byScope = new Map<string, MergedControl[]>();
   for (const control of controls) {
-    byScope.set(control.scope, [...(byScope.get(control.scope) ?? []), control]);
     const id = `${control.scope}/${control.key}`;
     const open = states.filter((s) => s.areas.some((area) => area.scope === control.scope));
     const condition = conditions.get(id);
@@ -109,23 +107,9 @@ export function addPresence(
         );
       }
     }
-    side.presenceConditions[id] = {
-      when: names.pred(condition.when),
-      text: predText(condition.when),
-      why : condition.why,
-    };
+    out.set(id, condition.when);
   }
-
-  for (const [scope, members] of byScope) {
-    const most = Math.max(
-      ...states.map((s) => members.filter((c) => c.presentIn.has(s.name)).length)
-    );
-    if (most < members.length) {
-      side.issues.push(
-        `the scope ${scope} has ${members.length} controls and at most ${most} are present at once; presence is not in the model yet, so the model lists all ${members.length} as present together`
-      );
-    }
-  }
+  return out;
 }
 
 /** Adds each invariant to the model as a guarantee, after checking it in every driven state. */
@@ -139,7 +123,7 @@ export function addInvariants(
   side: SideTables
 ) {
   const reads = new Map(termReads.map((t) => [t.path, t]));
-  for (const inv of decl.invariants?.(terms) ?? []) {
+  for (const inv of decl.invariants?.(pathPreds(terms, check, "an invariant")) ?? []) {
     for (const term of termsOf(inv.holds)) {
       if (model.terms.get(term.path) !== term) {
         check.fail(`the invariant ${inv.id} reads ${term.path}, which is no term of the model`);
@@ -154,6 +138,9 @@ export function addInvariants(
     }
     model.guarantee({ kind: "invariant", id: inv.id, why: inv.why, holds: inv.holds });
     side.invariants.push({ id: inv.id, text: predText(inv.holds), why: inv.why });
+    if (inv.brokenByLoading !== undefined) {
+      side.brokenByLoading[inv.id] = inv.brokenByLoading;
+    }
   }
 }
 
