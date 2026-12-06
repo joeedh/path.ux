@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 97, proved 46, unverified 35, violated 31
+# distinct findings by status: observed 97, proved 48, unverified 42, violated 35
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -176,13 +176,15 @@ proved | house.every-command-is-visible | view.actual_size() | reachable by hotk
 proved | house.every-command-is-visible | view.fit() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | view.zoom(dir=-1) | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | view.zoom(dir=1) | reachable by hotkey, menu | given:  | in: all
+proved | house.machines-sound | canvas.paint | 12 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, exclusive-gesture:canvas.paint | in: all
 proved | house.no-borrowed-keys | paint_canvas | no key pressed in paint_canvas reaches another editor's keymap | given:  | in: all
 proved | house.no-borrowed-keys | paint_layers | no key pressed in paint_layers reaches another editor's keymap | given:  | in: all
 proved | house.no-dead-bindings | paint_canvas | each of 30 binding(s) reachable from paint_canvas can run | given:  | in: all
 proved | house.no-dead-bindings | paint_layers | each of 23 binding(s) reachable from paint_layers can run | given:  | in: all
+proved | house.press-covered | paint_canvas/surface:view | every press has a declared row | given:  | in: all
 proved | house.select-all-key | Selection.selectAll | 2 editor(s) agree on ctrl+A | given:  | in: all
 proved | house.select-none-key | Selection.selectNone | 2 editor(s) agree on alt+A | given:  | in: all
-proved | house.unique-keys | nodes | 75 node keys are unique within their scopes | given:  | in: all
+proved | house.unique-keys | nodes | 76 node keys are unique within their scopes | given:  | in: all
 proved | protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | given:  | in: all
 proved | protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | given:  | in: all
 proved | protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | given:  | in: all
@@ -219,6 +221,13 @@ unverified | house.controls-follow-commands | paint_properties/cmd:brush.add() |
 unverified | house.controls-follow-commands | paint_properties/cmd:brush.delete() | never compared with brush.delete(): the snapshot does not show the control | given:  | in: s02 s03 s04 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s23 s24 s25 s29 s30 s32 s38 s39 s40 s41 s42 s43 s44 s45
 unverified | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | given:  | in: s01 s02 s05 s06 s07 s08 s09 s10 s13 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37
 unverified | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | given:  | in: s01 s02 s05 s06 s07 s08 s09 s10 s13 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37
+unverified | house.machines-sound | canvas.shape: boxing --release--> idle [box.hits = true or (pointer.shift = false and doc.selection is not empty)]: run shape.select | could not decide whether the row can fire: the state space is too large to enumerate | given:  | in: all
+unverified | house.machines-sound | canvas.shape: boxing --release--> idle | could not decide whether the row can fire: the state space is too large to enumerate | given:  | in: all
+unverified | house.machines-sound | canvas.shape: boxing --release--> idle | the row runs shape.select, whose availability is decided in opaque code | given:  | in: all
+unverified | house.machines-sound | canvas.shape: moving --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | given:  | in: all
+unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.select, whose availability is decided in opaque code | given:  | in: all
+unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | given:  | in: all
+unverified | house.surfaces-declared | paint_canvas/surface:view | 4 pointer handler(s) here are code the model cannot read | given:  | in: all
 unverified | house.valid-state | tools.brush.name | the snapshot does not record this state | given:  | in: s28
 unverified | house.valid-state | tools.brush.radius | the snapshot does not record this state | given:  | in: s28
 unverified | house.valid-state | tools.brush.spacing | the snapshot does not record this state | given:  | in: s28
@@ -244,6 +253,10 @@ violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir
 violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The selected shapes are already at the top. | given:  | in: s03 s04 s11 s38 s39 s40 s41 s42 s43 s44 s45
 violated | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey | given:  | in: all
 violated | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey | given:  | in: all
+violated | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview | in: all
+violated | house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview | in: all
+violated | house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview | in: all
+violated | house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview | in: all
 violated | house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has hotkey | given:  | in: all
 violated | house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has hotkey | given:  | in: all
 violated | house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has hotkey | given:  | in: all

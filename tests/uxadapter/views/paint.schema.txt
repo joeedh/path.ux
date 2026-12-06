@@ -143,6 +143,14 @@ command paint.export_png() "Export PNG"
   not undoable
   finishes later
   route menu menu.File/cmd:paint.export_png()
+command paint.stroke "Brush Stroke"
+  requires doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.paint)
+command shape.add "Add Shape"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.copy() "Copy"
   requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
   not undoable
@@ -184,6 +192,11 @@ command shape.paste() "Paste"
   route hotkey ctrl+V in paint_canvas (keymap toolmode.shape)
   route hotkey ctrl+V in paint_layers (keymap toolmode.shape)
   route menu menu.Edit/cmd:shape.paste()
+command shape.select "Select Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.select_all() "Select All"
   requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and activeLayer.shapes is not empty
   undoable
@@ -196,6 +209,11 @@ command shape.select_none() "Select None"
   route hotkey alt+A in paint_canvas (keymap toolmode.shape)
   route hotkey alt+A in paint_layers (keymap toolmode.shape)
   route menu menu.Select/cmd:shape.select_none()
+command shape.translate "Move Shapes"
+  available when (opaque) reads nothing declared
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.translate(dx=-1) "Move Shapes"
   requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
   undoable
@@ -296,6 +314,7 @@ node paint_canvas/prop:tools.shapeTool[ELLIPSE] roles bound-control writes tools
 node paint_canvas/prop:tools.shapeTool[LINE] roles bound-control writes tools.shapeTool present when tools.mode = SHAPE
 node paint_canvas/prop:tools.shapeTool[RECT] roles bound-control writes tools.shapeTool present when tools.mode = SHAPE
 node paint_canvas/prop:tools.shapeTool[SELECT] roles bound-control writes tools.shapeTool present when tools.mode = SHAPE
+node paint_canvas/surface:view roles pointer-surface
 node paint_layers/cmd:layer.add(type='RASTER') roles tool-button
 node paint_layers/cmd:layer.add(type='VECTOR') roles tool-button
 node paint_layers/cmd:layer.clear() roles tool-button
@@ -379,6 +398,54 @@ dispatch keys: a text box under the pointer takes the key first (scripts/screen/
 dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)
 dispatch keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts:1029-1036 and 934-948)
 dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)
+machine canvas.paint starts idle when tools.mode = PAINT
+  idle --press--> panning [pointer.button = middle or (pointer.button = left and pointer.space = true)]
+  panning --move--> panning: pan.move
+  panning --release--> idle
+  panning --cancel--> idle: pan.restore (restores)
+  panning --key:Escape--> idle: pan.restore (restores)
+  idle --press--> stroking [pointer.button = left and not pointer.target = none and doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false]: run paint.stroke
+  idle --press--> idle [pointer.button = left and not pointer.target = none and not (doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> idle
+  stroking --move--> stroking: stroke.dab
+  stroking --release--> idle: stroke.finish
+  stroking --cancel--> idle: stroke.restore (restores)
+  stroking --key:Escape--> idle: stroke.restore (restores)
+machine canvas.shape starts idle when tools.mode = SHAPE
+  idle --press--> panning [pointer.button = middle or (pointer.button = left and pointer.space = true)]
+  panning --move--> panning: pan.move
+  panning --release--> idle
+  panning --cancel--> idle: pan.restore (restores)
+  panning --key:Escape--> idle: pan.restore (restores)
+  idle --press--> creating [pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
+  idle --press--> idle [pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> picking [pointer.button = left and pointer.target = shape]
+  idle --press--> boxing [pointer.button = left and pointer.target = canvas and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
+  idle --press--> idle [pointer.button = left and pointer.target = canvas and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> idle
+  creating --move--> creating [drag.past = false]
+  creating --move--> creating [drag.past = true]: create.preview
+  creating --release--> idle [drag.past = true]: run shape.add
+  creating --release--> idle [drag.past = false]
+  creating --cancel--> idle (restores)
+  creating --key:Escape--> idle (restores)
+  picking --move--> picking [drag.past = false]
+  picking --move--> moving [drag.past = true]: pick.preview
+  moving --move--> moving: pick.preview
+  picking --release--> idle [drag.past = false]: run shape.select
+  picking --release--> idle [drag.past = true]: run shape.translate, pick.preview
+  moving --release--> idle: run shape.translate, pick.preview
+  picking --cancel--> idle (restores)
+  picking --key:Escape--> idle (restores)
+  moving --cancel--> idle (restores)
+  moving --key:Escape--> idle (restores)
+  boxing --move--> boxing [drag.past = false]
+  boxing --move--> boxing [drag.past = true]: box.preview
+  boxing --release--> idle [box.hits = true or (pointer.shift = false and doc.selection is not empty)]: run shape.select
+  boxing --release--> idle
+  boxing --cancel--> idle (restores)
+  boxing --key:Escape--> idle (restores)
+pointer paint_canvas/surface:view: canvas.paint > canvas.shape > (4 undeclared handler)
 implements Selection<Shape> in paint_canvas
   items = doc.selection
   active = doc.activeShape

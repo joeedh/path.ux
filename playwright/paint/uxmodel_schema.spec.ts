@@ -396,7 +396,8 @@ test("the paint app's UX model holds what the app shows and its source says", as
 
   // when each command may run, and the claims, which the static rules check
   const commands = [...model.commands.values()];
-  expect(commands.filter((c) => c.requires !== undefined).length).toBe(24);
+  // 24 from the declarations, and paint.stroke and shape.add from the gesture tables
+  expect(commands.filter((c) => c.requires !== undefined).length).toBe(26);
   expect(Object.keys(side.opaque).sort()).toEqual([
     "shape.paste()",
     "view.actual_size()",

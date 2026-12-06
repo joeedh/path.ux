@@ -32,6 +32,9 @@ const SELECTED = [
   "shape.translate(dy=-1)",
   "shape.translate(dy=1)",
 ];
+// an editable raster layer, and an editable vector layer, active; what the canvas's gestures run
+const PAINTS = ["paint.stroke"];
+const DRAWS = ["shape.add"];
 const ON_TOP = [...SAVE, ...STEP, ...LAYER, "layer.delete()", "layer.move(dir=-1)", "app.undo()"];
 
 /** The commands whose model has a closed precondition, which the states below are checked on. */
@@ -49,6 +52,9 @@ export const CLOSED = [
   "shape.select_all()",
   "shape.order(dir=1)",
   "shape.order(dir=-1)",
+  // run by the canvas's gestures, with no arguments in the id
+  "paint.stroke",
+  "shape.add",
 ];
 export const OPAQUE = [
   "shape.paste()",
@@ -56,6 +62,9 @@ export const OPAQUE = [
   "view.zoom(dir=-1)",
   "view.fit()",
   "view.actual_size()",
+  // a gesture's ids are the shapes the pointer found
+  "shape.select",
+  "shape.translate",
 ];
 
 /** A step the page takes from the state before it, run inside the page by name. */
@@ -85,16 +94,20 @@ export type Step =
  * may run in it. Each list is written from the ops' canRun (paint/ops, scripts/simple/app_ops.ts).
  */
 export const STATES: { name: string; steps: [Step, string?][]; enabled: string[] }[] = [
-  { name: "fresh, paint mode", steps: [], enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER] },
+  {
+    name: "fresh, paint mode",
+    steps: [],
+    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
+  },
   {
     name   : "the brush at its largest",
     steps  : [["radius", "256"]],
-    enabled: [...SAVE, "brush.step_radius(dir=-1)", "brush.delete()", ...LAYER],
+    enabled: [...SAVE, "brush.step_radius(dir=-1)", "brush.delete()", ...LAYER, ...PAINTS],
   },
   {
     name   : "the brush at its smallest",
     steps  : [["radius", "1"]],
-    enabled: [...SAVE, "brush.step_radius(dir=1)", "brush.delete()", ...LAYER],
+    enabled: [...SAVE, "brush.step_radius(dir=1)", "brush.delete()", ...LAYER, ...PAINTS],
   },
   {
     name   : "one brush",
@@ -102,13 +115,13 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["radius", "12"],
       ["exec", "brush.delete()"],
     ],
-    enabled: [...SAVE, ...STEP, ...LAYER],
+    enabled: [...SAVE, ...STEP, ...LAYER, ...PAINTS],
   },
-  { name: "shape mode", steps: [["shape mode"]], enabled: [...SAVE, ...STEP, ...LAYER] },
+  { name: "shape mode", steps: [["shape mode"]], enabled: [...SAVE, ...STEP, ...LAYER, ...PAINTS] },
   {
     name   : "a vector layer on top",
     steps  : [["exec", "layer.add(type='VECTOR')"]],
-    enabled: ON_TOP,
+    enabled: [...ON_TOP, ...DRAWS],
   },
   {
     name   : "three shapes, the top one selected",
@@ -117,17 +130,17 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["exec", "shape.add(x1=80 y1=10 x2=130 y2=60)"],
       ["exec", "shape.add(x1=150 y1=10 x2=200 y2=60)"],
     ],
-    enabled: [...ON_TOP, "shape.select_all()", ...SELECTED, "shape.order(dir=-1)"],
+    enabled: [...ON_TOP, "shape.select_all()", ...SELECTED, "shape.order(dir=-1)", ...DRAWS],
   },
   {
     name   : "the bottom shape selected, and copied",
     steps  : [["select first"], ["exec", "shape.copy()"]],
-    enabled: [...ON_TOP, "shape.select_all()", ...SELECTED, "shape.order(dir=1)"],
+    enabled: [...ON_TOP, "shape.select_all()", ...SELECTED, "shape.order(dir=1)", ...DRAWS],
   },
   {
     name   : "nothing selected",
     steps  : [["exec", "shape.select_none()"]],
-    enabled: [...ON_TOP, "shape.select_all()"],
+    enabled: [...ON_TOP, "shape.select_all()", ...DRAWS],
   },
   {
     name   : "a selection on a locked layer",
@@ -138,28 +151,36 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "the middle of three layers active",
     steps  : [["show, middle active"]],
-    enabled: [...ON_TOP, "layer.move(dir=1)", "shape.select_all()"],
+    enabled: [...ON_TOP, "layer.move(dir=1)", "shape.select_all()", ...DRAWS],
   },
   {
     name   : "a raster layer at the bottom active",
     steps  : [["bottom active"]],
-    enabled: [...SAVE, ...STEP, ...LAYER, "layer.delete()", "layer.move(dir=1)", "app.undo()"],
+    enabled: [
+      ...SAVE,
+      ...STEP,
+      ...LAYER,
+      "layer.delete()",
+      "layer.move(dir=1)",
+      "app.undo()",
+      ...PAINTS,
+    ],
   },
   {
     name   : "nothing to undo",
     steps  : [["undo all"]],
-    enabled: [...SAVE, ...STEP, ...LAYER, "app.redo()"],
+    enabled: [...SAVE, ...STEP, ...LAYER, "app.redo()", ...PAINTS],
   },
-  { name: "one step redone", steps: [["redo"]], enabled: [...ON_TOP, "app.redo()"] },
+  { name: "one step redone", steps: [["redo"]], enabled: [...ON_TOP, "app.redo()", ...DRAWS] },
   {
     name   : "a save running",
     steps  : [["saving", "true"]],
-    enabled: [...ON_TOP, "app.redo()"].filter((id) => !SAVE.includes(id)),
+    enabled: [...[...ON_TOP, "app.redo()"].filter((id) => !SAVE.includes(id)), ...DRAWS],
   },
   {
     name   : "paint mode, the save done",
     steps  : [["saving", "false"], ["paint mode"]],
-    enabled: [...ON_TOP, "app.redo()"],
+    enabled: [...ON_TOP, "app.redo()", ...DRAWS],
   },
   {
     name   : "one vector layer only, with no shapes",
@@ -169,7 +190,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["bottom active"],
       ["exec", "layer.delete()"],
     ],
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()"],
+    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", ...DRAWS],
   },
   {
     name   : "the active shape toggled off, two of three selected",
@@ -190,6 +211,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       "shape.select_all()",
       ...SELECTED,
       "shape.order(dir=1)",
+      ...DRAWS,
     ],
   },
   {
@@ -200,7 +222,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "undo all, then redo twice",
     steps  : [["show and unlock"], ["undo all"], ["redo"], ["redo"]],
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", "app.redo()"],
+    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", "app.redo()", ...PAINTS],
   },
   {
     name   : "delete a layer, undo, then move one",
@@ -221,6 +243,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       "layer.move(dir=1)",
       "layer.move(dir=-1)",
       "app.undo()",
+      ...PAINTS,
     ],
   },
   {

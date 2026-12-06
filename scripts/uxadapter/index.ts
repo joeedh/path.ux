@@ -16,3 +16,11 @@ export type * from "./types";
 export type { Pred, Term } from "../uxmodel/predicate";
 // the library's protocols a caller claims
 export { Mode, Selection } from "../uxmodel/library";
+// for an app that adds its own machines to the schema, since the adapter reads none
+export { schemaToJSON } from "../uxmodel/json";
+export { machine } from "../uxmodel/machine";
+export type { TransitionDef } from "../uxmodel/machine";
+export { and, eq, fact, not, or } from "../uxmodel/predicate";
+export { bool, enumOf } from "../uxmodel/types";
+export { DeclarationCheck } from "./declare";
+export { pathPreds } from "./path_preds";

@@ -55,6 +55,14 @@ layer.move(dir=1)
   named                    : activeLayer.isTop, doc.activeLayer, doc.layers
   not made by a named term : -
   named, value not read    : -
+paint.stroke
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer, doc.layers
+  not made by a named term : -
+  named, value not read    : -
+shape.add
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible
+  not made by a named term : -
+  named, value not read    : -
 shape.copy()
   named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
@@ -104,7 +112,7 @@ shape.translate(dy=1)
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 
-# 11 of 24 commands differ
+# 11 of 26 commands differ
 
 # each term's value reads
 activeLayer.isBottom: ctx.activeLayer.doc, ctx.activeLayer.index, ctx.activeLayer.isBottom, doc.activeLayer, doc.layers.length, doc.layers[n].id

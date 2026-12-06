@@ -24,6 +24,7 @@ import { setClipboardBackend } from "../core/clipboard";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { VectorLayer } from "../model/layer";
 import { paintDeclarations } from "./declarations";
+import { withoutSurface } from "./machines";
 import { enterPaintState, readPaintModel } from "./read";
 
 // the entry of the page a test loads to read the app's model: the app itself, plus a reader
@@ -136,7 +137,7 @@ function snapshot(schema: SchemaJSON) {
     model,
     families: paintDeclarations.families,
     extras  : shapeTargets,
-  });
+  }).then(withoutSurface);
 }
 
 type ListData = {

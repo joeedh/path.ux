@@ -489,6 +489,18 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
 
   // 2. what the paint mode snapshot marks absent is what only the shape mode page draws, and
   // the other way round; the pages are compared with no help from the adapter
+  // the adapter does not read surfaces yet, so the page leaves the canvas's surface out of every
+  // snapshot rather than have it recorded absent (paint/uxmodel/machines.ts, withoutSurface)
+  const surfaces = [...model.nodes].filter(([, n]) => n.roles.includes("pointer-surface"));
+  expect(surfaces.map(([id]) => id)).toEqual(["paint_canvas/surface:view"]);
+  for (const r of runs) {
+    expect(r.snapshot.nodes.has("paint_canvas/surface:view"), r.name).toBe(false);
+  }
+  for (const t of taken) {
+    expect(t.read.leftOut, t.name).toContain(
+      "node paint_canvas/surface:view: the adapter does not read surfaces yet"
+    );
+  }
   const absent = (name: string) =>
     [...run(name).snapshot.nodes]
       .filter(([id, s]) => !s.present && !id.startsWith("menu"))
@@ -500,10 +512,12 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   expect(run(PAINT).name).toBe(PAINT);
   expect([...new Set(absent(PAINT))].sort()).toEqual(only(SHAPE, PAINT));
   expect([...new Set(absent(SHAPE))].sort()).toEqual(only(PAINT, SHAPE));
-  // the Document page's controls are left out, and nothing else
+  // the Document page's controls are left out, and the canvas's surface, and nothing else
   for (const name of [PAINT, SHAPE]) {
     const leftOut = taken.find((t) => t.name === name)!.read.leftOut;
-    expect(leftOut.filter((l) => !l.endsWith(": on a tab page that is not open"))).toEqual([]);
+    expect(leftOut.filter((l) => !l.endsWith(": on a tab page that is not open"))).toEqual([
+      "node paint_canvas/surface:view: the adapter does not read surfaces yet",
+    ]);
   }
 
   // 3. a rule over raster layers and one over vector layers, each decided
