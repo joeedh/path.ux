@@ -2,6 +2,7 @@ import { type Finding } from "./check";
 import { exclusiveGestureId } from "./check_frame";
 import { type MachineDef } from "./machine";
 import { type Model } from "./model";
+import { unlistedInstance } from "./instances";
 import { type TraceEvent } from "./trace";
 import { copyOf, noRowMatched, straySurface, strayText, surfacesOf } from "./trace_rules";
 import { outcomeUnread, takerPhrase, unknownTaker } from "./trace_forms";
@@ -44,11 +45,16 @@ export function exclusiveGestures(
   );
   const interposed = new Map<number, string>();
   const declared = [...model.terms.values()].filter((term) => !term.fact);
-  // a copy is named by its surface only where the machine has more than one
-  const copyText = (machine: string, copy: string) =>
-    surfacesOf(model, machine).length > 1
-      ? `${machine} on ${copy.slice(machine.length + 1)}`
-      : machine;
+  // a copy is named by its surface where the machine has more than one, and by its instance
+  const copyText = (machine: string, copy: string) => {
+    const instance = instanceOfCopy(copy);
+    const surface = copy.slice(
+      machine.length + 1,
+      instance === undefined ? undefined : -instance.length - 1
+    );
+    const on = surfacesOf(model, machine).length > 1 ? `${machine} on ${surface}` : machine;
+    return instance === undefined ? on : `${on} in ${instance}`;
+  };
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
@@ -86,10 +92,16 @@ export function exclusiveGestures(
         if (state === def.initial || copy === takerCopy) {
           continue;
         }
-        const { changed, missing } = compareStates(event.before, event.after);
+        // an input of another instance is held only to what the copy's instance can see
+        const apart = apartFrom(model, event, instanceOfCopy(copy));
+        const seen = (path: string) => apart === undefined || apart(path);
+        const compared = compareStates(event.before, event.after);
+        const changed = compared.changed.filter(seen);
+        const missing = compared.missing.filter(seen);
         const unseen = declared
           .filter((term) => !event.before.values.has(term) && !event.after.values.has(term))
-          .map((term) => term.path);
+          .map((term) => term.path)
+          .filter(seen);
         if (changed.length + missing.length + unseen.length > 0 && !walk.others.has(copy)) {
           const did =
             changed.length > 0
@@ -98,7 +110,7 @@ export function exclusiveGestures(
           walk.others.set(copy, `${at} ${did} while ${copyText(def.id, copy)} was away`);
         }
         // a command that ran breaks the assumption by what it may write, whether or not it did
-        const writes = command?.writes;
+        const writes = command?.writes?.filter((term) => seen(term.path));
         // a tool still running when the input was recorded may write yet, whatever `ran` says
         const unread = outcomeUnread(event);
         const pending =
@@ -114,7 +126,10 @@ export function exclusiveGestures(
                 ? `it ran ${event.command}, which writes ${writes.map((term) => term.path).join(", ")}`
                 : undefined;
         const moved =
-          step !== undefined && step.machine === def.id && stepCopy !== undefined
+          step !== undefined &&
+          step.machine === def.id &&
+          stepCopy !== undefined &&
+          apart === undefined
             ? `${copyText(def.id, stepCopy)} went from ${step.from} to ${step.to}`
             : undefined;
         const during = `${takerPhrase(event.takenBy)} took it while ${copyText(def.id, copy)} was in ${state}`;
@@ -246,4 +261,33 @@ function mayHaveTaken(
     [...writes, ...handler].forEach((term) => may.add(term.path));
   }
   return rows.length > 0 && changed.every((path) => may.has(path));
+}
+
+// the instance a copy of a machine of an instanced scope belongs to, as `copyOf` keys it
+function instanceOfCopy(copy: string): string | undefined {
+  const at = copy.lastIndexOf("#");
+  return at < 0 ? undefined : copy.slice(at + 1);
+}
+
+/**
+ * For an input of an instance other than `instance`, which recorded paths that instance can see:
+ * a shared term's, and the copy of a term named for `instance`. Undefined when the input belongs
+ * to `instance`, or names no instance its states list.
+ */
+function apartFrom(
+  model: Model,
+  event: TraceEvent,
+  instance: string | undefined
+): ((path: string) => boolean) | undefined {
+  if (
+    instance === undefined ||
+    event.instance === undefined ||
+    event.instance === instance ||
+    unlistedInstance(event)
+  ) {
+    return undefined;
+  }
+  return (path) =>
+    path.endsWith(`@${instance}`) ||
+    (!path.includes("@") && model.terms.get(path)?.instanceOf === undefined);
 }
