@@ -160,10 +160,10 @@ export function recordedKey(
 }
 
 /**
- * Names the term a bound control writes, for an input that such a control took with no command.
+ * Names the terms a bound control writes, for an input that such a control took with no command.
  * Returns undefined for every other input.
  */
-export function boundWrite(model: Model, event: TraceEvent): Term | undefined {
+export function boundWrite(model: Model, event: TraceEvent): readonly Term[] | undefined {
   const control = "control ";
   return event.command === undefined && event.takenBy.startsWith(control)
     ? model.nodes.get(event.takenBy.slice(control.length))?.writes

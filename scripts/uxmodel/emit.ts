@@ -111,7 +111,8 @@ export function schemaText(model: Model): string {
     const subject = node.subject ? ` on ${node.subject}` : "";
     const opens = node.opens ? ` opens ${node.opens}` : "";
     const size = node.size === undefined ? "" : ` size ${node.size}`;
-    const writes = node.writes === undefined ? "" : ` writes ${node.writes.path}`;
+    const writes =
+      node.writes === undefined ? "" : ` writes ${node.writes.map((term) => term.path).join(", ")}`;
     lines.push(`node ${node.scope}/${node.key}${roles}${subject}${opens}${writes}${size}`);
   }
 

@@ -201,12 +201,12 @@ export function traceFindings(
     if (written !== undefined) {
       tested ||= compared > 0;
       const outside = (paths: readonly string[]) =>
-        paths.filter((path) => path !== written.path && !derived.has(path));
+        paths.filter((path) => !written.some((term) => term.path === path) && !derived.has(path));
       const stray = outside(changed);
       const unseen = outside(missing);
       if (stray.length > 0) {
         declared.faults.push(
-          `${at}: ${stray.join(", ")} changed, and the control writes only ${written.path}`
+          `${at}: ${stray.join(", ")} changed, and the control writes only ${written.map((term) => term.path).join(", ")}`
         );
       } else if (unseen.length > 0) {
         declared.doubts.push(`${at}: ${notCompared(unseen)}`);

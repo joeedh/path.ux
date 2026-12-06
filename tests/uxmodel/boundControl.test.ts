@@ -64,13 +64,13 @@ const visible: Rule = {
 describe("a control that writes its own term with no command", () => {
   it("is declared with the term it writes, and is printed and carried by the JSON form", () => {
     const { app, ids } = make();
-    expect(app.model.nodes.get(ids.size)?.writes).toBe(size);
+    expect(app.model.nodes.get(ids.size)?.writes).toEqual([size]);
     expect(schemaText(app.model)).toContain(
       "node props/prop:size roles bound-control writes brush.size size 24"
     );
     const json = JSON.parse(JSON.stringify(schemaToJSON(app.model)));
     const back = schemaFromJSON(json, { protocols: [], terms: [] });
-    expect(back.model.nodes.get(ids.size)?.writes).toBe(back.terms.get(size.path));
+    expect(back.model.nodes.get(ids.size)?.writes).toEqual([back.terms.get(size.path)]);
     expect(schemaText(back.model)).toBe(schemaText(app.model));
   });
 
@@ -145,7 +145,7 @@ describe("a control that writes its own term with no command", () => {
   it("is reported when it also names a command", () => {
     const model = new Model();
     model.addScope(scope("props", "Props"));
-    model.addNode({ scope: "props", key: "prop:size", roles: [], command: "x", writes: size });
+    model.addNode({ scope: "props", key: "prop:size", roles: [], command: "x", writes: [size] });
     expect(listed(check(model, { name: "probe", rules: [] }), "violated")).toEqual([
       "well-formed: node props/prop:size both runs x and writes brush.size itself",
     ]);

@@ -291,8 +291,8 @@ function differing(
       }
     }
     const written = keeps.exceptWrites === true ? boundWrite(model, event) : undefined;
-    if (written !== undefined) {
-      skip.add(written.path);
+    for (const term of written ?? []) {
+      skip.add(term.path);
     }
     if (keeps.exceptDerived === true) {
       for (const definition of model.definitions) {

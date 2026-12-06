@@ -55,7 +55,7 @@ export interface CommandJSON {
 /** A node in the JSON form, with its id as three fields (owner's decision O4). */
 export type NodeJSON = Omit<NodeDef, "scope" | "key" | "writes"> & {
   readonly id: NodeIdParts;
-  readonly writes?: string;
+  readonly writes?: readonly string[];
 };
 
 /** Splits a node id into its three fields, and throws for one that has no such form. */
@@ -363,7 +363,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
   const nodes = [...model.nodes.values()].map(({ scope, key, writes, ...rest }): NodeJSON => ({
     id: idToJSON(nodeId({ scope, key }), scope),
     ...rest,
-    ...(writes === undefined ? {} : { writes: names.term(writes) }),
+    ...(writes === undefined ? {} : { writes: writes.map((term) => names.term(term)) }),
   }));
   const keymaps = [...model.keymaps.values()].map((def) => ({
     id: def.id,
@@ -501,7 +501,7 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
       scope: id.scope,
       key  : nodeKeyOf(id),
       ...rest,
-      ...(writes === undefined ? {} : { writes: lookup.term(writes) }),
+      ...(writes === undefined ? {} : { writes: writes.map((path) => lookup.term(path)) }),
     });
   }
   model.routes.push(...json.routes.map((route) => ({ ...route })));

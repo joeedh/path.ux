@@ -47,9 +47,7 @@ export function modelTerms(model: Model): Term[] {
     ...model.terms.values(),
     ...model.bindings.keys(),
     ...commands.flatMap((command) => [...command.reads, ...(command.writes ?? [])]),
-    ...[...model.nodes.values()].flatMap((node) =>
-      node.writes === undefined ? [] : [node.writes]
-    ),
+    ...[...model.nodes.values()].flatMap((node) => node.writes ?? []),
     ...model.families.map((family) => family.members),
     ...model.implementations.flatMap((impl) => Object.values(impl.state)),
     ...machines.flatMap((def) => Object.values(def.writes ?? {}).flat()),

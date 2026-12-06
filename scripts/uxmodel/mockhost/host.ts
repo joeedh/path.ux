@@ -226,21 +226,21 @@ export class EditorBuilder<CTX> {
   }
 
   /**
-   * Adds a control bound to one piece of state. It writes the state itself when the user changes
-   * it, runs no command, and is no route to one.
+   * Adds a control bound to state. It writes that state itself when the user changes it, runs no
+   * command, and is no route to one. A control that keeps two terms consistent names both.
    */
   bound(
     id: string,
-    term: Term,
+    writes: Term | readonly Term[],
     write: (value: unknown) => void,
     options: SizeOptions = {}
   ): string {
     const node = { scope: this.editor.scope.id, key: `prop:${id}` };
     this.app.model.addNode({
       ...node,
-      roles: ["bound-control"],
-      writes: term,
-      size: options.size ?? 24,
+      roles : ["bound-control"],
+      writes: "path" in writes ? [writes] : writes,
+      size  : options.size ?? 24,
     });
     this.app.boundControls.set(nodeId(node), write);
     return nodeId(node);

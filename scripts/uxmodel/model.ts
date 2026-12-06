@@ -64,10 +64,10 @@ export interface NodeDef {
   /** The shorter side of the area that takes a press, in CSS pixels. */
   readonly size?: number;
   /**
-   * The term a bound control writes itself when the user changes it, with no command. Such a
-   * control is no route to any command, and a recorded input on it may change this term alone.
+   * The terms a bound control writes itself when the user changes it, with no command. Such a
+   * control is no route to any command, and a recorded input on it may change these terms alone.
    */
-  readonly writes?: Term;
+  readonly writes?: readonly Term[];
   readonly note?: string;
 }
 
@@ -241,7 +241,7 @@ export type TermSelector =
   | {
       readonly all: true;
       /**
-       * Leaves out what the command of the input declares it writes, or the term that the bound
+       * Leaves out what the command of the input declares it writes, or the terms that the bound
        * control which took the input writes.
        */
       readonly exceptWrites?: boolean;
@@ -491,11 +491,11 @@ export class Model {
     }
     if (def.writes !== undefined && def.command !== undefined) {
       this.problems.push(
-        `node ${id} both runs ${def.command} and writes ${def.writes.path} itself`
+        `node ${id} both runs ${def.command} and writes ${def.writes.map((t) => t.path).join(", ")} itself`
       );
     }
-    if (def.writes !== undefined) {
-      this.addTerm(def.writes);
+    for (const term of def.writes ?? []) {
+      this.addTerm(term);
     }
     this.nodes.set(id, def);
   }
