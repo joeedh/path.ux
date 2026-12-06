@@ -83,3 +83,22 @@ One review on 2026-12-06. Verdict: land after fixes. The second part of the step
 - **Two rows of the sort blamed the wrong place.** Nudging a shape was called a fault of the app, though a drag commits the same command. Six violations on paste came from a rule the run generated, which stated something false about a command that answers later.
 - **Two of three planted errors were caught only by a golden file.** The spec now compares presence and five sizes with what Playwright reads on its own, and the snapshot reader has unit tests.
 - **What held:** in six probed states every command's recorded answer matched a direct call of its `canRun`, and the reviewer pressed four of the ten buttons while their command refused.
+
+## Step 4.5, instances and the settled mark
+
+Three reviews on 2026-12-06 by one reviewer, the second and third limited to the fixes.
+
+- **Review 1, land after fixes, 8 findings.** Two were a wrong `violated` on an honest app: with two instanced scopes one instance's command answers overwrote another's, and a key handed by the fallback to another editor's instance was held against the model. The honest-session test could not fail.
+- **Review 2, land after fixes.** All eight were fixed. One new wrong `violated`: a term defined over instance state could be declared shared. Two cautions were too broad, and one of them hid a true violation with one canvas open.
+- **Review 3, land as is.** It found no way around the recording of what a rule written as code reads.
+- **What held in all three:** a model with no instanced scope gave findings identical to `master`.
+- **The lesson:** each wrong result came from a declaration that reads instance state from outside the instance. The table of which instance each declaration reads was written after review 2, and it should have come first.
+
+## Step 4.6, the library's hooks
+
+Two reviews on 2026-12-06 by one reviewer. Both said land after fixes, and the planning session checked the last fixes.
+
+- **Review 1.** With tracking off, behaviour matched `master` in every case tried, at the cost of one more promise for each tool. With tracking on, a modal tool whose start threw was reported as run, and a modal child in a macro could stay open for good. The comparison of `canRun` reads and the `toolstack` rows of the notification table were wrong.
+- **Review 2.** Every finding was fixed. The tracked code is a copy of the untracked code, so a later edit could change one and not the other. The sweep now runs both ways for that reason.
+- **Found by the reviews and left in the library:** a macro that never ends.
+- **A claim the builder could not settle** was settled by a measurement: a spec that failed on the branch failed as often on `master`.

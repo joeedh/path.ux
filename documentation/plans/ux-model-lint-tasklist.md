@@ -88,7 +88,7 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - [x] B4. Make sub-kinds disjoint in the solver's abstraction (R3, question 16).
 - [ ] B5. **Owner:** whether the predicate language gains a test for the kind of a member of a set, once B4 is in (question 16). The prototype's proposal was to leave it out for now.
 - [ ] B6. Menus and toolbars as data that the builder and the emitter both read, with a static anchor map made from the data alone (R1).
-- [ ] B7. Two instances of one editor in the mock host, with state bound for each instance, and an instance field beside the id in snapshots and traces (R4).
+- [x] B7. Two instances of one editor in the mock host, with state bound for each instance, and an instance field beside the id in snapshots and traces (R4). Done in step 4.5 of the stage 4 plan.
 - [ ] B8. Report an invariant once when two editors contribute the same one (3.7).
 - [ ] B9. Record the invariants a proof really used, in place of every invariant that shares state with it (question 25).
 - [ ] B10. Report rules that no model can meet together (question 26).
@@ -208,12 +208,20 @@ Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.
 - [ ] J10. `Mode` has one slot for the tool of every mode. The paint app keeps each mode's tool in a term of its own.
 - [ ] J11. An ordering between two terms in a predicate, such as `toolstack.cur` below `toolstack.length`.
 - [ ] J12. Text in `emit.ts` for invariants and guarantees, so that a golden view shows them.
-- [ ] J13. There is no reader for a trace in JSON. Step 4.5 of the stage 4 plan builds it.
+- [x] J13. There is no reader for a trace in JSON. Step 4.5 of the stage 4 plan built it.
 - [ ] J14. An answer for one member of a family's command. The smallest form is a map on `CommandState` from member id to an answer. `controls-follow-commands` is `unverified` for every member without it, and `checkEnabled` still compares a member with the rule's expected answer.
 - [ ] J15. A way to say that a visible control makes a command's change in a more general form: a bound widget that writes the term a command writes, or a gesture that commits the command with other arguments. Twelve of the paint app's commands count as having only a hotkey for want of it.
 - [ ] J16. A size in a snapshot, and a press target that is not a node. The model holds one declared size, and a shape on a canvas has none.
 - [ ] J17. A tab page and a collapsed panel are not scopes, and no term says which is open.
 - [ ] J18. `sameType` prints a ref member written as a number and as text alike, so a condition reads "contains 1 or contains 1".
+
+- [ ] J19. A declaration for a command that writes a term in every instance. The smallest form is a list of instance terms on the command, beside `writes`.
+- [ ] J20. A command whose answer reads two instanced scopes is not compared with the evidence, because no record says which pair of instances an answer is for.
+- [ ] J21. An instance's record has no `pending` of its own.
+- [ ] J22. The diagram mock app restores a selection of deleted shapes when Escape follows a delete during a pick, and the restore can throw. It also runs a control's tool during a pick. Both are pinned.
+- [ ] J23. Owner's decision: one exported name for the tool activity hooks, so that an app running the prebuilt bundle can use them.
+- [ ] J24. Owner's decision: where `pnpm run test:tracked` runs.
+- [ ] J25. Two faults of the tool system, pinned in tests/toolMacroFaults_pinned.test.ts: a macro that never ends, and a cancelled modal child that does not cancel its macro.
 
 ### G. Deferred
 

@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B has not started. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Of slice B, step 4.5 and the library half of step 4.6 are done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -9,6 +9,7 @@ Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided se
 - [What the pressure test changed](2026-12-05-paint-app-stage-4-pressure-test.md) is a file of its own.
 - Sections 7 to 9 are in [the acceptance checks](2026-12-05-paint-app-stage-4-checks.md), and [the reviews](2026-12-05-paint-app-stage-4-reviews.md) have a record of their own.
 - [What slice A found](2026-12-05-paint-app-stage-4-slice-a.md) holds the results of steps 4.2 to 4.4.
+- [What slice B has built](2026-12-05-paint-app-stage-4-slice-b.md) holds the results of steps 4.5 and 4.6.
 
 ## 1. What the stage has to answer
 
@@ -181,25 +182,28 @@ Landed on `master` after one review. The run's output is tests/uxadapter/views/p
 
 ### Slice B: traces
 
-### 4.5 What the language needs for slice B — todo
+### 4.5 What the language needs for slice B — done 2026-12-06
 
-- [ ] **Editor instances (B7, question 28).** A node id, a bound term and a recorded input each name the instance of the editor they belong to. The mock host gets two instances of one editor. The step first lists what in the checker assumes one instance for each scope.
-- [ ] **A trace that marks its gaps (question 36).** A recorded state lists the terms it holds. A recorded input says whether it settled, and what it was waiting on if not. A rule that reads an input that did not settle is `unverified`.
-- [ ] **A trace read from JSON.**
+Landed on `master` after three reviews. [The slice B record](2026-12-05-paint-app-stage-4-slice-b.md) says what was built.
 
-### 4.6 The recorder — todo
+- [x] **Editor instances (B7, question 28).** A scope can be declared `instanced`, and a term can belong to such a scope. Evidence lists the instances and names the one an input arrived in. The mock app `diagram_split` has two canvases on one document.
+- [x] **A trace that marks its gaps (question 36).** An input carries `settled` and what it waited on. Whatever reads the state after an input that did not settle is `unverified`.
+- [x] **A trace read from JSON**, with the same findings live and read back.
 
-- [ ] **The library's additions (O6).**
+### 4.6 The recorder — in progress
+
+- [x] **The library's additions (O6)**, landed 2026-12-06 after two reviews. With tracking off the tool system runs the code it ran before, and three tests hold it to that.
 - [ ] **The recorder (C11).** It records each input with the state before and after.
   - An input has ended when every tool it started has ended, no `canRun` answer is pending, the toolstack's lock is free, the notification flush has run and no debounce timer is pending on a declared term. This is question 36's definition with the two cases the pressure test found: a `canRun` that is awaited before the lock is taken, and a modal op that gives the lock back when it starts.
   - An input that does not reach that end within a stated time is recorded as not settled, with what it was waiting on.
   - It never holds an input back. A helper lets a scripted test wait for the end.
   - The instance of an input is the Area of the event's target. For a key it is the Area that path.ux sends the key to.
   - The command an input ran comes from the new tool event, with the route that reached it.
+  - Step 4.5 defined `settled` across inputs: nothing that any input started is still running. The recorder marks an input by that definition, and not by the input's own work.
 - [ ] **Where the trace goes.** The app holds it in the page, and a Playwright test reads it out and writes the JSON file that the checker reads in Node.
-- [ ] **Change notification (C9).** A term bound to a datapath reports its changes through path.ux's own watching. Zoom and pan are never notified, and `revision` is notified only when a stroke ends, so the step records each term that had to be polled.
-- [ ] **A debug check of what a `canRun` read**, compared with the terms its `requires` names.
-- [ ] **A lint for raw listeners in application code (C15).** The canvas's pointer listeners, the Layers list's click handlers and the window's key-up listener are the known cases.
+- [x] **Change notification (C9).** tests/uxadapter/views/paint.notification.txt lists each term with the kinds of write a watcher hears. Eleven terms are notified by nothing. The plan expected zoom and pan among them, and both are notified.
+- [x] **A debug check of what a `canRun` read.** Of 24 closed preconditions, 13 read only what their named terms read.
+- [x] **A lint for raw listeners in application code (C15)**, `no-raw-input-listeners`. It reports 19 listeners in `paint/`.
 
 ### 4.7 The model of the app, second half — todo
 
