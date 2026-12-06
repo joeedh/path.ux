@@ -48,9 +48,11 @@ function liveCommand(app: App<unknown>, node: string): string | undefined {
 }
 
 type Tally = Record<string, { forms: number; refused: number; agreeing: number; host: number }>;
+/** Per app, the forms read and how many of them keep at least ten decided results. */
+type Kept = Record<string, { read: number; decided10: number }>;
 
 /** Reads every field change of an app's form, and lists each form that breaks the agreement. */
-function examine(name: string, app: App<unknown>, tally: Tally, faults: string[]) {
+function examine(name: string, app: App<unknown>, tally: Tally, faults: string[], kept: Kept = {}) {
   const json = JSON.parse(JSON.stringify(schemaToJSON(app.model))) as SchemaJSON;
   // review 9: a route problem withdraws only the results that read the route, so a result the
   // host contradicts is one proved here and not on the form the host itself wrote
@@ -66,6 +68,9 @@ function examine(name: string, app: App<unknown>, tally: Tally, faults: string[]
       continue;
     }
     const found = decided(read);
+    const keeps = (kept[name] ??= { read: 0, decided10: 0 });
+    keeps.read++;
+    keeps.decided10 += found.size >= 10 ? 1 : 0;
     let own: Set<string>;
     try {
       own = decided(replay(mutated.form, code));
@@ -98,18 +103,30 @@ describe("review 8 item 9: forms one naming field away from a real one", () => {
   it("are refused, or agree with the in-memory model and with the live host", () => {
     const tally: Tally = {};
     const faults: string[] = [];
+    const kept: Kept = {};
     for (const [name, make] of Object.entries(apps)) {
-      examine(name, make(), tally, faults);
+      examine(name, make(), tally, faults, kept);
     }
     expect(faults).toEqual([]);
+    // review 9: the comparisons are between sets that still hold decided results
+    expect(kept).toEqual({
+      diagram: { read: 1976, decided10: 1961 },
+      notes  : { read: 728, decided10: 726 },
+      touch  : { read: 2215, decided10: 2199 },
+    });
     expect(tally).toEqual({
-      command: { forms: 1992, refused: 0, agreeing: 1992, host: 480 },
-      scope  : { forms: 771, refused: 45, agreeing: 726, host: 0 },
-      node   : { forms: 873, refused: 0, agreeing: 873, host: 802 },
-      machine: { forms: 8, refused: 0, agreeing: 8, host: 0 },
-      keymap : { forms: 130, refused: 0, agreeing: 130, host: 0 },
-      state  : { forms: 227, refused: 0, agreeing: 227, host: 0 },
-      term   : { forms: 284, refused: 0, agreeing: 284, host: 0 },
+      command   : { forms: 1992, refused: 0, agreeing: 1992, host: 480 },
+      scope     : { forms: 771, refused: 45, agreeing: 726, host: 0 },
+      node      : { forms: 873, refused: 0, agreeing: 873, host: 802 },
+      machine   : { forms: 8, refused: 0, agreeing: 8, host: 0 },
+      keymap    : { forms: 130, refused: 0, agreeing: 130, host: 0 },
+      state     : { forms: 227, refused: 0, agreeing: 227, host: 0 },
+      term      : { forms: 284, refused: 0, agreeing: 284, host: 0 },
+      // review 9: a route's way, a node key's parts, a parent scope and a family pattern
+      via       : { forms: 332, refused: 0, agreeing: 332, host: 8 },
+      "node key": { forms: 313, refused: 50, agreeing: 263, host: 0 },
+      parent    : { forms: 75, refused: 0, agreeing: 75, host: 0 },
+      pattern   : { forms: 9, refused: 0, agreeing: 9, host: 0 },
     });
   }, 600_000);
 
@@ -152,10 +169,12 @@ describe("review 8 item 9: forms one naming field away from a real one", () => {
     examine("kinds", app, tally, faults);
     expect(faults).toEqual([]);
     expect(tally).toEqual({
-      command: { forms: 16, refused: 0, agreeing: 16, host: 4 },
-      kind   : { forms: 9, refused: 5, agreeing: 4, host: 0 },
-      node   : { forms: 2, refused: 0, agreeing: 2, host: 2 },
-      term   : { forms: 24, refused: 0, agreeing: 24, host: 0 },
+      command   : { forms: 16, refused: 0, agreeing: 16, host: 4 },
+      kind      : { forms: 9, refused: 5, agreeing: 4, host: 0 },
+      node      : { forms: 2, refused: 0, agreeing: 2, host: 2 },
+      term      : { forms: 24, refused: 0, agreeing: 24, host: 0 },
+      via       : { forms: 12, refused: 0, agreeing: 12, host: 0 },
+      "node key": { forms: 4, refused: 4, agreeing: 0, host: 0 },
     });
   });
 });

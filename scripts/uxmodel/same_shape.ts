@@ -22,21 +22,39 @@ function isPlain(value: object): boolean {
  * Tells whether two declarations say the same thing. Arrays and plain objects compare by
  * content, and a field that holds undefined reads as absent. Functions, terms and kinds compare
  * by identity, since code cannot be compared and the checker tells terms and kinds apart by
- * identity.
+ * identity. A pair met again while it is being compared is taken as equal, so a cycle ends.
  */
 export function sameShape(a: unknown, b: unknown): boolean {
+  return shapeOf(a, b, new Map());
+}
+
+function shapeOf(a: unknown, b: unknown, open: Map<object, Set<object>>): boolean {
   if (sameValue(a, b)) {
     return true;
   }
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
     return false;
   }
+  // a pair already under comparison is equal unless something else about it differs
+  const against = open.get(a) ?? new Set<object>();
+  if (against.has(b)) {
+    return true;
+  }
+  open.set(a, against.add(b));
+  try {
+    return compare(a, b, open);
+  } finally {
+    against.delete(b);
+  }
+}
+
+function compare(a: object, b: object, open: Map<object, Set<object>>): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
       Array.isArray(a) &&
       Array.isArray(b) &&
       a.length === b.length &&
-      a.every((item, i) => sameShape(item, b[i]))
+      a.every((item, i) => shapeOf(item, b[i], open))
     );
   }
   if (byIdentity(a) || byIdentity(b) || !isPlain(a) || !isPlain(b)) {
@@ -48,7 +66,7 @@ export function sameShape(a: unknown, b: unknown): boolean {
     Object.keys(o).filter((key) => o[key] !== undefined);
   const kx = keys(x);
   const ky = keys(y);
-  return kx.length === ky.length && kx.every((key) => key in y && sameShape(x[key], y[key]));
+  return kx.length === ky.length && kx.every((key) => key in y && shapeOf(x[key], y[key], open));
 }
 
 // a short text for a value in a problem: a term by its path, a kind by its name, code as code

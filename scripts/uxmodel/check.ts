@@ -414,7 +414,11 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   const keysRule = rules.rules.some((rule) => rule.kind === "unique-keys");
   const unknownStarts: string[] = [];
   const routeFaults = model.routeFaults();
-  const modelProblems = [...model.problems, ...routeFaults.map((fault) => fault.problem)];
+  const modelProblems = [
+    ...model.problems,
+    ...routeFaults.map((fault) => fault.problem),
+    ...model.scopeProblems(),
+  ];
   const concerns = new Map([
     ...model.concerns,
     ...routeFaults.map((fault) => [fault.problem, fault.concerns] as const),

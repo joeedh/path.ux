@@ -22,11 +22,7 @@ export function pathTo(
   isOpen: (scope: string) => boolean
 ): { open: string[] } | { blocked: string } {
   const open: string[] = [];
-  for (
-    let at = model.scopes.get(scopeId);
-    at !== undefined;
-    at = model.scopes.get(at.parent ?? "")
-  ) {
+  for (const at of model.ancestry(scopeId)) {
     if (at.kind !== "popup" || isOpen(at.id)) {
       continue;
     }

@@ -167,18 +167,36 @@ export function touching<T>(
   return { result: work(viewed), touched };
 }
 
+// the tables and the entries a set of reads touched, built once for each set
+const indexes = new WeakMap<Touched, { tables: Set<string>; entries: Set<string> }>();
+
+function indexOf(touched: Touched) {
+  let index = indexes.get(touched);
+  if (index === undefined) {
+    index = { tables: new Set(), entries: new Set() };
+    for (const token of touched) {
+      const colon = token.indexOf(":");
+      const hash = token.indexOf("#");
+      index.tables.add(colon < 0 ? token : token.slice(0, colon));
+      index.entries.add(hash < 0 ? token : token.slice(0, hash));
+    }
+    indexes.set(touched, index);
+  }
+  return index;
+}
+
 /** True when a read in `touched` may rest on what one of `concerns` is about. */
 export function meets(concerns: Concerns, touched: Touched): boolean {
+  const index = indexOf(touched);
   return concerns.some((concern) => {
-    const colon = concern.indexOf(":");
-    if (colon < 0) {
-      return [...touched].some((t) => t === concern || t.startsWith(`${concern}:`));
+    if (!concern.includes(":")) {
+      return index.tables.has(concern);
     }
     const hash = concern.indexOf("#");
     if (hash >= 0) {
       return touched.has(concern) || touched.has(`${concern.slice(0, hash)}#*`);
     }
-    return touched.has(concern) || [...touched].some((t) => t.startsWith(`${concern}#`));
+    return index.entries.has(concern);
   });
 }
 

@@ -33,6 +33,31 @@ function sites(json: SchemaJSON): Site[] {
       out.push({ at, sort, names });
     }
   };
+  // review 9: fields that name a way, a part of a node's key, a parent scope or a pattern
+  const vias = ["hotkey", "menu", "button", "gesture", "search"];
+  const keyKinds = unique(json.nodes.flatMap((n) => (n.id.kind === undefined ? [] : [n.id.kind])));
+  const subjects = unique(json.nodes.map((n) => n.id.subject));
+  const patterns = unique([...json.families.map((f) => f.pattern), "item:*", "flat", "a*b*"]);
+  json.routes.forEach((r, i) => add(["routes", i, "via"], "via", vias, r.via));
+  // a node key's parts take the next three names of their sort, which keeps the forms few
+  const near = (names: readonly string[], current: string) => {
+    const at = names.indexOf(current);
+    return [1, 2, 3].map((k) => names[(at + k) % names.length]!).filter((n) => n !== current);
+  };
+  json.nodes.forEach((n, i) => {
+    if (n.id.kind !== undefined) {
+      add(["nodes", i, "id", "kind"], "node key", near(keyKinds, n.id.kind), n.id.kind);
+    }
+    add(["nodes", i, "id", "subject"], "node key", near(subjects, n.id.subject), n.id.subject);
+  });
+  json.scopes.forEach((s, i) =>
+    out.push({
+      at   : ["scopes", i, "parent"],
+      sort : "parent",
+      names: scopes.filter((id) => id !== s.id),
+    })
+  );
+  json.families.forEach((f, i) => add(["families", i, "pattern"], "pattern", patterns, f.pattern));
 
   json.routes.forEach((r, i) => {
     add(["routes", i, "command"], "command", commands, r.command);

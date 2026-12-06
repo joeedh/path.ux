@@ -518,18 +518,36 @@ export class Model {
     this.addTerm(def.members);
   }
 
-  /** True when a user in `from` can take a route recorded against `scopeId`. */
-  reaches(from: string, scopeId: string): boolean {
+  /** The scopes from `scopeId` outwards through their parents, stopping where a parent repeats. */
+  ancestry(scopeId: string): ScopeDef[] {
+    const out: ScopeDef[] = [];
     for (
       let at = this.scopes.get(scopeId);
-      at !== undefined;
+      at !== undefined && !out.includes(at);
       at = this.scopes.get(at.parent ?? "")
     ) {
-      if (at.id === from || at.kind === "header") {
-        return true;
-      }
+      out.push(at);
     }
-    return false;
+    return out;
+  }
+
+  /** A scope that is its own ancestor, for each cycle of parents. Derived again on every read. */
+  scopeProblems(): string[] {
+    return [...this.scopes.values()].flatMap((def) => {
+      const line = this.ancestry(def.id);
+      const last = line[line.length - 1];
+      const cycles = last?.parent !== undefined && this.scopes.get(last.parent) === def;
+      return cycles
+        ? [
+            `the scope ${def.id} is its own ancestor: ${[...line.map((s) => s.id), def.id].join(" > ")}`,
+          ]
+        : [];
+    });
+  }
+
+  /** True when a user in `from` can take a route recorded against `scopeId`. */
+  reaches(from: string, scopeId: string): boolean {
+    return this.ancestry(scopeId).some((at) => at.id === from || at.kind === "header");
   }
 
   implement(impl: Implementation) {
