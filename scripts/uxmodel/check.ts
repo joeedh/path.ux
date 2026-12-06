@@ -10,6 +10,7 @@ import {
   type Evidence,
   type Status,
 } from "./check_frame";
+import { checkCustom } from "./check_custom";
 import { checkEnabled, definitionsInSnapshot, profileInTrace } from "./check_evidence";
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
@@ -239,38 +240,7 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
       return checkTraceRule(model, rule, evidence.trace);
 
     case "custom":
-      if (typeof rule.check !== "function") {
-        return [unknownRule(rule.id, `the custom rule ${rule.id} has no check function`)];
-      }
-      return rule
-        .check(model, { snapshot: evidence.snapshot, trace: evidence.trace })
-        .map((result) => {
-          const tier = result.tier ?? "static";
-          // a result drawn from evidence that was not supplied decides nothing
-          const absent =
-            (tier === "trace" && evidence.trace === undefined) ||
-            (tier === "snapshot" && evidence.snapshot === undefined);
-          // a model read from JSON rebuilt its terms, and the rule may name code's own
-          const unread = !absent && model.fromJSON && rule.reads === undefined;
-          return {
-            rule  : rule.id,
-            status:
-              absent || unread
-                ? "unverified"
-                : !result.ok
-                  ? "violated"
-                  : tier === "static"
-                    ? "proved"
-                    : "observed",
-            tier,
-            subject: result.subject,
-            message: absent
-              ? `${result.message}; the rule reports ${tier} evidence, and none was supplied`
-              : unread
-                ? `${result.message}; the model was read from JSON, and the rule may name a term or kind the reader rebuilt: declare \`reads\` to have it checked`
-                : result.message,
-          };
-        });
+      return checkCustom(frame, rule);
 
     case "valid-state": {
       const snapshot = evidence.snapshot;
@@ -524,7 +494,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         "the guarantee is written as code, which the JSON form does not hold; supply it in the reader's code to check it",
     });
   }
-  return withdrawForStrayNames(settled, strayNames(model, rules));
+  return withdrawForStrayNames(settled, strayNames(model, rules, evidence));
 }
 
 /** Tells whether a waiver's reason was judged for the profile a rule set is checked under. */

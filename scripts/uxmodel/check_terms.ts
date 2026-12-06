@@ -1,5 +1,11 @@
-import { type Finding, type RuleSet } from "./check_frame";
-import { type EventPattern, type Implementation, type Model, type Rule } from "./model";
+import { type Evidence, type Finding, type RuleSet } from "./check_frame";
+import {
+  familyMember,
+  type EventPattern,
+  type Implementation,
+  type Model,
+  type Rule,
+} from "./model";
 import { termsOf, type Pred, type Term } from "./predicate";
 import { kindsIn, ref, type Kind } from "./types";
 
@@ -89,15 +95,49 @@ function clashes<T>(items: readonly T[], key: (item: T) => string): string[] {
   return [...out];
 }
 
+/** Lists the terms that key the values of a snapshot and of each traced input. */
+function evidenceTerms(evidence: Evidence): Term[] {
+  return [
+    ...(evidence.snapshot?.values.keys() ?? []),
+    ...(evidence.trace ?? []).flatMap((event) => [
+      ...event.before.values.keys(),
+      ...event.after.values.keys(),
+      ...(event.facts?.keys() ?? []),
+    ]),
+  ];
+}
+
+/**
+ * Lists the node ids that the evidence names and a check looks up in the model: the nodes a
+ * snapshot records, and the control, field or focus a traced input names.
+ */
+function evidenceNodes(evidence: Evidence): string[] {
+  const out = [...(evidence.snapshot?.nodes.keys() ?? [])];
+  for (const event of evidence.trace ?? []) {
+    const taken = /^(control|field) (.+)$/.exec(event.takenBy);
+    if (taken !== null) {
+      out.push(taken[2]);
+    }
+    for (const focus of [event.before.focus, event.after.focus]) {
+      if (focus !== undefined) {
+        out.push(focus);
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * Says why no result can stand when two different objects share a term's path or a kind's name
- * anywhere in the model, its protocol claims, the rule set or its profile. The checker tells
+ * anywhere in the model, its protocol claims, the rule set, its profile or the evidence, or when
+ * the evidence names a node the model does not declare. The checker tells
  * terms and kinds apart by identity, so a predicate or a type over one of them says nothing
  * about state that the other one describes.
  */
-export function strayNames(model: Model, rules: RuleSet): string[] {
+export function strayNames(model: Model, rules: RuleSet, evidence: Evidence = {}): string[] {
   const terms = [
     ...modelTerms(model),
+    ...evidenceTerms(evidence),
     ...model.implementations.flatMap((impl) =>
       (impl.protocol.rules?.(impl) ?? []).flatMap(ruleTerms)
     ),
@@ -114,9 +154,15 @@ export function strayNames(model: Model, rules: RuleSet): string[] {
   ];
   const paths = clashes(terms, (term) => term.path);
   const names = clashes(kinds, (k) => k.name);
+  const nodes = [...new Set(evidenceNodes(evidence))].filter(
+    (id) => !model.nodes.has(id) && !model.families.some((f) => familyMember(f, id) !== undefined)
+  );
   return [
     ...new Set([
       ...model.withdrawn,
+      ...(nodes.length === 0
+        ? []
+        : [`the evidence names the node ${nodes.join(", ")}, which the model does not declare`]),
       ...(paths.length === 0 ? [] : [`two different terms share the path ${paths.join(", ")}`]),
       ...(names.length === 0 ? [] : [`two different kinds share the name ${names.join(", ")}`]),
     ]),

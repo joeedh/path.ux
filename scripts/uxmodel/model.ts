@@ -348,7 +348,9 @@ export type Rule =
       readonly text: string;
       /**
        * The terms and kinds the check names in code. On a model read from JSON a custom rule
-       * without them decides nothing, since it may name one the reader rebuilt.
+       * without them decides nothing, since it may name one the reader rebuilt. There, a lookup
+       * of evidence or of a binding by a term the model does not own also leaves the rule
+       * unverified. A kind or a term the check compares with `===` itself is taken on faith.
        */
       readonly reads?: CustomReads;
       readonly check: (model: Model, evidence: CustomEvidence) => readonly CustomResult[];
