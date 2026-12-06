@@ -23,10 +23,10 @@ describe("review 9 item 7: a tool registered again under a taken id", () => {
         }
       )
     );
-    expect(app.model.problems).toEqual(["two different commands share the id r9o.x"]);
+    const problem =
+      'two different commands share the id r9o.x: name is "A" in the first and "B" in the second, and the first is kept';
+    expect(app.model.problems).toEqual([problem]);
     const out = check(app.model, rulesFor(app.model, "t", []));
-    expect(listed(out, "violated")).toEqual([
-      "well-formed: two different commands share the id r9o.x",
-    ]);
+    expect(listed(out, "violated")).toEqual([`well-formed: ${problem}`]);
   });
 });

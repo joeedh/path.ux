@@ -1,6 +1,6 @@
 import { rowProblem, transitionText, type MachineDef } from "./machine";
 import { type Pred, type Term } from "./predicate";
-import { sameShape } from "./same_shape";
+import { refine, sameShape } from "./same_shape";
 import { type Kind, type StateType } from "./types";
 import {
   type Binding,
@@ -236,6 +236,26 @@ export function implId(impl: Pick<Implementation, "scope" | "as">): string {
 }
 
 /**
+ * Compares two keymaps' fields. Bindings for distinct chords do not hide one another, so their
+ * order means nothing; where a chord repeats, the first binding for it wins and order counts.
+ */
+function sameKeys(key: string, a: unknown, b: unknown): boolean {
+  if (key !== "bindings" || !Array.isArray(a) || !Array.isArray(b)) {
+    return sameShape(a, b);
+  }
+  const chords = (list: readonly KeyBinding[]) => list.map((binding) => binding.chord);
+  const distinct = (list: readonly KeyBinding[]) => new Set(chords(list)).size === list.length;
+  const x = a as KeyBinding[];
+  const y = b as KeyBinding[];
+  if (!distinct(x) || !distinct(y)) {
+    return sameShape(x, y);
+  }
+  const byChord = (list: readonly KeyBinding[]) =>
+    [...list].sort((p, q) => (p.chord < q.chord ? -1 : p.chord > q.chord ? 1 : 0));
+  return sameShape(byChord(x), byChord(y));
+}
+
+/**
  * Everything a host declared about its UX. A model holds descriptions only: it runs no command
  * and reads state only through the bindings a host registered.
  */
@@ -294,19 +314,35 @@ export class Model {
   }
 
   /**
-   * Stores a declaration under its id, unless one is already there. The very same declaration or
-   * an equal one again is silent, and a different one is a problem. Returns true when stored.
+   * Settles a second declaration under a taken id against the first. The same one again is
+   * silent, one that only adds fields is merged into the first, and one that gives a field
+   * another value is a problem, and the first is kept. Returns the declaration to keep.
    */
-  private declare<T>(table: Map<string, T>, id: string, def: T, problem: string): boolean {
+  private settle<T extends object>(
+    known: T,
+    def: T,
+    headline: string,
+    equal?: (key: string, a: unknown, b: unknown) => boolean
+  ): T {
+    const result = refine(known, def, equal);
+    if (result.kind === "conflicts") {
+      this.report(`${headline}: ${result.differences}, and the first is kept`);
+      return known;
+    }
+    return result.kind === "refines" ? result.merged : known;
+  }
+
+  /** Stores a declaration under its id, settled against one already there. True when new. */
+  private declare<T extends object>(
+    table: Map<string, T>,
+    id: string,
+    def: T,
+    headline: string,
+    equal?: (key: string, a: unknown, b: unknown) => boolean
+  ): boolean {
     const known = table.get(id);
-    if (known === undefined) {
-      table.set(id, def);
-      return true;
-    }
-    if (!sameShape(known, def)) {
-      this.report(problem);
-    }
-    return false;
+    table.set(id, known === undefined ? def : this.settle(known, def, headline, equal));
+    return known === undefined;
   }
 
   addKind(k: Kind) {
@@ -366,7 +402,7 @@ export class Model {
       if (sameShape(known, def)) {
         this.repeatedKeys.push(twice);
       } else {
-        this.report(twice);
+        this.nodes.set(id, this.settle(known, def, twice));
       }
       return;
     }
@@ -389,7 +425,13 @@ export class Model {
   }
 
   addKeymap(def: KeymapDef) {
-    this.declare(this.keymaps, def.id, def, `two different keymaps share the id ${def.id}`);
+    this.declare(
+      this.keymaps,
+      def.id,
+      def,
+      `two different keymaps share the id ${def.id}`,
+      sameKeys
+    );
   }
 
   setChain(def: KeyChainDef) {
@@ -402,12 +444,15 @@ export class Model {
   }
 
   addMachine(def: MachineDef) {
+    const known = this.machines.get(def.id);
+    this.declare(this.machines, def.id, def, `two different machines share the id ${def.id}`);
     // a machine added to several surfaces is one declaration, so its problems are recorded once
-    if (this.declare(this.machines, def.id, def, `two different machines share the id ${def.id}`)) {
-      def.transitions.forEach((t, i) => {
-        const problem = rowProblem(def, i);
+    const kept = this.machines.get(def.id);
+    if (kept !== undefined && kept !== known) {
+      kept.transitions.forEach((t, i) => {
+        const problem = rowProblem(kept, i);
         if (problem !== undefined) {
-          this.report(`machine ${def.id}: ${transitionText(t)}: ${problem}`);
+          this.report(`machine ${kept.id}: ${transitionText(t)}: ${problem}`);
         }
       });
     }
@@ -435,7 +480,7 @@ export class Model {
       if (sameShape(known, def)) {
         this.repeatedKeys.push(twice);
       } else {
-        this.report(twice);
+        this.families[this.families.indexOf(known)] = this.settle(known, def, twice);
       }
       return;
     }
@@ -463,9 +508,12 @@ export class Model {
       (other) => other.protocol.name === impl.protocol.name && implId(other) === id
     );
     if (known !== undefined) {
-      if (!sameShape(known, impl)) {
-        this.report(`two different claims of ${impl.protocol.name} share the id ${id}`);
-      }
+      const headline = `two different claims of ${impl.protocol.name} share the id ${id}`;
+      this.implementations[this.implementations.indexOf(known)] = this.settle(
+        known,
+        impl,
+        headline
+      );
       return;
     }
     this.implementations.push(impl);
@@ -476,10 +524,11 @@ export class Model {
 
   guarantee(rule: Rule) {
     const known = this.guarantees.find((other) => other.id === rule.id);
+    const headline = `two different guarantees share the id ${rule.id}`;
     if (known === undefined) {
       this.guarantees.push(rule);
-    } else if (!sameShape(known, rule)) {
-      this.report(`two different guarantees share the id ${rule.id}`);
+    } else {
+      this.guarantees[this.guarantees.indexOf(known)] = this.settle(known, rule, headline);
     }
   }
 
@@ -487,12 +536,11 @@ export class Model {
     const known = this.waivers.find(
       (other) => other.rule === waiver.rule && other.subject === waiver.subject
     );
+    const headline = `two different waivers name the rule ${waiver.rule} for the subject ${waiver.subject}`;
     if (known === undefined) {
       this.waivers.push(waiver);
-    } else if (!sameShape(known, waiver)) {
-      this.report(
-        `two different waivers name the rule ${waiver.rule} for the subject ${waiver.subject}`
-      );
+    } else {
+      this.waivers[this.waivers.indexOf(known)] = this.settle(known, waiver, headline);
     }
   }
 
@@ -501,8 +549,9 @@ export class Model {
     const known = this.definitions.find((other) => other.term === term);
     if (known === undefined) {
       this.definitions.push({ term, is });
-    } else if (!sameShape(known.is, is)) {
-      this.report(`two different definitions share the term ${term.path}`);
+    } else {
+      const headline = `two different definitions share the term ${term.path}`;
+      this.settle({ definition: known.is }, { definition: is }, headline);
     }
   }
 

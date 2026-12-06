@@ -50,3 +50,62 @@ export function sameShape(a: unknown, b: unknown): boolean {
   const ky = keys(y);
   return kx.length === ky.length && kx.every((key) => key in y && sameShape(x[key], y[key]));
 }
+
+// a short text for a value in a problem: a term by its path, a kind by its name, code as code
+function brief(value: unknown): string {
+  const text = JSON.stringify(value, (_key, field: unknown) => {
+    if (typeof field === "function") {
+      return "(code)";
+    }
+    if (typeof field === "object" && field !== null && byIdentity(field)) {
+      const named = field as { readonly path?: string; readonly name?: string };
+      return named.path ?? named.name;
+    }
+    return field;
+  });
+  return text.length > 80 ? `${text.slice(0, 77)}...` : text;
+}
+
+/** How a second declaration under a taken id relates to the first. */
+export type Refinement<T> =
+  | { readonly kind: "same" }
+  | { readonly kind: "refines"; readonly merged: T }
+  | { readonly kind: "conflicts"; readonly differences: string };
+
+/**
+ * Compares a second declaration with the first under one id, field by field. A field only one of
+ * them holds refines the first, and the two merge; a field both hold with different values is a
+ * conflict, and the differences name both values.
+ */
+export function refine<T extends object>(
+  known: T,
+  def: T,
+  equal: (key: string, a: unknown, b: unknown) => boolean = (_key, a, b) => sameShape(a, b)
+): Refinement<T> {
+  if (known === def) {
+    return { kind: "same" };
+  }
+  const x = known as Readonly<Record<string, unknown>>;
+  const y = def as Readonly<Record<string, unknown>>;
+  const keys = [...new Set([...Object.keys(x), ...Object.keys(y)])];
+  const differences: string[] = [];
+  const added: Record<string, unknown> = {};
+  for (const key of keys) {
+    if (y[key] === undefined) {
+      continue;
+    }
+    if (x[key] === undefined) {
+      added[key] = y[key];
+    } else if (!equal(key, x[key], y[key])) {
+      differences.push(
+        `${key} is ${brief(x[key])} in the first and ${brief(y[key])} in the second`
+      );
+    }
+  }
+  if (differences.length > 0) {
+    return { kind: "conflicts", differences: differences.join("; ") };
+  }
+  return Object.keys(added).length === 0
+    ? { kind: "same" }
+    : { kind: "refines", merged: { ...known, ...added } };
+}

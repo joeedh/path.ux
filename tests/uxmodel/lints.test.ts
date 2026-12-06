@@ -190,7 +190,7 @@ describe("cases from review", () => {
     });
     expect(violated(run(editor))).toEqual([
       // review 8: the model reports the two command declarations, and the host adds nothing
-      "well-formed: two different commands share the id list.edit",
+      'well-formed: two different commands share the id list.edit: name is "Edit" in the first and "Edit again" in the second, and the first is kept',
     ]);
   });
 

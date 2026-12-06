@@ -447,8 +447,9 @@ export class App<CTX> {
       ...(def.asynchronous === undefined ? {} : { asynchronous: def.asynchronous }),
     });
     // tools the model holds as equal commands still differ in code
-    const clash = `two different commands share the id ${def.id}`;
-    if (known !== undefined && known !== def && !this.model.problems.includes(clash)) {
+    const clash = `two different commands share the id ${def.id}:`;
+    const reported = this.model.problems.some((problem) => problem.startsWith(clash));
+    if (known !== undefined && known !== def && !reported) {
       this.model.report(`two different tools share the id ${def.id}`);
     }
   }
@@ -464,8 +465,10 @@ export class App<CTX> {
       bindings: spec.bindings.map(([chord, def]) => ({ chord, command: def.id })),
     });
     // keymaps the model holds as equal still differ in the tools they run
-    if (known !== undefined && known !== spec) {
-      this.model.report(`two different keymaps share the id ${spec.id}`);
+    const clash = `two different keymaps share the id ${spec.id}`;
+    const reported = this.model.problems.some((problem) => problem.startsWith(`${clash}:`));
+    if (known !== undefined && known !== spec && !reported) {
+      this.model.report(clash);
     }
     for (const [chord, def] of spec.bindings) {
       this.registerTool(def);

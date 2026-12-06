@@ -183,9 +183,13 @@ describe("review 8 sweep: one id for two machines", () => {
       anyOf   : ["gesture"],
     };
     const out = check(app.model, rulesFor(app.model, "t", [route]));
+    const problem = app.model.problems[0];
+    expect(problem).toMatch(
+      /^two different machines share the id k: transitions is .*, and the first is kept$/
+    );
     expect(lines(out)).toEqual([
-      "well-formed violated: two different machines share the id k",
-      "rt unverified: reachable by menu, gesture, but two different machines share the id k",
+      `well-formed violated: ${problem}`,
+      `rt unverified: reachable by menu, gesture, but ${problem}`,
     ]);
   });
 });
