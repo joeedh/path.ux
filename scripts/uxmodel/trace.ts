@@ -44,7 +44,11 @@ export interface TraceState {
   readonly enabled: ReadonlyMap<string, boolean>;
   /** The node id of the text input that has focus. */
   readonly focus?: string;
-  /** The id of the machine that holds the input. */
+  /**
+   * The id of the machine that holds the input, where that machine is of no instanced scope. A
+   * machine of an instanced scope holds the input of one instance, and is named on that
+   * instance's record; see `inputOwner`.
+   */
   readonly owner?: string;
   /**
    * Whether each control with a presence condition exists while its scope is shown, by node id,
@@ -72,6 +76,8 @@ export interface InstanceState {
   readonly enabled?: ReadonlyMap<string, boolean>;
   /** Whether each control of the instance with a presence condition exists, by node id. */
   readonly present?: ReadonlyMap<string, boolean>;
+  /** The id of the machine that holds this instance's input, while a gesture in it is open. */
+  readonly owner?: string;
 }
 
 /** What the host did with one input, with its state before and after. */

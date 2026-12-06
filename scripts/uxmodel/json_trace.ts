@@ -21,6 +21,7 @@ export interface InstanceStateJSON {
   readonly values: ValuesJSON;
   readonly enabled?: readonly (readonly [string, boolean])[];
   readonly present?: PresentJSON;
+  readonly owner?: string;
 }
 
 /** The state on one side of a traced input, in its JSON form. */
@@ -89,6 +90,7 @@ function stateToJSON(state: TraceState): TraceStateJSON {
     values: valuesToJSON(record.values, path),
     ...(record.enabled === undefined ? {} : { enabled: [...record.enabled] }),
     ...(record.present === undefined ? {} : { present: presentToJSON(record.present) }),
+    ...(record.owner === undefined ? {} : { owner: record.owner }),
   });
   return {
     values : valuesToJSON(state.values, path),
@@ -196,6 +198,7 @@ export function traceFromJSON(json: TraceJSON, schema: ReadSchema): TraceEvent[]
             values: valuesFromJSON(record.values, term),
             ...(record.enabled === undefined ? {} : { enabled: new Map(record.enabled) }),
             ...(record.present === undefined ? {} : { present: present(record.present) }),
+            ...(record.owner === undefined ? {} : { owner: record.owner }),
           })),
         }),
     ...(side.activeInstance === undefined ? {} : { activeInstance: side.activeInstance }),

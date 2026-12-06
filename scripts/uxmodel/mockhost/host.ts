@@ -2,7 +2,7 @@ import { normalizeChord } from "../keys";
 import { MachineRunner, rowProblem } from "../machine";
 import { Model, scope, type CommandState, type NodeState, type Snapshot } from "../model";
 import { always, evalPred, predText, type Pred, type Term } from "../predicate";
-import { instancedScope, isInstanced, ownAnswerCounts } from "../instances";
+import { instancedScope, isInstanced, machineInstanceScope, ownAnswerCounts } from "../instances";
 import { spelledBy } from "../presence";
 import { type TraceEvent, type TraceState } from "../trace";
 import {
@@ -353,6 +353,9 @@ export class App<CTX> {
   }
 
   private observe(): TraceState {
+    // a machine of an instanced scope holds the input of the instance in use, named on its record
+    const held = this.owner()?.runner.def.id;
+    const instanced = held === undefined ? undefined : machineInstanceScope(this.model, held);
     const values = new Map<Term, unknown>();
     for (const binding of this.model.bindings.values()) {
       if (binding.term.instanceOf === undefined) {
@@ -372,6 +375,7 @@ export class App<CTX> {
             [...this.answers(editor.scope.id)].map(([command, state]) => [command, state.enabled])
           ),
           ...(own.size > 0 ? { present: own } : {}),
+          ...(instanced !== undefined && id === this.activeInstance ? { owner: held } : {}),
         };
       })
     );
@@ -379,7 +383,7 @@ export class App<CTX> {
       values,
       enabled,
       focus: this.focus?.node,
-      owner: this.owner()?.runner.def.id,
+      owner: instanced === undefined ? held : undefined,
       ...(present.size > 0 ? { present } : {}),
       ...(isInstanced(this.model) ? { instances } : {}),
       ...(this.activeInstance === undefined ? {} : { activeInstance: this.activeInstance }),

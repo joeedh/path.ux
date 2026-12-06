@@ -1,7 +1,7 @@
 import { nodeIdProblem, printNodeId, type NodeIdParts } from "./ids";
 import { type ReadSchema } from "./json";
 import { isObj, valueShapeProblem, type Obj } from "./json_snapshot_check";
-import { nodeInstanceScope } from "./instances";
+import { machineInstanceScope, nodeInstanceScope } from "./instances";
 import { familyMember, type Model } from "./model";
 import { inputProblem, takerProblem } from "./trace_forms";
 
@@ -174,6 +174,21 @@ function stateProblems(p: Problems, schema: ReadSchema, side: unknown, at: strin
     values(p.listAt(record, "values", here), `${here}.values`, record.scope);
     answers(p.listAt(record, "enabled", here, true), `${here}.enabled`);
     presence(p.listAt(record, "present", here, true), `${here}.present`, record.scope);
+    p.text(record, "owner", here);
+    if (typeof record.owner === "string" && !model.machines.has(record.owner)) {
+      p.fail(
+        `${here}.owner`,
+        `names the machine ${record.owner}, which the model does not declare`
+      );
+    } else if (
+      typeof record.owner === "string" &&
+      machineInstanceScope(model, record.owner) !== record.scope
+    ) {
+      p.fail(
+        `${here}.owner`,
+        `names the machine ${record.owner}, which no surface of ${record.scope} lists`
+      );
+    }
   });
   if (
     side.activeInstance !== undefined &&
@@ -264,7 +279,8 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
       p.fail(`${at}.input`, spelled);
     }
     p.text(event, "takenBy", at, false);
-    const taker = typeof event.takenBy === "string" ? takerProblem(model, event.takenBy) : undefined;
+    const taker =
+      typeof event.takenBy === "string" ? takerProblem(model, event.takenBy) : undefined;
     if (taker !== undefined) {
       p.fail(`${at}.takenBy`, taker);
     }

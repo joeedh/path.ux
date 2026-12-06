@@ -1,5 +1,5 @@
 import { touching } from "./check_touch";
-import { instancedScope } from "./instances";
+import { inputOwner, instancedScope } from "./instances";
 import { normalizeChord } from "./keys";
 import { type Model } from "./model";
 import { type TraceEvent } from "./trace";
@@ -37,6 +37,12 @@ export function keyDispatch(
     bare.first ??= at;
     return;
   }
+  // the machine holding the input is the one of the input's own instance
+  const held = inputOwner(model, event);
+  if (held.doubt !== undefined && event.before.focus === undefined) {
+    keys.doubts.push(`${at}: ${held.doubt}, so who takes the key is not known`);
+    return;
+  }
   // a wrong answer concerns what the model read to give it, and the key results reading that
   const scope = event.scope;
   const { result: hit, touched } = touching(model, (viewed) =>
@@ -45,8 +51,8 @@ export function keyDispatch(
   const expected =
     event.before.focus !== undefined
       ? `field ${event.before.focus}`
-      : event.before.owner !== undefined
-        ? `machine ${event.before.owner}`
+      : held.owner !== undefined
+        ? `machine ${held.owner}`
         : hit.unread !== undefined
           ? undefined
           : hit.keymap === undefined

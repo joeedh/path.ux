@@ -495,3 +495,54 @@ export function everyInstance(
 export function predReadsInstance(pred: Pred): boolean {
   return readsInstance(pred);
 }
+
+/** The instanced scope a machine's surfaces lie in, or undefined for a machine of none. */
+export function machineInstanceScope(model: Model, machine: string): string | undefined {
+  for (const surface of model.surfaces.values()) {
+    const scope = surface.machines.includes(machine)
+      ? instancedScope(model, surface.scope)
+      : undefined;
+    if (scope !== undefined) {
+      return scope;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The machine that holds an input, read from the state before it: a machine of no instanced
+ * scope named on the state, or the owner on the record of the input's instance. A state that
+ * names a machine of an instanced scope on itself, while it lists more than one instance, does
+ * not say which instance's input it holds, and gives a doubt; so does an input that names no
+ * listed instance while some instance has an owner.
+ */
+export function inputOwner(
+  model: Model,
+  event: TraceEvent
+): { readonly owner?: string; readonly doubt?: string } {
+  const state = viewed.get(event.before)?.raw ?? event.before;
+  const records = state.instances ?? [];
+  const top = state.owner;
+  if (top !== undefined && machineInstanceScope(model, top) === undefined) {
+    return { owner: top };
+  }
+  const own = unlistedInstance(event)
+    ? undefined
+    : records.find((record) => record.id === event.instance);
+  if (own?.owner !== undefined) {
+    return { owner: own.owner };
+  }
+  if (top !== undefined) {
+    return records.length <= 1
+      ? { owner: top }
+      : {
+          doubt: `the state names ${top} as the machine holding the input, which belongs to an instanced scope, and lists ${records.length} instances without saying whose input it holds`,
+        };
+  }
+  const held = records.filter((record) => record.owner !== undefined);
+  return own === undefined && held.length > 0
+    ? {
+        doubt: `${unknownInstance(event) ?? "the input names no instance"}, and ${held.map((r) => `${r.owner} holds the input of ${r.id}`).join(", ")}`,
+      }
+    : {};
+}
