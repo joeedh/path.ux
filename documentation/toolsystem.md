@@ -433,7 +433,12 @@ the model directly, so the recorder reads through a proxy instead.
   runs that reach one object by different routes name its reads alike.
 - `recorder.run(root, fn)` runs `fn` on a proxy of `root` and returns its result and its reads:
   `doc.layers.length`, `doc.layers[n].locked`, and `doc.active:kind` for an `instanceof` test.
-  Getters run on the proxy, so the reads a getter makes are recorded too.
+  Getters run on the proxy, so the reads a getter makes are recorded too. The record's
+  `getters` lists, for each getter read, the reads made while it ran, so a caller can count a
+  getter's read as made when every read inside it is.
+- Reads are listed once each, in the order first made. A getter's own read comes before the
+  reads it makes, so a run's last read is the one that fetched its value. Reading a method is
+  not recorded, and neither is the `then` an `await` reads off a result.
 - `canRunReads(recorder, ctx, cls, toolop)` asks `canRun` once directly and once through the
   proxy. `sameAnswer` is false when the two differ. That happens when `canRun` compares an
   object from the context with one held elsewhere, which the proxy makes unequal.

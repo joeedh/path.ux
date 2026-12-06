@@ -7,6 +7,18 @@ import {
   type SchemaJSON,
 } from "path.ux/uxadapter";
 
+import {
+  isSettled,
+  onToolEvent,
+  setActivityTracking,
+  whenSettled,
+  type ToolEvent,
+} from "path.ux/scripts/path-controller/toolsys/activity.js";
+import {
+  ReadRecorder,
+  canRunReads,
+} from "path.ux/scripts/path-controller/toolsys/read_recorder.js";
+
 import { start } from "../app";
 import { setClipboardBackend } from "../core/clipboard";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
@@ -127,7 +139,74 @@ function snapshot(schema: SchemaJSON) {
   });
 }
 
+type ListData = {
+  getIter?(api: unknown, owner: unknown): Iterable<unknown>;
+  getKey(api: unknown, owner: unknown, item: unknown): unknown;
+};
+type ReadApi = ToolApi & {
+  getValue(ctx: unknown, path: string): unknown;
+  resolvePath(ctx: unknown, path: string): { value: unknown; dpath?: { data: unknown } };
+};
+
+/**
+ * A term's value as the adapter evaluates it: a list reads as its members' keys, which a
+ * membership test needs and a length test reads on the way.
+ */
+function termValue(api: ReadApi, ctx: unknown, term: string) {
+  const found = api.resolvePath(ctx, term);
+  const list = found.dpath?.data as ListData | undefined;
+  if (typeof list?.getIter === "function") {
+    const owner = found.value;
+    return Array.from(list.getIter(api, owner), (item) => list.getKey(api, owner, item));
+  }
+  return api.getValue(ctx, term);
+}
+
+/**
+ * What each command's `canRun` reads in the app's present state, and what each term's datapath
+ * reads, through one recorder so that one object is named alike in both. The active layer's
+ * facts are made afresh on each read, and each is named by where it was reached
+ * (`ctx.activeLayer`), so the reads made on them are recorded alike too.
+ */
+async function readsNow(ids: string[], terms: string[]) {
+  const api = state.ctx.api as unknown as ReadApi;
+  const recorder = new ReadRecorder();
+  const termReads: Record<string, string[]> = {};
+  for (const term of terms) {
+    termReads[term] = (await recorder.run(state.ctx, (ctx) => termValue(api, ctx, term))).reads;
+  }
+  const commands: Record<string, Awaited<ReturnType<typeof canRunReads>>> = {};
+  for (const id of ids) {
+    const cls = api.parseToolPath(id);
+    commands[id] = await canRunReads(
+      recorder,
+      state.ctx as never,
+      cls as never,
+      api.createTool(state.ctx, id)
+    );
+  }
+  return { terms: termReads, commands };
+}
+
+/** The tool events since `startActivity`, for a test of the routes. */
+let toolEvents: ToolEvent[] = [];
+let stopEvents = () => {};
+
+function startActivity() {
+  stopEvents();
+  setActivityTracking(true);
+  toolEvents = [];
+  stopEvents = onToolEvent((event) => toolEvents.push(event));
+}
+
 Object.assign(window, {
+  readsNow,
+  toolActivity: {
+    start      : startActivity,
+    events     : () => toolEvents,
+    settled    : () => isSettled(),
+    whenSettled: async (timeout?: number) => (await whenSettled(timeout)).settled,
+  },
   readSnapshot   : snapshot,
   readPaintModel : () => readPaintModel(state.ctx),
   enterPaintState: (i: number) => enterPaintState(state.ctx, i),

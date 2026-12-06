@@ -1,0 +1,144 @@
+# For each command with a closed precondition, in the driven states, its canRun's reads of
+# the model against the reads its requires' named terms make when evaluated, a list by its
+# members' keys (reads of the context itself are left out). A read is a property path; [n]
+# stands for any index, and path:kind is an instanceof test.
+#   not made by a named term: canRun reads, in some state, that no named term makes there;
+#                             a getter counts as made when every read made inside it is
+#   named, value not read   : a named term none of whose value reads (its leaves, listed at the
+#                             end) the canRun made in any state
+
+app.redo()
+  named                    : toolstack.canRedo
+  not made by a named term : -
+  named, value not read    : -
+app.save()
+  named                    : saveRunning
+  not made by a named term : -
+  named, value not read    : -
+app.save_as()
+  named                    : saveRunning
+  not made by a named term : -
+  named, value not read    : -
+app.undo()
+  named                    : toolstack.canUndo
+  not made by a named term : -
+  named, value not read    : -
+brush.delete()
+  named                    : tools.brushes
+  not made by a named term : -
+  named, value not read    : -
+brush.step_radius(dir=-1)
+  named                    : brushAtSmallest
+  not made by a named term : -
+  named, value not read    : -
+brush.step_radius(dir=1)
+  named                    : brushAtLargest
+  not made by a named term : -
+  named, value not read    : -
+layer.clear()
+  named                    : activeLayer.locked, doc.activeLayer, doc.layers
+  not made by a named term : -
+  named, value not read    : -
+layer.delete()
+  named                    : doc.activeLayer, doc.layers
+  not made by a named term : -
+  named, value not read    : -
+layer.duplicate()
+  named                    : doc.activeLayer, doc.layers
+  not made by a named term : -
+  named, value not read    : -
+layer.move(dir=-1)
+  named                    : activeLayer.isBottom, doc.activeLayer, doc.layers
+  not made by a named term : -
+  named, value not read    : -
+layer.move(dir=1)
+  named                    : activeLayer.isTop, doc.activeLayer, doc.layers
+  not made by a named term : -
+  named, value not read    : -
+shape.copy()
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.cut()
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.delete()
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.duplicate()
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.order(dir=-1)
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.order(dir=1)
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtTop, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.select_all()
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.shapes, activeLayer.visible
+  not made by a named term : -
+  named, value not read    : -
+shape.select_none()
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.translate(dx=-1)
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.translate(dx=1)
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.translate(dy=-1)
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+shape.translate(dy=1)
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
+  named, value not read    : -
+
+# 11 of 24 commands differ
+
+# each term's value reads
+activeLayer.isBottom: ctx.activeLayer.doc, ctx.activeLayer.index, ctx.activeLayer.isBottom, doc.activeLayer, doc.layers.length, doc.layers[n].id
+activeLayer.isTop: ctx.activeLayer.doc, ctx.activeLayer.index, ctx.activeLayer.isTop, doc.activeLayer, doc.layers.length, doc.layers[n].id
+activeLayer.isVector: ctx.activeLayer.doc, ctx.activeLayer.isVector, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n]:kind
+activeLayer.locked: ctx.activeLayer.doc, ctx.activeLayer.locked, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n].locked
+activeLayer.selectionAtBottom: ctx.activeLayer.doc, ctx.activeLayer.selectionAtBottom, ctx.activeLayer.shapes, ctx.activeLayer.shapes.length, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n].shapes.length, doc.layers[n].shapes[n].id, doc.layers[n]:kind, doc.selection.length, doc.selection[n]
+activeLayer.selectionAtTop: ctx.activeLayer.doc, ctx.activeLayer.selectionAtTop, ctx.activeLayer.shapes, ctx.activeLayer.shapes.length, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n].shapes.length, doc.layers[n].shapes[n].id, doc.layers[n]:kind, doc.selection.length, doc.selection[n]
+activeLayer.shapes: ctx.activeLayer.doc, ctx.activeLayer.shapes, ctx.activeLayer.shapes.length, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n].shapes.length, doc.layers[n].shapes[n].id, doc.layers[n]:kind
+activeLayer.visible: ctx.activeLayer.doc, ctx.activeLayer.visible, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n].visible
+brushAtLargest: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].radius
+brushAtSmallest: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].radius
+doc.activeLayer: doc.activeLayer
+doc.activeShape: doc.activeShape
+doc.height: doc.height
+doc.layers: doc.layers.length, doc.layers[n].id
+doc.selection: doc.selection.length, doc.selection[n]
+doc.shapes: doc.allShapes.length, doc.allShapes[n], doc.layers.length, doc.layers[n].shapes.length, doc.layers[n].shapes[n].id, doc.layers[n]:kind, doc.vectorLayers.length, doc.vectorLayers[n]
+doc.width: doc.width
+lastRefusal: lastRefusal
+saveRunning: saveRunning
+tools.activeBrush: tools.activeBrush
+tools.brush.name: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].name
+tools.brush.radius: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].radius
+tools.brush.spacing: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].spacing
+tools.brush.strength: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].strength
+tools.brush.type: tools.activeBrush, tools.brush, tools.brushes.length, tools.brushes[n].id, tools.brushes[n].type
+tools.brushes: tools.brushes.length, tools.brushes[n].id
+tools.mode: tools.mode
+tools.shapeTool: tools.shapeTool
+tools.strokeWidth: tools.strokeWidth
+tools.useFill: tools.useFill
+tools.useStroke: tools.useStroke
+toolstack.canRedo: toolstack.cur, toolstack.length
+toolstack.canUndo: toolstack.cur, toolstack[n].undoflag
+toolstack.cur: toolstack.cur
+toolstack.length: toolstack.length

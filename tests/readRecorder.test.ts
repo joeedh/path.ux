@@ -33,7 +33,7 @@ describe("ReadRecorder", () => {
     const rec = new ReadRecorder();
     const { result, reads } = await rec.run(new Ctx(), (ctx) => ctx.doc.active?.locked);
     expect(result).toBe(true);
-    expect(reads).toEqual([
+    expect([...reads].sort()).toEqual([
       "doc",
       "doc.active",
       "doc.activeLayer",
@@ -43,6 +43,33 @@ describe("ReadRecorder", () => {
       "doc.layers[n].id",
       "doc.layers[n].locked",
     ]);
+  });
+
+  test("a getter is noted before its own reads, so a run's last read is the value fetched", async () => {
+    const rec = new ReadRecorder();
+    const { reads } = await rec.run(new Ctx(), (ctx) => ctx.facts.locked);
+    expect(reads[0]).toBe("facts");
+    expect(reads.at(-1)).toBe("facts.locked");
+    expect(reads).toContain("doc.layers[n].locked");
+    // a method read is dropped, and an await does not read `then`
+    expect(reads.some((r) => r.endsWith("find") || r.endsWith("then"))).toBe(false);
+  });
+
+  test("lists the reads made inside each getter, a nested getter's included", async () => {
+    const rec = new ReadRecorder();
+    const { getters } = await rec.run(new Ctx(), (ctx) => ctx.facts.locked);
+    const active = [
+      "doc.activeLayer",
+      "doc.layers",
+      "doc.layers.length",
+      "doc.layers[n]",
+      "doc.layers[n].id",
+    ];
+    expect(Object.keys(getters).sort()).toEqual(["doc.active", "facts"]);
+    expect([...getters["doc.active"]].sort()).toEqual(active);
+    expect([...getters.facts].sort()).toEqual(
+      ["doc", "doc.active", ...active, "doc.layers[n].locked"].sort()
+    );
   });
 
   test("an instanceof test is a read of the object's kind", async () => {
