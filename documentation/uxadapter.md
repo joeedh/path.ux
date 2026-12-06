@@ -320,11 +320,18 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
 - The same entries declare writes, built from the groups in `paint/ops/written.ts`. Undo, redo,
   new and open declare none: each changes whatever its step or file holds, and new and open
   reset the view of every canvas, which a write naming the input's own canvas cannot say.
-- `playwright/paint/uxmodel_writes.spec.ts` runs each command in each of the 23 driven states
-  where it may run, and fails on a term it changed that it does not declare. It logs each
-  declared term that no run changed, as a doubt about the declaration rather than a fault. It
-  does not run the commands that open a dialog or a file, or the gesture commands, which the
-  recorded sessions hold.
+- `playwright/paint/uxmodel_writes.spec.ts` runs each command in each of the driven states where
+  it may run, and fails on a term it changed that it does not declare.
+  - A declared `canvases[n]` term covers only the canvas the command ran in. A change to another
+    canvas fails, except the view commands' change in the two-canvas state, which is the pinned
+    wrong-canvas fault.
+  - Each state, and each run, waits for two of the screen's update passes, so a change the state
+    left undrawn (a loaded file's view fit) is not charged to the command.
+  - Each declared term that no run changed is a doubt about the declaration rather than a fault.
+    They are written to `tests/uxadapter/views/paint.writes_unseen.txt`; run with
+    `UPDATE_VIEWS=1` to rewrite it.
+  - It does not run the commands that open a dialog or a file, or the gesture commands, which the
+    recorded sessions hold.
 - The preconditions read terms that `paint/core/context.ts` adds as read-only datapaths:
   `activeLayer.*` (kind, flags, place and shapes of the active layer, and whether the selection
   can move up or down), `toolstack.canUndo` and `canRedo`, `brushAtLargest`, `brushAtSmallest`

@@ -1,0 +1,24 @@
+# Each declared write that no run of the command changed, in the states
+# uxmodel_writes.spec.ts drives. A doubt about the declaration, not a fault.
+# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_writes.spec.ts)
+
+brush.add(): tools.brush.spacing
+brush.delete(): tools.brush.spacing
+brush.step_radius(dir=-1): brushAtSmallest
+brush.step_radius(dir=1): brushAtLargest
+layer.delete(): toolstack.canUndo
+layer.move(dir=-1): toolstack.canUndo
+layer.move(dir=1): toolstack.canRedo, toolstack.canUndo
+shape.cut(): toolstack.canRedo, toolstack.canUndo
+shape.delete(): toolstack.canRedo, toolstack.canUndo
+shape.duplicate(): toolstack.canRedo, toolstack.canUndo
+shape.order(dir=-1): activeLayer.selectionAtBottom, toolstack.canRedo, toolstack.canUndo
+shape.order(dir=1): toolstack.canRedo, toolstack.canUndo
+shape.paste(): toolstack.canUndo
+shape.select_all(): toolstack.canRedo, toolstack.canUndo
+shape.select_none(): toolstack.canRedo, toolstack.canUndo
+shape.translate(dx=-1): toolstack.canRedo, toolstack.canUndo
+shape.translate(dx=1): toolstack.canRedo, toolstack.canUndo
+shape.translate(dy=-1): toolstack.canRedo, toolstack.canUndo
+shape.translate(dy=1): toolstack.canRedo, toolstack.canUndo
+toolmode.set_shape_tool(tool='SELECT'): tools.shapeTool

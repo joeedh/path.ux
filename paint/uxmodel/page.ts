@@ -268,6 +268,9 @@ Object.assign(window, {
   useMemoryClipboard,
   // for a test that a read changes nothing
   appFingerprint: (schema: SchemaJSON) => appFingerprint(state, schema),
+  // the canvas in use while no recorder runs, as the tracker heard it
+  inUseNow: (schema: SchemaJSON) =>
+    tracker.current(schemaFromJSON(schema, { protocols: [Selection], terms: [] }).model),
   readLiveNow: (schema: SchemaJSON) => {
     const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
     readLive(adapterCtx, {

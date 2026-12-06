@@ -1,12 +1,17 @@
+import fs from "fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { schemaFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
-import { nextFrames } from "./app";
+import { nextFrames, screenPasses } from "./app";
+import { pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
 import { openReader, STATES, takeStep, type ReaderWindow, type Step } from "./uxmodel_states";
 
 // Each command's declared writes in the paint app's model, held against the terms it changes when
-// it runs in each driven state where it can run. Run `pnpm run build` first
+// it runs in each driven state where it can run. A declared term no run changed is listed in a
+// committed view that UPDATE_VIEWS=1 rewrites. Run `pnpm run build` first
+
+const VIEW = "tests/uxadapter/views/paint.writes_unseen.txt";
 
 /** The commands the spec does not run, with why. Their writes are held by the recorded sessions. */
 const NOT_RUN: Record<string, string> = {
@@ -30,8 +35,35 @@ const NO_WRITES: Record<string, string> = {
     "replaces the document and resets every canvas's view, and a write names only the input's own instance",
 };
 
+/** States of the spec's own past the driven ones, each entered from a fresh page. */
+const OWN_STATES: { name: string; enter(page: Page): Promise<void> }[] = [
+  {
+    name: "two canvases, the second in use, after an update pass",
+    async enter(page) {
+      await splitCanvas(page);
+      await pointAtCanvas(page, 1);
+      await page.keyboard.press("=");
+      await screenPasses(page);
+    },
+  },
+];
+
+const WRONG_CANVAS =
+  'true of the app: an update pass leaves ctx.canvas on the last canvas in screen order, which a view command acts on; pinned by "FAULT: after an update pass a View menu command acts on the last canvas in screen order" (faults_pinned.spec.ts)';
+
+/** The changes to a canvas other than the one in use that are true of the app, by state and command. */
+const OTHER_CANVAS: Record<string, string> = Object.fromEntries(
+  ["view.zoom(dir=1)", "view.zoom(dir=-1)", "view.fit()", "view.actual_size()"].map((id) => [
+    `${OWN_STATES[0].name}: ${id}`,
+    WRONG_CANVAS,
+  ])
+);
+
+const STATE_NAMES = [...STATES.map((state) => state.name), ...OWN_STATES.map((own) => own.name)];
+
 type WritesWindow = ReaderWindow & {
   appFingerprint(schema: SchemaJSON): string;
+  inUseNow(schema: SchemaJSON): string | undefined;
   toolActivity: { start(): void; whenSettled(timeout?: number): Promise<boolean> };
   C: { api: { execTool(ctx: unknown, path: string): Promise<unknown> } };
 };
@@ -46,15 +78,57 @@ async function termsNow(page: Page, schema: SchemaJSON): Promise<Map<string, str
   return new Map(Object.entries(terms).map(([path, value]) => [path, JSON.stringify(value)]));
 }
 
-/** The model paths of the terms whose value differs, with an instance's index read as `[n]`. */
-function changedPaths(before: Map<string, string>, after: Map<string, string>): string[] {
+/**
+ * The model paths of the terms whose value differs. A term of the canvas the command ran in is
+ * read as `canvases[n]`, and one of any other canvas as `canvases[n]` with `@other`.
+ */
+function changedPaths(
+  before: Map<string, string>,
+  after: Map<string, string>,
+  ranIn: string | undefined
+): string[] {
   const keys = new Set([...before.keys(), ...after.keys()]);
   const changed = [...keys].filter((key) => before.get(key) !== after.get(key));
-  return [...new Set(changed.map((key) => key.replace(/^canvases\[\d+\]\./, "canvases[n].")))];
+  const named = changed.map((key) => {
+    const member = /^canvases\[(\d+)\]\.(.*)$/.exec(key);
+    if (member === null) {
+      return key;
+    }
+    return `canvases[n].${member[2]}${member[1] === ranIn ? "" : "@other"}`;
+  });
+  return [...new Set(named)];
 }
 
-/** Takes a driven state's steps from the last fresh page before it, on a page loaded afresh. */
+/** The canvas a command run from code runs in: the one in use, or the only one. */
+async function ranIn(page: Page, schema: SchemaJSON, terms: Map<string, string>) {
+  const inUse = await page.evaluate((s) => (window as unknown as WritesWindow).inUseNow(s), schema);
+  if (inUse !== undefined) {
+    return inUse.slice(inUse.indexOf("#") + 1);
+  }
+  const ids = new Set(
+    [...terms.keys()].flatMap((key) => /^canvases\[(\d+)\]\./.exec(key)?.[1] ?? [])
+  );
+  return ids.size === 1 ? [...ids][0] : undefined;
+}
+
+/**
+ * Takes a driven state's steps from the last fresh page before it, on a page loaded afresh, or
+ * enters one of the spec's own states. Waits for the screen's update passes, which draw what a
+ * step changed: a loaded file's view is fitted only when a pass reaches the canvas.
+ */
 async function enter(page: Page, index: number) {
+  if (index >= STATES.length) {
+    await openReader(page);
+    await page.evaluate(() => {
+      const w = window as unknown as WritesWindow;
+      w.useMemoryClipboard();
+      w.toolActivity.start();
+    });
+    await OWN_STATES[index - STATES.length].enter(page);
+    await page.evaluate(() => (window as unknown as WritesWindow).toolActivity.whenSettled(5000));
+    await screenPasses(page);
+    return;
+  }
   let from = 0;
   for (let i = 0; i <= index; i++) {
     if (STATES[i].steps.some(([step]) => step === "fresh page")) {
@@ -76,6 +150,7 @@ async function enter(page: Page, index: number) {
   }
   await page.evaluate(() => (window as unknown as WritesWindow).toolActivity.whenSettled(5000));
   await nextFrames(page);
+  await screenPasses(page);
 }
 
 test("each command changes only what it declares it writes, in every driven state", async ({
@@ -92,7 +167,7 @@ test("each command changes only what it declares it writes, in every driven stat
 
   // each driven state, and each command that may run there
   const runs: { state: number; command: string }[] = [];
-  for (let i = 0; i < STATES.length; i++) {
+  for (let i = 0; i < STATE_NAMES.length; i++) {
     await enter(first, i);
     const answers = await first.evaluate(
       (ids) => (window as unknown as WritesWindow).refusals(ids),
@@ -119,6 +194,7 @@ test("each command changes only what it declares it writes, in every driven stat
       const { state, command } = runs[at];
       await enter(page, state);
       const before = await termsNow(page, schema);
+      const canvas = await ranIn(page, schema, before);
       const error = await page.evaluate(async (id) => {
         const w = window as unknown as WritesWindow;
         try {
@@ -130,12 +206,13 @@ test("each command changes only what it declares it writes, in every driven stat
         return "";
       }, command);
       if (error !== "") {
-        failed.push(`${STATES[state].name}: ${command} threw ${error}`);
+        failed.push(`${STATE_NAMES[state]}: ${command} threw ${error}`);
       }
       await nextFrames(page);
+      await screenPasses(page);
       const after = await termsNow(page, schema);
       const seen = changed.get(command) ?? new Map<string, string[]>();
-      seen.set(STATES[state].name, changedPaths(before, after));
+      seen.set(STATE_NAMES[state], changedPaths(before, after, canvas));
       changed.set(command, seen);
     }
     await page.close();
@@ -151,16 +228,24 @@ test("each command changes only what it declares it writes, in every driven stat
       declared.set(command.id, new Set(command.writes.map((term) => term.path)));
     }
   }
+  // a declared `canvases[n]` term covers the canvas the command ran in, and no other
+  const otherCanvas: string[] = [];
   for (const [command, byState] of changed) {
     const writes = declared.get(command);
     for (const [state, paths] of writes === undefined ? [] : byState) {
       const stray = paths.filter((path) => !writes!.has(path));
-      if (stray.length > 0) {
+      if (stray.length === 0) {
+        continue;
+      }
+      if (`${state}: ${command}` in OTHER_CANVAS) {
+        otherCanvas.push(`${state}: ${command}`);
+      } else {
         undeclared.push(`${state}: ${command} changed ${stray.join(", ")}`);
       }
     }
   }
   expect(undeclared).toEqual([]);
+  expect(otherCanvas.sort()).toEqual(Object.keys(OTHER_CANVAS).sort());
   expect(
     commands
       .filter((c) => c.writes === undefined)
@@ -173,10 +258,24 @@ test("each command changes only what it declares it writes, in every driven stat
       .map((c) => c.id)
       .sort()
   ).toEqual(Object.keys(NOT_RUN).sort());
-  const unseen = [...declared].flatMap(([command, writes]) => {
+  const lines = [
+    "# Each declared write that no run of the command changed, in the states",
+    "# uxmodel_writes.spec.ts drives. A doubt about the declaration, not a fault.",
+    "# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_writes.spec.ts)",
+    "",
+  ];
+  for (const [command, writes] of [...declared].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const seen = new Set([...(changed.get(command)?.values() ?? [])].flat());
-    const never = [...writes].filter((path) => !seen.has(path));
-    return changed.has(command) && never.length > 0 ? [`${command}: ${never.join(", ")}`] : [];
-  });
-  console.log(JSON.stringify({ runs: runs.length, declaredButUnchanged: unseen }, null, 1));
+    const never = [...writes].filter((path) => !seen.has(path)).sort();
+    if (changed.has(command) && never.length > 0) {
+      lines.push(`${command}: ${never.join(", ")}`);
+    }
+  }
+  const text = lines.join("\n") + "\n";
+  if (process.env.UPDATE_VIEWS) {
+    fs.writeFileSync(VIEW, text);
+  }
+  expect(text, `${VIEW} is stale; rerun with UPDATE_VIEWS=1`).toBe(
+    fs.readFileSync(VIEW, "utf8").replace(/\r\n/g, "\n")
+  );
 });
