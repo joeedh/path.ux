@@ -102,3 +102,11 @@ Two reviews on 2026-12-06 by one reviewer. Both said land after fixes, and the p
 - **Review 2.** Every finding was fixed. The tracked code is a copy of the untracked code, so a later edit could change one and not the other. The sweep now runs both ways for that reason.
 - **Found by the reviews and left in the library:** a macro that never ends.
 - **A claim the builder could not settle** was settled by a measurement: a spec that failed on the branch failed as often on `master`.
+
+## Step 4.7, the machines
+
+Two reviews on 2026-12-06 by one reviewer. Both said land after fixes, and the planning session checked the last three.
+
+- **Review 1.** The app behaved as on `master`, and every row matched the code. The review found a fault of the app that the builder's spec had driven past: a second pointer starts a second gesture. The spec caught the builder's three planted errors and missed two of the reviewer's three. Every snapshot said the canvas surface was absent, and the spec had been changed to skip it.
+- **Review 2.** The fixes held, and all ten planted errors were caught. Keys sent during a gesture were not counted, and the test that every row is taken read a list written by hand. It met a second fault of the app: a click while the lock is busy.
+- **The lesson:** a spec that checks reports against a table also has to check that a report was made at all, and for the right canvas. The builder's first spec checked only the reports it received.

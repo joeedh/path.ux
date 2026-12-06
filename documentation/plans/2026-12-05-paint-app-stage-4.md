@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Of slice B, step 4.5 and the library half of step 4.6 are done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Of slice B, step 4.5, the library half of step 4.6 and the machines of step 4.7 are done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -9,7 +9,7 @@ Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided se
 - [What the pressure test changed](2026-12-05-paint-app-stage-4-pressure-test.md) is a file of its own.
 - Sections 7 to 9 are in [the acceptance checks](2026-12-05-paint-app-stage-4-checks.md), and [the reviews](2026-12-05-paint-app-stage-4-reviews.md) have a record of their own.
 - [What slice A found](2026-12-05-paint-app-stage-4-slice-a.md) holds the results of steps 4.2 to 4.4.
-- [What slice B has built](2026-12-05-paint-app-stage-4-slice-b.md) holds the results of steps 4.5 and 4.6.
+- [What slice B has built](2026-12-05-paint-app-stage-4-slice-b.md) holds the results of steps 4.5 to 4.7.
 
 ## 1. What the stage has to answer
 
@@ -205,11 +205,14 @@ Landed on `master` after three reviews. [The slice B record](2026-12-05-paint-ap
 - [x] **A debug check of what a `canRun` read.** Of 24 closed preconditions, 13 read only what their named terms read.
 - [x] **A lint for raw listeners in application code (C15)**, `no-raw-input-listeners`. It reports 19 listeners in `paint/`.
 
-### 4.7 The model of the app, second half — todo
+### 4.7 The model of the app, second half — in progress
 
-- [ ] **Machines (C10, D1, D6).** One table for each mode on the canvas, the hooks through which the canvas and the ops report rows, and the facts the host computes for a press: what is under the pointer, and whether a drag passed its threshold.
-- [ ] **`shape.pick_drag` rewritten to run from its table.** The cost is recorded: lines before and after, and what the table could not hold.
+- [x] **Machines (C10, D1, D6)**, landed 2026-12-06 after two reviews. One table for each mode sits beside the code that chooses on a press, and the model's machines are built from the tables. The canvas and the five ops report each row they take through paint/core/gesture_report.ts.
+  - The press row is reported by the op and not by the canvas, because the canvas cannot know the answer of `canRun` without asking twice.
+  - A spec drives every row of both tables and checks each report against the table.
+- [x] **`shape.pick_drag` rewritten to run from its table.** The class grew from 64 lines to about 139, and its table of 40 lines is shared with the model. The pointer filter, the facts, the preview and the building of each command stayed as code.
 - [ ] **Sessions to record.** The app's Playwright specs with the recorder on, and new scripted sessions that follow the review's steps for each finding in step 4.9's table. The review's own scripts are not replayed: they hold fixed waits and pixel positions, make no assertion, and ran against an older build.
+  - The reviews of this step add two sessions that owe nothing to the UX review: a second pointer during a gesture, and a click while the toolstack's lock is busy.
 
 ### 4.8 The first run of slice B — todo
 

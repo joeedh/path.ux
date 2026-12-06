@@ -1,6 +1,6 @@
 # Paint app stage 4: what slice B has built
 
-Status: **in progress.** Step 4.5 and the library half of step 4.6 landed on `master` on 2026-12-06. The recorder, the machines and the first run with traces are not built. Date: 2026-12-06.
+Status: **in progress.** Step 4.5, the library half of step 4.6 and the machines of step 4.7 landed on `master` on 2026-12-06. The recorder is in review, and the first run with traces has not been made. Date: 2026-12-06.
 
 - This file belongs to [the stage 4 plan](2026-12-05-paint-app-stage-4.md). Slice A's results are in [a file of their own](2026-12-05-paint-app-stage-4-slice-a.md).
 - [The reviews](2026-12-05-paint-app-stage-4-reviews.md) record what each review found.
@@ -124,7 +124,47 @@ tests/uxadapter/views/paint.canrun_reads.txt has an entry for each of the 24 clo
 - `uxmodel_schema` failed about one run in eight on `master`. It counted the controls before the screen's update pass had rebuilt a panel.
 - The screen updates its editors in slices from a timer, so no fixed wait is long enough under load. The specs now wait for a whole update pass that began after the change. documentation/debugging.md has the entry.
 
-## 3. For the owner
+## 3. Step 4.7: the machines
+
+### What was built
+
+- Two tables: `canvas.paint` in paint/toolmodes/paint_mode.ts and `canvas.shape` in shape_mode.ts. The rows after the press sit beside their ops.
+  - Paint mode has the states idle, panning and stroking. Shape mode has idle, panning, creating, picking, moving and boxing.
+- The facts of a press: the button, the held Space key, what is under the pointer, Shift, whether the drag passed its threshold, and whether a box hit a shape.
+- The canvas and the ops report each row through paint/core/gesture_report.ts. With no listener a report costs one test of a variable.
+- playwright/paint/gesture_tables.spec.ts drives 16 sessions that take every row of both tables. For each report it checks that the row exists, leaves the state that canvas's machine was in, has a guard that holds on the facts, and names the command the toolstack ran. Every pointer event and key sent during a gesture is counted against the reports.
+- A reviewer ran 23 cases of the pick on both builds, and the app behaves as it did before.
+
+### How the four known strains came out
+
+- **A press the op refuses** has a row of its own that stays in idle and shows the refusal.
+- **The stroke** is a row that changes state on the press and runs `paint.stroke`, a command that can be undone.
+- **The three shape gestures** run no command on the press and one on release.
+- **Space** is stated only as a fact read at the press. The language has no key-up event, so a held key cannot be a state of a machine.
+
+### Faults found in the app
+
+Pinned in playwright/paint/faults_pinned.spec.ts and not fixed.
+
+- **A second pointer starts a second gesture.** The canvas's own `pointerdown` listener starts a run without asking whether one is open. Two strokes ran at once, and two picks ran together and moved a second shape. The library's modal capture holds only the pointer that began the gesture.
+- **A click while the toolstack's lock is busy leaves a stroke open.** The press and the release both arrive before the stroke starts, and the stroke then stays modal with no button held.
+
+### What the static rules said
+
+Nothing here was written from the UX review.
+
+- `every-command-is-visible` is `violated` for the four commands that only a gesture runs: `paint.stroke`, `shape.add`, `shape.select` and `shape.translate`. Step 4.8 sorts this, and the rule may be the thing at fault.
+- `surfaces-declared` names four raw handlers on the canvas that no surface covers: hover, leave, the wheel zoom and the context menu.
+- Two rows of the box selection were `unverified` with "state space too large". The solver multiplied the domains of facts that the row's guard never reads.
+
+### What did not fit
+
+- A precondition over the shape that a pick chose. `shape.select` and `shape.translate` became opaque.
+- A press whose outcome is decided across an `await`, which is why the press choice itself cannot run from the table.
+- What a handler writes outside any term: pixels and the view.
+- The adapter takes no machine declarations and reads no surface. The paint app's UX model page adds the machines after the adapter has read the app, and leaves the surface out of every snapshot with a note.
+
+## 4. For the owner
 
 None of these blocks the next step.
 
