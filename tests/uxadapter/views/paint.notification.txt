@@ -1,0 +1,81 @@
+# Each term, and the kinds of write a watcher on it hears (notified by) or does not
+# (has to be polled). A kind with no write for the term is left out.
+# widget: a bound widget's write, through app.prop_set. tool: the tool named in
+# tests/paint/notification.test.ts; for a toolstack term, a step that notifies nothing itself.
+# undo: that tool undone. raw: the app's own write outside a tool, or a plain assignment where
+# the app has none (named below).
+
+activeLayer.isBottom           notified by: tool, undo; has to be polled: raw
+activeLayer.isTop              notified by: tool, undo; has to be polled: raw
+activeLayer.isVector           notified by: tool, undo; has to be polled: raw
+activeLayer.locked             notified by: -; has to be polled: widget, raw
+activeLayer.visible            notified by: -; has to be polled: widget, raw
+activeLayer.selectionAtTop     notified by: tool, undo; has to be polled: raw
+activeLayer.selectionAtBottom  notified by: tool, undo; has to be polled: raw
+activeLayer.shapes             notified by: tool, undo; has to be polled: raw
+brushAtLargest                 notified by: -; has to be polled: widget, tool, raw
+brushAtSmallest                notified by: -; has to be polled: widget, tool, raw
+doc.activeLayer                notified by: tool, undo; has to be polled: raw
+doc.activeShape                notified by: tool, undo; has to be polled: raw
+doc.height                     notified by: -; has to be polled: raw
+doc.width                      notified by: -; has to be polled: raw
+doc.layers                     notified by: tool, undo; has to be polled: raw
+doc.selection                  notified by: tool, undo; has to be polled: raw
+doc.shapes                     notified by: tool, undo; has to be polled: raw
+lastRefusal                    notified by: raw; has to be polled: -
+saveRunning                    notified by: -; has to be polled: raw
+tools.activeBrush              notified by: widget, tool; has to be polled: raw
+tools.brush.name               notified by: widget; has to be polled: raw
+tools.brush.radius             notified by: widget, tool; has to be polled: raw
+tools.brush.spacing            notified by: widget; has to be polled: raw
+tools.brush.strength           notified by: widget; has to be polled: raw
+tools.brush.type               notified by: widget; has to be polled: raw
+tools.brushes                  notified by: tool; has to be polled: raw
+tools.mode                     notified by: widget, tool; has to be polled: raw
+tools.shapeTool                notified by: widget, tool; has to be polled: raw
+tools.strokeWidth              notified by: widget; has to be polled: raw
+tools.useFill                  notified by: widget; has to be polled: raw
+tools.useStroke                notified by: widget; has to be polled: raw
+toolstack.canRedo              notified by: -; has to be polled: widget, tool, undo
+toolstack.canUndo              notified by: -; has to be polled: widget, tool, undo
+toolstack.cur                  notified by: -; has to be polled: widget, tool, undo
+toolstack.length               notified by: -; has to be polled: widget, tool
+canvases[n].zoom               notified by: tool, raw; has to be polled: -
+canvases[n].panX               notified by: raw; has to be polled: -
+doc.layers[n].revision         notified by: tool, undo; has to be polled: raw
+
+# raw writes
+activeLayer.isBottom           doc.setActiveLayer
+activeLayer.isTop              doc.setActiveLayer
+activeLayer.isVector           doc.setActiveLayer
+activeLayer.locked             layer.locked =
+activeLayer.visible            layer.visible =
+activeLayer.selectionAtTop     doc.setSelection
+activeLayer.selectionAtBottom  doc.setSelection
+activeLayer.shapes             layer.insertShape
+brushAtLargest                 brush.radius =
+brushAtSmallest                brush.radius =
+doc.activeLayer                doc.setActiveLayer
+doc.activeShape                doc.setSelection
+doc.height                     doc.height = (no write in the app)
+doc.width                      doc.width = (no write in the app)
+doc.layers                     doc.layers.push
+doc.selection                  doc.setSelection
+doc.shapes                     layer.insertShape
+lastRefusal                    state.showRefusal
+saveRunning                    state.saveRunning = (as app.save does)
+tools.activeBrush              tools.activeBrush =
+tools.brush.name               brush.name =
+tools.brush.radius             brush.radius =
+tools.brush.spacing            brush.spacing =
+tools.brush.strength           brush.strength =
+tools.brush.type               brush.type =
+tools.brushes                  tools.addBrush
+tools.mode                     tools.mode =
+tools.shapeTool                tools.shapeTool =
+tools.strokeWidth              tools.strokeWidth =
+tools.useFill                  tools.useFill =
+tools.useStroke                tools.useStroke =
+canvases[n].zoom               canvas.setView
+canvases[n].panX               canvas.setView
+doc.layers[n].revision         layer.markDirty (as a stroke's apply does)
