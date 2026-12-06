@@ -80,10 +80,11 @@ describe("review 2: relevance through chains", () => {
     expect(report.onlyThroughUnsharedAssumptions).toEqual([]);
     expect(report.relevanceDrops).toEqual([]);
     expect(report.generated - report.skipped).toBe(324);
-    expect(report.impliesUnknown).toBe(184);
+    // the split search decided 9 that were too large to enumerate whole
+    expect(report.impliesUnknown).toBe(175);
     expect(report.satUnknown).toBe(68);
     expect(report.unknownReasons).toEqual({
-      "the state space is too large to enumerate"                                         : 108,
+      "the state space is too large to enumerate"                                         : 99,
       "T needs N elements, which is too many to enumerate"                                : 8,
       "T has at least N compares variant values, whose identity the solver does not model": 13,
       "T in T compares variant values, whose identity the solver does not model"          : 55,

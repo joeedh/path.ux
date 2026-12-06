@@ -258,8 +258,14 @@ export function recordSearched<T>(work: () => T): {
 /**
  * Searches for an assignment of abstract values that makes every predicate true. The search
  * covers every value of each term the predicates mention, within the universes built above.
+ * Conjuncts that share no term and no universe are searched apart, so the space is the largest
+ * group's rather than the product of all of them; `split` false searches every term together.
  */
-function findModel(preds: readonly Pred[], extra?: (env: Env) => boolean): SolveResult {
+function findModel(
+  preds: readonly Pred[],
+  extra?: (env: Env) => boolean,
+  split = true
+): SolveResult {
   const all = and(...preds);
   const terms = termsOf(all);
   for (const record of recorders) {
@@ -307,13 +313,114 @@ function findModel(preds: readonly Pred[], extra?: (env: Env) => boolean): Solve
     }
   }
 
-  let states = 1;
   for (const term of terms) {
     const domain = domainOf(term, shared);
     if (typeof domain === "string") {
       return { status: "unknown", reason: domain };
     }
     domains.push(domain);
+  }
+
+  // a conjunct that shares no term and no universe with another is searched alone, so that
+  // unrelated terms do not multiply the space; with `extra`, every term is searched together
+  const groups =
+    split && extra === undefined
+      ? conjunctGroups(preds, terms)
+      : [{ preds: [...preds], terms: [...terms] }];
+  const witness = new Map<Term, unknown>();
+  let unknown: SolveResult | undefined;
+  for (const group of groups) {
+    const result = searchGroup(group.preds, group.terms, terms, domains, standIns, extra);
+    if (result.status === "holds") {
+      unknown = result;
+      break;
+    }
+    if (result.status === "unknown") {
+      unknown ??= result;
+    } else {
+      result.witness.forEach((value, term) => witness.set(term, value));
+    }
+  }
+  if (unknown?.status === "holds") {
+    // only an answer that no state fits rests on what the search was handed: a state found under
+    // the assumptions is still a state without them
+    for (const record of recorders) {
+      preds.forEach((pred) => partsOf(pred, record.handed));
+    }
+    return unknown;
+  }
+  if (unknown !== undefined) {
+    return unknown;
+  }
+  return { status: "fails", witness: new Map(terms.map((term) => [term, witness.get(term)])) };
+}
+
+/** The conjuncts of a query and the terms they read, in the order `findModel` lists terms. */
+interface Group {
+  readonly preds: Pred[];
+  readonly terms: Term[];
+}
+
+// the conjuncts of a list of predicates, with every `and` opened
+function conjunctsOf(preds: readonly Pred[], out: Pred[] = []): Pred[] {
+  for (const pred of preds) {
+    if (pred.op === "and") {
+      conjunctsOf(pred.args, out);
+    } else {
+      out.push(pred);
+    }
+  }
+  return out;
+}
+
+/**
+ * Splits a conjunction into groups that share no term and no universe. Every term of a reference
+ * type joins one group, as the search keeps elements of unrelated kinds apart across all of them.
+ */
+function conjunctGroups(preds: readonly Pred[], terms: readonly Term[]): Group[] {
+  const conjuncts = conjunctsOf(preds);
+  const parent = conjuncts.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  const owner = new Map<string, number>();
+  conjuncts.forEach((conjunct, i) => {
+    for (const term of termsOf(conjunct)) {
+      const member = memberType(term.type);
+      const universe = universeKey(member);
+      for (const key of [`term ${term.path}`, ...(universe === undefined ? [] : [universe])]) {
+        const other = owner.get(key);
+        if (other === undefined) {
+          owner.set(key, i);
+        } else {
+          parent[root(i)] = root(other);
+        }
+      }
+    }
+  });
+  const byRoot = new Map<number, Pred[]>();
+  conjuncts.forEach((conjunct, i) => {
+    const preds = byRoot.get(root(i)) ?? [];
+    preds.push(conjunct);
+    byRoot.set(root(i), preds);
+  });
+  return [...byRoot.values()].map((group) => {
+    const read = new Set(termsOf(and(...group)));
+    return { preds: group, terms: terms.filter((term) => read.has(term)) };
+  });
+}
+
+/** Searches one group of conjuncts over its own terms, each with its domain from `domains`. */
+function searchGroup(
+  preds: readonly Pred[],
+  terms: readonly Term[],
+  allTerms: readonly Term[],
+  allDomains: readonly unknown[][],
+  standIns: ReadonlySet<unknown>,
+  extra?: (env: Env) => boolean
+): SolveResult {
+  const all = and(...preds);
+  const domains = terms.map((term) => allDomains[allTerms.indexOf(term)]);
+  let states = 1;
+  for (const domain of domains) {
     states *= domain.length;
     if (states > MAX_STATES) {
       return { status: "unknown", reason: "the state space is too large to enumerate" };
@@ -338,29 +445,24 @@ function findModel(preds: readonly Pred[], extra?: (env: Env) => boolean): Solve
     return false;
   };
 
-  if (walk(0)) {
-    const witness = new Map(terms.map((term, i) => [term, current[i]]));
-    // a state the declared types do not allow is no counterexample
-    const misfit = terms.find(
-      (term) =>
-        !(term.none !== undefined && witness.get(term) === undefined) &&
-        !fits(term.type, witness.get(term), standIns)
-    );
-    const read = (term: Term) => witness.get(term);
-    if (misfit !== undefined || !evalPred(all, read) || !(extra?.(read) ?? true)) {
-      return {
-        status: "unknown",
-        reason: `the state found for ${misfit?.path ?? "the question"} is not one the declared types allow`,
-      };
-    }
-    return { status: "fails", witness };
+  if (!walk(0)) {
+    return { status: "holds" };
   }
-  // only an answer that no state fits rests on what the search was handed: a state found under
-  // the assumptions is still a state without them
-  for (const record of recorders) {
-    preds.forEach((pred) => partsOf(pred, record.handed));
+  const witness = new Map(terms.map((term, i) => [term, current[i]]));
+  // a state the declared types do not allow is no counterexample
+  const misfit = terms.find(
+    (term) =>
+      !(term.none !== undefined && witness.get(term) === undefined) &&
+      !fits(term.type, witness.get(term), standIns)
+  );
+  const read = (term: Term) => witness.get(term);
+  if (misfit !== undefined || !evalPred(all, read) || !(extra?.(read) ?? true)) {
+    return {
+      status: "unknown",
+      reason: `the state found for ${misfit?.path ?? "the question"} is not one the declared types allow`,
+    };
   }
-  return { status: "holds" };
+  return { status: "fails", witness };
 }
 
 function descends(kind: Kind, from: Kind): boolean {
@@ -372,10 +474,20 @@ function descends(kind: Kind, from: Kind): boolean {
   return false;
 }
 
+// the root of a kind, whose universe its elements are drawn from
+function rootOf(kind: Kind): Kind {
+  let root = kind;
+  while (root.parent !== undefined) {
+    root = root.parent;
+  }
+  return root;
+}
+
 /**
  * Builds a test that an assignment gives no element two kinds neither of which descends from
  * the other. An id names one element of its root kind, and an element has one kind, so a
- * circle is never among the squares.
+ * circle is never among the squares. Kinds of different roots draw from different universes,
+ * whose stand-ins may share a name and are still different elements.
  */
 function kindsAgree(terms: readonly Term[]): (values: readonly unknown[]) => boolean {
   const kinds = terms.map((term) => {
@@ -383,26 +495,31 @@ function kindsAgree(terms: readonly Term[]): (values: readonly unknown[]) => boo
     return member.t === "ref" ? member.kind : undefined;
   });
   const distinct = [...new Set(kinds.filter((k) => k !== undefined))];
-  const clash = distinct.some((a) => distinct.some((b) => !descends(a, b) && !descends(b, a)));
+  const clash = distinct.some((a) =>
+    distinct.some((b) => rootOf(a) === rootOf(b) && !descends(a, b) && !descends(b, a))
+  );
   if (!clash) {
     return () => true;
   }
   return (values) => {
-    const seen = new Map<unknown, Kind>();
+    const seen = new Map<Kind, Map<unknown, Kind>>();
     for (let i = 0; i < values.length; i++) {
       const kind = kinds[i];
       if (kind === undefined) {
         continue;
       }
+      const root = rootOf(kind);
+      const inRoot = seen.get(root) ?? new Map<unknown, Kind>();
+      seen.set(root, inRoot);
       const value = values[i];
       for (const element of value instanceof Set ? value : value === undefined ? [] : [value]) {
-        const other = seen.get(element);
+        const other = inRoot.get(element);
         if (other !== undefined && !descends(kind, other) && !descends(other, kind)) {
           return false;
         }
         // keep the more specific kind, which every later kind has to agree with
         if (other === undefined || descends(kind, other)) {
-          seen.set(element, kind);
+          inRoot.set(element, kind);
         }
       }
     }
@@ -484,6 +601,21 @@ export function satisfiable(
   | { readonly status: "no" }
   | { readonly status: "unknown"; readonly reason: string } {
   const result = findModel([...relevantTo([p], assume), p]);
+  if (result.status === "fails") {
+    return { status: "yes", witness: result.witness };
+  }
+  return result.status === "holds" ? { status: "no" } : result;
+}
+
+/**
+ * Decides as `satisfiable` does, with every term of the query searched together rather than one
+ * group of unrelated conjuncts at a time. Tests hold the split search to it.
+ */
+export function satisfiableWhole(
+  p: Pred,
+  assume: readonly Pred[] = []
+): ReturnType<typeof satisfiable> {
+  const result = findModel([...relevantTo([p], assume), p], undefined, false);
   if (result.status === "fails") {
     return { status: "yes", witness: result.witness };
   }

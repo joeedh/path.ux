@@ -143,7 +143,8 @@ describe("review: solver", () => {
     expect(report.onlyThroughUnsharedAssumptions).toEqual([]);
     // 885 cases decided by the evaluator; the solver before the fixes left 118 and 9 unknown
     expect(report.generated - report.skipped).toBe(885);
-    expect(report.impliesUnknown).toBe(322);
+    // the split search decided 7 that were too large to enumerate whole
+    expect(report.impliesUnknown).toBe(315);
     expect(report.satUnknown).toBe(132);
   }, 600_000);
 });
