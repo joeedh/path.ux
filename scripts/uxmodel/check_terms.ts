@@ -152,6 +152,22 @@ export function strayNames(model: Model, rules: RuleSet, evidence: Evidence = {}
       .flatMap((k) => kindsIn(ref(k))),
   ];
   const paths = clashes(terms, (term) => term.path);
+  // a protocol whose `rules` builds a term gives each claim its own object at the path
+  const inline = [...new Set(model.implementations.map((impl) => impl.protocol))].flatMap(
+    (protocol) => {
+      const built = model.implementations
+        .filter((impl) => impl.protocol === protocol)
+        .flatMap((impl) => protocolRules(impl).flatMap(ruleTerms));
+      const own = clashes(built, (term) => term.path).filter((path) => paths.includes(path));
+      return own.length === 0
+        ? []
+        : [`the protocol ${protocol.name} builds ${own.join(", ")} in \`rules\` for each claim`];
+    }
+  );
+  const fix =
+    inline.length === 0
+      ? ""
+      : `; ${inline.join("; ")}, and a protocol must build its terms once, outside \`rules\``;
   const names = clashes(kinds, (k) => k.name);
   const nodes = [...new Set(evidenceNodes(evidence))].filter(
     (id) => !model.nodes.has(id) && !model.families.some((f) => familyMember(f, id) !== undefined)
@@ -162,7 +178,9 @@ export function strayNames(model: Model, rules: RuleSet, evidence: Evidence = {}
       ...(nodes.length === 0
         ? []
         : [`the evidence names the node ${nodes.join(", ")}, which the model does not declare`]),
-      ...(paths.length === 0 ? [] : [`two different terms share the path ${paths.join(", ")}`]),
+      ...(paths.length === 0
+        ? []
+        : [`two different terms share the path ${paths.join(", ")}${fix}`]),
       ...(names.length === 0 ? [] : [`two different kinds share the name ${names.join(", ")}`]),
     ]),
   ];

@@ -182,7 +182,12 @@ export interface ProtocolDef {
   readonly name: string;
   readonly slots: Readonly<Record<string, ProtocolSlot>>;
   readonly actions: Readonly<Record<string, ProtocolAction>>;
-  /** Further obligations over the state and actions an implementation bound. */
+  /**
+   * Further obligations over the state and actions an implementation bound. It is called once
+   * for each claim, so a term it builds is a new object each time, and two claims then hold two
+   * objects at one path, which withdraws every result. Build the protocol's terms once, outside
+   * this function.
+   */
   readonly rules?: (impl: Implementation) => readonly Rule[];
 }
 
