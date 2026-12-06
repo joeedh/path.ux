@@ -66,3 +66,20 @@ One review on 2026-12-05. Verdict: land after fixes. The fixes were checked by t
 - **The claims failed the checker's own rules, and no test ran those rules.** `Selection` bound "all" to every shape of the document, `Clipboard` left a required slot unbound, and `Mode` with no slot brought no rule.
 - **No driven state lacked an active layer,** so two errors the reviewer planted in the tables passed.
 - **The lesson for step 4.4:** a statement written by hand is checked only in the states someone thought to drive. Loading a file reaches states that no command does.
+
+## The checker round from the first run
+
+Two reviews on 2026-12-06 by one reviewer: the round, then its fix.
+
+- **The round** fixed two faults the paint app's first run found, and added `controls-follow-commands` and a pending answer for a command.
+- **The review found three wrong `violated` on honest input.** A member of a family was compared with the family's one answer, a control in a closed popup was compared, and the solver's side still read a member's id as text.
+- **The fix was verified** against the reviewer's probes, with eleven more of its own.
+
+## Step 4.4, snapshots and the first run
+
+One review on 2026-12-06. Verdict: land after fixes. The second part of the step, a rerun on the fixed checker, was checked by the planning session.
+
+- **Two snapshot facts were false.** A hidden control on a closed tab page was recorded present, and three sliders were recorded enabled while their inner parts were disabled.
+- **Two rows of the sort blamed the wrong place.** Nudging a shape was called a fault of the app, though a drag commits the same command. Six violations on paste came from a rule the run generated, which stated something false about a command that answers later.
+- **Two of three planted errors were caught only by a golden file.** The spec now compares presence and five sizes with what Playwright reads on its own, and the snapshot reader has unit tests.
+- **What held:** in six probed states every command's recorded answer matched a direct call of its `canRun`, and the reviewer pressed four of the ten buttons while their command refused.

@@ -209,6 +209,11 @@ Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.
 - [ ] J11. An ordering between two terms in a predicate, such as `toolstack.cur` below `toolstack.length`.
 - [ ] J12. Text in `emit.ts` for invariants and guarantees, so that a golden view shows them.
 - [ ] J13. There is no reader for a trace in JSON. Step 4.5 of the stage 4 plan builds it.
+- [ ] J14. An answer for one member of a family's command. The smallest form is a map on `CommandState` from member id to an answer. `controls-follow-commands` is `unverified` for every member without it, and `checkEnabled` still compares a member with the rule's expected answer.
+- [ ] J15. A way to say that a visible control makes a command's change in a more general form: a bound widget that writes the term a command writes, or a gesture that commits the command with other arguments. Twelve of the paint app's commands count as having only a hotkey for want of it.
+- [ ] J16. A size in a snapshot, and a press target that is not a node. The model holds one declared size, and a shape on a canvas has none.
+- [ ] J17. A tab page and a collapsed panel are not scopes, and no term says which is open.
+- [ ] J18. `sameType` prints a ref member written as a number and as text alike, so a condition reads "contains 1 or contains 1".
 
 ### G. Deferred
 

@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.3 are done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B has not started. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -8,6 +8,7 @@ Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided se
 - The app is on the branch `paint-app`, in `paint/`. [The UX review](2026-12-04-paint-app-ux-review.md) holds 46 findings about it that nothing has fixed.
 - [What the pressure test changed](2026-12-05-paint-app-stage-4-pressure-test.md) is a file of its own.
 - Sections 7 to 9 are in [the acceptance checks](2026-12-05-paint-app-stage-4-checks.md), and [the reviews](2026-12-05-paint-app-stage-4-reviews.md) have a record of their own.
+- [What slice A found](2026-12-05-paint-app-stage-4-slice-a.md) holds the results of steps 4.2 to 4.4.
 
 ## 1. What the stage has to answer
 
@@ -137,34 +138,17 @@ A follow-up landed the same day, after four more reviews:
 
 Landed on `master` after two reviews. The adapter is scripts/uxadapter, its wiring to the app is paint/uxmodel, and documentation/uxadapter.md says what it reads and from where. The golden view of the result is tests/uxadapter/views/paint.schema.txt.
 
-- [x] **Commands (O5, D9):** 42, each with its arguments. 37 registered tools have no route the adapter read, and each is sorted with a reason: 23 library only, 7 run by bound widgets, 6 gestures, 1 raw handler.
+- [x] **Commands (O5, D9):** 41, each with its arguments. 37 registered tools have no route the adapter read, and each is sorted with a reason: 23 library only, 7 run by bound widgets, 6 gestures, 1 raw handler.
 - [x] **`container.tool` records the full toolpath.** `PathToolMeta` gains `fullPath` and `classPath`. `toolPath` keeps what it held, and step 4.2 builds ids from `fullPath`.
 - [x] **Keymaps:** 4 with 29 bindings, and the canvas's Space key declared by hand in the handler stage. The two mode keymaps carry a condition on `tools.mode`, which the adapter checks in every driven state.
 - [x] **Menu rows from the menu's data (B6):** 25, read from each `DropBox.template` with no menu opened. The spec compares them with the rows of the opened menus.
-- [x] **Controls over four driven states (D11):** 45 nodes, 15 of which write terms. 30 have a presence condition written by hand and checked in every driven state.
+- [x] **Controls over four driven states (D11):** 75 nodes: 30 in the menu bar and its menus, and 45 in the editors, 15 of which write terms. 30 have a presence condition written by hand and checked in every driven state.
 - [x] **Controls the builders do not make:** four families declared by hand for the Layers list.
 - [x] **State terms (C8):** 22 in the model, three typed by hand as references, and four invariants.
 - [x] **A check that the hand-written parts name real things,** with their types, kinds and values in each driven state.
 - [x] **Provenance** for each fact, in a side table.
 
-What did not fit the language, each kept in a side table and out of the model:
-
-- **Keyed state.** A control on a member's field, such as `doc.layers[n].opacity`, cannot say what it writes. 9 controls and 30 terms.
-- **Colours, vectors and curves** have no state type. 6 controls.
-- **Presence of a control.** The language had no condition for it. The checker gains one in the follow-up to step 4.1, and the adapter passes its conditions to it then.
-- **A family whose command does nothing for one member.** A press on the active layer's row runs nothing, so the family has no command in the model.
-- **A term that reads through another.** `tools.brush.*` is the active brush, so a control that picks a brush writes those too. Declared by hand as a view.
-- **Terms tied by an ordering,** such as `toolstack.cur` below `toolstack.length`.
-- **A term that changes with no input.** `canvas.*` reads the canvas the pointer was over last, so it is left out until step 4.5.
-- **Whether a command finishes later** is known only when `exec` is declared `async` or the app's model says so. 9 are known, and for 32 the attribute is absent.
-
-What the hand-written parts rest on: conditions, invariants, id values and family counts are checked in the four driven states only. A state that none of them reaches needs a snapshot or a trace.
-
-Faults found in the app, recorded and not fixed:
-
-- `canvas.*` reads a closed editor when no canvas is open, and changes when the pointer moves to another canvas.
-- A loaded file's `tools.activeBrush` is never repaired, though the document's own ids are.
-- A slider on a read-only property still looks draggable.
+What did not fit the language, what the hand-written parts rest on, and the faults found in the app are in [what slice A found](2026-12-05-paint-app-stage-4-slice-a.md).
 
 ### 4.3 The model of the app, first half — done 2026-12-05
 
@@ -183,22 +167,17 @@ Landed on `master` after one review. The hand-written parts are in paint/uxmodel
   - A file with no brushes breaks the second. It is listed with the file that breaks it, so that step 4.4 can snapshot that state.
 - [x] **Presence conditions** moved from the adapter's side table into `NodeDef.present`.
 
-What the language could not say: `toolstack.cur` below `toolstack.length`, layer ids and shape ids being disjoint, a revision that never goes down, a `requires` that is only half of the condition (paste's layer half), and a clipboard protocol in the library.
+### 4.4 Snapshots, and the first run of slice A — done 2026-12-06
 
-Faults found in the app, each pinned by a test in tests/paint/faults_pinned.test.ts and not fixed:
+Landed on `master` after one review. The run's output is tests/uxadapter/views/paint.findings.txt, and [what slice A found](2026-12-05-paint-app-stage-4-slice-a.md) holds the sort.
 
-- A file with no layers loads.
-- A file with no brushes loads, and `StepRadiusOp.canRun` then throws.
-- Clear Layer on an empty layer, and Select All with everything selected, each push an undo step that changes nothing.
-
-### 4.4 Snapshots, and the first run of slice A — todo
-
-- [ ] **A snapshot:** the value of every term, the flag of every control, the answer of every `canRun` that answers at once, and a pending mark for one that answers later.
-- [ ] **Measured sizes (C14)** of the app's controls and of shapes as press targets (question 20).
-- [ ] Take snapshots over the list of states, and emit them with the schema.
-- [ ] Run the house rules, the claimed protocols' rules and the `enabled` rule, with nothing written from the review (D7). Keep the output as a file in the repository.
-- [ ] Sort every finding: a fault of the app, of the model, of the adapter, or of the checker. A fault of the checker gets a probe and goes to the task list.
-- [ ] **The stage can stop here.** The pressure test expects this slice to report U1, U2, U6, U9, U11 and U21.
+- [x] **A snapshot** read in the page by scripts/uxadapter/snapshot.ts: every term's value, every command's answer with a pending mark for one that answers later, and every control of a shown scope with how it is drawn.
+- [x] **Measured sizes (C14).** The smallest shorter side seen for each control goes into the model. A shape's press target is measured and is in no rule, because a shape is not a node.
+- [x] **Snapshots over 45 states:** the driven states of steps 4.2 and 4.3, a file with no brushes, each menu open, a rename in progress and a collapsed panel. They are reproduced by the spec and not kept in the repository.
+- [x] **The run,** with the house rules and the rules of `Selection`, and nothing written from the review (D7).
+  - The plan's `enabled` rule could not do what the step wanted: for a command with a closed `requires` it never reads a control. The checker gained `controls-follow-commands` for it, which is a house rule now.
+- [x] **Every finding sorted.** The first run had three faults of the checker, each fixed and landed before the run that is kept.
+- [x] **The stage can stop here.** The pressure test expected this slice to report U1, U2, U6, U9, U11 and U21. It reported U1 and U2, and three faults the review does not have.
 
 ### Slice B: traces
 
