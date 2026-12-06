@@ -1,10 +1,11 @@
-kept (18)
+kept (19)
   house.unique-keys: does not depend on the input device
   house.every-command-is-visible: names no hotkey
   house.surfaces-declared: does not depend on the input device
   house.press-covered: same rule; the touch profile changes which events and facts exist
   house.machines-sound: same rule; the touch profile changes which events and facts exist
   house.valid-state: does not depend on the input device
+  house.controls-follow-commands: does not depend on the input device
   Selection.selectAll.route@canvas: names a hotkey, which the touch profile stops counting
   Selection.selectNone.route@canvas: names a hotkey, which the touch profile stops counting
   Selection.active-is-selected@canvas: does not depend on the input device
@@ -52,6 +53,8 @@ rule house.min-target: require every pressable control to be at least 44 pixels 
   why A control smaller than the pointer can reliably hit gets missed.
 rule house.valid-state: require every bound state to fit its declared type
   why A value that does not fit its declared type makes every check that reads it meaningless.
+rule house.controls-follow-commands: require every drawn control to be enabled exactly while its command may run
+  why A control drawn enabled while its command refuses invites a press that does nothing.
 rule Selection.selectAll.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_all
   why Selecting everything must not depend on a drag or a hidden gesture.
 rule Selection.selectNone.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_none

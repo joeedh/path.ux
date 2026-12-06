@@ -215,6 +215,7 @@ export interface SnapshotJSON {
     readonly id: string;
     readonly enabled: boolean;
     readonly refusal?: string;
+    readonly pending?: boolean;
   }[];
   readonly nodes: readonly (NodeState & { readonly id: NodeIdParts })[];
   readonly openScopes: readonly string[];

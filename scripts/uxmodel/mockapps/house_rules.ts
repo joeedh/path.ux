@@ -66,4 +66,9 @@ export const houseRules: Rule[] = [
     id  : "house.valid-state",
     why: "A value that does not fit its declared type makes every check that reads it meaningless.",
   },
+  {
+    kind: "controls-follow-commands",
+    id  : "house.controls-follow-commands",
+    why : "A control drawn enabled while its command refuses invites a press that does nothing.",
+  },
 ];

@@ -22,6 +22,7 @@ import {
 } from "./check_evidence";
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
+import { checkControlsFollow } from "./check_follow";
 import { checkMaxControls, checkMinTarget, checkUniqueKeys } from "./check_nodes";
 import { strayNames, withdraw, withdrawForStrayNames } from "./check_terms";
 import {
@@ -264,6 +265,9 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
 
     case "surfaces-declared":
       return checkSurfaces(frame, rule);
+
+    case "controls-follow-commands":
+      return checkControlsFollow(frame, rule);
 
     case "press-covered":
       return checkPressCovered(frame, rule);

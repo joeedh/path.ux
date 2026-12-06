@@ -99,6 +99,12 @@ export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
       fail(at, `records the command ${entry.id} a second time`);
     } else if (!model.commands.has(entry.id)) {
       fail(at, `records the command ${entry.id}, which the model does not declare`);
+    } else if (entry.refusal !== undefined && typeof entry.refusal !== "string") {
+      fail(at, "expected a refusal to be text");
+    } else if (entry.pending !== undefined && typeof entry.pending !== "boolean") {
+      fail(at, "expected pending to be true or false");
+    } else if (entry.pending === true && entry.refusal !== undefined) {
+      fail(at, "is pending and refused at once, but a pending command has no answer yet");
     }
     if (isObj(entry) && typeof entry.id === "string") {
       commands.add(entry.id);

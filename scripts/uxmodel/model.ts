@@ -790,6 +790,11 @@ export interface NodeState {
 export interface CommandState {
   readonly enabled: boolean;
   readonly refusal?: string;
+  /**
+   * The app has asked whether the command may run and has no answer yet, so `enabled` says
+   * nothing. A pending state has no refusal.
+   */
+  readonly pending?: boolean;
 }
 
 /** One emission of live state. */

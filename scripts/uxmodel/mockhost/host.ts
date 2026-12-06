@@ -96,6 +96,8 @@ export interface ToolOptions {
   readonly on?: Term;
   /** The control exists only in the states where this holds. */
   readonly present?: Pred;
+  /** A dishonest host: the control is drawn enabled whatever its tool answers. */
+  readonly neverGreyed?: boolean;
 }
 
 export interface MenuOptions extends SizeOptions {
@@ -137,6 +139,9 @@ export class Bar<CTX> {
       size   : this.size,
       ...(options.present === undefined ? {} : { present: options.present }),
     });
+    if (options.neverGreyed === true) {
+      this.app.neverGreyed.add(nodeId(node));
+    }
     this.app.model.addRoute({
       command: def.id,
       via    : this.via,
@@ -424,6 +429,8 @@ export class App<CTX> {
   readonly tools = new Map<string, ToolDef<CTX>>();
   readonly controls = new Map<string, Control<CTX>>();
   readonly openers = new Map<string, string>();
+  /** The controls drawn enabled whatever their tool answers. */
+  readonly neverGreyed = new Set<string>();
   readonly fields = new Map<string, TextField>();
   readonly boundControls = new Map<string, (value: unknown) => void>();
   readonly surfaces = new Map<string, Surface<CTX>>();
@@ -883,8 +890,8 @@ export class App<CTX> {
       const state = node.command === undefined ? undefined : commands.get(node.command);
       nodes.set(id, {
         present: this.isPresent(id),
-        enabled: state?.enabled ?? true,
-        refusal: state?.refusal,
+        enabled: this.neverGreyed.has(id) || (state?.enabled ?? true),
+        refusal: this.neverGreyed.has(id) ? undefined : state?.refusal,
       });
     }
 

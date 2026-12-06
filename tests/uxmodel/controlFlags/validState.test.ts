@@ -11,9 +11,9 @@ const pick = (out: readonly Finding[]) =>
 
 const rules: Rule[] = [{ kind: "valid-state", id: "vs", why: "" }];
 const empty: Snapshot = {
-  values: new Map(),
-  commands: new Map(),
-  nodes: new Map(),
+  values    : new Map(),
+  commands  : new Map(),
+  nodes     : new Map(),
   openScopes: [],
 };
 

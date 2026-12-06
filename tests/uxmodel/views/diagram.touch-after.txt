@@ -168,8 +168,9 @@ implements Selection<Shape> in outline
 waive house.every-command-is-visible for diagram.place_shape
   why Placing a shape is a touch on the canvas; the drawing tools that arm it are in a menu.
 
-unverified (7)
+unverified (8)
   [static] house.valid-state: state: declared types are tested against values only when a snapshot is supplied
+  [snapshot] house.controls-follow-commands: controls: no snapshot was supplied, so none of 17 control(s) that name a command was compared with it
   [static] Selection.active-is-selected@canvas: doc.active is empty or doc.active in doc.selection: an invariant is an assumption until a snapshot or a trace tests it
   [static] Selection.items-exist@canvas: doc.selection within doc.shapes: an invariant is an assumption until a snapshot or a trace tests it
   [static] Selection.active-is-selected@outline: doc.active is empty or doc.active in doc.selection: an invariant is an assumption until a snapshot or a trace tests it

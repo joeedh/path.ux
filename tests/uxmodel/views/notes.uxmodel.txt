@@ -109,6 +109,8 @@ rule house.min-target: require every pressable control to be at least 20 pixels 
   why A control smaller than the pointer can reliably hit gets missed.
 rule house.valid-state: require every bound state to fit its declared type
   why A value that does not fit its declared type makes every check that reads it meaningless.
+rule house.controls-follow-commands: require every drawn control to be enabled exactly while its command may run
+  why A control drawn enabled while its command refuses invites a press that does nothing.
 rule Selection.selectAll.route@list: require route by hotkey | menu | button from list for notes.select_all
   why Selecting everything must not depend on a drag or a hidden gesture.
 rule Selection.selectNone.route@list: require route by hotkey | menu | button from list for notes.select_none
@@ -130,8 +132,9 @@ rule Clipboard.paste.route@page: require route by hotkey | menu from page for pa
 rule Clipboard.no-paste-from-nothing@page: forbid enabled page.paste when app.hasClipboard = false
   why A paste that does nothing reads as a paste that failed.
 
-unverified (2)
+unverified (3)
   [static] house.valid-state: state: declared types are tested against values only when a snapshot is supplied
+  [snapshot] house.controls-follow-commands: controls: no snapshot was supplied, so none of 9 control(s) that name a command was compared with it
   [static] Selection.items-exist@list: notes.selection within notes.all: an invariant is an assumption until a snapshot or a trace tests it
 proved (30)
   [static] protocol:Selection@list: notes.selection: items is bound to notes.selection: ordered set<ref Note>

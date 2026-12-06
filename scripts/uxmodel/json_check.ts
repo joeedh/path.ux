@@ -13,6 +13,7 @@ const PLAIN_RULES = [
   "valid-state",
   "machines-sound",
   "surfaces-declared",
+  "controls-follow-commands",
   "quiet-press",
   "no-borrowed-keys",
 ];

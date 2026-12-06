@@ -200,6 +200,8 @@ function ruleText(rule: Rule): string {
       return "require every machine to be free of dead rows, traps and held states with no cancel";
     case "surfaces-declared":
       return "require every pointer surface to respond only through declared machines";
+    case "controls-follow-commands":
+      return "require every drawn control to be enabled exactly while its command may run";
     case "quiet-press":
       return "forbid a press from changing anything before the pointer lifts, holds or moves";
     case "press-covered":
@@ -245,7 +247,8 @@ export function snapshotText(model: Model, snapshot: Snapshot): string {
     }
   }
   for (const [id, state] of byKey(snapshot.commands, ([key]) => key)) {
-    lines.push(`command ${id} ${state.enabled ? "enabled" : `disabled: ${state.refusal ?? ""}`}`);
+    const answer = state.enabled ? "enabled" : `disabled: ${state.refusal ?? ""}`;
+    lines.push(`command ${id} ${state.pending === true ? "pending" : answer}`);
   }
   for (const [id, state] of byKey(snapshot.nodes, ([key]) => key)) {
     const present = state.present ? "present" : "absent";

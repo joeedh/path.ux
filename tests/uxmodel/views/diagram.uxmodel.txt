@@ -176,6 +176,8 @@ rule house.min-target: require every pressable control to be at least 20 pixels 
   why A control smaller than the pointer can reliably hit gets missed.
 rule house.valid-state: require every bound state to fit its declared type
   why A value that does not fit its declared type makes every check that reads it meaningless.
+rule house.controls-follow-commands: require every drawn control to be enabled exactly while its command may run
+  why A control drawn enabled while its command refuses invites a press that does nothing.
 rule Selection.selectAll.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_all
   why Selecting everything must not depend on a drag or a hidden gesture.
 rule Selection.selectNone.route@canvas: require route by hotkey | menu | button from canvas for diagram.select_none
@@ -234,16 +236,33 @@ node canvas/surface:view present enabled
 node outline/cmd:diagram.select_all present enabled
 node outline/cmd:diagram.select_none present enabled
 
-unverified (1)
+unverified (10)
+  [snapshot] house.controls-follow-commands: canvas.menu.file/cmd:diagram.save: never compared with diagram.save: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.select/cmd:diagram.select_all: never compared with diagram.select_all: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.select/cmd:diagram.select_none: never compared with diagram.select_none: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.select/cmd:diagram.invert_selection: never compared with diagram.invert_selection: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.edit/cmd:diagram.copy: never compared with diagram.copy: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.edit/cmd:diagram.paste: never compared with diagram.paste: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.edit/cmd:diagram.duplicate: never compared with diagram.duplicate: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: canvas.menu.edit/cmd:diagram.delete: never compared with diagram.delete: the snapshot does not show the control
+  [snapshot] house.controls-follow-commands: outline/item:Shape/*: never compared with diagram.select_only: the snapshot records no member of the family
   [snapshot] canvas.paste-works-with-a-clipboard: diagram.paste: the snapshot is not in a state the rule speaks about
 waived (1)
   [static] house.every-command-is-visible: diagram.place_shape: needs a route by menu or button; has gesture, hotkey; waived: Placing a shape is the press itself; the drawing tools that arm it are buttons.
-observed (9)
+observed (17)
   [snapshot] house.valid-state: doc.mode: fits ToolMode
   [snapshot] house.valid-state: doc.shapes: fits set<ref Shape>
   [snapshot] house.valid-state: doc.selection: fits ordered set<ref Shape>
   [snapshot] house.valid-state: doc.active: fits ref Shape?
   [snapshot] house.valid-state: doc.hasClipboard: fits bool
+  [snapshot] house.controls-follow-commands: canvas/cmd:diagram.select_all: drawn enabled as diagram.select_all may run, in 1 recorded state
+  [snapshot] house.controls-follow-commands: canvas/cmd:diagram.select_none: drawn enabled as diagram.select_none may run, in 1 recorded state
+  [snapshot] house.controls-follow-commands: canvas/cmd:diagram.delete: drawn enabled as diagram.delete may run, in 1 recorded state
+  [snapshot] house.controls-follow-commands: canvas/cmd:diagram.draw_rect: drawn enabled as diagram.draw_rect may run, in 1 recorded state
+  [snapshot] house.controls-follow-commands: canvas/cmd:diagram.draw_ellipse: drawn enabled as diagram.draw_ellipse may run, in 1 recorded state
+  [snapshot] house.controls-follow-commands: canvas/cmd:diagram.exit_draw: drawn disabled as diagram.exit_draw refuses, in 1 recorded state
+  [snapshot] house.controls-follow-commands: outline/cmd:diagram.select_all: drawn enabled as diagram.select_all may run, in 1 recorded state
+  [snapshot] house.controls-follow-commands: outline/cmd:diagram.select_none: drawn enabled as diagram.select_none may run, in 1 recorded state
   [snapshot] Selection.active-is-selected@canvas: doc.active is empty or doc.active in doc.selection: holds in this snapshot
   [snapshot] Selection.items-exist@canvas: doc.selection within doc.shapes: holds in this snapshot
   [snapshot] Selection.active-is-selected@outline: doc.active is empty or doc.active in doc.selection: holds in this snapshot

@@ -333,6 +333,6 @@ describe("diagram app: emission", () => {
       violated  : count(findings, "violated"),
       waived    : count(findings, "waived"),
       unverified: count(findings, "unverified"),
-    }).toEqual({ violated: 0, waived: 1, unverified: 6 });
+    }).toEqual({ violated: 0, waived: 1, unverified: 7 });
   });
 });

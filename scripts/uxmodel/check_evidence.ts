@@ -151,6 +151,14 @@ export function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled"
   // family members included. A node more than one declaration can name is nobody's for certain
   const { model } = frame;
   const state = snapshot.commands.get(rule.command);
+  if (state?.pending === true) {
+    return {
+      ...base,
+      status : "unverified",
+      tier   : "snapshot",
+      message: `the app has asked whether ${rule.command} may run and has no answer yet, so nothing was compared`,
+    };
+  }
   const faults: string[] = [];
   if (state !== undefined && state.enabled !== rule.expect) {
     faults.push(`not ${wanted} in this snapshot${state.refusal ? `: ${state.refusal}` : ""}`);
@@ -284,7 +292,11 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
       : [
           [
             evidence.snapshot.values,
-            new Map([...evidence.snapshot.commands].map(([id, s]) => [id, s.enabled])),
+            new Map(
+              [...evidence.snapshot.commands]
+                .filter(([, s]) => s.pending !== true)
+                .map(([id, s]) => [id, s.enabled])
+            ),
             "snapshot",
             "the snapshot",
           ] as const,
@@ -309,6 +321,18 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
           message: `${id} is ${on ? "enabled" : "disabled"} in ${where}, and its requires ${predText(def?.requires ?? always)} ${holds ? "holds" : "fails"} there`,
         });
       }
+    }
+  }
+  // a command whose answer is pending says nothing about its requires
+  for (const [id, state] of evidence.snapshot?.commands ?? []) {
+    if (state.pending === true && model.commands.get(id)?.opaque === false) {
+      out.push({
+        rule   : "conformance.requires",
+        status : "unverified",
+        tier   : "snapshot",
+        subject: id,
+        message: `the app has asked whether ${id} may run and has no answer yet, so its requires was not compared in the snapshot`,
+      });
     }
   }
   (evidence.trace ?? []).forEach((event, i) => {

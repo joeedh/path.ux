@@ -103,6 +103,7 @@ export type Rule =
   | { readonly kind: "valid-state"; readonly id: string; readonly why: string }
   | { readonly kind: "machines-sound"; readonly id: string; readonly why: string }
   | { readonly kind: "surfaces-declared"; readonly id: string; readonly why: string }
+  | { readonly kind: "controls-follow-commands"; readonly id: string; readonly why: string }
   | { readonly kind: "quiet-press"; readonly id: string; readonly why: string }
   | {
       readonly kind: "press-covered";
