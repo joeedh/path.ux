@@ -270,14 +270,46 @@ export function actor(page: Page, expected: Expected[]) {
   };
 }
 
+type StateOwners = { owner?: string; instances?: { id: string; owner?: string }[] };
+
+/** A state's owners by instance id as the trace writes them, "" for one no instance names. */
+export function ownersOf(state: StateOwners): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (state.owner !== undefined) {
+    out[""] = state.owner;
+  }
+  for (const record of state.instances ?? []) {
+    if (record.owner !== undefined) {
+      out[record.id] = record.owner;
+    }
+  }
+  return out;
+}
+
+// the state with one owner, the first the trace names, and none in its instance records
+function oneOwner(state: StateOwners): StateOwners {
+  const owner = Object.values(ownersOf(state))[0];
+  return {
+    ...state,
+    owner,
+    ...(state.instances === undefined
+      ? {}
+      : { instances: state.instances.map(({ owner: _owner, ...record }) => record) }),
+  };
+}
+
 /**
  * The trace's JSON as the checker reads it today. The checker does not yet read a notified
  * term named with its instance, so `canvases[n].zoom@paint_canvas#11` goes to it as
- * `canvases[n].zoom`; the trace on disk keeps the instance.
+ * `canvases[n].zoom`; nor an owner for each instance, so a state goes to it with one owner. The
+ * trace on disk keeps both as written.
  */
 export function forChecker(json: TraceJSON): TraceJSON {
-  const events = (json as unknown as { events: { notified: string[] }[] }).events.map((e) => ({
+  type Event = { notified: string[]; before: StateOwners; after: StateOwners };
+  const events = (json as unknown as { events: Event[] }).events.map((e) => ({
     ...e,
+    before  : oneOwner(e.before),
+    after   : oneOwner(e.after),
     notified: [...new Set(e.notified.map((n) => n.replace(/@.*$/, "")))].sort(),
   }));
   return { ...json, events } as unknown as TraceJSON;
@@ -289,9 +321,11 @@ export function forChecker(json: TraceJSON): TraceJSON {
  */
 export const AWAITING_CHECKER = [
   "traceFromJSON reads a notified term named with its instance, with no forChecker",
-  "a taker spelled `unknown <reason>` breaks no conformance.keys result: no violation on a modifier's own key, Escape in an open menu, or a key during a stroke",
+  "traceFromJSON reads an owner for each instance (`owner` in an instance record), with no forChecker",
+  "a taker spelled `unknown <reason>` breaks no conformance.keys result: no violation on a modifier's own key or Escape in an open menu",
   "an `other keyup` or `other tool` record carries a change no input of the model made, so declared-change does not report the Space release as a change outside any input",
   "an input whose tool had not ended gives no outcome, so its ran: false is not read as a refusal",
+  "a pointer input taken by `unknown` while a machine is out of its start state gives a verdict, so the lock-busy fault's exclusive-gesture finding is violated rather than unverified",
 ];
 
 /** Stops the recorder, writes its trace and reads it back as Node sees it. */
@@ -305,10 +339,19 @@ export async function finish(page: Page, schema: SchemaJSON, name: string) {
   fs.writeFileSync(path.join(TRACE_DIR, `${name}.json`), text);
   fs.writeFileSync(path.join(TRACE_DIR, "schema.json"), JSON.stringify(schema));
   const read = readSchema(schema);
-  const written = JSON.parse(text) as TraceJSON & { events: { notified: string[] }[] };
-  // the checker reads the shimmed form; the comparisons read the notifications as written
+  const written = JSON.parse(text) as TraceJSON & {
+    events: { notified: string[]; before: StateOwners; after: StateOwners }[];
+  };
+  // the checker reads the shimmed form; the comparisons read notifications and owners as written
   const checked = traceFromJSON(forChecker(written), read);
-  const trace = checked.map((event, i) => ({ ...event, notified: written.events[i].notified }));
+  const trace = checked.map((event, i) => ({
+    ...event,
+    notified: written.events[i].notified,
+    owners: {
+      before: ownersOf(written.events[i].before),
+      after : ownersOf(written.events[i].after),
+    },
+  }));
   return { trace, checked, model: read.model, notes, stats, bytes: text.length };
 }
 

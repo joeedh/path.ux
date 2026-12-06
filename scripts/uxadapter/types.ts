@@ -335,11 +335,15 @@ export interface PathPreds {
 /**
  * When a command may run, written beside the `canRun` it describes. `requires` is a closed
  * precondition, which must be true exactly where `canRun` lets the command run. Where none can
- * be written, `opaque` says why.
+ * be written, `opaque` says why, and `reads` names the terms the answer may change with.
  */
 export type Availability =
   | { readonly requires: (p: PathPreds) => Pred; readonly opaque?: undefined }
-  | { readonly opaque: string; readonly requires?: undefined };
+  | {
+      readonly opaque: string;
+      readonly reads?: readonly string[];
+      readonly requires?: undefined;
+    };
 
 /** A protocol an editor claims, with its slots and actions named by path and by command id. */
 export interface ClaimDecl {

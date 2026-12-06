@@ -196,7 +196,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
       return;
     }
 
-    this.gesture?.take("stroke.move", noFacts);
+    this.gesture?.take("stroke.move", noFacts, e);
     const events = e.getCoalescedEvents?.() ?? [];
     for (const ev of events.length > 0 ? events : [e]) {
       const [x, y] = host.eventToDoc(ev);
@@ -209,14 +209,14 @@ export class StrokeOp extends DocOp<StrokeInputs> {
 
   on_pointerup(e: PointerEvent) {
     if (this._ownPointer(e)) {
-      this.gesture?.take("stroke.release", noFacts);
+      this.gesture?.take("stroke.release", noFacts, e);
       this.modalEnd(false);
     }
   }
 
   on_pointercancel(e: PointerEvent) {
     if (this._ownPointer(e)) {
-      this.gesture?.take("stroke.cancel", noFacts);
+      this.gesture?.take("stroke.cancel", noFacts, e);
       this.modalEnd(true);
     }
   }
@@ -224,10 +224,10 @@ export class StrokeOp extends DocOp<StrokeInputs> {
   on_keydown(e: KeyboardEvent) {
     // every other key is ignored; the library's default would end the stroke on Space
     if (e.key === "Escape") {
-      this.gesture?.take("stroke.escape", noFacts);
+      this.gesture?.take("stroke.escape", noFacts, e);
       this.modalEnd(true);
     } else {
-      this.gesture?.hold(keyEvent(e), noFacts);
+      this.gesture?.hold(keyEvent(e), noFacts, e);
     }
   }
 

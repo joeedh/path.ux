@@ -173,8 +173,12 @@ function indexOf(table: GestureTable, name: string): number {
  * that decides an event names the row it took, or the run finds it with `step`, and either way
  * the run moves to the row's target and reports the row.
  */
+let runs = 0;
+
 export class GestureRun {
   state: string;
+  /** The run's number, which tells two runs open on one canvas apart. */
+  readonly id = ++runs;
 
   constructor(
     readonly table: GestureTable,
@@ -184,16 +188,16 @@ export class GestureRun {
     this.state = state;
   }
 
-  /** Takes the row named `name`, which the caller's code decided on. */
-  take(name: string, facts: FactsOf): GestureRow {
-    return this._move(indexOf(this.table, name), facts);
+  /** Takes the row named `name`, which the caller's code decided on; `cause` is its event. */
+  take(name: string, facts: FactsOf, cause?: Event): GestureRow {
+    return this._move(indexOf(this.table, name), facts, cause);
   }
 
   /**
    * Finds the first row out of the current state on `on` whose guard holds on `facts`, takes it
    * and returns it. With none, the input is held, and is reported so.
    */
-  step(on: GestureEvent, facts: GestureFacts): GestureRow | undefined {
+  step(on: GestureEvent, facts: GestureFacts, cause?: Event): GestureRow | undefined {
     const index = this.table.rows.findIndex((row) => {
       if (row.from !== this.state || row.on !== on) {
         return false;
@@ -205,29 +209,31 @@ export class GestureRun {
       return holds;
     });
     if (index < 0) {
-      this.hold(on, () => facts);
+      this.hold(on, () => facts, cause);
       return undefined;
     }
-    return this._move(index, () => facts);
+    return this._move(index, () => facts, cause);
   }
 
   /** Reports that no row matched `on`, so the input was held and the state stays. */
-  hold(on: string, facts: FactsOf) {
+  hold(on: string, facts: FactsOf, cause?: Event) {
     if (gestureListener) {
       gestureListener({
         machine : this.table.machine,
         instance: this.instance,
+        run     : this.id,
         from    : this.state,
         on,
         row  : undefined,
         index: -1,
         to   : this.state,
         facts: facts(),
+        ...(cause === undefined ? {} : { cause }),
       });
     }
   }
 
-  private _move(index: number, facts: FactsOf): GestureRow {
+  private _move(index: number, facts: FactsOf, cause?: Event): GestureRow {
     const row = this.table.rows[index];
     const from = this.state;
     this.state = row.to;
@@ -235,12 +241,14 @@ export class GestureRun {
       gestureListener({
         machine : this.table.machine,
         instance: this.instance,
+        run     : this.id,
         from,
         on : row.on,
         row: row.name,
         index,
         to   : row.to,
         facts: facts(),
+        ...(cause === undefined ? {} : { cause }),
       });
     }
     return row;
@@ -248,8 +256,9 @@ export class GestureRun {
 }
 
 /**
- * A press the canvas turned into an op: the run it began, the facts the canvas computed, the row
- * the press takes once the op starts, and the row it takes if the op is refused.
+ * A press the canvas turned into an op: the run it began, the facts the canvas computed, the
+ * press's own event, the row the press takes once the op starts, and the row it takes if the op
+ * is refused.
  *
  * The pan and the pick have no refused row, because their ops cannot be refused once the canvas
  * has built them: `ViewPanOp.canRun` passes when the op has a host, which `fromEvent` sets, and
@@ -260,6 +269,7 @@ export class GestureRun {
 export interface GesturePress {
   readonly run: GestureRun;
   readonly facts: GestureFacts;
+  readonly cause: Event;
   readonly row: string;
   readonly refused?: string;
 }
@@ -267,7 +277,7 @@ export interface GesturePress {
 /** Takes a press's row once the op it started has passed its checks, and returns the run. */
 export function startGesture(press: GesturePress | undefined): GestureRun | undefined {
   if (press !== undefined) {
-    press.run.take(press.row, () => press.facts);
+    press.run.take(press.row, () => press.facts, press.cause);
   }
   return press?.run;
 }
@@ -275,8 +285,8 @@ export function startGesture(press: GesturePress | undefined): GestureRun | unde
 /** Takes a press's refused row, for an op the toolstack or the op's own check refused. */
 export function refuseGesture(press: GesturePress) {
   if (press.refused === undefined) {
-    press.run.hold("press", () => press.facts);
+    press.run.hold("press", () => press.facts, press.cause);
   } else {
-    press.run.take(press.refused, () => press.facts);
+    press.run.take(press.refused, () => press.facts, press.cause);
   }
 }

@@ -8,13 +8,25 @@ import { nextFrames } from "./app";
 export type Report = {
   machine: string;
   instance: number;
+  run: number;
   from: string;
   on: string;
   row?: string;
+  /** The row's place in its table, or -1 when the input was held. */
+  index: number;
   to: string;
   facts: Record<string, string | boolean>;
 };
-export type ProbeRecord = { report: Report; command?: string; problems: string[] };
+export type ProbeRecord = {
+  report: Report;
+  input?: number;
+  /** How many inputs the probe had heard when the report came. */
+  arrival: number;
+  command?: string;
+  problems: string[];
+};
+/** An event the probe heard, with the canvas it went to and the machine state it found. */
+export type ProbeInput = { type: string; instance?: number; state: string; reports: number };
 export type ToolEvent = { phase: string; id: number; toolpath?: string; ended?: string };
 export type Finished = {
   records: ProbeRecord[];
@@ -23,8 +35,10 @@ export type Finished = {
   unaccounted: string[];
   /** The canvases' Area ids, in the order `docToPage` counts them. */
   areas: number[];
+  inputs: ProbeInput[];
 };
-export type Plant = "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen";
+export type Plant =
+  "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" | "late" | "held";
 type ProbeWindow = {
   gestureProbe: {
     start(): void;
@@ -155,10 +169,12 @@ export class Touch {
 /** Probe windows taken one after the other, as one; a command run between them is in neither. */
 export function merge(...parts: Finished[]): Finished {
   return {
-    records    : parts.flatMap((p) => p.records),
+    records    : parts.flatMap((p) => p.records.map(({ input: _input, ...r }) => r)),
     events     : parts.flatMap((p) => p.events),
     end        : parts.flatMap((p) => p.end),
     unaccounted: parts.flatMap((p) => p.unaccounted),
     areas      : parts.at(-1)!.areas,
+    // the inputs are counted again in each window, so a merge keeps no record's index
+    inputs     : [],
   };
 }

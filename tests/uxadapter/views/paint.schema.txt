@@ -197,7 +197,7 @@ command shape.paste() "Paste"
   route hotkey ctrl+V in paint_layers (keymap toolmode.shape)
   route menu menu.Edit/cmd:shape.paste()
 command shape.select "Select Shapes"
-  available when (opaque) reads nothing declared
+  available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer
   undoable
   route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)
@@ -214,7 +214,7 @@ command shape.select_none() "Select None"
   route hotkey alt+A in paint_layers (keymap toolmode.shape)
   route menu menu.Select/cmd:shape.select_none()
 command shape.translate "Move Shapes"
-  available when (opaque) reads nothing declared
+  available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer, doc.selection
   undoable
   route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)

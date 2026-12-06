@@ -16,7 +16,7 @@ export type PickTarget =
   | { kind: "shape"; x: number; y: number; id: number; layer: number };
 
 /** The run a press began and the facts the canvas computed for it, before a mode picks a row. */
-export type PressStart = Pick<GesturePress, "run" | "facts">;
+export type PressStart = Pick<GesturePress, "run" | "facts" | "cause">;
 
 /** An op a press starts, which takes the press's row once it has passed its checks. */
 export type GestureOp = ToolOp & { press: GesturePress | undefined };

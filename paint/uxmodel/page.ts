@@ -11,6 +11,8 @@ import {
   traceToJSON,
   type AdapterContext,
   type SchemaJSON,
+  type TraceJSON,
+  type TraceStateJSON,
 } from "path.ux/uxadapter";
 
 import {
@@ -30,6 +32,7 @@ import { setClipboardBackend } from "../core/clipboard";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { VectorLayer } from "../model/layer";
 import { paintDeclarations } from "./declarations";
+import { noteGestures } from "./gesture_notes";
 import { enterPaintState, readPaintModel } from "./read";
 // puts gestureProbe on the window, for the spec that holds the gesture tables to the app
 import "./gesture_probe";
@@ -142,6 +145,7 @@ function shapeTargets() {
 const tracker = new InUseTracker(adapterCtx);
 let stopTracker = tracker.listen();
 let recorder: Recorder | undefined;
+let stopNotes = () => {};
 
 /** One snapshot of the app against the schema a test read from it, with the shapes' targets. */
 function snapshot(schema: SchemaJSON) {
@@ -158,9 +162,10 @@ function snapshot(schema: SchemaJSON) {
 /** Starts recording a trace against the schema a test read, replacing any trace kept before. */
 function startRecorder(schema: SchemaJSON, timeout?: number) {
   recorder?.stop();
+  stopNotes();
   stopTracker();
   stopTracker = () => {};
-  const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
+  const { model, terms } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
   recorder = new Recorder(adapterCtx, {
     model,
     families: paintDeclarations.families,
@@ -169,14 +174,57 @@ function startRecorder(schema: SchemaJSON, timeout?: number) {
     tracker,
   });
   recorder.start();
+  stopNotes = noteGestures(terms);
 }
 
 /** Stops the recorder, which keeps its trace, and hears the instance in use again. */
 function stopRecorder() {
   if (recorder?.recording === true) {
+    stopNotes();
+    stopNotes = () => {};
     recorder.stop();
     stopTracker = tracker.listen();
   }
+}
+
+/**
+ * One state's owners written by instance: each instance record carries the machine that holds it,
+ * and the top-level owner is only one no instance names.
+ */
+function ownersByInstance(
+  state: TraceStateJSON,
+  owners: ReadonlyMap<string, string>
+): TraceStateJSON {
+  const { instances, ...rest } = state;
+  // undefined leaves the owner out once the trace is written as text
+  return {
+    ...rest,
+    owner: owners.get(""),
+    ...(instances === undefined
+      ? {}
+      : {
+          instances: instances.map((record) => {
+            const owner = owners.get(record.id);
+            return owner === undefined ? record : { ...record, owner };
+          }),
+        }),
+  };
+}
+
+/** The trace's JSON with each state's owner written for each instance. */
+function traceWithOwners(r: Recorder): TraceJSON {
+  // each state written in place, so that each can carry its own owners
+  const json = traceToJSON(r.trace, { inline: true });
+  const side = (state: number | TraceStateJSON, owners: ReadonlyMap<string, string>) =>
+    typeof state === "number" ? state : ownersByInstance(state, owners);
+  return {
+    ...json,
+    events: json.events.map((event, i) => ({
+      ...event,
+      before: side(event.before, r.ownersOf(r.trace[i].before)),
+      after : side(event.after, r.ownersOf(r.trace[i].after)),
+    })),
+  };
 }
 
 function recorded() {
@@ -273,7 +321,7 @@ Object.assign(window, {
   uxRecorder: {
     start  : startRecorder,
     stop   : stopRecorder,
-    trace  : () => traceToJSON(recorded().trace),
+    trace  : () => traceWithOwners(recorded()),
     notes  : () => recorded().notes,
     inUse  : () => recorded().inUse(),
     // what a test waits on, without the states

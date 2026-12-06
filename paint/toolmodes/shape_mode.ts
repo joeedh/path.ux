@@ -73,6 +73,14 @@ const TOOL_SHAPES: Record<number, number> = {
 };
 
 const left = fact("pointer.button", "left");
+
+/** The terms the active layer's refusal reads (shape_common.ts layerRefusal). */
+const LAYER_READS = [
+  "doc.activeLayer",
+  "activeLayer.isVector",
+  "activeLayer.visible",
+  "activeLayer.locked",
+];
 const drawing: Guard = { term: "tools.shapeTool", oneOf: ["RECT", "ELLIPSE", "LINE"] };
 
 /** A press row that starts `op` into `to` when its `canRun` holds, and its refused twin. */
@@ -129,8 +137,9 @@ export const SHAPE_GESTURES: GestureTable = {
   ],
   writes: {
     ...REFUSAL_WRITES,
-    "pan.move"      : [],
-    "pan.restore"   : [],
+    // a pan moves the view of its own canvas, and Escape puts it back
+    "pan.move"      : ["canvases[n].panX", "canvases[n].panY"],
+    "pan.restore"   : ["canvases[n].panX", "canvases[n].panY"],
     "create.preview": [],
     "pick.preview"  : [],
     "box.preview"   : [],
@@ -139,8 +148,15 @@ export const SHAPE_GESTURES: GestureTable = {
     "shape.create"    : { requires: editableVectorLayer },
     "shape.box_select": { requires: editableVectorLayer },
     "shape.add"       : { requires: editableVectorLayer },
-    "shape.select"    : { opaque: "its ids are the picked shape or the shapes the box touched" },
-    "shape.translate" : { opaque: "its ids are the picked shape or the selection it is in" },
+    // asked with no ids, as the model asks them, the two answer needsVectorLayer and needsSelection
+    "shape.select": {
+      opaque: "its ids are the picked shape or the shapes the box touched",
+      reads : LAYER_READS,
+    },
+    "shape.translate": {
+      opaque: "its ids are the picked shape or the selection it is in",
+      reads : [...LAYER_READS, "doc.selection"],
+    },
   },
 };
 

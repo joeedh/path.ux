@@ -66,7 +66,7 @@ test("keys typed into a text field are the field's", async ({ page }) => {
   expect(done.trace[expected[1].index].before.focus).toBe(field);
 });
 
-test("a key during a stroke is held by the stroke, which the model does not describe", async ({
+test("a key during a stroke is held by the stroke's machine, which reports it held", async ({
   page,
 }) => {
   await startRecording(page, schema);
@@ -80,7 +80,8 @@ test("a key during a stroke is held by the stroke, which the model does not desc
   await screenPasses(page);
   const done = await finish(page, schema, "edge-stroke-key");
   const key = done.trace[index];
-  expect(key.takenBy).toMatch(/^unknown the modal tool paint\.stroke held the key/);
+  expect(key.takenBy).toBe("machine canvas.paint");
+  expect(key.step).toBeUndefined();
   expect(key.command).toBeUndefined();
   expect(key.ran).toBe(false);
 });

@@ -11,9 +11,9 @@ export { measuredSizes } from "./sizes";
 export { Recorder, RECORDER_TIMEOUT, notifiedTerms } from "./recorder";
 export type { ClosedBy, InputNote, RecorderOptions, ToolNote } from "./recorder";
 export { InUseTracker } from "./in_use";
-export { noteOwner, noteStep } from "./notes";
+export { noteHeld, noteOwner, noteStep } from "./notes";
 export { traceToJSON } from "../uxmodel/json_trace";
-export type { TraceJSON } from "../uxmodel/json_trace";
+export type { TraceJSON, TraceStateJSON } from "../uxmodel/json_trace";
 export type { MeasuredSizes, MeasuredState } from "./sizes";
 // the reader a page needs to take a snapshot against a schema it was handed
 export { schemaFromJSON } from "../uxmodel/json";
@@ -24,7 +24,7 @@ export type { Pred, Term } from "../uxmodel/predicate";
 // the library's protocols a caller claims
 export { Mode, Selection } from "../uxmodel/library";
 // for an app that writes its machines' guards in declarations
-export type { TransitionDef } from "../uxmodel/machine";
+export type { MachineStep, TransitionDef } from "../uxmodel/machine";
 export { and, not, or } from "../uxmodel/predicate";
 // the toolstack's activity record, which a page watches while a test drives the app
 export { onToolEvent, setActivityTracking } from "../path-controller/toolsys/activity";

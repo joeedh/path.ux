@@ -221,15 +221,13 @@ test("FAULT: a click while the toolstack's lock is busy leaves a stroke running 
 
   // the press and the release both came before modalStart, so the stroke starts once the lock
   // is free and waits for a release that has already happened; it should see the button is up
-  // and end at once, or not start
+  // and end at once, or not start. The press's report comes after the release and names the press
   const done = await page.evaluate(() => (window as unknown as LockWindow).gestureProbe.finish());
   expect(rows(done)).toEqual(["canvas.paint stroke.press"]);
   const [area] = done.areas;
   expect(done.end).toEqual([`canvas ${area} ended in stroking, where stroke.press left it`]);
-  expect(done.unaccounted).toEqual([
-    `input 1, a pointerdown on canvas ${area} in idle, took 0 reports and should take 1`,
-    `input 3, a pointerup on canvas ${area} in idle, took 1 reports and should take 0`,
-  ]);
+  expect(done.records.map((r) => r.input)).toEqual([1]);
+  expect(done.unaccounted).toEqual([]);
 
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);

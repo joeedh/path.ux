@@ -243,7 +243,7 @@ export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
       return;
     }
 
-    this.gesture?.take("pan.move", noFacts);
+    this.gesture?.take("pan.move", noFacts, e);
     const view = host.getView();
     host.setView(
       view.panX + e.clientX - this._lastX,
@@ -256,24 +256,24 @@ export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
 
   on_pointerup(e: PointerEvent) {
     if (this._ownPointer(e)) {
-      this.gesture?.take("pan.release", noFacts);
+      this.gesture?.take("pan.release", noFacts, e);
       this.modalEnd(false);
     }
   }
 
   on_pointercancel(e: PointerEvent) {
     if (this._ownPointer(e)) {
-      this.gesture?.take("pan.cancel", noFacts);
+      this.gesture?.take("pan.cancel", noFacts, e);
       this.modalEnd(true);
     }
   }
 
   on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      this.gesture?.take("pan.escape", noFacts);
+      this.gesture?.take("pan.escape", noFacts, e);
       this.modalEnd(true);
     } else {
-      this.gesture?.hold(keyEvent(e), noFacts);
+      this.gesture?.hold(keyEvent(e), noFacts, e);
     }
   }
 

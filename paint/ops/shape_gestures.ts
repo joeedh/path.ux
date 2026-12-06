@@ -278,9 +278,11 @@ abstract class CodedGesture extends ShapeGesture {
     }
     this._track(e, host);
     const dragged = this._dragged;
-    this.gesture?.take(dragged ? this.rows.drag : this.rows.short, () => ({
-      "drag.past": dragged,
-    }));
+    this.gesture?.take(
+      dragged ? this.rows.drag : this.rows.short,
+      () => ({ "drag.past": dragged }),
+      e
+    );
   }
 
   on_pointerup(e: PointerEvent) {
@@ -292,24 +294,24 @@ abstract class CodedGesture extends ShapeGesture {
 
     const ctx = this.modal_ctx as ContextLike;
     const op = this.commit(ctx, e);
-    this.gesture?.take(op ? this.rows.commit : this.rows.none, () => this.releaseFacts(e));
+    this.gesture?.take(op ? this.rows.commit : this.rows.none, () => this.releaseFacts(e), e);
     this.modalEnd(false);
     this.runAfter(ctx, op);
   }
 
   on_pointercancel(e: PointerEvent) {
     if (this.ownPointer(e)) {
-      this.gesture?.take(this.rows.cancel, noFacts);
+      this.gesture?.take(this.rows.cancel, noFacts, e);
       this.modalEnd(true);
     }
   }
 
   on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      this.gesture?.take(this.rows.escape, noFacts);
+      this.gesture?.take(this.rows.escape, noFacts, e);
       this.modalEnd(true);
     } else {
-      this.gesture?.hold(keyEvent(e), noFacts);
+      this.gesture?.hold(keyEvent(e), noFacts, e);
     }
   }
 }
@@ -461,7 +463,7 @@ export class PickDragOp extends ShapeGesture {
 
   // takes the row the table finds for the event and runs its handler; undefined when held
   private _step(on: GestureEvent, e: PointerEvent | KeyboardEvent, facts: GestureFacts) {
-    const row = this._run?.step(on, facts);
+    const row = this._run?.step(on, facts, e);
     if (row?.does === "pick.preview" && this.host && e instanceof PointerEvent) {
       const [x, y] = this.host.eventToDoc(e);
       this.preview(x, y);

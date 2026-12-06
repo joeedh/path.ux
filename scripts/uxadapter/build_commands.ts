@@ -29,7 +29,7 @@ function availabilityOf(
   terms: ReadonlyMap<string, Term>,
   check: DeclarationCheck,
   side: SideTables
-): { requires?: Pred; opaque: boolean } {
+): { requires?: Pred; opaque: boolean; reads?: Term[] } {
   const declared = decl.availability?.[id];
   const hasCanRun = facts.hasCanRun ?? false;
   if (declared === undefined) {
@@ -51,7 +51,15 @@ function availabilityOf(
     };
   }
   side.opaque[id] = declared.opaque;
-  return { opaque: true };
+  const reads = (declared.reads ?? []).flatMap((path) => {
+    const term = terms.get(path);
+    if (term === undefined) {
+      check.fail(`the opaque command ${id} reads ${path}, which is not a term`);
+      return [];
+    }
+    return [term];
+  });
+  return { opaque: true, reads };
 }
 
 /**
@@ -87,12 +95,12 @@ export function addCommands(
     if (!facts.registered) {
       side.issues.push(`the command ${id} has a route, and no registry holds ${facts.classPath}`);
     }
-    const { requires, opaque } = availabilityOf(id, facts, decl, terms, check, side);
+    const { requires, opaque, reads } = availabilityOf(id, facts, decl, terms, check, side);
     model.addCommand({
       id,
       name: facts.name ?? id,
       opaque,
-      reads: [],
+      reads: reads ?? [],
       ...(requires === undefined ? {} : { requires }),
       ...(facts.undoable === undefined ? {} : { undoable: facts.undoable }),
       ...(facts.asynchronous === undefined ? {} : { asynchronous: facts.asynchronous }),

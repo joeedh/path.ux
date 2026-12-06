@@ -56,11 +56,13 @@ export const PAINT_GESTURES: GestureTable = {
   ],
   writes: {
     ...REFUSAL_WRITES,
-    "pan.move"      : [],
-    "pan.restore"   : [],
+    // a pan moves the view of its own canvas, and Escape puts it back
+    "pan.move"      : ["canvases[n].panX", "canvases[n].panY"],
+    "pan.restore"   : ["canvases[n].panX", "canvases[n].panY"],
     "stroke.dab"    : [],
     "stroke.finish" : [],
-    "stroke.restore": [],
+    // the stroke is on the undo stack from its press, and Escape takes it off
+    "stroke.restore": ["toolstack.cur", "toolstack.length", "toolstack.canUndo"],
   },
   preconditions: { "paint.stroke": { requires: strokeRequires } },
 };

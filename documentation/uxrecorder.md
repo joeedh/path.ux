@@ -83,9 +83,12 @@ the release, so without this the command would land in no input.
     is `nothing`.
   - A press on a control or a menu row is `control <node>`.
   - A press on a family member or on a surface is `unknown …`, since only the app's listeners
-    serve it. It is `machine <id>` once the app has noted an owner.
-  - A key held by an open menu, by a modal tool (a stroke) or by another modal handler is
-    `unknown …`, naming the menu or the tool. These are read when the key arrives: from the menu
+    serve it. A pointer input on a surface is `machine <id>` only once the app notes a step or a
+    hold for it. While an owner is noted, an input the app noted nothing for stays `unknown …`
+    and names the owner.
+  - A key held by an open menu, by a modal tool with no owner noted, or by another modal handler
+    is `unknown …`, naming the menu or the tool. A key during a gesture whose machine the app
+    noted as the owner is `machine <id>`; the paint app's stroke reports such a key held. These are read when the key arrives: from the menu
     stack, `haveModal()` and the tools open. The screen never sees such a key, so the key probe
     reports nothing for it.
   - An area's `on_keydown` that did not `preventDefault` is `unknown …`, since nothing says
@@ -103,9 +106,34 @@ the release, so without this the command would land in no input.
     not declare is kept in the input's note.
   - A bound widget writes its datapath directly, through no tool, so an edit records
     `ran: false` with the term in `notified`.
-- **`step`, `facts`.** These hold what the app passed to `noteStep` during the input. With no
+- **`step`, `facts`.** These hold what the app passed to `noteStep` for the input. With no
   call, a pointer input has no step, which the checker reads as a trace that does not name the
   row.
+  - `noteStep(step, facts, cause)` and `noteHeld(machine, cause, on)` go to the input that
+    `cause` (the DOM event) belongs to, not to the latest input. With no `cause`, a note goes to
+    the open input. A note whose cause the recorder did not hear goes to `strays`.
+  - An app may report a row late: a press is reported once its tool starts, after an awaited
+    `canRun` or a busy lock. A note that comes while its input's record is open is part of it.
+    One that comes after the record closed is recorded when it comes, as a record of its own:
+    `other gesture <machine> <from>--<on>--><to>, caused by input <n>`, with the step, the
+    facts, the instance, and the states before and after at that moment. No closed record is
+    rewritten.
+  - Sometimes no machine noted a press and its tool had not begun when its record closed. Then the
+    press is `takenBy: unknown the press started <tool>, whose gesture had not begun …`. It is
+    not settled: it waits on that tool.
+  - A hold is recorded as `takenBy: machine <id>`, no step, no command and `ran: false`. A second
+    note for one input replaces the first, which the input's note keeps in `leftOut`.
+  - Each pointer held down is tracked by its id, so the moves and the release of a first pointer
+    stay its own while a second pointer presses.
+  - The owner is what the app last passed to `noteOwner(machine, instance)`, read into each state
+    as it is read. A late step therefore does not move the owner in states read before it came;
+    its own record's state after shows the owner it set.
+  - Owners are per instance. The paint app's bridge (paint/uxmodel/gesture_notes.ts) tracks each
+    run of a machine by the run number its reports carry, and a canvas's machine owns the canvas
+    while any run on it is open, so a touch release does not clear the owner of a mouse stroke
+    still open on the same canvas. The page's `trace()` writes each owner into its instance's
+    record. The checker reads one owner per state today, so the specs' `forChecker` shim lifts
+    the first one to the top level (listed in `AWAITING_CHECKER`).
 - **`before`, `after`.** Each state holds every term's value (each instance's own), each
   command's answer, `pending` for an answer still a promise, `present` for each control the model
   gives a presence condition, the instances, the instance in use, the focused field and the
@@ -187,8 +215,10 @@ distinct. In memory that is two states and 503 small records. The JSON form was 
 - Whether the app's own listeners on a surface or a family member took a pointer.
 - Which tool queued another: a tool started from code after the input's dispatch gets its own
   `other tool` record, and is not the input's command.
-- Which instance a notification is about, when its path names no member. It then names every
-  open instance, so a notification may name a canvas that did not change.
-- Which machine row a pointer fired, until the app calls `noteStep`.
+- Which instance a notification is about, when its path names no member. The term is then
+  written plain, with no instance.
+- Which machine row a pointer fired, until the app calls `noteStep`. The paint app reports its
+  rows through `addGestureListener` (paint/core/gesture_report.ts), and
+  paint/uxmodel/gesture_notes.ts passes each report on with its causing event.
 - Whether a change seen at the moment the next input arrived came from the open input or from
   something else running then. Such an input is recorded not settled.

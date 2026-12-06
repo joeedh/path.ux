@@ -1,7 +1,7 @@
 import type { CanRunResult, ContextLike } from "path.ux";
 import { onToolEvent, setActivityTracking, type ToolEvent } from "path.ux/uxadapter";
 
-import { setGestureListener, type GestureFacts, type GestureReport } from "../core/gesture_report";
+import { addGestureListener, type GestureFacts, type GestureReport } from "../core/gesture_report";
 import { guardHolds, IDLE, type GuardEnv, type GestureTable } from "../core/gestures";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { BoxSelectOp } from "../ops/shape_gestures";
@@ -16,7 +16,12 @@ import { CANVAS_GESTURES } from "./machines";
 
 /** A report as the probe kept it, with what was wrong with it. */
 export interface ProbeRecord {
-  readonly report: GestureReport;
+  /** The report, less its cause. */
+  readonly report: Omit<GestureReport, "cause">;
+  /** The index in `inputs` of the input the report was attributed to. */
+  readonly input?: number;
+  /** How many inputs the probe had heard when the report came. */
+  readonly arrival: number;
   /** The command of the row the report names. */
   readonly command?: string;
   readonly problems: readonly string[];
@@ -146,6 +151,8 @@ function problemsOf(table: GestureTable | undefined, report: GestureReport): str
 let records: ProbeRecord[] = [];
 let events: ToolEvent[] = [];
 let inputs: Input[] = [];
+/** The input each event was recorded as, which a report's `cause` finds. */
+let inputOf = new WeakMap<Event, Input>();
 /** Each canvas's machine and the state its reports left it in, by Area id. */
 let machines = new Map<number, { machine: string; state: string; row: string }>();
 /** The canvas each pressed pointer was sent to, which keeps its events while it is down. */
@@ -166,7 +173,9 @@ function onInput(e: Event) {
         `a ${e.type} came with ${open.length} gestures open, which the probe cannot split`
       );
     }
-    inputs.push({ type: e.type, instance: open[0], state: stateOf(open[0]), reports: 0 });
+    const input = { type: e.type, instance: open[0], state: stateOf(open[0]), reports: 0 };
+    inputs.push(input);
+    inputOf.set(e, input);
     return;
   }
   const instance = pointers.get(e.pointerId) ?? canvasUnder(e);
@@ -175,7 +184,9 @@ function onInput(e: Event) {
   } else if (e.type === "pointerup" || e.type === "pointercancel") {
     pointers.delete(e.pointerId);
   }
-  inputs.push({ type: e.type, instance, state: stateOf(instance), reports: 0 });
+  const input = { type: e.type, instance, state: stateOf(instance), reports: 0 };
+  inputs.push(input);
+  inputOf.set(e, input);
 }
 
 function onReport(report: GestureReport) {
@@ -198,9 +209,11 @@ function onReport(report: GestureReport) {
   }
   machines.set(report.instance, { machine: report.machine, state: report.to, row: label });
 
-  const input = inputs.at(-1);
+  // a report names the event that caused it; one that names none goes to the latest input
+  const input = report.cause === undefined ? inputs.at(-1) : inputOf.get(report.cause);
   if (input === undefined) {
-    strays.push(`${label} on canvas ${report.instance} came before any input`);
+    const when = report.cause === undefined ? "before any input" : "from an event it did not hear";
+    strays.push(`${label} on canvas ${report.instance} came ${when}`);
   } else if (input.instance === report.instance) {
     input.reports++;
   } else {
@@ -208,7 +221,16 @@ function onReport(report: GestureReport) {
       input.instance === undefined ? "with no gesture open" : `on canvas ${input.instance}`;
     strays.push(`${label} on canvas ${report.instance} came after a ${input.type} ${on}`);
   }
-  records.push({ report, ...(command === undefined ? {} : { command }), problems });
+  const { machine, instance, run, from, on, row, index, to, facts } = report;
+  const plain = { machine, instance, run, from, on, row, index, to, facts };
+  const at = input === undefined ? -1 : inputs.indexOf(input);
+  records.push({
+    report : plain,
+    arrival: inputs.length,
+    ...(at < 0 ? {} : { input: at }),
+    ...(command === undefined ? {} : { command }),
+    problems,
+  });
 }
 
 /**
@@ -242,6 +264,7 @@ function start() {
   strays = [];
   machines = new Map();
   pointers = new Map();
+  inputOf = new WeakMap();
   stopEvents();
   setActivityTracking(true);
   const offTools = onToolEvent((event) => events.push(event));
@@ -250,13 +273,14 @@ function start() {
     // raw-listener: the probe counts the input the canvas is sent, and takes none of it
     window.addEventListener(type, onInput, { capture: true });
   }
+  const offReports = addGestureListener(onReport);
   stopEvents = () => {
+    offReports();
     offTools();
     for (const type of types) {
       window.removeEventListener(type, onInput, { capture: true });
     }
   };
-  setGestureListener(onReport);
 }
 
 /**
@@ -270,7 +294,7 @@ function finish() {
       : [`canvas ${instance} ended in ${held.state}, where ${held.row} left it`]
   );
   const areas = canvases().map((editor) => editor._area_id);
-  return { records, events, end, unaccounted: unaccounted(), areas };
+  return { records, events, end, unaccounted: unaccounted(), areas, inputs };
 }
 
 /** The rows of both tables, as `machine row`. */
@@ -278,18 +302,36 @@ function tableRows() {
   return CANVAS_GESTURES.flatMap((t) => t.rows.map((row) => `${t.machine} ${row.name}`));
 }
 
-type Plant = "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen";
+type Plant = "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" | "late" | "held";
 
 /**
  * Plants one error, so that a test can show the checks catch it: a row whose target state is
  * wrong, a row reported from a state it does not leave, a fact computed wrongly, a stroke's moves
  * or held keys not reported, the two canvases' Area ids swapped in their reports, or a guard
- * widened.
+ * widened. `late` is no error: it starts the stroke 150 ms after its press, as a `canRun` that
+ * answers late would, so the press is reported after the events that follow it. `held` starts it
+ * once the next pointer move has been dispatched, so that move always comes before the report.
  */
 function plant(which: Plant) {
   const row = (table: GestureTable, name: string) =>
     table.rows.find((r) => r.name === name) as { to: string; from: string; when: unknown };
-  if (which === "target") {
+  if (which === "late") {
+    // the probe's guards ask canRun synchronously, so the start is delayed rather than the answer
+    const started = StrokeOp.prototype.modalStart;
+    StrokeOp.prototype.modalStart = function (this: StrokeOp, ctx: ContextLike) {
+      return new Promise<void>((resolve) => setTimeout(resolve, 150)).then(() =>
+        started.call(this, ctx)
+      );
+    };
+  } else if (which === "held") {
+    const started = StrokeOp.prototype.modalStart;
+    StrokeOp.prototype.modalStart = function (this: StrokeOp, ctx: ContextLike) {
+      return new Promise<void>((resolve) => {
+        // raw-listener: the plant waits for the move, and takes nothing from it
+        window.addEventListener("pointermove", () => setTimeout(resolve, 0), { once: true });
+      }).then(() => started.call(this, ctx));
+    };
+  } else if (which === "target") {
     row(PAINT_GESTURES, "stroke.release").to = "stroking";
   } else if (which === "from") {
     row(PAINT_GESTURES, "stroke.move").from = "panning";
@@ -344,7 +386,6 @@ function plant(which: Plant) {
 }
 
 function stop() {
-  setGestureListener(undefined);
   stopEvents();
   stopEvents = () => {};
 }

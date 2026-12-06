@@ -326,12 +326,17 @@ paint.CanvasEditor {
 
     if (e.button === 1 || (e.button === 0 && this._spaceDown)) {
       e.preventDefault();
-      this.runGesture(ViewPanOp.fromEvent(this, e), e, { run, facts, row: "pan.press" });
+      this.runGesture(ViewPanOp.fromEvent(this, e), e, {
+        run,
+        facts,
+        cause: e,
+        row  : "pan.press",
+      });
       return;
     }
 
-    if (!mode.onPointerDown(e, this, target, { run, facts })) {
-      run.take(IGNORED_PRESS.name, () => facts);
+    if (!mode.onPointerDown(e, this, target, { run, facts, cause: e })) {
+      run.take(IGNORED_PRESS.name, () => facts, e);
     }
   }
 
