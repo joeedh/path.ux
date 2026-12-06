@@ -9,6 +9,7 @@ import {
   type SchemaJSON,
   type SnapshotJSON,
 } from "../../../scripts/uxmodel/json";
+import { machine, row } from "../../../scripts/uxmodel/machine";
 import { keymap, tool } from "../../../scripts/uxmodel/mockhost/host";
 import { type Rule } from "../../../scripts/uxmodel/model";
 import { and, eq, memberOf, not, state } from "../../../scripts/uxmodel/predicate";
@@ -118,7 +119,7 @@ describe("review 8 sweep: the declared dispatch", () => {
     const app = make();
     const read = schemaFromJSON(JSON.parse(JSON.stringify(schemaToJSON(app.model))) as SchemaJSON, {
       protocols: [],
-      terms: [flag],
+      terms    : [flag],
     });
     const shot = JSON.parse(JSON.stringify(snapshotToJSON(app.snapshot()))) as SnapshotJSON;
     const commands = shot.commands.map((c) => (c.id === Save.id ? { ...c, enabled: false } : c));
@@ -136,7 +137,7 @@ describe("review 8 sweep: the declared dispatch", () => {
     const trace = app.trace.map((e) => ({
       ...e,
       takenBy: "nothing",
-      ran: false,
+      ran    : false,
       command: undefined,
     }));
     const out = check(app.model, rulesFor(app.model, "t", rules), { trace });
@@ -155,5 +156,36 @@ describe("review 8 sweep: the declared dispatch", () => {
       "conformance.controls violated: input 0 (click a/cmd:r8d.save) reached r8d.open, and the control declares r8d.save",
     ]);
     expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
+  });
+});
+
+describe("review 8 sweep: one id for two machines", () => {
+  it("is a model problem, which withdraws the results about either", () => {
+    const Act = tool({ id: "r8m.act", name: "Act", writes: [], run: () => {} });
+    const one = machine("k", "idle", [
+      row("idle", "press", "down"),
+      row("down", "release", "idle", { command: Act.id }),
+    ]);
+    const two = machine("k", "idle", [row("idle", "press", "idle", { command: Act.id })]);
+    const app = appOf(
+      null,
+      new Probe<null>("a", [], (ux) => {
+        ux.menu("m", "M").tool(Act);
+        ux.surface("v1", { facts: () => new Map(), machines: [[one, {}]] });
+        ux.surface("v2", { facts: () => new Map(), machines: [[two, {}]] });
+      })
+    );
+    const route: Rule = {
+      kind    : "route",
+      id      : "rt",
+      why     : "",
+      commands: { ids: [Act.id] },
+      anyOf   : ["gesture"],
+    };
+    const out = check(app.model, rulesFor(app.model, "t", [route]));
+    expect(lines(out)).toEqual([
+      "well-formed violated: two different machines share the id k",
+      "rt unverified: reachable by menu, gesture, but two different machines share the id k",
+    ]);
   });
 });

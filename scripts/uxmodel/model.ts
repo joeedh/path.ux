@@ -555,7 +555,11 @@ export class Model {
 
   addMachine(def: MachineDef) {
     // a machine added to several surfaces is one declaration, so its problems are recorded once
-    if (this.machines.get(def.id) !== def) {
+    const known = this.machines.get(def.id);
+    if (known !== undefined && known !== def) {
+      this.problems.push(`two different machines share the id ${def.id}`);
+    }
+    if (known !== def) {
       def.transitions.forEach((t, i) => {
         const problem = rowProblem(def, i);
         if (problem !== undefined) {
