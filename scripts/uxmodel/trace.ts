@@ -3,7 +3,7 @@ import { commandWritesId, handlerWritesId } from "./check_frame";
 import { normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
-import { type Model } from "./model";
+import { writesText, type Model } from "./model";
 import { always, evalRecorded, predText, type Pred, type Term } from "./predicate";
 import { exclusiveGestures } from "./trace_gestures";
 import {
@@ -206,7 +206,7 @@ export function traceFindings(
       const unseen = outside(missing);
       if (stray.length > 0) {
         declared.faults.push(
-          `${at}: ${stray.join(", ")} changed, and the control writes only ${written.map((term) => term.path).join(", ")}`
+          `${at}: ${stray.join(", ")} changed, and the control writes ${written.length === 0 ? "nothing" : `only ${writesText(written)}`}`
         );
       } else if (unseen.length > 0) {
         declared.doubts.push(`${at}: ${notCompared(unseen)}`);

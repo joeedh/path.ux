@@ -196,6 +196,11 @@ export interface Implementation {
   readonly actions: Readonly<Record<string, string>>;
 }
 
+/** Names the terms a control writes, or says it writes nothing. */
+export function writesText(terms: readonly Term[]): string {
+  return terms.length === 0 ? "nothing" : terms.map((term) => term.path).join(", ");
+}
+
 const expansions = new WeakMap<Implementation, readonly Rule[]>();
 
 /**
@@ -518,7 +523,7 @@ export class Model {
     }
     if (def.writes !== undefined && def.command !== undefined) {
       this.problems.push(
-        `node ${id} both runs ${def.command} and writes ${def.writes.map((t) => t.path).join(", ")} itself`
+        `node ${id} both runs ${def.command} and writes ${writesText(def.writes)} itself`
       );
     }
     for (const term of def.writes ?? []) {

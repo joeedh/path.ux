@@ -1,7 +1,7 @@
 import { type RuleSet } from "./check";
 import { actionText, keyOrderText, normalizeChord } from "./keys";
 import { transitionText } from "./machine";
-import { implId, type Model, type Rule, type Snapshot } from "./model";
+import { implId, writesText, type Model, type Rule, type Snapshot } from "./model";
 import { predText } from "./predicate";
 import { traceRuleText } from "./trace_rules";
 import { namedTypesIn, typeDefinitionText, typeText } from "./types";
@@ -111,8 +111,7 @@ export function schemaText(model: Model): string {
     const subject = node.subject ? ` on ${node.subject}` : "";
     const opens = node.opens ? ` opens ${node.opens}` : "";
     const size = node.size === undefined ? "" : ` size ${node.size}`;
-    const writes =
-      node.writes === undefined ? "" : ` writes ${node.writes.map((term) => term.path).join(", ")}`;
+    const writes = node.writes === undefined ? "" : ` writes ${writesText(node.writes)}`;
     lines.push(`node ${node.scope}/${node.key}${roles}${subject}${opens}${writes}${size}`);
   }
 
