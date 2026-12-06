@@ -2,7 +2,7 @@ import { type Finding } from "./check";
 import { exclusiveGestureId } from "./check_frame";
 import { type MachineDef } from "./machine";
 import { type Model } from "./model";
-import { unlistedInstance } from "./instances";
+import { instancedScope, unlistedInstance } from "./instances";
 import { type TraceEvent } from "./trace";
 import { copyOf, noRowMatched, straySurface, strayText, surfacesOf } from "./trace_rules";
 import { outcomeUnread, takerPhrase, unknownTaker } from "./trace_forms";
@@ -92,7 +92,7 @@ export function exclusiveGestures(
           continue;
         }
         // an input of another instance is held only to what the copy's instance can see
-        const apart = apartFrom(model, event, instanceOfCopy(copy));
+        const apart = apartFrom(model, event, instanceOfCopy(model, def.id, copy));
         const seen = (path: string) => apart === undefined || apart(path);
         const compared = compareStates(event.before, event.after);
         const changed = compared.changed.filter(seen);
@@ -238,7 +238,7 @@ export function exclusiveGestures(
 
 /** Names a copy of a machine by its surface, where the machine has more than one, and its instance. */
 export function copyText(model: Model, machine: string, copy: string): string {
-  const instance = instanceOfCopy(copy);
+  const instance = instanceOfCopy(model, machine, copy);
   const surface = copy.slice(
     machine.length + 1,
     instance === undefined ? undefined : -instance.length - 1
@@ -274,10 +274,18 @@ function mayHaveTaken(
   return rows.length > 0 && changed.every((path) => may.has(path));
 }
 
-// the instance a copy of a machine of an instanced scope belongs to, as `copyOf` keys it
-function instanceOfCopy(copy: string): string | undefined {
-  const at = copy.lastIndexOf("#");
-  return at < 0 ? undefined : copy.slice(at + 1);
+// the instance a copy belongs to, as `copyOf` keys it; an instance id may itself hold a `#`,
+// so the copy is matched against the machine's surfaces and not searched for the mark
+function instanceOfCopy(model: Model, machine: string, copy: string): string | undefined {
+  const heads = surfacesOf(model, machine)
+    .filter((node) => {
+      const scope = model.surfaces.get(node)?.scope;
+      return scope !== undefined && instancedScope(model, scope) !== undefined;
+    })
+    .map((node) => `${machine}@${node}#`)
+    .filter((head) => copy.startsWith(head));
+  const head = heads.sort((a, b) => b.length - a.length)[0];
+  return head === undefined ? undefined : copy.slice(head.length);
 }
 
 /**
