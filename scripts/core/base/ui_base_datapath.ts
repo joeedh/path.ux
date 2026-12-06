@@ -12,6 +12,7 @@ import { ContextLike } from "../../path-controller/controller/controller_abstrac
 import * as toolprop from "../../path-controller/toolsys/toolprop";
 import { IntProperty, NumberConstraints, PropFlags } from "../../path-controller/toolsys/toolprop";
 import * as util from "../../path-controller/util/util";
+import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import type { IContextBase } from "../context_base";
 import type { UIBase } from "../ui_base";
 
@@ -41,7 +42,18 @@ export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
     return;
   }
 
-  await elem.ctx.toolstack.foldOrExec(elem.ctx, toolop);
+  if (!activityOn) {
+    await elem.ctx.toolstack.foldOrExec(elem.ctx, toolop);
+    return;
+  }
+  setToolRoute("widget", path);
+  let run: Promise<boolean>;
+  try {
+    run = elem.ctx.toolstack.foldOrExec(elem.ctx, toolop);
+  } finally {
+    clearToolRoute();
+  }
+  await run;
 }
 
 /**

@@ -2,6 +2,7 @@ import * as util from "../path-controller/util/util";
 import { UIBase } from "../core/ui_base";
 import { HotKey } from "../path-controller/util/simple_events";
 import { toolopRefusal } from "../path-controller/toolsys/toolop";
+import { activityOn, clearToolRoute, setToolRoute } from "../path-controller/toolsys/activity";
 import { parsePathOverrides } from "../path-controller/controller/path_overrides";
 import type { IToolOpConstructor, Refusal, ToolOp } from "../path-controller/toolsys/toolop";
 import type { IContextBase } from "../core/context_base";
@@ -130,7 +131,15 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
       }
 
       cbs[id] = () => {
-        return ctx.api.execTool(ctx, toolpath);
+        if (!activityOn) {
+          return ctx.api.execTool(ctx, toolpath);
+        }
+        setToolRoute("menu", toolpath, toolpath);
+        try {
+          return ctx.api.execTool(ctx, toolpath);
+        } finally {
+          clearToolRoute();
+        }
       };
 
       id++;

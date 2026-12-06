@@ -7,9 +7,15 @@
     - [A registry of your own](#a-registry-of-your-own)
   - [Context](#context)
   - [Undo](#undo)
+  - [Modal tools](#modal-tools)
   - [tooldef()](#tooldef)
   - [Tool Properties](#tool-properties)
   - [History authorization](#history-authorization)
+  - [Watching the tool system](#watching-the-tool-system)
+    - [Tool events](#tool-events)
+    - [Settling](#settling)
+    - [A macro that never ends](#a-macro-that-never-ends)
+    - [What a canRun reads](#what-a-canrun-reads)
 
 <!-- tocstop -->
 
@@ -299,3 +305,137 @@ The hook must not mutate data, await work, or call back into the locked stack. I
 whose phases yield must also verify authorization at its synchronous mutation boundary.
 Rich text operations resolve their retained session from the execution context, so denying
 writes protects application-level history even when another editor has focus.
+
+## Watching the tool system
+
+`scripts/path-controller/toolsys/activity.ts` holds debug hooks for a recorder or a scripted
+test: an event when each tool starts and ends, counts of what is still pending, and a test of
+whether all of it has settled. Neither module here is in the `pathux` barrel, so an app imports
+them by path (`path.ux/scripts/path-controller/toolsys/activity.js`).
+
+- **The flag.** `setActivityTracking(true)` turns the hooks on. While tracking is off, each
+  hook tests one boolean, `activityOn`, and then runs the code it ran before the hooks existed:
+  no promise, closure or async step is added, and `tests/toolActivityTicks.test.ts` pins the
+  microtasks each toolstack call takes. Turning tracking off forgets every open tool and every
+  count.
+- **One cost stays when tracking is off.** The path watcher keeps its set of running
+  `{ trailing: ms }` debounces up to date at all times, one add and one delete per timer, so
+  that turning tracking on finds it current. It measured within noise.
+- **The hooks need the library built from source.** `dist/pathux.js` carries its own copy of
+  `activity.ts` and does not export it. An app that runs the prebuilt bundle and imports
+  `activity.js` by path turns on a second copy that no tool reports to, and `isSettled()` is
+  always true. The hooks work for an app that builds path.ux from source, as the paint app does.
+- **Tools that started before tracking was turned on are not seen.** Turn it on before the
+  first input the recorder cares about.
+- **Check a change with tracking on.** Each toolstack entry point and each macro loop has a
+  tracked copy (`_tracked`, `_trackedHistory`, `_runTrackedChild`, `_startTrackedModalChild`),
+  and the copies must do what the untracked code does. `tests/toolActivitySweep.test.ts` runs its
+  table both ways and compares what the library does. `pnpm run test:tracked` runs the whole
+  unit suite with tracking on. Run it when `toolstack.ts`, `toolmacro.ts` or `toolop.ts`
+  changes. It leaves out the test files that turn tracking on and off themselves.
+
+### Tool events
+
+`onToolEvent(listener)` hears a `start` and an `end` event for each tool, synchronously. The
+two share an `id`. An event carries the following fields.
+
+- `call` names the toolstack entry point: `exec`, `fold` (`foldOrExec`, which bound widgets
+  use), `execOrRedo`, `undo`, `redo` or `rerun`.
+- `toolpath` is the tool class's toolpath. An undo, redo or rerun learns its op only once it
+  holds the lock, so its start has no toolpath and its end names the op it moved over. An undo
+  with nothing to undo still sends both events.
+- `command` is the toolpath as the caller wrote it, arguments included. It is the string handed
+  to `api.execTool`, or the path a hotkey, menu row or tool button names. An op built in code
+  and run as an object is named by its toolpath alone.
+- `route` says what reached the tool: `hotkey` (with the key), `menu` (with the row's path),
+  `button` (with the button's path), `widget` (a bound widget's write, with its datapath) or
+  `code`. A route lasts only for the synchronous call that starts the tool, so a tool that
+  another tool's `exec` starts later is `code`.
+- `modal` is true for a modal tool, and `parent` is the id of the macro a tool runs inside. A
+  tool inside a macro carries the macro's route.
+- `ended` says how the tool ended, and `reason` holds the refusal's reason or the thrown error's
+  message:
+  - `ran` — it finished. A modal tool ends at its `modalEnd`, not when `execTool` resolves.
+  - `refused` — `canRun` or `historyPreflight` refused it.
+  - `threw` — a phase threw, or a modal tool's `modalStart` threw or rejected. The toolstack
+    still swallows that rejection, as it does with tracking off.
+  - `cancelled` — a modal tool ended with `modalEnd(true)`.
+
+Not seen by the events:
+
+- `toolCancel`, `rewind` and `replay`.
+- Whether a modal tool inside a macro was cancelled; it always ends as `ran`.
+- A macro that never ends. Two faults of the macro leave it open for good; see
+  [A macro that never ends](#a-macro-that-never-ends).
+- Which earlier tool queued a tool. `app.undo` queues `toolstack.undo()` without awaiting it,
+  so the undo arrives as its own `undo` call with the route `code`.
+
+### Settling
+
+- `openTools()` lists the tools that have started and not ended, with each one's stage:
+  `canRun` (awaiting its answer), `lock` (waiting for the toolstack), `running`, or `modal`.
+  Each also carries the `id` and `order` of the event that started it, and `since`, its
+  `Date.now()` at the start. A recorder that gives up waiting can report which tool it waited
+  on and since when.
+- `pendingCanRun()` counts the `canRun` answers still pending from every caller of
+  `toolopRefusal`, which includes a menu greying its rows. A `canRun` called directly is not
+  counted.
+- `settleState().locks` counts the toolstack operations holding or waiting for a lock, which
+  includes the undo that a cancelled modal tool queues.
+- `pendingPathWork()` reports the path watcher's queued work, by datapath: whether the
+  coalesced flush is scheduled, the watchers waiting for it (`dirty`), and the watchers whose
+  `{ trailing: ms }` debounce is running (`debounced`).
+- Polling is never pending. A watcher that polls re-reads its path on each `update()`, and the
+  library cannot see the raw write it would catch, so `pollTicks` only counts the ticks.
+- `isSettled()` is true when no tool is open and no answer, lock, flush or debounce is pending.
+  `settleState()` returns the same answer with what is pending. Both throw while tracking is
+  off, since they would otherwise report a running tool as settled.
+- `whenSettled(timeout)` resolves with the state once it has settled on two reads a macrotask
+  apart. After `timeout` milliseconds it resolves with the unsettled state. It only reads, and
+  holds no input back.
+
+Two cases are why the lock alone does not say a tool has finished. A `canRun` that answers with
+a promise is awaited before the lock is taken, and a modal tool gives the lock back as soon as
+it starts. Both leave the tool open in `openTools()`.
+
+### A macro that never ends
+
+Two faults of `ToolMacro` leave a modal macro running for good, with tracking on or off. The
+macro chains each step after a modal child on that child's promise, with no rejection handler.
+
+- **A modal child whose `modalStart` rejects.** The rejection is left unhandled.
+- **A child that throws after a modal child has ended.** The throw happens inside the chained
+  step, so it too is left unhandled.
+
+Either way the macro's own `modalStart` promise never settles. The tool system's own state
+afterwards:
+
+- `toolstack.modal_running` stays true for good, since the toolstack clears it only when the
+  macro's `modalStart` settles.
+- The lock is free: a modal tool gives it back as soon as it starts.
+- No tool holds the event capture. The rejecting child never took it, and the modal child that
+  ended gave it back.
+- The macro stays on the undo stack, and later tools, undo and redo run as usual.
+
+So the app keeps working, but the toolstack goes on saying that a modal tool is running, and
+anything that waits on `modal_running` waits forever. The hooks say the same: the child ends as
+`threw` and the macro stays open at stage `modal`. `isSettled()` stays false, and every later
+`whenSettled` resolves unsettled at its timeout. `tests/toolMacroFaults_pinned.test.ts` pins
+both faults as they behave today.
+
+### What a canRun reads
+
+`scripts/path-controller/toolsys/read_recorder.ts` records what a piece of code reads. The data
+API sees only the reads that go through `api.getValue` and `resolvePath`, and a `canRun` reads
+the model directly, so the recorder reads through a proxy instead.
+
+- `new ReadRecorder(ignore?)` keeps the path at which each object was first reached, so two
+  runs that reach one object by different routes name its reads alike.
+- `recorder.run(root, fn)` runs `fn` on a proxy of `root` and returns its result and its reads:
+  `doc.layers.length`, `doc.layers[n].locked`, and `doc.active:kind` for an `instanceof` test.
+  Getters run on the proxy, so the reads a getter makes are recorded too.
+- `canRunReads(recorder, ctx, cls, toolop)` asks `canRun` once directly and once through the
+  proxy. `sameAnswer` is false when the two differ. That happens when `canRun` compares an
+  object from the context with one held elsewhere, which the proxy makes unequal.
+- Reads through a closure, a module variable or a call that does not pass through the context
+  are not seen.

@@ -6,6 +6,7 @@ import type { DropBox } from "../../menu/dropbox";
 import type { MenuTemplate } from "../../menu/menu_types";
 import { InheritFlag, ToolOp } from "../../path-controller/toolsys/toolop";
 import { reportIfRefused } from "../../path-controller/toolsys/refusal";
+import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import * as util from "../../path-controller/util/util";
 import { PropFlags } from "../../path-controller/toolsys";
 import { ToolOpAny } from "../../path-controller/controller/controller_abstract";
@@ -176,11 +177,22 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
     const toolob = createCb!(cls);
 
     // a click reaches here past a control that may not have greyed in time
-    ctx.api.execTool(ctx, toolob).catch((error: unknown) => {
+    const report = (error: unknown) => {
       if (!reportIfRefused(error, ctx)) {
         util.print_stack(error as Error);
       }
-    });
+    };
+    if (!activityOn || typeof path_or_cls !== "string") {
+      ctx.api.execTool(ctx, toolob).catch(report);
+      return;
+    }
+    const written = parsePathOverrides(path_or_cls).path;
+    setToolRoute("button", written, written);
+    try {
+      ctx.api.execTool(ctx, toolob).catch(report);
+    } finally {
+      clearToolRoute();
+    }
   };
 
   const def =

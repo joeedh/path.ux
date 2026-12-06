@@ -23,6 +23,7 @@
     "emitTypes": "npx tsgo --project tsconfigDecl.json",
     "buildPackage": "bash buildtools/build_package_new.sh",
     "test": "vitest run",
+    "test:tracked": "vitest run --config vitest.tracked.config.ts",
     "test:watch": "vitest",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "format": "node node_modules/@pathtx/prettier/bin/prettier.cjs --log-level warn --cache --write \"{scripts,example,paint}/**/*.{ts,js}\" \"{documentation,specs}/**/*.md\" \"*.md\"",

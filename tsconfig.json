@@ -32,6 +32,7 @@
     "tests/**/*.js",
     "eslint.config.js",
     "vitest.config.ts",
+    "vitest.tracked.config.ts",
     "playwright.config.ts",
     "buildtools/**/*.mjs",
     "serv_simple.js",
