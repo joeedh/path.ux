@@ -9,26 +9,13 @@ The root `CLAUDE.md` applies here as well. This file adds to it, and wins where 
 - The work follows [the implementation plan](../documentation/plans/2026-12-04-paint-app-implementation.md) and [the design](../documentation/plans/2026-12-04-paint-app-design.md). Mark the status of each task and milestone in the plan as the work goes.
 - [Notes on the library](../documentation/plans/2026-12-04-paint-app-library-notes.md) save a first reading of path.ux. Check a fact there against the source before a design depends on it, and correct the notes when one is wrong.
 
-## What not to read while the desktop app is written
+## What not to read
 
 - `example/` and `simple_example/`. The app must not inherit their habits.
   - The root `CLAUDE.md` points at `example/theme.ts` and `example/core/app.ts` as working examples. Those pointers do not apply here. Use documentation/theming.md and the library source.
   - Running the `example/` build and typecheck is fine.
-- `scripts/uxmodel/` and `tests/uxmodel/`.
-- `documentation/research/`, all of it.
-- In `documentation/plans/`:
-  - every file whose name contains `ux-model`
-  - `2026-12-04-paint-app-integration.md`
-  - `2026-12-03-interaction-behaviour-model.md`
-  - `meta-tag-system.md`
-- `resume.md` at the root of the main checkout.
 
-Everything after the first entry belongs to separate work that the owner wants kept apart from this app while it is written. Nothing in it is needed to build the app.
-
-- If a build, a typecheck or a test fails inside one of these folders after a library change, report the error and stop. Do not open the source to repair it.
-- A brief written for a subagent repeats this list.
-- Claude's settings in the worktree, `.claude/settings.json`, refuse reads of these paths. A refusal is expected. Do not reach the same file another way, and do not edit or commit that settings file.
-- The rest of `documentation/` is the library's own documentation and is fine to read.
+While the desktop app was written, this list also held `scripts/uxmodel/`, `tests/uxmodel/`, `documentation/research/` and the UX model plans, so that the app was built without sight of the model that would later describe it. The owner ended that on 2026-12-05, when [stage 4](../documentation/plans/2026-12-05-paint-app-stage-4.md) began: whoever works on the app from then on reads the model.
 
 ## Commands
 
