@@ -1,4 +1,5 @@
 import { nodeIdParts, nodeKeyOf, parseNodeId, printNodeId, type NodeIdParts } from "./ids";
+import { schemaProblems } from "./json_check";
 import { type MachineDef, type TransitionDef } from "./machine";
 import {
   Model,
@@ -491,13 +492,26 @@ export interface SchemaCode {
  * the writer's checker saw.
  */
 export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema {
-  if (input.format !== SCHEMA_FORMAT || input.version !== JSON_VERSION) {
+  const raw: unknown = input;
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    input.format !== SCHEMA_FORMAT ||
+    input.version !== JSON_VERSION
+  ) {
     throw new Error(`expected ${SCHEMA_FORMAT} version ${JSON_VERSION}`);
   }
   const json = structuredClone(input);
-  const unplaced = restoreNonFinite(json, json.nonFinite);
-  if (unplaced.length > 0) {
-    throw new Error(unplaced.join("; "));
+  const nonFinite: unknown = json.nonFinite;
+  const problems = [
+    ...(Array.isArray(nonFinite)
+      ? restoreNonFinite(json, json.nonFinite)
+      : ["nonFinite: expected a list"]),
+    ...schemaProblems(json as unknown as Readonly<Record<string, unknown>>),
+  ];
+  if (problems.length > 0) {
+    const list = problems.map((problem) => `\n- ${problem}`).join("");
+    throw new Error(`the JSON form is malformed:${list}`);
   }
   const { protocols } = code;
   const lookup = new JsonLookup(json.kinds, json.terms, code.terms, code.kinds);

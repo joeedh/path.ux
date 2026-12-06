@@ -110,6 +110,11 @@ export function liftNonFinite<T>(json: T): {
 export function restoreNonFinite(json: unknown, nonFinite: readonly NonFiniteJSON[]): string[] {
   const problems: string[] = [];
   for (const entry of nonFinite) {
+    const raw: unknown = entry;
+    if (typeof raw !== "object" || raw === null || !Array.isArray(entry.at)) {
+      problems.push(`nonFinite holds ${JSON.stringify(raw)}, which names no place`);
+      continue;
+    }
     const parent = entry.at
       .slice(0, -1)
       .reduce<unknown>(

@@ -239,6 +239,9 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
       return checkTraceRule(model, rule, evidence.trace);
 
     case "custom":
+      if (typeof rule.check !== "function") {
+        return [unknownRule(rule.id, `the custom rule ${rule.id} has no check function`)];
+      }
       return rule
         .check(model, { snapshot: evidence.snapshot, trace: evidence.trace })
         .map((result) => {
@@ -308,7 +311,22 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
       }
       return out;
     }
+
+    default: {
+      // a rule set read from data may hold a kind no case above names
+      const { id, kind } = rule as { readonly id?: unknown; readonly kind?: unknown };
+      return [
+        unknownRule(
+          String(id),
+          `the rule ${String(id)} has the kind ${String(kind)}, which the checker does not know`
+        ),
+      ];
+    }
   }
+}
+
+function unknownRule(subject: string, message: string): Finding {
+  return { rule: "well-formed", status: "violated", tier: "static", subject, message };
 }
 
 /**
