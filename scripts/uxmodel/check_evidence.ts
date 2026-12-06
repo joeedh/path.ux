@@ -262,3 +262,68 @@ export function refutedTypes(evidence: Evidence): { terms: Set<Term>; findings: 
   }
   return { terms, findings };
 }
+
+/**
+ * Tests what the model declares about dispatch against the evidence. A command that is not
+ * opaque is enabled exactly when its `requires` holds, in a snapshot and in every traced state,
+ * and a press on a control runs the command the control declares.
+ */
+export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] {
+  const out: Finding[] = [];
+  const states: (readonly [
+    ReadonlyMap<Term, unknown>,
+    ReadonlyMap<string, boolean>,
+    "snapshot" | "trace",
+    string,
+  ])[] = [
+    ...(evidence.snapshot === undefined
+      ? []
+      : [
+          [
+            evidence.snapshot.values,
+            new Map([...evidence.snapshot.commands].map(([id, s]) => [id, s.enabled])),
+            "snapshot",
+            "the snapshot",
+          ] as const,
+        ]),
+    ...(evidence.trace ?? []).flatMap((event, i) => [
+      [event.before.values, event.before.enabled, "trace", `the state before input ${i}`] as const,
+      [event.after.values, event.after.enabled, "trace", `the state after input ${i}`] as const,
+    ]),
+  ];
+  for (const [values, enabled, tier, where] of states) {
+    for (const [id, on] of enabled) {
+      const def = model.commands.get(id);
+      const holds =
+        def === undefined || def.opaque ? undefined : evalRecorded(def.requires ?? always, values);
+      if (holds !== undefined && holds !== on) {
+        out.push({
+          rule  : "conformance.requires",
+          status: "violated",
+          tier,
+          subject: id,
+          message: `${id} is ${on ? "enabled" : "disabled"} in ${where}, and its requires ${predText(def?.requires ?? always)} ${holds ? "holds" : "fails"} there`,
+        });
+      }
+    }
+  }
+  (evidence.trace ?? []).forEach((event, i) => {
+    const node = event.input.startsWith("click ") ? event.input.slice(6) : undefined;
+    const family =
+      node === undefined
+        ? undefined
+        : model.families.find((f) => familyMember(f, node) !== undefined);
+    const declared =
+      node === undefined ? undefined : (model.nodes.get(node)?.command ?? family?.command);
+    if (event.command !== undefined && declared !== undefined && declared !== event.command) {
+      out.push({
+        rule   : "conformance.controls",
+        status : "violated",
+        tier   : "trace",
+        subject: node ?? event.input,
+        message: `input ${i} (${event.input}) reached ${event.command}, and the control declares ${declared}`,
+      });
+    }
+  });
+  return out;
+}

@@ -1,10 +1,18 @@
 // Review 8, the sweep: evidence that refutes an assumption a static result rests on withdraws it
 import { describe, expect, it } from "vitest";
 import { check, rulesFor, type Finding } from "../../../scripts/uxmodel/check";
-import { tool } from "../../../scripts/uxmodel/mockhost/host";
+import {
+  schemaFromJSON,
+  schemaToJSON,
+  snapshotFromJSON,
+  snapshotToJSON,
+  type SchemaJSON,
+  type SnapshotJSON,
+} from "../../../scripts/uxmodel/json";
+import { keymap, tool } from "../../../scripts/uxmodel/mockhost/host";
 import { type Rule } from "../../../scripts/uxmodel/model";
-import { and, memberOf, not, state } from "../../../scripts/uxmodel/predicate";
-import { kind, optional, ref, setOf } from "../../../scripts/uxmodel/types";
+import { and, eq, memberOf, not, state } from "../../../scripts/uxmodel/predicate";
+import { bool, kind, optional, ref, setOf } from "../../../scripts/uxmodel/types";
 import { appOf, Probe } from "../probe";
 
 const lines = (out: readonly Finding[]) =>
@@ -65,5 +73,87 @@ describe("review 8 sweep: declared kinds that exclude each other", () => {
       snapshot: apart.snapshot(),
     });
     expect(lines(out)).toEqual(["en proved: enabled whenever r8s.picked in r8s.rects"]);
+  });
+});
+
+describe("review 8 sweep: the declared dispatch", () => {
+  const flag = state("r8d.flag", bool);
+  const doc = { flag: true, n: 0 };
+  const Save = tool({
+    id      : "r8d.save",
+    name    : "Save",
+    requires: eq(flag, true),
+    reads   : [flag],
+    run     : () => void doc.n++,
+  });
+  const Open = tool({ id: "r8d.open", name: "Open", run: () => void doc.n++ });
+  const make = () =>
+    appOf(
+      doc,
+      new Probe<typeof doc>("a", [keymap("a.k", [["S", Save]])], (ux) => {
+        ux.state(flag, () => doc.flag);
+        ux.toolbar().tool(Save).tool(Open);
+      })
+    );
+  const rules: Rule[] = [
+    { kind: "enabled", id: "en", why: "", command: Save.id, when: eq(flag, true), expect: true },
+    { kind: "route", id: "rt", why: "", commands: { ids: [Save.id] }, anyOf: ["hotkey"] },
+    { kind: "no-dead-bindings", id: "nd", why: "" },
+  ];
+  const statuses = (out: readonly Finding[]) =>
+    out.filter((f) => ["en", "rt", "nd"].includes(f.rule)).map((f) => `${f.rule} ${f.status}`);
+
+  it("stands where the evidence agrees with it", () => {
+    const app = make();
+    app.pressKey("S");
+    app.click("a/cmd:r8d.save");
+    const out = check(app.model, rulesFor(app.model, "t", rules), {
+      trace   : app.trace,
+      snapshot: app.snapshot(),
+    });
+    expect(statuses(out)).toEqual(["en proved", "rt proved", "nd proved"]);
+  });
+
+  it("is refuted by a snapshot whose command is disabled while its requires holds", () => {
+    const app = make();
+    const read = schemaFromJSON(JSON.parse(JSON.stringify(schemaToJSON(app.model))) as SchemaJSON, {
+      protocols: [],
+      terms: [flag],
+    });
+    const shot = JSON.parse(JSON.stringify(snapshotToJSON(app.snapshot()))) as SnapshotJSON;
+    const commands = shot.commands.map((c) => (c.id === Save.id ? { ...c, enabled: false } : c));
+    const snapshot = snapshotFromJSON({ ...shot, commands }, read);
+    const out = check(read.model, rulesFor(read.model, "t", rules), { snapshot });
+    expect(lines(out).filter((line) => line.startsWith("conformance"))).toEqual([
+      "conformance.requires violated: r8d.save is disabled in the snapshot, and its requires r8d.flag = true holds there",
+    ]);
+    expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
+  });
+
+  it("is refuted by a trace whose key the declared key order gives to another", () => {
+    const app = make();
+    app.pressKey("S");
+    const trace = app.trace.map((e) => ({
+      ...e,
+      takenBy: "nothing",
+      ran: false,
+      command: undefined,
+    }));
+    const out = check(app.model, rulesFor(app.model, "t", rules), { trace });
+    expect(lines(out).filter((line) => line.startsWith("conformance.keys"))).toEqual([
+      "conformance.keys violated: input 0 (key S): the model says keymap a.k takes it, and nothing did",
+    ]);
+    expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
+  });
+
+  it("is refuted by a trace whose control ran another command than it declares", () => {
+    const app = make();
+    app.click("a/cmd:r8d.save");
+    const trace = app.trace.map((e) => ({ ...e, command: Open.id }));
+    const out = check(app.model, rulesFor(app.model, "t", rules), { trace });
+    expect(lines(out).filter((line) => line.startsWith("conformance.controls"))).toEqual([
+      "conformance.controls violated: input 0 (click a/cmd:r8d.save) reached r8d.open, and the control declares r8d.save",
+    ]);
+    expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
   });
 });

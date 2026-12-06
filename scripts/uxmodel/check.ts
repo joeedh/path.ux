@@ -14,6 +14,7 @@ import { checkCustom } from "./check_custom";
 import {
   checkEnabled,
   definitionsInSnapshot,
+  dispatchInEvidence,
   profileInTrace,
   refutedTypes,
 } from "./check_evidence";
@@ -476,15 +477,22 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     out.push(...profileInTrace(frame.profile, evidence.trace));
   }
 
+  out.push(...dispatchInEvidence(model, evidence));
+
   const broken = new Set([
     ...[...refuted].map(typeId),
     ...out
       .filter((finding) => finding.status === "violated")
       .flatMap((finding) => [finding.rule, ...(finding.breaks ?? [])]),
   ]);
+  const dispatchIds = ["conformance.keys", "conformance.requires", "conformance.controls"];
   const used = new Set<Waiver>();
   const settled = out.map((finding): Finding => {
-    const lost = finding.given?.find((id) => broken.has(id));
+    // the key order, the commands' preconditions and the controls' commands bear on most
+    // static results, so evidence against any of them withdraws every one
+    const lost =
+      finding.given?.find((id) => broken.has(id)) ??
+      (finding.tier === "static" ? dispatchIds.find((id) => broken.has(id)) : undefined);
     if ((finding.status === "proved" || finding.status === "violated") && lost !== undefined) {
       return {
         ...finding,
