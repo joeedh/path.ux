@@ -13,6 +13,7 @@ import { boundAt, openRows } from "./uxmodel_dom";
 import {
   actor,
   disagreements,
+  expectResults,
   finish,
   inputCount,
   readModel,
@@ -62,6 +63,7 @@ test("keys typed into a text field are the field's", async ({ page }) => {
   );
   await act("key A", { takenBy: `field ${field}`, ran: false }, () => page.keyboard.press("a"));
   const done = await finish(page, schema, "edge-field");
+  expectResults("edge-field", done);
   expect(disagreements(done.trace, expected)).toEqual([]);
   expect(done.trace[expected[1].index].before.focus).toBe(field);
 });
@@ -79,6 +81,7 @@ test("a key during a stroke is held by the stroke's machine, which reports it he
   await page.mouse.up();
   await screenPasses(page);
   const done = await finish(page, schema, "edge-stroke-key");
+  expectResults("edge-stroke-key", done);
   const key = done.trace[index];
   expect(key.takenBy).toBe("machine canvas.paint");
   expect(key.step).toBeUndefined();
@@ -109,6 +112,7 @@ test("Escape in an open menu is the menu's, and a bare modifier is not known to 
     () => page.keyboard.press("Escape")
   );
   const done = await finish(page, schema, "edge-menu-escape");
+  expectResults("edge-menu-escape", done);
   expect(disagreements(done.trace, expected)).toEqual([]);
   expect(await openRows(page)).toEqual([]);
 });
@@ -155,6 +159,7 @@ test("refusals: a hotkey and a tool button carry the reason, a disabled menu row
     await page.mouse.click(at.x, at.y);
   });
   const done = await finish(page, schema, "edge-refusals");
+  expectResults("edge-refusals", done);
   expect(disagreements(done.trace, expected)).toEqual([]);
 });
 
@@ -171,6 +176,7 @@ test("a paste still waiting on the clipboard when the recording stops has no out
   await page.keyboard.press("Control+v");
   // stopped at once, while the clipboard has not answered
   const done = await finish(page, schema, "edge-paste-stopped");
+  expectResults("edge-paste-stopped", done);
   const paste = done.trace.slice(from).find((e) => e.input === "key ctrl+V")!;
   expect(paste.input).toBe("key ctrl+V");
   expect(paste.command).toBe("shape.paste()");
@@ -213,6 +219,7 @@ test("a click with no pointer is an input of its own, and a key nothing takes ru
   const click = await recorded(page, "click paint_layers/cmd:layer.add(type='VECTOR')", from);
   await screenPasses(page);
   const done = await finish(page, schema, "edge-click-from-code");
+  expectResults("edge-click-from-code", done);
   expect(await layerCount(page)).toBe(before + 1);
   const key = done.trace.slice(from).find((e) => e.input === "key Q")!;
   expect(key.command).toBeUndefined();
@@ -238,6 +245,7 @@ test("two keys dispatched in one task are two inputs, the first closed by the se
   });
   await screenPasses(page);
   const done = await finish(page, schema, "edge-two-keys");
+  expectResults("edge-two-keys", done);
   const keys = done.trace.slice(from).filter((e) => e.input === "key ]");
   expect(keys).toHaveLength(2);
   expect(keys.map((e) => e.command)).toEqual([
@@ -267,6 +275,7 @@ test("a press held on a menu row stays open until its release runs the command",
   const index = await recorded(page, "click menu.Layer/cmd:layer.duplicate()", from);
   await screenPasses(page);
   const done = await finish(page, schema, "edge-held-row");
+  expectResults("edge-held-row", done);
   expect(await layerCount(page)).toBe(before + 1);
   expect(done.trace[index].command).toBe("layer.duplicate()");
   expect(done.trace[index].ran).toBe(true);
@@ -290,6 +299,7 @@ test("a menu command after hovering the canvas not in use", async ({ page }) => 
   await screenPasses(page);
   const after = (await canvasViews(page)).map((v) => v.zoom);
   const done = await finish(page, schema, "edge-hover-menu");
+  expectResults("edge-hover-menu", done);
   const zoomed = ids.filter((_, i) => after[i] !== before[i]);
   console.log(
     JSON.stringify({ hoverMenu: { recordedIn: done.trace[index].instance, zoomed, before, after } })

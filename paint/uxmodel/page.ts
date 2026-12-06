@@ -11,8 +11,6 @@ import {
   traceToJSON,
   type AdapterContext,
   type SchemaJSON,
-  type TraceJSON,
-  type TraceStateJSON,
 } from "path.ux/uxadapter";
 
 import {
@@ -187,46 +185,6 @@ function stopRecorder() {
   }
 }
 
-/**
- * One state's owners written by instance: each instance record carries the machine that holds it,
- * and the top-level owner is only one no instance names.
- */
-function ownersByInstance(
-  state: TraceStateJSON,
-  owners: ReadonlyMap<string, string>
-): TraceStateJSON {
-  const { instances, ...rest } = state;
-  // undefined leaves the owner out once the trace is written as text
-  return {
-    ...rest,
-    owner: owners.get(""),
-    ...(instances === undefined
-      ? {}
-      : {
-          instances: instances.map((record) => {
-            const owner = owners.get(record.id);
-            return owner === undefined ? record : { ...record, owner };
-          }),
-        }),
-  };
-}
-
-/** The trace's JSON with each state's owner written for each instance. */
-function traceWithOwners(r: Recorder): TraceJSON {
-  // each state written in place, so that each can carry its own owners
-  const json = traceToJSON(r.trace, { inline: true });
-  const side = (state: number | TraceStateJSON, owners: ReadonlyMap<string, string>) =>
-    typeof state === "number" ? state : ownersByInstance(state, owners);
-  return {
-    ...json,
-    events: json.events.map((event, i) => ({
-      ...event,
-      before: side(event.before, r.ownersOf(r.trace[i].before)),
-      after : side(event.after, r.ownersOf(r.trace[i].after)),
-    })),
-  };
-}
-
 function recorded() {
   if (recorder === undefined) {
     throw new Error("no recorder has been started");
@@ -321,7 +279,7 @@ Object.assign(window, {
   uxRecorder: {
     start  : startRecorder,
     stop   : stopRecorder,
-    trace  : () => traceWithOwners(recorded()),
+    trace  : () => traceToJSON(recorded().trace),
     notes  : () => recorded().notes,
     inUse  : () => recorded().inUse(),
     // what a test waits on, without the states

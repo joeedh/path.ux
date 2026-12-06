@@ -13,6 +13,7 @@ import {
 } from "./gestures";
 import { canvasInstance } from "./uxmodel_canvases";
 import {
+  expectResults,
   finish,
   startRecording,
   type Finished,
@@ -143,6 +144,10 @@ export async function recordSession(
     .toBe(true);
   const file = `gesture-${name.replace(/[^a-z0-9]+/gi, "-")}`;
   const done = await finish(page, schema, file);
+  // a fault planted in the recorder makes its results no evidence of the app
+  if (plants.recorder === undefined) {
+    expectResults(file, done);
+  }
   return { probe, done, pressed };
 }
 
@@ -186,8 +191,8 @@ function plantInRecorder(page: Page, fault: RecorderPlant) {
         if (input !== undefined && closed !== undefined && "step" in by) {
           r.trace[input.index] = {
             ...closed,
-            step: by.step,
-            facts: by.facts,
+            step   : by.step,
+            facts  : by.facts,
             takenBy: `machine ${(by.step as { machine: string }).machine}`,
           };
           return;
@@ -313,10 +318,8 @@ export function gestureDisagreements({
     const reports = want.kind === "input" ? want.reports : [want.report];
     if (want.kind === "late") {
       const cause = traceIndex.get(want.report.input!);
-      if (
-        !event.input.startsWith("other gesture ") ||
-        !event.input.endsWith(`caused by input ${cause}`)
-      ) {
+      const row = `other gesture ${want.report.report.machine} ${want.report.report.index}`;
+      if (event.input !== row || done.notes[index]?.causedBy !== cause) {
         out.push(`${at}: the probe has a late report of input ${cause} here`);
       }
     } else if (!event.input.startsWith(TYPE_OF[want.type])) {

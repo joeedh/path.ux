@@ -13,14 +13,13 @@ import {
 import { boundAt, openRows } from "./uxmodel_dom";
 import {
   actor,
-  AWAITING_CHECKER,
   disagreements,
   finish,
   inputCount,
   readModel,
   recorded,
   report,
-  settledViolations,
+  expectResults,
   startRecording,
   type Expected,
   type RecorderWindow,
@@ -134,7 +133,7 @@ test("session (a): keys, menu rows, tool buttons, widget edits and a key's relea
   const done = await finish(page, schema, "session-a");
   report("a", done);
   expect(disagreements(done.trace, expected)).toEqual([]);
-  expect(settledViolations(done)).toEqual([]);
+  expectResults("session-a", done);
 });
 
 test("session (b): two canvases, a view command from the menu and from each canvas", async ({
@@ -192,7 +191,7 @@ test("session (b): two canvases, a view command from the menu and from each canv
   );
   report("b", done);
   expect(disagreements(done.trace, expected)).toEqual([]);
-  expect(settledViolations(done)).toEqual([]);
+  expectResults("session-b", done);
 });
 
 /** Sets up a vector layer with a shape copied, and a clipboard that answers `delay` ms late. */
@@ -260,8 +259,7 @@ test("session (c): a paste answered late, with another key at once", async ({ pa
   expect(pasteDisagreements(done.trace, paste)).toEqual([]);
   expect(done.trace[paste + 1].input).toBe("key Right");
   expect(disagreements(done.trace, expected)).toEqual([]);
-  expect(settledViolations(done)).toEqual([]);
-  console.log(JSON.stringify({ awaitingChecker: AWAITING_CHECKER }));
+  expectResults("session-c", done);
 });
 
 test("a stroke of 500 pointer moves, and what it costs", async ({ page }) => {
@@ -273,6 +271,7 @@ test("a stroke of 500 pointer moves, and what it costs", async ({ page }) => {
   await page.mouse.up();
   await recorded(page, "pointer up paint_canvas/surface:view", 0);
   const done = await finish(page, schema, "stroke");
+  expectResults("stroke", done);
   const moves = done.trace.filter((e) => e.input === "pointer move paint_canvas/surface:view");
   expect(moves.length).toBeGreaterThanOrEqual(500);
   // a move during the stroke waits on the stroke, which is open from the press to the release
@@ -386,10 +385,16 @@ async function keySession(page: Page, fault?: Plant) {
   await act("key ]", step(1), () => page.keyboard.press("]"));
   await act("key ]", step(1), () => page.keyboard.press("]"));
   await act("key [", step(-1), () => page.keyboard.press("["));
-  return disagreements(
-    (await finish(page, schema, `keys-${fault ?? "unplanted"}`)).trace,
-    expected
-  );
+  return disagreements((await finished(page, `keys`, fault)).trace, expected);
+}
+
+/** Finishes a session, and holds the checker's results to its entry unless a fault was planted. */
+async function finished(page: Page, kind: string, fault?: Plant) {
+  const done = await finish(page, schema, `${kind}-${fault ?? "unplanted"}`);
+  if (fault === undefined) {
+    expectResults(`${kind}-unplanted`, done);
+  }
+  return done;
 }
 
 /** Two canvases, a key zooming the second. */
@@ -406,10 +411,7 @@ async function canvasSession(page: Page, fault?: Plant) {
     { command: "view.zoom(dir=1)", instance: second, takenBy: CANVAS_KEYMAP, ran: true },
     () => page.keyboard.press("=")
   );
-  return disagreements(
-    (await finish(page, schema, `canvas-${fault ?? "unplanted"}`)).trace,
-    expected
-  );
+  return disagreements((await finished(page, `canvas`, fault)).trace, expected);
 }
 
 async function pasteSession(page: Page, fault?: Plant) {
@@ -419,10 +421,7 @@ async function pasteSession(page: Page, fault?: Plant) {
   }
   const paste = await pasteThenKey(page);
   await waitForTools(page);
-  return pasteDisagreements(
-    (await finish(page, schema, `paste-${fault ?? "unplanted"}`)).trace,
-    paste
-  );
+  return pasteDisagreements((await finished(page, `paste`, fault)).trace, paste);
 }
 
 const SESSION_OF: Record<Plant, typeof keySession> = {

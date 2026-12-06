@@ -28,11 +28,10 @@ test.beforeAll(async ({ browser }) => {
   await page.close();
 });
 
-/** The violated findings of a recorded session, as `rule subject: message`. */
+/** The violated results a recorded session's trace gives, as `rule subject: message`. */
 function violated(done: Parameters<typeof report>[1]) {
-  return traceFindings(done.model, done.checked)
-    .findings.filter((f) => f.status === "violated")
-    .filter((f) => f.rule !== "house.every-command-is-visible")
+  return traceFindings(done.model, done.trace)
+    .findings.filter((f) => f.status === "violated" && f.tier === "trace")
     .map((f) => `${f.rule} ${f.subject}: ${f.message}`);
 }
 
@@ -98,13 +97,10 @@ const LATE_PRESS: GestureSession = {
 
 // sessions whose strokes start late (the `late` plant delays the start as a slow canRun would),
 // and one that leaves a pan by Escape before a stroke
-// `stuck` counts the pinned fault's violations: a stroke that starts after its release stays in
-// stroking, and the next press starts a second run from idle
-const LATE: Record<string, GestureSession & { late?: "late" | "held"; stuck?: number }> = {
+const LATE: Record<string, GestureSession & { late?: "late" | "held" }> = {
   "a stroke started late"                           : { ...LATE_PRESS, late: "held" },
   "two quick clicks, each stroke started late": {
     late : "late",
-    stuck: 1,
     drive: async (page) => {
       const at = await docToPage(page, 300, 300);
       for (const dx of [0, 30]) {
@@ -119,7 +115,6 @@ const LATE: Record<string, GestureSession & { late?: "late" | "held"; stuck?: nu
   },
   "a touch press while the mouse stroke starts late": {
     late : "late",
-    stuck: 1,
     drive: async (page) => {
       const touch = await touchScreen(page);
       const a = await docToPage(page, 300, 300);
@@ -159,15 +154,7 @@ for (const [name, session] of Object.entries(LATE)) {
       ...(session.late === undefined ? {} : { probe: session.late }),
     });
     report(name, recorded.done);
-    const found = violated(recorded.done);
-    console.log(JSON.stringify({ session: name, violated: found }));
     expect(gestureDisagreements(recorded)).toEqual([]);
-    expect(found).toHaveLength(session.stuck ?? 0);
-    for (const f of found) {
-      expect(f).toMatch(
-        /^conformance\.machines .*other gesture canvas\.paint idle--press-->stroking.*started in idle but the machine was in stroking/
-      );
-    }
   });
 }
 
@@ -184,9 +171,8 @@ test("a press reported after its record closed is recorded when the report comes
   expect(trace[press + 1].input).toMatch(/^pointer move/);
   expect(trace[press + 1].step).toBeUndefined();
   const late = trace[press + 2];
-  expect(late.input).toBe(
-    `other gesture canvas.paint idle--press-->stroking, caused by input ${press}`
-  );
+  expect(late.input).toBe("other gesture canvas.paint 5");
+  expect(recorded.done.notes[press + 2].causedBy).toBe(press);
   expect(late.step?.to).toBe("stroking");
   expect(late.owners.before).toEqual({});
   expect(Object.values(late.owners.after)).toEqual(["canvas.paint"]);
@@ -271,6 +257,54 @@ const LOCK_BUSY: GestureSession = {
   },
 };
 
+/**
+ * The lock-busy click, with a key pressed while the stroke waits; the lock frees inside that
+ * key's dispatch, as an app's own key handler finishing the locked work would free it.
+ */
+const LOCK_BUSY_KEY: GestureSession = {
+  drive: async (page: Page) => {
+    const at = await docToPage(page, 300, 300);
+    await page.evaluate(() => {
+      const w = window as unknown as LockWindow;
+      void w.C.toolstack.protect(
+        "pinned fault",
+        () => new Promise<void>((resolve) => (w.letGo = resolve))
+      );
+      window.addEventListener("keydown", () => w.letGo(), { once: true });
+    });
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 40, at.y);
+    await page.mouse.up();
+    await page.keyboard.press("]");
+    await page.waitForFunction(() => (window as unknown as LockWindow).C.toolstack.modal_running);
+    await nextFrames(page);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);
+    return [0];
+  },
+};
+
+// the stroke's start is reported inside the key's dispatch; it is recorded once that dispatch is
+// over, so the key keeps the command it ran and what it changed, and the late row follows it
+test("a late report that comes inside another input's dispatch", async ({ page }) => {
+  const recorded = await recordSession(page, schema, "lock busy, a key", LOCK_BUSY_KEY);
+  report("lock busy, a key", recorded.done);
+  expect(gestureDisagreements(recorded)).toEqual([]);
+  const { trace, notes } = recorded.done;
+  const press = trace.findIndex((e) => e.input.startsWith("pointer down"));
+  const key = trace.findIndex((e) => e.input === "key ]");
+  expect(trace[key]).toMatchObject({
+    takenBy: "keymap toolmode.paint",
+    command: "brush.step_radius(dir=1)",
+    ran    : true,
+  });
+  expect(trace[key].notified).toContain("tools.brush.radius");
+  expect(trace[key + 1].input).toBe("other gesture canvas.paint 5");
+  expect(notes[key + 1].causedBy).toBe(press);
+  expect(trace[key + 1].notified).not.toContain("tools.brush.radius");
+});
+
 // a second press while a gesture is open starts a second run from idle on the same canvas, which
 // the checker reads as a step from a state the machine was not in
 for (const [name, session] of Object.entries(SECOND_POINTER)) {
@@ -312,10 +346,8 @@ test("FAULT: a click while the toolstack's lock is busy", async ({ page }) => {
         (e, i) =>
           `${i} ${e.input} | ${e.takenBy.slice(0, 70)} | ${e.step === undefined ? "-" : `${e.step.from}->${e.step.to}`} | ${JSON.stringify(e.owners.before)}->${JSON.stringify(e.owners.after)}`
       ),
-      findings: traceFindings(recorded.done.model, recorded.done.checked)
-        .findings.filter(
-          (f) => f.status !== "observed" && f.rule !== "house.every-command-is-visible"
-        )
+      findings: traceFindings(recorded.done.model, recorded.done.trace)
+        .findings.filter((f) => f.status !== "observed" && f.tier === "trace")
         .map((f) => `${f.status} ${f.rule}: ${f.message}`),
     })
   );

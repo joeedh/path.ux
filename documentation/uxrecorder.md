@@ -9,18 +9,19 @@ The rule for a snapshot holds for a trace too. A record may leave a fact out, an
 something the app did not show. Where the library cannot say who took an input, the record says so
 in an `unknown <reason>` taker rather than naming a guess.
 
-A trace written by the recorder uses three forms that the checker in scripts/uxmodel does not read
-yet:
+A trace written by the recorder uses the forms scripts/uxmodel/trace_forms.ts describes for a
+recorder that cannot know everything:
 
 - `takenBy: "unknown <reason>"`, where the reason says what held the input or why nothing says;
-- `input: "other <event> <detail>"`, for a key's release and for a tool started outside any
-  input's dispatch;
+- `input: "other <event> <detail>"`, for a key's release, a tool started outside any input's
+  dispatch, and a machine row reported late (`other gesture <machine> <row>`);
 - a `notified` term carrying the instance it is about, as in
-  `canvases[n].zoom@paint_canvas#11`.
+  `canvases[n].zoom@paint_canvas#11`;
+- an `owner` on each instance record.
 
-The paint specs strip the `@instance` part before handing a trace to `traceFromJSON`
-(`forChecker` in playwright/paint/uxmodel_recorder_session.ts), and list what they will assert
-once the checker reads the forms in `AWAITING_CHECKER` in the same file.
+The paint specs hand the trace to `traceFromJSON` as written, and hold each session's `violated`
+results, withdrawals and model problems to a table with a reason for each
+(playwright/paint/uxmodel_recorder_results.ts).
 
 ## Turning it on
 
@@ -109,15 +110,20 @@ the release, so without this the command would land in no input.
 - **`step`, `facts`.** These hold what the app passed to `noteStep` for the input. With no
   call, a pointer input has no step, which the checker reads as a trace that does not name the
   row.
-  - `noteStep(step, facts, cause)` and `noteHeld(machine, cause, on)` go to the input that
+  - `noteStep(step, facts, cause)` and `noteHeld(machine, cause)` go to the input that
     `cause` (the DOM event) belongs to, not to the latest input. With no `cause`, a note goes to
     the open input. A note whose cause the recorder did not hear goes to `strays`.
   - An app may report a row late: a press is reported once its tool starts, after an awaited
     `canRun` or a busy lock. A note that comes while its input's record is open is part of it.
-    One that comes after the record closed is recorded when it comes, as a record of its own:
-    `other gesture <machine> <from>--<on>--><to>, caused by input <n>`, with the step, the
-    facts, the instance, and the states before and after at that moment. No closed record is
-    rewritten.
+    A row that comes after the record closed is recorded when it comes, as a record of its own:
+    `other gesture <machine> <row>`, with the step, the facts, the instance, and the states
+    before and after at that moment. The index of the input that caused it is in the record's
+    note (`causedBy`), since the input's spelling has no place for it. A hold that comes late
+    changed nothing and is kept in the closed input's note. No closed record is rewritten.
+  - A late row can come inside another input's dispatch, as when a key's handler frees the lock
+    a press was waiting on. Its record then begins once that dispatch is over, so the input keeps
+    the command its handlers ran and what that changed. The owners noted meanwhile wait with it,
+    so the record's state before still has the owners the row found.
   - Sometimes no machine noted a press and its tool had not begun when its record closed. Then the
     press is `takenBy: unknown the press started <tool>, whose gesture had not begun …`. It is
     not settled: it waits on that tool.
@@ -131,9 +137,8 @@ the release, so without this the command would land in no input.
   - Owners are per instance. The paint app's bridge (paint/uxmodel/gesture_notes.ts) tracks each
     run of a machine by the run number its reports carry, and a canvas's machine owns the canvas
     while any run on it is open, so a touch release does not clear the owner of a mouse stroke
-    still open on the same canvas. The page's `trace()` writes each owner into its instance's
-    record. The checker reads one owner per state today, so the specs' `forChecker` shim lifts
-    the first one to the top level (listed in `AWAITING_CHECKER`).
+    still open on the same canvas. Each state carries the owner on its instance's record, and a
+    top-level `owner` only for a machine of no instanced scope.
 - **`before`, `after`.** Each state holds every term's value (each instance's own), each
   command's answer, `pending` for an answer still a promise, `present` for each control the model
   gives a presence condition, the instances, the instance in use, the focused field and the

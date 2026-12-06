@@ -29,7 +29,7 @@ export function noteGestures(terms: ReadonlyMap<string, Term>): () => void {
   };
   const stop = addGestureListener((report) => {
     if (report.row === undefined) {
-      noteHeld(report.machine, report.cause, report.on);
+      noteHeld(report.machine, report.cause);
     } else {
       const { machine, from, on, index: row, to } = report;
       noteStep(

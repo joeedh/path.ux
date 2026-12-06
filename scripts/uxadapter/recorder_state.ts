@@ -19,14 +19,16 @@ function presentOf(
 
 /**
  * Turns one read of the app into a trace state. An answer still pending goes in `pending`, and
- * an instance's pending answer, which its record has no place for, in `leftOut`.
+ * an instance's pending answer, which its record has no place for, in `leftOut`. `owners` maps
+ * an instance id to the machine holding its input, and "" to one of no instanced scope.
  */
 export function traceStateOf(
   model: Model,
   read: LiveRead,
-  owner: string | undefined,
+  owners: ReadonlyMap<string, string>,
   leftOut: string[]
 ): TraceState {
+  const owner = owners.get("");
   const { snapshot } = read;
   const enabled = new Map<string, boolean>();
   const pending = new Set<string>();
@@ -54,6 +56,7 @@ export function traceStateOf(
       values: record.values,
       ...(own.size > 0 ? { enabled: own } : {}),
       ...(shows.size > 0 ? { present: shows } : {}),
+      ...(owners.has(record.id) ? { owner: owners.get(record.id) } : {}),
     };
   });
   return {
@@ -103,6 +106,7 @@ export function stateKey(state: TraceState): string {
       termsKey(record.values),
       mapKey(record.enabled),
       mapKey(record.present),
+      record.owner ?? null,
     ]) ?? null,
     state.activeInstance ?? null,
     state.pending === undefined ? null : [...state.pending],

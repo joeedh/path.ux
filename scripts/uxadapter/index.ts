@@ -13,7 +13,7 @@ export type { ClosedBy, InputNote, RecorderOptions, ToolNote } from "./recorder"
 export { InUseTracker } from "./in_use";
 export { noteHeld, noteOwner, noteStep } from "./notes";
 export { traceToJSON } from "../uxmodel/json_trace";
-export type { TraceJSON, TraceStateJSON } from "../uxmodel/json_trace";
+export type { TraceJSON } from "../uxmodel/json_trace";
 export type { MeasuredSizes, MeasuredState } from "./sizes";
 // the reader a page needs to take a snapshot against a schema it was handed
 export { schemaFromJSON } from "../uxmodel/json";

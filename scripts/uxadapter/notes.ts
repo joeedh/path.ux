@@ -10,7 +10,7 @@ import type { Term } from "../uxmodel/predicate";
 /** What receives the notes: the running recorder. */
 export interface NoteSink {
   noteStep(step: MachineStep, facts?: ReadonlyMap<Term, unknown>, cause?: Event): void;
-  noteHeld(machine: string, cause?: Event, on?: string): void;
+  noteHeld(machine: string, cause?: Event): void;
   noteOwner(machine: string | undefined, instance?: string): void;
 }
 
@@ -30,9 +30,9 @@ export function noteStep(step: MachineStep, facts?: ReadonlyMap<Term, unknown>, 
   sink?.noteStep(step, facts, cause);
 }
 
-/** Notes that `machine` held an input (`on`, as it names the event), which matched no row of it. */
-export function noteHeld(machine: string, cause?: Event, on?: string): void {
-  sink?.noteHeld(machine, cause, on);
+/** Notes that `machine` held an input, which matched no row of it. */
+export function noteHeld(machine: string, cause?: Event): void {
+  sink?.noteHeld(machine, cause);
 }
 
 /**

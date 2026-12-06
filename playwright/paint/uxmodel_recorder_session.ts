@@ -10,6 +10,7 @@ import { type TraceEvent, type TraceState } from "../../scripts/uxmodel/trace";
 import { screenPasses } from "./app";
 import { canvasInstance, canvasViews } from "./uxmodel_canvases";
 import { termValues } from "./uxmodel_dom";
+import { RESULTS, STATIC } from "./uxmodel_recorder_results";
 import { readSchema, runRules } from "./uxmodel_run";
 import { openReader } from "./uxmodel_states";
 
@@ -36,7 +37,11 @@ export type RecorderWindow = {
     stop(): void;
     trace(): TraceJSON;
     inputs(): InputSummary[];
-    notes(): { closedBy?: string; tools: { written?: string; route: string; ended?: string }[] }[];
+    notes(): {
+      closedBy?: string;
+      causedBy?: number;
+      tools: { written?: string; route: string; ended?: string }[];
+    }[];
     stats(): { reads: { total: number; distinct: number }; distinct: number };
     current(): Record<string, unknown>;
   };
@@ -270,10 +275,8 @@ export function actor(page: Page, expected: Expected[]) {
   };
 }
 
-type StateOwners = { owner?: string; instances?: { id: string; owner?: string }[] };
-
-/** A state's owners by instance id as the trace writes them, "" for one no instance names. */
-export function ownersOf(state: StateOwners): Record<string, string> {
+/** A state's owners by instance id, "" for a machine of no instanced scope. */
+export function ownersOf(state: TraceState): Record<string, string> {
   const out: Record<string, string> = {};
   if (state.owner !== undefined) {
     out[""] = state.owner;
@@ -286,48 +289,6 @@ export function ownersOf(state: StateOwners): Record<string, string> {
   return out;
 }
 
-// the state with one owner, the first the trace names, and none in its instance records
-function oneOwner(state: StateOwners): StateOwners {
-  const owner = Object.values(ownersOf(state))[0];
-  return {
-    ...state,
-    owner,
-    ...(state.instances === undefined
-      ? {}
-      : { instances: state.instances.map(({ owner: _owner, ...record }) => record) }),
-  };
-}
-
-/**
- * The trace's JSON as the checker reads it today. The checker does not yet read a notified
- * term named with its instance, so `canvases[n].zoom@paint_canvas#11` goes to it as
- * `canvases[n].zoom`; nor an owner for each instance, so a state goes to it with one owner. The
- * trace on disk keeps both as written.
- */
-export function forChecker(json: TraceJSON): TraceJSON {
-  type Event = { notified: string[]; before: StateOwners; after: StateOwners };
-  const events = (json as unknown as { events: Event[] }).events.map((e) => ({
-    ...e,
-    before  : oneOwner(e.before),
-    after   : oneOwner(e.after),
-    notified: [...new Set(e.notified.map((n) => n.replace(/@.*$/, "")))].sort(),
-  }));
-  return { ...json, events } as unknown as TraceJSON;
-}
-
-/**
- * What the Node-side checks will assert once the checker reads the forms the recorder writes,
- * and do not assert before then.
- */
-export const AWAITING_CHECKER = [
-  "traceFromJSON reads a notified term named with its instance, with no forChecker",
-  "traceFromJSON reads an owner for each instance (`owner` in an instance record), with no forChecker",
-  "a taker spelled `unknown <reason>` breaks no conformance.keys result: no violation on a modifier's own key or Escape in an open menu",
-  "an `other keyup` or `other tool` record carries a change no input of the model made, so declared-change does not report the Space release as a change outside any input",
-  "an input whose tool had not ended gives no outcome, so its ran: false is not read as a refusal",
-  "a pointer input taken by `unknown` while a machine is out of its start state gives a verdict, so the lock-busy fault's exclusive-gesture finding is violated rather than unverified",
-];
-
 /** Stops the recorder, writes its trace and reads it back as Node sees it. */
 export async function finish(page: Page, schema: SchemaJSON, name: string) {
   await page.evaluate(() => (window as unknown as RecorderWindow).uxRecorder.stop());
@@ -339,33 +300,45 @@ export async function finish(page: Page, schema: SchemaJSON, name: string) {
   fs.writeFileSync(path.join(TRACE_DIR, `${name}.json`), text);
   fs.writeFileSync(path.join(TRACE_DIR, "schema.json"), JSON.stringify(schema));
   const read = readSchema(schema);
-  const written = JSON.parse(text) as TraceJSON & {
-    events: { notified: string[]; before: StateOwners; after: StateOwners }[];
-  };
-  // the checker reads the shimmed form; the comparisons read notifications and owners as written
-  const checked = traceFromJSON(forChecker(written), read);
-  const trace = checked.map((event, i) => ({
+  const trace = traceFromJSON(JSON.parse(text) as TraceJSON, read).map((event) => ({
     ...event,
-    notified: written.events[i].notified,
-    owners: {
-      before: ownersOf(written.events[i].before),
-      after : ownersOf(written.events[i].after),
-    },
+    owners: { before: ownersOf(event.before), after: ownersOf(event.after) },
   }));
-  return { trace, checked, model: read.model, notes, stats, bytes: text.length };
+  return { trace, model: read.model, notes, stats, bytes: text.length };
 }
 
 export type Finished = Awaited<ReturnType<typeof finish>>;
 
+/** Whether a result is one the trace's evidence withdrew: unverified, with the reason after `, but`. */
+export function withdrawn(f: Finding): boolean {
+  return f.status === "unverified" && f.message.includes(", but ");
+}
+
+/** Why an unverified result of a trace was left undecided, in four kinds. */
+export function unverifiedReason(
+  f: Finding
+): "unknown taker" | "not settled" | "no instance named" | "other" {
+  const m = f.message;
+  if (/taker the trace does not name|do(es)? not say what took/.test(m)) {
+    return "unknown taker";
+  }
+  if (/had not settled|still running|not settled/.test(m)) {
+    return "not settled";
+  }
+  if (/names no instance|no instance (is )?named|not say which instance/.test(m)) {
+    return "no instance named";
+  }
+  return "other";
+}
+
 /** The checker's findings on a trace with the house rules, as a list to classify. */
 export function traceFindings(model: Parameters<typeof check>[0], trace: readonly TraceEvent[]) {
   const findings = check(model, runRules(model), { trace });
-  // a result the evidence withdrew is unverified with the reason after its own message
-  const worth = (f: Finding) =>
-    f.status === "violated" || (f.status === "unverified" && f.message.includes(", but "));
-  const unverified = new Map<string, number>();
-  for (const f of findings.filter((f) => f.status === "unverified" && !worth(f))) {
-    unverified.set(f.rule, (unverified.get(f.rule) ?? 0) + 1);
+  const text = (f: Finding) => `${f.rule} ${f.subject}: ${f.message}`;
+  const unverified: Record<string, number> = {};
+  for (const f of findings.filter((f) => f.status === "unverified" && f.tier === "trace")) {
+    const reason = unverifiedReason(f);
+    unverified[reason] = (unverified[reason] ?? 0) + 1;
   }
   return {
     findings,
@@ -373,28 +346,53 @@ export function traceFindings(model: Parameters<typeof check>[0], trace: readonl
       (n, f) => ((n[f.status] = (n[f.status] ?? 0) + 1), n),
       {}
     ),
-    open: findings.filter(worth).map((f) => `${f.status} ${f.rule} ${f.subject}: ${f.message}`),
-    unverified: Object.fromEntries(unverified),
-    problems  : [...model.problems],
+    violated: findings
+      .filter((f) => f.status === "violated")
+      .map(text)
+      .sort(),
+    withdrawn: findings.filter(withdrawn).map(text).sort(),
+    unverified,
+    problems: [...model.problems].sort(),
   };
 }
 
 /**
- * The violated findings that depend on nothing the checker has still to learn: those that are
- * not static, and do not rest on an `unknown` taker or an `other` record.
+ * Holds a session's results to its entry in `RESULTS`: the exact `violated` results, withdrawals
+ * and model problems, the static ones included. The results are written beside the trace.
  */
-export function settledViolations(done: Finished): string[] {
-  return traceFindings(done.model, done.checked)
-    .findings.filter((f) => f.status === "violated")
-    .filter((f) => f.rule !== "house.every-command-is-visible")
-    .map((f) => `${f.rule} ${f.subject}: ${f.message}`)
-    .filter((text) => !text.includes(" unknown ") && !text.includes("(other "));
+export function expectResults(name: string, done: Finished) {
+  const found = traceFindings(done.model, done.trace);
+  const unverified = found.unverified;
+  fs.mkdirSync(path.join(TRACE_DIR, "results"), { recursive: true });
+  fs.writeFileSync(
+    path.join(TRACE_DIR, "results", `${name}.json`),
+    JSON.stringify(
+      {
+        violated : found.violated,
+        withdrawn: found.withdrawn,
+        problems : found.problems,
+        unverified,
+        undecided: found.findings
+          .filter((f) => f.status === "unverified" && f.tier === "trace")
+          .map((f) => `${unverifiedReason(f)} | ${f.rule} ${f.subject}: ${f.message}`),
+      },
+      null,
+      1
+    )
+  );
+  const own = RESULTS[name] ?? {};
+  const keys = (...tables: (Readonly<Record<string, string>> | undefined)[]) =>
+    tables.flatMap((table) => Object.keys(table ?? {})).sort();
+  expect(found.violated, `${name}: violated`).toEqual(keys(STATIC.violated, own.violated));
+  expect(found.withdrawn, `${name}: withdrawn`).toEqual(keys(STATIC.withdrawn, own.withdrawn));
+  expect(found.problems, `${name}: model problems`).toEqual(keys(STATIC.problems));
+  return found;
 }
 
 /** Logs a session's inputs, its cost, and the checker's findings to classify. */
 export function report(name: string, done: Finished) {
-  const { trace, checked, model, notes, stats, bytes } = done;
-  const found = traceFindings(model, checked);
+  const { trace, model, notes, stats, bytes } = done;
+  const found = traceFindings(model, trace);
   console.log(
     JSON.stringify(
       {
@@ -405,7 +403,8 @@ export function report(name: string, done: Finished) {
         stats,
         bytes,
         counts    : found.counts,
-        open      : found.open,
+        violated  : found.violated,
+        withdrawn : found.withdrawn,
         unverified: found.unverified,
         problems  : found.problems,
       },

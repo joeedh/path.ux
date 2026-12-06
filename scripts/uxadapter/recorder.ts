@@ -80,6 +80,8 @@ export interface InputNote {
   readonly tools: ToolNote[];
   /** What the state reads left out. */
   readonly leftOut: string[];
+  /** For an `other gesture` record, the index of the input whose late report it is. */
+  causedBy?: number;
 }
 
 /** The time an input may stay open unless the options say otherwise, in milliseconds. */
@@ -127,9 +129,10 @@ export class Recorder {
   readonly between = { notified: new Set<string>() };
 
   private open: OpenInput | undefined;
+  // what waits for the open input's dispatch to be over: a late row, and the owners after it
+  private deferred: (() => void)[] | undefined;
   // the machine holding each instance's input, by instance id ("" for none named)
   private readonly owners = new Map<string, string>();
-  private readonly ownersRead = new WeakMap<TraceState, ReadonlyMap<string, string>>();
   private last: { state: TraceState; key: string } | undefined;
   // the event being dispatched and the input it belongs to, until the macrotask after it
   private dispatching: { input: OpenInput | undefined } | undefined;
@@ -185,6 +188,7 @@ export class Recorder {
 
   /** Stops recording, reading the state after an input still open. */
   stop(): void {
+    this.flushDeferred();
     if (this.open !== undefined) {
       this.close("stop");
     }
@@ -201,21 +205,25 @@ export class Recorder {
     this.assign(cause, `${step.machine} took row ${step.row}`, { step, facts });
   }
 
-  /** Notes that `machine` held an input (`on`, as the machine names it) with no row. */
-  noteHeld(machine: string, cause?: Event, on?: string): void {
-    this.assign(cause, `${machine} held it`, { machine, on });
+  /** Notes that `machine` held an input: it is taken, with no step and no command. */
+  noteHeld(machine: string, cause?: Event): void {
+    this.assign(cause, `${machine} held it`, { machine });
   }
 
   /**
-   * A note goes to the input its cause belongs to while that input's record is open. One that
-   * comes after the record closed is recorded when it comes, as a record of its own.
+   * A note goes to the input its cause belongs to while that input's record is open. A row that
+   * comes after the record closed is recorded when it comes, as a record of its own
+   * (`other gesture <machine> <row>`, its cause in the note); a hold that comes then is kept in
+   * the closed input's note, since it changed nothing. A late row that comes inside another
+   * input's dispatch is recorded once that dispatch is over, so the input keeps what its own
+   * handlers did; the owners noted meanwhile wait with it.
    */
   private assign(
     cause: Event | undefined,
     what: string,
-    by: { step: MachineStep; facts?: ReadonlyMap<Term, unknown> } | { machine: string; on?: string }
+    by: { step: MachineStep; facts?: ReadonlyMap<Term, unknown> } | { machine: string }
   ): void {
-    let input = cause === undefined ? this.open : this.inputOf.get(cause);
+    const input = cause === undefined ? this.open : this.inputOf.get(cause);
     if (input === undefined) {
       this.strays.push(
         `${what}, from ${cause === undefined ? "no input" : `a ${cause.type} not heard`}`
@@ -223,19 +231,59 @@ export class Recorder {
       return;
     }
     if (this.trace[input.index] !== undefined) {
-      const row =
-        "step" in by
-          ? `${by.step.machine} ${by.step.from}--${by.step.on}-->${by.step.to}`
-          : `${by.machine} held ${by.on ?? "an input"}`;
-      input = this.begin(
-        `other gesture ${row}, caused by input ${input.index}`,
-        {
-          ...(input.scope === undefined ? {} : { scope: input.scope }),
-          ...(input.instance === undefined ? {} : { instance: input.instance }),
-        },
-        ""
-      );
+      if (!("step" in by)) {
+        input.note.leftOut.push(`${what} after its record closed`);
+        return;
+      }
+      const closed = input;
+      const step = by;
+      this.defer(() => this.take(this.lateRecord(closed, step.step), what, step));
+      return;
     }
+    this.take(input, what, by);
+  }
+
+  // the record of a row reported after its input's record closed
+  private lateRecord(closed: OpenInput, step: MachineStep): OpenInput {
+    const late = this.begin(
+      `other gesture ${step.machine} ${step.row}`,
+      {
+        ...(closed.scope === undefined ? {} : { scope: closed.scope }),
+        ...(closed.instance === undefined ? {} : { instance: closed.instance }),
+      },
+      ""
+    );
+    late.note.causedBy = closed.index;
+    return late;
+  }
+
+  // runs `act` now, or once the dispatch of the open input is over, after what waits already
+  private defer(act: () => void): void {
+    if (this.deferred !== undefined) {
+      this.deferred.push(act);
+      return;
+    }
+    if (this.open === undefined || this.dispatching?.input !== this.open) {
+      act();
+      return;
+    }
+    this.deferred = [act];
+    setTimeout(() => this.flushDeferred(), 0);
+  }
+
+  private flushDeferred(): void {
+    const waiting = this.deferred ?? [];
+    this.deferred = undefined;
+    for (const act of waiting) {
+      act();
+    }
+  }
+
+  private take(
+    input: OpenInput,
+    what: string,
+    by: { step: MachineStep; facts?: ReadonlyMap<Term, unknown> } | { machine: string }
+  ): void {
     if (input.taken !== undefined) {
       input.note.leftOut.push(`${input.taken}, and then ${what}, which the trace keeps`);
     }
@@ -254,6 +302,10 @@ export class Recorder {
    * With no instance it is the app's one owner.
    */
   noteOwner(machine: string | undefined, instance?: string): void {
+    if (this.deferred !== undefined) {
+      this.deferred.push(() => this.noteOwner(machine, instance));
+      return;
+    }
     if (machine === undefined) {
       this.owners.delete(instance ?? "");
     } else {
@@ -261,14 +313,9 @@ export class Recorder {
     }
   }
 
-  // any machine holding an input, for a taker's text and for a state's single owner
-  private get owner(): string | undefined {
-    return this.owners.values().next().value;
-  }
-
-  /** The owner of each instance in a state the recorder read, by instance id ("" for none). */
-  ownersOf(state: TraceState): ReadonlyMap<string, string> {
-    return this.ownersRead.get(state) ?? new Map();
+  // the machine holding the input of an instance, or of no instance
+  private ownerOf(instance: string | undefined): string | undefined {
+    return (instance === undefined ? undefined : this.owners.get(instance)) ?? this.owners.get("");
   }
 
   /** Reads the state now, sharing the last state read where nothing differs from it. */
@@ -281,16 +328,14 @@ export class Recorder {
       measure : false,
     });
     leftOut.push(...live.leftOut);
-    const state = traceStateOf(this.options.model, live, this.owner, leftOut);
-    const owners = new Map([...this.owners].sort(([a], [b]) => (a < b ? -1 : 1)));
-    const key = `${stateKey(state)} ${JSON.stringify([...owners])}`;
+    const state = traceStateOf(this.options.model, live, this.owners, leftOut);
+    const key = stateKey(state);
     this.reads.total++;
     if (this.last?.key === key) {
       return this.last.state;
     }
     this.reads.distinct++;
     this.last = { state, key };
-    this.ownersRead.set(state, owners);
     return state;
   }
 
@@ -384,7 +429,8 @@ export class Recorder {
     const { scope } = keyScope(this.ctx, this.options.model);
     const menuOpen = menuWrangler.menustack.length > 0;
     const modal = haveModal() ? modalToolpath(settleState().tools) : undefined;
-    const arrival = keyArrivalTaker(menuOpen ? scope : undefined, menuOpen, this.owner, modal);
+    const owner = this.ownerOf(this.inUse());
+    const arrival = keyArrivalTaker(menuOpen ? scope : undefined, menuOpen, owner, modal);
     this.begin(`key ${eventChord(e)}`, { scope }, arrival, e, arrival);
   }
 
@@ -414,8 +460,12 @@ export class Recorder {
 
   // a machine takes a pointer input only by noting the step or the hold
   private pointerTaker(target: PressTarget): string {
-    if (this.owner !== undefined) {
-      return `unknown the machine ${this.owner} holds the gesture, and noted nothing for this input over ${target.node}`;
+    const area = target.area;
+    const owner = this.ownerOf(
+      area === undefined ? undefined : instanceOfArea(this.options.model, area)
+    );
+    if (owner !== undefined) {
+      return `unknown the machine ${owner} holds the gesture, and noted nothing for this input over ${target.node}`;
     }
     const modal = haveModal() ? modalToolpath(settleState().tools) : undefined;
     if (haveModal()) {
