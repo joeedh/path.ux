@@ -42,6 +42,50 @@ export function nextFrames(page: Page) {
   );
 }
 
+/**
+ * Waits until the screen has finished `passes` whole update passes, each begun after the call.
+ * The screen updates its editors from a 150 ms timer, a 20 ms slice of the widget tree per tick,
+ * and an editor builds what a change asks for (the mode's panels, a new shape's panel) only when
+ * a pass reaches its `update()`. So a pass begun after the change is the one that shows it, and
+ * one more lets the widgets that pass built run their own first `update()`.
+ */
+export function screenPasses(page: Page, passes = 2) {
+  return page.evaluate(
+    (passes) =>
+      new Promise<void>((resolve, reject) => {
+        // the tasklet of the pass in progress, or undefined between passes
+        type Screen = { _update_gen?: object };
+        const screen = (window as unknown as { C: { screen: Screen } }).C.screen;
+        let before = screen._update_gen;
+        let current: object | undefined;
+        let done = 0;
+        const deadline = performance.now() + 15_000;
+        const check = () => {
+          const gen = screen._update_gen;
+          if (current === undefined) {
+            if (gen !== undefined && gen !== before) {
+              current = gen;
+            }
+          } else if (gen !== current) {
+            if (++done >= passes) {
+              resolve();
+              return;
+            }
+            before = current;
+            current = gen !== undefined && gen !== before ? gen : undefined;
+          }
+          if (performance.now() > deadline) {
+            reject(new Error(`the screen finished ${done} of ${passes} update passes`));
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      }),
+    passes
+  );
+}
+
 /** The page position of a document point in the n-th canvas. */
 export async function docToPage(page: Page, x: number, y: number, n = 0) {
   return page.evaluate(

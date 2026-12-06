@@ -304,13 +304,15 @@ test("the paint app's UX model holds what the app shows and its source says", as
 
   await openReader(page);
   const output = await page.evaluate(() => (window as unknown as ReaderWindow).readPaintModel());
+  const written = JSON.stringify(output, null, 1);
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
-  fs.writeFileSync(OUT_FILE, JSON.stringify(output, null, 1));
+  fs.writeFileSync(OUT_FILE, written);
   // a copy for a run outside the browser, such as the static rules in Node
   if (process.env.UXMODEL_SCHEMA_COPY) {
-    fs.writeFileSync(process.env.UXMODEL_SCHEMA_COPY, JSON.stringify(output, null, 1));
+    fs.writeFileSync(process.env.UXMODEL_SCHEMA_COPY, written);
   }
-  const saved = JSON.parse(fs.readFileSync(OUT_FILE, "utf8")) as Output;
+  // the text this run wrote, not the file, which a run in another worker may be rewriting
+  const saved = JSON.parse(written) as Output;
   const side = saved.side;
   const { model } = schemaFromJSON(saved.schema as never, {
     protocols: [Selection],

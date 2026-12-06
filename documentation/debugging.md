@@ -505,3 +505,19 @@ Expected ID, not COMMA`.
   shows whether a server is there. Compare the hash of
   `http://localhost:<port>/paint/dist/app.js` with each worktree's file to see which checkout
   it serves.
+
+## A spec counts an editor's controls from before a mode change
+
+- **Symptom.** `uxmodel_schema.spec.ts` failed about one run in eight at "shape mode": the
+  Properties editor and the canvas header still showed the paint mode's controls. It failed on
+  `master` as often.
+- **Cause.** The screen updates its editors from a 150 ms timer, as a tasklet that does 20 ms of
+  widget updates per tick and yields. An editor rebuilds for a new mode only when a pass reaches
+  its `update()`, and under load one pass spans several ticks. Two equal counts a fixed time
+  apart can both come before that pass, so they prove nothing.
+- **Fix.** `screenPasses` in `playwright/paint/app.ts` waits for whole update passes begun after
+  the call. `settledControls` counts after each pass until one changes nothing, and the
+  snapshots spec waits for two passes before each read.
+- **How to tell.** Run the spec with `--repeat-each=40` under several workers.
+- **Also.** Parallel copies of one spec share its artifact file, so a spec reads back the text it
+  wrote rather than the file.

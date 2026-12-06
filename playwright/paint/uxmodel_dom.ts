@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
+import { screenPasses } from "./app";
+
 // What the paint app shows, read from the page with no help from the adapter, for
 // uxmodel_schema.spec.ts to hold the adapter's model against
 
@@ -141,24 +143,24 @@ export function drawnControls(page: Page) {
   }, TAGS);
 }
 
-/** The drawn controls once the editors stop rebuilding: two reads a moment apart agree. */
+/**
+ * The drawn controls once the editors have caught up with a change: counted after each whole
+ * screen update pass begun since, until a pass changes nothing. Two reads a fixed time apart
+ * are not enough, since both can come before the pass that rebuilds an editor.
+ */
 export async function settledControls(page: Page) {
   const text = (counts: Record<string, number>) => JSON.stringify(Object.entries(counts).sort());
   let last = "";
-  let found: Awaited<ReturnType<typeof drawnControls>> | undefined;
-  await expect
-    .poll(
-      async () => {
-        found = await drawnControls(page);
-        const now = text(found.counts);
-        const settled = now === last;
-        last = now;
-        return settled;
-      },
-      { intervals: [250] }
-    )
-    .toBe(true);
-  return found!;
+  for (let pass = 0; pass < 10; pass++) {
+    await screenPasses(page, 1);
+    const found = await drawnControls(page);
+    const now = text(found.counts);
+    if (now === last) {
+      return found;
+    }
+    last = now;
+  }
+  throw new Error("the drawn controls changed on each of 10 update passes");
 }
 
 /** The value of each datapath as JSON, a list as the keys of its members in order. */

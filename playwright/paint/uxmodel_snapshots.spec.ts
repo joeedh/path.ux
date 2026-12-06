@@ -9,7 +9,7 @@ import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { DESKTOP } from "../../scripts/uxmodel/machine";
 import { nodeId, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { and, eq, nonEmpty } from "../../scripts/uxmodel/predicate";
-import { nextFrames } from "./app";
+import { nextFrames, screenPasses } from "./app";
 import { drawnPaths, openRows } from "./uxmodel_dom";
 import { findingsText, runOnSnapshots, sizesText, type Taken } from "./uxmodel_run";
 import {
@@ -244,6 +244,8 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   const taken: Taken[] = [];
   const dom: Record<string, Awaited<ReturnType<typeof drawnPaths>>> = {};
   const take = async (name: string) => {
+    // each take follows a change, which the editors show only once an update pass reaches them
+    await screenPasses(page);
     const read = await page.evaluate(
       (s) => (window as unknown as SnapshotWindow).readSnapshot(s),
       schema
