@@ -3,11 +3,10 @@ import type { ContextLike, ToolOp } from "path.ux";
 
 import { getDataPathToolOp } from "../../scripts/path-controller/controller/controller";
 import { PaintAppState } from "../../paint/core/appstate";
-import { LayerTypes, RasterLayer, VectorLayer } from "../../paint/model/layer";
+import { LayerTypes, RasterLayer, VectorLayer, rasterPixelHash } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { AddBrushOp, DeleteBrushOp } from "../../paint/ops/brush_ops";
 import { BrushTypes } from "../../paint/model/brush";
-import { pixelHash } from "./fields";
 import {
   AddLayerOp,
   ClearLayerOp,
@@ -49,7 +48,7 @@ function snapshot({ doc }: Setup) {
       visible: layer.visible,
       locked : layer.locked,
       opacity: layer.opacity,
-      pixels : layer instanceof RasterLayer ? pixelHash(layer.pixels) : 0,
+      pixels : layer instanceof RasterLayer ? rasterPixelHash(layer) : 0,
       painted: layer instanceof RasterLayer ? layer.pixels.some((v) => v !== 0) : false,
     })),
     active     : doc.activeLayer,

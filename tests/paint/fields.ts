@@ -1,19 +1,10 @@
 import type { PaintDocument } from "../../paint/model/document";
-import { RasterLayer, VectorLayer, type Layer } from "../../paint/model/layer";
+import { RasterLayer, VectorLayer, rasterPixelHash, type Layer } from "../../paint/model/layer";
 import { shapeToData } from "../../paint/model/shape";
 import type { ToolSettings } from "../../paint/model/toolsettings";
 import type { Brush } from "../../paint/model/brush";
 
 // Plain records of the document and the tool settings, so two states compare with toEqual
-
-/** FNV-1a over a layer's bytes; toEqual walks a 3 MB array far too slowly. */
-export function pixelHash(pixels: Uint8ClampedArray) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < pixels.length; i++) {
-    h = Math.imul(h ^ pixels[i], 0x01000193);
-  }
-  return h >>> 0;
-}
 
 export function layerFields(layer: Layer) {
   return {
@@ -25,7 +16,7 @@ export function layerFields(layer: Layer) {
     opacity: layer.opacity,
     pixels:
       layer instanceof RasterLayer
-        ? { length: layer.pixels.length, hash: pixelHash(layer.pixels) }
+        ? { length: layer.pixels.length, hash: rasterPixelHash(layer) }
         : undefined,
     shapes:
       layer instanceof VectorLayer

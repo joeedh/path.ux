@@ -37,13 +37,6 @@ function record(page: Page) {
     const tools = C.tools as Rec & { brushes: Rec[] };
     const screen = C.screen as { sareas: { area?: CanvasLike }[] };
 
-    const hash = (pixels: Uint8ClampedArray) => {
-      let h = 0x811c9dc5;
-      for (let i = 0; i < pixels.length; i++) {
-        h = Math.imul(h ^ pixels[i], 0x01000193);
-      }
-      return h >>> 0;
-    };
     const plain = (v: unknown) =>
       v && typeof v === "object" && Symbol.iterator in v ? Array.from(v as Iterable<number>) : v;
     const pick = (ob: Rec, keys: string[]) =>
@@ -53,7 +46,8 @@ function record(page: Page) {
     const layers = doc.layers.map((layer) => ({
       ...pick(layer, ["id", "name", "visible", "locked", "opacity"]),
       cls   : layer.constructor.name,
-      pixels: layer.pixels ? hash(layer.pixels as Uint8ClampedArray) : undefined,
+      // the app's own hash, RasterLayer.pixelHash
+      pixels: (layer.pixelHash as (() => number) | undefined)?.call(layer),
       shapes: (layer.shapes as Rec[] | undefined)?.map((s) => ({
         ...pick(s, [...shapeKeys, "useFill", "useStroke"]),
         cls: s.constructor.name,
@@ -153,6 +147,7 @@ test("a file with raster and vector layers, brushes and two canvases saves and o
 
   const before = await record(page);
   expect(before.doc.layers).toHaveLength(2);
+  expect(typeof before.doc.layers[0].pixels).toBe("number");
   expect(before.tools.brushes).toHaveLength(3);
   expect(before.views).toHaveLength(2);
 

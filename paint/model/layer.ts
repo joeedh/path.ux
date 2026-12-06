@@ -127,8 +127,57 @@ paint.RasterLayer {
     // the reader gives a Uint8Array, often a view into the file's buffer
     this.pixels = new Uint8ClampedArray(this.pixels);
   }
+
+  /** A hash of this layer's pixels. See `rasterPixelHash`. */
+  pixelHash(): number {
+    return rasterPixelHash(this);
+  }
 }
 simple.DataModel.register(RasterLayer);
+
+/**
+ * A 32-bit hash of a raster layer's pixel bytes: MurmurHash3 over the RGBA words, with the
+ * byte length mixed in. Two layers with equal bytes hash equally; it reads every byte, so a
+ * cancel that restores the pixels gives the hash back while `revision` keeps rising.
+ */
+export function rasterPixelHash(layer: RasterLayer): number {
+  const bytes = layer.pixels;
+  const count = bytes.length >>> 2;
+  // a view needs a 4-byte aligned offset; a layer's own array always has one
+  const words =
+    bytes.byteOffset % 4 === 0
+      ? new Uint32Array(bytes.buffer, bytes.byteOffset, count)
+      : new Uint32Array(bytes.slice(0, count * 4).buffer);
+
+  let h = 0;
+  const mix = (k: number) => {
+    k = Math.imul(k, 0xcc9e2d51);
+    k = (k << 15) | (k >>> 17);
+    h ^= Math.imul(k, 0x1b873593);
+  };
+
+  for (let i = 0; i < count; i++) {
+    mix(words[i]);
+    h = (h << 13) | (h >>> 19);
+    h = (Math.imul(h, 5) + 0xe6546b64) | 0;
+  }
+
+  let tail = 0;
+  for (let i = bytes.length - 1; i >= count * 4; i--) {
+    tail = (tail << 8) | bytes[i];
+  }
+  if (bytes.length % 4 !== 0) {
+    mix(tail);
+  }
+
+  h ^= bytes.length;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
 
 /** A layer of shapes, drawn bottom first. Every shape it holds names it as its owner. */
 export class VectorLayer extends Layer implements ShapeOwner {
