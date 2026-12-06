@@ -9,6 +9,7 @@
     ".": "./scripts/pathux.ts",
     "./eslint/*": "./buildtools/eslint-rules/*.mjs",
     "./eslint/*.mjs": "./buildtools/eslint-rules/*.mjs",
+    "./uxadapter": "./scripts/uxadapter/index.ts",
     "./*": "./*"
   },
   "scripts": {

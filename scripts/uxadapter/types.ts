@@ -1,0 +1,308 @@
+import { type Pred, type Term } from "../uxmodel/predicate";
+import { type StateType } from "../uxmodel/types";
+
+// plain data the in-page readers produce and the model builder consumes, so the builder can be
+// tested without a screen
+
+/** Where a fact in the output came from. */
+export type Source =
+  | "registry"
+  | "keymap"
+  | "menu-template"
+  | "meta-record"
+  | "datapath"
+  | "data-api"
+  | "area"
+  | "dispatch"
+  | "declared";
+
+export interface Provenance {
+  readonly from: Source;
+  /** The object or file the fact was read from, such as a keymap id or a tool class. */
+  readonly where: string;
+}
+
+/** What the tool registry says about one command. */
+export interface CommandFacts {
+  /** The toolpath with its arguments, as the app wrote it. */
+  readonly id: string;
+  /** The tool class's own toolpath, with no arguments. */
+  readonly classPath: string;
+  /** False when no registry the api lists holds the class path. */
+  readonly registered: boolean;
+  readonly name?: string;
+  readonly modal?: boolean;
+  readonly undoable?: boolean;
+  readonly hasCanRun?: boolean;
+  /** True when `exec` is an async function. Absent when the registry cannot tell. */
+  readonly asynchronous?: boolean;
+  /** The names of the tooldef's inputs. */
+  readonly inputs?: readonly string[];
+}
+
+/** One hotkey of a keymap. */
+export interface BindingRead {
+  readonly chord: string;
+  /** The command id. Absent for a hotkey whose action is a callback. */
+  readonly command?: string;
+}
+
+export interface KeymapRead {
+  readonly id: string;
+  readonly bindings: readonly BindingRead[];
+}
+
+/** A control built in one area, read from its meta record or its datapath. */
+export interface ControlRead {
+  readonly kind: "tool-button" | "bound" | "list-box";
+  /** The command a tool button runs. */
+  readonly command?: string;
+  /** The datapath a bound control holds, as the widget holds it. */
+  readonly datapath?: string;
+  readonly label?: string;
+  readonly tooltip?: string;
+  readonly hotkey?: string;
+  /** False for a control built but not drawn, such as one in a tab that is not open. */
+  readonly shown: boolean;
+  /** True for a control on a page of a tab container that is not open, one tab press away. */
+  readonly inClosedPage?: boolean;
+  readonly tag: string;
+  /**
+   * For a bound control, whether its write runs a tool (`app.prop_set` for a widget,
+   * `listbox.set_active` for a list box). False when it sets the value directly.
+   */
+  readonly undoable?: boolean;
+}
+
+export interface AreaRead {
+  /** The editor class's area name, which is the scope. */
+  readonly scope: string;
+  readonly title: string;
+  readonly areaId: number;
+  /** The ids of the keymaps `getKeyMaps()` returned, in order. */
+  readonly keymaps: readonly string[];
+  readonly onKeydown: boolean;
+  readonly controls: readonly ControlRead[];
+  /** How many elements each declared family's or undescribed control's selector matched. */
+  readonly familyMatches: Readonly<Record<string, number>>;
+  /** The drawn chrome the adapter does not describe, by sort. */
+  readonly chrome: ChromeCount;
+}
+
+/**
+ * Drawn controls of the screen's own furniture, which the adapter counts and does not describe:
+ * an area docker's editor tabs and its add tab, a tab container's page tabs, panel header
+ * toggles, and the borders between areas.
+ */
+export interface ChromeCount {
+  readonly dock: number;
+  readonly dockAdd: number;
+  readonly page: number;
+  readonly panel: number;
+  readonly border: number;
+}
+
+/** Everything read from the app in one named state. */
+export interface StateRead {
+  readonly name: string;
+  readonly areas: readonly AreaRead[];
+  readonly keymaps: readonly KeymapRead[];
+  /**
+   * The value the data API held for each term outside a list member, as the app holds it. A
+   * list is the keys of its members in order.
+   */
+  readonly values: Readonly<Record<string, unknown>>;
+  /** What reading this state found wrong, such as two keymaps that share an id. */
+  readonly issues: readonly string[];
+  /** The screen's own chrome outside every area, such as the borders between areas. */
+  readonly screenChrome?: ChromeCount;
+  /** Values the caller reads in each state for the side tables, such as each canvas's view. */
+  readonly extras?: Readonly<Record<string, unknown>>;
+}
+
+export interface MenuRowRead {
+  /** The template entry as the app wrote it. */
+  readonly written: string;
+  readonly command: string;
+  readonly label?: string;
+  readonly hotkey?: string;
+}
+
+export interface MenuRead {
+  readonly title: string;
+  readonly rows: readonly MenuRowRead[];
+  /** Entries that are code, each with the reason the adapter could not read it. */
+  readonly unreadable: readonly string[];
+}
+
+/** One datapath of the data API, with the state type its property gives. */
+export interface TermRead {
+  readonly path: string;
+  /** The property's type name, such as `IntProperty`, or `list`. */
+  readonly prop: string;
+  /** Absent when no state type holds the property. */
+  readonly type?: StateType;
+  /** True for a path under a list member, such as `doc.layers[n].name`. */
+  readonly keyed: boolean;
+  /** For an enum, each name with the number the property holds for it. */
+  readonly enumValues?: Readonly<Record<string, number>>;
+  /** True for a property flagged `readOnly()`, which no widget can write. */
+  readonly readOnly?: boolean;
+  /** For a list, the names of the structs its members can be. */
+  readonly memberStructs?: readonly string[];
+  readonly why?: string;
+}
+
+/** A kind the caller declares, with the lists whose members are of it. */
+export interface KindDecl {
+  readonly name: string;
+  readonly parent?: string;
+  /** Data API lists whose members are of this kind or of a kind declared under it. */
+  readonly lists?: readonly string[];
+  /** The data API struct the kind stands for, checked against the api. */
+  readonly struct?: string;
+}
+
+/**
+ * A term whose type or unset value the data API cannot give. With `kind` and `shape` it is typed
+ * as a reference to that kind; without them it keeps the data API's type and gains `none`.
+ */
+export interface TermDecl {
+  readonly path: string;
+  readonly kind?: string;
+  readonly shape?: "ref" | "optional" | "set" | "ordered-set";
+  /** The value the app holds for none, such as -1. */
+  readonly none?: number;
+  readonly why: string;
+}
+
+/** Controls the builders do not make, declared as a family over a list. */
+export interface FamilyDecl {
+  readonly scope: string;
+  /** The key pattern, `<role>:<Kind>/*`; the kind is checked against the members' kind. */
+  readonly pattern: string;
+  readonly roles: readonly string[];
+  /** The path of the list term whose members the family has. */
+  readonly members: string;
+  /** The tool class path a press runs, with no arguments; the member is its subject. */
+  readonly command?: string;
+  /** The input of the command's tooldef that names the member. */
+  readonly memberArg?: string;
+  /**
+   * A CSS selector for the family's elements. In every state it must match once per member in
+   * each area of the scope.
+   */
+  readonly selector: string;
+  readonly note: string;
+  /**
+   * A condition on the press that the model cannot hold yet, kept for the step that adds it.
+   * A family with one gets no command in the model, which would say every press runs it.
+   */
+  readonly requiresLater?: string;
+}
+
+/** When a control is present, for one that some driven states do not build. */
+export interface PresenceDecl {
+  /** Node ids, such as `paint_properties/prop:tools.brush.radius`. */
+  readonly nodes: readonly string[];
+  readonly when: Pred;
+  readonly why: string;
+}
+
+/** A fact that holds in every state of the app, written with the model's terms. */
+export interface InvariantDecl {
+  readonly id: string;
+  readonly holds: Pred;
+  readonly why: string;
+}
+
+/**
+ * A data API path left out of the model's terms, such as one another term determines. A path
+ * ending in `.` leaves out every path under it.
+ */
+export interface NotModelledDecl {
+  readonly path: string;
+  readonly why: string;
+}
+
+/** Terms that constrain each other in a way the predicate language cannot write. */
+export interface UntoldTieDecl {
+  readonly terms: readonly string[];
+  readonly why: string;
+}
+
+/** A tool whose exec starts work it does not await, which the registry cannot show. */
+export interface FinishesLaterDecl {
+  readonly tool: string;
+  readonly why: string;
+}
+
+/** A control the language cannot describe, kept out of the model with the reason. */
+export interface UndescribedDecl {
+  readonly scope: string;
+  readonly name: string;
+  /** A CSS selector for its elements, which must match in some state. */
+  readonly selector: string;
+  readonly why: string;
+}
+
+/** The keys an editor's own `on_keydown` takes, which the adapter cannot read. */
+export interface HandlerDecl {
+  readonly scope: string;
+  readonly keys: readonly string[];
+  readonly note: string;
+}
+
+/** Terms a control writes that its datapath does not name, such as a list box's active item. */
+export interface ControlWritesDecl {
+  readonly node: string;
+  readonly writes: readonly string[];
+  readonly note: string;
+}
+
+/**
+ * Terms read through a selecting term, such as the active brush's fields through
+ * `tools.activeBrush`. A control that writes the selecting term changes its views too.
+ */
+export interface ViewDecl {
+  /** The selecting term. Absent when no term names what is selected. */
+  readonly through?: string;
+  /** Path prefixes of the terms read through it, such as `tools.brush.`. */
+  readonly views: readonly string[];
+  readonly note: string;
+}
+
+/** Why a registered tool that no route names is still part of the app, or is not. */
+export type ToolSort = "gesture" | "raw handler" | "run by bound widgets" | "library only";
+
+export interface ToolSortDecl {
+  readonly tool: string;
+  readonly sort: ToolSort;
+  readonly why: string;
+}
+
+/** Everything the caller writes by hand. Each name in it is checked against the app. */
+export interface Declarations {
+  readonly kinds?: readonly KindDecl[];
+  readonly terms?: readonly TermDecl[];
+  readonly families?: readonly FamilyDecl[];
+  readonly undescribed?: readonly UndescribedDecl[];
+  readonly handlers?: readonly HandlerDecl[];
+  readonly controlWrites?: readonly ControlWritesDecl[];
+  readonly views?: readonly ViewDecl[];
+  /** Registered tools that no route the adapter reads names, each sorted by why. */
+  readonly toolSorts?: readonly ToolSortDecl[];
+  /** Conditions for keymaps returned only in some states, by keymap id. */
+  readonly keymapConditions?: (terms: ReadonlyMap<string, Term>) => Readonly<Record<string, Pred>>;
+  /** Conditions for controls built only in some states. */
+  readonly presenceConditions?: (terms: ReadonlyMap<string, Term>) => readonly PresenceDecl[];
+  /** The only terms each sort of condition may read, so a stray one is refused. */
+  readonly conditionTerms?: {
+    readonly keymap?: readonly string[];
+    readonly presence?: readonly string[];
+  };
+  readonly invariants?: (terms: ReadonlyMap<string, Term>) => readonly InvariantDecl[];
+  readonly notModelled?: readonly NotModelledDecl[];
+  readonly untoldTies?: readonly UntoldTieDecl[];
+  readonly finishesLater?: readonly FinishesLaterDecl[];
+}
