@@ -1,5 +1,6 @@
 import { familyMember, nodeId, type FamilyDef, type Model } from "./model";
-import { and, contains, never, nonEmpty, or, type Pred } from "./predicate";
+import { and, contains, never, nonEmpty, or, type Pred, type Term } from "./predicate";
+import { type Scalar } from "./types";
 import { satisfiable } from "./solve";
 
 /** A condition the model cannot put in a predicate, with the reason. */
@@ -33,28 +34,75 @@ export function both(a: Existence, b: Existence): Existence {
   return a === undefined ? b : b === undefined ? a : and(a, b);
 }
 
-// the element of the members' set a member's id names, as the host spells it in the node id
+/**
+ * How the host spells an element of a members' set in a member's node id, which is the one rule
+ * for turning a member id into a value. A number is spelled as `String` writes it, so 1, -1 and
+ * 0.5 but never 01 or 1e0. Text, an enum value included, is spelled as itself. A ref is spelled
+ * by its id as `String` writes it, whether the id is a number or text. A bool is true or false.
+ */
+export function memberSpelling(value: unknown): string {
+  return String(value);
+}
+
+/**
+ * The distinct elements of a recorded set that a member id names. More than one means two
+ * elements are spelled alike, and the id names neither for certain.
+ */
+export function spelledBy(elements: Iterable<unknown>, member: string): unknown[] {
+  return [...new Set([...elements].filter((element) => memberSpelling(element) === member))];
+}
+
+// the element of the members' set a member's id names, for the solver, whose ref and text
+// elements are their own spelling
 function memberValue(family: FamilyDef, member: string): string | number | boolean | Unstated {
   const type = family.members.type;
   const element = type.t === "set" ? type.of : type;
   const unstated = {
     unstated: `${family.members.path} holds ${element.t} elements, and which one the member id ${member} names cannot be said`,
   };
+  const named = (value: number | boolean) => (memberSpelling(value) === member ? value : unstated);
   switch (element.t) {
     case "ref":
     case "string":
     case "enum":
       return member;
-    case "number": {
-      // only the host's own spelling of a number names it, so `01` and `1e0` name nothing known
-      const value = Number(member);
-      return Number.isFinite(value) && String(value) === member ? value : unstated;
-    }
+    case "number":
+      return named(Number(member));
     case "bool":
-      return member === "true" ? true : member === "false" ? false : unstated;
+      return named(member === "true");
     default:
       return unstated;
   }
+}
+
+/**
+ * When a family's member exists, judged against recorded values: the set's recorded elements
+ * are matched to the member id by their spelling. Where the set was not recorded this is
+ * `familyExistence`, which then reads state the evidence lacks.
+ */
+export function recordedFamilyExistence(
+  family: FamilyDef,
+  member: string,
+  values: ReadonlyMap<Term, unknown>
+): Existence {
+  const recorded = values.get(family.members);
+  if (family.members.type.t !== "set" || !values.has(family.members)) {
+    return familyExistence(family, member);
+  }
+  const elements =
+    typeof recorded === "object" && recorded !== null && Symbol.iterator in recorded
+      ? [...(recorded as Iterable<unknown>)]
+      : [];
+  const named = spelledBy(elements, member);
+  if (named.length > 1) {
+    return {
+      unstated: `${family.members.path} holds ${named.map((v) => JSON.stringify(v)).join(" and ")}, spelled ${member} alike, so which one the member id names cannot be said`,
+    };
+  }
+  return both(
+    family.present,
+    named.length === 0 ? never : contains(family.members, named[0] as Scalar)
+  );
 }
 
 /**
@@ -97,15 +145,26 @@ export function familyOf(
 /**
  * When the control with this node id exists while its scope is shown: its own condition, or for
  * a family's pattern or member, the family's condition and what the set holds. A node the model
- * lacks counts as always there, as the problems about it say otherwise.
+ * lacks counts as always there, as the problems about it say otherwise. Given recorded values, a
+ * member is matched to the set's recorded elements by their spelling.
  */
-export function existence(model: Model, node: string): Existence {
+export function existence(
+  model: Model,
+  node: string,
+  recorded?: ReadonlyMap<Term, unknown>
+): Existence {
   const def = model.nodes.get(node);
   if (def !== undefined) {
     return def.present;
   }
   const found = familyOf(model, node);
-  return found === undefined ? undefined : familyExistence(found.family, found.member);
+  if (found === undefined) {
+    return undefined;
+  }
+  // over evidence a member is matched to the recorded elements by their spelling
+  return recorded !== undefined && found.member !== undefined
+    ? recordedFamilyExistence(found.family, found.member, recorded)
+    : familyExistence(found.family, found.member);
 }
 
 /** The id of the claim each conditional control behind an existence rests on. */

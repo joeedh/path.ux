@@ -302,12 +302,18 @@ function checkRule(frame: Frame, rule: Rule): Finding[] {
           continue;
         }
         if (!snapshot.values.has(term)) {
+          // a state the snapshot leaves out is not tested; in a live model, one that no binding
+          // reads is the likely reason, and a model read from JSON has no bindings to ask
+          const unread =
+            model.bindings.size > 0 && !model.bindings.has(term)
+              ? ", and no binding in the model reads it"
+              : "";
           out.push({
             rule   : rule.id,
-            status : "violated",
+            status : "unverified",
             tier   : "snapshot",
             subject: term.path,
-            message: "the state is declared but nothing reads it",
+            message: `the snapshot does not record this state${unread}`,
           });
           continue;
         }

@@ -373,7 +373,7 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
   let checked = 0;
   for (const [values, present, where] of states) {
     for (const [id, exists] of present) {
-      const condition = existence(model, id);
+      const condition = existence(model, id, values);
       if (condition === undefined || decided.has(id)) {
         continue;
       }
