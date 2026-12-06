@@ -443,6 +443,11 @@ export class Model {
   keyFallbacks: KeyFallbacks = { otherEditors: false };
   /** True for a model read from its JSON form, whose terms and kinds code did not build. */
   fromJSON = false;
+  /**
+   * The ids of guarantees written as code that a model read from JSON lacks, because the
+   * reader's code did not supply them. The checker reports each one as unverified.
+   */
+  readonly missingGuarantees: string[] = [];
 
   addKind(k: Kind) {
     const known = this.kinds.get(k.name);

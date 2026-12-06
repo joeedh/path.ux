@@ -15,12 +15,12 @@ import { makeTouchDiagramApp } from "../../scripts/uxmodel/mockapps/diagram_touc
 import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
 import { makeNotesApp } from "../../scripts/uxmodel/mockapps/notes";
 import { Clipboard, Modal, Searchable } from "../../scripts/uxmodel/mockapps/notes_protocols";
-import { type Model, type Snapshot } from "../../scripts/uxmodel/model";
+import { type Model, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { state, type Term } from "../../scripts/uxmodel/predicate";
 import { type TraceEvent, type TraceState } from "../../scripts/uxmodel/trace";
 import { toTouch, transformText } from "../../scripts/uxmodel/transform";
 import { bool, num } from "../../scripts/uxmodel/types";
-import { listed } from "./probe";
+import { listed, statusOf } from "./probe";
 
 // the touch profile's assumptions read the library's pointer facts
 const code = {
@@ -151,20 +151,28 @@ describe("the JSON form of a model", () => {
     await expect(afterText + "\n").toMatchFileSnapshot("./views/diagram.touch-after.txt");
   });
 
-  it("lists a guarantee written as code, which the form does not hold", () => {
+  it("lists a guarantee written as code, which the reader takes from code or reports", () => {
     const app = makeDiagramApp().app;
-    app.model.guarantee({
+    const rule: Rule = {
       kind : "custom",
       id   : "probe.code",
       why  : "A rule written as code.",
       text : "require nothing",
+      reads: {},
       check: () => [],
-    });
+    };
+    app.model.guarantee(rule);
     const json = schemaToJSON(app.model);
     expect(json.omitted).toEqual(["probe.code"]);
-    expect(readBack(app.model).model.guarantees.some((rule) => rule.id === "probe.code")).toBe(
-      false
-    );
+    const lacking = readBack(app.model).model;
+    expect(lacking.guarantees.some((r) => r.id === "probe.code")).toBe(false);
+    expect(statusOf(check(lacking, rulesFor(lacking, "desktop", [])), "probe.code")).toEqual([
+      "unverified",
+    ]);
+    const parsed = JSON.parse(JSON.stringify(json)) as SchemaJSON;
+    const supplied = schemaFromJSON(parsed, { ...code, guarantees: [rule] }).model;
+    expect(supplied.guarantees).toContain(rule);
+    expect(supplied.missingGuarantees).toEqual([]);
   });
 
   it("refuses two different terms with one path, and a value it cannot hold", () => {

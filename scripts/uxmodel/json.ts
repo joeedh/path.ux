@@ -141,8 +141,9 @@ export type RuleJSON =
  * - The readers of bound state. A term records only whether it is bound and watched, and the
  *   values come in a snapshot or a trace.
  * - The code of a protocol. A claim names its protocol, and the reader is given the protocols.
- * - A guarantee written as a `custom` rule. `omitted` lists their ids, and a caller adds such a
- *   rule to the model it reads, from its own code.
+ * - A guarantee written as a `custom` rule. `omitted` lists their ids. The reader takes each one
+ *   from `SchemaCode.guarantees`, and the checker reports one that code does not supply as
+ *   unverified.
  */
 export interface SchemaJSON {
   readonly format: typeof SCHEMA_FORMAT;
@@ -394,7 +395,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
     actions: { ...impl.actions },
   }));
   const guarantees: RuleJSON[] = [];
-  const omitted: string[] = [];
+  const omitted = [...model.missingGuarantees];
   for (const rule of model.guarantees) {
     if (rule.kind === "custom") {
       omitted.push(rule.id);
@@ -462,6 +463,8 @@ export interface SchemaCode {
    * rebuilt from its name is a different object, and the checker compares kinds by identity.
    */
   readonly kinds?: readonly Kind[];
+  /** The guarantees written as code, which the reader adds where the form lists their ids. */
+  readonly guarantees?: readonly Rule[];
 }
 
 /**
@@ -550,6 +553,14 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
     });
   }
   model.guarantees.push(...json.guarantees.map((rule) => ruleFromJSON(lookup, rule)));
+  for (const id of json.omitted) {
+    const supplied = code.guarantees?.find((rule) => rule.id === id);
+    if (supplied === undefined) {
+      model.missingGuarantees.push(id);
+    } else {
+      model.guarantees.push(supplied);
+    }
+  }
   model.waivers.push(...json.waivers.map((waiver) => ({ ...waiver })));
   model.definitions.push(
     ...json.definitions.map((entry) => ({

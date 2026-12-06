@@ -496,6 +496,16 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       });
     }
   }
+  for (const id of model.missingGuarantees) {
+    settled.push({
+      rule   : id,
+      status : "unverified",
+      tier   : "static",
+      subject: id,
+      message:
+        "the guarantee is written as code, which the JSON form does not hold; supply it in the reader's code to check it",
+    });
+  }
   return withdrawForStrayNames(settled, strayNames(model, rules));
 }
 
