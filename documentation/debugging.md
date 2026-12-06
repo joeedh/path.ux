@@ -521,3 +521,36 @@ Expected ID, not COMMA`.
 - **How to tell.** Run the spec with `--repeat-each=40` under several workers.
 - **Also.** Parallel copies of one spec share its artifact file, so a spec reads back the text it
   wrote rather than the file.
+
+## A recorded trace has an input the session never made, or presence wrong at its start
+
+- **Symptom.** A trace from `playwright/paint/uxmodel_recorder.spec.ts` has a `key ctrl+Control`
+  input before `key ctrl+Z`, and the checker breaks `conformance.keys` on it. Or the state
+  before the first input shows the controls of the mode the setup left behind.
+- **Cause.** Playwright's `press("Control+z")` sends a keydown for Control before the one for
+  Z, and each keydown is an input. The canvas's `on_keydown` is called with it and does not call
+  `preventDefault`, so the recorder can only say it was called. The presence comes from a setup
+  whose change no update pass had reached when the recorder read its first state.
+- **Fix.** Expect the modifier's own input. Await `screenPasses(page)` after a setup and before
+  `uxRecorder.start`.
+
+## A recorded state before an input already shows the input's effect
+
+- **Symptom.** A trace records an Escape that closed a menu with no menu open before it, or a
+  Space release with `canvases[n].spaceDown` already false before it.
+- **Cause.** A window runs its capture listeners in the order they were added. The menu wrangler
+  adds its keydown listener when FrameManager loads, and the canvas adds its Space listeners when
+  it starts, so both ran ahead of a recorder that added its own listeners at `start()`.
+- **Fix.** Hear inputs through scripts/uxadapter/input_tap.ts, and import it on the first line of
+  the page that records, before path.ux. Its listeners are added at evaluation, ahead of every
+  other.
+
+## Reading a snapshot moves `ctx.canvas`
+
+- **Symptom.** With two canvases, a key or a View menu command after a snapshot acts on the
+  canvas the snapshot read last, not the one last used.
+- **Cause.** Answering an instance's commands calls `push_ctx_active`, which moves the context
+  wrangler's `lasts` and `lastArea`, and `pop_ctx_active` does not move them back. UIBase's
+  `pushModal` also replaces the wrangler that `findInstance()` returns.
+- **Fix.** Ask through `withAreaContext` (scripts/uxadapter/area_context.ts), which saves the
+  wrangler's state and restores it, and makes the earlier wrangler current again.

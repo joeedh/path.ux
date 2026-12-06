@@ -44,6 +44,7 @@ import "../widgets/ui_listbox";
 import "../widgets/ui_table";
 import { AreaFlags } from "./ScreenArea";
 import { checkForTextBox } from "../widgets/ui_textbox";
+import { keyDispatchProbe, type KeyDispatch } from "./key_probe";
 import { startMenu } from "../menu/menu_ops";
 import { IsScreenTag, ZIndexes } from "./constants";
 import {
@@ -1024,6 +1025,7 @@ export class Screen<
 
   execKeyMap(e: KeyboardEvent) {
     let handled = false;
+    let taken: KeyDispatch | undefined;
 
     if (window.DEBUG?.keymap) {
       console.warn("execKeyMap called", e.keyCode, document.activeElement?.tagName);
@@ -1045,6 +1047,7 @@ export class Screen<
 
         if (keymap.handle(area.ctx, e)) {
           handled = true;
+          taken = { kind: "keymap", keymap, area };
           break;
         }
       }
@@ -1052,7 +1055,10 @@ export class Screen<
       area.pop_ctx_active();
     }
 
-    handled = handled || this.keymap.handle(this.ctx, e);
+    if (!handled && this.keymap.handle(this.ctx, e)) {
+      handled = true;
+      taken = { kind: "keymap", keymap: this.keymap };
+    }
 
     if (!handled && this.testAllKeyMaps) {
       for (const sarea of this.sareas) {
@@ -1066,6 +1072,7 @@ export class Screen<
         for (const keymap of sarea.area.getKeyMaps()) {
           if (keymap!.handle(sarea.area.ctx, e)) {
             handled = true;
+            taken = { kind: "keymap", keymap: keymap!, area: sarea.area };
             break;
           }
         }
@@ -1074,6 +1081,9 @@ export class Screen<
       }
     }
 
+    if (taken !== undefined) {
+      keyDispatchProbe()?.(taken);
+    }
     return handled;
   }
 
@@ -2738,8 +2748,10 @@ export class Screen<
   }
 
   on_keydown(e: KeyboardEvent) {
+    const probe = keyDispatchProbe();
     if (checkForTextBox(this, this.mpos[0], this.mpos[1])) {
       console.log("textbox detected");
+      probe?.({ kind: "text" });
       return;
     }
 
@@ -2751,8 +2763,19 @@ export class Screen<
     const active = this.sareas.active;
     if (!haveModal() && active?.on_keydown) {
       this.keysDown.set(keyId(e), active);
-      return active.on_keydown(e);
+      if (probe === undefined) {
+        return active.on_keydown(e);
+      }
+      const was = e.defaultPrevented;
+      const result = active.on_keydown(e);
+      probe({
+        kind     : "handler",
+        area     : active.area ?? active,
+        prevented: !was && e.defaultPrevented,
+      });
+      return result;
     }
+    probe?.(haveModal() ? { kind: "modal" } : { kind: "none" });
   }
 
   // a key-up goes where its key-down went, whatever is under the pointer by the time it comes

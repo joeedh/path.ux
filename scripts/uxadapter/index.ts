@@ -8,7 +8,12 @@ export { readLive, readSnapshot } from "./snapshot";
 export { wranglerState } from "./area_context";
 export type { SnapshotOptions, SnapshotRead } from "./snapshot";
 export { measuredSizes } from "./sizes";
+export { Recorder, RECORDER_TIMEOUT, notifiedTerms } from "./recorder";
+export type { ClosedBy, InputNote, RecorderOptions, ToolNote } from "./recorder";
 export { InUseTracker } from "./in_use";
+export { noteOwner, noteStep } from "./notes";
+export { traceToJSON } from "../uxmodel/json_trace";
+export type { TraceJSON } from "../uxmodel/json_trace";
 export type { MeasuredSizes, MeasuredState } from "./sizes";
 // the reader a page needs to take a snapshot against a schema it was handed
 export { schemaFromJSON } from "../uxmodel/json";

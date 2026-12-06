@@ -2,7 +2,11 @@ import { beforeAll, describe, expect, test } from "vitest";
 
 import { DataAPI } from "../scripts/path-controller/controller/controller";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
-import { activityOn } from "../scripts/path-controller/toolsys/activity";
+import {
+  flushPathNotifications,
+  notifyPathChange,
+} from "../scripts/path-controller/controller/pathwatch";
+import { activityOn, onPathNotify } from "../scripts/path-controller/toolsys/activity";
 import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
 import { ToolOp } from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
@@ -34,6 +38,15 @@ class TickOp extends ToolOp<{}, {}, ContextLike> {
   undo() {}
   exec() {}
 }
+/** An op whose exec gives a change notification, as a tool that writes the model does. */
+class NotifyingOp extends TickOp {
+  static override tooldef() {
+    return { toolpath: "ticks.notify", uiname: "Notify", inputs: {}, outputs: {} };
+  }
+  override exec() {
+    notifyPathChange("model.x");
+  }
+}
 /** A modal op that ends only when the test calls `modalEnd`. */
 class TickModal extends ToolOp<{}, {}, ContextLike> {
   started = false;
@@ -56,7 +69,7 @@ class TickModal extends ToolOp<{}, {}, ContextLike> {
   }
 }
 
-for (const cls of [TickOp, TickModal]) {
+for (const cls of [TickOp, NotifyingOp, TickModal]) {
   if (!ToolOp.isRegistered(cls as never)) {
     ToolOp.register(cls as never);
   }
@@ -127,6 +140,20 @@ describe("microtasks per toolstack call, with tracking off", () => {
       execOrRedo: await ticks(() => ctx.toolstack.execOrRedo(c, new TickOp())),
     };
     expect(found).toEqual({ execTool: 10, foldOrExec: 11, execOrRedo: 15 });
+  });
+
+  test("a tool that gives a change notification, with a notify listener added", async () => {
+    const c = fresh();
+    const heard: unknown[] = [];
+    const stop = onPathNotify((path) => heard.push(path));
+    try {
+      const found = await ticks(() => ctx.toolstack.execTool(c, new NotifyingOp()));
+      expect(found).toBe(10);
+      expect(heard).toEqual([]);
+    } finally {
+      stop();
+      flushPathNotifications();
+    }
   });
 
   test("undo, redo and rerun", async () => {

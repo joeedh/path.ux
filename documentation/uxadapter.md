@@ -264,6 +264,8 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
   its area draws. The shared `values`, `nodes` and `openScopes` leave the instanced scope out.
 - The snapshot names the instance in use only when the caller tracks it (`inUse`).
   `InUseTracker` takes it to be the area that last received a press or a key.
+- The recorder that writes traces against the same reader is described in
+  [The UX model recorder](uxrecorder.md).
 
 ## The paint app
 

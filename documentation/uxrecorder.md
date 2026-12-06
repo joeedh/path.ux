@@ -1,0 +1,193 @@
+# The UX model recorder
+
+`scripts/uxadapter/recorder.ts` records a running path.ux app as a trace of the UX model
+(`TraceEvent` in scripts/uxmodel/trace.ts). It holds nothing of any one app. The paint app's UX
+model page starts it (`window.uxRecorder.start(schema)` in paint/uxmodel/page.ts), and
+playwright/paint/uxmodel_recorder.spec.ts drives the sessions.
+
+The rule for a snapshot holds for a trace too. A record may leave a fact out, and must not record
+something the app did not show. Where the library cannot say who took an input, the record says so
+in an `unknown <reason>` taker rather than naming a guess.
+
+A trace written by the recorder uses three forms that the checker in scripts/uxmodel does not read
+yet:
+
+- `takenBy: "unknown <reason>"`, where the reason says what held the input or why nothing says;
+- `input: "other <event> <detail>"`, for a key's release and for a tool started outside any
+  input's dispatch;
+- a `notified` term carrying the instance it is about, as in
+  `canvases[n].zoom@paint_canvas#11`.
+
+The paint specs strip the `@instance` part before handing a trace to `traceFromJSON`
+(`forChecker` in playwright/paint/uxmodel_recorder_session.ts), and list what they will assert
+once the checker reads the forms in `AWAITING_CHECKER` in the same file.
+
+## Turning it on
+
+- `new Recorder(ctx, { model, families, surfaceOf, timeout, tracker }).start()` turns the tool
+  system's tracking on, sets the input tap, and sets the screen's key probe and the note sink. `stop()` removes all of them, reads the state after an input still
+  open, and turns tracking off again unless it was on before.
+- **The input tap** (scripts/uxadapter/input_tap.ts) adds capture listeners on `window` when it is
+  first evaluated. A window runs its capture listeners in the order they were added, and the menu
+  wrangler adds its own when FrameManager loads. A page that records therefore imports the tap
+  before anything else: paint/uxmodel/page.ts does so on its first line. Imported later, the menu
+  wrangler hears a key first, and an Escape that closes a menu is read with the menu already shut.
+- With no recorder running, the library carries three tests of an unset variable: the screen's
+  key probe (scripts/screen/key_probe.ts), the path watcher's notification hook
+  (`activityOn` in `notifyPathChange`), and the note sink (scripts/uxadapter/notes.ts).
+- `surfaceOf(target, area, scope)` names the surface under a pointer. The paint app names a
+  canvas's drawing `paint_canvas/view`. Without it the recorder uses the model's one surface of
+  the scope, and records no pointer input where there is none.
+
+## One record for each input
+
+| Input                          | Recorded as                 | When                                                                                                                                       |
+| ------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A key press                    | `key <chord>`               | each `keydown`, a modifier key and a repeat included                                                                                       |
+| A click on a menu row          | `click <popup>/<row key>`   | the `pointerdown`; its moves, its release and its `click` belong to it                                                                     |
+| A click on a menu-bar title    | `click menu/open:<popup>`   | the same                                                                                                                                   |
+| A click on a tool button       | `click <node>`              | the same                                                                                                                                   |
+| A press on a bound widget      | `edit <node>`               | the same                                                                                                                                   |
+| A press on a family member     | `click <member node>`       | the same                                                                                                                                   |
+| A `click` with no press        | as the rows above           | the `click` itself, as a focused button's Enter or code sends it                                                                           |
+| A pointer on a surface         | `pointer <event> <surface>` | each `pointerdown`, `pointermove`, `pointerup`, `pointercancel` and `wheel`; a press held on a surface keeps its surface until the release |
+| A key's release                | `other keyup <chord>`       | a `keyup` that does not belong to the key input still open                                                                                 |
+| A tool no input's dispatch ran | `other tool <command>`      | the tool's start, when no input's event is being dispatched                                                                                |
+
+A press on anything else (an area's empty chrome, a screen border) is no input of the model and
+is not recorded. A press and the `click` it ends are one input: the `click` completes the press
+that came before it, and starts an input of its own only when no press did.
+
+A press held on a control stays open until its release: the input does not settle while the
+button is down, and `waitingOn` names the release while it is held. A menu row runs its command on
+the release, so without this the command would land in no input.
+
+## What each field holds
+
+- **`input`, `scope`.** A key's scope is the open menu's popup, or the editor of
+  `screen.sareas.active`, which is where the screen sends keys. A press's scope is the area under
+  it, or the popup of the row.
+- **`instance`.** A press inside an area of an instanced scope, or a key the screen sends to one,
+  belongs to that area's instance. Every other input belongs to the instance in use.
+- **The instance in use** is the area of an instanced scope that last received a press or a key
+  (`InUseTracker` in scripts/uxadapter/in_use.ts). It is not `ctx.canvas`, which follows the
+  last context pushed. A state's `activeInstance` is the instance in use when it was read, so an
+  input that moves the instance in use has the old one before it and the new one after it.
+- **`takenBy`.**
+  - A key is named from what the screen reported through the key probe. A keymap that took it is
+    `keymap <id>` under the id the adapter gives it (`#n` included). A key the screen kept from
+    the keymaps for a focused text input is `field <node>` when a control of the model holds the
+    focus. An area's `on_keydown` is `keymap <scope>.on_keydown` only when the handler called
+    `preventDefault`. A modal handler is `machine <id>` once the app has noted an owner. Nothing
+    is `nothing`.
+  - A press on a control or a menu row is `control <node>`.
+  - A press on a family member or on a surface is `unknown …`, since only the app's listeners
+    serve it. It is `machine <id>` once the app has noted an owner.
+  - A key held by an open menu, by a modal tool (a stroke) or by another modal handler is
+    `unknown …`, naming the menu or the tool. These are read when the key arrives: from the menu
+    stack, `haveModal()` and the tools open. The screen never sees such a key, so the key probe
+    reports nothing for it.
+  - An area's `on_keydown` that did not `preventDefault` is `unknown …`, since nothing says
+    whether it used the key. A key's release is `unknown …` too.
+- **`command`, `ran`, `refusal`.**
+  - The command is the first tool the input started whose command the model declares
+    (`commandId` of the tool event's `command`).
+  - A tool belongs to the input whose event was being dispatched when the tool started,
+    counting up to the next macrotask. Any other tool (one a timer queued, for example) gets its
+    own record (`other tool …`).
+  - `ran` and `refusal` come from the command tool's end event. A tool with no end event when
+    the state after the input is read leaves `ran: false` with no refusal, the input not
+    settled, and the tool named in `waitingOn`.
+  - With no command, `ran` says whether any tool the input started ran. A tool the model does
+    not declare is kept in the input's note.
+  - A bound widget writes its datapath directly, through no tool, so an edit records
+    `ran: false` with the term in `notified`.
+- **`step`, `facts`.** These hold what the app passed to `noteStep` during the input. With no
+  call, a pointer input has no step, which the checker reads as a trace that does not name the
+  row.
+- **`before`, `after`.** Each state holds every term's value (each instance's own), each
+  command's answer, `pending` for an answer still a promise, `present` for each control the model
+  gives a presence condition, the instances, the instance in use, the focused field and the
+  noted owner. They are read by `readLive` (scripts/uxadapter/snapshot.ts), the synchronous core
+  of `readSnapshot`, without measuring sizes.
+- **A read leaves the app as it found it.** Answering an instance's commands pushes that area's
+  context, and pushing a context moves the context wrangler's last area, which `ctx.canvas` and
+  `ctx.activeArea` follow. An update pass does the same for every area in turn, and an open
+  popup's context proxy copies the wrangler as it was when the popup opened back onto it.
+  `keepingContext` (scripts/uxadapter/area_context.ts) saves the whole wrangler, and which
+  wrangler the modal system locks, and restores both. It wraps all of `readLive`, and each of
+  the update passes `readSnapshot` runs while it waits for the screen to settle; the frames in
+  between are the app's own. playwright/paint/uxmodel_read_unchanged.spec.ts holds both reads to
+  that, with a menu or a dropdown open, and with the screen's own passes paused so that a pass a
+  read ran would show.
+- **`notified`.** These are the terms whose change notifications (`notifyPathChange`, through
+  the activity hook `onPathNotify`) arrived while the input was open. A path reaches the terms on
+  its subtree and above it, with a member's key read as `[n]`. A term of an instanced scope carries
+  the instance after `@`: the instance whose key is in the path, or each open instance when the
+  path names none.
+- **`settled`, `waitingOn`.** These are described in the next section.
+
+## When the state after an input is read
+
+An input is settled when nothing any input started is still running: no tool open, no `canRun`
+answer or toolstack lock pending, no notification flush or debounce queued (`settleState()`). Where
+the input ran a tool or a notification arrived, the recorder also waits for two of the screen's
+update passes, which rebuild the controls a change shows. Without that wait, a control's presence
+would be read before the editor redraws it.
+
+The state after an input is read at the first of three moments.
+
+1. **It settled.** The recorder polls `settleState()` once a macrotask. It needs two settled reads
+   a macrotask apart and the update passes. The input is recorded `settled: true`.
+2. **The next input arrived.** The recorder's capture listener on `window` runs before any of the
+   app's listeners, reads the state once, and uses that one read as the state after the open input
+   and the state before the new one. The read calls getters, `canRun` (directly, so the tool system
+   counts nothing), and DOM reads that change no state. The input is recorded settled only if
+   `settleState()` says so at that moment and no update pass is owed.
+3. **The timeout passed** (3 seconds unless the options say otherwise). The input is recorded
+   not settled.
+
+An input that has not settled names what it waited on:
+
+- `tool` or `answer`, for a declared command's tool, by the stage it was in;
+- `flush`, for the notification flush;
+- `timer`, for a debounce (by datapath), the screen's update pass, the toolstack's lock, a
+  `canRun` answer of a tool the library does not name, and a tool the model does not declare
+  (the form has no other place to name it).
+
+The recorder holds no input back. It only reads.
+
+## A term that changes between two inputs
+
+Each input's state before it is read when the input arrives, so a change between two inputs shows
+as a difference between one input's state after it and the next input's state before it. The
+checker reports that as changed outside any input, unless the earlier input had not settled. The
+recorder keeps the notifications that arrived while no input was open in `between`; a tool that
+starts then is recorded as an `other tool` input.
+
+A key's release is recorded as an `other keyup` input, so the change it makes lands in a record.
+In the paint app, releasing Space clears `canvases[n].spaceDown` through the canvas's own window
+`keyup` listener, and the record of the release shows that change.
+
+## Sharing state
+
+Two reads that hold the same facts are one object: each read is keyed by `stateKey`, and a read
+equal to the last one is replaced by it. An input whose state did not change therefore shares its
+state with the inputs around it. `traceToJSON` writes each state in full, so the sharing does not
+survive the JSON form.
+
+A stroke of 500 pointer moves in the paint app recorded 503 inputs from 504 reads, two of them
+distinct. In memory that is two states and 503 small records. The JSON form was 5.5 MB, about
+5.4 KB for each state written.
+
+## What cannot be known
+
+- Whether an area's `on_keydown` used a key it did not `preventDefault`.
+- Whether the app's own listeners on a surface or a family member took a pointer.
+- Which tool queued another: a tool started from code after the input's dispatch gets its own
+  `other tool` record, and is not the input's command.
+- Which instance a notification is about, when its path names no member. It then names every
+  open instance, so a notification may name a canvas that did not change.
+- Which machine row a pointer fired, until the app calls `noteStep`.
+- Whether a change seen at the moment the next input arrived came from the open input or from
+  something else running then. Such an input is recorded not settled.

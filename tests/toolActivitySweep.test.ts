@@ -1,10 +1,15 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { DataAPI } from "../scripts/path-controller/controller/controller";
+import {
+  flushPathNotifications,
+  notifyPathChange,
+} from "../scripts/path-controller/controller/pathwatch";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import {
   activityOn,
   clearToolRoute,
+  onPathNotify,
   onToolEvent,
   openTools,
   pendingCanRun,
@@ -29,6 +34,8 @@ type Phase = "canRun" | "undoPre" | "exec" | "undo" | "modalStart";
 
 /** Each phase the sweep's ops saw called, in order, as `Class:phase`. */
 let calls: string[] = [];
+/** The paths a notify listener heard since the case's call, where one is listening. */
+let heard: (string | undefined)[] = [];
 
 /** How the sweep's ops behave in the case being run. */
 const behave: {
@@ -77,6 +84,9 @@ class SweepOp extends ToolOp<{}, {}, ContextLike> {
   }
   exec() {
     failAt(this.constructor.name, "exec");
+    // a tool that writes the model notifies its path
+    notifyPathChange("model.x");
+    calls.push(`${this.constructor.name}:notified`);
   }
   override execPost() {
     calls.push(`${this.constructor.name}:execPost`);
@@ -344,6 +354,7 @@ async function runCase(
   }
   events = [];
   calls = [];
+  heard = [];
   arrange(outcome);
 
   const call: Record<Entry, () => Promise<unknown>> = {
@@ -453,11 +464,26 @@ describe("tracking changes nothing the library does", () => {
       );
       return { ...observed, unhandled: unhandled.map(String) };
     };
-    const tracked = await observe();
+    // tracked, with a notify listener as a recorder adds one
+    const stop = onPathNotify((path) => heard.push(path));
+    let tracked: Awaited<ReturnType<typeof observe>>;
+    let trackedHeard: (string | undefined)[];
+    try {
+      tracked = await observe();
+      trackedHeard = [...heard];
+    } finally {
+      stop();
+      flushPathNotifications();
+    }
     fresh();
     setActivityTracking(false);
     const untracked = await observe();
+    flushPathNotifications();
     expect(untracked).toEqual(tracked);
+    // the listener heard each notification the case gave, and only those
+    expect(trackedHeard.filter((path) => path === "model.x").length).toBe(
+      tracked.calls.filter((c) => c === "SweepOp:notified").length
+    );
     // a case that changes nothing would compare equal however the copies drifted
     expect(tracked.calls.length).toBeGreaterThan(0);
   });

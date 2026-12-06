@@ -1,6 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DataAPI } from "../scripts/path-controller/controller/controller";
-import { flushPathNotifications } from "../scripts/path-controller/controller/pathwatch";
+import {
+  flushPathNotifications,
+  notifyPathChange,
+} from "../scripts/path-controller/controller/pathwatch";
 import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
 import { ToolOp, UndoFlags, type CanRunResult } from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
@@ -9,6 +12,7 @@ import { HotKey, _setModalAreaClass } from "../scripts/path-controller/util/simp
 import { setPathValueUndo } from "../scripts/core/base/ui_base_datapath";
 import {
   isSettled,
+  onPathNotify,
   onToolEvent,
   openTools,
   pendingCanRun,
@@ -481,6 +485,30 @@ describe("path work", () => {
     w.tick();
     expect(pendingPathWork().pollTicks).toBe(2);
     w.remove();
+  });
+});
+
+describe("change notifications", () => {
+  test("each is heard as it is given while tracking is on, and none while it is off", () => {
+    const heard: [string | undefined, string | undefined][] = [];
+    const stop = onPathNotify((path, prop) => heard.push([path, prop]));
+    try {
+      setActivityTracking(false);
+      notifyPathChange("doc.width");
+      expect(heard).toEqual([]);
+      setActivityTracking(true);
+      notifyPathChange("doc.width");
+      notifyPathChange(undefined, "zoom");
+      notifyPathChange();
+      expect(heard).toEqual([
+        ["doc.width", undefined],
+        [undefined, "zoom"],
+        [undefined, undefined],
+      ]);
+    } finally {
+      stop();
+      flushPathNotifications();
+    }
   });
 });
 

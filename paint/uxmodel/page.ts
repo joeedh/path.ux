@@ -1,10 +1,14 @@
+// first, so that the recorder hears each input ahead of every listener path.ux and the app add
+import "path.ux/scripts/uxadapter/input_tap.js";
 import type { CanRunResult, ContextLike } from "path.ux";
 import {
   InUseTracker,
   readLive,
   readSnapshot,
+  Recorder,
   schemaFromJSON,
   Selection,
+  traceToJSON,
   type AdapterContext,
   type SchemaJSON,
 } from "path.ux/uxadapter";
@@ -135,9 +139,10 @@ function shapeTargets() {
   return { shapeTargets: out };
 }
 
-// the canvas that last received input, heard from the page's load
+// the canvas that last received input, heard from the page's load; a recorder carries it on
 const tracker = new InUseTracker(adapterCtx);
-tracker.listen();
+let stopTracker = tracker.listen();
+let recorder: Recorder | undefined;
 
 /** One snapshot of the app against the schema a test read from it, with the shapes' targets. */
 function snapshot(schema: SchemaJSON) {
@@ -148,6 +153,44 @@ function snapshot(schema: SchemaJSON) {
     extras  : shapeTargets,
     inUse   : () => tracker.current(model),
   }).then(withoutSurface);
+}
+
+/** The surface a press lands on: a canvas's drawing, and nothing else of the app. */
+function paintSurface(target: Element, area: unknown) {
+  return area instanceof CanvasEditor && target === area.view?.canvas
+    ? "paint_canvas/view"
+    : undefined;
+}
+
+/** Starts recording a trace against the schema a test read, replacing any trace kept before. */
+function startRecorder(schema: SchemaJSON, timeout?: number) {
+  recorder?.stop();
+  stopTracker();
+  stopTracker = () => {};
+  const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
+  recorder = new Recorder(adapterCtx, {
+    model,
+    families: paintDeclarations.families,
+    timeout,
+    surfaceOf: paintSurface,
+    tracker,
+  });
+  recorder.start();
+}
+
+/** Stops the recorder, which keeps its trace, and hears the instance in use again. */
+function stopRecorder() {
+  if (recorder?.recording === true) {
+    recorder.stop();
+    stopTracker = tracker.listen();
+  }
+}
+
+function recorded() {
+  if (recorder === undefined) {
+    throw new Error("no recorder has been started");
+  }
+  return recorder;
 }
 
 type ListData = {
@@ -229,5 +272,31 @@ Object.assign(window, {
   readLiveNow: (schema: SchemaJSON) => {
     const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
     readLive(adapterCtx, { model, families: paintDeclarations.families });
+  },
+  uxRecorder: {
+    start  : startRecorder,
+    stop   : stopRecorder,
+    trace  : () => traceToJSON(recorded().trace),
+    notes  : () => recorded().notes,
+    inUse  : () => recorded().inUse(),
+    // what a test waits on, without the states
+    inputs: () =>
+      recorded().trace.map((event) => ({
+        input   : event.input,
+        command : event.command,
+        instance: event.instance,
+        takenBy : event.takenBy,
+        settled : event.settled,
+      })),
+    // the recorder itself, for a test that plants a fault in it
+    current: () => recorded(),
+    stats: () => {
+      const r = recorded();
+      return {
+        reads   : r.reads,
+        between : { notified: [...r.between.notified] },
+        distinct: new Set(r.trace.flatMap((event) => [event.before, event.after])).size,
+      };
+    },
   },
 });

@@ -385,6 +385,9 @@ Not seen by the events:
 - `pendingPathWork()` reports the path watcher's queued work, by datapath: whether the
   coalesced flush is scheduled, the watchers waiting for it (`dirty`), and the watchers whose
   `{ trailing: ms }` debounce is running (`debounced`).
+- `onPathNotify(listener)` hears each change notification the path watcher is given, with its
+  datapath or property name, while tracking is on. A recorder uses it to list the paths notified
+  during an input.
 - Polling is never pending. A watcher that polls re-reads its path on each `update()`, and the
   library cannot see the raw write it would catch, so `pollTicks` only counts the ticks.
 - `isSettled()` is true when no tool is open and no answer, lock, flush or debounce is pending.
