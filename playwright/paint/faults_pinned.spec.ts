@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { docToPage, nextFrames, openApp } from "./app";
+import { docToPage, nextFrames, openApp, screenPasses } from "./app";
 import { finish, rows, type Finished, run, shapeSetup, startProbe, touchScreen } from "./gestures";
+import { canvasViews, commandAt, pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
+import { openRows } from "./uxmodel_dom";
 import { openReader } from "./uxmodel_states";
 
 // Faults of the paint app's Layers list and canvas, pinned as the app behaves today. The step
@@ -319,4 +321,41 @@ test("FAULT: a zoom key on a canvas not yet drawn zooms about its corner", async
   const [cx, cy] = [zoomed.size[0] / 2, zoomed.size[1] / 2];
   expect(zoomed.after[0]).not.toBeCloseTo(cx + (panX - cx) * scale);
   expect(zoomed.after[1]).not.toBeCloseTo(cy + (panY - cy) * scale);
+});
+
+type ContextWindow = { C: { canvas?: { _area_id: number }; activeArea?: { _area_id: number } } };
+
+function contextCanvas(page: Page) {
+  return page.evaluate(() => {
+    const C = (window as unknown as ContextWindow).C;
+    return { canvas: C.canvas?._area_id, activeArea: C.activeArea?._area_id };
+  });
+}
+
+// An update pass pushes every area's context (ScreenArea.update), leaving ctx.canvas on the last
+// canvas in screen order; the screen runs one every 150 ms, and whole (completeUpdate) on a
+// resize, a regenerated layout, a loaded file and a theme edit
+test("FAULT: after an update pass a View menu command acts on the last canvas in screen order", async ({
+  page,
+}) => {
+  await openReader(page);
+  await splitCanvas(page);
+  const [first, second] = (await canvasViews(page)).map((v) => v.areaId);
+  await pointAtCanvas(page, 1);
+  await screenPasses(page);
+  await page.keyboard.press("=");
+  expect(await contextCanvas(page)).toEqual({ canvas: second, activeArea: second });
+  await screenPasses(page);
+  expect(await contextCanvas(page)).toEqual({ canvas: first, activeArea: first });
+
+  const zoom = async () => (await canvasViews(page)).map((v) => v.zoom);
+  const before = await zoom();
+  await page.locator('dropbox-x[name="View"]').click();
+  await expect.poll(async () => (await openRows(page)).length).toBeGreaterThan(0);
+  const row = await commandAt(page, "view.zoom(dir=1)");
+  await page.mouse.click(row.x, row.y);
+  await screenPasses(page);
+  const after = await zoom();
+  // the first canvas zoomed, and the second, which the user zoomed last, did not
+  expect(after.map((z, i) => z !== before[i])).toEqual([true, false]);
 });
