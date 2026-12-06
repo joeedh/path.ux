@@ -64,6 +64,7 @@ export class CanvasView<CTX extends IContextBase = IContextBase>
     this.canvas.style.touchAction = "none";
     this.shadow.appendChild(this.canvas);
 
+    // raw-listener: each press takes a row of the mode's gesture machine (paint/core/gestures.ts)
     this.canvas.addEventListener("pointerdown", (e) => this.host?.onViewPointerDown(e));
     this.canvas.addEventListener("pointermove", (e) => this.host?.onViewPointerMove(e));
     this.canvas.addEventListener("pointerleave", () => this.host?.onViewPointerLeave());

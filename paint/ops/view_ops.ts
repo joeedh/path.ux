@@ -9,6 +9,17 @@ import {
 } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
+import {
+  all,
+  fact,
+  IDLE,
+  keyEvent,
+  noFacts,
+  startGesture,
+  type GesturePress,
+  type GestureRow,
+  type GestureRun,
+} from "../core/gestures";
 import { checkAgain, paintCtx } from "./op_base";
 
 /** What the view commands need from a canvas editor. */
@@ -140,12 +151,56 @@ export class ViewActualSizeOp extends ToolOp<{}, {}, ContextLike> {
   }
 }
 
+/** The state of a canvas's machine while a pan runs. */
+export const PANNING = "panning";
+
+/**
+ * The rows every mode's machine starts with. The canvas turns a middle press, or a left press
+ * with Space held, into a pan before the mode sees it (canvas_editor.ts onViewPointerDown), and
+ * the pan then takes the rest.
+ */
+export const PAN_ROWS: readonly GestureRow[] = [
+  {
+    name: "pan.press",
+    from: IDLE,
+    on  : "press",
+    to  : PANNING,
+    when: {
+      any: [
+        fact("pointer.button", "middle"),
+        all(fact("pointer.button", "left"), fact("pointer.space", true)),
+      ],
+    },
+  },
+  { name: "pan.move", from: PANNING, on: "move", to: PANNING, does: "pan.move" },
+  { name: "pan.release", from: PANNING, on: "release", to: IDLE },
+  {
+    name    : "pan.cancel",
+    from    : PANNING,
+    on      : "cancel",
+    to      : IDLE,
+    does    : "pan.restore",
+    restores: true,
+  },
+  {
+    name    : "pan.escape",
+    from    : PANNING,
+    on      : "key:Escape",
+    to      : IDLE,
+    does    : "pan.restore",
+    restores: true,
+  },
+];
+
 /**
  * Drags one canvas's view. Escape puts the view back where it was. Every other key is
  * ignored, since the library's default would end the drag on the first repeat of Space.
  */
 export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
   host: ViewHost | undefined;
+  /** The press that started the op, set by the canvas, and the run it began once started. */
+  press: GesturePress | undefined;
+  gesture: GestureRun | undefined;
 
   private _start: { panX: number; panY: number; zoom: number } | undefined;
   private _lastX = 0;
@@ -168,6 +223,7 @@ export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
     checkAgain(this, ViewPanOp.canRun(ctx, this));
     this.host ??= viewOf(ctx);
     this._start ??= this.host!.getView();
+    this.gesture = startGesture(this.press);
     return super.modalStart(ctx);
   }
 
@@ -187,6 +243,7 @@ export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
       return;
     }
 
+    this.gesture?.take("pan.move", noFacts);
     const view = host.getView();
     host.setView(
       view.panX + e.clientX - this._lastX,
@@ -199,25 +256,31 @@ export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
 
   on_pointerup(e: PointerEvent) {
     if (this._ownPointer(e)) {
+      this.gesture?.take("pan.release", noFacts);
       this.modalEnd(false);
     }
   }
 
   on_pointercancel(e: PointerEvent) {
     if (this._ownPointer(e)) {
+      this.gesture?.take("pan.cancel", noFacts);
       this.modalEnd(true);
     }
   }
 
   on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
+      this.gesture?.take("pan.escape", noFacts);
       this.modalEnd(true);
+    } else {
+      this.gesture?.hold(keyEvent(e), noFacts);
     }
   }
 
   on_keyup(_e: KeyboardEvent) {}
 
   modalEnd(wasCancelled?: boolean) {
+    this.gesture = this.press = undefined;
     const start = this._start;
     if (wasCancelled && this.host && start) {
       this.host.setView(start.panX, start.panY, start.zoom);

@@ -1,14 +1,74 @@
 import { HotKey, type Container, type ContextLike, type KeyMap } from "path.ux";
 
+import {
+  all,
+  fact,
+  IDLE,
+  IGNORED_PRESS,
+  notFact,
+  REFUSAL_WRITES,
+  type GestureTable,
+} from "../core/gestures";
 import { PaintIcons } from "../core/icon_ids";
 import { ToolPaths } from "../core/toolpaths";
 import { ToolModes } from "../model/toolsettings";
-import { StrokeOp } from "../ops/stroke";
+import { STROKE_ROWS, STROKING, StrokeOp, strokeRequires } from "../ops/stroke";
 import { paintCtx } from "../ops/op_base";
-import { registerToolMode, ToolMode, type ModeEditor, type PickTarget } from "./toolmode";
+import { PAN_ROWS } from "../ops/view_ops";
+import {
+  registerToolMode,
+  ToolMode,
+  type ModeEditor,
+  type PickTarget,
+  type PressStart,
+} from "./toolmode";
+
+const strokePress = all(fact("pointer.button", "left"), notFact("pointer.target", "none"));
+
+/**
+ * The paint mode's machine on a canvas. A left press on the document starts a stroke, which is
+ * on the undo stack from the press; `onPointerDown` below makes that choice.
+ */
+export const PAINT_GESTURES: GestureTable = {
+  machine      : "canvas.paint",
+  mode         : "PAINT",
+  initial      : IDLE,
+  rows: [
+    ...PAN_ROWS,
+    {
+      name   : "stroke.press",
+      from   : IDLE,
+      on     : "press",
+      to     : STROKING,
+      when   : all(strokePress, { canRun: "paint.stroke" }),
+      command: "paint.stroke",
+    },
+    {
+      name: "stroke.refused",
+      from: IDLE,
+      on  : "press",
+      to  : IDLE,
+      when: all(strokePress, { not: { canRun: "paint.stroke" } }),
+      does: "refusal.show",
+    },
+    IGNORED_PRESS,
+    ...STROKE_ROWS,
+  ],
+  writes: {
+    ...REFUSAL_WRITES,
+    "pan.move"      : [],
+    "pan.restore"   : [],
+    "stroke.dab"    : [],
+    "stroke.finish" : [],
+    "stroke.restore": [],
+  },
+  preconditions: { "paint.stroke": { requires: strokeRequires } },
+};
 
 /** Paint mode: a press starts a stroke with the active brush. */
 export class PaintMode extends ToolMode {
+  readonly gestures = PAINT_GESTURES;
+
   def() {
     return { name: "paint", uiname: "Paint", icon: PaintIcons.PAINT_MODE };
   }
@@ -18,7 +78,7 @@ export class PaintMode extends ToolMode {
     keymap.add(new HotKey("]", [], ToolPaths.BRUSH_LARGER));
   }
 
-  onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget) {
+  onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget, press: PressStart) {
     if (e.button !== 0 || target.kind === "none") {
       return false;
     }
@@ -26,7 +86,7 @@ export class PaintMode extends ToolMode {
     const ctx = editor.ctx as ContextLike;
     const op = StrokeOp.fromBrush(ctx, target.x, target.y);
     op.host = editor;
-    editor.runTool(op, e);
+    editor.runGesture(op, e, { ...press, row: "stroke.press", refused: "stroke.refused" });
     return true;
   }
 

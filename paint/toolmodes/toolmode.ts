@@ -1,5 +1,7 @@
 import { KeyMap, type Container, type ContextLike, type ToolOp } from "path.ux";
 
+import type { GesturePress, GestureTable } from "../core/gestures";
+
 import type { StrokeHost } from "../ops/stroke";
 import type { ShapeGestureHost } from "../ops/shape_gestures";
 import type { ViewTransform } from "../render/view_render";
@@ -13,6 +15,12 @@ export type PickTarget =
   | { kind: "canvas"; x: number; y: number }
   | { kind: "shape"; x: number; y: number; id: number; layer: number };
 
+/** The run a press began and the facts the canvas computed for it, before a mode picks a row. */
+export type PressStart = Pick<GesturePress, "run" | "facts">;
+
+/** An op a press starts, which takes the press's row once it has passed its checks. */
+export type GestureOp = ToolOp & { press: GesturePress | undefined };
+
 /** What a mode may use of the canvas editor it acts in. */
 export interface ModeEditor extends StrokeHost, ShapeGestureHost {
   readonly ctx: unknown;
@@ -23,6 +31,8 @@ export interface ModeEditor extends StrokeHost, ShapeGestureHost {
   readonly hoverView: [number, number] | undefined;
   /** Runs a tool, showing the reason in the status line if it is refused. */
   runTool(op: ToolOp, e?: PointerEvent): void;
+  /** Runs the op a press started, and reports the press's row or its refused row. */
+  runGesture(op: GestureOp, e: PointerEvent, press: GesturePress): void;
   /** Reads a theme value of the canvas's style class. */
   getDefault(key: string): unknown;
 }
@@ -50,11 +60,22 @@ export abstract class ToolMode {
 
   abstract def(): ToolModeDef;
 
+  /** The mode's machine on a canvas, whose press rows `onPointerDown` chooses between. */
+  abstract readonly gestures: GestureTable;
+
   /** Adds the mode's hotkeys. */
   buildKeymap(_keymap: KeyMap) {}
 
-  /** Starts a modal op for a press, if the mode has one. Returns true when it handled the press. */
-  abstract onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget): boolean;
+  /**
+   * Starts a modal op for a press, if the mode has one, and hands it the row it takes. Returns
+   * true when it handled the press.
+   */
+  abstract onPointerDown(
+    e: PointerEvent,
+    editor: ModeEditor,
+    target: PickTarget,
+    press: PressStart
+  ): boolean;
 
   /** Called when the pointer moves over a canvas without a button held. */
   onHover(_editor: ModeEditor, _target: PickTarget) {}

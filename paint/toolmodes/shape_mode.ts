@@ -1,13 +1,41 @@
 import { HotKey, PackFlags, type Container, type ContextLike, type KeyMap } from "path.ux";
 
+import {
+  all,
+  fact,
+  IDLE,
+  IGNORED_PRESS,
+  notFact,
+  REFUSAL_WRITES,
+  type GestureTable,
+  type Guard,
+} from "../core/gestures";
 import { PaintIcons } from "../core/icon_ids";
 import { ToolPaths } from "../core/toolpaths";
 import { ShapeTypes } from "../model/shape";
 import { ShapeTools, ToolModes } from "../model/toolsettings";
 import { paintCtx } from "../ops/op_base";
-import { BoxSelectOp, CreateShapeOp, PickDragOp } from "../ops/shape_gestures";
+import { editableVectorLayer } from "../ops/shape_common";
+import {
+  BOX_ROWS,
+  BOXING,
+  BoxSelectOp,
+  CREATE_ROWS,
+  CREATING,
+  CreateShapeOp,
+  PICK_ROWS,
+  PICKING,
+  PickDragOp,
+} from "../ops/shape_gestures";
+import { PAN_ROWS } from "../ops/view_ops";
 import { drawShapeOverlay } from "../render/shape_render";
-import { registerToolMode, ToolMode, type ModeEditor, type PickTarget } from "./toolmode";
+import {
+  registerToolMode,
+  ToolMode,
+  type ModeEditor,
+  type PickTarget,
+  type PressStart,
+} from "./toolmode";
 
 /** The fields of the active shape the Tool tab shows, in order. */
 const SHAPE_FIELDS = [
@@ -44,11 +72,85 @@ const TOOL_SHAPES: Record<number, number> = {
   [ShapeTools.LINE]   : ShapeTypes.LINE,
 };
 
+const left = fact("pointer.button", "left");
+const drawing: Guard = { term: "tools.shapeTool", oneOf: ["RECT", "ELLIPSE", "LINE"] };
+
+/** A press row that starts `op` into `to` when its `canRun` holds, and its refused twin. */
+function pressRows(gesture: string, op: string, to: string, when: Guard) {
+  return [
+    {
+      name: `${gesture}.press`,
+      from: IDLE,
+      on  : "press" as const,
+      to,
+      when: all(when, { canRun: op }),
+    },
+    {
+      name: `${gesture}.refused`,
+      from: IDLE,
+      on  : "press" as const,
+      to  : IDLE,
+      when: all(when, { not: { canRun: op } }),
+      does: "refusal.show",
+    },
+  ];
+}
+
+/**
+ * The shape mode's machine on a canvas, in the order `onPointerDown` below decides a press: a
+ * drawing tool drags out a shape, and the select tool picks a shape or drags a box. Each gesture
+ * changes nothing until its release, which runs a separate command.
+ */
+export const SHAPE_GESTURES: GestureTable = {
+  machine      : "canvas.shape",
+  mode         : "SHAPE",
+  initial      : IDLE,
+  rows: [
+    ...PAN_ROWS,
+    ...pressRows(
+      "create",
+      "shape.create",
+      CREATING,
+      all(left, notFact("pointer.target", "none"), drawing)
+    ),
+    // a shape the pick finds is on a visible, unlocked vector layer, which is all canRun asks
+    {
+      name: "pick.press",
+      from: IDLE,
+      on  : "press",
+      to  : PICKING,
+      when: all(left, fact("pointer.target", "shape")),
+    },
+    ...pressRows("box", "shape.box_select", BOXING, all(left, fact("pointer.target", "canvas"))),
+    IGNORED_PRESS,
+    ...CREATE_ROWS,
+    ...PICK_ROWS,
+    ...BOX_ROWS,
+  ],
+  writes: {
+    ...REFUSAL_WRITES,
+    "pan.move"      : [],
+    "pan.restore"   : [],
+    "create.preview": [],
+    "pick.preview"  : [],
+    "box.preview"   : [],
+  },
+  preconditions: {
+    "shape.create"    : { requires: editableVectorLayer },
+    "shape.box_select": { requires: editableVectorLayer },
+    "shape.add"       : { requires: editableVectorLayer },
+    "shape.select"    : { opaque: "its ids are the picked shape or the shapes the box touched" },
+    "shape.translate" : { opaque: "its ids are the picked shape or the selection it is in" },
+  },
+};
+
 /**
  * Shape mode. With the select tool a press on a shape selects or moves it and a press on
  * empty canvas drags a selection box; with a drawing tool a press drags out a new shape.
  */
 export class ShapeMode extends ToolMode {
+  readonly gestures = SHAPE_GESTURES;
+
   def() {
     return { name: "shape", uiname: "Shape", icon: PaintIcons.SHAPE_MODE };
   }
@@ -71,7 +173,7 @@ export class ShapeMode extends ToolMode {
     keymap.add(new HotKey("Down", [], ToolPaths.SHAPE_DOWN));
   }
 
-  onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget) {
+  onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget, press: PressStart) {
     if (e.button !== 0 || target.kind === "none") {
       return false;
     }
@@ -80,11 +182,14 @@ export class ShapeMode extends ToolMode {
     const type = TOOL_SHAPES[tool];
 
     if (type !== undefined) {
-      editor.runTool(CreateShapeOp.fromPress(editor, e, type, target.x, target.y), e);
+      const op = CreateShapeOp.fromPress(editor, e, type, target.x, target.y);
+      editor.runGesture(op, e, { ...press, row: "create.press", refused: "create.refused" });
     } else if (target.kind === "shape") {
-      editor.runTool(PickDragOp.fromPress(editor, e, target.id, target.x, target.y), e);
+      const op = PickDragOp.fromPress(editor, e, target.id, target.x, target.y);
+      editor.runGesture(op, e, { ...press, row: "pick.press" });
     } else {
-      editor.runTool(BoxSelectOp.fromPress(editor, e, target.x, target.y), e);
+      const op = BoxSelectOp.fromPress(editor, e, target.x, target.y);
+      editor.runGesture(op, e, { ...press, row: "box.press", refused: "box.refused" });
     }
     return true;
   }

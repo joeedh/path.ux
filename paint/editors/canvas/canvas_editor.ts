@@ -16,13 +16,19 @@ import {
 
 import type { CanvasView, CanvasViewHost } from "./canvas_view";
 import "./canvas_view";
+import { GestureRun, IGNORED_PRESS, refuseGesture, type GesturePress } from "../../core/gestures";
 import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import type { ViewTransform } from "../../render/view_render";
 import { ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
 import type { StrokeHost } from "../../ops/stroke";
-import { getToolMode, type PickTarget, type ToolMode } from "../../toolmodes/toolmode";
+import {
+  getToolMode,
+  type GestureOp,
+  type PickTarget,
+  type ToolMode,
+} from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
 import "../../toolmodes/shape_mode";
 import { VectorLayer } from "../../model/layer";
@@ -285,29 +291,48 @@ paint.CanvasEditor {
   }
 
   /** Runs a tool started here, and shows the reason in the status line if it is refused. */
-  runTool(op: ToolOp, e?: PointerEvent) {
+  runTool(op: ToolOp, e?: PointerEvent, press?: GesturePress) {
     const ctx = this.ctx as unknown as ContextLike;
 
     ctx.toolstack.execTool(ctx, op, e).catch((err: unknown) => {
       if (!reportIfRefused(err, ctx)) {
         console.error(err);
+      } else if (press) {
+        refuseGesture(press);
       }
     });
   }
 
+  runGesture(op: GestureOp, e: PointerEvent, press: GesturePress) {
+    op.press = press;
+    this.runTool(op, e, press);
+  }
+
   onViewPointerDown(e: PointerEvent) {
-    if (!this.ctx || !this.view) {
+    const mode = this.mode;
+    if (!this.ctx || !this.view || !mode) {
       return;
     }
+
+    // the press starts a run of the mode's machine on this canvas, whichever row it takes
+    const [x, y] = this.view.eventToView(e);
+    const target = this.pick(x, y);
+    const facts = {
+      "pointer.button": e.button === 0 ? "left" : e.button === 1 ? "middle" : "other",
+      "pointer.space" : this._spaceDown,
+      "pointer.target": target.kind,
+    };
+    const run = new GestureRun(mode.gestures, this._area_id);
 
     if (e.button === 1 || (e.button === 0 && this._spaceDown)) {
       e.preventDefault();
-      this.runTool(ViewPanOp.fromEvent(this, e), e);
+      this.runGesture(ViewPanOp.fromEvent(this, e), e, { run, facts, row: "pan.press" });
       return;
     }
 
-    const [x, y] = this.view.eventToView(e);
-    this.mode?.onPointerDown(e, this, this.pick(x, y));
+    if (!mode.onPointerDown(e, this, target, { run, facts })) {
+      run.take(IGNORED_PRESS.name, () => facts);
+    }
   }
 
   onViewPointerMove(e: PointerEvent) {

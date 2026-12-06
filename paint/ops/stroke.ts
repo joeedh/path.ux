@@ -8,6 +8,17 @@ import {
   type ContextLike,
 } from "path.ux";
 
+import type { PathPreds } from "path.ux/uxadapter";
+
+import {
+  IDLE,
+  keyEvent,
+  noFacts,
+  startGesture,
+  type GesturePress,
+  type GestureRow,
+  type GestureRun,
+} from "../core/gestures";
 import { RasterLayer, type PixelRect } from "../model/layer";
 import type { PaintDocument } from "../model/document";
 import { BrushTypes } from "../model/brush";
@@ -43,6 +54,43 @@ export function strokeRefusal(doc: PaintDocument): string | undefined {
   return undefined;
 }
 
+/** `strokeRefusal` finds nothing: the UX model's precondition for a stroke. */
+export const strokeRequires = (p: PathPreds) =>
+  p.and(
+    p.memberOf("doc.activeLayer", "doc.layers"),
+    p.eq("activeLayer.isVector", false),
+    p.eq("activeLayer.visible", true),
+    p.eq("activeLayer.locked", false)
+  );
+
+/** The state of the paint mode's machine while a stroke runs. */
+export const STROKING = "stroking";
+
+/**
+ * The rows a stroke takes once it has started. The press row is the paint mode's
+ * (paint_mode.ts); the stroke is on the toolstack from that press.
+ */
+export const STROKE_ROWS: readonly GestureRow[] = [
+  { name: "stroke.move", from: STROKING, on: "move", to: STROKING, does: "stroke.dab" },
+  { name: "stroke.release", from: STROKING, on: "release", to: IDLE, does: "stroke.finish" },
+  {
+    name    : "stroke.cancel",
+    from    : STROKING,
+    on      : "cancel",
+    to      : IDLE,
+    does    : "stroke.restore",
+    restores: true,
+  },
+  {
+    name    : "stroke.escape",
+    from    : STROKING,
+    on      : "key:Escape",
+    to      : IDLE,
+    does    : "stroke.restore",
+    restores: true,
+  },
+];
+
 type StrokeInputs = {
   layer: IntProperty;
   points: FloatArrayProperty;
@@ -62,6 +110,9 @@ type StrokeInputs = {
 export class StrokeOp extends DocOp<StrokeInputs> {
   /** The editor the stroke was started in. Held only while it is modal. */
   host: StrokeHost | undefined;
+  /** The press that started the op, set by the canvas, and the run it began once started. */
+  press: GesturePress | undefined;
+  gesture: GestureRun | undefined;
 
   private _tiles: TileStore | undefined;
   private _spacer: DabSpacer | undefined;
@@ -130,6 +181,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
 
   modalStart(ctx: ContextLike) {
     this._begin(ctx);
+    this.gesture = startGesture(this.press);
     const promise = super.modalStart(ctx);
 
     // the press itself leaves a dab, so a click without movement paints
@@ -144,6 +196,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
       return;
     }
 
+    this.gesture?.take("stroke.move", noFacts);
     const events = e.getCoalescedEvents?.() ?? [];
     for (const ev of events.length > 0 ? events : [e]) {
       const [x, y] = host.eventToDoc(ev);
@@ -156,12 +209,14 @@ export class StrokeOp extends DocOp<StrokeInputs> {
 
   on_pointerup(e: PointerEvent) {
     if (this._ownPointer(e)) {
+      this.gesture?.take("stroke.release", noFacts);
       this.modalEnd(false);
     }
   }
 
   on_pointercancel(e: PointerEvent) {
     if (this._ownPointer(e)) {
+      this.gesture?.take("stroke.cancel", noFacts);
       this.modalEnd(true);
     }
   }
@@ -169,11 +224,15 @@ export class StrokeOp extends DocOp<StrokeInputs> {
   on_keydown(e: KeyboardEvent) {
     // every other key is ignored; the library's default would end the stroke on Space
     if (e.key === "Escape") {
+      this.gesture?.take("stroke.escape", noFacts);
       this.modalEnd(true);
+    } else {
+      this.gesture?.hold(keyEvent(e), noFacts);
     }
   }
 
   modalEnd(wasCancelled?: boolean) {
+    this.gesture = this.press = undefined;
     const ctx = this.modal_ctx;
     if (!wasCancelled && ctx) {
       this._finish(ctx);
