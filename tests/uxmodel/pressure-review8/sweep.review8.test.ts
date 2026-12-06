@@ -157,8 +157,9 @@ describe("review 8 sweep: the declared dispatch", () => {
     expect(lines(out).filter((line) => line.startsWith("conformance.controls"))).toEqual([
       "conformance.controls violated: input 0 (click a/cmd:r8d.save) reached r8d.open, and the control declares r8d.save",
     ]);
-    // review 9: none of the three reads the control's command, since the route is by hotkey
-    expect(statuses(out)).toEqual(["en proved", "rt proved", "nd proved"]);
+    // review 10: a button route rests on its control's command, and the route rule judges every
+    // route to the command to say which ways it has, the button among them
+    expect(statuses(out)).toEqual(["en proved", "rt unverified", "nd proved"]);
   });
 });
 

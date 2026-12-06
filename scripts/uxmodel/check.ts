@@ -2,6 +2,7 @@ import {
   commandClaimsOf,
   definitionPred,
   handlerWritesId,
+  profileId,
   restsOn,
   type Assumption,
   type Finding,
@@ -38,6 +39,8 @@ import { DESKTOP, rowProblem, startCommand, transitionText, type Profile } from 
 import {
   familyMember,
   implId,
+  nodeId,
+  type NodeDef,
   protocolRules,
   type Implementation,
   type Model,
@@ -47,12 +50,14 @@ import {
 import {
   always,
   evalRecorded,
+  nonEmpty,
   predText,
   termsOf,
   validateTerm,
   type Pred,
   type Term,
 } from "./predicate";
+import { isUnstated, presentId, reachableWhen } from "./presence";
 import { recordSearched, satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkTraceRule } from "./trace_rules";
@@ -60,6 +65,11 @@ import { typeText, type StateType } from "./types";
 
 export type { Evidence, Finding, RuleSet, Status, Tier } from "./check_frame";
 
+/**
+ * Tells whether a term of type `a` fills a slot that needs `b`. The types match exactly, except
+ * that an ordered set fills a slot that needs a set, as an ordered set is a set; a plain set does
+ * not fill a slot that needs an order.
+ */
 function sameType(a: StateType, b: StateType): boolean {
   if (a.t !== b.t) {
     return false;
@@ -73,7 +83,7 @@ function sameType(a: StateType, b: StateType): boolean {
     case "optional":
       return sameType(a.of, (b as typeof a).of);
     case "set":
-      return a.ordered === (b as typeof a).ordered && sameType(a.of, (b as typeof a).of);
+      return (a.ordered || !(b as typeof a).ordered) && sameType(a.of, (b as typeof a).of);
     default:
       return true;
   }
@@ -516,11 +526,15 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   for (const rule of rules.rules) {
     const {
-      result: { result: found, terms },
+      result: { result: found, terms, handed },
       touched,
     } = touching(model, (viewed) =>
       recordSearched(() => checkRule({ ...frame, model: viewed }, rule))
     );
+    // the static results this rule decided, which together rest on all that a search finding no
+    // state was handed; one result names those among them that share state with what it asked
+    const decided: number[] = [];
+    const handedIds = handedClaims(frame, handed);
     // a rule written as code may read the model through its own references, past the view
     const read = rule.kind === "custom" ? undefined : touched;
     const types = typesOf(terms);
@@ -536,14 +550,29 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         ...commandClaims(frame, rule, finding.subject),
       ];
       const stated = finding.given ?? [];
-      if (finding.status === "proved") {
-        const consulted = restsOn(frame, consultedBy(frame, rule, finding.subject));
+      if (
+        finding.tier === "static" &&
+        (finding.status === "proved" || finding.status === "violated")
+      ) {
+        const consulted = restsOn(frame, consultedBy(frame, rule, finding.subject)).filter((id) =>
+          handedIds.includes(id)
+        );
         const given = [...new Set([...consulted, ...handlers, ...stated])];
+        decided.push(out.length);
         add([given.length > 0 ? { ...finding, given } : finding], read);
       } else if (finding.status === "violated" && handlers.length + stated.length > 0) {
         add([{ ...finding, given: [...handlers, ...stated] }], read);
       } else {
         add([finding], read);
+      }
+    }
+    // an assumption or a declared condition the solver was handed that no result of the rule
+    // names is named by all of them, as which one used it is not known
+    const named = new Set(decided.flatMap((i) => out[i]!.given ?? []));
+    const missing = handedIds.filter((id) => !named.has(id));
+    if (missing.length > 0) {
+      for (const i of decided) {
+        out[i] = { ...out[i]!, given: [...(out[i]!.given ?? []), ...missing] };
       }
     }
   }
@@ -688,6 +717,24 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   return withdrawForStrayNames(local, strayNames(model, rules, evidence));
 }
 
+/**
+ * Names what a set of predicates handed to the solver rests on: the assumptions, invariants and
+ * definitions among them, the profile's assumptions, and declared presence conditions.
+ */
+function handedClaims(frame: Frame, handed: ReadonlySet<Pred>): string[] {
+  const { model, profile } = frame;
+  return [
+    ...frame.assumptions.filter((entry) => handed.has(entry.pred)).map((entry) => entry.id),
+    ...(profile.assume.some((pred) => handed.has(pred)) ? [profileId(profile)] : []),
+    ...[...model.nodes]
+      .filter(([, node]) => node.present !== undefined && handed.has(node.present))
+      .map(([id]) => presentId(id)),
+    ...model.families
+      .filter((family) => family.present !== undefined && handed.has(family.present))
+      .map((family) => presentId(nodeId({ scope: family.scope, key: family.pattern }))),
+  ];
+}
+
 /** Tells whether a waiver's reason was judged for the profile a rule set is checked under. */
 function judgedFor(waiver: Waiver, rules: RuleSet, profile: Profile): boolean {
   return waiver.profiles === undefined
@@ -724,15 +771,21 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
         keymap.bindings.some((binding) => normalizeChord(binding.chord) === chord)
       )
       .flatMap((keymap) => (keymap.when ? [keymap.when] : []));
-  // a route by a control rests on the control's presence as well as a key's on its keymap
+  // a route by a control rests on the control's presence and its command's precondition, as a
+  // key's on its keymap
   const ofCommand = (command: string): Pred[] =>
     model.routesTo(command).flatMap((route) => {
       if (route.via === "hotkey") {
         return ofChord(normalizeChord(route.chord ?? ""));
       }
-      const present = route.node === undefined ? undefined : model.presenceOf(route.node);
-      return present === undefined ? [] : [present];
+      const { when } = reachableWhen(model, route.node, route.scope);
+      const requires = model.commands.get(command)?.requires;
+      return when === undefined || isUnstated(when)
+        ? []
+        : [when, ...(requires === undefined ? [] : [requires])];
     });
+  const present = (nodes: readonly NodeDef[]) =>
+    nodes.flatMap((node) => (node.present === undefined ? [] : [node.present]));
   const machines = machinesConsulted(frame, rule, subject).flatMap(ofMachine);
 
   switch (rule.kind) {
@@ -742,6 +795,20 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
       return [...model.keymaps.values()].flatMap((keymap) => (keymap.when ? [keymap.when] : []));
     case "press-covered":
       return [...machines, rule.within];
+    case "max-controls":
+      return present(
+        [...model.nodes.values()].filter(
+          (node) => node.scope === subject && node.roles.includes(rule.role)
+        )
+      );
+    case "unique-keys":
+      return [
+        ...present([...model.nodes.values()]),
+        ...model.families.flatMap((family) => [
+          nonEmpty(family.members),
+          ...(family.present === undefined ? [] : [family.present]),
+        ]),
+      ];
     case "route":
       return [...ofCommand(subject), ...machines, ...(rule.when === undefined ? [] : [rule.when])];
     case "consistent-via":

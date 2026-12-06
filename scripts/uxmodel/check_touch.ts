@@ -1,5 +1,5 @@
 import { type Finding } from "./check_frame";
-import { nodeId, type FamilyDef, type Model, type RouteDef } from "./model";
+import { familyMember, nodeId, type FamilyDef, type Model, type RouteDef } from "./model";
 
 /**
  * What a computation read of a model's declarations, as tokens: `command` for a scan of the
@@ -35,7 +35,30 @@ const listTables = {
   routes  : (route: RouteDef) => `route:${route.command}`,
 } as const;
 
-type Wrap = (value: object, token: string) => object;
+type Wrap = (value: object, token: string, implied?: (key: string) => string[]) => object;
+
+/**
+ * What reading a route's node reads besides: a press on a button or a menu row runs the command
+ * the control declares, so the route rests on that declaration of the node or of its family.
+ */
+function routeImplies(model: Model, route: RouteDef): (key: string) => string[] {
+  return (key) => {
+    if (key !== "node" || route.node === undefined || !["button", "menu"].includes(route.via)) {
+      return [];
+    }
+    const node = route.node;
+    return [
+      `node:${node}#command`,
+      ...model.families
+        .filter(
+          (family) =>
+            familyMember(family, node) !== undefined ||
+            nodeId({ scope: family.scope, key: family.pattern }) === node
+        )
+        .map((family) => `${familyToken(family)}#command`),
+    ];
+  };
+}
 
 function viewOf<V extends object>(
   map: ReadonlyMap<string, V>,
@@ -90,14 +113,17 @@ function listOf<V extends object>(
   table: string,
   token: (def: V) => string,
   touched: Set<string>,
-  wrap: Wrap
+  wrap: Wrap,
+  implied?: (def: V) => (key: string) => string[]
 ): V[] {
   return new Proxy(list as V[], {
     get(target, key, receiver) {
       if (typeof key === "string" && (key === "length" || /^\d+$/.test(key))) {
         touched.add(table);
         const def = Reflect.get(target, key, receiver) as unknown;
-        return typeof def === "object" && def !== null ? wrap(def, token(def as V)) : def;
+        return typeof def === "object" && def !== null
+          ? wrap(def, token(def as V), implied?.(def as V))
+          : def;
       }
       return Reflect.get(target, key, receiver) as unknown;
     },
@@ -114,7 +140,7 @@ export function touching<T>(
 ): { readonly result: T; readonly touched: Touched } {
   const touched = new Set<string>();
   const wrappers = new WeakMap<object, object>();
-  const wrap: Wrap = (value, token) => {
+  const wrap: Wrap = (value, token, implied) => {
     const known = wrappers.get(value);
     if (known !== undefined) {
       return known;
@@ -122,6 +148,7 @@ export function touching<T>(
     const field = (key: string | symbol) => {
       if (typeof key === "string") {
         touched.add(`${token}#${key}`);
+        implied?.(key).forEach((also) => touched.add(also));
       }
     };
     const proxy = new Proxy(value, {
@@ -155,7 +182,9 @@ export function touching<T>(
       } else if (key === "families") {
         view = listOf(target.families, "family", listTables.families, touched, wrap);
       } else if (key === "routes") {
-        view = listOf(target.routes, "route", listTables.routes, touched, wrap);
+        view = listOf(target.routes, "route", listTables.routes, touched, wrap, (route) =>
+          routeImplies(target, route)
+        );
       }
       if (view === undefined) {
         return value;

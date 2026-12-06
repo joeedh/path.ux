@@ -3,6 +3,7 @@ import { hasEvent, rowProblem, startCommand, type Profile } from "./machine";
 import { type CommandStart, type CommandStarts } from "./machine_paths";
 import { type Model } from "./model";
 import { always, and, never, not, or, type Pred } from "./predicate";
+import { isUnstated, reachableWhen } from "./presence";
 import { satisfiable } from "./solve";
 
 /** Tells whether a scope can be brought up: any scope but a popup that no control opens. */
@@ -37,7 +38,8 @@ function startParts(model: Model, machine: string, command: string, pre: Pred): 
 
 /** What a command needs to start a machine, or why it never does, and the machines tried before it. */
 type RouteCondition =
-  { readonly pre: Pred; readonly before: readonly string[] } | { readonly none: string };
+  | { readonly pre: Pred; readonly before: readonly string[]; readonly doubt?: string }
+  | { readonly none: string };
 
 /**
  * Says when a command runs by a route that starts a machine, as the mock host does it: by a key
@@ -61,14 +63,20 @@ function routeCondition(
     return { none: `no surface lists ${machine}, so no command reaches it` };
   }
   const conditions: Pred[] = [];
+  const unstated: string[] = [];
   for (const route of model.routesTo(command)) {
     if (route.via === "gesture") {
       continue;
     }
     if (route.via !== "hotkey") {
-      // a control that exists only in some states runs the command only there
+      // a control that exists only in some states runs the command only there, and one whose
+      // states cannot be said is taken as always there, with a doubt
       if (hasEvent(profile, "press") && canOpen(model, route.scope)) {
-        conditions.push(model.presenceOf(route.node ?? "") ?? always);
+        const { when } = reachableWhen(model, route.node, route.scope);
+        if (isUnstated(when)) {
+          unstated.push(when.unstated);
+        }
+        conditions.push(when === undefined || isUnstated(when) ? always : when);
       }
       continue;
     }
@@ -103,6 +111,7 @@ function routeCondition(
   return {
     pre   : and(def.requires ?? always, or(...conditions)),
     before: [...new Set(before)].filter((id) => id !== machine),
+    ...(unstated.length > 0 ? { doubt: unstated.join(", and ") } : {}),
   };
 }
 
@@ -161,6 +170,7 @@ export function commandStarts(
     const opaque = model.commands.get(command)?.opaque === true;
     const { rivals } = startRivals(model, machine, command, profile, assume);
     const doubts = [
+      ...(start.doubt === undefined ? [] : [start.doubt]),
       ...(opaque ? [`${command} decides in code the model cannot read whether it runs`] : []),
       ...(rivals.length > 0
         ? [`${rivals.join(", ")} also start on ${command} and may take it first`]

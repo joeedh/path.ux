@@ -220,14 +220,6 @@ command diagram.save enabled
 command diagram.select_all enabled
 command diagram.select_none enabled
 command diagram.select_only enabled
-node canvas.menu.edit/cmd:diagram.copy absent
-node canvas.menu.edit/cmd:diagram.delete absent
-node canvas.menu.edit/cmd:diagram.duplicate absent
-node canvas.menu.edit/cmd:diagram.paste absent
-node canvas.menu.file/cmd:diagram.save absent
-node canvas.menu.select/cmd:diagram.invert_selection absent
-node canvas.menu.select/cmd:diagram.select_all absent
-node canvas.menu.select/cmd:diagram.select_none absent
 node canvas/cmd:diagram.delete present enabled
 node canvas/cmd:diagram.draw_ellipse present enabled
 node canvas/cmd:diagram.draw_rect present enabled
@@ -267,7 +259,7 @@ proved (37)
   [static] house.no-dead-bindings: canvas: each of 11 binding(s) reachable from canvas can run
   [static] house.no-dead-bindings: outline: each of 4 binding(s) reachable from outline can run
   [static] house.every-command-is-visible: diagram.select_all: reachable by button, menu, hotkey
-  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
+  [static] house.every-command-is-visible: diagram.select_none: reachable by button, menu, gesture, hotkey
   [static] house.every-command-is-visible: diagram.delete: reachable by button, menu, hotkey
   [static] house.every-command-is-visible: diagram.draw_rect: reachable by button, hotkey
   [static] house.every-command-is-visible: diagram.draw_ellipse: reachable by button, hotkey
@@ -277,7 +269,7 @@ proved (37)
   [static] house.every-command-is-visible: diagram.copy: reachable by menu, hotkey
   [static] house.every-command-is-visible: diagram.paste: reachable by menu, hotkey
   [static] house.every-command-is-visible: diagram.duplicate: reachable by menu, hotkey
-  [static] house.every-command-is-visible: diagram.select_only: reachable by button
+  [static] house.every-command-is-visible: diagram.select_only: reachable by button where doc.shapes is not empty (given present:outline/item:Shape/*)
   [static] house.select-all-key: Selection.selectAll: 2 editor(s) agree on ctrl+A
   [static] house.select-none-key: Selection.selectNone: 2 editor(s) agree on Escape
   [static] house.no-borrowed-keys: canvas: no key pressed in canvas reaches another editor's keymap
@@ -288,9 +280,9 @@ proved (37)
   [static] house.machines-sound: canvas.pick: 11 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events (given Selection.active-is-selected@canvas, Selection.items-exist@canvas, command-writes:diagram.select_none)
   [static] house.min-target: nodes: each of 21 control(s) declares at least 20 pixels
   [static] Selection.selectAll.route@canvas: diagram.select_all: reachable from canvas by button, menu, hotkey
-  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
+  [static] Selection.selectNone.route@canvas: diagram.select_none: reachable from canvas by button, menu, gesture, hotkey
   [static] Selection.selectAll.route@outline: diagram.select_all: reachable from outline by button, hotkey
-  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button, hotkey (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
+  [static] Selection.selectNone.route@outline: diagram.select_none: reachable from outline by button, hotkey
   [static] canvas.delete-works-on-a-selection: diagram.delete: enabled whenever doc.selection is not empty
   [static] canvas.select-all-works-on-a-selection: diagram.select_all: enabled whenever doc.selection is not empty (given Selection.active-is-selected@canvas, Selection.items-exist@canvas)
   [static] canvas.no-placing-outside-a-drawing-tool: diagram.place_shape: disabled whenever doc.mode is Select

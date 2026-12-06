@@ -11,7 +11,7 @@ import { houseRules } from "../../../scripts/uxmodel/mockapps/house_rules";
 import { makeNotesApp } from "../../../scripts/uxmodel/mockapps/notes";
 import { Clipboard, Modal, Searchable } from "../../../scripts/uxmodel/mockapps/notes_protocols";
 import { keymap, tool, type App } from "../../../scripts/uxmodel/mockhost/host";
-import { type Model } from "../../../scripts/uxmodel/model";
+import { type Model, type NodeDef } from "../../../scripts/uxmodel/model";
 import { eq, state } from "../../../scripts/uxmodel/predicate";
 import { bool, kind, str } from "../../../scripts/uxmodel/types";
 import { appOf, Probe } from "../probe";
@@ -93,6 +93,50 @@ const faults: Record<string, (model: Model) => void> = {
   "definition clash": (m) => {
     m.define(flag, eq(flag, true));
     m.define(flag, eq(flag, false));
+  },
+  // review 10: presence conditions and routes through families
+  "conditional node": (m) => {
+    m.addTerm(flag);
+    const [id, node] = [...m.nodes].find(([, n]) => n.command !== undefined)!;
+    (m.nodes as Map<string, NodeDef>).set(id, { ...node, present: eq(flag, true) });
+  },
+  "conditional opener": (m) => {
+    m.addTerm(flag);
+    const found = [...m.nodes].find(([, n]) => n.opens !== undefined);
+    if (found !== undefined) {
+      (m.nodes as Map<string, NodeDef>).set(found[0], { ...found[1], present: eq(flag, true) });
+    }
+  },
+  "presence clash": (m) => {
+    m.addTerm(flag);
+    m.addNode({ ...first(m.nodes), present: eq(flag, false) });
+  },
+  "requires clash": (m) => {
+    m.addTerm(flag);
+    const command = [...m.commands.values()].find((c) => c.requires === undefined);
+    if (command !== undefined) {
+      m.addCommand({ ...command, requires: eq(flag, true) });
+    }
+  },
+  "conditional family": (m) => {
+    m.addTerm(flag);
+    if (m.families[0] !== undefined) {
+      m.families[0] = { ...m.families[0], present: eq(flag, true) };
+    }
+  },
+  "member route": (m) => {
+    const family = m.families[0];
+    if (family?.command !== undefined) {
+      const node = `${family.scope}/${family.pattern.replace("*", "r9l-member")}`;
+      m.addRoute({ command: family.command, via: "button", scope: family.scope, node });
+    }
+  },
+  "pattern route": (m) => {
+    const family = m.families[0];
+    if (family?.command !== undefined) {
+      const node = `${family.scope}/${family.pattern}`;
+      m.addRoute({ command: family.command, via: "menu", scope: family.scope, node });
+    }
   },
 };
 

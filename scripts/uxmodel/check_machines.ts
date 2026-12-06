@@ -6,6 +6,7 @@ import { carriesFacts, firingRows, machineIssues, type Surroundings } from "./ma
 import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
 import { always, and, never, not, or, predText, type Pred } from "./predicate";
+import { isUnstated, reachableWhen } from "./presence";
 import { implies, satisfiable, witnessText } from "./solve";
 import { evalTraceRule, strayFrom, strayText } from "./trace_rules";
 
@@ -371,10 +372,13 @@ export function checkPressCovered(
     });
     const assume = [...profile.assume, ...frame.assume];
     // a surface that exists only in some states takes presses only there
-    const present = model.presenceOf(surface.node);
+    const { when: present } = reachableWhen(model, surface.node, surface.scope);
+    const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
+    if (isUnstated(present)) {
+      return { ...base, status: "unverified", message: present.unstated };
+    }
     const within = present === undefined ? rule.within : and(rule.within, present);
     const result = implies(within, handled.length === 0 ? never : or(...handled), assume);
-    const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
     // a rule about presses that cannot occur says nothing, as the `enabled` rule does
     if (!hasEvent(profile, "press") || satisfiable(within, assume).status === "no") {
       return {

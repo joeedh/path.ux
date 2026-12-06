@@ -1,11 +1,14 @@
 import {
+  always,
   and,
   atomsOf,
   evalPred,
   not,
+  or,
   predText,
   sameValue,
   termsOf,
+  type Env,
   type Pred,
   type Term,
 } from "./predicate";
@@ -219,21 +222,34 @@ function typedDomain(term: Term, all: Map<string, unknown[]>): unknown[] | strin
   return members;
 }
 
-const recorders: Set<Term>[] = [];
+const recorders: { readonly terms: Set<Term>; readonly handed: Set<Pred> }[] = [];
+
+// every predicate inside one, itself included
+function partsOf(pred: Pred, out: Set<Pred>): void {
+  out.add(pred);
+  if (pred.op === "and" || pred.op === "or") {
+    pred.args.forEach((arg) => partsOf(arg, out));
+  } else if (pred.op === "not") {
+    partsOf(pred.arg, out);
+  }
+}
 
 /**
  * Runs `work`, and lists every term whose values the solver searched while it ran, including the
  * terms of the assumptions it picked. A result that came from such a search rests on the declared
- * type of each of them.
+ * type of each of them. `handed` holds every predicate, and every part of one, of a search that
+ * found no state, so an assumption or a declared condition such an answer rests on can be found
+ * by identity.
  */
 export function recordSearched<T>(work: () => T): {
   readonly result: T;
   readonly terms: Set<Term>;
+  readonly handed: Set<Pred>;
 } {
-  const terms = new Set<Term>();
-  recorders.push(terms);
+  const record = { terms: new Set<Term>(), handed: new Set<Pred>() };
+  recorders.push(record);
   try {
-    return { result: work(), terms };
+    return { result: work(), ...record };
   } finally {
     recorders.pop();
   }
@@ -243,11 +259,11 @@ export function recordSearched<T>(work: () => T): {
  * Searches for an assignment of abstract values that makes every predicate true. The search
  * covers every value of each term the predicates mention, within the universes built above.
  */
-function findModel(preds: readonly Pred[]): SolveResult {
+function findModel(preds: readonly Pred[], extra?: (env: Env) => boolean): SolveResult {
   const all = and(...preds);
   const terms = termsOf(all);
   for (const record of recorders) {
-    terms.forEach((term) => record.add(term));
+    terms.forEach((term) => record.terms.add(term));
   }
   const atoms = atomsOf(all);
   // a threshold that is not a whole number has no witness count, and NaN holds of no set
@@ -311,7 +327,7 @@ function findModel(preds: readonly Pred[]): SolveResult {
 
   const walk = (depth: number): boolean => {
     if (depth === terms.length) {
-      return agree(current) && evalPred(all, env);
+      return agree(current) && evalPred(all, env) && (extra?.(env) ?? true);
     }
     for (const value of domains[depth]) {
       current[depth] = value;
@@ -330,13 +346,19 @@ function findModel(preds: readonly Pred[]): SolveResult {
         !(term.none !== undefined && witness.get(term) === undefined) &&
         !fits(term.type, witness.get(term), standIns)
     );
-    if (misfit !== undefined || !evalPred(all, (term) => witness.get(term))) {
+    const read = (term: Term) => witness.get(term);
+    if (misfit !== undefined || !evalPred(all, read) || !(extra?.(read) ?? true)) {
       return {
         status: "unknown",
         reason: `the state found for ${misfit?.path ?? "the question"} is not one the declared types allow`,
       };
     }
     return { status: "fails", witness };
+  }
+  // only an answer that no state fits rests on what the search was handed: a state found under
+  // the assumptions is still a state without them
+  for (const record of recorders) {
+    preds.forEach((pred) => partsOf(pred, record.handed));
   }
   return { status: "holds" };
 }
@@ -462,6 +484,29 @@ export function satisfiable(
   | { readonly status: "no" }
   | { readonly status: "unknown"; readonly reason: string } {
   const result = findModel([...relevantTo([p], assume), p]);
+  if (result.status === "fails") {
+    return { status: "yes", witness: result.witness };
+  }
+  return result.status === "holds" ? { status: "no" } : result;
+}
+
+/**
+ * Decides whether at least `need` of the conditions can hold together in some state that
+ * satisfies the assumptions. A yes carries such a state.
+ */
+export function atLeastTogether(
+  conditions: readonly Pred[],
+  need: number,
+  assume: readonly Pred[] = []
+): ReturnType<typeof satisfiable> {
+  if (need <= 0) {
+    return satisfiable(always, assume);
+  }
+  if (conditions.length < need) {
+    return { status: "no" };
+  }
+  const count = (env: Env) => conditions.filter((pred) => evalPred(pred, env)).length >= need;
+  const result = findModel([...relevantTo(conditions, assume), or(...conditions)], count);
   if (result.status === "fails") {
     return { status: "yes", witness: result.witness };
   }

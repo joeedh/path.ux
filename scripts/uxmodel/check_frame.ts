@@ -78,6 +78,11 @@ export function restsOn(frame: Frame, preds: readonly Pred[]): string[] {
     : ids;
 }
 
+/** Names the claim that a command runs exactly where its `requires` holds. */
+export function requiresId(command: string): string {
+  return `requires:${command}`;
+}
+
 /** Names the claim that a machine's handler writes only what the machine declares for it. */
 export function handlerWritesId(machine: string, handler: string): string {
   return `handler-writes:${machine}.${handler}`;

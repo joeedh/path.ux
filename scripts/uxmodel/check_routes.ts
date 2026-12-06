@@ -1,4 +1,10 @@
-import { commandClaimsOf, exclusiveGestureId, type Finding, type Frame } from "./check_frame";
+import {
+  commandClaimsOf,
+  exclusiveGestureId,
+  requiresId,
+  type Finding,
+  type Frame,
+} from "./check_frame";
 import { surroundingsOf, effectsOf } from "./check_machines";
 import { canOpen } from "./check_starts";
 import { judgeBindings, keyCandidates, normalizeChord } from "./keys";
@@ -6,6 +12,7 @@ import { hasEvent, type Verdict } from "./machine";
 import { commandReachable } from "./machine_issues";
 import { implId, type CommandSelector, type Model, type RouteDef, type Rule } from "./model";
 import { and, not, or, predText, type Pred } from "./predicate";
+import { isUnstated, reachableWhen } from "./presence";
 import { satisfiable } from "./solve";
 
 export function selected(model: Model, selector: CommandSelector): string[] {
@@ -16,26 +23,53 @@ export function selected(model: Model, selector: CommandSelector): string[] {
   return [...model.commands.keys()].filter((id) => !except.includes(id));
 }
 
+/** What a route is judged to do, and the claims a verdict about it rests on. */
+interface Judged {
+  readonly verdict: Verdict;
+  /** The exclusive gestures a verdict about a row past the start state rests on. */
+  readonly rests: string[];
+  /** The command declarations a verdict about a gesture rests on. */
+  readonly claims: string[];
+  /** The declared presence conditions and preconditions a verdict about a control rests on. */
+  readonly presence: string[];
+  readonly where?: Pred;
+  readonly absent?: boolean;
+  readonly refused?: boolean;
+}
+
 /**
  * Tells whether a route exists on the platform a rule set is checked under. A hotkey needs key
  * events, a button or a menu row needs a press, and a gesture needs a row that can still fire.
- * `rests` names the exclusive gesture a verdict about a row past the start state rests on, and
- * `claims` the command declarations a verdict about a gesture rests on.
  */
-function routeWorks(
-  frame: Frame,
-  route: RouteDef,
-  from?: string,
-  when?: Pred
-): { verdict: Verdict; rests: string[]; claims: string[]; where?: Pred; absent?: boolean } {
+function routeWorks(frame: Frame, route: RouteDef, from?: string, when?: Pred): Judged {
   if (route.via !== "gesture") {
-    return { ...plainRouteWorks(frame, route, from, when), rests: [], claims: [] };
+    return { rests: [], claims: [], presence: [], ...plainRouteWorks(frame, route, from, when) };
   }
   const { model, profile } = frame;
+  const assume = [...profile.assume, ...frame.assume];
+  // the surface the gesture is made on, by its node or else by the machine it lists
+  const surfaces =
+    route.node !== undefined
+      ? [route.node]
+      : [...model.surfaces.values()]
+          .filter((s) => route.machine !== undefined && s.machines.includes(route.machine))
+          .map((s) => s.node);
+  const shown = surfaces.map((node) =>
+    reachableWhen(model, node, model.surfaces.get(node)?.scope ?? route.scope)
+  );
+  const presence = [...new Set(shown.flatMap((entry) => entry.claims))];
   // whether a gesture works in every state of a condition, or on a surface that exists only in
-  // some states, is not modelled
-  if (when !== undefined || model.presenceOf(route.node ?? "") !== undefined) {
-    return { verdict: "unknown", rests: [], claims: [] };
+  // some states, is not modelled, unless the surface exists in no valid state at all
+  if (when !== undefined || shown.some((entry) => entry.when !== undefined)) {
+    const never = shown.every(
+      ({ when: present }) =>
+        present !== undefined &&
+        !isUnstated(present) &&
+        satisfiable(present, assume).status === "no"
+    );
+    return never && shown.length > 0
+      ? { verdict: "no", rests: [], claims: [], presence, absent: true }
+      : { verdict: "unknown", rests: [], claims: [], presence };
   }
   const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
   // the machines of the gesture's surface, as the check reads them
@@ -43,7 +77,7 @@ function routeWorks(
     model.surfaces.get(route.node ?? "")?.machines ?? (def === undefined ? [] : [def.id]);
   const claims = commandClaimsOf(model, machines);
   if (def === undefined) {
-    return { verdict: "no", rests: [], claims };
+    return { verdict: "no", rests: [], claims, presence };
   }
   const { verdict, carried } = commandReachable(
     def,
@@ -53,7 +87,7 @@ function routeWorks(
     effectsOf(model),
     surroundingsOf(model, def.id, route.node, frame.assume)
   );
-  return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [], claims };
+  return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [], claims, presence };
 }
 
 /** Turns a search for a state where a route fails into whether the route always works. */
@@ -66,7 +100,7 @@ function plainRouteWorks(
   route: RouteDef,
   from?: string,
   when?: Pred
-): { verdict: Verdict; where?: Pred; absent?: boolean } {
+): Omit<Judged, "rests" | "claims" | "presence"> & { readonly presence?: string[] } {
   const { model, profile } = frame;
   const assume = [...profile.assume, ...frame.assume];
   switch (route.via) {
@@ -118,20 +152,38 @@ function plainRouteWorks(
       if (!hasEvent(profile, "press") || !canOpen(model, route.scope)) {
         return { verdict: "no" };
       }
-      // a control that exists only in some states is a route only there
-      const present = route.node === undefined ? undefined : model.presenceOf(route.node);
+      // a control is a route only in the states where it exists and its popup's opener exists
+      const { when: present, claims } = reachableWhen(model, route.node, route.scope);
       if (present === undefined) {
         return { verdict: "yes" };
       }
+      if (isUnstated(present)) {
+        return { verdict: "unknown", presence: claims };
+      }
       if (when !== undefined) {
         const verdict = alwaysWorks(satisfiable(and(when, not(present)), assume));
-        return { verdict, ...(verdict === "no" ? { absent: true } : {}) };
+        return { verdict, presence: claims, ...(verdict === "no" ? { absent: true } : {}) };
       }
       const some = satisfiable(present, assume).status;
+      if (some !== "yes") {
+        return {
+          verdict : some === "no" ? "no" : "unknown",
+          where   : present,
+          presence: claims,
+          ...(some === "no" ? { absent: true } : {}),
+        };
+      }
+      // a control there only while its command is refused runs nothing
+      const requires = model.commands.get(route.command)?.requires;
+      if (requires === undefined) {
+        return { verdict: "yes", where: present, presence: claims };
+      }
+      const runs = satisfiable(and(present, requires), assume).status;
       return {
-        verdict: some === "yes" ? "yes" : some === "no" ? "no" : "unknown",
-        where  : present,
-        ...(some === "no" ? { absent: true } : {}),
+        verdict : runs === "yes" ? "yes" : runs === "no" ? "no" : "unknown",
+        where   : present,
+        presence: [...claims, requiresId(route.command)],
+        ...(runs === "no" ? { refused: true } : {}),
       };
     }
   }
@@ -163,7 +215,10 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     // a gesture's command declarations bear on the verdict only when no wanted plain route decides it
     const plain = ok && wanted.some((entry) => entry.claims.length === 0);
     const claims = plain ? [] : [...new Set(wanted.flatMap((entry) => entry.claims))];
-    const given = [...claims, ...rests];
+    // a proof rests on a control's presence only when no wanted route that always exists works
+    const always = ok && wanted.some((entry) => entry.presence.length === 0);
+    const presence = always ? [] : [...new Set(wanted.flatMap((entry) => entry.presence))];
+    const given = [...claims, ...rests, ...presence];
     // a route by a control that exists only in some states says where
     const have =
       [
@@ -177,7 +232,8 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     const when = rule.when === undefined ? "" : ` while ${predText(rule.when)}`;
     // a route through a control that is not there is no failure of the input profile
     const absent = judged.filter((entry) => entry.absent === true).length;
-    const lost = routes.length - working.length - undecided.length - absent;
+    const refused = judged.filter((entry) => entry.refused === true).length;
+    const lost = routes.length - working.length - undecided.length - absent - refused;
     const where = rule.scope === undefined ? "" : ` from ${rule.scope}`;
     if (!ok && doubt) {
       return {
@@ -204,6 +260,10 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
               : rule.when === undefined
                 ? `, and ${absent} route(s) through a control present in no valid state`
                 : `, and ${absent} route(s) through a control that can be absent there`
+          }${
+            refused === 0
+              ? ""
+              : `, and ${refused} route(s) through a control present only where the command is refused`
           }`,
     };
   });

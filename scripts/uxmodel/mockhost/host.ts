@@ -605,16 +605,22 @@ export class App<CTX> {
     for (const def of this.tools.values()) {
       enabled.set(def.id, this.refusal(def) === undefined);
     }
-    // the controls whose presence depends on state, family members included
+    // the controls whose presence depends on state, family members included, listed only while
+    // their scope is shown
     const present = new Map<string, boolean>();
     for (const [id, node] of this.model.nodes) {
-      if (node.present !== undefined) {
+      if (node.present !== undefined && this.isOpen(node.scope)) {
         present.set(id, this.isPresent(id));
       }
     }
     for (const family of this.families) {
       const members = this.model.env(family.members);
-      if (this.model.presenceOf(`${family.prefix}*`) !== undefined && members instanceof Set) {
+      const shown = this.isOpen(family.prefix.slice(0, family.prefix.indexOf("/")));
+      if (
+        shown &&
+        this.model.presenceOf(`${family.prefix}*`) !== undefined &&
+        members instanceof Set
+      ) {
         for (const member of members) {
           present.set(`${family.prefix}${String(member)}`, this.isPresent(`${family.prefix}*`));
         }
@@ -862,11 +868,15 @@ export class App<CTX> {
       commands.set(def.id, { enabled: refused === undefined, refusal: refused?.reason });
     }
 
+    // a control is left out while its scope is not shown, as in a closed popup
     const nodes = new Map<string, NodeState>();
     for (const [id, node] of this.model.nodes) {
+      if (!this.isOpen(node.scope)) {
+        continue;
+      }
       const state = node.command === undefined ? undefined : commands.get(node.command);
       nodes.set(id, {
-        present: this.isOpen(node.scope) && this.isPresent(id),
+        present: this.isPresent(id),
         enabled: state?.enabled ?? true,
         refusal: state?.refusal,
       });

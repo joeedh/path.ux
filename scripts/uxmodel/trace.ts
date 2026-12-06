@@ -37,7 +37,11 @@ export interface TraceState {
   readonly focus?: string;
   /** The id of the machine that holds the input. */
   readonly owner?: string;
-  /** Whether each control with a presence condition exists, by node id, family members included. */
+  /**
+   * Whether each control with a presence condition exists while its scope is shown, by node id,
+   * family members included, as a snapshot's `present` says it. A control whose scope is not
+   * shown is left out, and one left out is not compared.
+   */
   readonly present?: ReadonlyMap<string, boolean>;
 }
 

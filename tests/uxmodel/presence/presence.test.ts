@@ -115,7 +115,7 @@ describe("presence: max-controls", () => {
   it("is violated by a valid state with more present than fit", () => {
     const app = groups(eq(mode, "edit"), not(eq(mode, "view")));
     expect(decided(check(app.model, rulesFor(app.model, "t", [rule])), "mc")).toEqual([
-      "violated: holds 4 control(s) with the role tool-button, more than 2 of them can be present together, and 2 fit",
+      "violated: holds 4 control(s) with the role tool-button, more than 2 of them can be present together, as with pr.mode = edit, and 2 fit",
     ]);
   });
 });
@@ -134,7 +134,7 @@ describe("presence: the evidence", () => {
       "violated: a/cmd:pr.save is absent in the snapshot, and its condition pr.mode = edit holds there",
     ]);
     expect(decided(out, "rt")).toEqual([
-      "unverified: reachable by button where pr.mode = edit, but only given conformance.presence, which the evidence breaks",
+      "unverified: reachable by button where pr.mode = edit, but only given present:a/cmd:pr.save, which the evidence breaks",
     ]);
   });
 
@@ -198,7 +198,7 @@ describe("presence: a family with a condition", () => {
       anyOf   : ["button"],
     };
     expect(decided(check(app.model, rulesFor(app.model, "t", [rule])), "rt")).toEqual([
-      "proved: reachable by button where pr.flag = true",
+      "proved: reachable by button where pr.flag = true and pr.rows is not empty",
     ]);
     expect(app.click("a/item:PrRow/r1")).toBe(false);
     doc.flag = true;

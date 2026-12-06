@@ -4,9 +4,11 @@ import {
   type Frame,
   definitionPred,
   profileId,
+  requiresId,
   restsOn,
 } from "./check_frame";
 import { concernsOf, familyToken } from "./check_touch";
+import { existence, familyOf, isUnstated, presentId } from "./presence";
 import { type Profile } from "./machine";
 import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
 import {
@@ -303,6 +305,7 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
           status: "violated",
           tier,
           subject: id,
+          breaks : [requiresId(id)],
           message: `${id} is ${on ? "enabled" : "disabled"} in ${where}, and its requires ${predText(def?.requires ?? always)} ${holds ? "holds" : "fails"} there`,
         });
       }
@@ -331,9 +334,10 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
 
 /**
  * Checks the declared presence of controls against the evidence: in a snapshot and in every
- * traced state, a control with a presence condition exists exactly where the condition holds.
- * A control in a closed scope is absent for that reason alone, so a snapshot is compared only
- * where the control's scope is open.
+ * traced state, a control the evidence lists exists exactly where its condition holds, and a
+ * family member exactly where the family's condition holds and the set holds the member. The
+ * evidence lists a control only while its scope is shown, so one left out is not compared, and
+ * neither is one a snapshot lists in a scope it does not name as open.
  */
 export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] {
   const rule = "conformance.presence";
@@ -342,9 +346,10 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
   const snapshot = evidence.snapshot;
   if (snapshot !== undefined) {
     const open = new Set(snapshot.openScopes);
-    const shown = [...snapshot.nodes].filter(
-      ([id]) => open.has(model.nodes.get(id)?.scope ?? "") && model.presenceOf(id) !== undefined
-    );
+    const shown = [...snapshot.nodes].filter(([id]) => {
+      const scope = model.nodes.get(id)?.scope ?? familyOf(model, id)?.family.scope;
+      return scope === undefined || open.has(scope);
+    });
     states.push([
       snapshot.values,
       new Map(shown.map(([id, s]) => [id, s.present])),
@@ -368,12 +373,24 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
   let checked = 0;
   for (const [values, present, where] of states) {
     for (const [id, exists] of present) {
-      const condition = model.presenceOf(id);
+      const condition = existence(model, id);
       if (condition === undefined || decided.has(id)) {
         continue;
       }
-      const holds = evalRecorded(condition, values);
       const tier = where === "the snapshot" ? "snapshot" : "trace";
+      const said = `${id} is ${exists ? "present" : "absent"} in ${where}`;
+      if (isUnstated(condition)) {
+        decided.add(id);
+        out.push({
+          rule,
+          status: "unverified",
+          tier,
+          subject: id,
+          message: `${said}, and when it exists cannot be said: ${condition.unstated}`,
+        });
+        continue;
+      }
+      const holds = evalRecorded(condition, values);
       if (holds === undefined) {
         decided.add(id);
         out.push({
@@ -381,16 +398,22 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
           status: "unverified",
           tier,
           subject: id,
-          message: `${id} is ${exists ? "present" : "absent"} in ${where}, and its condition ${predText(condition)} reads state that was not recorded there`,
+          message: `${said}, and its condition ${predText(condition)} reads state that was not recorded there`,
         });
       } else if (holds !== exists) {
         decided.add(id);
+        const found = model.nodes.has(id) ? undefined : familyOf(model, id);
+        const pattern =
+          found === undefined
+            ? []
+            : [presentId(nodeId({ scope: found.family.scope, key: found.family.pattern }))];
         const finding: Finding = {
           rule,
           status: "violated",
           tier,
           subject: id,
-          message: `${id} is ${exists ? "present" : "absent"} in ${where}, and its condition ${predText(condition)} ${holds ? "holds" : "fails"} there`,
+          message: `${said}, and its condition ${predText(condition)} ${holds ? "holds" : "fails"} there`,
+          breaks : [presentId(id), ...pattern],
         };
         const families = model.families.filter((family) => familyMember(family, id) !== undefined);
         concernsOf.set(finding, [

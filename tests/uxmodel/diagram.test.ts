@@ -225,11 +225,12 @@ describe("diagram app: snapshot checks", () => {
     expect(bad?.message).toBe("Erase is not a tag of ToolMode");
   });
 
-  it("marks the rows of a shut menu absent, and a refusing tool's button disabled", () => {
+  it("leaves out the rows of a shut menu, and marks a refusing tool's button disabled", () => {
     const { app } = makeDiagramApp();
     const snapshot = app.snapshot();
 
-    expect(snapshot.nodes.get("canvas.menu.edit/cmd:diagram.copy")?.present).toBe(false);
+    // review 10: a snapshot lists a control only while its scope is shown
+    expect(snapshot.nodes.has("canvas.menu.edit/cmd:diagram.copy")).toBe(false);
     expect(snapshot.nodes.get("canvas/cmd:diagram.delete")).toEqual({
       present: true,
       enabled: false,
