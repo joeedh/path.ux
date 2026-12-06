@@ -16,9 +16,9 @@ describe("review 6: a set term with a value for none", () => {
     expect(satisfiable(eq(sel, -1)).status).toBe("yes");
     const doc = { sel: -1 as number | Set<number>, ran: [] as string[] };
     const First = tool({
-      id: "r6.first",
+      id  : "r6.first",
       name: "First",
-      run: (d: typeof doc) => d.ran.push("first"),
+      run : (d: typeof doc) => d.ran.push("first"),
     });
     const Second = tool({
       id  : "r6.second",

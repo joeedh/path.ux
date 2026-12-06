@@ -57,28 +57,35 @@ export function modelTerms(model: Model): Term[] {
 }
 
 /**
- * Names the paths at which a rule set or its profile names a different term from the one the
- * model names. The checker tells terms apart by identity, so such a rule reads state the model
- * never binds, and a profile's assumption does not constrain the model's facts.
+ * Names every path at which two different term objects appear anywhere in the model, its
+ * protocol obligations, the rule set or its profile. The checker tells terms apart by identity,
+ * so a predicate over one of them says nothing about state that another one binds.
  */
 export function strayTerms(model: Model, rules: RuleSet): string[] {
-  const own = new Map<string, Term>();
-  for (const term of modelTerms(model)) {
-    if (!own.has(term.path)) {
-      own.set(term.path, term);
-    }
-  }
+  const seen = new Map<string, Term>();
+  const stray = new Set<string>();
   const named = [
+    ...modelTerms(model),
+    ...model.implementations.flatMap((impl) =>
+      (impl.protocol.rules?.(impl) ?? []).flatMap(ruleTerms)
+    ),
     ...rules.rules.flatMap(ruleTerms),
     ...(rules.profile?.assume ?? []).flatMap((pred) => termsOf(pred)),
   ];
-  const stray = named.filter((term) => own.has(term.path) && own.get(term.path) !== term);
-  return [...new Set(stray.map((term) => term.path))];
+  for (const term of named) {
+    const first = seen.get(term.path);
+    if (first === undefined) {
+      seen.set(term.path, term);
+    } else if (first !== term) {
+      stray.add(term.path);
+    }
+  }
+  return [...stray];
 }
 
 /**
- * Reports the stray terms `strayTerms` names, and turns every proved, observed or violated
- * finding into an unverified one, since any of them may rest on such a term.
+ * Reports the paths `strayTerms` names, and turns every proved, observed or violated finding
+ * into an unverified one, since any of them may rest on one of those terms.
  */
 export function withdrawForStrayTerms(
   findings: readonly Finding[],
@@ -93,8 +100,8 @@ export function withdrawForStrayTerms(
       rule   : "well-formed",
       status : "violated",
       tier   : "static",
-      subject: "rules",
-      message: `the rule set names a term at ${paths} that is not the model's term at that path`,
+      subject: "terms",
+      message: `two different terms share the path ${paths}`,
     },
     ...findings.map((finding): Finding =>
       finding.status === "unverified" || finding.status === "waived"
@@ -102,7 +109,7 @@ export function withdrawForStrayTerms(
         : {
             ...finding,
             status : "unverified",
-            message: `${finding.message}, but the rule set names a term at ${paths} that is not the model's`,
+            message: `${finding.message}, but two different terms share the path ${paths}`,
           }
     ),
   ];

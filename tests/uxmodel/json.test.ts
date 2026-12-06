@@ -192,7 +192,7 @@ describe("the JSON form of a model", () => {
     const { model } = schemaFromJSON(json, { ...code, terms: [] });
     const findings = check(model, { ...rulesFor(model, "desktop", houseRules), profile: TOUCH });
     expect(listed(findings, "violated")).toEqual([
-      "well-formed: the rule set names a term at pointer.button, pointer.mods that is not the model's term at that path",
+      "well-formed: two different terms share the path pointer.button, pointer.mods",
     ]);
     expect(findings.filter((f) => f.status === "proved" || f.status === "observed")).toEqual([]);
   });
