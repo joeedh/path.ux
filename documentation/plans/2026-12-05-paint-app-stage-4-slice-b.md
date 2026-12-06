@@ -164,7 +164,39 @@ Nothing here was written from the UX review.
 - What a handler writes outside any term: pixels and the view.
 - The adapter takes no machine declarations and reads no surface. The paint app's UX model page adds the machines after the adapter has read the app, and leaves the surface out of every snapshot with a note.
 
-## 4. For the owner
+## 4. What the recorder's first traces asked of the checker
+
+Landed on `master` on 2026-12-06 after three reviews. A recorder for a real app cannot know everything, and the trace format gave it no way to say so. One honest record of a bare Control key gave 1 `violated` and withdrew 51 results.
+
+- **A taker the trace does not name**, `takenBy: "unknown <reason>"`. Every check that reads the taker is `unverified` with the reason.
+  - During a gesture the doubt holds only where a row of the machine could have run the command and written what changed.
+  - A taker that names something the model does not have is a problem of the trace.
+- **An event the language has no input for**, `input: "other <event> <detail>"`: a key release, or a tool started by a timer. A command it names is still held to its `requires` and `writes`, and an invariant is still tested on its states.
+  - It may not name an event the language does have an input for, so a key press cannot be relabelled.
+- **A tool still running** when the record closed has no outcome, and none is read.
+- **A notification names its instance**, as `path@<instance>`.
+- **An owner for each instance.** The paint app has one machine for each canvas.
+- **A gesture row that fires late** is written where it happened, as `other gesture <machine> <row>`, and held to the table there.
+- **A table of states in the JSON form.** A stroke of 500 moves in the mock app went from 595 KB to 65 KB.
+- **`exclusive-gesture` is decided for each instance.** Two gestures on two canvases, each with its own pointer, are honest.
+
+### Faults of the checker that the reviews found on `master`
+
+- **The solver answered "no" to a condition that can hold**, whenever two root kinds met in one query. A guarantee came out `proved` that is `violated`. Each mock app has one kind, and no result of the paint app changed with the fix, so nothing that had landed rested on it.
+- **A waiver whose finding was withdrawn was reported as stale.**
+- **A trace could name a keymap as the taker of a key and name no command**, and nothing was reported.
+
+### What the solver's split changed
+
+- A conjunction is searched as separate groups where the groups share no term and no universe. A reviewer compared it with a brute-force search of its own over 2,000 random conjunctions, and the two never disagreed.
+- Two rows of the paint app's box selection are decided where they were `unverified`.
+
+### What is still not checked
+
+- **Who took a pointer press**, where the trace says nothing took it and gives no step.
+- **A gesture that starts after the release that would end it.** The trace now shows this truthfully for a click made while the toolstack's lock is busy. No rule reports it, because every input there arrives before the one before it has settled, and the checker reads nothing from an input that did not settle. A rule would need a link from the late step back to the press that caused it.
+
+## 5. For the owner
 
 None of these blocks the next step.
 

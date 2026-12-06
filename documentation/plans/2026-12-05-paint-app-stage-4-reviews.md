@@ -110,3 +110,13 @@ Two reviews on 2026-12-06 by one reviewer. Both said land after fixes, and the p
 - **Review 1.** The app behaved as on `master`, and every row matched the code. The review found a fault of the app that the builder's spec had driven past: a second pointer starts a second gesture. The spec caught the builder's three planted errors and missed two of the reviewer's three. Every snapshot said the canvas surface was absent, and the spec had been changed to skip it.
 - **Review 2.** The fixes held, and all ten planted errors were caught. Keys sent during a gesture were not counted, and the test that every row is taken read a list written by hand. It met a second fault of the app: a click while the lock is busy.
 - **The lesson:** a spec that checks reports against a table also has to check that a report was made at all, and for the right canvas. The builder's first spec checked only the reports it received.
+
+## The trace forms and the solver's split
+
+Three reviews on 2026-12-06 by the reviewer of step 4.5, each after the first limited to the fixes.
+
+- **Review 1.** The solver's commit could land as it was. Elsewhere it found a wrong `violated` already on `master` (the stale waiver), a mock host that could not write the new notification form, and two ways to hide a dead key.
+- **Review 2.** The fixes held. An unknown taker could hide a command that the gesture's machine cannot run, and two honest gestures on two canvases gave a `violated` with nothing changed.
+- **Review 3.** One slip was left: a change across an input that did not settle still decided a result.
+- **A decision against the reviewer.** It suggested `violated` where the model expects a keymap and the trace says the taker is unknown. The recorder writes "unknown" exactly where a library menu or a modal may have taken the key, so the result stays `unverified`.
+- **The lesson:** each new way for evidence to say "not known" was also a way for a dishonest host to hide something. Every form needed a probe from both sides before it was safe.

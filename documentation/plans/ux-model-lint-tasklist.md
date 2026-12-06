@@ -223,11 +223,14 @@ Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.
 - [ ] J24. Owner's decision: where `pnpm run test:tracked` runs.
 - [ ] J25. Two faults of the tool system, pinned in tests/toolMacroFaults_pinned.test.ts: a macro that never ends, and a cancelled modal child that does not cancel its macro.
 
-- [ ] J26. The solver multiplies the domains of every term in a conjunction, with no split into groups that share no term. Two rows of the paint app's box selection are undecided for that reason.
+- [x] J26. The solver multiplies the domains of every term in a conjunction, with no split into groups that share no term. Two rows of the paint app's box selection are undecided for that reason. Done 2026-12-06.
 - [ ] J27. A key-up event, and a held key as the state of a machine. The paint app's Space key is a fact read at the press, and its release is an event the language has no input for.
 - [ ] J28. A precondition over the thing a gesture picked.
 - [ ] J29. The adapter takes no machine declarations and reads no surface into a snapshot.
-- [ ] J30. `every-command-is-visible` does not count a gesture as a route, and it lists assumptions under `given` that it never read.
+- [ ] J30. `every-command-is-visible` does not count a gesture as a route. The assumptions it listed under `given` without reading them are gone.
+
+- [ ] J31. Nothing checks who took a pointer press where the trace says nothing took it and gives no step, even where a row of the table always matches. The facts a guard needs are optional in JSON, so only a row with no guard could be decided without them.
+- [ ] J32. A gesture that starts after the release that would end it. A rule needs a link from a late step back to the input that caused it.
 
 ### G. Deferred
 
