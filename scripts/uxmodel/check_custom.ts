@@ -71,8 +71,9 @@ function watched(model: Model, own: ReadonlySet<Term>, frame: Frame, foreign: Se
 
 /**
  * Runs a rule written as code. On a model read from JSON the rule decides nothing unless it
- * declares `reads`, and nothing when it looks up evidence or a binding by a term object the
- * model does not own. A kind or a term the rule compares with `===` itself is taken on faith.
+ * declares `reads`. On any model it decides nothing when it looks up evidence or a binding by a
+ * term object the model does not own. A kind or a term the rule compares with `===` itself is
+ * taken on faith.
  */
 export function checkCustom(frame: Frame, rule: CustomRule): Finding[] {
   const { model, evidence } = frame;
@@ -88,9 +89,7 @@ export function checkCustom(frame: Frame, rule: CustomRule): Finding[] {
     ];
   }
   const foreign = new Set<string>();
-  const given = model.fromJSON
-    ? watched(model, new Set(modelTerms(model)), frame, foreign)
-    : { model, evidence: { snapshot: evidence.snapshot, trace: evidence.trace } };
+  const given = watched(model, new Set(modelTerms(model)), frame, foreign);
   const results = rule.check(given.model, given.evidence);
   const strays = [...foreign].join(", ");
   return results.map((result) => {
