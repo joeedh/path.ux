@@ -115,8 +115,16 @@ export function checkQuietPress(
       message: `the press changed ${hit.changed.join(", ")}`,
     });
   }
+  // a press whose state after had not settled is not compared, and the rest still stands
+  const waits = (recorded?.unsettled ?? []).map((entry): Finding => ({
+    rule   : rule.id,
+    status : "unverified",
+    tier   : "trace",
+    subject: `input ${entry.index} (${entry.event.input})`,
+    message: `the press was not compared, because ${entry.why}`,
+  }));
   if (out.length > 0) {
-    return out;
+    return [...out, ...waits];
   }
   // a press row judged never to fire may rest on what any machine's commands declare
   const given = [...commandClaimsOf(model, [...model.machines.keys()]), ...rests];
@@ -137,6 +145,7 @@ export function checkQuietPress(
           subject: "machines",
           message: `${presses} press(es) were recorded, and none changed declared state`,
         },
+    ...waits,
   ];
 }
 

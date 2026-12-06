@@ -36,6 +36,7 @@ import {
   unknownInstance,
   unsureWrites,
 } from "./instances";
+import { markSettling, openAcross, openAfter, openBefore, type Waiting } from "./trace_settle";
 
 /** Holds what a host could observe about itself at one moment. */
 export interface TraceState {
@@ -56,6 +57,11 @@ export interface TraceState {
   readonly instances?: readonly InstanceState[];
   /** The instance in use, in whose context the answers in `enabled` were given. */
   readonly activeInstance?: string;
+  /**
+   * The commands the host had asked whether they may run and had no answer from yet. Such a
+   * command is not in `enabled`.
+   */
+  readonly pending?: ReadonlySet<string>;
 }
 
 /** One instance of an instanced scope at one moment of a trace. */
@@ -98,6 +104,16 @@ export interface TraceEvent {
   readonly after: TraceState;
   /** The paths of the state whose watchers the host notified during the input. */
   readonly notified: readonly string[];
+  /**
+   * Whether the input had settled. An input has settled when, at the end of this input, nothing
+   * that any input started was still running. A check reads the state after an input that had
+   * not settled as unverified, and does not attribute the change across the next input either.
+   * Absent means settled, which only a trace held in memory may leave unsaid: the JSON form
+   * states it on every input.
+   */
+  readonly settled?: boolean;
+  /** What an input that had not settled was still waiting on. Empty where the host does not know. */
+  readonly waitingOn?: readonly Waiting[];
 }
 
 export { canonical, changedPaths, compareStates } from "./trace_values";
@@ -109,8 +125,9 @@ export { canonical, changedPaths, compareStates } from "./trace_values";
 export function traceFindings(
   model: Model,
   invariants: readonly { readonly id: string; readonly pred: Pred; readonly subject?: string }[],
-  trace: readonly TraceEvent[]
+  given: readonly TraceEvent[]
 ): Finding[] {
+  const trace = markSettling(given);
   const keys = tally();
   const declared = tally();
   const writes = tally();
@@ -160,6 +177,11 @@ export function traceFindings(
       }
     }
   }
+  for (const entry of strayWrites.unsettled) {
+    writes.doubts.push(
+      `input ${entry.index} (${entry.event.input}): what ${entry.subject ?? "it"} changed was not compared, because ${entry.why}`
+    );
+  }
   for (const entry of strayWrites.unattributed) {
     const why =
       entry.handler === NO_INSTANCE
@@ -179,15 +201,25 @@ export function traceFindings(
     }
   }
   const gestures = exclusiveGestures(model, trace);
-  const unrestored = new Map(
-    evalTraceRule(model, RestoringRows, trace).hits.map((hit) => [hit.index, hit])
-  );
+  const restoring = evalTraceRule(model, RestoringRows, trace);
+  const unrestored = new Map(restoring.hits.map((hit) => [hit.index, hit]));
+  const unsettledCancel = new Map(restoring.unsettled.map((entry) => [entry.index, entry.why]));
+  // a fault read across a state that had not settled is only a doubt
+  const fault = (into: Tally, message: string, open: string | undefined) => {
+    if (open === undefined) {
+      into.faults.push(message);
+    } else {
+      into.doubts.push(`${message}, but ${open}, so this is not taken as a fault`);
+    }
+  };
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
     const { changed, missing, compared } = compareStates(event.before, event.after);
     const notCompared = (paths: readonly string[]) =>
       `${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} recorded on one side only and not compared`;
+    // the change across an input is not attributed to it where a state on either side was moving
+    const open = openAcross(event);
     const noInstance = (paths: readonly string[]) =>
       `${paths.join(", ")} changed, and ${unknownInstance(event)}, so whether it wrote its own instance's state is not known`;
 
@@ -260,16 +292,17 @@ export function traceFindings(
     // an input counts as a test only where a state was compared: with the state after the
     // previous input, or across an input nothing declared took
     const undeclaredTaker = event.takenBy === "nothing" || event.takenBy.startsWith("raw ");
-    let tested = undeclaredTaker && compared > 0;
+    let tested = undeclaredTaker && compared > 0 && open === undefined;
     const previous = trace[i - 1];
     if (previous !== undefined) {
       const drift = compareStates(previous.after, event.before);
-      tested ||= drift.compared > 0;
+      const gap = openBefore(event);
+      tested ||= drift.compared > 0 && gap === undefined;
       // a defined term in the wrong place may change with the instance in use
       const moved = drift.changed.filter((path) => misplaced.has(path));
       const drifted = drift.changed.filter((path) => !misplaced.has(path));
       if (drifted.length > 0) {
-        declared.faults.push(`before ${at}: ${drifted.join(", ")} changed outside any input`);
+        fault(declared, `before ${at}: ${drifted.join(", ")} changed outside any input`, gap);
       }
       for (const path of moved) {
         declared.doubts.push(
@@ -281,7 +314,7 @@ export function traceFindings(
       }
     }
     if (changed.length > 0 && event.takenBy === "nothing") {
-      declared.faults.push(`${at}: ${changed.join(", ")} changed though nothing declared took it`);
+      fault(declared, `${at}: ${changed.join(", ")} changed though nothing declared took it`, open);
     } else if (changed.length > 0 && event.takenBy.startsWith("raw ")) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
     }
@@ -291,7 +324,7 @@ export function traceFindings(
     // a bound control writes its own term, and the state derived from it, and nothing else
     const written = boundWrite(model, event);
     if (written !== undefined) {
-      tested ||= compared > 0;
+      tested ||= compared > 0 && open === undefined;
       const outside = (paths: readonly string[]) =>
         paths.filter((path) => !written.some((term) => term.path === path) && !derived.has(path));
       // an input that names no instance may have written another instance's copy of its term
@@ -300,8 +333,10 @@ export function traceFindings(
       const unseen = outside(missing);
       const untold = outside(changed).filter((path) => unsure.has(path));
       if (stray.length > 0) {
-        declared.faults.push(
-          `${at}: ${stray.join(", ")} changed, and the control writes ${written.length === 0 ? "nothing" : `only ${writesText(written)}`}`
+        fault(
+          declared,
+          `${at}: ${stray.join(", ")} changed, and the control writes ${written.length === 0 ? "nothing" : `only ${writesText(written)}`}`,
+          open
         );
       } else if (unseen.length > 0) {
         declared.doubts.push(`${at}: ${notCompared(unseen)}`);
@@ -329,12 +364,15 @@ export function traceFindings(
         continue;
       }
       if (was === undefined || is === undefined) {
+        const pending =
+          event.before.pending?.has(opaque.id) === true ||
+          event.after.pending?.has(opaque.id) === true;
         reads.doubts.push(
-          `${at}: the answer of ${opaque.id} was recorded on one side only and not compared`
+          `${at}: the answer of ${opaque.id} was ${pending ? "pending" : "recorded"} on one side only and not compared`
         );
         continue;
       }
-      comparedAnswers = true;
+      comparedAnswers ||= open === undefined;
       const flipped = was !== is;
       const moved = opaque.reads.some((term) => changed.includes(term.path));
       const unread = opaque.reads.filter((term) => missing.includes(term.path));
@@ -343,8 +381,10 @@ export function traceFindings(
           `${at}: ${opaque.id} changed its answer, and ${notCompared(unread.map((term) => term.path))}`
         );
       } else if (flipped && !moved) {
-        reads.faults.push(
-          `${at}: ${opaque.id} changed its answer though none of its declared reads changed`
+        fault(
+          reads,
+          `${at}: ${opaque.id} changed its answer though none of its declared reads changed`,
+          open
         );
       }
     }
@@ -353,9 +393,9 @@ export function traceFindings(
     for (const binding of model.bindings.values()) {
       const path = binding.term.path;
       if (binding.watched && changed.includes(path)) {
-        watched.checked++;
+        watched.checked += open === undefined ? 1 : 0;
         if (!event.notified.includes(path)) {
-          watched.faults.push(`${at}: ${path} changed and its watchers were not told`);
+          fault(watched, `${at}: ${path} changed and its watchers were not told`, open);
         }
       } else if (binding.watched && missing.includes(path) && !event.notified.includes(path)) {
         watched.doubts.push(`${at}: its watchers were not told, and ${notCompared([path])}`);
@@ -387,14 +427,16 @@ export function traceFindings(
           `${at}: ${stray.join(", ")} changed, and ${event.command} declares no writes, so the change is not attributed to the handler`
         );
       } else if (stray.length > 0 && event.command === undefined) {
-        entry.tally.faults.push(
-          `${at}: ${entry.subject} changed ${stray.join(", ")}, which it does not declare`
+        fault(
+          entry.tally,
+          `${at}: ${entry.subject} changed ${stray.join(", ")}, which it does not declare`,
+          open
         );
       } else if (stray.length === 0 && unseen.length > 0) {
         entry.tally.doubts.push(`${at}: ${notCompared(unseen)}`);
       } else if (stray.length === 0 && untold.length > 0) {
         entry.tally.doubts.push(`${at}: ${noInstance(untold)}`);
-      } else if (stray.length === 0) {
+      } else if (stray.length === 0 && open === undefined) {
         entry.tally.checked++;
       }
     }
@@ -406,7 +448,7 @@ export function traceFindings(
       if (malformed.has(holder)) {
         machines.doubts.push(`${message}, after a malformed step of ${holder}`);
       } else {
-        machines.faults.push(message);
+        fault(machines, message, open);
       }
     }
     if (event.step !== undefined) {
@@ -448,9 +490,14 @@ export function traceFindings(
           changed,
         };
         let hidden: string | undefined;
+        // a guard read after the command ran reads a state that may still have been moving
+        const late = started === undefined ? undefined : openAfter(event);
         const result = stepCheck(def, machineState.get(copy) ?? def.initial, event.step, (pred) => {
           if (started === undefined) {
             return evalRecorded(pred, event.facts, event.before.values);
+          }
+          if (late !== undefined) {
+            return undefined;
           }
           const answer = startGuard(model, read, pred, event.after.values);
           hidden = typeof answer === "object" ? answer.hidden : undefined;
@@ -467,6 +514,11 @@ export function traceFindings(
           if (started !== undefined && does !== undefined && handler !== undefined) {
             machines.given.set(message, [handlerWritesId(def.id, does)]);
           }
+        } else if (result.unread !== undefined && late !== undefined) {
+          machines.checked--;
+          machines.doubts.push(
+            `${at}: a guard of ${def.id} reads the state after ${started} ran, and ${late}, so the step was not checked`
+          );
         } else if (result.unread !== undefined && hidden !== undefined) {
           machines.checked--;
           machines.doubts.push(
@@ -484,7 +536,12 @@ export function traceFindings(
       // away leaves the comparison with the copy's start unattributed
       const left = def === undefined || malformed.has(def.id) ? undefined : unrestored.get(i);
       const other = gestures.interposed.get(i);
-      if (def !== undefined && left !== undefined && other !== undefined) {
+      const unsettled = unsettledCancel.get(i);
+      if (def !== undefined && !malformed.has(def.id) && unsettled !== undefined) {
+        machines.doubts.push(
+          `${at}: ${def.id} cancelled, and whether the cancel restored what ${def.id} changed was not compared, because ${unsettled}`
+        );
+      } else if (def !== undefined && left !== undefined && other !== undefined) {
         machines.doubts.push(
           `${at}: ${def.id} cancelled, but ${other}, so whether the cancel restored what ${def.id} changed was not compared`
         );
@@ -507,6 +564,11 @@ export function traceFindings(
       // an invariant over the state of an instance holds in every instance the state records
       const each = predReadsInstance(invariant.pred);
       for (const [side, values] of sides) {
+        const moving = side === "after" ? openAfter(event) : openBefore(event);
+        if (moving !== undefined) {
+          entry.doubts.push(`${side} ${at}: not tested, because ${moving}`);
+          continue;
+        }
         for (const { label, state } of each ? everyInstance(model, values) : [{ state: values }]) {
           const ok = evalRecorded(invariant.pred, state.values);
           if (ok !== undefined) {

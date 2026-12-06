@@ -47,6 +47,7 @@ import { recordSearched, satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkImplementation, checkRule } from "./check_rule";
 import { definitionScopeProblems, eachView, pairedAnswers, projectTrace } from "./instances";
+import { markSettling } from "./trace_settle";
 
 export type { Evidence, Finding, RuleSet, Status, Tier } from "./check_frame";
 
@@ -140,12 +141,12 @@ function dispatchConcerns(model: Model, finding: Finding): Concerns | undefined 
  * invariant the evidence breaks is reported as unverified.
  */
 export function check(model: Model, rules: RuleSet, recorded: Evidence = {}): Finding[] {
-  // a trace is read as the instance that took each input sees it, and a snapshot once for each
-  // instance it records
+  // a trace is read as the instance that took each input sees it, with a note of the states that
+  // had not settled, and a snapshot once for each instance it records
   const evidence: Evidence =
     recorded.trace === undefined
       ? recorded
-      : { ...recorded, trace: projectTrace(model, recorded.trace) };
+      : { ...recorded, trace: markSettling(projectTrace(model, recorded.trace)) };
   const views = (run: (evidence: Evidence) => readonly Finding[]) =>
     eachView(model, evidence.snapshot, (snapshot) => run({ ...evidence, snapshot }));
   // a definition whose term is in the wrong place is neither assumed nor tested

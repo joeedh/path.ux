@@ -31,6 +31,10 @@ export interface ToolDef<CTX> {
   /** The state the tool may change. A trace is checked against it. */
   readonly writes?: readonly Term[];
   readonly undoable?: boolean;
+  /**
+   * True when the tool finishes later. The mock host then runs it at `settle`, and records every
+   * input until then as not settled.
+   */
   readonly asynchronous?: boolean;
   /** Runs the tool. A press on a member of a node family passes the member's id. */
   readonly run: (ctx: CTX, subject?: string) => void;

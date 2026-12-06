@@ -3,6 +3,7 @@ import { exclusiveGestureId } from "./check_frame";
 import { type Model } from "./model";
 import { type TraceEvent } from "./trace";
 import { copyOf, noRowMatched, straySurface, strayText, surfacesOf } from "./trace_rules";
+import { markSettling, openAcross } from "./trace_settle";
 import { compareStates } from "./trace_values";
 
 /**
@@ -21,8 +22,9 @@ import { compareStates } from "./trace_values";
  */
 export function exclusiveGestures(
   model: Model,
-  trace: readonly TraceEvent[]
+  given: readonly TraceEvent[]
 ): { readonly findings: Finding[]; readonly interposed: ReadonlyMap<number, string> } {
+  const trace = markSettling(given);
   const walks = new Map(
     [...model.machines.values()].map((def) => [
       def.id,
@@ -110,12 +112,18 @@ export function exclusiveGestures(
         const during = `${event.takenBy} took it while ${copyText(def.id, copy)} was in ${state}`;
         // the input may have been this copy's own, when the machine took it and its copy is unknown
         const maybeOwn = taker === def.id && takerCopy === undefined;
+        // a change across an input whose states had not settled is not the input's own
+        const open = openAcross(event);
         const what = [
           ...(wrote === undefined ? [] : [wrote]),
-          ...(changed.length === 0 ? [] : [`${changed.join(", ")} changed`]),
+          ...(changed.length === 0 || open !== undefined ? [] : [`${changed.join(", ")} changed`]),
           ...(moved === undefined ? [] : [moved]),
         ];
-        if (what.length > 0 && maybeOwn) {
+        if (what.length === 0 && changed.length > 0 && open !== undefined) {
+          walk.tally.doubts.push(
+            `${at}: ${during}; ${changed.join(", ")} changed, but ${open}, so the change is not attributed to the input`
+          );
+        } else if (what.length > 0 && maybeOwn) {
           walk.tally.doubts.push(
             `${at}: ${def.id} took it while ${copyText(def.id, copy)} was in ${state}, and which copy took it is not known; ${what.join(", and ")}`
           );

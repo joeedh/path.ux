@@ -165,6 +165,12 @@ export type Rule =
        * or `reads` already hold leaves the rule unverified. A kind or a term the check compares with `===` itself is taken on faith.
        */
       readonly reads?: CustomReads;
+      /**
+       * True when the check reads each traced input's `settled` mark itself, and does not judge a
+       * state that had not settled. Run on a trace with an unsettled input, a rule without it has
+       * its violated and observed results made unverified; a proof is left as it is.
+       */
+      readonly accountsForUnsettled?: boolean;
       readonly check: (model: Model, evidence: CustomEvidence) => readonly CustomResult[];
     };
 

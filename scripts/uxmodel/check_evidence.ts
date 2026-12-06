@@ -24,6 +24,7 @@ import {
 } from "./predicate";
 import { implies, kindsExclude, satisfiable, witnessText } from "./solve";
 import { type TraceEvent } from "./trace";
+import { openAfter, openBefore } from "./trace_settle";
 import { typeText } from "./types";
 
 /**
@@ -259,24 +260,30 @@ function idsOf(value: unknown): unknown[] {
  * theirs by holding one id while their kinds exclude each other, which is also reported.
  */
 export function refutedTypes(evidence: Evidence): { terms: Set<Term>; findings: Finding[] } {
-  const maps: (readonly [ReadonlyMap<Term, unknown>, "snapshot" | "trace", string])[] = [
+  // a state that had not settled still refutes a type, which only withdraws, and carries why
+  const maps: (readonly [
+    ReadonlyMap<Term, unknown>,
+    "snapshot" | "trace",
+    string,
+    string | undefined,
+  ])[] = [
     ...(evidence.snapshot === undefined
       ? []
-      : [[evidence.snapshot.values, "snapshot", "the snapshot"] as const]),
+      : [[evidence.snapshot.values, "snapshot", "the snapshot", undefined] as const]),
     ...(evidence.trace ?? []).flatMap((event, i) => {
       const at = `input ${i} (${event.input})`;
       return [
-        [event.before.values, "trace", `the state before ${at}`] as const,
-        [event.after.values, "trace", `the state after ${at}`] as const,
+        [event.before.values, "trace", `the state before ${at}`, openBefore(event)] as const,
+        [event.after.values, "trace", `the state after ${at}`, openAfter(event)] as const,
         ...(event.facts === undefined
           ? []
-          : [[event.facts, "trace", `the facts of ${at}`] as const]),
+          : [[event.facts, "trace", `the facts of ${at}`, undefined] as const]),
       ];
     }),
   ];
   const terms = new Set<Term>();
   const findings: Finding[] = [];
-  for (const [values, tier, where] of maps) {
+  for (const [values, tier, where, open] of maps) {
     const held = [...values].filter(([term, value]) => {
       if (validateTerm(term, value) !== undefined) {
         terms.add(term);
@@ -291,12 +298,13 @@ export function refutedTypes(evidence: Evidence): { terms: Set<Term>; findings: 
           : undefined;
         if (shared !== undefined) {
           terms.add(a).add(b);
+          const said = `in ${where}, ${String(shared)} is held by ${a.path}: ${typeText(a.type)} and by ${b.path}: ${typeText(b.type)}, whose kinds exclude each other`;
           findings.push({
             rule  : "conformance.kinds",
-            status: "violated",
+            status: open === undefined ? "violated" : "unverified",
             tier,
             subject: `${a.path}, ${b.path}`,
-            message: `in ${where}, ${String(shared)} is held by ${a.path}: ${typeText(a.type)} and by ${b.path}: ${typeText(b.type)}, whose kinds exclude each other`,
+            message: open === undefined ? said : `${said}, but ${open}`,
           });
         }
       }
@@ -317,6 +325,7 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
     ReadonlyMap<string, boolean>,
     "snapshot" | "trace",
     string,
+    (string | undefined)?,
   ])[] = [
     ...(evidence.snapshot === undefined
       ? []
@@ -333,23 +342,44 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
           ] as const,
         ]),
     ...(evidence.trace ?? []).flatMap((event, i) => [
-      [event.before.values, event.before.enabled, "trace", `the state before input ${i}`] as const,
-      [event.after.values, event.after.enabled, "trace", `the state after input ${i}`] as const,
+      [
+        event.before.values,
+        event.before.enabled,
+        "trace",
+        `the state before input ${i}`,
+        openBefore(event),
+      ] as const,
+      [
+        event.after.values,
+        event.after.enabled,
+        "trace",
+        `the state after input ${i}`,
+        openAfter(event),
+      ] as const,
     ]),
   ];
-  for (const [values, enabled, tier, where] of states) {
+  for (const [values, enabled, tier, where, open] of states) {
     for (const [id, on] of enabled) {
       const def = model.commands.get(id);
       const holds =
         def === undefined || def.opaque ? undefined : evalRecorded(def.requires ?? always, values);
-      if (holds !== undefined && holds !== on) {
+      const said = `${id} is ${on ? "enabled" : "disabled"} in ${where}, and its requires ${predText(def?.requires ?? always)} ${holds ? "holds" : "fails"} there`;
+      if (holds !== undefined && holds !== on && open !== undefined) {
+        out.push({
+          rule  : "conformance.requires",
+          status: "unverified",
+          tier,
+          subject: id,
+          message: `${said}, but ${open}`,
+        });
+      } else if (holds !== undefined && holds !== on) {
         out.push({
           rule  : "conformance.requires",
           status: "violated",
           tier,
           subject: id,
           breaks : [requiresId(id)],
-          message: `${id} is ${on ? "enabled" : "disabled"} in ${where}, and its requires ${predText(def?.requires ?? always)} ${holds ? "holds" : "fails"} there`,
+          message: said,
         });
       }
     }
@@ -396,8 +426,12 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
  */
 export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] {
   const rule = "conformance.presence";
-  const states: (readonly [ReadonlyMap<Term, unknown>, ReadonlyMap<string, boolean>, string])[] =
-    [];
+  const states: (readonly [
+    ReadonlyMap<Term, unknown>,
+    ReadonlyMap<string, boolean>,
+    string,
+    (string | undefined)?,
+  ])[] = [];
   const snapshot = evidence.snapshot;
   if (snapshot !== undefined) {
     const shown = [...snapshot.nodes].filter(([id]) => readableIn(model, snapshot, id));
@@ -419,14 +453,17 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
           state.values,
           state.present ?? new Map(),
           `the state ${side} input ${i}${where}`,
+          side === "before" ? openBefore(event) : openAfter(event),
         ]);
       }
     }
   });
   const out: Finding[] = [];
   const decided = new Set<string>();
+  // a control that differed from its condition in a state that had not settled, reported once
+  const doubted = new Set<string>();
   let checked = 0;
-  for (const [values, present, where] of states) {
+  for (const [values, present, where, open] of states) {
     for (const [id, exists] of present) {
       const condition = existence(model, id, values);
       if (condition === undefined || decided.has(id)) {
@@ -455,6 +492,17 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
           subject: id,
           message: `${said}, and its condition ${predText(condition)} reads state that was not recorded there`,
         });
+      } else if (holds !== exists && open !== undefined) {
+        if (!doubted.has(id)) {
+          doubted.add(id);
+          out.push({
+            rule,
+            status: "unverified",
+            tier,
+            subject: id,
+            message: `${said}, and its condition ${predText(condition)} ${holds ? "holds" : "fails"} there, but ${open}`,
+          });
+        }
       } else if (holds !== exists) {
         decided.add(id);
         const found = model.nodes.has(id) ? undefined : familyOf(model, id);

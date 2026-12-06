@@ -76,6 +76,8 @@ export class App<CTX> {
   private screenKeymap?: KeymapSpec<CTX>;
   private tryOtherEditors = false;
   private notified: string[] = [];
+  // the asynchronous tools that were started and have not finished, with the instance they run in
+  private readonly running: { def: ToolDef<CTX>; subject?: string; instance?: string }[] = [];
 
   constructor(readonly ctx: CTX) {
     this.model.hostNotes.push(
@@ -385,6 +387,7 @@ export class App<CTX> {
     const instance = this.activeInstance;
     this.notified = [];
     const outcome = body();
+    const waitingOn = this.running.map(({ def }) => ({ kind: "tool" as const, command: def.id }));
     this.trace.push({
       input,
       scope: scopeId,
@@ -393,13 +396,29 @@ export class App<CTX> {
       before,
       after   : this.observe(),
       notified: this.notified,
+      ...(waitingOn.length > 0 ? { settled: false, waitingOn } : {}),
     });
     return outcome.ran;
   }
 
+  /** Lets every asynchronous tool still running finish, outside any input. */
+  settle() {
+    for (const { def, subject, instance } of this.running.splice(0)) {
+      const was = this.activeInstance;
+      this.activeInstance = instance ?? was;
+      try {
+        def.run(this.ctx, subject);
+      } finally {
+        this.activeInstance = was;
+      }
+    }
+  }
+
   private exec(def: ToolDef<CTX>, takenBy: string, subject?: string): Outcome {
     const refused = this.refusal(def);
-    if (refused === undefined) {
+    if (refused === undefined && def.asynchronous === true) {
+      this.running.push({ def, subject, instance: this.activeInstance });
+    } else if (refused === undefined) {
       def.run(this.ctx, subject);
     }
     return { takenBy, command: def.id, ran: refused === undefined, refusal: refused?.reason };

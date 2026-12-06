@@ -9,6 +9,7 @@ import {
 import { evalRecorded, predText, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
 import { boundWrite } from "./trace_parts";
+import { markSettling, openAfter, openBefore } from "./trace_settle";
 import { canonical } from "./trace_values";
 import { asSeenBy, instancedScope, unsureWrites } from "./instances";
 
@@ -53,6 +54,13 @@ export interface TraceRuleResult {
   readonly unrecorded: readonly string[];
   readonly hits: readonly TraceHit[];
   readonly unattributed: readonly Unattributed[];
+  /** The matching inputs not compared because a state the rule reads had not settled, and why. */
+  readonly unsettled: readonly {
+    readonly index: number;
+    readonly event: TraceEvent;
+    readonly subject?: string;
+    readonly why: string;
+  }[];
   /**
    * Names a machine with several copies whose step took a mark that a check on another machine
    * reads, so that which copy's mark applies is not known.
@@ -123,7 +131,10 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
 /** Stands for a mark that may or may not have been taken or cleared, so nothing is compared with it. */
 const UNKNOWN_MARK = { unknown: true } as const;
 
-type Mark = { readonly state: TraceState; readonly index: number } | typeof UNKNOWN_MARK;
+// a mark keeps why its state may still have been moving, when it was
+type Mark =
+  | { readonly state: TraceState; readonly index: number; readonly open?: string }
+  | typeof UNKNOWN_MARK;
 
 /** Lists the surfaces that list a machine, once for each time a surface lists it. */
 export function surfacesOf(model: Model, machine: string): string[] {
@@ -352,8 +363,17 @@ function differing(
 export function evalTraceRule(
   model: Model,
   rule: TraceRule,
-  trace: readonly TraceEvent[]
+  given: readonly TraceEvent[]
 ): TraceRuleResult {
+  const trace = markSettling(given);
+  const unsettled: TraceRuleResult["unsettled"][number][] = [];
+  // a pattern that reads the state after an input that had not settled matches unknowably
+  const settledMatch = (pattern: EventPattern, event: TraceEvent) =>
+    pattern.after === undefined || openAfter(event) === undefined
+      ? eventMatches(model, pattern, event)
+      : eventMatches(model, { ...pattern, after: undefined }, event) === false
+        ? false
+        : undefined;
   let checked = 0;
   let uncompared = 0;
   let unmatched = 0;
@@ -397,7 +417,8 @@ export function evalTraceRule(
       matched: boolean | undefined,
       state: TraceState,
       index: number,
-      key: string | undefined
+      key: string | undefined,
+      open: string | undefined
     ) => {
       // one mark for the rule, taken by one of several copies, is not known to be the right one
       const marker = trace[index].step?.machine;
@@ -410,7 +431,7 @@ export function evalTraceRule(
         ambiguous ??= marker;
       }
       if (matched === true) {
-        setMark(key, { state, index });
+        setMark(key, { state, index, ...(open === undefined ? {} : { open }) });
       } else if (matched === undefined) {
         setMark(key, UNKNOWN_MARK);
       }
@@ -418,16 +439,34 @@ export function evalTraceRule(
 
     trace.forEach((event, index) => {
       const key = keyOf(event);
-      const marking = since === undefined ? false : eventMatches(model, since, event);
+      const marking = since === undefined ? false : settledMatch(since, event);
       // the state before an input can be compared with the state after that same input, and
       // the state after it cannot, so a mark taken after an input serves only later inputs
       if (rule.since?.state === "before") {
-        remark(marking, event.before, index, key);
+        remark(marking, event.before, index, key, openBefore(event));
       }
-      const matches = eventMatches(model, at, event);
+      // a pattern on the state after an input that had not settled is matched without it, and
+      // what the rule compares or ensures has to be read in states that had settled
+      const unreadAfter = at.after === undefined ? undefined : openAfter(event);
+      const matches = eventMatches(
+        model,
+        unreadAfter === undefined ? at : { ...at, after: undefined },
+        event
+      );
       const mark = markOf(key);
       const known = mark === undefined || "state" in mark ? mark : undefined;
-      if (matches === undefined) {
+      const moving =
+        unreadAfter ??
+        openAfter(event) ??
+        (rule.keeps === undefined
+          ? undefined
+          : rule.since === undefined
+            ? openBefore(event)
+            : known?.open);
+      if (matches === true && moving !== undefined) {
+        uncompared++;
+        unsettled.push({ index, event, subject, why: moving });
+      } else if (matches === undefined) {
         uncompared++;
         unmatched++;
       } else if (matches && rule.since !== undefined && known === undefined) {
@@ -480,9 +519,9 @@ export function evalTraceRule(
         }
       }
       if (rule.since?.state === "after") {
-        remark(marking, event.after, index, key);
+        remark(marking, event.after, index, key, openAfter(event));
       }
-      const clears = until === undefined ? false : eventMatches(model, until, event);
+      const clears = until === undefined ? false : settledMatch(until, event);
       // an end pattern that speaks about no step ends the mark of every copy
       const every = perCopy && until?.step === undefined;
       if (clears === true && every) {
@@ -497,6 +536,7 @@ export function evalTraceRule(
   }
   hits.sort((a, b) => a.index - b.index);
   unattributed.sort((a, b) => a.index - b.index);
+  unsettled.sort((a, b) => a.index - b.index);
   return {
     checked,
     uncompared,
@@ -504,6 +544,7 @@ export function evalTraceRule(
     unrecorded: [...unrecorded],
     hits,
     unattributed,
+    unsettled,
     ...(ambiguous === undefined ? {} : { ambiguous }),
   };
 }
@@ -614,8 +655,16 @@ export function checkTraceRule(
       ? `; ${result.unattributed.length} input(s) changed state that a row's handler may have changed, whose writes are not known`
       : "",
   ].join("");
+  // an input compared in a state that had not settled is unverified, and is named
+  const waits = result.unsettled.map((entry): Finding => ({
+    rule   : rule.id,
+    status : "unverified",
+    tier   : "trace",
+    subject: `input ${entry.index} (${entry.event.input})`,
+    message: `${entry.subject === undefined ? "" : `${entry.subject}: `}not compared, because ${entry.why}`,
+  }));
   if (result.hits.length > 0) {
-    return result.hits.map((hit) => {
+    const violated = result.hits.map((hit): Finding => {
       const who =
         hit.subject === undefined
           ? ""
@@ -641,6 +690,10 @@ export function checkTraceRule(
           .join("; ")}`,
       };
     });
+    return [...violated, ...waits];
+  }
+  if (waits.length > 0) {
+    return waits;
   }
   return [
     result.checked > 0
