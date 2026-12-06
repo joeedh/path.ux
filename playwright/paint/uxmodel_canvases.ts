@@ -45,7 +45,10 @@ export function canvasViews(page: Page): Promise<CanvasView[]> {
   });
 }
 
-/** Splits the first canvas in two, side by side, and waits for the second to be drawn. */
+/**
+ * Splits the first canvas in two, side by side, and waits for the second to be drawn and to have
+ * measured its view: until then a zoom key scales about the corner (faults_pinned.spec.ts).
+ */
 export async function splitCanvas(page: Page) {
   await page.evaluate(() => {
     type Screen = {
@@ -59,6 +62,14 @@ export async function splitCanvas(page: Page) {
     screen.splitArea(canvas, 0.5, false);
   });
   await expect.poll(async () => (await canvasViews(page)).length).toBe(2);
+  await page.waitForFunction(() => {
+    type Canvas = { view?: { width: number }; constructor: { define(): { areaname: string } } };
+    const C = (window as unknown as { C: { screen: { sareas: { area?: Canvas }[] } } }).C;
+    return C.screen.sareas
+      .map((s) => s.area)
+      .filter((a) => a?.constructor.define().areaname === "paint_canvas")
+      .every((a) => (a?.view?.width ?? 0) > 0);
+  });
   await nextFrames(page);
 }
 

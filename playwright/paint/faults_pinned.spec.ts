@@ -232,3 +232,91 @@ test("FAULT: a click while the toolstack's lock is busy leaves a stroke running 
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);
 });
+
+// A canvas measures its view when it first draws, and a zoom key reads the middle of the view from
+// that measure (canvas_editor.ts _viewCenter). A key that reaches a freshly split canvas before
+// its first draw therefore zooms about the view's top left corner. The test sends the key from
+// the task that finds the new view unmeasured, once the screen routes keys to it
+test("FAULT: a zoom key on a canvas not yet drawn zooms about its corner", async ({ page }) => {
+  await openReader(page);
+  const zoomed = await page.evaluate(
+    () =>
+      new Promise<{ width: number; size: number[]; before: number[]; after: number[] }>(
+        (resolve) => {
+          type Canvas = {
+            panX: number;
+            panY: number;
+            zoom: number;
+            view?: { width: number; canvas: HTMLCanvasElement };
+            constructor: { define(): { areaname: string } };
+          };
+          type Screen = {
+            sareas: { area?: Canvas }[] & { active?: { area?: Canvas } };
+            splitArea(sarea: unknown, t: number, horiz: boolean): void;
+          };
+          const screen = (window as unknown as { C: { screen: Screen } }).C.screen;
+          const canvases = () =>
+            screen.sareas
+              .map((s) => s.area)
+              .filter((a) => a?.constructor.define().areaname === "paint_canvas");
+          screen.splitArea(
+            screen.sareas.find((s) => s.area?.constructor.define().areaname === "paint_canvas"),
+            0.5,
+            false
+          );
+          const tick = () => {
+            const canvas = canvases()[1];
+            const view = canvas?.view;
+            if (canvas !== undefined && view?.canvas.isConnected === true) {
+              const rect = view.canvas.getBoundingClientRect();
+              const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+              // the screen sends keys to the area its last mouse move was over
+              document.elementFromPoint(x, y)?.dispatchEvent(
+                new MouseEvent("mousemove", {
+                  clientX : x,
+                  clientY : y,
+                  bubbles : true,
+                  composed: true,
+                })
+              );
+              if (screen.sareas.active?.area === canvas) {
+                const width = view.width;
+                const before = [canvas.panX, canvas.panY, canvas.zoom];
+                window.dispatchEvent(
+                  new KeyboardEvent("keydown", {
+                    key    : "=",
+                    code   : "Equal",
+                    keyCode: 187,
+                    bubbles: true,
+                  })
+                );
+                setTimeout(
+                  () =>
+                    resolve({
+                      width,
+                      size: [rect.width, rect.height],
+                      before,
+                      after: [canvas.panX, canvas.panY, canvas.zoom],
+                    }),
+                  200
+                );
+                return;
+              }
+            }
+            setTimeout(tick, 0);
+          };
+          tick();
+        }
+      )
+  );
+  expect(zoomed.width).toBe(0);
+  const [panX, panY, zoom] = zoomed.before;
+  const scale = zoomed.after[2] / zoom;
+  expect(scale).toBeGreaterThan(1);
+  // scaled about (0, 0), where the middle of the view would keep its document point
+  expect(zoomed.after[0]).toBeCloseTo(panX * scale);
+  expect(zoomed.after[1]).toBeCloseTo(panY * scale);
+  const [cx, cy] = [zoomed.size[0] / 2, zoomed.size[1] / 2];
+  expect(zoomed.after[0]).not.toBeCloseTo(cx + (panX - cx) * scale);
+  expect(zoomed.after[1]).not.toBeCloseTo(cy + (panY - cy) * scale);
+});
