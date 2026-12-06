@@ -195,11 +195,33 @@ export function inputProblem(input: string): string | undefined {
 }
 
 /**
+ * The tool an input started that had not ended when its state was recorded, or undefined. Such
+ * an input is recorded with `ran: false`, no refusal, `settled: false` and the tool in
+ * `waitingOn`, and its `ran` is not an outcome: the tool neither refused nor finished. Only the
+ * input's own command counts: an input that names none, or another tool in `waitingOn`, leaves
+ * the input's own outcome read as recorded.
+ */
+export function toolStillRunning(event: TraceEvent): string | undefined {
+  const own = event.command;
+  if (event.ran || event.refusal !== undefined || event.settled !== false || own === undefined) {
+    return undefined;
+  }
+  return event.waitingOn?.some((waiting) => waiting.kind === "tool" && waiting.command === own)
+    ? own
+    : undefined;
+}
+
+/**
  * Why a trace leaves an input's outcome unread, so that its `ran` says neither that it ran nor
- * that it did not; undefined where `ran` is read as recorded. An `other` input that names no
- * command ran nothing the model knows of.
+ * that it did not, nor that it refused; undefined where `ran` is read as recorded. That holds of
+ * an input whose tool was still running, and of an `other` input that names no command, which
+ * ran nothing the model knows of.
  */
 export function outcomeUnread(event: TraceEvent): string | undefined {
+  const tool = toolStillRunning(event);
+  if (tool !== undefined) {
+    return `the tool ${tool} was still running when the input was recorded`;
+  }
   return otherInput(event) && event.command === undefined
     ? `${event.input} is an input the language has no word for, and names no command`
     : undefined;

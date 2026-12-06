@@ -254,6 +254,17 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
     p.text(event, "scope", at);
     p.text(event, "instance", at);
     p.text(event, "refusal", at);
+    const own = Array.isArray(event.waitingOn)
+      ? event.waitingOn.some(
+          (w: unknown) => isObj(w) && w.kind === "tool" && w.command === event.command
+        )
+      : false;
+    if (event.refusal !== undefined && event.ran === false && own) {
+      p.fail(
+        `${at}.refusal`,
+        `records a refusal while the input's own tool ${String(event.command)} was still running; a tool that started has not refused`
+      );
+    }
     if (typeof event.scope === "string" && !model.scopes.has(event.scope)) {
       p.fail(`${at}.scope`, `names the scope ${event.scope}, which the model does not declare`);
     }

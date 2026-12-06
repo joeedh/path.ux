@@ -4,7 +4,7 @@ import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { writesText, type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
-import { otherInput, traceFormFindings, unknownTaker } from "./trace_forms";
+import { otherInput, toolStillRunning, traceFormFindings, unknownTaker } from "./trace_forms";
 import { exclusiveGestures } from "./trace_gestures";
 import { bareKeysDoubt, keyDispatch, type BareKeys } from "./trace_keys";
 import {
@@ -94,6 +94,10 @@ export interface TraceEvent {
    */
   readonly takenBy: string;
   readonly command?: string;
+  /**
+   * Whether the command ran. An input whose tool had not ended when it was recorded has `ran`
+   * false with no refusal, and no check reads that as an outcome; see `toolStillRunning`.
+   */
   readonly ran: boolean;
   readonly refusal?: string;
   /**
@@ -457,7 +461,12 @@ export function traceFindings(
           hidden = typeof answer === "object" ? answer.hidden : undefined;
           return typeof answer === "object" ? undefined : answer;
         });
-        if (started !== undefined && (started !== event.command || !event.ran)) {
+        // a tool still running when the input was recorded neither ran nor refused yet
+        if (started !== undefined && toolStillRunning(event) === started) {
+          machines.doubts.push(
+            `${at}: ${def.id} took ${event.step.on}, and the input was recorded with ${started}, which was still running, so whether it ran is not read`
+          );
+        } else if (started !== undefined && (started !== event.command || !event.ran)) {
           machines.faults.push(
             `${at}: ${def.id} took ${event.step.on}, and ${started} did not run at the input`
           );

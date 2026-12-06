@@ -3,6 +3,7 @@ import { exclusiveGestureId } from "./check_frame";
 import { type Model } from "./model";
 import { type TraceEvent } from "./trace";
 import { copyOf, noRowMatched, straySurface, strayText, surfacesOf } from "./trace_rules";
+import { outcomeUnread } from "./trace_forms";
 import { markSettling, openAcross } from "./trace_settle";
 import { compareStates } from "./trace_values";
 
@@ -97,6 +98,12 @@ export function exclusiveGestures(
         }
         // a command that ran breaks the assumption by what it may write, whether or not it did
         const writes = command?.writes;
+        // a tool still running when the input was recorded may write yet, whatever `ran` says
+        const unread = outcomeUnread(event);
+        const pending =
+          unread === undefined || event.command === undefined || writes?.length === 0
+            ? undefined
+            : `${unread}, and ${event.command} ${writes === undefined ? "declares no writes" : `writes ${writes.map((term) => term.path).join(", ")}`}`;
         const wrote =
           !event.ran || event.command === undefined
             ? undefined
@@ -119,7 +126,9 @@ export function exclusiveGestures(
           ...(changed.length === 0 || open !== undefined ? [] : [`${changed.join(", ")} changed`]),
           ...(moved === undefined ? [] : [moved]),
         ];
-        if (what.length === 0 && changed.length > 0 && open !== undefined) {
+        if (what.length === 0 && pending !== undefined) {
+          walk.tally.doubts.push(`${at}: ${during}; ${pending}, so what it writes is not known`);
+        } else if (what.length === 0 && changed.length > 0 && open !== undefined) {
           walk.tally.doubts.push(
             `${at}: ${during}; ${changed.join(", ")} changed, but ${open}, so the change is not attributed to the input`
           );
