@@ -45,20 +45,20 @@ describe("review 6: a set term with a value for none", () => {
     // the solver before this fix gave 46 wrong answers here, every one on a set term
     const report = searchNone(3000, 99);
     expect(report.wrong).toEqual([]);
-    expect(report.generated - report.skipped).toBe(2821);
-    expect(report.impliesUnknown).toBe(16);
-    expect(report.satUnknown).toBe(1);
+    expect(report.generated - report.skipped).toBe(2736);
+    expect(report.impliesUnknown).toBe(10);
+    expect(report.satUnknown).toBe(0);
     expect(report.decidedByType).toEqual({
-      bool       : 890,
-      number     : 538,
-      string     : 875,
-      enumInside : 560,
-      enumOutside: 524,
-      variant    : 1259,
-      ref        : 629,
-      optional   : 574,
-      set        : 1083,
-      orderedSet : 1094,
+      bool       : 853,
+      number     : 509,
+      string     : 838,
+      enumInside : 524,
+      enumOutside: 504,
+      variant    : 1210,
+      ref        : 586,
+      optional   : 539,
+      set        : 1013,
+      orderedSet : 1027,
     });
   }, 600_000);
 });

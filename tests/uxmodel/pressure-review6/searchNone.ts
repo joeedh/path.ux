@@ -65,7 +65,7 @@ function subsetsOf<T>(items: readonly T[]): T[][] {
   return out;
 }
 
-/** The values a host can hold for a term: every value of its type, and its value for none. */
+/** The values a host can hold for a term: every value of its type, and each spelling of unset. */
 function hostValues(term: Term): unknown[] {
   const typed = (type: StateType): unknown[] => {
     switch (type.t) {
@@ -88,7 +88,12 @@ function hostValues(term: Term): unknown[] {
     }
   };
   const values = typed(term.type);
-  return term.none === undefined || values.includes(term.none) ? values : [...values, term.none];
+  if (term.none === undefined && term.type.t !== "optional") {
+    return values;
+  }
+  // a term that can be unset may be held unset in any of the three spellings
+  const unset = [undefined, null, ...(term.none === undefined ? [] : [term.none])];
+  return [...values, ...unset.filter((value) => !values.includes(value))];
 }
 
 const LIMIT = 300_000;

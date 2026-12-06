@@ -28,9 +28,12 @@ export function state(path: string, type: StateType, options: StateOptions = {})
     : { path, type, fact: false, none: options.none };
 }
 
-/** Reads a value of a term, with the term's value for none read as unset. */
+/**
+ * Reads a value of a term. Unset has one definition, which every check reads through here:
+ * undefined, null, and the term's value for none all read as undefined.
+ */
 export function readValue(term: Term, value: unknown): unknown {
-  return term.none !== undefined && value === term.none ? undefined : value;
+  return value === null || (term.none !== undefined && value === term.none) ? undefined : value;
 }
 
 /** Checks a value of a term against its type, as `validateValue` does, reading none as unset. */

@@ -31,7 +31,9 @@ describe("review 7 B: a model read from JSON, checked with live evidence", () =>
     const read = readBack(schemaToJSON(app.model)).model;
     const rules: Rule[] = [{ kind: "valid-state", id: "vs", why: "x" }];
     const out = check(read, rulesFor(read, "t", rules), { snapshot: app.snapshot() });
-    expect(decided(out)).toEqual(["well-formed violated: two different terms share the path r7b.n"]);
+    expect(decided(out)).toEqual([
+      "well-formed violated: two different terms share the path r7b.n",
+    ]);
     expect(statusOf(out, "vs")).toEqual(["unverified"]);
   });
 
