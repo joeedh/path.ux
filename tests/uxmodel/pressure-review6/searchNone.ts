@@ -98,24 +98,36 @@ function hostValues(term: Term): unknown[] {
 
 const LIMIT = 300_000;
 
-/** Tells whether some host state satisfies p, or undefined when there are too many states. */
-export function hostSat(p: Pred): boolean | undefined {
+/** Decides a predicate in one host state. */
+export type Judge = (p: Pred, at: ReadonlyMap<Term, unknown>) => boolean;
+
+/** The library's own evaluator, which the solver also uses. */
+export const libraryJudge: Judge = (p, at) => evalPred(p, (term) => at.get(term));
+
+/** Calls `visit` with each host state of the terms p reads, until it returns true. */
+function someState(
+  p: Pred,
+  visit: (at: ReadonlyMap<Term, unknown>) => boolean
+): boolean | undefined {
   const terms = [...new Set(termsOf(p))];
   const domains = terms.map(hostValues);
   if (domains.reduce((n, d) => n * d.length, 1) > LIMIT) {
     return undefined;
   }
   const at = new Map<Term, unknown>();
-  const walk = (i: number): boolean => {
-    if (i === terms.length) {
-      return evalPred(p, (term) => at.get(term));
-    }
-    return domains[i].some((value) => {
-      at.set(terms[i], value);
-      return walk(i + 1);
-    });
-  };
+  const walk = (i: number): boolean =>
+    i === terms.length
+      ? visit(at)
+      : domains[i].some((value) => {
+          at.set(terms[i], value);
+          return walk(i + 1);
+        });
   return walk(0);
+}
+
+/** Tells whether some host state satisfies p, or undefined when there are too many states. */
+export function hostSat(p: Pred, judge: Judge = libraryJudge): boolean | undefined {
+  return someState(p, (at) => judge(p, at));
 }
 
 export interface NoneReport {
@@ -126,9 +138,20 @@ export interface NoneReport {
   impliesUnknown: number;
   satUnknown: number;
   wrong: string[];
+  /** Predicates on which `judge` and `other` decide some host state differently. */
+  judgesDisagree: string[];
 }
 
-export function searchNone(count: number, seed0: number): NoneReport {
+/**
+ * Compares the solver with `judge` over generated predicates. With `other`, it also lists each
+ * predicate on which the two judges differ in some host state.
+ */
+export function searchNone(
+  count: number,
+  seed0: number,
+  judge: Judge = libraryJudge,
+  other?: Judge
+): NoneReport {
   let seed = seed0;
   const rnd = (n: number) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -192,14 +215,22 @@ export function searchNone(count: number, seed0: number): NoneReport {
     impliesUnknown: 0,
     satUnknown    : 0,
     wrong         : [],
+    judgesDisagree: [],
   };
   for (let i = 0; i < count; i++) {
     const p = gen(2);
     const q = gen(1);
     const a = rnd(2) === 0 ? [] : [atom()];
-    const sat = hostSat(and(...a, p));
-    const cex = hostSat(and(...a, p, not(q)));
-    if (sat === undefined || cex === undefined || hostSat(and(...a)) !== true) {
+    if (other !== undefined) {
+      for (const pred of [p, q, ...a]) {
+        if (someState(pred, (at) => judge(pred, at) !== other(pred, at)) === true) {
+          report.judgesDisagree.push(text("judges differ", pred));
+        }
+      }
+    }
+    const sat = hostSat(and(...a, p), judge);
+    const cex = hostSat(and(...a, p, not(q)), judge);
+    if (sat === undefined || cex === undefined || hostSat(and(...a), judge) !== true) {
       report.skipped++;
       continue;
     }
