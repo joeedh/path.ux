@@ -353,7 +353,9 @@ describe("X5: input precedence", () => {
   });
 
   it("catches a host that dispatched a key against the declared order", () => {
-    const app = appOf(null, new Probe<null>("a", [keymap("a", [["Enter", One]])], noop));
+    // a keymap the model declares, later in the chain, so the forged taker names something real
+    const later = keymap("elsewhere", [["Enter", One]]);
+    const app = appOf(null, new Probe<null>("a", [keymap("a", [["Enter", One]]), later], noop));
     app.pressKey("Enter");
     const forged = [{ ...app.trace[0], takenBy: "keymap elsewhere" }];
     app.trace.splice(0, 1, ...forged);

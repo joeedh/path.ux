@@ -114,15 +114,12 @@ export function evidenceTerms(evidence: Evidence): Term[] {
 
 /**
  * Lists the node ids that the evidence names and a check looks up in the model: the nodes a
- * snapshot records, and the control, field or focus a traced input names.
+ * snapshot records, and the focus a traced input names. A taker that names no declared node is a
+ * problem of that input alone, which `traceFormFindings` reports.
  */
 function evidenceNodes(evidence: Evidence): string[] {
   const out = [...(evidence.snapshot?.nodes.keys() ?? [])];
   for (const event of evidence.trace ?? []) {
-    const taken = /^(control|field) (.+)$/.exec(event.takenBy);
-    if (taken !== null) {
-      out.push(taken[2]);
-    }
     for (const focus of [event.before.focus, event.after.focus]) {
       if (focus !== undefined) {
         out.push(focus);

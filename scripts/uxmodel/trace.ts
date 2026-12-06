@@ -1,12 +1,12 @@
 import { type Finding } from "./check";
 import { commandWritesId, handlerWritesId } from "./check_frame";
-import { touching } from "./check_touch";
-import { normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { writesText, type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
+import { traceFormFindings, unknownTaker } from "./trace_forms";
 import { exclusiveGestures } from "./trace_gestures";
+import { bareKeysDoubt, keyDispatch, type BareKeys } from "./trace_keys";
 import {
   copyOf,
   evalTraceRule,
@@ -19,7 +19,6 @@ import {
 } from "./trace_rules";
 import {
   boundWrite,
-  recordedKey,
   startGuard,
   summarize,
   tally,
@@ -31,7 +30,6 @@ import { compareStates } from "./trace_values";
 import {
   definitionScopeProblems,
   everyInstance,
-  instancedScope,
   predReadsInstance,
   unknownInstance,
   unsureWrites,
@@ -87,7 +85,10 @@ export interface TraceEvent {
    * value.
    */
   readonly instance?: string;
-  /** The part of the dispatch that took the input, or `nothing`. */
+  /**
+   * The part of the dispatch that took the input, in a spelling `trace_forms.ts` lists:
+   * `nothing`, `keymap <id>`, `unknown <reason>` where the trace does not know, and so on.
+   */
   readonly takenBy: string;
   readonly command?: string;
   readonly ran: boolean;
@@ -129,6 +130,7 @@ export function traceFindings(
 ): Finding[] {
   const trace = markSettling(given);
   const keys = tally();
+  const bare: BareKeys = { count: 0 };
   const declared = tally();
   const writes = tally();
   const reads = tally();
@@ -224,70 +226,7 @@ export function traceFindings(
       `${paths.join(", ")} changed, and ${unknownInstance(event)}, so whether it wrote its own instance's state is not known`;
 
     // the model's own answer to who takes a key has to match what the host did
-    if (event.input.startsWith("key ") && event.scope !== undefined) {
-      const chord = normalizeChord(event.input.slice(4));
-      // a wrong answer concerns what the model read to give it, and the key results reading that
-      const scope = event.scope;
-      const { result: hit, touched } = touching(model, (viewed) =>
-        recordedKey(viewed, scope, chord, event.before.values)
-      );
-      const expected =
-        event.before.focus !== undefined
-          ? `field ${event.before.focus}`
-          : event.before.owner !== undefined
-            ? `machine ${event.before.owner}`
-            : hit.unread !== undefined
-              ? undefined
-              : hit.keymap === undefined
-                ? "nothing"
-                : `keymap ${hit.keymap}`;
-      // with the other-editors fallback, a key reaches other editors' keymaps, and which instance
-      // of an instanced editor it reaches, this one's or another's, the model does not state
-      const own = [...(model.chains.get(scope)?.keymaps ?? []), model.keyFallbacks.screenKeymap];
-      const fallback = (taker: string | undefined) =>
-        taker !== undefined &&
-        !taker.startsWith("field ") &&
-        !taker.startsWith("machine ") &&
-        taker !== "nothing" &&
-        !own.some((keymap) => keymap !== undefined && taker === `keymap ${keymap}`);
-      const takerScopes = (taker: string | undefined) =>
-        fallback(taker)
-          ? [...model.chains.values()].flatMap((chain) =>
-              chain.keymaps.some((keymap) => taker === `keymap ${keymap}`)
-                ? [instancedScope(model, chain.scope) ?? []].flat()
-                : []
-            )
-          : [];
-      // the instanced scopes the fallback may reach; with one instance of each listed before the
-      // input, the instance it reaches is certain
-      const reached = new Set([
-        ...(fallback(expected) ? [instancedScope(model, scope) ?? []].flat() : []),
-        ...takerScopes(expected),
-        ...takerScopes(event.takenBy),
-      ]);
-      const listed = (scopeId: string) =>
-        event.before.instances === undefined
-          ? Infinity
-          : event.before.instances.filter((record) => record.scope === scopeId).length;
-      const otherInstance =
-        model.keyFallbacks.otherEditors && [...reached].some((scopeId) => listed(scopeId) > 1);
-      if (expected === undefined) {
-        keys.doubts.push(
-          `${at}: a keymap condition reads ${hit.unread}, which was not recorded, so the model's answer is unknown`
-        );
-      } else if (otherInstance && expected !== event.takenBy) {
-        keys.doubts.push(
-          `${at}: the model says ${expected} takes it, and ${event.takenBy} did, but the fallback to other editors offers the key to an instanced editor, and which of its instances takes it the model does not state`
-        );
-      } else {
-        keys.checked++;
-        if (expected !== event.takenBy) {
-          const fault = `${at}: the model says ${expected} takes it, and ${event.takenBy} did`;
-          keys.faults.push(fault);
-          keys.concerns.set(fault, [...touched]);
-        }
-      }
-    }
+    keyDispatch(model, event, at, keys, bare);
 
     // an input counts as a test only where a state was compared: with the state after the
     // previous input, or across an input nothing declared took
@@ -313,10 +252,15 @@ export function traceFindings(
         declared.doubts.push(`before ${at}: ${notCompared(drift.missing)}`);
       }
     }
+    // a spelling the language does not have is reported as a problem of the trace, and only an
+    // explicit unknown leaves the change unattributed
+    const untaken = unknownTaker(event);
     if (changed.length > 0 && event.takenBy === "nothing") {
       fault(declared, `${at}: ${changed.join(", ")} changed though nothing declared took it`, open);
     } else if (changed.length > 0 && event.takenBy.startsWith("raw ")) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
+    } else if (changed.length > 0 && untaken !== undefined && event.command === undefined) {
+      declared.doubts.push(`${at}: ${changed.join(", ")} changed, and ${untaken}`);
     }
     if (missing.length > 0 && undeclaredTaker) {
       declared.doubts.push(`${at}: ${notCompared(missing)}`);
@@ -589,7 +533,9 @@ export function traceFindings(
     }
   });
 
+  keys.doubts.push(...bareKeysDoubt(bare));
   return [
+    ...traceFormFindings(model, trace),
     ...summarize("conformance.keys", "key dispatch", keys, "the declared key order decided"),
     ...summarize("conformance.declared-change", "state", declared, "no state changed undeclared"),
     ...(trace.length > 0 && declared.checked + declared.faults.length + declared.doubts.length === 0
