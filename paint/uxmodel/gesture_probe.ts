@@ -1,0 +1,352 @@
+import type { CanRunResult, ContextLike } from "path.ux";
+import { onToolEvent, setActivityTracking, type ToolEvent } from "path.ux/uxadapter";
+
+import { setGestureListener, type GestureFacts, type GestureReport } from "../core/gesture_report";
+import { guardHolds, IDLE, type GuardEnv, type GestureTable } from "../core/gestures";
+import { CanvasEditor } from "../editors/canvas/canvas_editor";
+import { BoxSelectOp } from "../ops/shape_gestures";
+import { StrokeOp } from "../ops/stroke";
+import { PAINT_GESTURES } from "../toolmodes/paint_mode";
+import { SHAPE_GESTURES } from "../toolmodes/shape_mode";
+import { CANVAS_GESTURES } from "./machines";
+
+// holds each gesture report to the table it names, to the machine state the reports before it
+// left its canvas in, and to the pointer events the canvas was sent; the page that loads it puts
+// `gestureProbe` on the window
+
+/** A report as the probe kept it, with what was wrong with it. */
+export interface ProbeRecord {
+  readonly report: GestureReport;
+  /** The command of the row the report names. */
+  readonly command?: string;
+  readonly problems: readonly string[];
+}
+
+/** A pointer or key event sent to a canvas, and the reports that followed it before the next. */
+interface Input {
+  readonly type: string;
+  readonly instance: number | undefined;
+  /** The state the canvas's machine was in when the event arrived. */
+  readonly state: string;
+  reports: number;
+}
+
+type ToolClass = { canRun(ctx: unknown, toolop?: unknown): CanRunResult | Promise<CanRunResult> };
+type ProbeApi = {
+  parseToolPath(path: string): ToolClass;
+  createTool(ctx: unknown, path: string): unknown;
+  getValue(ctx: unknown, path: string): unknown;
+  resolvePath(
+    ctx: unknown,
+    path: string
+  ): { value: unknown; prop?: { values?: Record<string, unknown> }; dpath?: { data: unknown } };
+};
+type ListData = {
+  getIter?(api: unknown, owner: unknown): Iterable<unknown>;
+  getKey(api: unknown, owner: unknown, item: unknown): unknown;
+};
+
+const POINTER_EVENTS = ["pointerdown", "pointermove", "pointerup", "pointercancel"];
+
+function ctxOf(): ContextLike {
+  return (window as unknown as { C: ContextLike }).C;
+}
+
+function canvases(): CanvasEditor[] {
+  const screen = (ctxOf() as unknown as { screen: { sareas: { area?: unknown }[] } }).screen;
+  return screen.sareas
+    .map((sarea) => sarea.area)
+    .filter((area): area is CanvasEditor => area instanceof CanvasEditor);
+}
+
+/** The Area id of the canvas whose view `e` was sent to, read from the page and not a report. */
+function canvasUnder(e: Event): number | undefined {
+  const path = e.composedPath();
+  return canvases().find((editor) => editor.view && path.includes(editor.view.canvas))?._area_id;
+}
+
+/** Reads a term as the model holds it: a list by its members' keys, an enum by its name. */
+function termValue(path: string): unknown {
+  const ctx = ctxOf();
+  const api = ctx.api as unknown as ProbeApi;
+  const found = api.resolvePath(ctx, path);
+  const list = found.dpath?.data as ListData | undefined;
+  if (typeof list?.getIter === "function") {
+    return Array.from(list.getIter(api, found.value), (item) =>
+      list.getKey(api, found.value, item)
+    );
+  }
+  const raw = api.getValue(ctx, path);
+  const names = found.prop?.values ?? {};
+  return Object.keys(names).find((name) => names[name] === raw) ?? raw;
+}
+
+const env: GuardEnv = {
+  term  : termValue,
+  canRun: (op) => {
+    const ctx = ctxOf();
+    const api = ctx.api as unknown as ProbeApi;
+    const answer = api.parseToolPath(op).canRun(ctx, api.createTool(ctx, op));
+    if (answer instanceof Promise) {
+      throw new Error(`${op} answers canRun later, which a guard cannot read`);
+    }
+    return answer === true;
+  },
+};
+
+/** What is wrong with `report` against `table`, at the moment it was made. */
+function problemsOf(table: GestureTable | undefined, report: GestureReport): string[] {
+  if (table === undefined) {
+    return [`no table is the machine ${report.machine}`];
+  }
+  const out: string[] = [];
+  const fires = (i: number) => {
+    const row = table.rows[i];
+    if (row.from !== report.from || row.on !== report.on) {
+      return false;
+    }
+    return row.when === undefined ? true : guardHolds(row.when, report.facts, env);
+  };
+  const earlier = (end: number) =>
+    table.rows.slice(0, end).flatMap((row, i) => (fires(i) === true ? [row.name] : []));
+
+  if (report.row === undefined) {
+    const matched = earlier(table.rows.length);
+    if (matched.length > 0) {
+      out.push(`held ${report.on} in ${report.from}, which the row ${matched[0]} takes`);
+    }
+    if (report.to !== report.from) {
+      out.push(`held ${report.on}, and moved from ${report.from} to ${report.to}`);
+    }
+    return out;
+  }
+  const row = table.rows[report.index];
+  if (row === undefined || row.name !== report.row) {
+    return [`the table has no row ${report.row} at ${report.index}`];
+  }
+  if (row.from !== report.from) {
+    out.push(`${row.name} leaves ${row.from}, and the machine was in ${report.from}`);
+  }
+  if (row.on !== report.on) {
+    out.push(`${row.name} is on ${row.on}, and was reported on ${report.on}`);
+  }
+  if (row.to !== report.to) {
+    out.push(`${row.name} goes to ${row.to}, and was reported going to ${report.to}`);
+  }
+  if (row.when !== undefined && guardHolds(row.when, report.facts, env) !== true) {
+    out.push(`${row.name}: the guard does not hold on ${JSON.stringify(report.facts)}`);
+  }
+  const before = earlier(report.index);
+  if (before.length > 0) {
+    out.push(`${row.name} was taken, and the earlier row ${before[0]} matches`);
+  }
+  return out;
+}
+
+let records: ProbeRecord[] = [];
+let events: ToolEvent[] = [];
+let inputs: Input[] = [];
+/** Each canvas's machine and the state its reports left it in, by Area id. */
+let machines = new Map<number, { machine: string; state: string; row: string }>();
+/** The canvas each pressed pointer was sent to, which keeps its events while it is down. */
+let pointers = new Map<number, number>();
+/** The reports that came after an input on another canvas than theirs. */
+let strays: string[] = [];
+let stopEvents = () => {};
+
+const stateOf = (instance: number | undefined) =>
+  instance === undefined ? IDLE : (machines.get(instance)?.state ?? IDLE);
+
+function onInput(e: Event) {
+  if (!(e instanceof PointerEvent)) {
+    // a key goes to the gesture open on a canvas, through its op's modal
+    const open = [...machines].filter(([, held]) => held.state !== IDLE).map(([id]) => id);
+    if (open.length > 1) {
+      strays.push(
+        `a ${e.type} came with ${open.length} gestures open, which the probe cannot split`
+      );
+    }
+    inputs.push({ type: e.type, instance: open[0], state: stateOf(open[0]), reports: 0 });
+    return;
+  }
+  const instance = pointers.get(e.pointerId) ?? canvasUnder(e);
+  if (e.type === "pointerdown" && instance !== undefined) {
+    pointers.set(e.pointerId, instance);
+  } else if (e.type === "pointerup" || e.type === "pointercancel") {
+    pointers.delete(e.pointerId);
+  }
+  inputs.push({ type: e.type, instance, state: stateOf(instance), reports: 0 });
+}
+
+function onReport(report: GestureReport) {
+  const table = CANVAS_GESTURES.find((t) => t.machine === report.machine);
+  const command = report.row === undefined ? undefined : table?.rows[report.index]?.command;
+  const problems = problemsOf(table, report);
+  const label = report.row ?? `held ${report.on}`;
+
+  // the machine of this canvas, as the reports before this one left it
+  const held = machines.get(report.instance);
+  const state = held?.state ?? IDLE;
+  if (held !== undefined && held.machine !== report.machine && state !== IDLE) {
+    problems.push(
+      `canvas ${report.instance} is in ${state} of ${held.machine}, and ${label} is of ${report.machine}`
+    );
+  } else if (report.from !== state) {
+    problems.push(
+      `canvas ${report.instance} is in ${state}, and ${label} was reported from ${report.from}`
+    );
+  }
+  machines.set(report.instance, { machine: report.machine, state: report.to, row: label });
+
+  const input = inputs.at(-1);
+  if (input === undefined) {
+    strays.push(`${label} on canvas ${report.instance} came before any input`);
+  } else if (input.instance === report.instance) {
+    input.reports++;
+  } else {
+    const on =
+      input.instance === undefined ? "with no gesture open" : `on canvas ${input.instance}`;
+    strays.push(`${label} on canvas ${report.instance} came after a ${input.type} ${on}`);
+  }
+  records.push({ report, ...(command === undefined ? {} : { command }), problems });
+}
+
+/**
+ * The inputs not accounted for. A press on a canvas takes one row, held or not; while the
+ * canvas's machine runs a gesture every event of the pointer and every key pressed takes one;
+ * a key's release takes none, since no op reports it; and outside a gesture nothing does, since
+ * hover, a stray release and the canvas's keys are its raw handlers, which no machine describes.
+ */
+function unaccounted(): string[] {
+  const out = [...strays];
+  inputs.forEach((input, i) => {
+    if (input.instance === undefined) {
+      return;
+    }
+    const expected =
+      input.type === "pointerdown" || (input.state !== IDLE && input.type !== "keyup") ? 1 : 0;
+    if (input.reports !== expected) {
+      out.push(
+        `input ${i}, a ${input.type} on canvas ${input.instance} in ${input.state}, took ${input.reports} reports and should take ${expected}`
+      );
+    }
+  });
+  return out;
+}
+
+/** Starts recording reports, inputs and tool events, and drops what was recorded before. */
+function start() {
+  records = [];
+  events = [];
+  inputs = [];
+  strays = [];
+  machines = new Map();
+  pointers = new Map();
+  stopEvents();
+  setActivityTracking(true);
+  const offTools = onToolEvent((event) => events.push(event));
+  const types = [...POINTER_EVENTS, "keydown", "keyup"];
+  for (const type of types) {
+    // raw-listener: the probe counts the input the canvas is sent, and takes none of it
+    window.addEventListener(type, onInput, { capture: true });
+  }
+  stopEvents = () => {
+    offTools();
+    for (const type of types) {
+      window.removeEventListener(type, onInput, { capture: true });
+    }
+  };
+  setGestureListener(onReport);
+}
+
+/**
+ * The records since `start`, the canvases left out of their start state, and the inputs not
+ * accounted for. A test calls it once the toolstack has settled, when no gesture is open.
+ */
+function finish() {
+  const end = [...machines].flatMap(([instance, held]) =>
+    held.state === IDLE
+      ? []
+      : [`canvas ${instance} ended in ${held.state}, where ${held.row} left it`]
+  );
+  const areas = canvases().map((editor) => editor._area_id);
+  return { records, events, end, unaccounted: unaccounted(), areas };
+}
+
+/** The rows of both tables, as `machine row`. */
+function tableRows() {
+  return CANVAS_GESTURES.flatMap((t) => t.rows.map((row) => `${t.machine} ${row.name}`));
+}
+
+type Plant = "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen";
+
+/**
+ * Plants one error, so that a test can show the checks catch it: a row whose target state is
+ * wrong, a row reported from a state it does not leave, a fact computed wrongly, a stroke's moves
+ * or held keys not reported, the two canvases' Area ids swapped in their reports, or a guard
+ * widened.
+ */
+function plant(which: Plant) {
+  const row = (table: GestureTable, name: string) =>
+    table.rows.find((r) => r.name === name) as { to: string; from: string; when: unknown };
+  if (which === "target") {
+    row(PAINT_GESTURES, "stroke.release").to = "stroking";
+  } else if (which === "from") {
+    row(PAINT_GESTURES, "stroke.move").from = "panning";
+  } else if (which === "widen") {
+    row(SHAPE_GESTURES, "box.release.select").when = {
+      any: [{ fact: "box.hits", is: true }, { nonEmpty: "doc.selection" }],
+    };
+  } else if (which === "fact") {
+    const proto = BoxSelectOp.prototype as unknown as {
+      releaseFacts(e: PointerEvent): GestureFacts;
+    };
+    const computed = proto.releaseFacts;
+    proto.releaseFacts = function (this: BoxSelectOp, e: PointerEvent) {
+      const facts = computed.call(this, e);
+      return { ...facts, "box.hits": !facts["box.hits"] };
+    };
+  } else if (which === "silent") {
+    const moved = StrokeOp.prototype.on_pointermove;
+    StrokeOp.prototype.on_pointermove = function (this: StrokeOp, e: PointerEvent) {
+      const gesture = this.gesture;
+      this.gesture = undefined;
+      try {
+        moved.call(this, e);
+      } finally {
+        this.gesture = gesture;
+      }
+    };
+  } else if (which === "keys") {
+    const pressed = StrokeOp.prototype.on_keydown;
+    StrokeOp.prototype.on_keydown = function (this: StrokeOp, e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        pressed.call(this, e);
+      }
+    };
+  } else {
+    const [a, b] = canvases();
+    const other = new Map([
+      [a, b._area_id],
+      [b, a._area_id],
+    ]);
+    const pressed = CanvasEditor.prototype.onViewPointerDown;
+    CanvasEditor.prototype.onViewPointerDown = function (this: CanvasEditor, e: PointerEvent) {
+      const own = this._area_id;
+      this._area_id = other.get(this) ?? own;
+      try {
+        pressed.call(this, e);
+      } finally {
+        this._area_id = own;
+      }
+    };
+  }
+}
+
+function stop() {
+  setGestureListener(undefined);
+  stopEvents();
+  stopEvents = () => {};
+}
+
+Object.assign(window, { gestureProbe: { start, finish, stop, plant, tableRows } });

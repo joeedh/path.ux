@@ -24,3 +24,6 @@ export { and, eq, fact, not, or } from "../uxmodel/predicate";
 export { bool, enumOf } from "../uxmodel/types";
 export { DeclarationCheck } from "./declare";
 export { pathPreds } from "./path_preds";
+// the toolstack's activity record, which a page watches while a test drives the app
+export { onToolEvent, setActivityTracking } from "../path-controller/toolsys/activity";
+export type { ToolEvent } from "../path-controller/toolsys/activity";

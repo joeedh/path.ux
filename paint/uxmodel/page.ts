@@ -26,6 +26,8 @@ import { VectorLayer } from "../model/layer";
 import { paintDeclarations } from "./declarations";
 import { withoutSurface } from "./machines";
 import { enterPaintState, readPaintModel } from "./read";
+// puts gestureProbe on the window, for the spec that holds the gesture tables to the app
+import "./gesture_probe";
 
 // the entry of the page a test loads to read the app's model: the app itself, plus a reader
 // the test calls through the window

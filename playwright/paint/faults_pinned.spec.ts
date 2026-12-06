@@ -1,9 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { nextFrames, openApp } from "./app";
+import { docToPage, nextFrames, openApp } from "./app";
+import { finish, rows, type Finished, run, shapeSetup, startProbe, touchScreen } from "./gestures";
+import { openReader } from "./uxmodel_states";
 
-// Faults of the paint app's Layers list, pinned as the app behaves today. The step that fixes
-// one flips its test. tests/paint/faults_pinned.test.ts pins the ones a unit test can reach
+// Faults of the paint app's Layers list and canvas, pinned as the app behaves today. The step
+// that fixes one flips its test. tests/paint/faults_pinned.test.ts pins the ones a unit test can
+// reach
 
 type FaultWindow = {
   C: {
@@ -12,6 +15,18 @@ type FaultWindow = {
     api: { execTool(ctx: unknown, path: string): Promise<unknown> };
   };
 };
+
+type LockWindow = {
+  C: {
+    toolstack: {
+      modal_running: boolean;
+      protect(label: string, cb: () => Promise<unknown>): Promise<unknown>;
+    };
+  };
+  letGo(): void;
+  gestureProbe: { finish(): Finished };
+};
+type PickWindow = { C: { doc: { allShapes: { x1: number; y1: number }[] } } };
 
 const row = (page: Page, id: number) => page.locator(`paint-layer-list-x [data-layer-id="${id}"]`);
 
@@ -79,4 +94,143 @@ test("FAULT: only the name text takes the double-click that renames a layer", as
   await expect(page.locator("paint-layer-list-x input")).toHaveCount(0);
   await page.mouse.dblclick(name.x + name.width / 2, name.y + name.height / 2);
   await expect(page.locator("paint-layer-list-x input")).toHaveCount(1);
+});
+
+// A second pointer pressed on the canvas during a gesture starts a second gesture beside the
+// first. The pointer modal of the first op captures only its own pointer and the keys, so the
+// second press reaches the canvas's raw pointerdown listener, which starts a run of the mode's
+// machine with no check for one in progress, and the toolstack runs a second modal op. It should
+// be held: the table has no press row out of any state but idle. The gesture probe keeps one
+// machine state for each canvas, so both sessions fail its table check, as pinned here
+
+test("FAULT: a second pointer during a stroke starts a second stroke", async ({ page }) => {
+  await openReader(page);
+  const touch = await touchScreen(page);
+  await startProbe(page);
+  const a = await docToPage(page, 300, 300);
+  const b = await docToPage(page, 500, 300);
+
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 40, a.y);
+  await touch.start(b);
+  await touch.move({ x: b.x + 30, y: b.y });
+  await touch.end();
+  await page.mouse.move(a.x + 80, a.y);
+  await page.mouse.up();
+
+  const done = await finish(page);
+  expect(rows(done)).toEqual([
+    "canvas.paint stroke.press",
+    "canvas.paint stroke.move",
+    // should be held, with no op started
+    "canvas.paint stroke.press",
+    "canvas.paint stroke.move",
+    "canvas.paint stroke.release",
+    // the first stroke goes on, on a machine the second has put back in idle
+    "canvas.paint stroke.move",
+    "canvas.paint stroke.release",
+  ]);
+  const [area] = done.areas;
+  expect(done.records.flatMap((r) => r.problems)).toEqual([
+    `canvas ${area} is in stroking, and stroke.press was reported from idle`,
+    `canvas ${area} is in idle, and stroke.move was reported from stroking`,
+  ]);
+  expect(done.unaccounted).toEqual([
+    `input 6, a pointermove on canvas ${area} in idle, took 1 reports and should take 0`,
+  ]);
+  expect(done.events.filter((e) => e.phase === "start").map((e) => e.toolpath)).toEqual([
+    "paint.stroke",
+    "paint.stroke",
+  ]);
+});
+
+test("FAULT: a second pointer during a pick drags a second shape", async ({ page }) => {
+  await openReader(page);
+  await shapeSetup(page);
+  await run(page, "shape.add(x1=300 y1=100 x2=400 y2=200)");
+  await run(page, "shape.select_none()");
+  const touch = await touchScreen(page);
+  const at = () =>
+    page.evaluate(() => (window as unknown as PickWindow).C.doc.allShapes.map((s) => [s.x1, s.y1]));
+  const before = await at();
+  await startProbe(page);
+  const s1 = await docToPage(page, 100, 150);
+  const s2 = await docToPage(page, 300, 150);
+
+  await page.mouse.move(s1.x, s1.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 4; i++) {
+    await page.mouse.move(s1.x + i * 10, s1.y);
+  }
+  await touch.start(s2);
+  await touch.move({ x: s2.x + 30, y: s2.y + 30 });
+  await touch.end();
+  await page.mouse.up();
+
+  const done = await finish(page);
+  expect(rows(done)).toEqual([
+    "canvas.shape pick.press",
+    "canvas.shape pick.move.drag",
+    "canvas.shape pick.moving.move",
+    "canvas.shape pick.moving.move",
+    "canvas.shape pick.moving.move",
+    // should be held, with no op started and the second shape left where it is
+    "canvas.shape pick.press",
+    "canvas.shape pick.move.drag",
+    "canvas.shape pick.moving.release",
+    "canvas.shape pick.moving.release",
+  ]);
+  const [area] = done.areas;
+  expect(done.records.flatMap((r) => r.problems)).toEqual([
+    `canvas ${area} is in moving, and pick.press was reported from idle`,
+    `canvas ${area} is in idle, and pick.moving.release was reported from moving`,
+  ]);
+  expect(done.unaccounted).toEqual([
+    `input 9, a pointerup on canvas ${area} in idle, took 1 reports and should take 0`,
+  ]);
+  const ran = done.events.filter((e) => e.phase === "start").map((e) => e.toolpath);
+  expect(ran.filter((path) => path === "shape.translate")).toHaveLength(2);
+  // both shapes moved
+  const after = await at();
+  expect(after.map((p, i) => p[0] !== before[i][0] || p[1] !== before[i][1])).toEqual([true, true]);
+});
+
+test("FAULT: a click while the toolstack's lock is busy leaves a stroke running with no button held", async ({
+  page,
+}) => {
+  await openReader(page);
+  await startProbe(page);
+  const at = await docToPage(page, 300, 300);
+
+  // the lock is the toolstack's own (toolstack.ts:202, private); a test holds it until it lets go
+  await page.evaluate(() => {
+    const w = window as unknown as LockWindow;
+    void w.C.toolstack.protect(
+      "pinned fault",
+      () => new Promise<void>((resolve) => (w.letGo = resolve))
+    );
+  });
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y);
+  await page.mouse.up();
+  await page.evaluate(() => (window as unknown as LockWindow).letGo());
+  await page.waitForFunction(() => (window as unknown as LockWindow).C.toolstack.modal_running);
+  await nextFrames(page);
+
+  // the press and the release both came before modalStart, so the stroke starts once the lock
+  // is free and waits for a release that has already happened; it should see the button is up
+  // and end at once, or not start
+  const done = await page.evaluate(() => (window as unknown as LockWindow).gestureProbe.finish());
+  expect(rows(done)).toEqual(["canvas.paint stroke.press"]);
+  const [area] = done.areas;
+  expect(done.end).toEqual([`canvas ${area} ended in stroking, where stroke.press left it`]);
+  expect(done.unaccounted).toEqual([
+    `input 1, a pointerdown on canvas ${area} in idle, took 0 reports and should take 1`,
+    `input 3, a pointerup on canvas ${area} in idle, took 1 reports and should take 0`,
+  ]);
+
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);
 });
