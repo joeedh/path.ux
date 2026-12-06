@@ -409,16 +409,20 @@ export function check(model: Model, rules: RuleSet, recorded: Evidence = {}): Fi
               meets(entry.concerns, touched)
           )?.id
         : undefined);
+    const waiver = model.waivers.find(
+      (entry) => entry.rule === finding.rule && entry.subject === finding.subject
+    );
     if ((finding.status === "proved" || finding.status === "violated") && lost !== undefined) {
+      // a waiver whose finding the evidence withdrew still names a finding, so it is not stale
+      if (waiver !== undefined) {
+        used.add(waiver);
+      }
       return {
         ...finding,
         status : "unverified",
         message: `${finding.message}, but only given ${lost}, which the evidence breaks`,
       };
     }
-    const waiver = model.waivers.find(
-      (entry) => entry.rule === finding.rule && entry.subject === finding.subject
-    );
     // a waiver for a finding the rule could not decide is kept, and is not reported stale
     if (finding.status === "unverified" && waiver !== undefined) {
       used.add(waiver);
