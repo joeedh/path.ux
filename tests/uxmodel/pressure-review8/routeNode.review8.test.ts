@@ -59,6 +59,7 @@ describe("review 8 item 6: a route against the node it names", () => {
     expect(decided(check(model, rulesFor(model, "t", [byButton])))).toEqual([
       "well-formed violated: the button route to m.open names the node a/cmd:m.save, which runs m.save",
       "well-formed violated: the menu route to m.save names the node a/cmd:m.none, which the model does not declare",
+      "well-formed violated: the button route to m.save is in the undeclared scope b",
       "well-formed violated: the button route to m.save is in the scope b, and names the node a/cmd:m.save of the scope a",
     ]);
   });

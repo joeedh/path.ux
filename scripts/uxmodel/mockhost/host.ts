@@ -270,7 +270,9 @@ export class EditorBuilder<CTX> {
           });
         }
         if (t.does !== undefined && handlers[t.does] === undefined) {
-          this.app.model.report(`machine ${def.id} names the missing handler ${t.does}`);
+          this.app.model.report(`machine ${def.id} names the missing handler ${t.does}`, {
+            dropped: true,
+          });
         }
       }
     }
@@ -450,7 +452,7 @@ export class App<CTX> {
     const clash = `two different commands share the id ${def.id}:`;
     const reported = this.model.problems.some((problem) => problem.startsWith(clash));
     if (known !== undefined && known !== def && !reported) {
-      this.model.report(`two different tools share the id ${def.id}`);
+      this.model.report(`two different tools share the id ${def.id}`, { dropped: true });
     }
   }
 
@@ -468,7 +470,7 @@ export class App<CTX> {
     const clash = `two different keymaps share the id ${spec.id}`;
     const reported = this.model.problems.some((problem) => problem.startsWith(`${clash}:`));
     if (known !== undefined && known !== spec && !reported) {
-      this.model.report(clash);
+      this.model.report(clash, { dropped: true });
     }
     for (const [chord, def] of spec.bindings) {
       this.registerTool(def);

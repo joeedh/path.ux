@@ -188,6 +188,10 @@ export interface SchemaJSON {
   readonly hostNotes: readonly string[];
   /** The writer's problems. A reader derives its own, and keeps these for display only. */
   readonly problems: readonly string[];
+  /** Keys placed again with an equal node or family, which only the unique-keys rule reports. */
+  readonly repeatedKeys?: readonly string[];
+  /** The problems about a declaration the form could not hold, which the reader reports. */
+  readonly dropped?: readonly string[];
   /** Why no result read from this form can stand, such as two terms that share a path. */
   readonly withdrawn: readonly string[];
   /** The numbers JSON cannot write, each written as 0 at its place and held here. */
@@ -449,9 +453,11 @@ export function schemaToJSON(model: Model): SchemaJSON {
     omitted,
     waivers: model.waivers.map((waiver) => ({ ...waiver })),
     definitions,
-    hostNotes: [...model.hostNotes],
-    problems : [...new Set([...model.problems, ...model.repeatedKeys, ...model.formProblems])],
-    withdrawn: [...new Set([...model.withdrawn, ...names.clashes()])],
+    hostNotes   : [...model.hostNotes],
+    problems    : [...new Set([...model.problems, ...model.formProblems])],
+    repeatedKeys: [...model.repeatedKeys],
+    dropped     : [...model.dropped],
+    withdrawn   : [...new Set([...model.withdrawn, ...names.clashes()])],
   } as const;
   const { json, nonFinite } = liftNonFinite(form);
   return { ...json, nonFinite };
@@ -611,6 +617,15 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
     model.define(lookup.term(entry.term), lookup.pred(entry.is));
   }
   model.hostNotes.push(...json.hostNotes);
+  // a problem about a declaration the form could not hold is the writer's, and stands as one
+  for (const problem of json.dropped ?? []) {
+    model.report(problem, { dropped: true });
+  }
+  for (const twice of json.repeatedKeys ?? []) {
+    if (!model.repeatedKeys.includes(twice)) {
+      model.repeatedKeys.push(twice);
+    }
+  }
   model.formProblems.push(...json.problems.filter((problem) => !model.problems.includes(problem)));
   model.withdrawn.push(...json.withdrawn);
   return { model, terms: lookup.terms };

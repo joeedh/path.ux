@@ -59,12 +59,14 @@ describe("review 8 item 1: a model problem withdraws every decided result", () =
 
   it("proves nothing about it once read from JSON, where the problem is the form's own", () => {
     const read = schemaFromJSON(formOf(twinTools().model), { protocols: [], terms: [flag] }).model;
-    expect(read.formProblems).toEqual([
-      'two different commands share the id q1.x: name is "A" in the first and "B" in the second; reads is ["r8p.flag"] in the first and [] in the second, and the first is kept',
-    ]);
+    const problem =
+      'two different commands share the id q1.x: name is "A" in the first and "B" in the second; reads is ["r8p.flag"] in the first and [] in the second, and the first is kept';
+    // review 9: the form carries a problem about a declaration it could not hold, and the reader
+    // reports it as the live model does
+    expect(read.formProblems).toEqual([]);
+    expect(read.dropped).toEqual([problem]);
     const out = check(read, rulesFor(read, "t", rules));
-    // a problem only the form states is not confirmed, so it withdraws without being reported
-    expect(decided(out)).toEqual([]);
+    expect(decided(out)).toEqual([`well-formed violated: ${problem}`]);
     expect(out.find((f) => f.rule === "en")?.message).toContain(
       "but two different commands share the id q1.x"
     );

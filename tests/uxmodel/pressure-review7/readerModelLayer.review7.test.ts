@@ -64,16 +64,19 @@ describe("review 7 A: a form whose content the model layer would object to", () 
     expect(refusal(bad)).toContain("declares the node a/cmd:r7.save a second time");
   });
 
-  it("refuses a route and nodes in undeclared scopes", () => {
+  // review 9: the model layer reports these itself, so the reader derives the same problems
+  // rather than refusing the form, and a live model and its read-back agree
+  it("derives the problems of a route and nodes in undeclared scopes", () => {
     const json = formOf(saveOpen());
     const bad = {
       ...json,
       routes: [{ command: "r7.save", via: "menu" as const, scope: "ghost" }],
       nodes : json.nodes.map((n) => ({ ...n, id: { ...n.id, scope: "ghost2" } })),
     };
-    const message = refusal(bad);
-    expect(message).toContain('routes[0].scope: names the scope "ghost"');
-    expect(message).toContain('nodes[0].id.scope: names the scope "ghost2"');
+    const read = schemaFromJSON(bad, bare).model;
+    const problems = [...read.problems, ...read.routeProblems()];
+    expect(problems).toContain("the menu route to r7.save is in the undeclared scope ghost");
+    expect(problems.some((p) => p.endsWith("names the undeclared scope ghost2"))).toBe(true);
   });
 
   it("refuses a second command, keymap or machine of one id", () => {
@@ -153,7 +156,7 @@ describe("review 7 A: the reader against the model layer on the mock apps", () =
       }
     }
     expect(extra).toEqual([]);
-    expect(tally).toEqual({ forms: 1050, refused: 315, agreeing: 735 });
+    expect(tally).toEqual({ forms: 1050, refused: 261, agreeing: 789 });
   }, 600_000);
 });
 

@@ -432,10 +432,8 @@ export function schemaProblems(json: Obj): string[] {
     const o = c.obj(entry, `nodes[${i}]`);
     const id = o === undefined ? undefined : c.obj(o.id, `nodes[${i}].id`);
     if (id !== undefined) {
+      // a node in a scope the form does not declare is a problem the model reports itself
       const scope = c.str(id, "scope", `nodes[${i}].id`);
-      if (scope !== undefined) {
-        c.scope(scope, `nodes[${i}].id.scope`);
-      }
       const kind = c.str(id, "kind", `nodes[${i}].id`, true);
       const subject = c.str(id, "subject", `nodes[${i}].id`);
       if (
@@ -518,16 +516,15 @@ export function schemaProblems(json: Obj): string[] {
     if (o !== undefined) {
       c.command(o.command, `${at}.command`);
       c.oneOf(o, "via", at, VIAS);
-      c.scope(o.scope, `${at}.scope`);
-      if (o.node !== undefined) {
-        c.node(o.node, `${at}.node`);
-      }
+      // what a route names is judged by the model's routeProblems, live or read
+      c.str(o, "scope", at);
+      c.str(o, "node", at, true);
       c.str(o, "chord", at, true);
       if (o.keymap !== undefined) {
         c.known(c.keymaps, o.keymap, `${at}.keymap`, "keymap");
       }
       if (o.machine !== undefined) {
-        c.known(c.machines, o.machine, `${at}.machine`, "machine");
+        c.str(o, "machine", at);
       }
     }
   });
@@ -665,6 +662,12 @@ export function schemaProblems(json: Obj): string[] {
   });
   c.strings(json.hostNotes, "hostNotes");
   c.strings(json.problems, "problems");
+  if (json.repeatedKeys !== undefined) {
+    c.strings(json.repeatedKeys, "repeatedKeys");
+  }
+  if (json.dropped !== undefined) {
+    c.strings(json.dropped, "dropped");
+  }
   c.strings(json.withdrawn, "withdrawn");
   return c.problems;
 }

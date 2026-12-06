@@ -56,9 +56,12 @@ describe("review 6: a malformed JSON form", () => {
       scopes  : json.scopes.map(({ title: _title, ...rest }) => rest),
     };
     const message = refusal(bad);
-    for (const part of ["no.such.term", "NoSuchKind", "no.such.command", "a/b:c", "title"]) {
+    for (const part of ["no.such.term", "NoSuchKind", "no.such.command", "title"]) {
       expect(message).toContain(part);
     }
+    // review 9: the node and scope a route names are judged by the model's routeProblems, as on a
+    // live model, so the form is not refused for them
+    expect(message).not.toContain("a/b:c");
   });
 
   it("is refused when it is not an object at all", () => {

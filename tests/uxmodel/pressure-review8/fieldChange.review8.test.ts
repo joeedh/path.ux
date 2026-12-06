@@ -101,7 +101,7 @@ describe("review 8 item 9: forms one naming field away from a real one", () => {
     expect(faults).toEqual([]);
     expect(tally).toEqual({
       command: { forms: 1992, refused: 0, agreeing: 1992, host: 480 },
-      scope  : { forms: 771, refused: 231, agreeing: 540, host: 0 },
+      scope  : { forms: 771, refused: 45, agreeing: 726, host: 0 },
       node   : { forms: 873, refused: 0, agreeing: 873, host: 802 },
       machine: { forms: 8, refused: 0, agreeing: 8, host: 0 },
       keymap : { forms: 130, refused: 0, agreeing: 130, host: 0 },

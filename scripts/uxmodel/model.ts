@@ -305,11 +305,19 @@ export class Model {
    * of them, and each one withdraws every decided result as a model problem does.
    */
   readonly formProblems: string[] = [];
+  /**
+   * The problems about a declaration the model could not keep, such as the second of two
+   * commands under one id. A JSON form carries them, since its reader cannot derive them again.
+   */
+  readonly dropped: string[] = [];
 
   /** Records a problem, once however often it recurs. */
-  report(problem: string) {
+  report(problem: string, about: { readonly dropped?: boolean } = {}) {
     if (!this.problems.includes(problem)) {
       this.problems.push(problem);
+    }
+    if (about.dropped === true && !this.dropped.includes(problem)) {
+      this.dropped.push(problem);
     }
   }
 
@@ -326,7 +334,7 @@ export class Model {
   ): T {
     const result = refine(known, def, equal);
     if (result.kind === "conflicts") {
-      this.report(`${headline}: ${result.differences}, and the first is kept`);
+      this.report(`${headline}: ${result.differences}, and the first is kept`, { dropped: true });
       return known;
     }
     return result.kind === "refines" ? result.merged : known;
@@ -349,7 +357,7 @@ export class Model {
     const known = this.kinds.get(k.name);
     // the checker tells kinds apart by identity, so an equal copy is a second kind
     if (known !== undefined && known !== k) {
-      this.report(`two different kinds share the name ${k.name}`);
+      this.report(`two different kinds share the name ${k.name}`, { dropped: true });
     }
     if (known === undefined) {
       this.kinds.set(k.name, k);
@@ -364,7 +372,9 @@ export class Model {
     const known = this.terms.get(term.path);
     // the checker tells terms apart by identity, so an equal copy is a second term
     if (known !== undefined && known !== term) {
-      this.report(`two different state declarations share the path ${term.path}`);
+      this.report(`two different state declarations share the path ${term.path}`, {
+        dropped: true,
+      });
     }
     if (known === undefined) {
       this.terms.set(term.path, term);
@@ -381,7 +391,9 @@ export class Model {
     if (known === undefined) {
       this.bindings.set(term, { term, read, watched });
     } else if (known.watched !== watched) {
-      this.report(`the state ${term.path} is bound twice, once watched and once not`);
+      this.report(`the state ${term.path} is bound twice, once watched and once not`, {
+        dropped: true,
+      });
     }
   }
 
@@ -467,7 +479,8 @@ export class Model {
     const wildcards = nodeId({ scope: def.scope, key: def.pattern }).split("*").length - 1;
     if (wildcards !== 1) {
       this.report(
-        `the key pattern ${def.pattern} in the scope ${def.scope} has ${wildcards} wildcards, and a family pattern has exactly one`
+        `the key pattern ${def.pattern} in the scope ${def.scope} has ${wildcards} wildcards, and a family pattern has exactly one`,
+        { dropped: true }
       );
       return;
     }
@@ -566,24 +579,31 @@ export class Model {
    * often recorded before its node, so this is asked once the model is complete.
    */
   routeProblems(): string[] {
-    return this.routes.flatMap((route) => {
-      switch (route.via) {
-        // a key binding is judged against the key order, and a search names no control
-        case "hotkey":
-        case "search":
-          return [];
-        case "gesture":
-          return this.gestureRouteProblems(route);
-        case "button":
-        case "menu":
-          return this.controlRouteProblems(route);
-        default: {
-          // a new kind of route fails to compile here until it is judged above
-          const unjudged: never = route.via;
-          return [`the route to ${route.command} takes the unknown way ${String(unjudged)}`];
-        }
+    return this.routes.flatMap((route) => [
+      ...(this.scopes.has(route.scope)
+        ? []
+        : [`the ${route.via} route to ${route.command} is in the undeclared scope ${route.scope}`]),
+      ...this.viaProblems(route),
+    ]);
+  }
+
+  private viaProblems(route: RouteDef): string[] {
+    switch (route.via) {
+      // a key binding is judged against the key order, and a search names no control
+      case "hotkey":
+      case "search":
+        return [];
+      case "gesture":
+        return this.gestureRouteProblems(route);
+      case "button":
+      case "menu":
+        return this.controlRouteProblems(route);
+      default: {
+        // a new kind of route fails to compile here until it is judged above
+        const unjudged: never = route.via;
+        return [`the route to ${route.command} takes the unknown way ${String(unjudged)}`];
       }
-    });
+    }
   }
 
   private gestureRouteProblems(route: RouteDef): string[] {
