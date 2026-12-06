@@ -1,4 +1,4 @@
-import { type Pred, type Term } from "./predicate";
+import { sameValue, type Pred, type Term } from "./predicate";
 import { kind, kindsIn, type Kind, type Scalar, type StateType } from "./types";
 
 /** A kind in the JSON form, which names its parent. */
@@ -266,7 +266,9 @@ export class JsonNames {
 /** Tells whether two terms agree in path, type, value for none, and whether each is a fact. */
 function sameTerm(a: Term, b: Term): boolean {
   const spell = (term: Term) => JSON.stringify(new JsonNames().type(term.type));
-  return a.path === b.path && a.fact === b.fact && a.none === b.none && spell(a) === spell(b);
+  return (
+    a.path === b.path && a.fact === b.fact && sameValue(a.none, b.none) && spell(a) === spell(b)
+  );
 }
 
 /**

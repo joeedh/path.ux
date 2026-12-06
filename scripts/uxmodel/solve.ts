@@ -1,4 +1,14 @@
-import { and, atomsOf, evalPred, not, predText, termsOf, type Pred, type Term } from "./predicate";
+import {
+  and,
+  atomsOf,
+  evalPred,
+  not,
+  predText,
+  sameValue,
+  termsOf,
+  type Pred,
+  type Term,
+} from "./predicate";
 import { validateValue, type Kind, type StateType } from "./types";
 
 /**
@@ -146,7 +156,7 @@ function universes(
       named.get(key)!.add(atom.value);
     } else if (atom.op === "eq" || atom.op === "in") {
       const values = atom.op === "eq" ? [atom.value] : atom.values;
-      for (const value of values.filter((value) => value !== none)) {
+      for (const value of values.filter((value) => !sameValue(value, none))) {
         named.get(key)!.add(value);
       }
     } else if (atom.op === "atLeast") {

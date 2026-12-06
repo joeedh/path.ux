@@ -28,12 +28,19 @@ export function state(path: string, type: StateType, options: StateOptions = {})
     : { path, type, fact: false, none: options.none };
 }
 
+/** Compares two values as `===` does, except that NaN equals NaN. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  return a === b || (Number.isNaN(a) && Number.isNaN(b));
+}
+
 /**
  * Reads a value of a term. Unset has one definition, which every check reads through here:
  * undefined, null, and the term's value for none all read as undefined.
  */
 export function readValue(term: Term, value: unknown): unknown {
-  return value === null || (term.none !== undefined && value === term.none) ? undefined : value;
+  return value === null || (term.none !== undefined && sameValue(value, term.none))
+    ? undefined
+    : value;
 }
 
 /** Checks a value of a term against its type, as `validateValue` does, reading none as unset. */
@@ -164,10 +171,10 @@ export function evalPred(pred: Pred, env: Env): boolean {
     case "not":
       return !evalPred(pred.arg, env);
     case "eq":
-      return read(pred.term) === readValue(pred.term, pred.value);
+      return sameValue(read(pred.term), readValue(pred.term, pred.value));
     case "in": {
       const value = read(pred.term);
-      return pred.values.some((constant) => readValue(pred.term, constant) === value);
+      return pred.values.some((constant) => sameValue(readValue(pred.term, constant), value));
     }
     case "is":
       return (read(pred.term) as VariantValue | undefined)?.tag === pred.tag;
