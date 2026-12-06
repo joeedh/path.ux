@@ -39,6 +39,13 @@ export interface CommandDef {
   readonly reads: readonly Term[];
   /** The state the command may change. Absent means the command does not say. */
   readonly writes?: readonly Term[];
+  /** True when a run leaves a step that undo reverses. Absent means the host does not say. */
+  readonly undoable?: boolean;
+  /**
+   * True when the command finishes after the input that ran it returns, such as one that waits
+   * for a promise. Absent means the host does not say.
+   */
+  readonly asynchronous?: boolean;
   readonly note?: string;
 }
 

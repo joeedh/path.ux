@@ -34,6 +34,8 @@ export interface ToolDef<CTX> {
   readonly reads?: readonly Term[];
   /** The state the tool may change. A trace is checked against it. */
   readonly writes?: readonly Term[];
+  readonly undoable?: boolean;
+  readonly asynchronous?: boolean;
   /** Runs the tool. A press on a member of a node family passes the member's id. */
   readonly run: (ctx: CTX, subject?: string) => void;
   readonly note?: string;
@@ -422,6 +424,8 @@ export class App<CTX> {
       reads   : def.reads ?? [],
       writes  : def.writes,
       note    : def.note,
+      ...(def.undoable === undefined ? {} : { undoable: def.undoable }),
+      ...(def.asynchronous === undefined ? {} : { asynchronous: def.asynchronous }),
     });
   }
 

@@ -88,6 +88,12 @@ export function schemaText(model: Model): string {
       const writes = command.writes.map((term) => term.path).sort();
       lines.push(`  writes ${writes.join(", ") || "nothing"}`);
     }
+    if (command.undoable !== undefined) {
+      lines.push(command.undoable ? "  undoable" : "  not undoable");
+    }
+    if (command.asynchronous !== undefined) {
+      lines.push(command.asynchronous ? "  finishes later" : "  finishes at once");
+    }
     const routes = model.routesTo(command.id).map((route) => {
       if (route.via === "hotkey") {
         return `  route hotkey ${normalizeChord(route.chord ?? "")} in ${route.scope} (keymap ${route.keymap})`;

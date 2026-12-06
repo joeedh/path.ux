@@ -45,6 +45,8 @@ export interface CommandJSON {
   readonly opaque: boolean;
   readonly reads: readonly string[];
   readonly writes?: readonly string[];
+  readonly undoable?: boolean;
+  readonly asynchronous?: boolean;
   readonly note?: string;
 }
 
