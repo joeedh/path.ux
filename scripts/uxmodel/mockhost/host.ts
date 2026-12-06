@@ -270,7 +270,7 @@ export class EditorBuilder<CTX> {
           });
         }
         if (t.does !== undefined && handlers[t.does] === undefined) {
-          this.app.model.problems.push(`machine ${def.id} names the missing handler ${t.does}`);
+          this.app.model.report(`machine ${def.id} names the missing handler ${t.does}`);
         }
       }
     }
@@ -432,7 +432,6 @@ export class App<CTX> {
 
   registerTool(def: ToolDef<CTX>) {
     const known = this.tools.get(def.id);
-    const reported = this.model.problems.length;
     if (known === undefined) {
       this.tools.set(def.id, def);
     }
@@ -448,14 +447,14 @@ export class App<CTX> {
       ...(def.asynchronous === undefined ? {} : { asynchronous: def.asynchronous }),
     });
     // tools the model holds as equal commands still differ in code
-    if (known !== undefined && known !== def && this.model.problems.length === reported) {
-      this.model.problems.push(`two different tools share the id ${def.id}`);
+    const clash = `two different commands share the id ${def.id}`;
+    if (known !== undefined && known !== def && !this.model.problems.includes(clash)) {
+      this.model.report(`two different tools share the id ${def.id}`);
     }
   }
 
   private registerKeymap(spec: KeymapSpec<CTX>, scopeId: string) {
     const known = this.keymapSpecs.get(spec.id);
-    const reported = this.model.problems.length;
     if (known === undefined) {
       this.keymapSpecs.set(spec.id, spec);
     }
@@ -465,8 +464,8 @@ export class App<CTX> {
       bindings: spec.bindings.map(([chord, def]) => ({ chord, command: def.id })),
     });
     // keymaps the model holds as equal still differ in the tools they run
-    if (known !== undefined && known !== spec && this.model.problems.length === reported) {
-      this.model.problems.push(`two different keymaps share the id ${spec.id}`);
+    if (known !== undefined && known !== spec) {
+      this.model.report(`two different keymaps share the id ${spec.id}`);
     }
     for (const [chord, def] of spec.bindings) {
       this.registerTool(def);

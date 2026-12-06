@@ -286,6 +286,13 @@ export class Model {
    */
   readonly formProblems: string[] = [];
 
+  /** Records a problem, once however often it recurs. */
+  report(problem: string) {
+    if (!this.problems.includes(problem)) {
+      this.problems.push(problem);
+    }
+  }
+
   /**
    * Stores a declaration under its id, unless one is already there. The very same declaration or
    * an equal one again is silent, and a different one is a problem. Returns true when stored.
@@ -297,7 +304,7 @@ export class Model {
       return true;
     }
     if (!sameShape(known, def)) {
-      this.problems.push(problem);
+      this.report(problem);
     }
     return false;
   }
@@ -306,7 +313,7 @@ export class Model {
     const known = this.kinds.get(k.name);
     // the checker tells kinds apart by identity, so an equal copy is a second kind
     if (known !== undefined && known !== k) {
-      this.problems.push(`two different kinds share the name ${k.name}`);
+      this.report(`two different kinds share the name ${k.name}`);
     }
     if (known === undefined) {
       this.kinds.set(k.name, k);
@@ -321,7 +328,7 @@ export class Model {
     const known = this.terms.get(term.path);
     // the checker tells terms apart by identity, so an equal copy is a second term
     if (known !== undefined && known !== term) {
-      this.problems.push(`two different state declarations share the path ${term.path}`);
+      this.report(`two different state declarations share the path ${term.path}`);
     }
     if (known === undefined) {
       this.terms.set(term.path, term);
@@ -338,7 +345,7 @@ export class Model {
     if (known === undefined) {
       this.bindings.set(term, { term, read, watched });
     } else if (known.watched !== watched) {
-      this.problems.push(`the state ${term.path} is bound twice, once watched and once not`);
+      this.report(`the state ${term.path} is bound twice, once watched and once not`);
     }
   }
 
@@ -356,14 +363,18 @@ export class Model {
     if (known !== undefined) {
       // an equal node placed again is a matter for the unique-keys rule alone
       const twice = `the key ${def.key} appears twice in the scope ${def.scope}`;
-      (sameShape(known, def) ? this.repeatedKeys : this.problems).push(twice);
+      if (sameShape(known, def)) {
+        this.repeatedKeys.push(twice);
+      } else {
+        this.report(twice);
+      }
       return;
     }
     if (!this.scopes.has(def.scope)) {
-      this.problems.push(`node ${id} names the undeclared scope ${def.scope}`);
+      this.report(`node ${id} names the undeclared scope ${def.scope}`);
     }
     if (def.writes !== undefined && def.command !== undefined) {
-      this.problems.push(
+      this.report(
         `node ${id} both runs ${def.command} and writes ${writesText(def.writes)} itself`
       );
     }
@@ -396,7 +407,7 @@ export class Model {
       def.transitions.forEach((t, i) => {
         const problem = rowProblem(def, i);
         if (problem !== undefined) {
-          this.problems.push(`machine ${def.id}: ${transitionText(t)}: ${problem}`);
+          this.report(`machine ${def.id}: ${transitionText(t)}: ${problem}`);
         }
       });
     }
@@ -410,7 +421,7 @@ export class Model {
     // a member's id fills the one `*`, so a pattern with none or several names no member
     const wildcards = nodeId({ scope: def.scope, key: def.pattern }).split("*").length - 1;
     if (wildcards !== 1) {
-      this.problems.push(
+      this.report(
         `the key pattern ${def.pattern} in the scope ${def.scope} has ${wildcards} wildcards, and a family pattern has exactly one`
       );
       return;
@@ -421,7 +432,11 @@ export class Model {
     );
     if (known !== undefined) {
       const twice = `the key pattern ${def.pattern} appears twice in the scope ${def.scope}`;
-      (sameShape(known, def) ? this.repeatedKeys : this.problems).push(twice);
+      if (sameShape(known, def)) {
+        this.repeatedKeys.push(twice);
+      } else {
+        this.report(twice);
+      }
       return;
     }
     this.families.push(def);
@@ -449,7 +464,7 @@ export class Model {
     );
     if (known !== undefined) {
       if (!sameShape(known, impl)) {
-        this.problems.push(`two different claims of ${impl.protocol.name} share the id ${id}`);
+        this.report(`two different claims of ${impl.protocol.name} share the id ${id}`);
       }
       return;
     }
@@ -464,7 +479,7 @@ export class Model {
     if (known === undefined) {
       this.guarantees.push(rule);
     } else if (!sameShape(known, rule)) {
-      this.problems.push(`two different guarantees share the id ${rule.id}`);
+      this.report(`two different guarantees share the id ${rule.id}`);
     }
   }
 
@@ -475,7 +490,7 @@ export class Model {
     if (known === undefined) {
       this.waivers.push(waiver);
     } else if (!sameShape(known, waiver)) {
-      this.problems.push(
+      this.report(
         `two different waivers name the rule ${waiver.rule} for the subject ${waiver.subject}`
       );
     }
@@ -487,7 +502,7 @@ export class Model {
     if (known === undefined) {
       this.definitions.push({ term, is });
     } else if (!sameShape(known.is, is)) {
-      this.problems.push(`two different definitions share the term ${term.path}`);
+      this.report(`two different definitions share the term ${term.path}`);
     }
   }
 
