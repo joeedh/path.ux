@@ -19,6 +19,8 @@ function patternTerms(pattern: EventPattern | undefined): Term[] {
 /** Lists the terms a rule names. A rule written as code names those it declares it reads. */
 export function ruleTerms(rule: Rule): Term[] {
   switch (rule.kind) {
+    case "route":
+      return rule.when === undefined ? [] : termsOf(rule.when);
     case "enabled":
       return termsOf(rule.when);
     case "invariant":
@@ -49,6 +51,8 @@ export function modelTerms(model: Model): Term[] {
     ...[...model.keymaps.values()].map((keymap) => keymap.when),
     ...machines.flatMap((def) => [def.when, ...def.transitions.map((t) => t.when)]),
     ...model.definitions.map((definition) => definition.is),
+    ...[...model.nodes.values()].map((node) => node.present),
+    ...model.families.map((family) => family.present),
   ].filter((pred) => pred !== undefined);
   return [
     ...model.terms.values(),

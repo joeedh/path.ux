@@ -64,9 +64,10 @@ export interface CommandJSON {
 }
 
 /** A node in the JSON form, with its id as three fields (owner's decision O4). */
-export type NodeJSON = Omit<NodeDef, "scope" | "key" | "writes"> & {
+export type NodeJSON = Omit<NodeDef, "scope" | "key" | "writes" | "present"> & {
   readonly id: NodeIdParts;
   readonly writes?: readonly string[];
+  readonly present?: PredJSON;
 };
 
 /** Splits a recorded node id into its fields, and throws for text that holds no `/`. */
@@ -101,6 +102,7 @@ export interface FamilyJSON {
   readonly members: string;
   readonly command?: string;
   readonly size?: number;
+  readonly present?: PredJSON;
 }
 
 /** A protocol claim in the JSON form. The protocol is named, and a reader is given its code. */
@@ -134,7 +136,11 @@ type RuleOf<K extends Rule["kind"]> = Extract<Rule, { kind: K }>;
 
 /** A rule in the JSON form. A `custom` rule is code and has none. */
 export type RuleJSON =
-  | Exclude<Rule, { kind: "enabled" | "invariant" | "press-covered" | "trace" | "custom" }>
+  | Exclude<
+      Rule,
+      { kind: "route" | "enabled" | "invariant" | "press-covered" | "trace" | "custom" }
+    >
+  | (Omit<RuleOf<"route">, "when"> & { readonly when?: PredJSON })
   | (Omit<RuleOf<"enabled">, "when"> & { readonly when: PredJSON })
   | (Omit<RuleOf<"invariant">, "holds"> & { readonly holds: PredJSON })
   | (Omit<RuleOf<"press-covered">, "within"> & { readonly within: PredJSON })
@@ -235,6 +241,10 @@ function eventFromJSON(lookup: JsonLookup, json: EventPatternJSON): EventPattern
 
 function ruleToJSON(names: JsonNames, rule: Exclude<Rule, { kind: "custom" }>): RuleJSON {
   switch (rule.kind) {
+    case "route": {
+      const { when, ...rest } = rule;
+      return { ...rest, ...(when === undefined ? {} : { when: names.pred(when) }) };
+    }
     case "enabled":
       return { ...rule, when: names.pred(rule.when) };
     case "invariant":
@@ -271,6 +281,10 @@ function ruleToJSON(names: JsonNames, rule: Exclude<Rule, { kind: "custom" }>): 
 
 function ruleFromJSON(lookup: JsonLookup, json: RuleJSON): Rule {
   switch (json.kind) {
+    case "route": {
+      const { when, ...rest } = json;
+      return { ...rest, ...(when === undefined ? {} : { when: lookup.pred(when) }) };
+    }
     case "enabled":
       return { ...json, when: lookup.pred(json.when) };
     case "invariant":
@@ -385,20 +399,24 @@ export function schemaToJSON(model: Model): SchemaJSON {
     watched: binding.watched,
   }));
   const commands = [...model.commands.values()].map((def) => commandToJSON(names, def));
-  const nodes = [...model.nodes.values()].map(({ scope, key, writes, ...rest }): NodeJSON => ({
-    id: nodeIdParts({ scope, key }),
-    ...rest,
-    ...(writes === undefined ? {} : { writes: writes.map((term) => names.term(term)) }),
-  }));
+  const nodes = [...model.nodes.values()].map(
+    ({ scope, key, writes, present, ...rest }): NodeJSON => ({
+      id: nodeIdParts({ scope, key }),
+      ...rest,
+      ...(writes === undefined ? {} : { writes: writes.map((term) => names.term(term)) }),
+      ...(present === undefined ? {} : { present: names.pred(present) }),
+    })
+  );
   const keymaps = [...model.keymaps.values()].map((def) => ({
     id: def.id,
     ...(def.when === undefined ? {} : { when: names.pred(def.when) }),
     bindings: def.bindings.map((binding) => ({ ...binding })),
   }));
   const machines = [...model.machines.values()].map((def) => machineToJSON(names, def));
-  const families = model.families.map((def): FamilyJSON => ({
+  const families = model.families.map(({ present, ...def }): FamilyJSON => ({
     ...def,
     members: names.term(def.members),
+    ...(present === undefined ? {} : { present: names.pred(present) }),
   }));
   const implementations = model.implementations.map((impl): ImplementationJSON => ({
     protocol: impl.protocol.name,
@@ -547,12 +565,13 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
   for (const def of json.commands) {
     model.addCommand(commandFromJSON(lookup, def));
   }
-  for (const { id, writes, ...rest } of json.nodes) {
+  for (const { id, writes, present, ...rest } of json.nodes) {
     model.addNode({
       scope: id.scope,
       key  : nodeKeyOf(id),
       ...rest,
       ...(writes === undefined ? {} : { writes: writes.map((path) => lookup.term(path)) }),
+      ...(present === undefined ? {} : { present: lookup.pred(present) }),
     });
   }
   for (const route of json.routes) {
@@ -575,8 +594,12 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
   for (const def of json.surfaces) {
     model.setSurface({ ...def });
   }
-  for (const def of json.families) {
-    model.addFamily({ ...def, members: lookup.term(def.members) });
+  for (const { present, ...def } of json.families) {
+    model.addFamily({
+      ...def,
+      members: lookup.term(def.members),
+      ...(present === undefined ? {} : { present: lookup.pred(present) }),
+    });
   }
   const byName = new Map(protocols.map((protocol) => [protocol.name, protocol]));
   for (const impl of json.implementations) {

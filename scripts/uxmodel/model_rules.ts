@@ -75,6 +75,11 @@ export type Rule =
       readonly anyOf: readonly Via[];
       /** Counts only routes a user can take from this scope. Absent counts every route. */
       readonly scope?: string;
+      /**
+       * Counts only routes that work in every valid state where this holds. Absent, a route
+       * counts when it works in some valid state, as a key binding with a condition does.
+       */
+      readonly when?: Pred;
     }
   | {
       readonly kind: "enabled";

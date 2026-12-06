@@ -370,10 +370,13 @@ export function checkPressCovered(
       return and(def?.when ?? always, guards.length === 0 ? never : or(...guards));
     });
     const assume = [...profile.assume, ...frame.assume];
-    const result = implies(rule.within, handled.length === 0 ? never : or(...handled), assume);
+    // a surface that exists only in some states takes presses only there
+    const present = model.presenceOf(surface.node);
+    const within = present === undefined ? rule.within : and(rule.within, present);
+    const result = implies(within, handled.length === 0 ? never : or(...handled), assume);
     const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
     // a rule about presses that cannot occur says nothing, as the `enabled` rule does
-    if (!hasEvent(profile, "press") || satisfiable(rule.within, assume).status === "no") {
+    if (!hasEvent(profile, "press") || satisfiable(within, assume).status === "no") {
       return {
         ...base,
         status : "unverified",

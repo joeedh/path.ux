@@ -66,8 +66,9 @@ function routeCondition(
       continue;
     }
     if (route.via !== "hotkey") {
+      // a control that exists only in some states runs the command only there
       if (hasEvent(profile, "press") && canOpen(model, route.scope)) {
-        conditions.push(always);
+        conditions.push(model.presenceOf(route.node ?? "") ?? always);
       }
       continue;
     }

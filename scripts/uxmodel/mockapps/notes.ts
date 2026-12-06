@@ -172,7 +172,10 @@ export class NotePage extends Editor<NotesDoc> {
   }
 
   build(ux: EditorBuilder<NotesDoc>) {
-    ux.toolbar().tool(StartWriting).tool(StopWriting);
+    // the Done button is drawn only while the note is being written
+    ux.toolbar()
+      .tool(StartWriting)
+      .tool(StopWriting, { present: is(N.mode, "Write") });
     ux.menu("edit", "Edit").tool(CopyNote).tool(PasteIntoNote);
 
     ux.implement(Modal, { state: { on: N.writing }, actions: { leave: StopWriting } });

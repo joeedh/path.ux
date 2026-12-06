@@ -51,7 +51,7 @@ node list/field:search roles text-input, search-field size 24
 node list/open:list.menu.select roles menu-opener opens list.menu.select size 24
 node page.menu.edit/cmd:page.copy roles menu-row size 24
 node page.menu.edit/cmd:page.paste roles menu-row size 24
-node page/cmd:page.done roles tool-button size 28
+node page/cmd:page.done roles tool-button size 28 present when page.mode is Write
 node page/cmd:page.write roles tool-button size 28
 node page/open:page.menu.edit roles menu-opener opens page.menu.edit size 24
 nodes list/item:Note/* roles item for each of notes.all runs notes.open size 22
@@ -147,7 +147,7 @@ proved (30)
   [static] house.every-command-is-visible: notes.select_none: reachable by menu, hotkey (given definition:page.writing)
   [static] house.every-command-is-visible: notes.open: reachable by button
   [static] house.every-command-is-visible: page.write: reachable by button, hotkey
-  [static] house.every-command-is-visible: page.done: reachable by button, hotkey (given definition:page.writing)
+  [static] house.every-command-is-visible: page.done: reachable by button where page.mode is Write, hotkey (given definition:page.writing)
   [static] house.every-command-is-visible: page.copy: reachable by menu, hotkey
   [static] house.every-command-is-visible: page.paste: reachable by menu, hotkey
   [static] house.select-all-key: Selection.selectAll: 1 editor(s) agree on ctrl+A (given definition:page.writing)
@@ -158,7 +158,7 @@ proved (30)
   [static] Selection.selectAll.route@list: notes.select_all: reachable from list by menu, hotkey
   [static] Selection.selectNone.route@list: notes.select_none: reachable from list by menu, hotkey (given definition:page.writing)
   [static] Searchable.has-a-field@list: list: has a search field
-  [static] Modal.leave.route@page: page.done: reachable from page by button, hotkey (given definition:page.writing)
+  [static] Modal.leave.route@page: page.done: reachable from page by button where page.mode is Write, hotkey (given definition:page.writing)
   [static] Modal.can-always-leave@page: page.done: enabled whenever page.writing = true (given definition:page.writing)
   [static] Modal.escape-leaves@page: page.done: Escape leaves the state
   [static] Clipboard.copy.route@page: page.copy: reachable from page by menu, hotkey

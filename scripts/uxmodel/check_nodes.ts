@@ -1,6 +1,6 @@
 import { type Finding, type Frame, type Status } from "./check_frame";
-import { familyMember, nodeId, type FamilyDef, type Rule } from "./model";
-import { and, contains, memberOf, nonEmpty, state } from "./predicate";
+import { familyMember, nodeId, type FamilyDef, type NodeDef, type Rule } from "./model";
+import { and, contains, memberOf, nonEmpty, state, type Pred } from "./predicate";
 import { satisfiable } from "./solve";
 import { optional } from "./types";
 
@@ -52,22 +52,82 @@ export function checkMaxControls(
   frame: Frame,
   rule: Extract<Rule, { kind: "max-controls" }>
 ): Finding[] {
-  const counts = new Map<string, number>();
+  const byScope = new Map<string, NodeDef[]>();
   for (const node of frame.model.nodes.values()) {
     if (node.roles.includes(rule.role)) {
-      counts.set(node.scope, (counts.get(node.scope) ?? 0) + 1);
+      byScope.set(node.scope, [...(byScope.get(node.scope) ?? []), node]);
     }
   }
-  return [...counts].map(([scope, count]): Finding => {
-    const ok = count <= rule.max;
-    return {
-      rule   : rule.id,
-      status : ok ? "proved" : "violated",
-      tier   : "static",
-      subject: scope,
-      message: `holds ${count} control(s) with the role ${rule.role}${ok ? "" : `, and ${rule.max} fit`}`,
-    };
+  return [...byScope].map(([scope, nodes]): Finding => {
+    const count = nodes.length;
+    const base = { rule: rule.id, tier: "static", subject: scope } as const;
+    const holds = `holds ${count} control(s) with the role ${rule.role}`;
+    const conditional = nodes.flatMap((node) => (node.present === undefined ? [] : [node.present]));
+    const fixed = count - conditional.length;
+    if (count <= rule.max || fixed > rule.max) {
+      const ok = count <= rule.max;
+      return {
+        ...base,
+        status : ok ? "proved" : "violated",
+        message: `${holds}${ok ? "" : `, and ${rule.max} fit`}`,
+      };
+    }
+    // only controls that can be present together count, so look for a valid state with too many
+    const together = presentTogether(conditional, rule.max - fixed + 1, frame.assume);
+    if (together === "yes") {
+      return {
+        ...base,
+        status : "violated",
+        message: `${holds}, more than ${rule.max} of them can be present together, and ${rule.max} fit`,
+      };
+    }
+    return together === "no"
+      ? {
+          ...base,
+          status : "proved",
+          message: `${holds}, and no more than ${rule.max} of them can be present together`,
+        }
+      : {
+          ...base,
+          status : "unverified",
+          message: `${holds}, and whether more than ${rule.max} of them can be present together could not be decided`,
+        };
   });
+}
+
+// the most sets of conditions searched before the answer is left undecided
+const MAX_SETS = 1000;
+
+/** Whether `need` of the conditions can hold together in a valid state. */
+function presentTogether(
+  conditions: readonly Pred[],
+  need: number,
+  assume: readonly Pred[]
+): "yes" | "no" | "unknown" {
+  let unknown = false;
+  let searched = 0;
+  const pick = (from: number, chosen: readonly Pred[]): boolean => {
+    if (chosen.length === need) {
+      searched++;
+      const status = satisfiable(and(...chosen), assume).status;
+      unknown ||= status === "unknown";
+      return status === "yes";
+    }
+    for (let i = from; i <= conditions.length - (need - chosen.length); i++) {
+      if (searched >= MAX_SETS) {
+        unknown = true;
+        return false;
+      }
+      if (pick(i + 1, [...chosen, conditions[i]!])) {
+        return true;
+      }
+    }
+    return false;
+  };
+  if (pick(0, [])) {
+    return "yes";
+  }
+  return unknown ? "unknown" : "no";
 }
 
 /** Splits a family's full id pattern at its `*`. */

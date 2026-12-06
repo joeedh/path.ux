@@ -15,6 +15,7 @@ import {
   checkEnabled,
   definitionsInSnapshot,
   dispatchInEvidence,
+  presenceInEvidence,
   profileInTrace,
   refutedTypes,
 } from "./check_evidence";
@@ -348,12 +349,18 @@ function deadRows(model: Model): string[] {
   );
 }
 
-const dispatchIds = ["conformance.keys", "conformance.requires", "conformance.controls"];
+const dispatchIds = [
+  "conformance.keys",
+  "conformance.requires",
+  "conformance.controls",
+  "conformance.presence",
+];
 
 /** What a broken dispatch assumption is about, or undefined where that cannot be said. */
 function dispatchConcerns(model: Model, finding: Finding): Concerns | undefined {
   switch (finding.rule) {
     case "conformance.keys":
+    case "conformance.presence":
       return concernsOf.get(finding);
     case "conformance.requires":
       return [`command:${finding.subject}#requires`];
@@ -561,6 +568,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
 
   traced((viewed) => dispatchInEvidence(viewed, evidence));
+  traced((viewed) => presenceInEvidence(viewed, evidence));
 
   const broken = new Set([
     ...[...refuted].map(typeId),
@@ -716,12 +724,15 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
         keymap.bindings.some((binding) => normalizeChord(binding.chord) === chord)
       )
       .flatMap((keymap) => (keymap.when ? [keymap.when] : []));
+  // a route by a control rests on the control's presence as well as a key's on its keymap
   const ofCommand = (command: string): Pred[] =>
-    model
-      .routesTo(command)
-      .flatMap((route) =>
-        route.via === "hotkey" ? ofChord(normalizeChord(route.chord ?? "")) : []
-      );
+    model.routesTo(command).flatMap((route) => {
+      if (route.via === "hotkey") {
+        return ofChord(normalizeChord(route.chord ?? ""));
+      }
+      const present = route.node === undefined ? undefined : model.presenceOf(route.node);
+      return present === undefined ? [] : [present];
+    });
   const machines = machinesConsulted(frame, rule, subject).flatMap(ofMachine);
 
   switch (rule.kind) {
@@ -732,7 +743,7 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
     case "press-covered":
       return [...machines, rule.within];
     case "route":
-      return [...ofCommand(subject), ...machines];
+      return [...ofCommand(subject), ...machines, ...(rule.when === undefined ? [] : [rule.when])];
     case "consistent-via":
       return [
         ...model.implementations

@@ -238,9 +238,9 @@ describe("review 3: the five small fixes", () => {
     expect(show(run(app, [route]), "well-formed", "rt")).toEqual([
       `violated well-formed model: ${problem}`,
       `violated well-formed model: ${lost}`,
-      // review 9: the dropped family concerns the results that read families, and this one
-      // reads only the route
-      `unverified rt pick: reachable by button, but ${lost}`,
+      // review 9: the route looks among the families for the presence of the node it names,
+      // so the dropped family withdraws it as well
+      `unverified rt pick: reachable by button, but ${problem}; ${lost}`,
     ]);
     expect(app.model.families).toEqual([]);
   });

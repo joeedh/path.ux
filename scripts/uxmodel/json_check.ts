@@ -315,6 +315,9 @@ class FormCheck {
         if (o.scope !== undefined) {
           this.scope(o.scope, `${at}.scope`);
         }
+        if (o.when !== undefined) {
+          this.pred(o.when, `${at}.when`);
+        }
         return;
       }
       case "enabled":
@@ -508,6 +511,9 @@ export function schemaProblems(json: Obj): string[] {
       if (o.writes !== undefined) {
         c.pathList(o.writes, `${at}.writes`);
       }
+      if (o.present !== undefined) {
+        c.pred(o.present, `${at}.present`);
+      }
     }
   });
   c.list(json.routes, "routes").forEach((entry, i) => {
@@ -613,6 +619,9 @@ export function schemaProblems(json: Obj): string[] {
         c.command(o.command, `${at}.command`);
       }
       c.num(o, "size", at, true);
+      if (o.present !== undefined) {
+        c.pred(o.present, `${at}.present`);
+      }
     }
   });
   c.list(json.implementations, "implementations").forEach((entry, i) => {

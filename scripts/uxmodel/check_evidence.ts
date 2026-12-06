@@ -6,6 +6,7 @@ import {
   profileId,
   restsOn,
 } from "./check_frame";
+import { concernsOf, familyToken } from "./check_touch";
 import { type Profile } from "./machine";
 import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
 import {
@@ -325,5 +326,91 @@ export function dispatchInEvidence(model: Model, evidence: Evidence): Finding[] 
       });
     }
   });
+  return out;
+}
+
+/**
+ * Checks the declared presence of controls against the evidence: in a snapshot and in every
+ * traced state, a control with a presence condition exists exactly where the condition holds.
+ * A control in a closed scope is absent for that reason alone, so a snapshot is compared only
+ * where the control's scope is open.
+ */
+export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] {
+  const rule = "conformance.presence";
+  const states: (readonly [ReadonlyMap<Term, unknown>, ReadonlyMap<string, boolean>, string])[] =
+    [];
+  const snapshot = evidence.snapshot;
+  if (snapshot !== undefined) {
+    const open = new Set(snapshot.openScopes);
+    const shown = [...snapshot.nodes].filter(
+      ([id]) => open.has(model.nodes.get(id)?.scope ?? "") && model.presenceOf(id) !== undefined
+    );
+    states.push([
+      snapshot.values,
+      new Map(shown.map(([id, s]) => [id, s.present])),
+      "the snapshot",
+    ]);
+  }
+  (evidence.trace ?? []).forEach((event, i) => {
+    states.push([
+      event.before.values,
+      event.before.present ?? new Map(),
+      `the state before input ${i}`,
+    ]);
+    states.push([
+      event.after.values,
+      event.after.present ?? new Map(),
+      `the state after input ${i}`,
+    ]);
+  });
+  const out: Finding[] = [];
+  const decided = new Set<string>();
+  let checked = 0;
+  for (const [values, present, where] of states) {
+    for (const [id, exists] of present) {
+      const condition = model.presenceOf(id);
+      if (condition === undefined || decided.has(id)) {
+        continue;
+      }
+      const holds = evalRecorded(condition, values);
+      const tier = where === "the snapshot" ? "snapshot" : "trace";
+      if (holds === undefined) {
+        decided.add(id);
+        out.push({
+          rule,
+          status: "unverified",
+          tier,
+          subject: id,
+          message: `${id} is ${exists ? "present" : "absent"} in ${where}, and its condition ${predText(condition)} reads state that was not recorded there`,
+        });
+      } else if (holds !== exists) {
+        decided.add(id);
+        const finding: Finding = {
+          rule,
+          status: "violated",
+          tier,
+          subject: id,
+          message: `${id} is ${exists ? "present" : "absent"} in ${where}, and its condition ${predText(condition)} ${holds ? "holds" : "fails"} there`,
+        };
+        const families = model.families.filter((family) => familyMember(family, id) !== undefined);
+        concernsOf.set(finding, [
+          ...(model.nodes.has(id) ? [`node:${id}#present`] : []),
+          ...families.map((family) => `${familyToken(family)}#present`),
+        ]);
+        out.push(finding);
+      } else {
+        checked++;
+      }
+    }
+  }
+  if (out.length === 0 && checked > 0) {
+    out.push({
+      rule,
+      status : "observed",
+      tier   : snapshot !== undefined && evidence.trace === undefined ? "snapshot" : "trace",
+      subject: "presence",
+      message: `each control's presence matched its condition, ${checked} time(s)`,
+    });
+  }
   return out;
 }

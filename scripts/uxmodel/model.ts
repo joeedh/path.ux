@@ -78,6 +78,8 @@ export interface NodeDef {
    */
   readonly writes?: readonly Term[];
   readonly note?: string;
+  /** The control exists exactly in the states where this holds. Absent means always. */
+  readonly present?: Pred;
 }
 
 /**
@@ -95,6 +97,8 @@ export interface FamilyDef {
   readonly command?: string;
   /** The shorter side of the area of one member that takes a press, in CSS pixels. */
   readonly size?: number;
+  /** Every member exists exactly in the states where this holds. Absent means always. */
+  readonly present?: Pred;
 }
 
 /** A region that takes pointer input, with the machines that may claim it, first to last. */
@@ -601,6 +605,22 @@ export class Model {
       const headline = `two different definitions share the term ${term.path}`;
       this.settle({ definition: known.is }, { definition: is }, headline);
     }
+  }
+
+  /**
+   * The condition under which a control exists, found by its node id, its family's pattern or
+   * one member's id. Undefined for a control that always exists or that the model lacks.
+   */
+  presenceOf(node: string): Pred | undefined {
+    const def = this.nodes.get(node);
+    if (def !== undefined) {
+      return def.present;
+    }
+    return this.families.find(
+      (family) =>
+        nodeId({ ...family, key: family.pattern }) === node ||
+        familyMember(family, node) !== undefined
+    )?.present;
   }
 
   routesTo(command: string): RouteDef[] {

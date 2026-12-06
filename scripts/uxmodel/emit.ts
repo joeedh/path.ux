@@ -112,12 +112,16 @@ export function schemaText(model: Model): string {
     const opens = node.opens ? ` opens ${node.opens}` : "";
     const size = node.size === undefined ? "" : ` size ${node.size}`;
     const writes = node.writes === undefined ? "" : ` writes ${writesText(node.writes)}`;
-    lines.push(`node ${node.scope}/${node.key}${roles}${subject}${opens}${writes}${size}`);
+    const present = node.present === undefined ? "" : ` present when ${predText(node.present)}`;
+    lines.push(
+      `node ${node.scope}/${node.key}${roles}${subject}${opens}${writes}${size}${present}`
+    );
   }
 
   for (const family of byKey(model.families, (item) => `${item.scope}/${item.pattern}`)) {
     const size = family.size === undefined ? "" : ` size ${family.size}`;
-    const runs = `${family.command ? ` runs ${family.command}` : ""}${size}`;
+    const present = family.present === undefined ? "" : ` present when ${predText(family.present)}`;
+    const runs = `${family.command ? ` runs ${family.command}` : ""}${size}${present}`;
     lines.push(
       `nodes ${family.scope}/${family.pattern} roles ${family.roles.join(", ")} for each of ${family.members.path}${runs}`
     );
@@ -177,7 +181,8 @@ function ruleText(rule: Rule): string {
           ? rule.commands.ids.join(", ")
           : `every command${rule.commands.except?.length ? ` except ${rule.commands.except.join(", ")}` : ""}`;
       const from = rule.scope === undefined ? "" : ` from ${rule.scope}`;
-      return `require route by ${rule.anyOf.join(" | ")}${from} for ${who}`;
+      const when = rule.when === undefined ? "" : ` when ${predText(rule.when)}`;
+      return `require route by ${rule.anyOf.join(" | ")}${from} for ${who}${when}`;
     }
     case "enabled":
       return `${rule.expect ? "require" : "forbid"} enabled ${rule.command} when ${predText(rule.when)}`;

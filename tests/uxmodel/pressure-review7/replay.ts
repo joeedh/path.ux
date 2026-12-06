@@ -62,9 +62,15 @@ export function replay(json: SchemaJSON, code: SchemaCode): Model {
       writes  : c.writes?.map(term),
     });
   }
-  for (const { id, writes, ...rest } of json.nodes) {
+  for (const { id, writes, present, ...rest } of json.nodes) {
     const key = id.kind === undefined ? id.subject : `${id.kind}:${id.subject}`;
-    model.addNode({ ...rest, scope: id.scope, key, writes: writes?.map(term) });
+    model.addNode({
+      ...rest,
+      scope  : id.scope,
+      key,
+      writes : writes?.map(term),
+      present: pred(present),
+    });
   }
   json.routes.forEach((r) => model.addRoute({ ...r }));
   for (const k of json.keymaps) {
@@ -85,7 +91,9 @@ export function replay(json: SchemaJSON, code: SchemaCode): Model {
     });
   }
   json.surfaces.forEach((s) => model.setSurface({ ...s }));
-  json.families.forEach((f) => model.addFamily({ ...f, members: term(f.members) }));
+  json.families.forEach(({ present, ...f }) =>
+    model.addFamily({ ...f, members: term(f.members), present: pred(present) })
+  );
   const protocols = new Map<string, ProtocolDef>(code.protocols.map((p) => [p.name, p]));
   for (const impl of json.implementations) {
     model.implement({

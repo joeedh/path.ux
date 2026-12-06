@@ -37,6 +37,8 @@ export interface TraceState {
   readonly focus?: string;
   /** The id of the machine that holds the input. */
   readonly owner?: string;
+  /** Whether each control with a presence condition exists, by node id, family members included. */
+  readonly present?: ReadonlyMap<string, boolean>;
 }
 
 /** What the host did with one input, with its state before and after. */

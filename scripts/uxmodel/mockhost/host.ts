@@ -94,6 +94,13 @@ export interface ToolOptions {
   readonly as?: string;
   /** Names the state the control acts on. It is recorded beside the key and is not part of it. */
   readonly on?: Term;
+  /** The control exists only in the states where this holds. */
+  readonly present?: Pred;
+}
+
+export interface ItemsOptions extends SizeOptions {
+  /** Every member's control exists only in the states where this holds. */
+  readonly present?: Pred;
 }
 
 interface Control<CTX> {
@@ -123,6 +130,7 @@ export class Bar<CTX> {
       subject: options.on?.path,
       label  : def.name,
       size   : this.size,
+      ...(options.present === undefined ? {} : { present: options.present }),
     });
     this.app.model.addRoute({
       command: def.id,
@@ -300,7 +308,7 @@ export class EditorBuilder<CTX> {
    * Adds one control for each member of a set in state, such as the rows of a list. A press on
    * a member runs the tool with the member's id.
    */
-  items(of: Kind, members: Term, click?: ToolDef<CTX>, options: SizeOptions = {}): this {
+  items(of: Kind, members: Term, click?: ToolDef<CTX>, options: ItemsOptions = {}): this {
     const pattern = `item:${of.name}/*`;
     if (click !== undefined) {
       this.app.registerTool(click);
@@ -319,6 +327,7 @@ export class EditorBuilder<CTX> {
       members,
       command: click?.id,
       size   : options.size ?? 22,
+      ...(options.present === undefined ? {} : { present: options.present }),
     });
     this.app.families.push({
       prefix: `${this.editor.scope.id}/${pattern.slice(0, -1)}`,
@@ -596,7 +605,28 @@ export class App<CTX> {
     for (const def of this.tools.values()) {
       enabled.set(def.id, this.refusal(def) === undefined);
     }
-    return { values, enabled, focus: this.focus?.node, owner: this.owner()?.runner.def.id };
+    // the controls whose presence depends on state, family members included
+    const present = new Map<string, boolean>();
+    for (const [id, node] of this.model.nodes) {
+      if (node.present !== undefined) {
+        present.set(id, this.isPresent(id));
+      }
+    }
+    for (const family of this.families) {
+      const members = this.model.env(family.members);
+      if (this.model.presenceOf(`${family.prefix}*`) !== undefined && members instanceof Set) {
+        for (const member of members) {
+          present.set(`${family.prefix}${String(member)}`, this.isPresent(`${family.prefix}*`));
+        }
+      }
+    }
+    return {
+      values,
+      enabled,
+      focus: this.focus?.node,
+      owner: this.owner()?.runner.def.id,
+      ...(present.size > 0 ? { present } : {}),
+    };
   }
 
   /** Runs one dispatch and records it with the state on either side. */
@@ -783,14 +813,14 @@ export class App<CTX> {
       if (family !== undefined) {
         const member = node.slice(family.prefix.length);
         const members = this.model.env(family.members);
-        const exists = members instanceof Set && members.has(member);
+        const exists = members instanceof Set && members.has(member) && this.isPresent(node);
         return exists && family.tool !== undefined
           ? this.execStarting(family.tool, `control ${node}`, member)
           : { takenBy: "nothing", ran: false };
       }
 
       const control = this.controls.get(node);
-      if (control === undefined || !this.isOpen(control.scope)) {
+      if (control === undefined || !this.isOpen(control.scope) || !this.isPresent(node)) {
         return { takenBy: "nothing", ran: false };
       }
       const outcome = this.execStarting(control.tool, `control ${node}`);
@@ -812,6 +842,12 @@ export class App<CTX> {
     });
   }
 
+  /** Whether a control's presence condition holds now. One with none is always there. */
+  private isPresent(node: string): boolean {
+    const present = this.model.presenceOf(node);
+    return present === undefined || evalPred(present, this.model.env);
+  }
+
   private isOpen(scopeId: string): boolean {
     return this.model.scopes.get(scopeId)?.kind !== "popup" || this.openPopups.has(scopeId);
   }
@@ -830,7 +866,7 @@ export class App<CTX> {
     for (const [id, node] of this.model.nodes) {
       const state = node.command === undefined ? undefined : commands.get(node.command);
       nodes.set(id, {
-        present: this.isOpen(node.scope),
+        present: this.isOpen(node.scope) && this.isPresent(id),
         enabled: state?.enabled ?? true,
         refusal: state?.refusal,
       });

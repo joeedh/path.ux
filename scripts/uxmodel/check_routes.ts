@@ -1,10 +1,12 @@
 import { commandClaimsOf, exclusiveGestureId, type Finding, type Frame } from "./check_frame";
 import { surroundingsOf, effectsOf } from "./check_machines";
 import { canOpen } from "./check_starts";
-import { judgeBindings, normalizeChord } from "./keys";
+import { judgeBindings, keyCandidates, normalizeChord } from "./keys";
 import { hasEvent, type Verdict } from "./machine";
 import { commandReachable } from "./machine_issues";
 import { implId, type CommandSelector, type Model, type RouteDef, type Rule } from "./model";
+import { and, not, or, predText, type Pred } from "./predicate";
+import { satisfiable } from "./solve";
 
 export function selected(model: Model, selector: CommandSelector): string[] {
   if ("ids" in selector) {
@@ -23,12 +25,18 @@ export function selected(model: Model, selector: CommandSelector): string[] {
 function routeWorks(
   frame: Frame,
   route: RouteDef,
-  from?: string
-): { verdict: Verdict; rests: string[]; claims: string[] } {
+  from?: string,
+  when?: Pred
+): { verdict: Verdict; rests: string[]; claims: string[]; where?: Pred; absent?: boolean } {
   if (route.via !== "gesture") {
-    return { verdict: plainRouteWorks(frame, route, from), rests: [], claims: [] };
+    return { ...plainRouteWorks(frame, route, from, when), rests: [], claims: [] };
   }
   const { model, profile } = frame;
+  // whether a gesture works in every state of a condition, or on a surface that exists only in
+  // some states, is not modelled
+  if (when !== undefined || model.presenceOf(route.node ?? "") !== undefined) {
+    return { verdict: "unknown", rests: [], claims: [] };
+  }
   const def = route.machine === undefined ? undefined : model.machines.get(route.machine);
   // the machines of the gesture's surface, as the check reads them
   const machines =
@@ -48,16 +56,46 @@ function routeWorks(
   return { verdict, rests: carried ? [exclusiveGestureId(def.id)] : [], claims };
 }
 
-function plainRouteWorks(frame: Frame, route: RouteDef, from?: string): Verdict {
+/** Turns a search for a state where a route fails into whether the route always works. */
+function alwaysWorks(result: { readonly status: "yes" | "no" | "unknown" }): Verdict {
+  return result.status === "no" ? "yes" : result.status === "yes" ? "no" : "unknown";
+}
+
+function plainRouteWorks(
+  frame: Frame,
+  route: RouteDef,
+  from?: string,
+  when?: Pred
+): { verdict: Verdict; where?: Pred; absent?: boolean } {
   const { model, profile } = frame;
+  const assume = [...profile.assume, ...frame.assume];
   switch (route.via) {
     case "hotkey": {
       const chord = normalizeChord(route.chord ?? "");
       if (!hasEvent(profile, `key:${chord}`)) {
-        return "no";
+        return { verdict: "no" };
+      }
+      const scopes = from === undefined ? [...model.chains.keys()] : [from];
+      if (when !== undefined) {
+        // the binding has to take the key in every valid state where `when` holds
+        const verdicts = scopes.flatMap((scope) => {
+          const candidates = keyCandidates(model, scope, chord);
+          const at = candidates.findIndex(
+            (c) => c.keymap === route.keymap && c.command === route.command
+          );
+          if (at < 0) {
+            return [];
+          }
+          const earlier = candidates.slice(0, at).map((c) => c.when);
+          const takes = and(
+            candidates[at].when,
+            ...(earlier.length > 0 ? [not(or(...earlier))] : [])
+          );
+          return [alwaysWorks(satisfiable(and(when, not(takes)), assume))];
+        });
+        return { verdict: anyOf(verdicts) };
       }
       // a binding that an earlier keymap always takes is no way to run the command
-      const scopes = from === undefined ? [...model.chains.keys()] : [from];
       const verdicts = scopes.flatMap((scope) =>
         judgeBindings(model, scope, [...profile.assume, ...frame.assume])
           .filter(
@@ -68,11 +106,39 @@ function plainRouteWorks(frame: Frame, route: RouteDef, from?: string): Verdict 
           )
           .map((entry) => entry.verdict)
       );
-      return verdicts.includes("live") ? "yes" : verdicts.includes("unknown") ? "unknown" : "no";
+      return {
+        verdict: verdicts.includes("live")
+          ? "yes"
+          : verdicts.includes("unknown")
+            ? "unknown"
+            : "no",
+      };
     }
-    default:
-      return hasEvent(profile, "press") && canOpen(model, route.scope) ? "yes" : "no";
+    default: {
+      if (!hasEvent(profile, "press") || !canOpen(model, route.scope)) {
+        return { verdict: "no" };
+      }
+      // a control that exists only in some states is a route only there
+      const present = route.node === undefined ? undefined : model.presenceOf(route.node);
+      if (present === undefined) {
+        return { verdict: "yes" };
+      }
+      if (when !== undefined) {
+        const verdict = alwaysWorks(satisfiable(and(when, not(present)), assume));
+        return { verdict, ...(verdict === "no" ? { absent: true } : {}) };
+      }
+      const some = satisfiable(present, assume).status;
+      return {
+        verdict: some === "yes" ? "yes" : some === "no" ? "no" : "unknown",
+        where  : present,
+        ...(some === "no" ? { absent: true } : {}),
+      };
+    }
   }
+}
+
+function anyOf(verdicts: readonly Verdict[]): Verdict {
+  return verdicts.includes("yes") ? "yes" : verdicts.includes("unknown") ? "unknown" : "no";
 }
 
 export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>): Finding[] {
@@ -81,7 +147,7 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     const routes = model
       .routesTo(id)
       .filter((route) => rule.scope === undefined || model.reaches(rule.scope, route.scope));
-    const judged = routes.map((route) => routeWorks(frame, route, rule.scope));
+    const judged = routes.map((route) => routeWorks(frame, route, rule.scope, rule.when));
     const verdicts = judged.map((entry) => entry.verdict);
     const working = routes.filter((_, i) => verdicts[i] === "yes");
     const undecided = routes.filter((_, i) => verdicts[i] === "unknown");
@@ -98,8 +164,20 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
     const plain = ok && wanted.some((entry) => entry.claims.length === 0);
     const claims = plain ? [] : [...new Set(wanted.flatMap((entry) => entry.claims))];
     const given = [...claims, ...rests];
-    const have = [...new Set(working.map((route) => route.via))].join(", ") || "none";
-    const lost = routes.length - working.length - undecided.length;
+    // a route by a control that exists only in some states says where
+    const have =
+      [
+        ...new Set(
+          working.map((route) => {
+            const where = judged[routes.indexOf(route)]?.where;
+            return where === undefined ? route.via : `${route.via} where ${predText(where)}`;
+          })
+        ),
+      ].join(", ") || "none";
+    const when = rule.when === undefined ? "" : ` while ${predText(rule.when)}`;
+    // a route through a control that is not there is no failure of the input profile
+    const absent = judged.filter((entry) => entry.absent === true).length;
+    const lost = routes.length - working.length - undecided.length - absent;
     const where = rule.scope === undefined ? "" : ` from ${rule.scope}`;
     if (!ok && doubt) {
       return {
@@ -107,7 +185,7 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
         status : "unverified",
         tier   : "static",
         subject: id,
-        message: `could not decide whether a route${where} by ${rule.anyOf.join(" or ")} works; has ${have}`,
+        message: `could not decide whether a route${where} by ${rule.anyOf.join(" or ")} works${when}; has ${have}`,
       };
     }
     return {
@@ -117,9 +195,15 @@ export function checkRoute(frame: Frame, rule: Extract<Rule, { kind: "route" }>)
       tier   : "static",
       subject: id,
       message: ok
-        ? `reachable${where} by ${have}`
-        : `needs a route${where} by ${rule.anyOf.join(" or ")}; has ${have}${
+        ? `reachable${where} by ${have}${when}`
+        : `needs a route${where} by ${rule.anyOf.join(" or ")}${when}; has ${have}${
             lost > 0 ? `, and ${lost} route(s) that never work with ${profile.name} input` : ""
+          }${
+            absent === 0
+              ? ""
+              : rule.when === undefined
+                ? `, and ${absent} route(s) through a control present in no valid state`
+                : `, and ${absent} route(s) through a control that can be absent there`
           }`,
     };
   });
