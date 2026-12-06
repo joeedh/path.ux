@@ -28,11 +28,21 @@ Three reviews on 2026-12-05.
 
 ## The follow-up to step 4.1
 
-One review on 2026-12-05, limited to the 13 commits of the follow-up. Verdict: land after fixes.
+Four reviews on 2026-12-05, each limited to the commits since the one before. Each said land after fixes. The last fix was checked by the reviewer that asked for it.
 
-- It found no wrong `proved` or `violated`, and the three mock apps gave the same counts before and after.
-- It found four withdrawals that fire on an honest app. A repeated toolbar button withdrew everything after a JSON round trip. A route through a command palette was read as a button route. A custom rule was withdrawn for a lookup by the host's own term. One `requires` that the evidence contradicts withdrew results that read no precondition.
-- The lesson for the checker: a withdrawal that fires on a well-formed app costs as much as a wrong result, so each one is attached to the rules that rest on what broke.
+| Review | On                            | Findings | Wrong on an honest app |
+| ------ | ----------------------------- | -------- | ---------------------- |
+| 1      | 13 commits of the follow-up   | 8        | 4 withdrawals          |
+| 2      | Narrower withdrawal, presence | 13       | 4 wrong `proved`       |
+| 3      | The fixes for review 2        | 6        | 1 wrong `violated`     |
+| 4      | The fixes for review 3        | 3        | 1 wrong `violated`     |
+
+- **Review 1:** withdrawals that fire on a well-formed app. A repeated toolbar button after a JSON round trip, a route through a command palette, a custom rule's lookup by the host's own term, and one contradicted `requires` withdrawing results that read no precondition.
+- **Review 2:** the new presence condition proved routes it should not have: through a family whose set is empty, through a menu whose opener is absent, and through a gesture surface that is never present. A second declaration that added a condition replaced the first silently.
+- **Review 3:** a menu row was called unreachable because its opener is absent where the row exists, though the menu can stay open across the change. `max-controls` did not count a family's members.
+- **Review 4:** the planning session had asked for route rules to read a command's `requires`. That gave one question two answers, and the request was withdrawn.
+- **What the rounds showed:** each fix to presence was right about the case it was written for and wrong about a neighbour. The reviews stopped finding faults in the withdrawal code after review 2.
+- **Left as it is, each pinned by a test:** a rule's reads are recorded once for the rule and not for each result, so evidence against one declaration can withdraw a neighbour's result in the same rule. A machine on a surface in a popup whose opener is conditional is doubted even where it certainly runs. The touch mock app breaks its own `items-exist` invariant in long sessions.
 
 ## Step 4.2, the adapter
 
@@ -46,3 +56,13 @@ Two reviews on 2026-12-05. Both said land after fixes, and the branch landed aft
 - **The six false statements:** the mode keymaps always live, the document's size writable, `layer.set_active(id=*)` as a command, a disclosure control on every layer, 37 tools called unreachable, and the brush list writing one term.
 - **Why the first tests missed them:** keys, chains and writes were compared only with the golden view, which the adapter writes. The spec now holds tables written by hand from the app's source, and drives one real input on each of the 15 controls that write.
 - **What review 2 changed:** every control in a scope was treated as present at once, and terms that determine each other were declared independent. The adapter now says less where it cannot say the truth.
+
+## Step 4.3, the hand-written model
+
+One review on 2026-12-05. Verdict: land after fixes. The fixes were checked by the planning session.
+
+- **What held:** all 24 closed `requires` agreed with `canRun` in the 17 states the builder drove and in six more the reviewer drove.
+- **Two invariants were false.** A file with no layers loads, and so does a file with no brushes. Each invariant's reason had said that this was not checked.
+- **The claims failed the checker's own rules, and no test ran those rules.** `Selection` bound "all" to every shape of the document, `Clipboard` left a required slot unbound, and `Mode` with no slot brought no rule.
+- **No driven state lacked an active layer,** so two errors the reviewer planted in the tables passed.
+- **The lesson for step 4.4:** a statement written by hand is checked only in the states someone thought to drive. Loading a file reaches states that no command does.

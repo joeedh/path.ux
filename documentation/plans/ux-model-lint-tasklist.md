@@ -192,6 +192,24 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 - [x] I13. Build the three decisions of I12 on `uxmodel-trace-rules`: the `exclusive-gesture` assumption, the `command:<id>` start row with key rows out of a start state rejected, and shadowed rows under `machines-sound`. Decided 2026-12-05; the record of the fixes holds each decision.
 - [ ] I11. Split 2026-12-03-ux-model-language-core.md, which the corrections brought to 34.5 KB.
 
+### J. What stage 4 of the paint app left open in the checker
+
+Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.md) were built and reviewed. Each of J1 to J3 has a test that pins what happens today.
+
+- [ ] J1. A rule's reads are recorded once for the rule. Evidence against one declaration then withdraws every result of that rule, including one that never read it. Recording reads for each result would also have to keep protecting presence and `requires`, which this coarseness does today.
+- [ ] J2. A machine on a surface inside a popup whose opener is conditional is doubted even where row, opener and `requires` can hold together. A popup that no opener can show gets a doubt, where a route through it is `violated`.
+- [ ] J3. The touch mock app breaks its own `items-exist` invariant in sessions of 200 steps, by a delete during a press.
+- [ ] J4. A rule for a control that is present only where its command is refused. Route rules do not read `requires`, so such a control counts as a route.
+- [ ] J5. `relevantTo` never picks an invariant that names no term, such as `never`.
+- [ ] J6. A slot's type still refuses an optional where a plain value is asked, and a kind where its parent kind is asked.
+- [ ] J7. A conflict between two declarations of one family is still reported as "appears twice", and not as a local problem that names both values.
+- [ ] J8. A `requires` that is only a necessary condition. Paste refuses at once on the layer and answers later on the clipboard, and only the first half can be stated.
+- [ ] J9. A `Clipboard` protocol in the library. It exists only in the notes mock app, and it has no cut action.
+- [ ] J10. `Mode` has one slot for the tool of every mode. The paint app keeps each mode's tool in a term of its own.
+- [ ] J11. An ordering between two terms in a predicate, such as `toolstack.cur` below `toolstack.length`.
+- [ ] J12. Text in `emit.ts` for invariants and guarantees, so that a golden view shows them.
+- [ ] J13. There is no reader for a trace in JSON. Step 4.5 of the stage 4 plan builds it.
+
 ### G. Deferred
 
 No task here is scheduled. Each is named in the plan as deferred or untested.

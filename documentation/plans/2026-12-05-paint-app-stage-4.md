@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.2 are done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.3 are done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -121,6 +121,18 @@ Landed on `master` after three reviews by fresh agents. [The record](2026-12-05-
 - [x] **A guard on term and kind identity.** The checker compares terms and kinds by identity. When two objects share a path or a name anywhere in the model, the rules or the evidence, every result is withdrawn.
 - Left for slice B: a key in the handler stage that changes state declares no writes, so a trace says nothing about it.
 
+A follow-up landed the same day, after four more reviews:
+
+- [x] **A condition for a control that is not always there**, `NodeDef.present`, on a node or a family. Routes, `max-controls`, `unique-keys` and `press-covered` read it, and `conformance.presence` holds a snapshot or a trace to it.
+  - In evidence, `present` says whether the control exists while its scope is shown. A host leaves out the controls of a popup that is closed.
+  - The control that opens a popup can help prove a route and never refutes one, because the model does not say whether a popup outlives its opener.
+- [x] **A withdrawal reaches only the results that read what broke**, for a problem with one node, machine, family or route and for evidence against one command's `requires` or one control's command.
+- [x] **Three checks of the description against the evidence:** `conformance.kinds`, `conformance.requires` and `conformance.controls`.
+- [x] **A second declaration under one id** can add a field that the first left unstated. When the two differ in any other way, the model reports a problem that names both values.
+- [x] `max-controls` counts the members of a family, and is `unverified` where the solver cannot bound the set.
+- [x] A slot that needs a set takes an ordered set.
+- A route rule does not read a command's `requires`. A control that is present only where its command is refused still counts as a route, and a rule for that case is in the task list.
+
 ### 4.2 The adapter: what the app is — done 2026-12-05
 
 Landed on `master` after two reviews. The adapter is scripts/uxadapter, its wiring to the app is paint/uxmodel, and documentation/uxadapter.md says what it reads and from where. The golden view of the result is tests/uxadapter/views/paint.schema.txt.
@@ -154,14 +166,30 @@ Faults found in the app, recorded and not fixed:
 - A loaded file's `tools.activeBrush` is never repaired, though the document's own ids are.
 - A slider on a read-only property still looks draggable.
 
-### 4.3 The model of the app, first half — todo
+### 4.3 The model of the app, first half — done 2026-12-05
 
-Written by hand in `paint/uxmodel/`.
+Landed on `master` after one review. The hand-written parts are in paint/uxmodel/declarations.ts and in an `availability` table beside each `canRun` in paint/ops.
 
-- [ ] **A `requires` for each `canRun` that can be closed (D4)**, and the terms the host computes for them.
-- [ ] **Modes** as two values of one term, with each mode keymap under a condition on it, written by hand.
-- [ ] **Protocol claims.** `Selection` by the canvas and by the Layers editor over the one shape selection. `Clipboard` for copy, cut and paste. Whether `Mode` can be claimed at all is a question for the step: its rules speak of commands that enter and leave a mode, and the app's selectors are bound widgets.
-- [ ] **Invariants** the app relies on: the selection holds shapes of the active layer only, and the active brush is one of the brushes.
+- [x] **A `requires` for each `canRun` that can be closed (D4).** Of 29 commands with a `canRun`, 3 close over terms that existed, 21 close with 13 terms the host computes, and 5 stay opaque. The plan expected 2, 12 and 11 of 26.
+  - The host terms are read-only datapaths: eight facts about the active layer (its kind, whether it is visible, locked, the top or the bottom one, its shapes, and whether the selection is at either end of it), `toolstack.canUndo` and `canRedo`, the two ends of the brush radius, and whether a save is running.
+  - Opaque: the four view commands read `ctx.canvas`, and paste reads the system clipboard and answers later.
+  - A spec drives 23 states and compares a table written by hand, each `canRun`, and the `requires` as the model's evaluator reads it. They agree in every state. An error planted in any table or host term fails a test.
+- [x] **Modes** as two values of `tools.mode`, done in step 4.2.
+- [x] **Protocol claims.** `Selection` is claimed by the canvas and by the Layers editor, with `all` bound to the active layer's shapes, which is what Select All selects. A spec runs the static rules on the emitted model and requires every binding to be proved.
+  - `Clipboard` is not claimed. Its slot for what the clipboard holds has no term, because the app reads the system clipboard and holds no fact at once.
+  - `Mode` is not claimed. Each mode keeps its tool in a term of its own, and the protocol has one slot.
+- [x] **Invariants.** Two are kept: the selection holds shapes of the active layer, and there is a brush. The rule: an invariant stays only if some code of the app reads the thing with no test.
+  - Five were removed by that rule, among them "there is a layer" and "the active brush is one of the brushes". They may come back if the first run leaves a rule undecided for want of one.
+  - A file with no brushes breaks the second. It is listed with the file that breaks it, so that step 4.4 can snapshot that state.
+- [x] **Presence conditions** moved from the adapter's side table into `NodeDef.present`.
+
+What the language could not say: `toolstack.cur` below `toolstack.length`, layer ids and shape ids being disjoint, a revision that never goes down, a `requires` that is only half of the condition (paste's layer half), and a clipboard protocol in the library.
+
+Faults found in the app, each pinned by a test in tests/paint/faults_pinned.test.ts and not fixed:
+
+- A file with no layers loads.
+- A file with no brushes loads, and `StepRadiusOp.canRun` then throws.
+- Clear Layer on an empty layer, and Select All with everything selected, each push an undo step that changes nothing.
 
 ### 4.4 Snapshots, and the first run of slice A — todo
 
