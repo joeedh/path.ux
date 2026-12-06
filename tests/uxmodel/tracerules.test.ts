@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { check, rulesFor } from "../../scripts/uxmodel/check";
-import { rulesText } from "../../scripts/uxmodel/emit";
+import { rulesText, schemaText } from "../../scripts/uxmodel/emit";
+import { schemaFromJSON, schemaToJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
+import { schemaProblems } from "../../scripts/uxmodel/json_check";
 import {
   DeclaredWrites,
   Mode,
@@ -118,7 +120,7 @@ describe("T1: the three hard-coded trace checks as rule records", () => {
     const refused = [{ ...app.trace[0], ran: false, refusal: "Never." }];
     const rules = rulesFor(app.model, "test", [QuietRefusal]);
     expect(traceOnly(check(app.model, rules, { trace: refused }))).toEqual([
-      "trace.quiet-refusal: t1.armed, t1.hidden changed",
+      'trace.quiet-refusal: t1.sneaky refused it ("Never."), and t1.armed, t1.hidden changed',
     ]);
   });
 
@@ -550,5 +552,130 @@ describe("T5: faults a review found in the evaluator", () => {
       "an input that runs something",
       "a press step that X refuses",
     ]);
+  });
+});
+
+describe("T6: an input the command refused", () => {
+  const armed = state("t6.armed", bool);
+  const hidden = state("t6.hidden", bool);
+  const lastRefusal = state("t6.lastRefusal", enumOf("T6Reason", "", "no"));
+  const hasRefusal = state("t6.hasRefusal", bool);
+
+  /** A command `c` that declares `writes`, run once; each case rewrites its record as refused. */
+  function refusingApp(writes: Term[] | undefined, refusalWrites: Term[] = [lastRefusal]) {
+    const doc = { armed: false, hidden: false, lastRefusal: "" };
+    const C = tool({ id: "t6.c", name: "C", writes, run: () => void (doc.armed = true) });
+    const app = appOf(
+      doc,
+      new Probe<typeof doc>("a", [], (ux) => {
+        ux.state(armed, () => doc.armed);
+        ux.state(hidden, () => doc.hidden);
+        ux.state(lastRefusal, () => doc.lastRefusal);
+        ux.toolbar().tool(C);
+      })
+    );
+    app.derive(hasRefusal, not(eq(lastRefusal, "")));
+    app.refusalWrites(refusalWrites);
+    app.click("a/cmd:t6.c");
+    const ran = app.trace[0];
+    const before = ran.before;
+    /** The input as refused, with `changes` across it. */
+    const refused = (changes: [Term, unknown][]) => [
+      {
+        ...ran,
+        ran    : false,
+        refusal: "no",
+        after  : { ...before, values: new Map([...before.values, ...changes]) },
+      },
+    ];
+    return { app, ran, before, refused };
+  }
+  const violated = (app: ReturnType<typeof refusingApp>["app"], trace: unknown[], rules: Rule[]) =>
+    listed(
+      check(app.model, rulesFor(app.model, "test", rules), {
+        trace: trace as typeof app.trace,
+      }),
+      "violated"
+    );
+
+  it("lets a refusal change what the model says a refusal writes", () => {
+    const { app, refused } = refusingApp([]);
+    // the app reports the refusal in a term, and a derived term follows it
+    const trace = refused([
+      [lastRefusal, "no"],
+      [hasRefusal, true],
+    ]);
+    expect(violated(app, trace, [DeclaredWrites, QuietRefusal])).toEqual([]);
+  });
+
+  it("holds a refused input to the command's writes and the refusal writes", () => {
+    const { app, refused } = refusingApp([armed]);
+    expect(violated(app, refused([[hidden, true]]), [DeclaredWrites])).toEqual([
+      'trace.declared-writes: t6.c refused it ("no"), and t6.hidden changed',
+      `conformance.writes: input 0 (click a/cmd:t6.c): t6.c refused it ("no"), and t6.hidden changed, which neither t6.c's writes nor the model's refusal writes declare`,
+      `command-writes:t6.c: input 0 (click a/cmd:t6.c): t6.c refused it ("no"), and t6.hidden changed, which neither t6.c's writes nor the model's refusal writes declare`,
+    ]);
+  });
+
+  it("does not let a command's own writes change across its refusal", () => {
+    const { app, refused } = refusingApp([armed]);
+    expect(violated(app, refused([[armed, true]]), [QuietRefusal])).toEqual([
+      'trace.quiet-refusal: t6.c refused it ("no"), and t6.armed changed',
+    ]);
+  });
+
+  it("lists the refusal writes for nothing but a refused input", () => {
+    const { app, ran, before } = refusingApp([armed]);
+    const ranAndReported = {
+      ...ran,
+      after: {
+        ...before,
+        values: new Map<Term, unknown>([...before.values, [lastRefusal, "no"], [hasRefusal, true]]),
+      },
+    };
+    expect(violated(app, [ranAndReported], [DeclaredWrites])).toEqual([
+      "trace.declared-writes: t6.c: t6.lastRefusal changed",
+      "conformance.writes: input 0 (click a/cmd:t6.c): t6.c changed t6.lastRefusal, which it does not declare",
+      "command-writes:t6.c: input 0 (click a/cmd:t6.c): t6.c changed t6.lastRefusal, which it does not declare",
+    ]);
+  });
+
+  it("leaves an input whose tool was still running a doubt", () => {
+    const { app, ran, before } = refusingApp([armed]);
+    const running = {
+      ...ran,
+      ran      : false,
+      settled  : false,
+      waitingOn: [{ kind: "tool" as const, command: "t6.c" }],
+      after    : { ...before, values: new Map([...before.values, [lastRefusal, "no"] as const]) },
+    };
+    const found = check(app.model, rulesFor(app.model, "test", [QuietRefusal]), {
+      trace: [running],
+    });
+    expect(listed(found, "violated").filter((l) => l.startsWith("trace.quiet"))).toEqual([]);
+    expect(listed(found, "unverified").filter((l) => l.startsWith("trace.quiet"))).toEqual([
+      "trace.quiet-refusal: not compared, because the tool t6.c was still running when the input was recorded, so whether it ran is not said",
+    ]);
+  });
+
+  it("carries the list through the JSON form, and reports a term the model lacks", () => {
+    const stray = state("t6.stray", bool);
+    const { app } = refusingApp([armed], [lastRefusal, stray]);
+    const json = JSON.parse(JSON.stringify(schemaToJSON(app.model))) as SchemaJSON;
+    expect(json.refusalWrites).toEqual(["t6.lastRefusal", "t6.stray"]);
+    expect(schemaProblems(json as never)).toEqual([]);
+    const read = schemaFromJSON(json, { protocols: [], terms: [] });
+    expect(read.model.refusalWrites.map((term) => term.path)).toEqual(json.refusalWrites);
+    expect(schemaText(read.model)).toContain("refusal writes t6.lastRefusal, t6.stray");
+    for (const model of [app.model, read.model]) {
+      expect(
+        listed(check(model, rulesFor(model, "test", [])), "violated").filter((l) =>
+          l.includes("refusal writes")
+        )
+      ).toEqual(["well-formed: the refusal writes name t6.stray, which the model does not have"]);
+    }
+    expect(schemaProblems({ ...json, refusalWrites: ["t6.none"] } as never).join(" ")).toMatch(
+      /refusalWrites\[0\]/
+    );
   });
 });

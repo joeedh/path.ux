@@ -13,6 +13,8 @@ import {
   evalTraceRule,
   NO_INSTANCE,
   noRowMatched,
+  refusedInput,
+  refusedText,
   rowHandler,
   straySurface,
   strayText,
@@ -174,15 +176,22 @@ export function traceFindings(
   for (const hit of strayWrites.hits) {
     const at = `input ${hit.index} (${hit.event.input})`;
     const own = rowHandler(model, hit.event);
-    // the row's handler ran with the command, so either may have made the change
+    const changed = hit.changed.join(", ");
+    // a refusal says nothing ran, so the change is stated beside it without naming who made it
+    const refused = refusedInput(hit.event)
+      ? `${at}: ${refusedText(hit.event)}, and ${changed} changed, which neither ${hit.subject}'s writes${own === undefined ? "" : `, the handler ${own.name} of ${own.machine}`} nor the model's refusal writes declare`
+      : undefined;
     if (own !== undefined) {
+      // the row's handler ran with the command, so either may have made the change
       writes.breaks.push(handlerWritesId(own.machine, own.name));
       writes.breaks.push(...(hit.subject === undefined ? [] : [commandWritesId(hit.subject)]));
       writes.faults.push(
-        `${at}: ${hit.subject} or the handler ${own.name} of ${own.machine} changed ${hit.changed.join(", ")}, which neither declares`
+        refused ??
+          `${at}: ${hit.subject} or the handler ${own.name} of ${own.machine} changed ${changed}, which neither declares`
       );
     } else {
-      const message = `${at}: ${hit.subject} changed ${hit.changed.join(", ")}, which it does not declare`;
+      const message =
+        refused ?? `${at}: ${hit.subject} changed ${changed}, which it does not declare`;
       writes.faults.push(message);
       if (hit.subject !== undefined) {
         const rule = commandWritesId(hit.subject);

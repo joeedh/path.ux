@@ -675,6 +675,9 @@ export function schemaProblems(json: Obj): string[] {
     }
   });
   c.strings(json.hostNotes, "hostNotes");
+  if (json.refusalWrites !== undefined) {
+    c.pathList(json.refusalWrites, "refusalWrites");
+  }
   c.strings(json.problems, "problems");
   if (json.repeatedKeys !== undefined) {
     c.strings(json.repeatedKeys, "repeatedKeys");

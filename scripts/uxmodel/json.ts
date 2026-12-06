@@ -192,6 +192,8 @@ export interface SchemaJSON {
   readonly waivers: readonly Waiver[];
   readonly definitions: readonly { readonly term: string; readonly is: PredJSON }[];
   readonly hostNotes: readonly string[];
+  /** The paths of the terms a refused input may change; a form written before them has none. */
+  readonly refusalWrites?: readonly string[];
   /** The writer's problems. A reader derives its own, and keeps these for display only. */
   readonly problems: readonly string[];
   /** Keys placed again with an equal node or family, which only the unique-keys rule reports. */
@@ -469,6 +471,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
     term: names.term(definition.term),
     is  : names.pred(definition.is),
   }));
+  const refusalWrites = model.refusalWrites.map((term) => names.term(term));
   const terms = names.termsJSON();
   const form = {
     format : SCHEMA_FORMAT,
@@ -493,7 +496,8 @@ export function schemaToJSON(model: Model): SchemaJSON {
     omitted,
     waivers: model.waivers.map((waiver) => ({ ...waiver })),
     definitions,
-    hostNotes   : [...model.hostNotes],
+    hostNotes: [...model.hostNotes],
+    refusalWrites,
     problems    : [...new Set([...model.problems, ...model.formProblems])],
     repeatedKeys: [...model.repeatedKeys],
     dropped: model.dropped.map((problem) => {
@@ -665,6 +669,7 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
     model.define(lookup.term(entry.term), lookup.pred(entry.is));
   }
   model.hostNotes.push(...json.hostNotes);
+  model.refusalWrites.push(...(json.refusalWrites ?? []).map((path) => lookup.term(path)));
   // a problem about a declaration the form could not hold is the writer's, and stands as one
   for (const { problem, concerns } of json.dropped ?? []) {
     model.report(problem, { dropped: true, ...(concerns === undefined ? {} : { concerns }) });

@@ -63,6 +63,7 @@ export function modelTerms(model: Model): Term[] {
     ...model.implementations.flatMap((impl) => Object.values(impl.state)),
     ...machines.flatMap((def) => Object.values(def.writes ?? {}).flat()),
     ...model.definitions.map((definition) => definition.term),
+    ...model.refusalWrites,
     ...model.guarantees.flatMap(ruleTerms),
     ...preds.flatMap((pred) => termsOf(pred)),
   ];

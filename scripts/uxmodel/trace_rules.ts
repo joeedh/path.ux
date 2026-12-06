@@ -6,7 +6,7 @@ import {
   type StepPattern,
   type TermSelector,
 } from "./model";
-import { evalRecorded, predText, type Term } from "./predicate";
+import { evalRecorded, predText, termsOf, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
 import { outcomeUnread } from "./trace_forms";
 import { boundWrite } from "./trace_parts";
@@ -262,6 +262,34 @@ export function unnamedRow(event: TraceEvent): boolean {
   return event.step === undefined && event.takenBy.startsWith("machine ") && !noRowMatched(event);
 }
 
+/** Tells whether an input's command refused it: it names a command that did not run, as read. */
+export function refusedInput(event: TraceEvent): boolean {
+  return event.command !== undefined && !event.ran && outcomeUnread(event) === undefined;
+}
+
+/** Says that an input's command refused it, with the refusal the trace records. */
+export function refusedText(event: TraceEvent): string {
+  const why = event.refusal === undefined ? "" : ` (${JSON.stringify(event.refusal)})`;
+  return `${event.command} refused it${why}`;
+}
+
+/** Adds to `paths` every term defined over one of them, and every term defined over those. */
+function withDerived(model: Model, paths: readonly string[]): Set<string> {
+  const out = new Set(paths);
+  let grew = out.size > 0;
+  while (grew) {
+    grew = false;
+    for (const definition of model.definitions) {
+      const over = termsOf(definition.is).some((term) => out.has(term.path));
+      if (over && !out.has(definition.term.path)) {
+        out.add(definition.term.path);
+        grew = true;
+      }
+    }
+  }
+  return out;
+}
+
 /** Names the handler of the machine row an input fired, with its declared writes if it has them. */
 export function rowHandler(
   model: Model,
@@ -334,6 +362,11 @@ function differing(
       for (const definition of model.definitions) {
         skip.add(definition.term.path);
       }
+    }
+    // a refusal may change what the model says a refusal writes, and what is derived from that
+    const refusal = refusedInput(event) ? model.refusalWrites.map((term) => term.path) : [];
+    for (const path of withDerived(model, refusal)) {
+      skip.add(path);
     }
     // every bound state is expected, along with whatever either state recorded; where the states
     // record instances, a state of an instance is expected only as those instances
@@ -675,8 +708,10 @@ export function checkTraceRule(
   }));
   if (result.hits.length > 0) {
     const violated = result.hits.map((hit): Finding => {
-      const who =
-        hit.subject === undefined
+      // a refused input's change is stated beside the refusal, not charged to the command
+      const who = refusedInput(hit.event)
+        ? `${refusedText(hit.event)}, and `
+        : hit.subject === undefined
           ? ""
           : hit.handler === undefined
             ? `${hit.subject}: `

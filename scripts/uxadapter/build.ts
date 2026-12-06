@@ -181,6 +181,14 @@ export function buildModel(
     }
     side.untoldTies.push({ terms: [...tie.terms], why: tie.why });
   }
+  for (const path of decl.refusalWrites ?? []) {
+    const term = terms.get(path);
+    if (term === undefined) {
+      check.fail(`the refusal writes name ${path}, which the model does not have`);
+    } else {
+      model.refusalWrites.push(term);
+    }
+  }
 
   for (const [id, pred] of Object.entries(conditions)) {
     if (!model.keymaps.has(id)) {

@@ -291,6 +291,12 @@ export class Model {
   readonly guarantees: Rule[] = [];
   readonly waivers: Waiver[] = [];
   readonly definitions: Definition[] = [];
+  /**
+   * The terms an input may change when its command refuses it, such as the refusal the app
+   * reports. A rule that keeps all state, as conformance and `trace.quiet-refusal` do, leaves them
+   * and what is derived from them out at a refused input.
+   */
+  readonly refusalWrites: Term[] = [];
   /** Facts about how the host dispatches input, stated once for a reader of the model. */
   readonly hostNotes: string[] = [];
   /** Every problem met while registering, such as two different commands under one id. */

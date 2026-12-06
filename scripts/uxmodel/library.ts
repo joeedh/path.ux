@@ -111,7 +111,10 @@ export const DeclaredWrites: TraceRule = {
   keeps: { all: true, exceptWrites: true, exceptDerived: true },
 };
 
-/** An input that runs nothing changes nothing, whether a command refused it or nothing took it. */
+/**
+ * An input that runs nothing changes nothing, whether a command refused it or nothing took it. A
+ * refused input may change the model's `refusalWrites`, and what is derived from them.
+ */
 export const QuietRefusal: TraceRule = {
   kind : "trace",
   id   : "trace.quiet-refusal",

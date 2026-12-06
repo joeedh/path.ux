@@ -148,6 +148,9 @@ export function schemaText(model: Model): string {
   }
 
   lines.push(...model.hostNotes.map((note) => `dispatch ${note}`));
+  if (model.refusalWrites.length > 0) {
+    lines.push(`refusal writes ${model.refusalWrites.map((term) => term.path).join(", ")}`);
+  }
 
   for (const def of byKey(model.machines.values(), (item) => item.id)) {
     const when = def.when ? ` when ${predText(def.when)}` : "";

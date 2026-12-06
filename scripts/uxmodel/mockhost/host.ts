@@ -173,6 +173,12 @@ export class App<CTX> {
     return this;
   }
 
+  /** Declares terms an input may change when its command refuses it. */
+  refusalWrites(terms: readonly Term[]): this {
+    this.model.refusalWrites.push(...terms);
+    return this;
+  }
+
   /** Binds a term that has one value for each instance, read for the instance in use. */
   bindInstance(term: Term, read: (instance: string) => unknown, watched: boolean) {
     this.instanceReaders.set(term, read);

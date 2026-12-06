@@ -373,4 +373,6 @@ export interface Declarations {
   readonly notModelled?: readonly NotModelledDecl[];
   readonly untoldTies?: readonly UntoldTieDecl[];
   readonly finishesLater?: readonly FinishesLaterDecl[];
+  /** The paths of the terms an input may change when its command refuses it. */
+  readonly refusalWrites?: readonly string[];
 }

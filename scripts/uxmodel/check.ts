@@ -191,6 +191,9 @@ export function check(model: Model, rules: RuleSet, recorded: Evidence = {}): Fi
     ...routeFaults.map((fault) => fault.problem),
     ...model.scopeProblems(),
     ...misplaced.values(),
+    ...model.refusalWrites
+      .filter((term) => model.terms.get(term.path) !== term)
+      .map((term) => `the refusal writes name ${term.path}, which the model does not have`),
   ];
   const concerns = new Map([
     ...model.concerns,
