@@ -1,10 +1,10 @@
 import { type Finding } from "./check";
 import { commandWritesId, handlerWritesId } from "./check_frame";
-import { keyCandidates, normalizeChord } from "./keys";
+import { normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { type Model } from "./model";
-import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
+import { always, evalRecorded, predText, type Pred, type Term } from "./predicate";
 import { exclusiveGestures } from "./trace_gestures";
 import {
   copyOf,
@@ -15,6 +15,15 @@ import {
   strayText,
   UNNAMED_ROW,
 } from "./trace_rules";
+import {
+  recordedKey,
+  startGuard,
+  summarize,
+  tally,
+  unrecorded,
+  type StartHandler,
+  type Tally,
+} from "./trace_parts";
 import { compareStates } from "./trace_values";
 
 /** Holds what a host could observe about itself at one moment. */
@@ -54,152 +63,6 @@ export interface TraceEvent {
 }
 
 export { canonical, changedPaths, compareStates } from "./trace_values";
-
-interface Tally {
-  checked: number;
-  readonly faults: string[];
-  readonly doubts: string[];
-  /** Names declarations the faults may have broken, besides the tally's own rule. */
-  readonly breaks: string[];
-  /** Names the declarations a fault rests on, keyed by its message. */
-  readonly given: Map<string, readonly string[]>;
-}
-
-function summarize(
-  rule: string,
-  subject: string,
-  tally: Tally,
-  what: string,
-  unit = "input(s)"
-): Finding[] {
-  const out: Finding[] = [];
-  const breaks = tally.breaks.length > 0 ? { breaks: [...new Set(tally.breaks)] } : {};
-  for (const message of tally.faults) {
-    const given = tally.given.get(message);
-    out.push({
-      rule,
-      status: "violated",
-      tier  : "trace",
-      subject,
-      message,
-      ...breaks,
-      ...(given === undefined ? {} : { given }),
-    });
-  }
-  for (const message of tally.doubts) {
-    out.push({ rule, status: "unverified", tier: "trace", subject, message });
-  }
-  if (out.length === 0 && tally.checked > 0) {
-    out.push({
-      rule,
-      status: "observed",
-      tier  : "trace",
-      subject,
-      message: `${what} in each of ${tally.checked} recorded ${unit}`,
-    });
-  }
-  return out;
-}
-
-const tally = (): Tally => ({ checked: 0, faults: [], doubts: [], breaks: [], given: new Map() });
-
-/** Lists the state terms given, with the terms each derived term among them is derived from. */
-function closure(model: Model, terms: readonly Term[]): Set<Term> {
-  const out = new Set<Term>();
-  const queue = [...terms];
-  while (queue.length > 0) {
-    const term = queue.pop()!;
-    if (term.fact || out.has(term)) {
-      continue;
-    }
-    out.add(term);
-    const is = model.definitions.find((definition) => definition.term === term)?.is;
-    if (is !== undefined) {
-      queue.push(...termsOf(is));
-    }
-  }
-  return out;
-}
-
-/** What the input tells about the handler of a fired `command:` row, which ran after its guard. */
-interface StartHandler {
-  /** The terms the handler declares it writes, or `none` when the row runs no handler. */
-  readonly writes: readonly Term[] | "none" | undefined;
-  /** True when the input changed, or may have changed, state outside both declarations. */
-  readonly doubted: boolean;
-  /** The terms the command declares it writes. */
-  readonly command: readonly Term[] | undefined;
-  readonly changed: readonly string[];
-}
-
-/**
- * Answers a guard of a `command:` row, which the host reads after the command ran and before the
- * fired row's handler ran, from the state the trace records after both. That state answers only
- * when the handler declares writes that leave what the guard reads alone, the input does not put
- * that declaration in doubt, and the command declares every change the input made to what the
- * guard reads. Otherwise the answer is `hidden`, with the reason.
- */
-function startGuard(
-  model: Model,
-  handler: StartHandler,
-  pred: Pred,
-  after: ReadonlyMap<Term, unknown>
-): boolean | { readonly hidden: string } | undefined {
-  const reads = closure(model, termsOf(pred));
-  const { writes } = handler;
-  if (writes !== "none" && reads.size > 0) {
-    const own = writes === undefined ? undefined : closure(model, writes);
-    const declared = closure(model, handler.command ?? []);
-    const unexplained = [...reads]
-      .filter((term) => handler.changed.includes(term.path) && !declared.has(term))
-      .map((term) => term.path);
-    if (own === undefined) {
-      return { hidden: "declares no writes" };
-    }
-    if ([...reads].some((term) => own.has(term))) {
-      return { hidden: "may write what the guard reads" };
-    }
-    if (handler.doubted) {
-      return { hidden: "declares writes that the same input puts in doubt" };
-    }
-    if (unexplained.length > 0) {
-      return {
-        hidden: `leaves the guard alone, while ${unexplained.join(", ")} changed and the command does not declare it`,
-      };
-    }
-  }
-  return evalRecorded(pred, undefined, after);
-}
-
-/** Names the terms a predicate reads that a recorded state lacks. */
-function unrecorded(pred: Pred, ...sources: (ReadonlyMap<Term, unknown> | undefined)[]): string {
-  return termsOf(pred)
-    .filter((term) => !sources.some((source) => source?.has(term)))
-    .map((term) => term.path)
-    .join(", ");
-}
-
-/**
- * Answers which keymap takes a key in one recorded state. Returns `unread` with the missing terms
- * when a keymap condition that has to be read before the answer reads a term not recorded.
- */
-function recordedKey(
-  model: Model,
-  scope: string,
-  chord: string,
-  values: ReadonlyMap<Term, unknown>
-): { keymap?: string; unread?: string } {
-  for (const candidate of keyCandidates(model, scope, chord)) {
-    const applies = evalRecorded(candidate.when, values);
-    if (applies === undefined) {
-      return { unread: unrecorded(candidate.when, values) };
-    }
-    if (applies) {
-      return { keymap: candidate.keymap };
-    }
-  }
-  return {};
-}
 
 /**
  * Checks a recorded trace against what the model declares. These checks are not house rules:
