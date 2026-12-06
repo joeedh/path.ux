@@ -19,7 +19,7 @@ export interface CommandSource {
 
 /**
  * The closed precondition the caller declares for a command, or why there is none. A command
- * whose tool has a `canRun` and no declaration is an issue; a declaration for a tool with no
+ * whose tool has a `canRun` and no declaration is an issue; a precondition for a tool with no
  * `canRun` fails the read, since the tool then runs in every state.
  */
 function availabilityOf(
@@ -32,7 +32,7 @@ function availabilityOf(
 ): { requires?: Pred; opaque: boolean; reads?: Term[] } {
   const declared = decl.availability?.[id];
   const hasCanRun = facts.hasCanRun ?? false;
-  if (declared === undefined) {
+  if (declared?.requires === undefined && declared?.opaque === undefined) {
     if (hasCanRun) {
       side.issues.push(
         `the command ${id} has a canRun, and neither a requires nor a reason it is opaque`
@@ -60,6 +60,37 @@ function availabilityOf(
     return [term];
   });
   return { opaque: true, reads };
+}
+
+/** The terms a command declares it may change, and what it changes that no term holds. */
+function writesOf(
+  id: string,
+  classPath: string,
+  decl: Declarations,
+  terms: ReadonlyMap<string, Term>,
+  check: DeclarationCheck,
+  side: SideTables
+): { writes?: Term[]; note?: string } {
+  const declared = decl.availability?.[id];
+  if (declared?.writes === undefined) {
+    if (declared?.outside !== undefined) {
+      check.fail(`the command ${id} says what it changes outside every term, and no writes`);
+    }
+    return {};
+  }
+  const writes = declared.writes.flatMap((path) => {
+    const term = terms.get(path);
+    if (term === undefined) {
+      check.fail(`the command ${id} writes ${path}, which is not a term`);
+      return [];
+    }
+    return [term];
+  });
+  record(side, `writes:${id}`, "declared", classPath);
+  return {
+    writes,
+    ...(declared.outside === undefined ? {} : { note: `also changes ${declared.outside}` }),
+  };
 }
 
 /**
@@ -102,6 +133,7 @@ export function addCommands(
       opaque,
       reads: reads ?? [],
       ...(requires === undefined ? {} : { requires }),
+      ...writesOf(id, facts.classPath, decl, terms, check, side),
       ...(facts.undoable === undefined ? {} : { undoable: facts.undoable }),
       ...(facts.asynchronous === undefined ? {} : { asynchronous: facts.asynchronous }),
     });

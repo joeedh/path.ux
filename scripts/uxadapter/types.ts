@@ -333,17 +333,35 @@ export interface PathPreds {
 }
 
 /**
- * When a command may run, written beside the `canRun` it describes. `requires` is a closed
- * precondition, which must be true exactly where `canRun` lets the command run. Where none can
- * be written, `opaque` says why, and `reads` names the terms the answer may change with.
+ * What a command may change. `writes` names the terms by path, an empty list saying it changes
+ * none; `outside` says what it changes that no term holds, such as pixels, the clipboard or a
+ * file. Absent `writes` means the command does not say.
  */
-export type Availability =
-  | { readonly requires: (p: PathPreds) => Pred; readonly opaque?: undefined }
-  | {
-      readonly opaque: string;
-      readonly reads?: readonly string[];
-      readonly requires?: undefined;
-    };
+export interface CommandWrites {
+  readonly writes?: readonly string[];
+  readonly outside?: string;
+}
+
+/**
+ * When a command may run, written beside the `canRun` it describes, and what it may change.
+ * `requires` is a closed precondition, which must be true exactly where `canRun` lets the command
+ * run. Where none can be written, `opaque` says why, and `reads` names the terms the answer may
+ * change with. A tool with no `canRun` has neither, and its entry says only what it writes.
+ */
+export type Availability = CommandWrites &
+  (
+    | { readonly requires: (p: PathPreds) => Pred; readonly opaque?: undefined }
+    | {
+        readonly opaque: string;
+        readonly reads?: readonly string[];
+        readonly requires?: undefined;
+      }
+    | {
+        readonly writes: readonly string[];
+        readonly requires?: undefined;
+        readonly opaque?: undefined;
+      }
+  );
 
 /** A protocol an editor claims, with its slots and actions named by path and by command id. */
 export interface ClaimDecl {

@@ -87,6 +87,70 @@ describe("availability", () => {
   });
 });
 
+describe("writes", () => {
+  test("a command's writes are its terms, and what no term holds goes in its note", () => {
+    const { errors, model, side } = build({
+      ...goodDeclarations(),
+      availability: {
+        "app.undo()": {
+          requires: (p) => p.nonEmpty("doc.layers"),
+          writes  : ["doc.layers"],
+          outside : "the pixels of the layer",
+        },
+      },
+    });
+    expect(errors).toEqual([]);
+    const undo = model.commands.get("app.undo()");
+    expect(undo?.writes).toEqual([model.terms.get("doc.layers")]);
+    expect(undo?.note).toBe("also changes the pixels of the layer");
+    expect(side.provenance["writes:app.undo()"]?.from).toBe("declared");
+  });
+
+  test("a tool with no canRun may declare its writes alone, and a command with none says nothing", () => {
+    const { errors, model, side } = build(
+      { ...goodDeclarations(), availability: { "app.undo()": { writes: [] } } },
+      appRead()
+    );
+    expect(errors).toEqual([]);
+    expect(model.commands.get("app.undo()")?.writes).toEqual([]);
+    expect(model.commands.get("app.undo()")?.opaque).toBe(false);
+    expect([...model.commands.values()].filter((c) => c.writes === undefined).length).toBe(
+      model.commands.size - 1
+    );
+    expect(side.issues).toEqual([]);
+  });
+
+  test("writes alone for a tool with a canRun leave its precondition undeclared", () => {
+    const { errors, model, side } = build({
+      ...goodDeclarations(),
+      availability: { "app.undo()": { writes: [] } },
+    });
+    expect(errors).toEqual([]);
+    expect(model.commands.get("app.undo()")?.opaque).toBe(true);
+    expect(side.issues).toEqual([
+      "the command app.undo() has a canRun, and neither a requires nor a reason it is opaque",
+    ]);
+  });
+
+  test("a write of a path the model lacks, or an outside with no writes, fails the read", () => {
+    const { errors } = build(
+      {
+        ...goodDeclarations(),
+        availability: { "app.undo()": { writes: ["doc.gone"] } },
+      },
+      appRead()
+    );
+    expect(errors).toEqual(["the command app.undo() writes doc.gone, which is not a term"]);
+    const outside = build({
+      ...goodDeclarations(),
+      availability: { "app.undo()": { opaque: "reads the pointer", outside: "a file" } },
+    });
+    expect(outside.errors).toEqual([
+      "the command app.undo() says what it changes outside every term, and no writes",
+    ]);
+  });
+});
+
 describe("claims", () => {
   const claim = (state: Record<string, string>, actions: Record<string, string> = {}) => ({
     protocol: Selection,
