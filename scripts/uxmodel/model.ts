@@ -548,9 +548,14 @@ export class Model {
     if (route.node === undefined) {
       return [`${at} names no node`];
     }
+    // a route may name a family by its pattern, or one member of it
     const node =
       this.nodes.get(route.node) ??
-      this.families.find((family) => nodeId({ ...family, key: family.pattern }) === route.node);
+      this.families.find(
+        (family) =>
+          nodeId({ ...family, key: family.pattern }) === route.node ||
+          familyMember(family, route.node ?? "") !== undefined
+      );
     if (node === undefined) {
       return [`${at} names the node ${route.node}, which the model does not declare`];
     }

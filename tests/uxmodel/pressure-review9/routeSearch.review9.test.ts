@@ -23,11 +23,11 @@ describe("review 9 item 2: a search route", () => {
     app.model.addRoute({ command: T.id, via: "search", scope: "a" });
     expect(app.model.routeProblems()).toEqual([]);
     const rule: Rule = {
-      kind: "route",
-      id: "rt",
-      why: "",
+      kind    : "route",
+      id      : "rt",
+      why     : "",
       commands: { ids: [T.id] },
-      anyOf: ["button"],
+      anyOf   : ["button"],
     };
     expect(decided(check(app.model, rulesFor(app.model, "t", [rule])))).toEqual([
       "rt proved: reachable by button, search",
