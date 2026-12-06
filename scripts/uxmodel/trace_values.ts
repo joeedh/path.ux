@@ -1,4 +1,4 @@
-import { readValue, type Term } from "./predicate";
+import { isUnset, readValue, type Term } from "./predicate";
 import { type TraceState } from "./trace";
 import { type StateType } from "./types";
 
@@ -18,7 +18,9 @@ function spellLoose(value: unknown): string {
     return `{${[...value].map(spellLoose).sort().join(",")}}`;
   }
   if (typeof value === "object") {
+    // an unset field and an absent one are the same value
     const fields = Object.entries(value)
+      .filter(([, field]) => !isUnset(field))
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([name, field]) => `${name}:${spellLoose(field)}`);
     return `(${fields.join(",")})`;
@@ -48,6 +50,7 @@ function spell(type: StateType, value: unknown): string {
         return spellLoose(value);
       }
       const parts = Object.entries(value)
+        .filter(([, field]) => !isUnset(field))
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, field]) => {
           const fieldType = fields[name];
@@ -62,7 +65,8 @@ function spell(type: StateType, value: unknown): string {
 
 /**
  * Spells a value so that two values of one term are equal exactly when their spellings are. The
- * term's value for none is spelled as unset.
+ * term's value for none is spelled as unset, and a field that holds an unset value at any depth
+ * is spelled as absent.
  */
 export function canonical(term: Term, value: unknown): string {
   return spell(term.type, readValue(term, value));

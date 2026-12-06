@@ -34,13 +34,16 @@ export function sameValue(a: unknown, b: unknown): boolean {
 }
 
 /**
- * Reads a value of a term. Unset has one definition, which every check reads through here:
- * undefined, null, and the term's value for none all read as undefined.
+ * Tells whether a value is unset. Unset has one definition, which every check reads through
+ * here: undefined, null, and a term's value for none, where one is given.
  */
+export function isUnset(value: unknown, none?: Scalar): boolean {
+  return value === undefined || value === null || (none !== undefined && sameValue(value, none));
+}
+
+/** Reads a value of a term, with every unset value read as undefined. */
 export function readValue(term: Term, value: unknown): unknown {
-  return value === null || (term.none !== undefined && sameValue(value, term.none))
-    ? undefined
-    : value;
+  return isUnset(value, term.none) ? undefined : value;
 }
 
 /**
