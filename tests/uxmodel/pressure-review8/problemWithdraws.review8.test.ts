@@ -47,22 +47,24 @@ describe("review 8 item 1: a model problem withdraws every decided result", () =
     const app = twinTools();
     expect(app.click("a/cmd:q1.x")).toBe(false);
     const out = check(app.model, rulesFor(app.model, "t", rules));
-    expect(decided(out)).toEqual(["well-formed violated: two different tools share the id q1.x"]);
+    expect(decided(out)).toEqual([
+      "well-formed violated: two different commands share the id q1.x",
+    ]);
     for (const id of ["en", "rt"]) {
       const finding = out.find((f) => f.rule === id);
       expect(finding?.status).toBe("unverified");
-      expect(finding?.message).toContain("but two different tools share the id q1.x");
+      expect(finding?.message).toContain("but two different commands share the id q1.x");
     }
   });
 
   it("proves nothing about it once read from JSON, where the problem is the form's own", () => {
     const read = schemaFromJSON(formOf(twinTools().model), { protocols: [], terms: [flag] }).model;
-    expect(read.formProblems).toEqual(["two different tools share the id q1.x"]);
+    expect(read.formProblems).toEqual(["two different commands share the id q1.x"]);
     const out = check(read, rulesFor(read, "t", rules));
     // a problem only the form states is not confirmed, so it withdraws without being reported
     expect(decided(out)).toEqual([]);
     expect(out.find((f) => f.rule === "en")?.message).toContain(
-      "but two different tools share the id q1.x"
+      "but two different commands share the id q1.x"
     );
   });
 
@@ -70,7 +72,7 @@ describe("review 8 item 1: a model problem withdraws every decided result", () =
     const model = new Model();
     model.addScope(scope("a", "a"));
     model.addNode({ scope: "a", key: "cmd:r8p.save", roles: ["button"] });
-    model.addNode({ scope: "a", key: "cmd:r8p.save", roles: ["button"] });
+    model.addNode({ scope: "a", key: "cmd:r8p.save", roles: ["menu-item"] });
     const out = check(model, rulesFor(model, "t", [{ kind: "unique-keys", id: "uk", why: "" }]));
     expect(decided(out)).toEqual([
       "uk violated: the key cmd:r8p.save appears twice in the scope a",

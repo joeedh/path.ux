@@ -97,7 +97,10 @@ export function checkUniqueKeys(
   rule: Extract<Rule, { kind: "unique-keys" }>
 ): Finding[] {
   const { model } = frame;
-  const violated = model.problems.filter((problem) => problem.includes("appears twice"));
+  const violated = [
+    ...model.problems.filter((problem) => problem.includes("appears twice")),
+    ...model.repeatedKeys,
+  ];
   const unverified: string[] = [];
   const record = (status: "yes" | "no" | "unknown", message: string) => {
     if (status === "yes") {

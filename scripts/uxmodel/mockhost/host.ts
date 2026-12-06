@@ -281,7 +281,6 @@ export class EditorBuilder<CTX> {
       runners,
       raw: [],
     });
-    this.app.syncSurface(name);
     return name;
   }
 
@@ -291,7 +290,6 @@ export class EditorBuilder<CTX> {
    */
   rawPointer<E>(surface: string, handler: (name: string, event: E) => boolean): this {
     this.app.surfaces.get(surface)?.raw.push(handler as (name: string, event: unknown) => boolean);
-    this.app.syncSurface(surface);
     return this;
   }
 
@@ -434,10 +432,10 @@ export class App<CTX> {
 
   registerTool(def: ToolDef<CTX>) {
     const known = this.tools.get(def.id);
-    if (known !== undefined && known !== def) {
-      this.model.problems.push(`two different tools share the id ${def.id}`);
+    const reported = this.model.problems.length;
+    if (known === undefined) {
+      this.tools.set(def.id, def);
     }
-    this.tools.set(def.id, def);
     this.model.addCommand({
       id      : def.id,
       name    : def.name,
@@ -449,19 +447,27 @@ export class App<CTX> {
       ...(def.undoable === undefined ? {} : { undoable: def.undoable }),
       ...(def.asynchronous === undefined ? {} : { asynchronous: def.asynchronous }),
     });
+    // tools the model holds as equal commands still differ in code
+    if (known !== undefined && known !== def && this.model.problems.length === reported) {
+      this.model.problems.push(`two different tools share the id ${def.id}`);
+    }
   }
 
   private registerKeymap(spec: KeymapSpec<CTX>, scopeId: string) {
     const known = this.keymapSpecs.get(spec.id);
-    if (known !== undefined && known !== spec) {
-      this.model.problems.push(`two different keymaps share the id ${spec.id}`);
+    const reported = this.model.problems.length;
+    if (known === undefined) {
+      this.keymapSpecs.set(spec.id, spec);
     }
-    this.keymapSpecs.set(spec.id, spec);
     this.model.addKeymap({
       id      : spec.id,
       when    : spec.when,
       bindings: spec.bindings.map(([chord, def]) => ({ chord, command: def.id })),
     });
+    // keymaps the model holds as equal still differ in the tools they run
+    if (known !== undefined && known !== spec && this.model.problems.length === reported) {
+      this.model.problems.push(`two different keymaps share the id ${spec.id}`);
+    }
     for (const [chord, def] of spec.bindings) {
       this.registerTool(def);
       this.model.addRoute({
@@ -514,6 +520,12 @@ export class App<CTX> {
     this.active ??= editor;
     this.model.addScope(editor.scope);
     editor.build(new EditorBuilder(this, editor));
+    // a surface is declared once its editor is built, raw handlers and all
+    for (const [node, surface] of this.surfaces) {
+      if (surface.editor === editor) {
+        this.syncSurface(node);
+      }
+    }
 
     const chain = editor.keymaps();
     const own = editor.ownKeys();

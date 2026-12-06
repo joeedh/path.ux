@@ -450,7 +450,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
     waivers: model.waivers.map((waiver) => ({ ...waiver })),
     definitions,
     hostNotes: [...model.hostNotes],
-    problems : [...new Set([...model.problems, ...model.formProblems])],
+    problems : [...new Set([...model.problems, ...model.repeatedKeys, ...model.formProblems])],
     withdrawn: [...new Set([...model.withdrawn, ...names.clashes()])],
   } as const;
   const { json, nonFinite } = liftNonFinite(form);

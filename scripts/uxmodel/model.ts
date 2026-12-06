@@ -1,6 +1,7 @@
 import { rowProblem, transitionText, type MachineDef } from "./machine";
 import { type Pred, type Term } from "./predicate";
 import { type TraceEvent } from "./trace";
+import { sameShape } from "./same_shape";
 import { type Kind, type StateType } from "./types";
 
 /** The ways a user can invoke a command. */
@@ -468,8 +469,13 @@ export class Model {
   readonly definitions: Definition[] = [];
   /** Facts about how the host dispatches input, stated once for a reader of the model. */
   readonly hostNotes: string[] = [];
-  /** Every problem met while registering, such as a key used twice in one scope. */
+  /** Every problem met while registering, such as two different commands under one id. */
   readonly problems: string[] = [];
+  /**
+   * Keys placed again with an equal node or family, such as one tool twice on a toolbar. They are
+   * no fault in the model, and only the unique-keys rule reports them.
+   */
+  readonly repeatedKeys: string[] = [];
   keyFallbacks: KeyFallbacks = { otherEditors: false };
   /** True for a model read from its JSON form, whose terms and kinds code did not build. */
   fromJSON = false;
@@ -490,45 +496,81 @@ export class Model {
    */
   readonly formProblems: string[] = [];
 
+  /**
+   * Stores a declaration under its id, unless one is already there. The very same declaration or
+   * an equal one again is silent, and a different one is a problem. Returns true when stored.
+   */
+  private declare<T>(table: Map<string, T>, id: string, def: T, problem: string): boolean {
+    const known = table.get(id);
+    if (known === undefined) {
+      table.set(id, def);
+      return true;
+    }
+    if (!sameShape(known, def)) {
+      this.problems.push(problem);
+    }
+    return false;
+  }
+
   addKind(k: Kind) {
     const known = this.kinds.get(k.name);
+    // the checker tells kinds apart by identity, so an equal copy is a second kind
     if (known !== undefined && known !== k) {
       this.problems.push(`two different kinds share the name ${k.name}`);
     }
-    this.kinds.set(k.name, k);
+    if (known === undefined) {
+      this.kinds.set(k.name, k);
+    }
   }
 
   addScope(def: ScopeDef) {
-    this.scopes.set(def.id, def);
+    this.declare(this.scopes, def.id, def, `two different scopes share the id ${def.id}`);
   }
 
   addTerm(term: Term) {
     const known = this.terms.get(term.path);
+    // the checker tells terms apart by identity, so an equal copy is a second term
     if (known !== undefined && known !== term) {
       this.problems.push(`two different state declarations share the path ${term.path}`);
     }
-    this.terms.set(term.path, term);
+    if (known === undefined) {
+      this.terms.set(term.path, term);
+    }
   }
 
+  /**
+   * Binds a term to its reader. A second binding keeps the first reader, since two readers are
+   * code and cannot be compared, and is a problem only when it differs in being watched.
+   */
   bind(term: Term, read: () => unknown, watched = false) {
     this.addTerm(term);
-    this.bindings.set(term, { term, read, watched });
+    const known = this.bindings.get(term);
+    if (known === undefined) {
+      this.bindings.set(term, { term, read, watched });
+    } else if (known.watched !== watched) {
+      this.problems.push(`the state ${term.path} is bound twice, once watched and once not`);
+    }
   }
 
   addCommand(def: CommandDef) {
-    this.commands.set(def.id, def);
-    for (const term of def.reads) {
-      this.addTerm(term);
+    if (this.declare(this.commands, def.id, def, `two different commands share the id ${def.id}`)) {
+      for (const term of def.reads) {
+        this.addTerm(term);
+      }
     }
   }
 
   addNode(def: NodeDef) {
     const id = nodeId(def);
+    const known = this.nodes.get(id);
+    if (known !== undefined) {
+      // an equal node placed again is a matter for the unique-keys rule alone
+      const twice = `the key ${def.key} appears twice in the scope ${def.scope}`;
+      (sameShape(known, def) ? this.repeatedKeys : this.problems).push(twice);
+      return;
+    }
     if (!this.scopes.has(def.scope)) {
       this.problems.push(`node ${id} names the undeclared scope ${def.scope}`);
-    }
-    if (this.nodes.has(id)) {
-      this.problems.push(`the key ${def.key} appears twice in the scope ${def.scope}`);
     }
     if (def.writes !== undefined && def.command !== undefined) {
       this.problems.push(
@@ -546,20 +588,21 @@ export class Model {
   }
 
   addKeymap(def: KeymapDef) {
-    this.keymaps.set(def.id, def);
+    this.declare(this.keymaps, def.id, def, `two different keymaps share the id ${def.id}`);
   }
 
   setChain(def: KeyChainDef) {
-    this.chains.set(def.scope, def);
+    this.declare(
+      this.chains,
+      def.scope,
+      def,
+      `two different key chains share the scope ${def.scope}`
+    );
   }
 
   addMachine(def: MachineDef) {
     // a machine added to several surfaces is one declaration, so its problems are recorded once
-    const known = this.machines.get(def.id);
-    if (known !== undefined && known !== def) {
-      this.problems.push(`two different machines share the id ${def.id}`);
-    }
-    if (known !== def) {
+    if (this.declare(this.machines, def.id, def, `two different machines share the id ${def.id}`)) {
       def.transitions.forEach((t, i) => {
         const problem = rowProblem(def, i);
         if (problem !== undefined) {
@@ -567,11 +610,10 @@ export class Model {
         }
       });
     }
-    this.machines.set(def.id, def);
   }
 
   setSurface(def: SurfaceDef) {
-    this.surfaces.set(def.node, def);
+    this.declare(this.surfaces, def.node, def, `two different surfaces share the node ${def.node}`);
   }
 
   addFamily(def: FamilyDef) {
@@ -584,8 +626,13 @@ export class Model {
       return;
     }
     // two families with one pattern in one scope give their members the same ids
-    if (this.families.some((other) => other.scope === def.scope && other.pattern === def.pattern)) {
-      this.problems.push(`the key pattern ${def.pattern} appears twice in the scope ${def.scope}`);
+    const known = this.families.find(
+      (other) => other.scope === def.scope && other.pattern === def.pattern
+    );
+    if (known !== undefined) {
+      const twice = `the key pattern ${def.pattern} appears twice in the scope ${def.scope}`;
+      (sameShape(known, def) ? this.repeatedKeys : this.problems).push(twice);
+      return;
     }
     this.families.push(def);
     this.addTerm(def.members);
@@ -606,6 +653,16 @@ export class Model {
   }
 
   implement(impl: Implementation) {
+    const id = implId(impl);
+    const known = this.implementations.find(
+      (other) => other.protocol.name === impl.protocol.name && implId(other) === id
+    );
+    if (known !== undefined) {
+      if (!sameShape(known, impl)) {
+        this.problems.push(`two different claims of ${impl.protocol.name} share the id ${id}`);
+      }
+      return;
+    }
     this.implementations.push(impl);
     for (const term of Object.values(impl.state)) {
       this.addTerm(term);
@@ -613,16 +670,35 @@ export class Model {
   }
 
   guarantee(rule: Rule) {
-    this.guarantees.push(rule);
+    const known = this.guarantees.find((other) => other.id === rule.id);
+    if (known === undefined) {
+      this.guarantees.push(rule);
+    } else if (!sameShape(known, rule)) {
+      this.problems.push(`two different guarantees share the id ${rule.id}`);
+    }
   }
 
   waive(waiver: Waiver) {
-    this.waivers.push(waiver);
+    const known = this.waivers.find(
+      (other) => other.rule === waiver.rule && other.subject === waiver.subject
+    );
+    if (known === undefined) {
+      this.waivers.push(waiver);
+    } else if (!sameShape(known, waiver)) {
+      this.problems.push(
+        `two different waivers name the rule ${waiver.rule} for the subject ${waiver.subject}`
+      );
+    }
   }
 
   define(term: Term, is: Pred) {
     this.addTerm(term);
-    this.definitions.push({ term, is });
+    const known = this.definitions.find((other) => other.term === term);
+    if (known === undefined) {
+      this.definitions.push({ term, is });
+    } else if (!sameShape(known.is, is)) {
+      this.problems.push(`two different definitions share the term ${term.path}`);
+    }
   }
 
   routesTo(command: string): RouteDef[] {

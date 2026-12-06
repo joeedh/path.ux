@@ -189,7 +189,8 @@ describe("cases from review", () => {
       ux.toolbar().tool(Edit);
     });
     expect(violated(run(editor))).toEqual([
-      "well-formed: two different tools share the id list.edit",
+      // review 8: the model reports the two command declarations, and the host adds nothing
+      "well-formed: two different commands share the id list.edit",
     ]);
   });
 

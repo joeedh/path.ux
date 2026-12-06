@@ -175,7 +175,8 @@ describe("pressure: routes, identity, scale and behavioural contracts", () => {
       })
     );
     const actual = run(app, [{ kind: "unique-keys", id: "unique", why: "pressure" }]);
-    expect(app.model.families).toHaveLength(2);
+    // review 8: the model keeps the first family under one pattern, and the second is a problem
+    expect(app.model.families).toHaveLength(1);
     // both families give the member id editor/item:Item/same
     expect(actual.map((f) => f.status)).toEqual(["violated"]);
   });
