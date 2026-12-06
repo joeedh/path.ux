@@ -175,7 +175,7 @@ describe("an unknown taker named in a sentence", () => {
     expect(gesture.map((f) => [f.status, f.message])).toEqual([
       [
         "unverified",
-        `input 2 (key Delete): a taker the trace does not name (${why}) took it while canvas.pick was in dragging; doc.hasClipboard changed; whether canvas.pick itself took it is not known`,
+        `input 2 (key Delete): a taker the trace does not name (${why}) took it, and the last step of canvas.pick before it (input 1) ended in dragging; doc.hasClipboard changed; whether canvas.pick itself took it is not known`,
       ],
     ]);
   });

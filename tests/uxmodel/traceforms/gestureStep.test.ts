@@ -98,7 +98,7 @@ describe("a machine step on an other record", () => {
         "conformance.machines"
       )
     ).toEqual([
-      "conformance.machines violated machines: input 0 (other gesture m 1): m started in stroking but the machine was in idle",
+      "conformance.machines violated machines: input 0 (other gesture m 1): this step of m starts in stroking, and m starts in idle, with no step of that copy before it in the trace",
     ]);
     expect(
       lines(findings(app, [gesture(step("idle", "press", 7, "stroking"))]), "conformance.machines")
@@ -123,7 +123,7 @@ describe("a machine step on an other record", () => {
     ]);
     const before = [{ ...move("stroking"), before: stroking }, started];
     expect(lines(findings(app, before), "conformance.machines")[0]).toBe(
-      "conformance.machines violated machines: input 0 (pointer move ed/surface:view): m started in stroking but the machine was in idle"
+      "conformance.machines violated machines: input 0 (pointer move ed/surface:view): this step of m starts in stroking, and m starts in idle, with no step of that copy before it in the trace"
     );
   });
 

@@ -59,7 +59,7 @@ describe("T1: the three hard-coded trace checks as rule records", () => {
       "trace.quiet-press: t1.armed changed",
       "trace.restoring-rows: t1.drag: t1.armed changed since before input 0 (pointer press a/surface:view)",
       // the checker's own report of the same fault, which now reads the same rule record
-      "conformance.machines: input 1 (key Escape): t1.drag cancelled without restoring t1.armed",
+      "conformance.machines: input 1 (key Escape): t1.drag cancelled, and t1.armed is not as before input 0 (pointer press a/surface:view), the last step of that copy from idle",
     ]);
   });
 

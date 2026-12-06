@@ -292,7 +292,7 @@ describe("review 3: what the host does that the analysis does not model", () => 
         tier   : "trace",
         subject: "m",
         message:
-          "input 1 (click ed/cmd:clear): control ed/cmd:clear took it while m was in drag; it ran clear, which writes r3.sel, and r3.sel changed",
+          "input 1 (click ed/cmd:clear): control ed/cmd:clear took it, and the last step of m before it (input 0) ended in drag; it ran clear, which writes r3.sel, and r3.sel changed",
       },
     ]);
     expect(lines(traced, "machines-sound")).toEqual([

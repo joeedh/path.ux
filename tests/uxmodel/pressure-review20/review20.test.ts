@@ -66,7 +66,7 @@ describe("review20 A: an unknown taker during a gesture", () => {
     expect(xg(honest).some((l) => l.includes(" violated "))).toBe(true);
     // clear ran, which no row of m runs, so the unknown taker cannot have been m
     expect(xg(dishonest)).toEqual([
-      "exclusive-gesture:m violated m: input 1 (click ed/cmd:clear): a taker the trace does not name (a listener the recorder missed) took it while m was in drag; it ran clear, which writes r20.sel, and r20.sel changed",
+      "exclusive-gesture:m violated m: input 1 (click ed/cmd:clear): a taker the trace does not name (a listener the recorder missed) took it, and the last step of m before it (input 0) ended in drag; it ran clear, which writes r20.sel, and r20.sel changed",
     ]);
   });
 });
@@ -183,7 +183,7 @@ describe("review20 C: other gesture records", () => {
     expect(trace(r1).filter((l) => !l.includes(" observed "))).toEqual([]);
     const r2 = findings(app, [started, { ...started, before: stroking }]);
     expect(trace(r2).filter((l) => l.includes(" violated "))).toEqual([
-      "conformance.machines violated machines: input 1 (other gesture m 0): m started in idle but the machine was in stroking",
+      "conformance.machines violated machines: input 1 (other gesture m 0): this step of m starts in idle, and the step before it for that copy (input 0) ended in stroking",
     ]);
     // honest late start, as the coordinator describes it
     const late = [

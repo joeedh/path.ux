@@ -19,10 +19,10 @@ const flag = state("r21.flag", bool);
 function app1() {
   const doc = { sel: new Set(["s1"]), flag: false };
   const Nudge = tool({
-    id: "nudge",
-    name: "Nudge",
+    id    : "nudge",
+    name  : "Nudge",
     writes: [flag],
-    run: () => void (doc.flag = !doc.flag),
+    run   : () => void (doc.flag = !doc.flag),
   });
   const Clear = tool({ id: "clear", name: "Clear", writes: [sel], run: () => doc.sel.clear() });
   const def = machine("m", "idle", [
@@ -75,7 +75,7 @@ describe("review21: unknown taker mid-gesture", () => {
     const only = xg(app, [press, { ...e, after: set(s, [[flag, true]]) }]);
     expect(out).toEqual(only);
     expect(out).toEqual([
-      "exclusive-gesture:m unverified m: input 1 (other timer tick): a taker the trace does not name (a listener) took it while m was in drag; it ran nudge, which writes r21.flag; whether m itself took it is not known",
+      "exclusive-gesture:m unverified m: input 1 (other timer tick): a taker the trace does not name (a listener) took it, and the last step of m before it (input 0) ended in drag; it ran nudge, which writes r21.flag; whether m itself took it is not known",
     ]);
   });
 

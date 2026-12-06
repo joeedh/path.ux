@@ -254,19 +254,21 @@ export class MachineRunner<E> {
 }
 
 /**
- * Checks one recorded step against a machine's declaration, given the state the machine should
- * be in. `holds` answers a guard over the recorded facts and state, or undefined when it reads a
- * term that was not recorded. Returns the fault, or `unread` with the guard that could not be
- * answered, or nothing when the step conforms.
+ * Checks one recorded step against a machine's declaration, given the state the step before it
+ * ended in, which `whence` describes. `holds` answers a guard over the recorded facts and state,
+ * or undefined when it reads a term that was not recorded. Returns the fault, with `startsAway`
+ * where the step starts somewhere else, or `unread` with the guard that could not be answered, or
+ * nothing when the step conforms.
  */
 export function stepCheck(
   def: MachineDef,
   expected: string,
   step: MachineStep,
-  holds: (pred: Pred) => boolean | undefined
-): { readonly fault?: string; readonly unread?: Pred } {
+  holds: (pred: Pred) => boolean | undefined,
+  whence = `the step before it ended in ${expected}`
+): { readonly fault?: string; readonly startsAway?: true; readonly unread?: Pred } {
   if (step.from !== expected) {
-    return { fault: `started in ${step.from} but the machine was in ${expected}` };
+    return { fault: `starts in ${step.from}, and ${whence}`, startsAway: true };
   }
   let first = -1;
   for (const [i, t] of def.transitions.entries()) {

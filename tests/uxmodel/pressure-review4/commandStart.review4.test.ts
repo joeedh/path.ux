@@ -262,8 +262,8 @@ describe("review 4: command start rows", () => {
     ]);
     // the click moved the copy on v1 while the copy on v0 was held, which breaks the assumption
     expect(lines(findings, "exclusive-gesture:k")).toEqual([
-      "violated k: input 1 (click ed/cmd:arm): control ed/cmd:arm took it while k on ed/surface:v0 was in drag; k on ed/surface:v1 went from idle to armed",
-      "violated k: input 2 (pointer release ed/surface:v0): machine k took it while k on ed/surface:v1 was in armed; k on ed/surface:v0 went from drag to idle",
+      "violated k: input 1 (click ed/cmd:arm): control ed/cmd:arm took it, and the last step of k on ed/surface:v0 before it (input 0) ended in drag; k on ed/surface:v1 went from idle to armed",
+      "violated k: input 2 (pointer release ed/surface:v0): machine k took it, and the last step of k on ed/surface:v1 before it (input 1) ended in armed; k on ed/surface:v0 went from drag to idle",
     ]);
 
     // a cancel is compared with the state before its own copy left the start, not another's

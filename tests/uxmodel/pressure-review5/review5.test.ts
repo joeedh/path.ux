@@ -212,8 +212,8 @@ describe("review 5: F4, copies of a machine", () => {
     // FIXED: neither cancel left anything of its own copy behind. A comparison with the copy's
     // start is made only when no other input changed state while the copy was away
     expect(lines(findings, "conformance.machines")).toEqual([
-      "unverified machines: input 2 (key Escape): k cancelled, but input 1 (click ed/cmd:arm) changed r5.other while k on ed/surface:v0 was away, so whether the cancel restored what k changed was not compared",
-      "unverified machines: input 3 (key Escape): k cancelled, but input 2 (key Escape) changed r5.flag, r5.either while k on ed/surface:v1 was away, so whether the cancel restored what k changed was not compared",
+      "unverified machines: input 2 (key Escape): k cancelled, but input 1 (click ed/cmd:arm) changed r5.other, and the last step of k on ed/surface:v0 before it (input 0) ended in drag, so whether the cancel restored what k changed was not compared",
+      "unverified machines: input 3 (key Escape): k cancelled, but input 2 (key Escape) changed r5.flag, r5.either, and the last step of k on ed/surface:v1 before it (input 1) ended in armed, so whether the cancel restored what k changed was not compared",
     ]);
     expect(statuses(findings, "exclusive-gesture:k")).toEqual(["violated", "violated"]);
   });
@@ -238,7 +238,7 @@ describe("review 5: F4, copies of a machine", () => {
     app.click("ed/cmd:arm");
     app.pressKey("Escape");
     expect(lines(run(app, [], { trace: true }), "conformance.machines")).toEqual([
-      "violated machines: input 2 (key Escape): k cancelled without restoring r5.flag",
+      "violated machines: input 2 (key Escape): k cancelled, and r5.flag is not as before input 0 (pointer press ed/surface:v0), the last step of that copy from idle",
     ]);
   });
 
@@ -293,7 +293,7 @@ describe("review 5: F4, copies of a machine", () => {
     ];
     const findings = check(app.model, { name: "t", rules: [] }, { trace });
     expect(lines(findings, "exclusive-gesture:j")).toEqual([
-      "unverified j: input 1 (pointer press ed/surface:v0): machine k took it while j was in drag; r5.flag changed; but the step of k names nowhere, which the model does not list k on, so the record is malformed",
+      "unverified j: input 1 (pointer press ed/surface:v0): machine k took it, and the last step of j before it (input 0) ended in drag; r5.flag changed; but the step of k names nowhere, which the model does not list k on, so the record is malformed",
     ]);
   });
 

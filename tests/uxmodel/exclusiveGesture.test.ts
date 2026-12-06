@@ -150,7 +150,7 @@ describe("exclusive gestures: what a trace says", () => {
       {
         status : "unverified",
         message:
-          "input 1 (click ed/cmd:look): control ed/cmd:look took it while m was in drag; xg.sel was not recorded on both sides, so a change could not be ruled out",
+          "input 1 (click ed/cmd:look): control ed/cmd:look took it, and the last step of m before it (input 0) ended in drag; xg.sel was not recorded on both sides, so a change could not be ruled out",
       },
     ]);
     expect(of(findings, "machines-sound")).toMatchObject([{ status: "proved" }]);
@@ -209,7 +209,7 @@ describe("exclusive gestures: what a trace says", () => {
       {
         status : "violated",
         message:
-          "input 2 (click ed/cmd:clear): control ed/cmd:clear took it while m was in drag; it ran clear, which writes xg.sel, and xg.sel changed",
+          "input 2 (click ed/cmd:clear): control ed/cmd:clear took it, and the last step of m before it (input 0) ended in drag; it ran clear, which writes xg.sel, and xg.sel changed",
       },
     ]);
   });
@@ -270,7 +270,7 @@ describe("exclusive gestures: what a trace says", () => {
       {
         status : "violated",
         message:
-          "input 1 (key Delete): keymap ed.keys took it while m was in drag; it ran clear, which writes xg.sel, and xg.sel changed",
+          "input 1 (key Delete): keymap ed.keys took it, and the last step of m before it (input 0) ended in drag; it ran clear, which writes xg.sel, and xg.sel changed",
       },
     ]);
     expect(of(findings, "machines-sound")).toMatchObject([

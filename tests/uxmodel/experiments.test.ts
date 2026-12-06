@@ -429,7 +429,7 @@ describe("X6: machines", () => {
 
     const findings = run(app, [surfaceRules[2]], { trace: true });
     expect(listed(findings, "violated")).toEqual([
-      "conformance.machines: input 1 (key Escape): x6.drag cancelled without restoring x6.armed",
+      "conformance.machines: input 1 (key Escape): x6.drag cancelled, and x6.armed is not as before input 0 (pointer press a/surface:view), the last step of that copy from idle",
     ]);
   });
 });

@@ -33,8 +33,10 @@ export function exclusiveGestures(
       def.id,
       {
         def,
-        // the state of each copy that has moved, keyed as `copyOf` keys it
+        // the state each copy's last step ended in, keyed as `copyOf` keys it
         copies  : new Map<string, string>(),
+        // the input of each copy's last step
+        last    : new Map<string, number>(),
         // the first input that changed state while a copy was away, keyed by the copy
         others  : new Map<string, string>(),
         lost    : undefined as string | undefined,
@@ -45,16 +47,13 @@ export function exclusiveGestures(
   );
   const interposed = new Map<number, string>();
   const declared = [...model.terms.values()].filter((term) => !term.fact);
-  // a copy is named by its surface where the machine has more than one, and by its instance
-  const copyText = (machine: string, copy: string) => {
-    const instance = instanceOfCopy(copy);
-    const surface = copy.slice(
-      machine.length + 1,
-      instance === undefined ? undefined : -instance.length - 1
-    );
-    const on = surfacesOf(model, machine).length > 1 ? `${machine} on ${surface}` : machine;
-    return instance === undefined ? on : `${on} in ${instance}`;
-  };
+  const lastText = (
+    walk: { readonly last: ReadonlyMap<string, number> },
+    def: string,
+    copy: string,
+    state: string
+  ) =>
+    `the last step of ${copyText(model, def, copy)} before it (input ${walk.last.get(copy)}) ended in ${state}`;
 
   trace.forEach((event, i) => {
     const at = `input ${i} (${event.input})`;
@@ -107,7 +106,7 @@ export function exclusiveGestures(
             changed.length > 0
               ? `changed ${changed.join(", ")}`
               : `may have changed ${[...missing, ...unseen].join(", ")}, which were not recorded on both sides`;
-          walk.others.set(copy, `${at} ${did} while ${copyText(def.id, copy)} was away`);
+          walk.others.set(copy, `${at} ${did}, and ${lastText(walk, def.id, copy, state)}`);
         }
         // a command that ran breaks the assumption by what it may write, whether or not it did
         const writes = command?.writes?.filter((term) => seen(term.path));
@@ -130,9 +129,9 @@ export function exclusiveGestures(
           step.machine === def.id &&
           stepCopy !== undefined &&
           apart === undefined
-            ? `${copyText(def.id, stepCopy)} went from ${step.from} to ${step.to}`
+            ? `${copyText(model, def.id, stepCopy)} went from ${step.from} to ${step.to}`
             : undefined;
-        const during = `${takerPhrase(event.takenBy)} took it while ${copyText(def.id, copy)} was in ${state}`;
+        const during = `${takerPhrase(event.takenBy)} took it, and ${lastText(walk, def.id, copy, state)}`;
         // the input may have been this copy's own, when the machine took it and its copy is unknown
         const maybeOwn = taker === def.id && takerCopy === undefined;
         // a change across an input whose states had not settled is not the input's own
@@ -150,7 +149,7 @@ export function exclusiveGestures(
           );
         } else if (what.length > 0 && maybeOwn) {
           walk.tally.doubts.push(
-            `${at}: ${def.id} took it while ${copyText(def.id, copy)} was in ${state}, and which copy took it is not known; ${what.join(", and ")}`
+            `${at}: ${def.id} took it, ${lastText(walk, def.id, copy, state)}, and which copy took it is not known; ${what.join(", and ")}`
           );
         } else if (what.length > 0 && stray !== undefined) {
           walk.tally.doubts.push(
@@ -163,7 +162,7 @@ export function exclusiveGestures(
         ) {
           // what the trace does not know may have been the gesture itself
           walk.tally.doubts.push(
-            `${at}: ${during}; ${what.join(", and ")}; whether ${copyText(def.id, copy)} itself took it is not known`
+            `${at}: ${during}; ${what.join(", and ")}; whether ${copyText(model, def.id, copy)} itself took it is not known`
           );
         } else if (what.length > 0) {
           walk.tally.faults.push(`${at}: ${during}; ${what.join(", and ")}`);
@@ -209,6 +208,7 @@ export function exclusiveGestures(
       walk.gestures++;
     }
     walk.copies.set(stepCopy, step.to);
+    walk.last.set(stepCopy, i);
   });
 
   const findings = [...walks.values()].flatMap(
@@ -234,6 +234,17 @@ export function exclusiveGestures(
     }
   );
   return { findings, interposed };
+}
+
+/** Names a copy of a machine by its surface, where the machine has more than one, and its instance. */
+export function copyText(model: Model, machine: string, copy: string): string {
+  const instance = instanceOfCopy(copy);
+  const surface = copy.slice(
+    machine.length + 1,
+    instance === undefined ? undefined : -instance.length - 1
+  );
+  const on = surfacesOf(model, machine).length > 1 ? `${machine} on ${surface}` : machine;
+  return instance === undefined ? on : `${on} in ${instance}`;
 }
 
 /**

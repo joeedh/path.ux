@@ -62,7 +62,7 @@ describe("a gesture in each of two instances", () => {
   it("is broken by B's release committing a command that writes shared state while A is held", () => {
     const { app, pressA, pressB, releaseB } = twoPointers();
     expect(gesture(app, [pressA, pressB, releaseB("diagram.copy")])).toEqual([
-      `exclusive-gesture:${PICK} violated ${PICK}: input 2 (pointer release canvas/surface:view): machine ${PICK} took it while ${PICK} in A was in pressed; it ran diagram.copy, which writes doc.hasClipboard, and doc.hasClipboard changed`,
+      `exclusive-gesture:${PICK} violated ${PICK}: input 2 (pointer release canvas/surface:view): machine ${PICK} took it, and the last step of ${PICK} in A before it (input 0) ended in pressed; it ran diagram.copy, which writes doc.hasClipboard, and doc.hasClipboard changed`,
     ]);
   });
 });

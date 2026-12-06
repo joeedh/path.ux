@@ -5,7 +5,7 @@ import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { writesText, type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
 import { otherInput, toolStillRunning, traceFormFindings, unknownTaker } from "./trace_forms";
-import { exclusiveGestures } from "./trace_gestures";
+import { copyText, exclusiveGestures } from "./trace_gestures";
 import { bareKeysDoubt, keyDispatch, type BareKeys } from "./trace_keys";
 import { watchedChange } from "./trace_watched";
 import {
@@ -162,8 +162,10 @@ export function traceFindings(
   const misplaced = new Map(
     [...definitionScopeProblems(model)].map(([term, problem]) => [term.path, problem])
   );
-  // the state of each copy of a machine, and the machines whose copies could not be told apart
+  // the state each copy's last step ended in, and the machines whose copies could not be told apart
   const machineState = new Map<string, string>();
+  // the input of each copy's last step, keyed as `machineState` is
+  const lastStep = new Map<string, number>();
   const untold = new Set<string>();
   // the machines a step on a surface that does not list them has made unreadable from there
   const malformed = new Set<string>();
@@ -463,7 +465,14 @@ export function traceFindings(
         let hidden: string | undefined;
         // a guard read after the command ran reads a state that may still have been moving
         const late = started === undefined ? undefined : openAfter(event);
-        const result = stepCheck(def, machineState.get(copy) ?? def.initial, event.step, (pred) => {
+        const last = lastStep.get(copy);
+        const expected = machineState.get(copy) ?? def.initial;
+        // what the trace shows of the copy, and nothing about where the app's copy was
+        const whence =
+          last === undefined
+            ? `${def.id} starts in ${def.initial}, with no step of that copy before it in the trace`
+            : `the step before it for that copy (input ${last}) ended in ${expected}`;
+        const holds = (pred: Pred) => {
           if (started === undefined) {
             return evalRecorded(pred, event.facts, event.before.values);
           }
@@ -473,7 +482,8 @@ export function traceFindings(
           const answer = startGuard(model, read, pred, event.after.values);
           hidden = typeof answer === "object" ? answer.hidden : undefined;
           return typeof answer === "object" ? undefined : answer;
-        });
+        };
+        const result = stepCheck(def, expected, event.step, holds, whence);
         // a tool still running when the input was recorded neither ran nor refused yet
         if (started !== undefined && toolStillRunning(event) === started) {
           machines.doubts.push(
@@ -484,7 +494,9 @@ export function traceFindings(
             `${at}: ${def.id} took ${event.step.on}, and ${started} did not run at the input`
           );
         } else if (result.fault !== undefined) {
-          const message = `${at}: ${def.id} ${result.fault}`;
+          const message = result.startsAway
+            ? `${at}: this step of ${copyText(model, def.id, copy)} ${result.fault}`
+            : `${at}: ${def.id} ${result.fault}`;
           machines.faults.push(message);
           // a guard read across a handler rests on what the handler declares it writes
           if (started !== undefined && does !== undefined && handler !== undefined) {
@@ -507,6 +519,7 @@ export function traceFindings(
           );
         }
         machineState.set(copy, event.step.to);
+        lastStep.set(copy, i);
       }
       // a cancel answers only for its own copy, so a change another input made while the copy was
       // away leaves the comparison with the copy's start unattributed
@@ -522,8 +535,13 @@ export function traceFindings(
           `${at}: ${def.id} cancelled, but ${other}, so whether the cancel restored what ${def.id} changed was not compared`
         );
       } else if (def !== undefined && left !== undefined) {
+        // the comparison is with the state before the copy's last step from its start
+        const since =
+          left.since === undefined
+            ? ""
+            : ` as before input ${left.since} (${trace[left.since].input}), the last step of that copy from ${def.initial}`;
         machines.faults.push(
-          `${at}: ${def.id} cancelled without restoring ${left.changed.join(", ")}`
+          `${at}: ${def.id} cancelled, and ${left.changed.join(", ")} ${left.changed.length === 1 ? "is" : "are"} not${since === "" ? " restored" : since}`
         );
       }
     }
