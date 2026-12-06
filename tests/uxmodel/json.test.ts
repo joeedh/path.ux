@@ -9,7 +9,7 @@ import {
   type SchemaJSON,
   type SnapshotJSON,
 } from "../../scripts/uxmodel/json";
-import { Mode, Pointer, Selection } from "../../scripts/uxmodel/library";
+import { Mode, Pointer, Selection, TOUCH } from "../../scripts/uxmodel/library";
 import { makeDiagramApp } from "../../scripts/uxmodel/mockapps/diagram";
 import { makeTouchDiagramApp } from "../../scripts/uxmodel/mockapps/diagram_touch";
 import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
@@ -20,6 +20,7 @@ import { state, type Term } from "../../scripts/uxmodel/predicate";
 import { type TraceEvent, type TraceState } from "../../scripts/uxmodel/trace";
 import { toTouch, transformText } from "../../scripts/uxmodel/transform";
 import { bool, num } from "../../scripts/uxmodel/types";
+import { listed } from "./probe";
 
 // the touch profile's assumptions read the library's pointer facts
 const code = {
@@ -184,6 +185,16 @@ describe("the JSON form of a model", () => {
       openScopes: [],
     };
     expect(() => snapshotToJSON(snapshot)).toThrow(/has no JSON form/);
+  });
+
+  it("withdraws every decided finding when the rules name a term the model rebuilt", () => {
+    const json = JSON.parse(JSON.stringify(schemaToJSON(makeDiagramApp().app.model))) as SchemaJSON;
+    const { model } = schemaFromJSON(json, { ...code, terms: [] });
+    const findings = check(model, { ...rulesFor(model, "desktop", houseRules), profile: TOUCH });
+    expect(listed(findings, "violated")).toEqual([
+      "well-formed: the rule set names a term at pointer.button, pointer.mods that is not the model's term at that path",
+    ]);
+    expect(findings.filter((f) => f.status === "proved" || f.status === "observed")).toEqual([]);
   });
 
   it("uses a term from code in place of the one it rebuilds, and refuses one that differs", () => {

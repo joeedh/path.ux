@@ -14,6 +14,7 @@ import { checkEnabled, definitionsInSnapshot, profileInTrace } from "./check_evi
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
 import { checkMaxControls, checkMinTarget, checkUniqueKeys } from "./check_nodes";
+import { strayTerms, withdrawForStrayTerms } from "./check_terms";
 import { checkConsistentVia, checkRoute } from "./check_routes";
 import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
@@ -490,7 +491,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       });
     }
   }
-  return settled;
+  return withdrawForStrayTerms(settled, strayTerms(model, rules));
 }
 
 /** Tells whether a waiver's reason was judged for the profile a rule set is checked under. */
