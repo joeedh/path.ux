@@ -180,23 +180,47 @@ export abstract class UXToolMeta<TYPE extends string = string> {
 }
 
 /**
- * A control that runs one registered tool path. The default `identity()` is enough here, since
- * a tool path already names the tool and the class carries nothing else.
+ * A control that runs one registered tool path. The default `identity()` reads `toolPath` alone,
+ * so two buttons that differ only in their arguments get the same identity.
+ *
+ * `toolPath` means what the builder wrote there: `container.tool` writes the tool class's own
+ * path, arguments stripped, and a menu row writes the path as the app wrote it. `fullPath` and
+ * `classPath` give both on either control, and are absent from a record written before them.
  */
 export class PathToolMeta extends UXToolMeta<"path"> {
   static STRUCT = nstructjs.inlineRegister(
     this,
     `
     pathux.PathToolMeta {
+      fullPath?: string;
+      classPath?: string;
     }`
   );
 
   readonly type = "path" as const;
 
-  constructor(toolPath = "", requirements?: string) {
+  /** The toolpath as the app wrote it, arguments included and `|Label` and `::Hotkey` removed. */
+  fullPath?: string;
+  /** The toolpath the tool class declares in its `tooldef()`. */
+  classPath?: string;
+
+  constructor(
+    toolPath = "",
+    requirements?: string,
+    paths?: { fullPath?: string; classPath?: string }
+  ) {
     super();
     this.toolPath = toolPath;
     this.requirements = requirements;
+    this.fullPath = paths?.fullPath;
+    this.classPath = paths?.classPath;
+  }
+
+  copyTo(b: this): this {
+    super.copyTo(b);
+    b.fullPath = this.fullPath;
+    b.classPath = this.classPath;
+    return b;
   }
 
   copy(): this {

@@ -96,7 +96,7 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
       // the api's own parser, so a row reads its suffixes as getToolDef would
       const entry = parsePathOverrides(item);
       const toolpath = entry.path;
-      let def: { uiname: string; hotkey?: string; icon?: number };
+      let def: { uiname: string; hotkey?: string; icon?: number; toolpath?: string };
       let hotkey: string | undefined = entry.hotkey;
 
       try {
@@ -125,7 +125,8 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
       // addItemExtra keeps only the id, so the row has to be fetched back to be tagged
       const row = menu.itemById(id);
       if (row) {
-        ensureMeta(row, StdUXMeta).tools.push(new PathToolMeta(toolpath));
+        const paths = { fullPath: toolpath, classPath: def.toolpath };
+        ensureMeta(row, StdUXMeta).tools.push(new PathToolMeta(toolpath, undefined, paths));
       }
 
       cbs[id] = () => {

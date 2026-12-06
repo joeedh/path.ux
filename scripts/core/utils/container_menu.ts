@@ -12,6 +12,7 @@ import { ToolOpAny } from "../../path-controller/controller/controller_abstract"
 import type { Button, IconButton } from "../../widgets/ui_widgets";
 import { UIBase } from "../ui_base";
 import { PathToolMeta, StdUXMeta } from "../base/ui_meta_tags";
+import { parsePathOverrides } from "../../path-controller/controller/path_overrides";
 import type { Container } from "../ui";
 
 /**example usage:
@@ -225,7 +226,11 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
   // ensureMeta rather than setMeta: an app that also tags this button through its own layer
   // would otherwise get a console warning per control and a clobbered tag
   const toolpath = def.toolpath ?? (typeof path_or_cls === "string" ? path_or_cls : "");
-  ret.ensureMeta(StdUXMeta).tools.push(new PathToolMeta(toolpath));
+  const fullPath =
+    typeof path_or_cls === "string" ? parsePathOverrides(path_or_cls).path : toolpath;
+  ret
+    .ensureMeta(StdUXMeta)
+    .tools.push(new PathToolMeta(toolpath, undefined, { fullPath, classPath: def.toolpath }));
 
   return ret;
 }

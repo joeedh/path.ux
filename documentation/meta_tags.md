@@ -17,6 +17,7 @@ needs the DOM.
 - [The owner](#the-owner)
 - [StdUXMeta](#stduxmeta)
 - [Tools, and identity](#tools-and-identity)
+  - [The paths a `PathToolMeta` holds](#the-paths-a-pathtoolmeta-holds)
 - [Writing a tool subclass](#writing-a-tool-subclass)
 - [widgetPath](#widgetpath)
 - [Reading a tag back](#reading-a-tag-back)
@@ -122,14 +123,40 @@ identity(): string; // default: `${this.type}\0${this.toolPath}`
 
 `UXToolMeta` also carries an optional `requirements` string — why the control refuses right now,
 or the precondition that would produce that sentence. It serializes, is copied by `copyTo`, and is
-the second argument of `new PathToolMeta(toolPath, requirements?)`. A subclass with its own
+the second argument of `new PathToolMeta(toolPath, requirements?, paths?)`. A subclass with its own
 refusal machinery overrides it the way it would `identity()`.
 
 `identity()` states what tells two otherwise identical controls apart. Override it when the
-subclass carries a discriminator — a row key, a command's `on` target. The default is enough for
-`PathToolMeta`, the concrete subclass path.ux ships, which carries a tool path and nothing else.
-Hashing the result is how `widgetSegment` builds the segment; changing what `identity()` reads
-rewrites every committed `widgetPath` underneath it.
+subclass carries a discriminator — a row key, a command's `on` target. `PathToolMeta`, the
+concrete subclass path.ux ships, keeps the default. Hashing the result is how `widgetSegment`
+builds the segment; changing what `identity()` reads rewrites every committed `widgetPath`
+underneath it.
+
+### The paths a `PathToolMeta` holds
+
+A toolpath can carry arguments, so `layer.move(dir=1)` and `layer.move(dir=-1)` are two
+commands of one tool class. A `PathToolMeta` holds three paths:
+
+| Field       | On a `container.tool` button             | On a tool-path menu row                  |
+| ----------- | ---------------------------------------- | ---------------------------------------- |
+| `toolPath`  | the class's path: `layer.move`           | the path as written: `layer.move(dir=1)` |
+| `fullPath`  | the path as written: `layer.move(dir=1)` | the path as written: `layer.move(dir=1)` |
+| `classPath` | the class's path: `layer.move`           | the class's path: `layer.move`           |
+
+- **`toolPath` differs between the two builders**, and keeps that meaning because other projects
+  read it. A reader that wants one meaning on every control reads `fullPath` or `classPath`.
+- **`fullPath` drops the `|Label` and `::Hotkey` suffixes.** A button built from a class rather
+  than a string records the class's path in both new fields.
+- **Both new fields are optional.** A record written before they existed reads back with both
+  `undefined`.
+- **A record written at this version needs a reader at this version or later.** `writeJSON`
+  writes both fields on every `PathToolMeta`, as `null` when they are unset, and an older
+  path.ux rejects the record with "Unknown json field fullPath", because nstructjs refuses a
+  field its struct does not list. The writer and the reader are expected to be the same
+  path.ux version. `tests/toolMetaFullPath.test.ts` pins the JSON a record writes, so the next
+  change to the field list shows up there.
+- **`identity()` still reads `toolPath`.** Two buttons that differ only in their arguments, such
+  as Move Up and Move Down, get the same `widgetSegment`, and in one scope that is a collision.
 
 nstructjs registers struct names globally and consumer save files depend on them, so a new
 subclass name is a permanent commitment.
@@ -241,7 +268,9 @@ for one it does not know.
 
 ## Who writes a tag today
 
-- **`container.tool(path)`** — `toolImpl` tags the button it builds with a `PathToolMeta`.
+- **`container.tool(path)`** — `toolImpl` tags the button it builds with a `PathToolMeta`. See
+  [The paths a `PathToolMeta` holds](#the-paths-a-pathtoolmeta-holds) for what each field means
+  on a button and on a menu row.
 - **Tool-path menu rows** — `createMenu` fetches the row back with `menu.itemById` and tags it.
   A row keeps its state in `_disabled` and `_refusalReason`. `addItem` gives it `disabled` and
   `refusalReason` accessors over those two, so the record reads the row's real state and a write
