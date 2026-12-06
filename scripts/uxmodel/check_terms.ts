@@ -1,6 +1,7 @@
 import { type Evidence, type Finding, type RuleSet } from "./check_frame";
 import {
   familyMember,
+  protocolRules,
   type EventPattern,
   type Implementation,
   type Model,
@@ -138,9 +139,7 @@ export function strayNames(model: Model, rules: RuleSet, evidence: Evidence = {}
   const terms = [
     ...modelTerms(model),
     ...evidenceTerms(evidence),
-    ...model.implementations.flatMap((impl) =>
-      (impl.protocol.rules?.(impl) ?? []).flatMap(ruleTerms)
-    ),
+    ...model.implementations.flatMap((impl) => protocolRules(impl).flatMap(ruleTerms)),
     ...rules.rules.flatMap(ruleTerms),
     ...(rules.profile?.assume ?? []).flatMap((pred) => termsOf(pred)),
   ];

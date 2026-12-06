@@ -196,6 +196,21 @@ export interface Implementation {
   readonly actions: Readonly<Record<string, string>>;
 }
 
+const expansions = new WeakMap<Implementation, readonly Rule[]>();
+
+/**
+ * Builds the further rules of one protocol claim, once. Every reader shares that one expansion,
+ * so a term a protocol builds inside `rules` is one object wherever the checker meets it.
+ */
+export function protocolRules(impl: Implementation): readonly Rule[] {
+  let rules = expansions.get(impl);
+  if (rules === undefined) {
+    rules = impl.protocol.rules?.(impl) ?? [];
+    expansions.set(impl, rules);
+  }
+  return rules;
+}
+
 /** Names one protocol claim, as its scope plus the label that tells it from a sibling claim. */
 export function implId(impl: Pick<Implementation, "scope" | "as">): string {
   return impl.as === undefined ? impl.scope : `${impl.scope}#${impl.as}`;

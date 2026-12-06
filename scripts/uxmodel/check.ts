@@ -20,7 +20,14 @@ import { checkConsistentVia, checkRoute } from "./check_routes";
 import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
 import { DESKTOP, startCommand, transitionText, type Profile } from "./machine";
-import { implId, type Implementation, type Model, type Rule, type Waiver } from "./model";
+import {
+  implId,
+  protocolRules,
+  type Implementation,
+  type Model,
+  type Rule,
+  type Waiver,
+} from "./model";
 import { always, evalRecorded, predText, termsOf, validateTerm, type Pred } from "./predicate";
 import { satisfiable } from "./solve";
 import { traceFindings } from "./trace";
@@ -65,7 +72,7 @@ export function rulesOfImplementation(impl: Implementation): Rule[] {
       scope   : impl.scope,
     });
   }
-  rules.push(...(impl.protocol.rules?.(impl) ?? []));
+  rules.push(...protocolRules(impl));
   return rules;
 }
 
