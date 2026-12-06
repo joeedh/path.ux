@@ -383,8 +383,14 @@ export function expectResults(name: string, done: Finished) {
   const own = RESULTS[name] ?? {};
   const keys = (...tables: (Readonly<Record<string, string>> | undefined)[]) =>
     tables.flatMap((table) => Object.keys(table ?? {})).sort();
+  // what an unsettled input waited on is the first pending thing when the next input came, which
+  // timing decides, so a withdrawal is compared without it
+  const unnamed = (list: readonly string[]) =>
+    list.map((text) => text.replace(/: it was waiting on .*$/, ": it was waiting on …")).sort();
   expect(found.violated, `${name}: violated`).toEqual(keys(STATIC.violated, own.violated));
-  expect(found.withdrawn, `${name}: withdrawn`).toEqual(keys(STATIC.withdrawn, own.withdrawn));
+  expect(unnamed(found.withdrawn), `${name}: withdrawn`).toEqual(
+    unnamed(keys(STATIC.withdrawn, own.withdrawn))
+  );
   expect(found.problems, `${name}: model problems`).toEqual(keys(STATIC.problems));
   return found;
 }

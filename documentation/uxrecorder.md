@@ -69,12 +69,20 @@ the release, so without this the command would land in no input.
 - **`input`, `scope`.** A key's scope is the open menu's popup, or the editor of
   `screen.sareas.active`, which is where the screen sends keys. A press's scope is the area under
   it, or the popup of the row.
-- **`instance`.** A press inside an area of an instanced scope, or a key the screen sends to one,
-  belongs to that area's instance. Every other input belongs to the instance in use.
-- **The instance in use** is the area of an instanced scope that last received a press or a key
-  (`InUseTracker` in scripts/uxadapter/in_use.ts). It is not `ctx.canvas`, which follows the
-  last context pushed. A state's `activeInstance` is the instance in use when it was read, so an
-  input that moves the instance in use has the old one before it and the new one after it.
+- **`instance`.** A press inside an area of an instanced scope, a pointer event on its surface,
+  or a key that the area's own keymap or `on_keydown` took belongs to that area's instance. Every
+  other input belongs to the instance in use.
+- **The instance in use** is the area of an instanced scope the person last worked in
+  (`InUseTracker` in scripts/uxadapter/in_use.ts):
+  - a press in it;
+  - a wheel event it handled, which its handler shows by calling `preventDefault`;
+  - a key its own keymap took, or its `on_keydown` took and prevented.
+- A modifier alone, a key the screen's own keymap took, and the pointer passing over an area do
+  not move it. Where no area has been used yet, or the one used last is gone, no instance is in
+  use and the record names none; the tracker does not fall back to an area used earlier.
+- The instance in use is not `ctx.canvas`, which follows the last context pushed. A state's
+  `activeInstance` is the instance in use when it was read, so an input that moves the instance
+  in use has the old one before it and the new one after it.
 - **`takenBy`.**
   - A key is named from what the screen reported through the key probe. A keymap that took it is
     `keymap <id>` under the id the adapter gives it (`#n` included). A key the screen kept from
@@ -104,8 +112,8 @@ the release, so without this the command would land in no input.
     event yet but waits for input has run its start, so it gives `ran: true`. Any other tool with
     no end event when the state after the input is read leaves `ran: false` with no refusal, the
     input not settled, and the tool named in `waitingOn`.
-  - With no command, `ran` says whether any tool the input started ran. A tool the model does
-    not declare is kept in the input's note.
+  - `ran` belongs to a command: with no command it is false, though the input started a tool the
+    model does not declare, such as a shape gesture. That tool is kept in the input's note.
   - A bound widget writes its datapath directly, through no tool, so an edit records
     `ran: false` with the term in `notified`.
 - **`step`, `facts`.** These hold what the app passed to `noteStep` for the input. With no
@@ -174,6 +182,13 @@ the input ran a tool or a notification arrived, the recorder also waits for two 
 update passes, which rebuild the controls a change shows. Without that wait, a control's presence
 would be read before the editor redraws it.
 
+The drawing an earlier input started counts too. An input that closes unsettled because the next
+input arrived leaves its change undrawn, and the next input inherits the passes it owed: it
+settles only once they have run, though it changed nothing itself. A change notified while no
+input is open is inherited the same way. Without this, a key pressed just after a release could
+settle with the shape's panel not yet built, and the next input would find a state that no input
+made.
+
 The state after an input is read at the first of three moments.
 
 1. **It settled.** The recorder polls `settleState()` once a macrotask. It needs two settled reads
@@ -193,6 +208,9 @@ An input that has not settled names what it waited on:
 - `timer`, for a debounce (by datapath), the screen's update pass, the toolstack's lock, a
   `canRun` answer of a tool the library does not name, and a tool the model does not declare
   (the form has no other place to name it).
+
+A key is spelled as `normalizeChord` spells a keymap's chord. A key the library's key table has no
+name for is spelled as the browser names it (`key F7`).
 
 The recorder holds no input back. It only reads.
 

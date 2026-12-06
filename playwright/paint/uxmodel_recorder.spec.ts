@@ -172,10 +172,11 @@ test("session (b): two canvases, a view command from the menu and from each canv
     { command: "view.fit()", instance: second, takenBy: CANVAS_KEYMAP, ran: true },
     () => page.keyboard.press("Home")
   );
-  // the canvas's wheel listener runs view.zoom as an op built in code, which is no declared command
+  // the canvas's wheel listener runs view.zoom as an op built in code, which is no declared
+  // command, so nothing the model names ran
   await act(
     "pointer wheel paint_canvas/surface:view",
-    { instance: second, takenBy: UNKNOWN, ran: true, notifies: [`canvases[n].zoom@${second}`] },
+    { instance: second, takenBy: UNKNOWN, ran: false, notifies: [`canvases[n].zoom@${second}`] },
     () => page.mouse.wheel(0, -120)
   );
   await nextFrames(page);
@@ -274,8 +275,22 @@ test("a stroke of 500 pointer moves, and what it costs", async ({ page }) => {
   expectResults("stroke", done);
   const moves = done.trace.filter((e) => e.input === "pointer move paint_canvas/surface:view");
   expect(moves.length).toBeGreaterThanOrEqual(500);
-  // the stroke waits for input between moves, so the state after each move is a state of the app
-  expect(moves.filter((e) => e.settled === false).map((e) => e.waitingOn)).toEqual([]);
+  // the stroke waits for input between moves, so the state after each move is a state of the app,
+  // once the press's change is drawn: the first moves after the press wait for that, and only that
+  const press = done.trace.findIndex((e) => e.input === "pointer down paint_canvas/surface:view");
+  const stroke = done.trace
+    .slice(press + 1)
+    .filter((e) => e.input === "pointer move paint_canvas/surface:view");
+  const drawn = stroke.findIndex((e) => e.settled !== false);
+  expect(drawn).toBeGreaterThanOrEqual(0);
+  expect(stroke.slice(drawn).flatMap((e, i) => (e.settled === false ? [drawn + i] : []))).toEqual(
+    []
+  );
+  expect(new Set(stroke.slice(0, drawn).map((e) => JSON.stringify(e.waitingOn)))).toEqual(
+    new Set(
+      drawn === 0 ? [] : [JSON.stringify([{ kind: "timer", name: "the screen's update pass" }])]
+    )
+  );
   console.log(
     JSON.stringify({
       stroke: {
@@ -309,7 +324,7 @@ function plant(page: Page, fault: Plant) {
       close(by: string, read?: unknown): void;
       outcome(...args: unknown[]): unknown;
       onKeyDispatch(...args: unknown[]): void;
-      inUseTracker: { note(e: Event): Area | undefined };
+      inUseTracker: { noteKey(dispatch: unknown): Area | undefined };
     };
     const r = (window as unknown as RecorderWindow).uxRecorder.current() as unknown as Rec;
     const close = r.close.bind(r);
@@ -326,9 +341,10 @@ function plant(page: Page, fault: Plant) {
       };
     } else if (fault === "wrong instance") {
       const C = (window as unknown as { C: { screen: { sareas: { area?: Area }[] } } }).C;
-      const note = r.inUseTracker.note.bind(r.inUseTracker);
-      r.inUseTracker.note = (e) => {
-        const area = note(e);
+      // the canvas whose keymap took a key is named as the other one
+      const note = r.inUseTracker.noteKey.bind(r.inUseTracker);
+      r.inUseTracker.noteKey = (dispatch) => {
+        const area = note(dispatch);
         const name = (a: Area) => a.constructor.define().areaname;
         const other = C.screen.sareas
           .map((s) => s.area)

@@ -2,9 +2,10 @@ import { DropBox } from "../menu/dropbox";
 import { menuWrangler } from "../menu/wrangler";
 import { MenuBarEditor } from "../simple/menubar";
 import { nodeId, type Model } from "../uxmodel/model";
+import { normalizeChord } from "../uxmodel/keys";
 import { type KeyDispatch } from "../screen/key_probe";
 import { type SettleState } from "../path-controller/toolsys/activity";
-import { haveModal, type KeyMap } from "../path-controller/util/simple_events";
+import { haveModal, reverse_keymap, type KeyMap } from "../path-controller/util/simple_events";
 import { MENU_BAR, popupId } from "./build";
 import { controlElements, walkElements } from "./controls";
 import { hotkeyChord, keymapId } from "./keymaps";
@@ -26,13 +27,19 @@ export interface PressTarget {
   readonly takenBy: string;
 }
 
-/** The key chord of a key press, as `normalizeChord` spells it. */
+/**
+ * The key chord of a key press, as `normalizeChord` spells it. A key the library's key table has
+ * no name for is spelled as the browser names it (`F7`, `Meta`).
+ */
 export function eventChord(e: KeyboardEvent): string {
   const mods: string[] = [];
   if (e.ctrlKey) mods.push("ctrl");
   if (e.shiftKey) mods.push("shift");
   if (e.altKey) mods.push("alt");
   if (e.metaKey) mods.push("meta");
+  if (reverse_keymap[e.keyCode] === undefined && e.key !== "" && e.key !== "Unidentified") {
+    return normalizeChord([...mods, e.key === " " ? "Space" : e.key].join("+"));
+  }
   return hotkeyChord({ mods, key: e.keyCode } as never);
 }
 

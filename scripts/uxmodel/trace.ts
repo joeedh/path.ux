@@ -104,8 +104,10 @@ export interface TraceEvent {
   readonly takenBy: string;
   readonly command?: string;
   /**
-   * Whether the command ran. An input whose tool had not ended when it was recorded has `ran`
-   * false with no refusal, and no check reads that as an outcome; see `toolStillRunning`.
+   * Whether the command ran. A modal command that has finished starting and waits for its next
+   * input has run, so `ran` is true though it has not ended. An input whose tool is still running
+   * otherwise has `ran` false with no refusal, and no check reads that as an outcome; see
+   * `toolStillRunning`.
    */
   readonly ran: boolean;
   readonly refusal?: string;

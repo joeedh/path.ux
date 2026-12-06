@@ -2,7 +2,6 @@ import { type MachineStep } from "../uxmodel/machine";
 import { type Model } from "../uxmodel/model";
 import { type Term } from "../uxmodel/predicate";
 import { type TraceEvent, type TraceState } from "../uxmodel/trace";
-import { type Waiting } from "../uxmodel/trace_settle";
 import {
   activityOn,
   onPathNotify,
@@ -19,6 +18,7 @@ import { setKeyDispatchProbe, type KeyDispatch } from "../screen/key_probe";
 import { commandId } from "./commands";
 import { setInputTap } from "./input_tap";
 import { areaOf, InUseTracker } from "./in_use";
+import { UpdatePasses, waitingOn, type PassMark, type Undrawn } from "./recorder_settle";
 import { setNoteSink } from "./notes";
 import { instanceId, instanceOfArea } from "./instances";
 import { areaDef, type AdapterContext } from "./read_app";
@@ -92,7 +92,8 @@ interface OpenInput {
   readonly index: number;
   readonly input: string;
   readonly scope?: string;
-  readonly instance?: string;
+  /** The instance the input went to; a key's is known once an area's keymap or handler takes it. */
+  instance?: string;
   takenBy: string;
   readonly before: TraceState;
   command?: string;
@@ -107,8 +108,10 @@ interface OpenInput {
   arrival?: string;
   /** When the input began, or when a press on a control was released; the timeout counts from it. */
   since: number;
-  /** The screen's update passes ended when the input first read as settled, and one in progress. */
-  mark?: { ended: number; running: boolean };
+  /** The screen's update passes when the input first read as settled. */
+  mark?: PassMark;
+  /** An earlier change not yet drawn when the input began, which it waits for too. */
+  undrawn?: Undrawn;
   quiet: boolean;
   /** Tools another input started, seen running while this input was open, by id. */
   readonly foreign: Map<number, OpenTool>;
@@ -149,7 +152,9 @@ export class Recorder {
   /** Notes whose cause is an event the recorder did not hear, which go to no input. */
   readonly strays: string[] = [];
   private readonly tools = new Map<number, number>();
-  private readonly passes = { ended: 0, gen: undefined as object | undefined };
+  private readonly passes: UpdatePasses;
+  // a change not yet drawn when the last input closed, or made since, for the next input
+  private undrawn: Undrawn | undefined;
   private readonly inUseTracker: InUseTracker;
   private readonly timeout: number;
   private wasTracking = false;
@@ -159,6 +164,7 @@ export class Recorder {
     private readonly options: RecorderOptions
   ) {
     this.inUseTracker = options.tracker ?? new InUseTracker(ctx);
+    this.passes = new UpdatePasses(ctx);
     this.timeout = options.timeout ?? RECORDER_TIMEOUT;
   }
 
@@ -401,8 +407,8 @@ export class Recorder {
       this.close("next input", before);
     }
     this.lastPress = undefined;
-    // the input's own instance becomes the one in use once the state before it is read
-    const area = e === undefined ? undefined : this.inUseTracker.note(e);
+    // a press's area becomes the one in use once the state before it is read
+    const area = e?.type === "pointerdown" ? this.inUseTracker.notePress(e) : undefined;
     const instance =
       (area === undefined ? undefined : instanceOfArea(this.options.model, area)) ??
       where.instance ??
@@ -422,7 +428,9 @@ export class Recorder {
       since  : now,
       quiet  : false,
       foreign: new Map(),
+      ...(this.undrawn === undefined ? {} : { undrawn: this.undrawn }),
     };
+    this.undrawn = undefined;
     this.open = open;
     this.seeForeign(open, settleState());
     this.dispatch(open);
@@ -447,6 +455,12 @@ export class Recorder {
     const modal = haveModal() ? modalToolpath(settleState().tools) : undefined;
     open.takenBy = keyTaker(dispatch, open.arrival, open.before.focus, open.before.owner, modal);
     open.arrival = undefined;
+    // a key an area's own keymap or handler took is that area's, which is then in use
+    const area = this.inUseTracker.noteKey(dispatch);
+    const instance = area === undefined ? undefined : instanceOfArea(this.options.model, area);
+    if (instance !== undefined) {
+      open.instance = instance;
+    }
   }
 
   // a key's release belongs to the key input still open, and is a thing of its own otherwise
@@ -498,7 +512,7 @@ export class Recorder {
     const found = this.findTarget(e);
     if (found === undefined) {
       // a press on no control or surface is no input of the model, though it may move the instance in use
-      this.inUseTracker.note(e);
+      this.inUseTracker.notePress(e);
       this.dispatch(undefined);
       return;
     }
@@ -578,6 +592,8 @@ export class Recorder {
   }
 
   private onWheel(e: WheelEvent): void {
+    // the area a wheel landed on is in use once its handler has taken the event
+    this.inUseTracker.noteWheel(e);
     const surface = this.surfaceUnder(e);
     if (surface === undefined) {
       this.dispatch(undefined);
@@ -661,8 +677,8 @@ export class Recorder {
     }
   }
 
-  // whether the input's command ran, or with no command, whether a tool it started ran; a tool
-  // waiting for input has run its start, and one still running has no outcome yet
+  // whether the input's command ran: a tool waiting for input has run its start, and one still
+  // running has no outcome yet. With no command nothing ran that the model names
   private outcome(
     note: InputNote,
     command: string | undefined,
@@ -682,10 +698,14 @@ export class Recorder {
         ? { ran: false, refusal: tool.reason }
         : { ran: ran(tool) };
     }
-    return { ran: note.tools.some(ran) };
+    return { ran: false };
   }
 
   private onNotify(path: string | undefined, prop: string | undefined): void {
+    if (this.open === undefined) {
+      // a change between inputs is drawn while the next input is open, which waits for it
+      this.undrawn = {};
+    }
     const into = this.open?.notified ?? this.between.notified;
     for (const term of notifiedTerms(this.options.model, path, prop)) {
       into.add(term);
@@ -699,25 +719,20 @@ export class Recorder {
     }
   }
 
-  // counts the screen's update passes, which run from a timer and rebuild what a change showed
-  private watchPasses(): { ended: number; running: boolean } {
-    const gen = (this.ctx.screen as { _update_gen?: object })._update_gen;
-    if (gen !== this.passes.gen) {
-      if (this.passes.gen !== undefined) {
-        this.passes.ended++;
-      }
-      this.passes.gen = gen;
-    }
-    return { ended: this.passes.ended, running: gen !== undefined };
-  }
-
-  // a change the input made is drawn once whole update passes have run after it settled
+  // whether the update passes owed are done: for the input's own change, counted from its first
+  // settled read, and for an earlier change it inherited, from that change's
   private passesWaited(open: OpenInput): boolean {
-    if (open.note.tools.length === 0 && open.notified.size === 0) {
+    const own = open.note.tools.length > 0 || open.notified.size > 0;
+    if (!own && open.undrawn === undefined) {
       return true;
     }
-    const mark = open.mark;
-    return mark !== undefined && this.passes.ended - mark.ended - (mark.running ? 1 : 0) >= 2;
+    return this.passes.waited(this.drawnFrom(open));
+  }
+
+  // the mark the passes an input owes count from
+  private drawnFrom(open: OpenInput): PassMark | undefined {
+    const own = open.note.tools.length > 0 || open.notified.size > 0;
+    return own ? open.mark : (open.undrawn?.mark ?? open.mark);
   }
 
   // a press on a control lasts until its release, which may still run its command
@@ -731,7 +746,7 @@ export class Recorder {
     if (this.open !== open) {
       return;
     }
-    const passes = this.watchPasses();
+    const passes = this.passes.watch();
     const state = settleState();
     this.seeForeign(open, state);
     if (!state.idle || this.holding(open)) {
@@ -750,62 +765,6 @@ export class Recorder {
       return;
     }
     this.schedule();
-  }
-
-  private waiting(open: OpenInput, state: SettleState, progressed: OpenTool[] = []): Waiting[] {
-    const out: Waiting[] = [];
-    const model = this.options.model;
-    let named = 0;
-    const waitOn = (written: string | undefined, stage: string) => {
-      const id = written === undefined ? undefined : commandId(written);
-      if (id !== undefined && model.commands.has(id)) {
-        const kind = stage === "canRun" ? "answer" : "tool";
-        if (!out.some((w) => (w.kind === "answer" || w.kind === "tool") && w.command === id)) {
-          out.push({ kind, command: id });
-        }
-        named += stage === "canRun" ? 1 : 0;
-      } else {
-        // the trace names a waited tool by its command, and this tool is none of the model's
-        const name = `the tool ${written ?? "of an undo or redo"}, which the model does not declare`;
-        if (!out.some((w) => w.kind === "timer" && w.name === name)) {
-          out.push({ kind: "timer", name });
-        }
-      }
-    };
-    const running = state.tools.filter((tool) => !tool.awaitsInput);
-    // a tool of another input that ran on under this one is waited on, though it now waits itself
-    for (const tool of [...running, ...progressed]) {
-      waitOn(tool.start.command ?? tool.start.toolpath, tool.stage);
-    }
-    // the input's own tools that have not ended, which a stopped tracker no longer lists
-    for (const tool of open.note.tools.filter((entry) => !this.finished(entry, state))) {
-      waitOn(tool.written, "running");
-    }
-    if (state.canRun > named) {
-      out.push({
-        kind: "timer",
-        name: `${state.canRun - named} canRun answers of tools the library does not name`,
-      });
-    }
-    if (running.length === 0 && state.locks > 0) {
-      out.push({ kind: "timer", name: "the toolstack's lock" });
-    }
-    if (state.handlers > 0) {
-      out.push({ kind: "timer", name: `${state.handlers} modal event handlers still running` });
-    }
-    if (state.paths.flushScheduled || state.paths.dirty.length > 0) {
-      out.push({ kind: "flush" });
-    }
-    if (state.paths.debounced.length > 0) {
-      out.push({ kind: "timer", name: `the debounce of ${state.paths.debounced.join(", ")}` });
-    }
-    if (this.holding(open)) {
-      out.push({ kind: "timer", name: "the release of the press, still held" });
-    }
-    if (state.idle && !this.passesWaited(open)) {
-      out.push({ kind: "timer", name: "the screen's update pass" });
-    }
-    return out;
   }
 
   // a tool another input started that runs while this one is open may change the state under it
@@ -836,7 +795,7 @@ export class Recorder {
     const open = this.open!;
     this.open = undefined;
     clearTimeout(open.timer);
-    this.watchPasses();
+    this.passes.watch();
     const state = settleState();
     const after = read ?? this.readNow(open.note.leftOut);
     open.note.closedBy = by;
@@ -868,8 +827,27 @@ export class Recorder {
       after,
       notified: [...open.notified].sort(),
       settled,
-      ...(settled ? {} : { waitingOn: this.waiting(open, state, progressed) }),
+      ...(settled
+        ? {}
+        : {
+            waitingOn: waitingOn({
+              model: this.options.model,
+              state,
+              progressed,
+              unfinished: open.note.tools
+                .filter((entry) => !this.finished(entry, state))
+                .map((entry) => entry.written),
+              holding   : this.holding(open),
+              passesOwed: !this.passesWaited(open),
+            }),
+          }),
     };
+    // a change this input left undrawn is waited for by the next input
+    const owes = open.note.tools.length > 0 || open.notified.size > 0 || open.undrawn !== undefined;
+    if (!settled && owes && this.undrawn === undefined) {
+      const mark = state.idle ? this.drawnFrom(open) : undefined;
+      this.undrawn = mark === undefined ? {} : { mark };
+    }
     this.trace[open.index] = event;
     this.notes[open.index] = open.note;
   }

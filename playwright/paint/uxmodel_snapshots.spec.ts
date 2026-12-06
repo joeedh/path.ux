@@ -368,8 +368,9 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   await page.keyboard.press("=");
   const ownKey = await take("two canvases, the second zoomed by its own key");
   const ownKeyViews = await canvasViews(page);
+  // a key the first canvas's own keymap takes puts it in use; a modifier alone would not
   const first = await pointAtCanvas(page, 0);
-  await page.keyboard.press("Shift");
+  await page.keyboard.press("Home");
   await openMenu(page, "View");
   const zoomIn = await commandAt(page, "view.zoom(dir=1)");
   await page.mouse.click(zoomIn.x, zoomIn.y);
