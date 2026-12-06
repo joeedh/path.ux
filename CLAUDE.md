@@ -3,6 +3,7 @@
 HTML5 UI library with Blender RNA-style data binding.
 
 ## File Sizes
+
 - **Source file size:** when a source file exceeds **35 KB**, split it, using an
   intelligent subdirectory layout as needed. This does not apply to auto-generated files.
 
@@ -348,6 +349,13 @@ tag suffix that marks a custom element, default `-x`) and `allow` (tags to leave
 Only a literal tag is checked; a tag computed at runtime is left alone rather than guessed
 at. The receiver is not checked, because `createElement` is a static every subclass
 inherits and `document.createElement` leaves the widget in the same state.
+
+`buildtools/eslint-rules/no-raw-input-listeners.mjs` reports `addEventListener` calls and `on*`
+handlers (assigned, declared as class fields, or passed to `Object.assign`) for the DOM's pointer,
+mouse, wheel, click, touch, key, drag and drop, and input events, matched by exact name. Those
+listeners take input past every route path.ux can describe. A listener that is meant carries
+`// raw-listener: <reason>` on its line, or alone on the line above. It is also for consumers; this
+repo enables it only for `paint/`, as a warning.
 
 `package.json`'s `exports` routes `path.ux/eslint/<rule>` to
 `buildtools/eslint-rules/<rule>.mjs`, so a consuming app imports a rule by name rather than

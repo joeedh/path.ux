@@ -13,6 +13,7 @@ const { defineConfig, globalIgnores } = eslintConfig;
 //import { defineConfig } from 'eslint/config';
 
 import validDatapath from "./buildtools/eslint-rules/valid-datapath.mjs";
+import noRawInputListeners from "./buildtools/eslint-rules/no-raw-input-listeners.mjs";
 
 export default defineConfig([
   globalIgnores([
@@ -105,7 +106,8 @@ export default defineConfig([
     plugins: {
       pathux: {
         rules: {
-          "valid-datapath": validDatapath,
+          "valid-datapath"        : validDatapath,
+          "no-raw-input-listeners": noRawInputListeners,
           //"prefer-construct-element": preferConstructElement,
         },
       },
@@ -119,7 +121,9 @@ export default defineConfig([
     // The paint app has its own data API, catalogued by `pnpm run gen:paths:paint`.
     files: ["paint/**/*.ts"],
     rules: {
-      "pathux/valid-datapath": ["warn", { catalogPath: "generated/paint/api-paths.json" }],
+      "pathux/valid-datapath"        : ["warn", { catalogPath: "generated/paint/api-paths.json" }],
+      // the paint app's raw listeners, listed rather than failed (the C15 lint)
+      "pathux/no-raw-input-listeners": "warn",
     },
   },
   {
