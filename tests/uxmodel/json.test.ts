@@ -6,6 +6,7 @@ import {
   schemaToJSON,
   snapshotFromJSON,
   snapshotToJSON,
+  type ReadSchema,
   type SchemaJSON,
   type SnapshotJSON,
 } from "../../scripts/uxmodel/json";
@@ -34,9 +35,9 @@ function readBack(model: Model) {
   return schemaFromJSON(json, code);
 }
 
-function snapshotBack(snapshot: Snapshot, terms: ReadonlyMap<string, Term>): Snapshot {
+function snapshotBack(snapshot: Snapshot, schema: ReadSchema): Snapshot {
   const json = JSON.parse(JSON.stringify(snapshotToJSON(snapshot))) as SnapshotJSON;
-  return snapshotFromJSON(json, terms);
+  return snapshotFromJSON(json, schema);
 }
 
 // a trace has no JSON form yet, so its terms are found again by path for the read-back model
@@ -75,9 +76,10 @@ describe("the JSON form of a model", () => {
 
     it(`reads back a snapshot of the ${name} app with the same findings`, () => {
       const app = make();
-      const { model, terms } = readBack(app.model);
+      const read = readBack(app.model);
+      const { model } = read;
       const snapshot = app.snapshot();
-      const back = snapshotBack(snapshot, terms);
+      const back = snapshotBack(snapshot, read);
       expect(snapshotText(model, back)).toBe(snapshotText(app.model, snapshot));
       const rules = rulesFor(app.model, "desktop", houseRules);
       expect(check(model, rulesFor(model, "desktop", houseRules), { snapshot: back })).toEqual(
@@ -114,9 +116,10 @@ describe("the JSON form of a model", () => {
     doc.add("rect", "a");
     doc.add("ellipse", "b");
     doc.select(["s1"]);
-    const { model, terms } = readBack(app.model);
+    const read = readBack(app.model);
+    const { model } = read;
     const rules = rulesFor(model, "desktop", houseRules);
-    const snapshot = snapshotBack(app.snapshot(), terms);
+    const snapshot = snapshotBack(app.snapshot(), read);
     const text = [
       schemaText(model),
       rulesText(rules),

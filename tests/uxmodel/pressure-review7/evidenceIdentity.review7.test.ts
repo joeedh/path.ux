@@ -121,7 +121,7 @@ describe("review 7 B: a custom rule that looks up a term the model does not own"
     const read = readBack(schemaToJSON(app.model));
     const snapshot = snapshotFromJSON(
       JSON.parse(JSON.stringify(snapshotToJSON(app.snapshot()))),
-      read.terms
+      read
     );
     const out = check(read.model, rulesFor(read.model, "t", [armedRule()]), { snapshot });
     expect(out.filter((f) => f.rule === "armed").map((f) => `${f.status}: ${f.message}`)).toEqual([
@@ -133,7 +133,7 @@ describe("review 7 B: a custom rule that looks up a term the model does not own"
     const read = readBack(schemaToJSON(app.model), [armed]);
     const snapshot = snapshotFromJSON(
       JSON.parse(JSON.stringify(snapshotToJSON(app.snapshot()))),
-      read.terms
+      read
     );
     const out = check(read.model, rulesFor(read.model, "t", [armedRule()]), { snapshot });
     expect(statusOf(out, "armed")).toEqual(["observed"]);

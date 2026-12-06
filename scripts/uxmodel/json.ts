@@ -1,5 +1,6 @@
 import { nodeIdParts, nodeKeyOf, parseNodeId, printNodeId, type NodeIdParts } from "./ids";
 import { schemaProblems } from "./json_check";
+import { snapshotProblems } from "./json_snapshot_check";
 import { type MachineDef, type TransitionDef } from "./machine";
 import {
   Model,
@@ -629,22 +630,26 @@ export function snapshotToJSON(snapshot: Snapshot): SnapshotJSON {
 }
 
 /**
- * Reads a snapshot from its JSON form against the terms of the model it was taken from, such as
- * `ReadSchema.terms`. Throws for a path that names no term there.
+ * Reads a snapshot from its JSON form against the model it was taken from, as `schemaFromJSON`
+ * read it. Throws one error listing every problem `snapshotProblems` finds.
  */
-export function snapshotFromJSON(json: SnapshotJSON, terms: ReadonlyMap<string, Term>): Snapshot {
-  if (json.format !== SNAPSHOT_FORMAT || json.version !== JSON_VERSION) {
+export function snapshotFromJSON(json: SnapshotJSON, schema: ReadSchema): Snapshot {
+  const raw: unknown = json;
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    json.format !== SNAPSHOT_FORMAT ||
+    json.version !== JSON_VERSION
+  ) {
     throw new Error(`expected ${SNAPSHOT_FORMAT} version ${JSON_VERSION}`);
   }
-  const term = (path: string) => {
-    const found = terms.get(path);
-    if (found === undefined) {
-      throw new Error(`the snapshot records ${path}, which the model does not declare`);
-    }
-    return found;
-  };
+  const problems = snapshotProblems(json, schema);
+  if (problems.length > 0) {
+    const list = problems.map((problem) => `\n- ${problem}`).join("");
+    throw new Error(`the snapshot's JSON form is malformed:${list}`);
+  }
   return {
-    values    : valuesFromJSON(json.values, term),
+    values    : valuesFromJSON(json.values, (path) => schema.terms.get(path)!),
     commands  : new Map(json.commands.map(({ id, ...state }) => [id, state])),
     nodes     : new Map(json.nodes.map(({ id, ...state }) => [printNodeId(id), state])),
     openScopes: [...json.openScopes],

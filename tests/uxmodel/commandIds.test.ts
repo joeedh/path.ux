@@ -233,12 +233,13 @@ describe("command ids that carry arguments", () => {
     });
     expect(snapshotToJSON(snapshot).nodes.map((node) => node.id.subject)).toContain(ids.rename);
 
-    const { model, terms } = schemaFromJSON(JSON.parse(JSON.stringify(schemaToJSON(app.model))), {
+    const read = schemaFromJSON(JSON.parse(JSON.stringify(schemaToJSON(app.model))), {
       protocols: [],
       // the rules above name these terms, so the model read has to hold the same objects
       terms    : Object.values(S),
     });
-    const back = snapshotFromJSON(JSON.parse(JSON.stringify(snapshotToJSON(snapshot))), terms);
+    const { model } = read;
+    const back = snapshotFromJSON(JSON.parse(JSON.stringify(snapshotToJSON(snapshot))), read);
     expect(schemaText(model)).toBe(schemaText(app.model));
     expect(snapshotText(model, back)).toBe(snapshotText(app.model, snapshot));
     expect(check(model, rulesFor(model, "probe", rules), { snapshot: back })).toEqual(findings);

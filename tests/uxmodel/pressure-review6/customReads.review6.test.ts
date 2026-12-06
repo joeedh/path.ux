@@ -52,7 +52,7 @@ function readBack(terms: readonly Term[]) {
   const read = schemaFromJSON(json, { protocols: [], terms });
   const snapshot = snapshotFromJSON(
     JSON.parse(JSON.stringify(snapshotToJSON(app.snapshot()))),
-    read.terms
+    read
   );
   return { model: read.model, snapshot };
 }
