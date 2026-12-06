@@ -80,7 +80,7 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - B2, B4, B8, B9 and B10 follow from the plan as it stands and can start now.
 
 - [x] B1. A general trace rule form, which would also be the first invariant at the trace tier (R2, 3.7). The test is to express `quiet-press`, restoring rows and declared writes with it, and then to state "a tool slot returns to its value when a mode is left and entered again" with no change to the checker and no rule written as code (section 4, `Mode`).
-  - Done 2026-12-04 on the branch `uxmodel-trace-rules`, which has not landed. The rule kind is `trace` (3.7), and the record of the run is 12.4.
+  - Done 2026-12-04 on the branch `uxmodel-trace-rules`, which landed on 2026-12-05. The rule kind is `trace` (3.7), and the record of the run is 12.4.
   - The test passed. Against the paint app's UX review the form stated two of the nine findings about what an input changes, and B12 holds what it lacked.
   - A review with fresh context found five faults in the evaluator, all fixed. The limits that remain are listed in 12.4.
 - [x] B2. Test the solver against a brute-force evaluator on generated formulas (R3, section 7). Reviews found three false proofs by reading the code, after the solver's own tests had passed.
@@ -105,10 +105,12 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 
 - [x] C1. **Owner:** F1 comes first. It decides whether this group waits for the pressure test. Decided 2026-12-04: the group waits.
 - [x] C2. **Owner:** settle the decisions that block stage 1 of the paint app plan. Settled on 2026-12-04, and stage 1 is done. The app has to offer what the review's slice asked for: two instances of one editor, one command reachable by a button, a menu row and a hotkey, a refusal that resolves asynchronously, and a modal ToolOp that can be cancelled.
-- [ ] C3. **Owner:** where the implementation lives (question 6). scripts/uxmodel imports nothing from the rest of path.ux today, and the `pathux` barrel does not export it.
+- [x] C3. **Owner:** where the implementation lives (question 6). scripts/uxmodel imports nothing from the rest of path.ux today, and the `pathux` barrel does not export it.
+  - Decided 2026-12-05 for this project: scripts/uxmodel stays free of imports, the adapter goes beside it in scripts/uxadapter, and the barrel exports neither. What forgedcc needs is not decided.
 - [ ] C4. An action id on `HotKey`, so a key, a button and a menu row name one command (11.1 item 8, 11.4).
 - [ ] C5. `container.tool` disables its button from `canRun`. This needs a trigger for a new check, a state for a pending answer, and a constructed op (question 12, 11.1 item 1).
-- [ ] C6. **Owner**, before any id is built: whether an id's discriminator and its subject are two fields from the start (question 10), and whether keyed state can be added later without changing ids or bindings (question 5).
+- [x] C6. **Owner**, before any id is built: whether an id's discriminator and its subject are two fields from the start (question 10), and whether keyed state can be added later without changing ids or bindings (question 5).
+  - Decided 2026-12-05: a scope, a discriminator and a subject are three fields from the start. A command's id is its toolpath with its arguments. Keyed state stays deferred, and stage 4 of the paint app records where the app wanted it.
 - [ ] C7. Nodes from the builders for tool buttons, menu rows, path widgets and Areas, with ids made of a declared scope and a key (question 10, 11.1 items 1 and 2).
 - [ ] C8. State terms bound to datapaths and to accessors, including the types the data API lacks (question 13, 11.1 item 4).
 - [ ] C9. Change notification for closed predicates from path.ux's datapath watching, and a debug check of declared reads at the context and datapath boundary (question 4, 11.1 item 3).
@@ -182,7 +184,7 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 - [x] I8. The move to touch: a waiver written for desktop, and a rule that the move leaves with nothing to test (C6).
 - [x] I9. A `custom` rule is given the snapshot and the trace (D14).
 - [x] I10. Two faults in path.ux itself, apart from the model: a menu row's `StdUXMeta` record reads `disabled` while the menu writes `_disabled` (D9), and a binding whose only modifier is Meta never fires (B2). Decided by the owner on 2026-12-04: fix them now, on the branch `fix-menu-meta-and-meta-key`.
-  - Done 2026-12-04 on the branch `fix-menu-meta-and-meta-key`, in the worktree ../path.ux-fix-menu-meta-and-meta-key, with the same branch in `scripts/path-controller`. Not landed on `master`.
+  - Done 2026-12-04 on the branch `fix-menu-meta-and-meta-key`, in the worktree ../path.ux-fix-menu-meta-and-meta-key, with the same branch in `scripts/path-controller`. Landed on `master` on 2026-12-05, after `paint-app`, with the two probes that pinned the old behaviour changed to expect the fixed one.
   - The Meta fault was wider than the record says: no binding that names Meta ever ran, with or without another modifier.
   - Two probes on `uxmodel-trace-rules` pin these faults (the Meta test in tests/uxmodel/pressure-claude/b/keymap.test.ts, and H4 in tests/uxmodel/pressure/host.pressure.test.ts). Each has to assert the fixed behaviour once that branch is rebased over this one.
 - [x] I12. **Owner:** three faults are left after three rounds of fixes, and each depends on what a host does ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md), K1 to K3): a key row out of a machine's start state, a machine that an earlier one always shadows, and a click elsewhere during a gesture.

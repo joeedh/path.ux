@@ -220,13 +220,13 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - **A review of the UX follows as well, before any rule is written.** It records what is inconsistent or awkward in the running app. Stage 4 compares its rules against that record.
 - Faults found in path.ux are listed in this plan and fixed in the library.
 - **The reviews are recorded in [the stage 3 record](2026-12-04-paint-app-stage-3-record.md)**: the code reviews after milestones 3 and 6, what the builder fixed, and the UX faults that the code reviews found. The UX review is [a record of its own](2026-12-04-paint-app-ux-review.md).
-- **Where the stage stands.** The builder's six milestones and both rounds of review fixes are committed on `paint-app`, ending at `cbdc321a`. The owner tried the file dialogs by hand in Electron, NW.js and a browser on 2026-12-04, and marked the stage done. The branch has not landed on `master`.
+- **Where the stage stands.** The builder's six milestones and both rounds of review fixes are committed on `paint-app`, ending at `cbdc321a`. The owner tried the file dialogs by hand in Electron, NW.js and a browser on 2026-12-04, and marked the stage done. The branch landed on `master` on 2026-12-05 by rebase and fast-forward, 60 commits, not pushed.
 - Tasks B1, B4, B6 and B7 of the task list can run on the mock while this stage runs.
 
 ### Stage 4: the UX model on the desktop app — todo
 
 - **This stage gets its own detailed plan and pressure test** before work starts. That plan turns the table under "What it tests in the UX model" into acceptance checks.
-  - Written and pressure-tested on 2026-12-05: [the stage 4 plan](2026-12-05-paint-app-stage-4.md). It waits for the owner's decisions in its section 4.
+  - Written and pressure-tested on 2026-12-05: [the stage 4 plan](2026-12-05-paint-app-stage-4.md). The owner decided its section 4 the same day, and the stage is in progress.
 - Carry out group C of the task list against the app: nodes from the builders, state bound to datapaths, an action id on `HotKey`, buttons that disable from `canRun`, a machine table on a modal ToolOp, a trace recorder with stated boundaries, emission.
 - Write the app's desktop rule set, starting from the UX review of stage 3 and the prototype's house rules, and run the checker.
 - Fix the UX until the rules pass, and record each change with the finding that asked for it.

@@ -19,6 +19,7 @@ Sections 9 to 10. Section numbers are shared by every part, and the list of part
    - Whether `active` is one element, or an active object plus an active element in each participant.
    - Whether keyed state can be added later without changing ids or existing `implements` bindings. Deferring per-object modes is only safe if it can.
 6. **Where the language implementation lives and in what language.** It must run headless in Node and inside forgedcc; path.ux (TS) is the likely host, with coredcc supplying kinds and commands. Any coredcc change is for `forge-planner`. Grounding found that path.ux and coredcc each already expose a command catalog, refusal reasons and watched datapaths to TypeScript without a window (11.2, 11.5).
+   - Decided in part on 2026-12-05, for path.ux: scripts/uxmodel holds the language and imports nothing from the library, and scripts/uxadapter beside it holds what reads a path.ux app. What forgedcc needs is open.
 7. **Snapshot cost on large scenes.** Sampling policy for families, and what an LLM actually needs from a 3D snapshot.
 8. **Generated model view files:** checked in (stable, reviewable, can drift) or generated on demand (always current, needs a runnable build)?
    - _Prototype:_ the view files were checked in and a test compares them with a fresh emission, so they could not drift. That worked for two mock apps that build with no DOM, and it does not settle the question for a host whose builders need one.

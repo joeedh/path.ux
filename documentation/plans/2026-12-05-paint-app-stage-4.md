@@ -1,12 +1,12 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **pressure-tested on 2026-12-05, with the findings folded in. It waits for the owner's decisions in section 4.** Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Step 4.0 is done. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
 - The language is described in [the language plan](2026-12-03-ux-model-language.md). The checker it runs is on `master` since 2026-12-05 ([the record of the fixes](2026-12-05-ux-model-checker-fixes.md)).
 - The app is on the branch `paint-app`, in `paint/`. [The UX review](2026-12-04-paint-app-ux-review.md) holds 46 findings about it that nothing has fixed.
-- Section 10 lists what the pressure test changed.
+- [What the pressure test changed](2026-12-05-paint-app-stage-4-pressure-test.md) is a file of its own.
 
 ## 1. What the stage has to answer
 
@@ -60,26 +60,25 @@ Each is the planning session's choice and can be overruled.
 - **D11. A snapshot is not a schema of controls.** Controls that are built only in some state are collected over a stated list of states: each mode, with and without an active shape, with and without a second canvas. Commands, keys and menu rows are read with no input.
 - **D12. Two slices.** Slice A needs no recorder, no instances and no machines, and answers the first question of section 1 for keys and controls. Slice B adds the trace. The stage can stop after either.
 
-## 4. Decisions for the owner
+## 4. What the owner decided
 
-- **O1. Land `paint-app` and `fix-menu-meta-and-meta-key` on `master` before stage 4 starts.** Recommended.
-  - Both carry commits in the `scripts/path-controller` submodule, so landing either moves that submodule's default branch, which needs the owner's word.
-  - The two submodule commits are siblings, and their changes to `simple_events.ts` do not overlap. The second to land needs a rebase in the submodule and a new gitlink.
-  - The owner marked stage 3 done on 2026-12-04, and nothing else holds `paint-app` back.
-- **O2. Who does the work.** Recommended: the planning session runs Opus agents in a new worktree, as it did for the checker fixes, and has each step reviewed by an agent that did not see the work. The builder's session stands down, since from stage 4 on whoever works on the app sees the model.
-- **O3. Where the code lives (question 6, task C3).** Recommended for this project:
-  - `scripts/uxmodel/` stays free of imports from the rest of path.ux, as it is today.
+The owner decided all eight on 2026-12-05, each as the plan recommended.
+
+- **O1. `paint-app` and `fix-menu-meta-and-meta-key` are landed on `master`,** by rebase and fast-forward on 2026-12-05, and `master` of `scripts/path-controller` moved with them. Nothing is pushed.
+- **O2. Who does the work.** The planning session runs Opus agents in a new worktree, and has each step reviewed by an agent that did not see the work. The builder's session stands down.
+- **O3. Where the code lives (question 6, task C3).**
+  - `scripts/uxmodel/` stays free of imports from the rest of path.ux.
   - The adapter goes in a folder beside it, `scripts/uxadapter/`, and may import the library.
   - Neither is exported from the `pathux` barrel. `package.json`'s `exports` already reaches both through its catch-all.
-  - What forgedcc needs is not decided here.
-- **O4. Ids (questions 5 and 10, task C6).** Recommended: an id is a scope, a discriminator and a subject, held as three fields from the start, and printed as `scope/kind:subject`. Keyed state stays deferred, and the stage records each place where the app wanted it.
-- **O5. A command's id is its toolpath with its arguments.** Recommended. Without it, Move Up and Move Down are one command and no `requires` can describe either. It needs one library change: `container.tool` records the full path in the button's meta record.
-- **O6. Additions to the library for the recorder.** Recommended, behind a debug flag: an event when any tool starts and ends (an op that cannot be undone never reaches the toolstack, so nothing shows it ran), a count of `canRun` answers still pending, and a way to ask whether a debounce timer is pending.
-- **O7. What changes in the app before the first run.** Recommended: only what makes state visible, and nothing that changes behaviour.
+  - What forgedcc needs is not decided.
+- **O4. Ids (questions 5 and 10, task C6).** An id is a scope, a discriminator and a subject, held as three fields from the start, and printed as `scope/kind:subject`. Keyed state stays deferred, and the stage records each place where the app wanted it.
+- **O5. A command's id is its toolpath with its arguments.** `container.tool` records the full path in the button's meta record.
+- **O6. The library gains hooks for the recorder,** behind a debug flag: an event when any tool starts and ends, a count of `canRun` answers still pending, and a way to ask whether a debounce timer is pending.
+- **O7. Before the first run the app changes only in what makes state visible.**
   - Datapaths for the last refusal, the toolstack's position and each canvas's zoom and pan.
   - A term over a hash of a raster layer's pixels, read by the adapter in tests, since `revision` cannot show that a cancel restored anything.
   - An unsaved flag is new behaviour and waits for step 4.10.
-- **O8. How far step 4.10 goes.** Recommended: fix every fault that a rule states and the review also has, and every fault that only a rule found. Leave the review's findings about look and layout (U29 to U37 and U41 to U44) for a later pass.
+- **O8. Step 4.10 fixes** every fault that a rule states and the review also has, and every fault that only a rule found. The review's findings about look and layout (U29 to U37 and U41 to U44) wait for a later pass.
 
 ## 5. What is not in this stage
 
@@ -93,11 +92,13 @@ Each is the planning session's choice and can be overruled.
 
 Each step ends with typecheck, the unit tests, eslint and the app's Playwright specs passing, and with a review by an agent that did not see the work. A step's status is written here when it changes. `check.ts`, `machine_paths.ts` and `trace.ts` are near the 35 KB rule, so a step that adds to one splits it first.
 
-### 4.0 Ground — todo
+### 4.0 Ground — done 2026-12-05
 
-- [ ] Create the worktree and branch for the stage, from `master` once O1 is settled.
-- [ ] Record the baseline: test counts, and the size of `paint/` in lines.
-- [ ] Move the review's scripts and screenshots, and the builder's transcripts, from the builder's worktree into the main checkout, as the integration plan says.
+- [x] Both branches landed (O1). `master` passes typecheck, eslint and 1823 unit tests in 149 files.
+- [x] The two UX model probes that pinned the library's old behaviour now expect the fixed one.
+- [x] The review's scripts and screenshots, and the builder's transcripts, are copied to `paint/artifacts/` in the main checkout. The folder is ignored by git.
+- [x] The worktree for the stage is ../path.ux-uxmodel-paint, on the branch `uxmodel-paint-app`.
+- Baseline: `paint/` holds about 7,000 lines of TypeScript, `tests/paint/` 7 files, `playwright/paint/` 8 specs.
 
 ### Slice A: keys, controls and snapshots
 
@@ -259,21 +260,3 @@ A file of its own, `2026-12-05-paint-app-stage-4-record.md`, written in step 4.1
 - **The checks over a trace were not reviewed after their last fixes.** Steps 4.4 and 4.8 sort each finding by where the fault is, so a wrong claim by the checker is caught there and not passed to the app as a fault.
 - **Reading the model from the app can hide a fault.** Where the adapter reads a fact from the record the control itself uses, the two always agree. Each acceptance check compares against something else for that reason.
 - **Size.** Instances (4.5) and the recorder (4.6) are each far larger than their lines here. Slice A is the answer to that: it needs neither.
-
-## 10. What the pressure test changed
-
-A fresh agent read the first draft against the app, the library and the checker on 2026-12-05.
-
-- **Commands have arguments.** The draft took a toolpath for a command. O5 and the first tasks of step 4.2 are new.
-- **Section 2 described a cleaner app.** Six facts were wrong or missing: controls with raw handlers, bound widgets that write with no command, state with no datapath, a key outside any keymap, five more asynchronous commands, and which canvas the context names.
-- **The recorder cannot see when an input ends with what the library offers.** O6 and the wider definition in step 4.6 are new.
-- **`revision` never goes back.** The check that a cancel restores it could not pass. O7's pixel hash is new.
-- **The draft's D1 did not fit.** A false `when` lets a press fall through, and the app consumes it. The choice of op is made before any op exists. The stroke is on the toolstack from the press. D1 is rewritten.
-- **D4 has a count.** The pressure test read every `canRun` and sorted them, and D4 now gives its numbers.
-- **The key order is a small change**, and three of the draft's worries about it were unfounded.
-- **Controls are not all built at once.** D11 is new.
-- **Five acceptance checks could not fail**, and one named a check that does not exist. Section 7 is rewritten.
-- **The table in step 4.9** had six rows that depended on something no step built.
-- **The review's scripts cannot be replayed.** Step 4.7 writes new sessions.
-- **The steps are reordered into two slices**, after the pressure test's smaller first slice. D12 is new.
-- **O3's folder** moved beside `scripts/uxmodel/`, to keep that folder free of imports.
