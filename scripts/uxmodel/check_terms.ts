@@ -115,8 +115,11 @@ export function strayNames(model: Model, rules: RuleSet): string[] {
   const paths = clashes(terms, (term) => term.path);
   const names = clashes(kinds, (k) => k.name);
   return [
-    ...(paths.length === 0 ? [] : [`two different terms share the path ${paths.join(", ")}`]),
-    ...(names.length === 0 ? [] : [`two different kinds share the name ${names.join(", ")}`]),
+    ...new Set([
+      ...model.withdrawn,
+      ...(paths.length === 0 ? [] : [`two different terms share the path ${paths.join(", ")}`]),
+      ...(names.length === 0 ? [] : [`two different kinds share the name ${names.join(", ")}`]),
+    ]),
   ];
 }
 

@@ -448,6 +448,11 @@ export class Model {
    * reader's code did not supply them. The checker reports each one as unverified.
    */
   readonly missingGuarantees: string[] = [];
+  /**
+   * Why no result can stand for a model read from JSON, such as two terms its writer found at
+   * one path. The checker withdraws every result for each reason, as it does for the live model.
+   */
+  readonly withdrawn: string[] = [];
 
   addKind(k: Kind) {
     const known = this.kinds.get(k.name);

@@ -1,53 +1,66 @@
-import { nodeId, type NodeDef } from "./model";
+import { type NodeDef } from "./model";
 
 /**
- * A node id held as three fields, which prints as `scope/kind:subject`. A command id in the
- * subject may hold any character, so `layer.add(type='RASTER')` stays one subject.
+ * A node id held as fields, which prints as `scope/kind:subject`, or as `scope/subject` for a
+ * key with no kind. A command id in the subject may hold any character, so
+ * `layer.add(type='RASTER')` stays one subject.
  */
 export interface NodeIdParts {
-  /** The scope that holds the node. It holds no `/`. */
+  /** The scope that holds the node. */
   readonly scope: string;
-  /** Says what sort of node it is, such as `cmd`, `prop` or `item`. It holds no `/` and no `:`. */
-  readonly kind: string;
+  /**
+   * Says what sort of node it is, such as `cmd`, `prop` or `item`. It is non-empty and holds no
+   * `/` and no colon. Absent for a key that does not start with such a word and a colon.
+   */
+  readonly kind?: string;
   /** Names what the node stands for, such as a command id or a member's pattern. */
   readonly subject: string;
 }
 
-/** Prints a node id. Throws for a scope or a kind that the printed form cannot tell apart. */
-export function printNodeId(id: NodeIdParts): string {
-  if (id.scope === "" || id.scope.includes("/")) {
-    throw new Error(`the scope of a node id cannot be empty or hold a /: ${id.scope}`);
-  }
-  if (id.kind === "" || /[/:]/.test(id.kind)) {
-    throw new Error(`the kind of a node id cannot be empty or hold a / or a colon: ${id.kind}`);
-  }
-  return `${id.scope}/${id.kind}:${id.subject}`;
+const KIND_AND_SUBJECT = /^([^/:]+):([\s\S]*)$/;
+
+/** Splits a node's key into its kind and its subject. Every key splits, and joins back whole. */
+export function keyParts(key: string): Omit<NodeIdParts, "scope"> {
+  const match = KIND_AND_SUBJECT.exec(key);
+  return match === null ? { subject: key } : { kind: match[1], subject: match[2] };
+}
+
+/** Builds the key a model holds for a node, from the fields of its id. */
+export function nodeKeyOf(id: Omit<NodeIdParts, "scope">): string {
+  return id.kind === undefined ? id.subject : `${id.kind}:${id.subject}`;
 }
 
 /**
- * Reads a printed node id. The scope ends at the first `/` and the kind at the first colon after
- * it, and the rest is the subject. Returns undefined for text that `printNodeId` cannot print.
+ * Tells why fields cannot come from `keyParts`, or undefined when they can. Only such fields
+ * join into a key that splits back into the same fields.
+ */
+export function nodeIdProblem(id: NodeIdParts): string | undefined {
+  if (id.kind !== undefined && !/^[^/:]+$/.test(id.kind)) {
+    return `the kind of the node id ${printNodeId(id)} is empty or holds a / or a colon`;
+  }
+  if (id.kind === undefined && KIND_AND_SUBJECT.test(id.subject)) {
+    return `the node id ${printNodeId(id)} has no kind, but its subject starts with one`;
+  }
+  return undefined;
+}
+
+/** Prints a node id, as the model holds it. */
+export function printNodeId(id: NodeIdParts): string {
+  return `${id.scope}/${nodeKeyOf(id)}`;
+}
+
+/**
+ * Reads a printed node id. The scope ends at the first `/`, so a scope that holds a slash does
+ * not come back, although the text prints back whole. Returns undefined for text with no `/`.
  */
 export function parseNodeId(text: string): NodeIdParts | undefined {
   const slash = text.indexOf("/");
-  const colon = slash < 0 ? -1 : text.indexOf(":", slash + 1);
-  if (slash <= 0 || colon < 0) {
-    return undefined;
-  }
-  const kind = text.slice(slash + 1, colon);
-  if (kind === "" || kind.includes("/")) {
-    return undefined;
-  }
-  return { scope: text.slice(0, slash), kind, subject: text.slice(colon + 1) };
+  return slash < 0
+    ? undefined
+    : { scope: text.slice(0, slash), ...keyParts(text.slice(slash + 1)) };
 }
 
-/** Reads the three fields of a node's id, as the model holds it by scope and key. */
-export function nodeIdParts(node: Pick<NodeDef, "scope" | "key">): NodeIdParts | undefined {
-  const parts = parseNodeId(nodeId(node));
-  return parts?.scope === node.scope ? parts : undefined;
-}
-
-/** Builds the key a model holds for a node, from the three fields of its id. */
-export function nodeKeyOf(id: NodeIdParts): string {
-  return printNodeId(id).slice(id.scope.length + 1);
+/** Reads the fields of a node's id, as the model holds it by scope and key. */
+export function nodeIdParts(node: Pick<NodeDef, "scope" | "key">): NodeIdParts {
+  return { scope: node.scope, ...keyParts(node.key) };
 }

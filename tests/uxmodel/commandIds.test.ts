@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { check, rulesFor, type Finding } from "../../scripts/uxmodel/check";
 import { schemaText, snapshotText } from "../../scripts/uxmodel/emit";
-import { nodeIdParts, parseNodeId, printNodeId } from "../../scripts/uxmodel/ids";
+import { nodeIdParts, nodeIdProblem, parseNodeId, printNodeId } from "../../scripts/uxmodel/ids";
 import {
   schemaFromJSON,
   schemaToJSON,
@@ -191,14 +191,16 @@ describe("command ids that carry arguments", () => {
     expect(parseNodeId("canvas/cmd:" + ids.rename)?.subject).toBe(ids.rename);
     for (const [id, node] of app.model.nodes) {
       const parts = nodeIdParts(node);
-      expect(parts).toBeDefined();
-      expect(printNodeId(parts!)).toBe(id);
+      expect(nodeIdProblem(parts)).toBeUndefined();
+      expect(printNodeId(parts)).toBe(id);
     }
     expect(parseNodeId("canvas.menu.layer/cmd:menu: up")?.subject).toBe("menu: up");
     expect(parseNodeId("canvas")).toBeUndefined();
-    expect(parseNodeId("a/b/c:d")).toBeUndefined();
-    expect(() => printNodeId({ scope: "a/b", kind: "cmd", subject: "x" })).toThrow();
-    expect(() => printNodeId({ scope: "a", kind: "c:d", subject: "x" })).toThrow();
+    // a key with no kind is all subject, and so is one with a slash before its colon
+    expect(parseNodeId("a/b/c:d")).toEqual({ scope: "a", subject: "b/c:d" });
+    expect(parseNodeId("a/save")).toEqual({ scope: "a", subject: "save" });
+    expect(nodeIdProblem({ scope: "a", kind: "c:d", subject: "x" })).toBeDefined();
+    expect(nodeIdProblem({ scope: "a", subject: "c:d" })).toBeDefined();
   });
 
   it("pass the static checks", () => {

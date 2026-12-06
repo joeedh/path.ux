@@ -1,8 +1,7 @@
-import { nodeKeyOf, parseNodeId, printNodeId, type NodeIdParts } from "./ids";
+import { nodeIdParts, nodeKeyOf, parseNodeId, printNodeId, type NodeIdParts } from "./ids";
 import { type MachineDef, type TransitionDef } from "./machine";
 import {
   Model,
-  nodeId,
   type CommandDef,
   type EventPattern,
   type KeyBinding,
@@ -25,16 +24,26 @@ import { type Kind } from "./types";
 import {
   JsonLookup,
   JsonNames,
+  liftNonFinite,
+  restoreNonFinite,
   valuesFromJSON,
   valuesToJSON,
   type KindJSON,
+  type NonFiniteJSON,
   type PredJSON,
   type TermJSON,
   type TypeJSON,
   type ValueJSON,
 } from "./json_values";
 
-export type { KindJSON, PredJSON, TermJSON, TypeJSON, ValueJSON } from "./json_values";
+export type {
+  KindJSON,
+  NonFiniteJSON,
+  PredJSON,
+  TermJSON,
+  TypeJSON,
+  ValueJSON,
+} from "./json_values";
 
 export const SCHEMA_FORMAT = "uxmodel.schema";
 export const SNAPSHOT_FORMAT = "uxmodel.snapshot";
@@ -58,11 +67,11 @@ export type NodeJSON = Omit<NodeDef, "scope" | "key" | "writes"> & {
   readonly writes?: readonly string[];
 };
 
-/** Splits a node id into its three fields, and throws for one that has no such form. */
-function idToJSON(text: string, scope?: string): NodeIdParts {
+/** Splits a recorded node id into its fields, and throws for text that holds no `/`. */
+function idToJSON(text: string): NodeIdParts {
   const parts = parseNodeId(text);
-  if (parts === undefined || (scope !== undefined && parts.scope !== scope)) {
-    throw new Error(`the node id ${text} does not have the form scope/kind:subject`);
+  if (parts === undefined) {
+    throw new Error(`the node id ${text} holds no /, so it names no node of a model`);
   }
   return parts;
 }
@@ -176,6 +185,10 @@ export interface SchemaJSON {
   readonly definitions: readonly { readonly term: string; readonly is: PredJSON }[];
   readonly hostNotes: readonly string[];
   readonly problems: readonly string[];
+  /** Why no result read from this form can stand, such as two terms that share a path. */
+  readonly withdrawn: readonly string[];
+  /** The numbers JSON cannot write, each written as 0 at its place and held here. */
+  readonly nonFinite: readonly NonFiniteJSON[];
 }
 
 export interface SnapshotJSON {
@@ -347,8 +360,10 @@ function machineFromJSON(lookup: JsonLookup, json: MachineJSON): MachineDef {
 }
 
 /**
- * Writes a model in its JSON form. Throws when two different terms share a path or two different
- * kinds share a name, since the form names each by that alone.
+ * Writes a model in its JSON form, for every model `Model` accepts. The form names a term by its
+ * path and a kind by its name, so of two objects with one name it keeps the first and lists the
+ * clash under `withdrawn`. A model read from such a form decides nothing, and nor does the live
+ * model.
  */
 export function schemaToJSON(model: Model): SchemaJSON {
   const names = new JsonNames();
@@ -361,7 +376,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
   }));
   const commands = [...model.commands.values()].map((def) => commandToJSON(names, def));
   const nodes = [...model.nodes.values()].map(({ scope, key, writes, ...rest }): NodeJSON => ({
-    id: idToJSON(nodeId({ scope, key }), scope),
+    id: nodeIdParts({ scope, key }),
     ...rest,
     ...(writes === undefined ? {} : { writes: writes.map((term) => names.term(term)) }),
   }));
@@ -408,7 +423,7 @@ export function schemaToJSON(model: Model): SchemaJSON {
     is  : names.pred(definition.is),
   }));
   const terms = names.termsJSON();
-  return {
+  const form = {
     format : SCHEMA_FORMAT,
     version: JSON_VERSION,
     kinds  : names.kindsJSON(),
@@ -433,7 +448,10 @@ export function schemaToJSON(model: Model): SchemaJSON {
     definitions,
     hostNotes: [...model.hostNotes],
     problems : [...model.problems],
-  };
+    withdrawn: [...new Set([...model.withdrawn, ...names.clashes()])],
+  } as const;
+  const { json, nonFinite } = liftNonFinite(form);
+  return { ...json, nonFinite };
 }
 
 /** A model read from its JSON form, with every term the form names. */
@@ -472,9 +490,14 @@ export interface SchemaCode {
  * records are kept as they are and none is added, so a reader that checks the model sees what
  * the writer's checker saw.
  */
-export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
-  if (json.format !== SCHEMA_FORMAT || json.version !== JSON_VERSION) {
+export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema {
+  if (input.format !== SCHEMA_FORMAT || input.version !== JSON_VERSION) {
     throw new Error(`expected ${SCHEMA_FORMAT} version ${JSON_VERSION}`);
+  }
+  const json = structuredClone(input);
+  const unplaced = restoreNonFinite(json, json.nonFinite);
+  if (unplaced.length > 0) {
+    throw new Error(unplaced.join("; "));
   }
   const { protocols } = code;
   const lookup = new JsonLookup(json.kinds, json.terms, code.terms, code.kinds);
@@ -570,6 +593,7 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
   );
   model.hostNotes.push(...json.hostNotes);
   model.problems.push(...json.problems);
+  model.withdrawn.push(...json.withdrawn);
   return { model, terms: lookup.terms };
 }
 

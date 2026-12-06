@@ -175,7 +175,7 @@ describe("the JSON form of a model", () => {
     expect(supplied.missingGuarantees).toEqual([]);
   });
 
-  it("refuses two different terms with one path, and a value it cannot hold", () => {
+  it("records two different terms with one path, and refuses a value it cannot hold", () => {
     const app = makeDiagramApp().app;
     app.model.addCommand({
       id    : "probe.twin",
@@ -183,7 +183,10 @@ describe("the JSON form of a model", () => {
       opaque: true,
       reads : [state("probe.twin", bool), state("probe.twin", num)],
     });
-    expect(() => schemaToJSON(app.model)).toThrow(/share the path probe.twin/);
+    // the form keeps one of them, and a model read from it decides nothing, as the live one
+    expect(schemaToJSON(app.model).withdrawn).toEqual([
+      "two different terms share the path probe.twin",
+    ]);
 
     const term = state("probe.map", num);
     const snapshot: Snapshot = {

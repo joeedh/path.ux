@@ -58,42 +58,108 @@ export type ValueJSON =
   | { readonly list: readonly ValueJSON[] }
   | { readonly record: Readonly<Record<string, ValueJSON>> };
 
-function finite(n: number, where: string): number {
-  if (!Number.isFinite(n)) {
-    throw new Error(`${where} holds ${n}, which the JSON form cannot write`);
-  }
-  return n;
+/** A number JSON cannot write, held apart from the form with the place it belongs. */
+export interface NonFiniteJSON {
+  /** The keys and indices that lead from the top of the form to the number. */
+  readonly at: readonly (string | number)[];
+  readonly value: "NaN" | "Infinity" | "-Infinity";
 }
 
-function scalar(value: Scalar, where: string): Scalar {
-  return typeof value === "number" ? finite(value, where) : value;
+function isPlain(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Copies a form with every number JSON cannot write replaced by 0, and lists each one apart, so
+ * that `restoreNonFinite` puts it back.
+ */
+export function liftNonFinite<T>(json: T): {
+  readonly json: T;
+  readonly nonFinite: NonFiniteJSON[];
+} {
+  const nonFinite: NonFiniteJSON[] = [];
+  const walk = (value: unknown, at: (string | number)[]): unknown => {
+    if (typeof value === "number" && !Number.isFinite(value)) {
+      nonFinite.push({
+        at,
+        value: Number.isNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity",
+      });
+      return 0;
+    }
+    if (Array.isArray(value)) {
+      return value.map((item, i) => walk(item, [...at, i]));
+    }
+    if (isPlain(value)) {
+      return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, walk(item, [...at, key])])
+      );
+    }
+    return value;
+  };
+  return { json: walk(json, []) as T, nonFinite };
+}
+
+/**
+ * Puts back the numbers `liftNonFinite` held apart, in place. Returns a problem for an entry
+ * whose place does not hold the 0 that stands for it.
+ */
+export function restoreNonFinite(json: unknown, nonFinite: readonly NonFiniteJSON[]): string[] {
+  const problems: string[] = [];
+  for (const entry of nonFinite) {
+    const parent = entry.at
+      .slice(0, -1)
+      .reduce<unknown>(
+        (at, key) =>
+          typeof at === "object" && at !== null ? (at as Record<string, unknown>)[key] : undefined,
+        json
+      );
+    const key = entry.at[entry.at.length - 1];
+    const holder = parent as Record<string | number, unknown> | undefined;
+    if (
+      key === undefined ||
+      typeof parent !== "object" ||
+      parent === null ||
+      holder?.[key] !== 0 ||
+      !["NaN", "Infinity", "-Infinity"].includes(entry.value)
+    ) {
+      problems.push(`nonFinite names ${entry.at.join(".")}, which holds no 0 to replace`);
+      continue;
+    }
+    holder[key] = Number(entry.value);
+  }
+  return problems;
 }
 
 /**
  * Collects the terms and kinds that a JSON form names while it is written. The form names a term
- * by its path and a kind by its name, so two different declarations with one name are refused.
+ * by its path and a kind by its name. Of two different objects with one name it keeps the first,
+ * and `clashes` says why a model read from the form can then decide nothing.
  */
 export class JsonNames {
   private readonly termsByPath = new Map<string, Term>();
   private readonly kindsByName = new Map<string, Kind>();
+  private readonly clashedPaths = new Set<string>();
+  private readonly clashedNames = new Set<string>();
 
   term(term: Term): string {
     const known = this.termsByPath.get(term.path);
     if (known !== undefined && known !== term) {
-      throw new Error(
-        `two different terms share the path ${term.path}, and the JSON form names a term by its path`
-      );
+      this.clashedPaths.add(term.path);
     }
-    this.termsByPath.set(term.path, term);
+    if (known === undefined) {
+      this.termsByPath.set(term.path, term);
+    }
     return term.path;
   }
 
   kind(k: Kind): string {
     const known = this.kindsByName.get(k.name);
     if (known !== undefined && known !== k) {
-      throw new Error(
-        `two different kinds share the name ${k.name}, and the JSON form names a kind by its name`
-      );
+      this.clashedNames.add(k.name);
     }
     if (known === undefined) {
       // a parent is written before its children, so that a reader meets it first
@@ -134,7 +200,6 @@ export class JsonNames {
   }
 
   pred(pred: Pred): PredJSON {
-    const where = "a predicate";
     switch (pred.op) {
       case "const":
         return { op: "const", value: pred.value };
@@ -145,19 +210,19 @@ export class JsonNames {
         return { op: "not", arg: this.pred(pred.arg) };
       case "eq":
       case "contains":
-        return { op: pred.op, term: this.term(pred.term), value: scalar(pred.value, where) };
+        return { op: pred.op, term: this.term(pred.term), value: pred.value };
       case "in":
         return {
           op    : "in",
           term  : this.term(pred.term),
-          values: pred.values.map((value) => scalar(value, where)),
+          values: [...pred.values],
         };
       case "is":
         return { op: "is", term: this.term(pred.term), tag: pred.tag };
       case "empty":
         return { op: "empty", term: this.term(pred.term) };
       case "atLeast":
-        return { op: "atLeast", term: this.term(pred.term), n: finite(pred.n, where) };
+        return { op: "atLeast", term: this.term(pred.term), n: pred.n };
       case "within":
       case "member":
         return { op: pred.op, term: this.term(pred.term), of: this.term(pred.of) };
@@ -170,8 +235,18 @@ export class JsonNames {
       path: term.path,
       type: this.type(term.type),
       fact: term.fact,
-      ...(term.none === undefined ? {} : { none: scalar(term.none, `the term ${term.path}`) }),
+      ...(term.none === undefined ? {} : { none: term.none }),
     }));
+  }
+
+  /** Says, as the checker does, which paths and names two different objects share. */
+  clashes(): string[] {
+    const paths = [...this.clashedPaths];
+    const names = [...this.clashedNames];
+    return [
+      ...(paths.length === 0 ? [] : [`two different terms share the path ${paths.join(", ")}`]),
+      ...(names.length === 0 ? [] : [`two different kinds share the name ${names.join(", ")}`]),
+    ];
   }
 
   /** Lists every kind named so far, each after its parent. Call it after `termsJSON`. */
