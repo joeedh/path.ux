@@ -385,7 +385,8 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   // the unique-keys rule reports a key that appears twice, where one is applied
   const keysRule = rules.rules.some((rule) => rule.kind === "unique-keys");
   const unknownStarts: string[] = [];
-  for (const problem of model.problems) {
+  const modelProblems = [...model.problems, ...model.routeProblems()];
+  for (const problem of modelProblems) {
     if (keysRule && problem.includes("appears twice")) {
       continue;
     }
@@ -576,7 +577,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   // any result may rest on the declaration a problem is about, and a problem only the JSON form
   // states is not confirmed here, so it withdraws without being reported
   const exempt = new Set([...unknownStarts, ...deadRows(model)]);
-  const problems = [...new Set([...model.problems, ...model.formProblems])].filter(
+  const problems = [...new Set([...modelProblems, ...model.formProblems])].filter(
     (problem) => !exempt.has(problem)
   );
   return withdrawForStrayNames(withdraw(settled, problems), strayNames(model, rules, evidence));

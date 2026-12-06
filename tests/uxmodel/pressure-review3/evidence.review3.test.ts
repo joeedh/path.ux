@@ -230,12 +230,15 @@ describe("review 3: the five small fixes", () => {
       anyOf   : ["button"],
     };
     // the host's `items` records the family's route before the model refuses the family.
-    // Review 8: the refused family withdraws the route's proof
+    // Review 8: the route names a node the model lacks, and the problems withdraw its proof
     const problem =
       "the key pattern item:A*B/* in the scope ed has 2 wildcards, and a family pattern has exactly one";
+    const lost =
+      "the button route to pick names the node ed/item:A*B/*, which the model does not declare";
     expect(show(run(app, [route]), "well-formed", "rt")).toEqual([
       `violated well-formed model: ${problem}`,
-      `unverified rt pick: reachable by button, but ${problem}`,
+      `violated well-formed model: ${lost}`,
+      `unverified rt pick: reachable by button, but ${problem}; ${lost}`,
     ]);
     expect(app.model.families).toEqual([]);
   });

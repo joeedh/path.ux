@@ -617,6 +617,57 @@ export class Model {
     return this.routes.filter((route) => route.command === command);
   }
 
+  /**
+   * Lists the routes that disagree with the node they name. A button or menu route names a node,
+   * or a family's pattern, in its own scope that runs its command. A gesture route names a
+   * surface that holds its machine, and a row of that machine runs its command. A route is
+   * often recorded before its node, so this is asked once the model is complete.
+   */
+  routeProblems(): string[] {
+    return this.routes.flatMap((route) => {
+      const at = `the ${route.via} route to ${route.command}`;
+      if (route.via === "hotkey") {
+        return [];
+      }
+      if (route.via === "gesture") {
+        // a gesture route may leave its surface to be found through its machine
+        const def = route.machine === undefined ? undefined : this.machines.get(route.machine);
+        const surfaces =
+          route.node === undefined
+            ? [...this.surfaces.values()]
+            : [...this.surfaces.values()].filter((surface) => surface.node === route.node);
+        const named = route.machine ?? "(none)";
+        if (def === undefined || !surfaces.some((surface) => surface.machines.includes(def.id))) {
+          return [
+            route.node === undefined
+              ? `${at} names the machine ${named}, which no surface holds`
+              : `${at} names the machine ${named}, which the surface ${route.node} does not hold`,
+          ];
+        }
+        return def.transitions.some((t) => t.command === route.command)
+          ? []
+          : [`${at} names the machine ${def.id}, which has no row that runs ${route.command}`];
+      }
+      if (route.node === undefined) {
+        return [`${at} names no node`];
+      }
+      const node =
+        this.nodes.get(route.node) ??
+        this.families.find((family) => nodeId({ ...family, key: family.pattern }) === route.node);
+      if (node === undefined) {
+        return [`${at} names the node ${route.node}, which the model does not declare`];
+      }
+      if (node.scope !== route.scope) {
+        return [
+          `${at} is in the scope ${route.scope}, and names the node ${route.node} of the scope ${node.scope}`,
+        ];
+      }
+      return node.command === route.command
+        ? []
+        : [`${at} names the node ${route.node}, which runs ${node.command ?? "nothing"}`];
+    });
+  }
+
   /** Reads a term through its binding, for the predicate evaluator. */
   readonly env = (term: Term): unknown => this.bindings.get(term)?.read();
 }
