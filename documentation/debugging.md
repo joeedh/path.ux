@@ -492,3 +492,16 @@ Expected ID, not COMMA`.
 - **Fix.** Both restore through `Area._restoreAreaId`, which moves `idgen` past the restored id.
 - **How to tell.** `tests/areaIdRestore.test.ts` restores an id ahead of the generator and
   makes new areas until the generator passes it.
+
+## A Playwright spec in a worktree passes or fails against another checkout's build
+
+- **Symptom.** A spec run from one worktree gives a result that does not match its code. Seen
+  2026-12-05, when a spec passed in a worktree that had no `paint/dist` at all.
+- **Cause.** `playwright.config.ts` reuses a server that already listens on `PLAYWRIGHT_PORT`.
+  A server left running by an earlier run keeps serving the checkout it was started in, so a
+  run from a second worktree on the same port loads the first worktree's build.
+- **Fix.** Give each worktree its own port, and stop a server whose parent process has gone.
+- **How to tell.** Before a run, `Get-NetTCPConnection -State Listen | ? LocalPort -eq <port>`
+  shows whether a server is there. Compare the hash of
+  `http://localhost:<port>/paint/dist/app.js` with each worktree's file to see which checkout
+  it serves.
