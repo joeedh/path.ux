@@ -28,6 +28,7 @@ export interface TermJSON {
   readonly type: TypeJSON;
   readonly fact: boolean;
   readonly none?: Scalar;
+  readonly instanceOf?: string;
 }
 
 /** A predicate in the JSON form, with each term named by its path. */
@@ -241,6 +242,7 @@ export class JsonNames {
       type: this.type(term.type),
       fact: term.fact,
       ...(term.none === undefined ? {} : { none: term.none }),
+      ...(term.instanceOf === undefined ? {} : { instanceOf: term.instanceOf }),
     }));
   }
 
@@ -267,7 +269,11 @@ export class JsonNames {
 function sameTerm(a: Term, b: Term): boolean {
   const spell = (term: Term) => JSON.stringify(new JsonNames().type(term.type));
   return (
-    a.path === b.path && a.fact === b.fact && sameValue(a.none, b.none) && spell(a) === spell(b)
+    a.path === b.path &&
+    a.fact === b.fact &&
+    sameValue(a.none, b.none) &&
+    a.instanceOf === b.instanceOf &&
+    spell(a) === spell(b)
   );
 }
 
@@ -305,6 +311,7 @@ export class JsonLookup {
         type: this.type(entry.type),
         fact: entry.fact,
         ...(entry.none === undefined ? {} : { none: entry.none }),
+        ...(entry.instanceOf === undefined ? {} : { instanceOf: entry.instanceOf }),
       };
       const known = byPath.get(entry.path);
       if (known !== undefined && !sameTerm(known, built)) {

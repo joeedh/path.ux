@@ -427,6 +427,9 @@ export function schemaProblems(json: Obj): string[] {
       c.type(o.type, `terms[${i}].type`);
       c.bool(o, "fact", `terms[${i}]`);
       c.field(o, "none", `terms[${i}]`, isScalar, "a string, number or boolean", true);
+      if (o.instanceOf !== undefined) {
+        c.scope(o.instanceOf, `terms[${i}].instanceOf`);
+      }
     }
   });
   const commands = c
@@ -478,6 +481,7 @@ export function schemaProblems(json: Obj): string[] {
     if (o !== undefined) {
       c.str(o, "title", `scopes[${i}]`);
       c.oneOf(o, "kind", `scopes[${i}]`, SCOPE_KINDS);
+      c.bool(o, "instanced", `scopes[${i}]`, true);
       if (o.parent !== undefined) {
         c.scope(o.parent, `scopes[${i}].parent`);
       }

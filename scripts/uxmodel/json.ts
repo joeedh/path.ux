@@ -207,19 +207,37 @@ export interface SchemaJSON {
   readonly nonFinite: readonly NonFiniteJSON[];
 }
 
+/** One instance of an instanced scope in a snapshot's JSON form. */
+export interface InstanceJSON {
+  readonly id: string;
+  readonly scope: string;
+  readonly values: readonly (readonly [string, ValueJSON])[];
+  readonly openScopes?: readonly string[];
+}
+
+/**
+ * A snapshot in its JSON form. A node or a command answer that belongs to an instance names the
+ * instance in its own field, beside its id.
+ */
 export interface SnapshotJSON {
   readonly format: typeof SNAPSHOT_FORMAT;
   readonly version: typeof JSON_VERSION;
   readonly values: readonly (readonly [string, ValueJSON])[];
   readonly commands: readonly {
     readonly id: string;
+    readonly instance?: string;
     readonly enabled: boolean;
     readonly refusal?: string;
     readonly pending?: boolean;
   }[];
-  readonly nodes: readonly (NodeState & { readonly id: NodeIdParts })[];
+  readonly nodes: readonly (NodeState & {
+    readonly id: NodeIdParts;
+    readonly instance?: string;
+  })[];
   readonly openScopes: readonly string[];
   readonly activeScope?: string;
+  readonly instances?: readonly InstanceJSON[];
+  readonly activeInstance?: string;
 }
 
 function eventToJSON(names: JsonNames, pattern: EventPattern): EventPatternJSON {
@@ -663,14 +681,41 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
 
 /** Writes a snapshot in its JSON form. Throws for a value the form cannot hold. */
 export function snapshotToJSON(snapshot: Snapshot): SnapshotJSON {
+  const names = { term: (term: Term) => term.path };
+  const records = snapshot.instances ?? [];
   return {
     format    : SNAPSHOT_FORMAT,
     version   : JSON_VERSION,
-    values    : valuesToJSON(snapshot.values, { term: (term) => term.path }),
-    commands  : [...snapshot.commands].map(([id, state]) => ({ id, ...state })),
-    nodes     : [...snapshot.nodes].map(([id, state]) => ({ id: idToJSON(id), ...state })),
+    values    : valuesToJSON(snapshot.values, names),
+    commands: [
+      ...[...snapshot.commands].map(([id, state]) => ({ id, ...state })),
+      ...records.flatMap((record) =>
+        [...(record.commands ?? [])].map(([id, state]) => ({ id, instance: record.id, ...state }))
+      ),
+    ],
+    nodes: [
+      ...[...snapshot.nodes].map(([id, state]) => ({ id: idToJSON(id), ...state })),
+      ...records.flatMap((record) =>
+        [...(record.nodes ?? [])].map(([id, state]) => ({
+          id      : idToJSON(id),
+          instance: record.id,
+          ...state,
+        }))
+      ),
+    ],
     openScopes: [...snapshot.openScopes],
     ...(snapshot.activeScope === undefined ? {} : { activeScope: snapshot.activeScope }),
+    ...(snapshot.instances === undefined
+      ? {}
+      : {
+          instances: records.map((record) => ({
+            id    : record.id,
+            scope : record.scope,
+            values: valuesToJSON(record.values, names),
+            ...(record.openScopes === undefined ? {} : { openScopes: [...record.openScopes] }),
+          })),
+        }),
+    ...(snapshot.activeInstance === undefined ? {} : { activeInstance: snapshot.activeInstance }),
   };
 }
 
@@ -693,11 +738,41 @@ export function snapshotFromJSON(json: SnapshotJSON, schema: ReadSchema): Snapsh
     const list = problems.map((problem) => `\n- ${problem}`).join("");
     throw new Error(`the snapshot's JSON form is malformed:${list}`);
   }
+  const term = (path: string) => schema.terms.get(path)!;
+  const nodesOf = (instance?: string) =>
+    new Map(
+      json.nodes
+        .filter((entry) => entry.instance === instance)
+        .map(({ id, instance: _, ...state }) => [printNodeId(id), state])
+    );
+  const commandsOf = (instance?: string) =>
+    new Map(
+      json.commands
+        .filter((entry) => entry.instance === instance)
+        .map(({ id, instance: _, ...state }) => [id, state])
+    );
   return {
-    values    : valuesFromJSON(json.values, (path) => schema.terms.get(path)!),
-    commands  : new Map(json.commands.map(({ id, ...state }) => [id, state])),
-    nodes     : new Map(json.nodes.map(({ id, ...state }) => [printNodeId(id), state])),
+    values    : valuesFromJSON(json.values, term),
+    commands  : commandsOf(undefined),
+    nodes     : nodesOf(undefined),
     openScopes: [...json.openScopes],
     ...(json.activeScope === undefined ? {} : { activeScope: json.activeScope }),
+    ...(json.instances === undefined
+      ? {}
+      : {
+          instances: json.instances.map((record) => {
+            const nodes = nodesOf(record.id);
+            const commands = commandsOf(record.id);
+            return {
+              id    : record.id,
+              scope : record.scope,
+              values: valuesFromJSON(record.values, term),
+              ...(nodes.size === 0 ? {} : { nodes }),
+              ...(commands.size === 0 ? {} : { commands }),
+              ...(record.openScopes === undefined ? {} : { openScopes: [...record.openScopes] }),
+            };
+          }),
+        }),
+    ...(json.activeInstance === undefined ? {} : { activeInstance: json.activeInstance }),
   };
 }

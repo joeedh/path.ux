@@ -9,6 +9,7 @@ import {
 } from "./check_frame";
 import { concernsOf, familyToken } from "./check_touch";
 import { existence, familyOf, isUnstated, presentId, readableIn } from "./presence";
+import { everyInstance } from "./instances";
 import { type Profile } from "./machine";
 import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
 import {
@@ -25,14 +26,40 @@ import { implies, kindsExclude, satisfiable, witnessText } from "./solve";
 import { type TraceEvent } from "./trace";
 import { typeText } from "./types";
 
-/** Tests each definition against a snapshot, as an invariant is tested. */
-export function definitionsInSnapshot(model: Model, snapshot: Snapshot): Finding[] {
+/**
+ * Tests each definition against a snapshot, as an invariant is tested, leaving out the terms in
+ * `skip`. A definition of a term of an instanced scope that the snapshot cannot evaluate tested
+ * nothing, and says so.
+ */
+export function definitionsInSnapshot(
+  model: Model,
+  snapshot: Snapshot,
+  skip: ReadonlyMap<Term, string> = new Map()
+): Finding[] {
   return model.definitions.flatMap((definition): Finding[] => {
-    const ok = evalRecorded(definitionPred(definition), snapshot.values);
-    if (ok === undefined) {
+    const { term, is } = definition;
+    if (skip.has(term)) {
       return [];
     }
-    const { term, is } = definition;
+    const ok = evalRecorded(definitionPred(definition), snapshot.values);
+    if (ok === undefined) {
+      return term.instanceOf === undefined
+        ? []
+        : [
+            {
+              rule   : `definition:${term.path}`,
+              status : "unverified",
+              tier   : "snapshot",
+              subject: term.path,
+              message: `tested nothing: the snapshot records no value of ${termsOf(
+                definitionPred(definition)
+              )
+                .filter((t) => !snapshot.values.has(t))
+                .map((t) => t.path)
+                .join(", ")} for this instance`,
+            },
+          ];
+    }
     return [
       {
         rule   : `definition:${term.path}`,
@@ -380,17 +407,21 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
       "the snapshot",
     ]);
   }
+  // each instance a traced state records is read as that instance sees it
   (evidence.trace ?? []).forEach((event, i) => {
-    states.push([
-      event.before.values,
-      event.before.present ?? new Map(),
-      `the state before input ${i}`,
-    ]);
-    states.push([
-      event.after.values,
-      event.after.present ?? new Map(),
-      `the state after input ${i}`,
-    ]);
+    for (const [side, recorded] of [
+      ["before", event.before],
+      ["after", event.after],
+    ] as const) {
+      for (const { label, state } of everyInstance(model, recorded)) {
+        const where = label === undefined ? "" : ` in ${label}`;
+        states.push([
+          state.values,
+          state.present ?? new Map(),
+          `the state ${side} input ${i}${where}`,
+        ]);
+      }
+    }
   });
   const out: Finding[] = [];
   const decided = new Set<string>();

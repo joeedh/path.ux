@@ -201,6 +201,15 @@ export class EditorBuilder<CTX> {
     return this;
   }
 
+  /**
+   * Exposes state that each instance of this editor holds a value of, read for one instance by
+   * its id. The term names the editor's scope as the one it belongs to.
+   */
+  instanceState(term: Term, read: (instance: string) => unknown, options: StateOptions = {}): this {
+    this.app.bindInstance(term, read, options.watched ?? false);
+    return this;
+  }
+
   /** Exempts one subject from one rule, and says why. */
   waive(waiver: Waiver): this {
     this.app.model.waive(waiver);

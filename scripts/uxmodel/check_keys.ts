@@ -64,14 +64,17 @@ export function checkBorrowedKeys(
       ...frame.profile.assume,
       ...frame.assume,
     ]).filter((entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead");
-    for (const { candidate, verdict } of borrowed) {
+    for (const { candidate, verdict, reason } of borrowed) {
       const runs = `${candidate.chord} pressed in ${chain.scope} runs ${actionText(candidate)} from the keymap of ${candidate.borrowedFrom}`;
       out.push({
         rule   : rule.id,
         status : verdict === "live" ? "violated" : "unverified",
         tier   : "static",
         subject: `${chain.scope}: ${candidate.chord}`,
-        message: verdict === "live" ? runs : `could not decide whether ${runs}`,
+        message:
+          verdict === "live"
+            ? runs
+            : `could not decide whether ${runs}${reason === undefined ? "" : `: ${reason}`}`,
       });
     }
     if (borrowed.length === 0) {

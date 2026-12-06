@@ -1,8 +1,16 @@
 import { type RuleSet } from "./check";
 import { actionText, keyOrderText, normalizeChord } from "./keys";
 import { transitionText } from "./machine";
-import { implId, writesText, type Model, type Rule, type Snapshot } from "./model";
-import { predText } from "./predicate";
+import {
+  implId,
+  writesText,
+  type CommandState,
+  type Model,
+  type NodeState,
+  type Rule,
+  type Snapshot,
+} from "./model";
+import { predText, type Term } from "./predicate";
 import { traceRuleText } from "./trace_rules";
 import { namedTypesIn, typeDefinitionText, typeText } from "./types";
 
@@ -241,19 +249,35 @@ export function snapshotText(model: Model, snapshot: Snapshot): string {
   const lines = [
     `snapshot active ${snapshot.activeScope ?? "(none)"} open ${[...snapshot.openScopes].sort().join(", ")}`,
   ];
-  for (const term of byKey(model.terms.values(), (item) => item.path)) {
-    if (snapshot.values.has(term)) {
-      lines.push(`state ${term.path} = ${valueText(snapshot.values.get(term))}`);
+  // the state, answers and controls of the snapshot, or of one instance indented under it
+  const body = (
+    values: ReadonlyMap<Term, unknown>,
+    commands: ReadonlyMap<string, CommandState>,
+    nodes: ReadonlyMap<string, NodeState>,
+    indent: string
+  ) => {
+    for (const term of byKey(model.terms.values(), (item) => item.path)) {
+      if (values.has(term)) {
+        lines.push(`${indent}state ${term.path} = ${valueText(values.get(term))}`);
+      }
     }
-  }
-  for (const [id, state] of byKey(snapshot.commands, ([key]) => key)) {
-    const answer = state.enabled ? "enabled" : `disabled: ${state.refusal ?? ""}`;
-    lines.push(`command ${id} ${state.pending === true ? "pending" : answer}`);
-  }
-  for (const [id, state] of byKey(snapshot.nodes, ([key]) => key)) {
-    const present = state.present ? "present" : "absent";
-    const enabled = state.enabled ? "enabled" : `disabled: ${state.refusal ?? ""}`;
-    lines.push(`node ${id} ${present}${state.present ? ` ${enabled}` : ""}`);
+    for (const [id, state] of byKey(commands, ([key]) => key)) {
+      const answer = state.enabled ? "enabled" : `disabled: ${state.refusal ?? ""}`;
+      lines.push(`${indent}command ${id} ${state.pending === true ? "pending" : answer}`);
+    }
+    for (const [id, state] of byKey(nodes, ([key]) => key)) {
+      const present = state.present ? "present" : "absent";
+      const enabled = state.enabled ? "enabled" : `disabled: ${state.refusal ?? ""}`;
+      lines.push(`${indent}node ${id} ${present}${state.present ? ` ${enabled}` : ""}`);
+    }
+  };
+  body(snapshot.values, snapshot.commands, snapshot.nodes, "");
+  for (const record of byKey(snapshot.instances ?? [], (item) => item.id)) {
+    const open =
+      record.openScopes === undefined ? "" : ` open ${[...record.openScopes].sort().join(", ")}`;
+    const inUse = record.id === snapshot.activeInstance ? " in use" : "";
+    lines.push(`instance ${record.id} of ${record.scope}${inUse}${open}`);
+    body(record.values, record.commands ?? new Map(), record.nodes ?? new Map(), "  ");
   }
   return lines.join("\n");
 }

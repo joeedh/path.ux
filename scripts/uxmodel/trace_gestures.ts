@@ -53,7 +53,8 @@ export function exclusiveGestures(
     const taker =
       step?.machine ??
       (event.takenBy.startsWith("machine ") ? event.takenBy.slice("machine ".length) : undefined);
-    const stepCopy = step === undefined ? undefined : copyOf(model, step.machine, step.surface);
+    const stepCopy =
+      step === undefined ? undefined : copyOf(model, step.machine, step.surface, event.instance);
     // a step on a surface that does not list its machine is malformed, and tells nothing
     const stray = straySurface(model, event);
     // the copy that took the input: the one its step names, or else the machine's only copy away
@@ -64,7 +65,7 @@ export function exclusiveGestures(
         return stepCopy;
       }
       const away = [...walk.copies].filter(([, state]) => state !== walk.def.initial);
-      return away.length === 1 ? away[0][0] : copyOf(model, walk.def.id);
+      return away.length === 1 ? away[0][0] : copyOf(model, walk.def.id, undefined, event.instance);
     })();
 
     for (const walk of walks.values()) {

@@ -14,18 +14,29 @@ export interface Term {
    * check reads that value as unset, and a term that names one can be unset whatever its type.
    */
   readonly none?: Scalar;
+  /**
+   * The instanced scope the state belongs to. Such a term has one value for each instance of the
+   * scope, and a term without one is shared by every instance.
+   */
+  readonly instanceOf?: string;
 }
 
 export interface StateOptions {
   /** The value the host holds while the state is unset. */
   readonly none?: Scalar;
+  /** The instanced scope whose every instance holds a value of its own. */
+  readonly instanceOf?: string;
 }
 
 /** Declares application state the model can see. */
 export function state(path: string, type: StateType, options: StateOptions = {}): Term {
-  return options.none === undefined
-    ? { path, type, fact: false }
-    : { path, type, fact: false, none: options.none };
+  return {
+    path,
+    type,
+    fact: false,
+    ...(options.none === undefined ? {} : { none: options.none }),
+    ...(options.instanceOf === undefined ? {} : { instanceOf: options.instanceOf }),
+  };
 }
 
 /** Compares two values as `===` does, except that NaN equals NaN. */

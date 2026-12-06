@@ -28,6 +28,8 @@ export interface Finding {
   readonly given?: readonly string[];
   /** Names declarations a violation may have broken, besides its own rule. */
   readonly breaks?: readonly string[];
+  /** Names the instances whose state the finding read, where it read the state of one. */
+  readonly instance?: string;
 }
 
 /** Rules as data, plus the input platform they are checked under. */

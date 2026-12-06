@@ -1,3 +1,4 @@
+import { asSeenBy } from "./instances";
 import { isUnset, readValue, type Term } from "./predicate";
 import { type TraceState } from "./trace";
 import { type StateType } from "./types";
@@ -77,9 +78,11 @@ export function canonical(term: Term, value: unknown): string {
  * other, so it is listed as missing and not compared. `compared` counts the terms recorded in both.
  */
 export function compareStates(
-  before: TraceState,
+  earlier: TraceState,
   after: TraceState
 ): { changed: string[]; missing: string[]; compared: number } {
+  // two states of different inputs are compared as the later input's instance sees both
+  const before = asSeenBy(earlier, after);
   const changed: string[] = [];
   const missing: string[] = [];
   let compared = 0;

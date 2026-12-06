@@ -5,11 +5,12 @@ import { normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { writesText, type Model } from "./model";
-import { always, evalRecorded, predText, type Pred, type Term } from "./predicate";
+import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
 import { exclusiveGestures } from "./trace_gestures";
 import {
   copyOf,
   evalTraceRule,
+  NO_INSTANCE,
   noRowMatched,
   rowHandler,
   straySurface,
@@ -27,6 +28,14 @@ import {
   type Tally,
 } from "./trace_parts";
 import { compareStates } from "./trace_values";
+import {
+  definitionScopeProblems,
+  everyInstance,
+  instancedScope,
+  predReadsInstance,
+  unknownInstance,
+  unsureWrites,
+} from "./instances";
 
 /** Holds what a host could observe about itself at one moment. */
 export interface TraceState {
@@ -43,6 +52,21 @@ export interface TraceState {
    * shown is left out, and one left out is not compared.
    */
   readonly present?: ReadonlyMap<string, boolean>;
+  /** Every instance of an instanced scope that exists, as a snapshot's `instances` says. */
+  readonly instances?: readonly InstanceState[];
+  /** The instance in use, in whose context the answers in `enabled` were given. */
+  readonly activeInstance?: string;
+}
+
+/** One instance of an instanced scope at one moment of a trace. */
+export interface InstanceState {
+  readonly id: string;
+  readonly scope: string;
+  readonly values: ReadonlyMap<Term, unknown>;
+  /** The answers a host records here, as `InstanceRecord.commands` says. */
+  readonly enabled?: ReadonlyMap<string, boolean>;
+  /** Whether each control of the instance with a presence condition exists, by node id. */
+  readonly present?: ReadonlyMap<string, boolean>;
 }
 
 /** What the host did with one input, with its state before and after. */
@@ -51,6 +75,12 @@ export interface TraceEvent {
   readonly input: string;
   /** The editor scope that was active. */
   readonly scope?: string;
+  /**
+   * The instance the input belongs to. An input's instance is the one in use when the input
+   * arrived. A command it ran that writes a term of an instanced scope writes this instance's
+   * value.
+   */
+  readonly instance?: string;
   /** The part of the dispatch that took the input, or `nothing`. */
   readonly takenBy: string;
   readonly command?: string;
@@ -91,6 +121,9 @@ export function traceFindings(
   // one tally for each handler that declares its writes, keyed by the claim's id
   const handlers = new Map<string, { readonly subject: string; readonly tally: Tally }>();
   const derived = new Set(model.definitions.map((definition) => definition.term.path));
+  const misplaced = new Map(
+    [...definitionScopeProblems(model)].map(([term, problem]) => [term.path, problem])
+  );
   // the state of each copy of a machine, and the machines whose copies could not be told apart
   const machineState = new Map<string, string>();
   const untold = new Set<string>();
@@ -129,9 +162,11 @@ export function traceFindings(
   }
   for (const entry of strayWrites.unattributed) {
     const why =
-      entry.handler === UNNAMED_ROW
-        ? `the trace does not name the row of ${entry.event.takenBy} that ran with ${entry.subject}`
-        : `the handler ${entry.handler} that ran with ${entry.subject} declares no writes`;
+      entry.handler === NO_INSTANCE
+        ? `${unknownInstance(entry.event)}, so which instance's state ${entry.subject ?? "the control"} writes is not known`
+        : entry.handler === UNNAMED_ROW
+          ? `the trace does not name the row of ${entry.event.takenBy} that ran with ${entry.subject}`
+          : `the handler ${entry.handler} that ran with ${entry.subject} declares no writes`;
     writes.doubts.push(
       `input ${entry.index} (${entry.event.input}): ${entry.changed.join(", ")} changed, and ${why}, so the change is not attributed to ${entry.subject}`
     );
@@ -153,6 +188,8 @@ export function traceFindings(
     const { changed, missing, compared } = compareStates(event.before, event.after);
     const notCompared = (paths: readonly string[]) =>
       `${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} recorded on one side only and not compared`;
+    const noInstance = (paths: readonly string[]) =>
+      `${paths.join(", ")} changed, and ${unknownInstance(event)}, so whether it wrote its own instance's state is not known`;
 
     // the model's own answer to who takes a key has to match what the host did
     if (event.input.startsWith("key ") && event.scope !== undefined) {
@@ -172,9 +209,43 @@ export function traceFindings(
               : hit.keymap === undefined
                 ? "nothing"
                 : `keymap ${hit.keymap}`;
+      // with the other-editors fallback, a key reaches other editors' keymaps, and which instance
+      // of an instanced editor it reaches, this one's or another's, the model does not state
+      const own = [...(model.chains.get(scope)?.keymaps ?? []), model.keyFallbacks.screenKeymap];
+      const fallback = (taker: string | undefined) =>
+        taker !== undefined &&
+        !taker.startsWith("field ") &&
+        !taker.startsWith("machine ") &&
+        taker !== "nothing" &&
+        !own.some((keymap) => keymap !== undefined && taker === `keymap ${keymap}`);
+      const takerScopes = (taker: string | undefined) =>
+        fallback(taker)
+          ? [...model.chains.values()].flatMap((chain) =>
+              chain.keymaps.some((keymap) => taker === `keymap ${keymap}`)
+                ? [instancedScope(model, chain.scope) ?? []].flat()
+                : []
+            )
+          : [];
+      // the instanced scopes the fallback may reach; with one instance of each listed before the
+      // input, the instance it reaches is certain
+      const reached = new Set([
+        ...(fallback(expected) ? [instancedScope(model, scope) ?? []].flat() : []),
+        ...takerScopes(expected),
+        ...takerScopes(event.takenBy),
+      ]);
+      const listed = (scopeId: string) =>
+        event.before.instances === undefined
+          ? Infinity
+          : event.before.instances.filter((record) => record.scope === scopeId).length;
+      const otherInstance =
+        model.keyFallbacks.otherEditors && [...reached].some((scopeId) => listed(scopeId) > 1);
       if (expected === undefined) {
         keys.doubts.push(
           `${at}: a keymap condition reads ${hit.unread}, which was not recorded, so the model's answer is unknown`
+        );
+      } else if (otherInstance && expected !== event.takenBy) {
+        keys.doubts.push(
+          `${at}: the model says ${expected} takes it, and ${event.takenBy} did, but the fallback to other editors offers the key to an instanced editor, and which of its instances takes it the model does not state`
         );
       } else {
         keys.checked++;
@@ -194,8 +265,16 @@ export function traceFindings(
     if (previous !== undefined) {
       const drift = compareStates(previous.after, event.before);
       tested ||= drift.compared > 0;
-      if (drift.changed.length > 0) {
-        declared.faults.push(`before ${at}: ${drift.changed.join(", ")} changed outside any input`);
+      // a defined term in the wrong place may change with the instance in use
+      const moved = drift.changed.filter((path) => misplaced.has(path));
+      const drifted = drift.changed.filter((path) => !misplaced.has(path));
+      if (drifted.length > 0) {
+        declared.faults.push(`before ${at}: ${drifted.join(", ")} changed outside any input`);
+      }
+      for (const path of moved) {
+        declared.doubts.push(
+          `before ${at}: ${path} changed outside any input, and ${misplaced.get(path)}, so a change of the instance in use may have changed it`
+        );
       }
       if (drift.missing.length > 0) {
         declared.doubts.push(`before ${at}: ${notCompared(drift.missing)}`);
@@ -215,14 +294,19 @@ export function traceFindings(
       tested ||= compared > 0;
       const outside = (paths: readonly string[]) =>
         paths.filter((path) => !written.some((term) => term.path === path) && !derived.has(path));
-      const stray = outside(changed);
+      // an input that names no instance may have written another instance's copy of its term
+      const unsure = unsureWrites(event, written);
+      const stray = outside(changed).filter((path) => !unsure.has(path));
       const unseen = outside(missing);
+      const untold = outside(changed).filter((path) => unsure.has(path));
       if (stray.length > 0) {
         declared.faults.push(
           `${at}: ${stray.join(", ")} changed, and the control writes ${written.length === 0 ? "nothing" : `only ${writesText(written)}`}`
         );
       } else if (unseen.length > 0) {
         declared.doubts.push(`${at}: ${notCompared(unseen)}`);
+      } else if (untold.length > 0) {
+        declared.doubts.push(`${at}: ${noInstance(untold)}`);
       }
     }
     declared.checked += tested ? 1 : 0;
@@ -291,11 +375,13 @@ export function traceFindings(
       handlers.set(id, entry);
       const command = event.command === undefined ? undefined : model.commands.get(event.command);
       const allowed = new Set([...own.writes, ...(command?.writes ?? [])].map((term) => term.path));
+      const unsure = unsureWrites(event, [...own.writes, ...(command?.writes ?? [])]);
       const outside = (paths: readonly string[]) =>
         paths.filter((path) => !allowed.has(path) && !derived.has(path));
-      const stray = outside(changed);
+      const stray = outside(changed).filter((path) => !unsure.has(path));
+      const untold = outside(changed).filter((path) => unsure.has(path));
       const unseen = outside(missing);
-      handlerDoubted = stray.length + unseen.length > 0;
+      handlerDoubted = stray.length + unseen.length + untold.length > 0;
       if (stray.length > 0 && event.command !== undefined && command?.writes === undefined) {
         entry.tally.doubts.push(
           `${at}: ${stray.join(", ")} changed, and ${event.command} declares no writes, so the change is not attributed to the handler`
@@ -306,6 +392,8 @@ export function traceFindings(
         );
       } else if (stray.length === 0 && unseen.length > 0) {
         entry.tally.doubts.push(`${at}: ${notCompared(unseen)}`);
+      } else if (stray.length === 0 && untold.length > 0) {
+        entry.tally.doubts.push(`${at}: ${noInstance(untold)}`);
       } else if (stray.length === 0) {
         entry.tally.checked++;
       }
@@ -324,7 +412,7 @@ export function traceFindings(
     if (event.step !== undefined) {
       machines.checked++;
       const def = model.machines.get(event.step.machine);
-      const copy = copyOf(model, event.step.machine, event.step.surface);
+      const copy = copyOf(model, event.step.machine, event.step.surface, event.instance);
       const stray = straySurface(model, event);
       if (def === undefined) {
         machines.faults.push(`${at}: the machine ${event.step.machine} is not declared`);
@@ -416,13 +504,24 @@ export function traceFindings(
     }
     for (const invariant of invariants) {
       const entry = held.get(invariant.id)!;
+      // an invariant over the state of an instance holds in every instance the state records
+      const each = predReadsInstance(invariant.pred);
       for (const [side, values] of sides) {
-        const ok = evalRecorded(invariant.pred, values.values);
-        if (ok !== undefined) {
-          entry.checked++;
-        }
-        if (ok === false) {
-          entry.faults.push(`${side} ${at}: ${predText(invariant.pred)} does not hold`);
+        for (const { label, state } of each ? everyInstance(model, values) : [{ state: values }]) {
+          const ok = evalRecorded(invariant.pred, state.values);
+          if (ok !== undefined) {
+            entry.checked++;
+          } else if (each && invariant.id.startsWith("definition:")) {
+            // a definition of an instance's state is never skipped without a word
+            const unread = termsOf(invariant.pred).filter((term) => !state.values.has(term));
+            entry.doubts.push(
+              `${side} ${at}${label === undefined ? "" : ` in ${label}`}: tested nothing, as the state records no value of ${unread.map((term) => term.path).join(", ")}`
+            );
+          }
+          if (ok === false) {
+            const where = label === undefined ? "" : ` in ${label}`;
+            entry.faults.push(`${side} ${at}${where}: ${predText(invariant.pred)} does not hold`);
+          }
         }
       }
     }

@@ -2,6 +2,7 @@ import { normalizeChord } from "../keys";
 import { MachineRunner, rowProblem } from "../machine";
 import { Model, scope, type CommandState, type NodeState, type Snapshot } from "../model";
 import { always, evalPred, predText, type Pred, type Term } from "../predicate";
+import { instancedScope, isInstanced, ownAnswerCounts } from "../instances";
 import { spelledBy } from "../presence";
 import { type TraceEvent, type TraceState } from "../trace";
 import {
@@ -62,6 +63,13 @@ export class App<CTX> {
   readonly trace: TraceEvent[] = [];
   active?: Editor<CTX>;
   focus?: TextField;
+  /** The open instances of instanced editors, by instance id. */
+  readonly instances = new Map<string, Editor<CTX>>();
+  /** The instance in use, which an input belongs to. */
+  activeInstance?: string;
+  // the instance whose state the model's readers read, while one other than the one in use is read
+  private reading?: string;
+  private readonly instanceReaders = new Map<Term, (instance: string) => unknown>();
   private readonly keymapSpecs = new Map<string, KeymapSpec<CTX>>();
   private readonly chains = new Map<Editor<CTX>, KeymapSpec<CTX>[]>();
   private readonly ownKeys = new Map<Editor<CTX>, KeymapSpec<CTX>>();
@@ -155,8 +163,57 @@ export class App<CTX> {
    */
   derive(term: Term, is: Pred): this {
     this.model.bind(term, () => evalPred(is, this.model.env));
+    if (term.instanceOf !== undefined) {
+      // a term of an instanced scope is recorded for each instance, read with it pinned
+      this.instanceReaders.set(term, (id) => this.pinned(id, () => evalPred(is, this.model.env)));
+    }
     this.model.define(term, is);
     return this;
+  }
+
+  /** Binds a term that has one value for each instance, read for the instance in use. */
+  bindInstance(term: Term, read: (instance: string) => unknown, watched: boolean) {
+    this.instanceReaders.set(term, read);
+    this.model.bind(
+      term,
+      () => {
+        const id = this.reading ?? this.activeInstance;
+        return id === undefined ? undefined : read(id);
+      },
+      watched
+    );
+  }
+
+  /** Opens an instance of an instanced editor, as splitting an area does, and puts it in use. */
+  openInstance(editor: Editor<CTX>, id: string): this {
+    this.instances.set(id, editor);
+    this.useInstance(id);
+    return this;
+  }
+
+  /**
+   * Puts an instance in use, so that the inputs that follow belong to it. While a gesture is in
+   * progress the instance in use stays, and this returns false.
+   */
+  useInstance(id: string): boolean {
+    const editor = this.instances.get(id);
+    if (editor === undefined || this.owner() !== undefined) {
+      return false;
+    }
+    this.active = editor;
+    this.activeInstance = id;
+    return true;
+  }
+
+  // runs `read` with the model's readers reading one instance
+  private pinned<T>(id: string, read: () => T): T {
+    const was = this.reading;
+    this.reading = id;
+    try {
+      return read();
+    } finally {
+      this.reading = was;
+    }
   }
 
   /** Tells the watchers of a piece of state that it changed. */
@@ -169,6 +226,11 @@ export class App<CTX> {
     this.editors.push(editor);
     this.active ??= editor;
     this.model.addScope(editor.scope);
+    if (editor.scope.instanced === true) {
+      this.model.hostNotes.push(
+        `instances: ${editor.scope.id} may be open several times; an input belongs to the instance in use, a popup of an instance is open only while it is in use, and the instance in use does not change while a gesture is in progress`
+      );
+    }
     editor.build(new EditorBuilder(this, editor));
     // a surface is declared once its editor is built, raw handlers and all
     for (const [node, surface] of this.surfaces) {
@@ -232,28 +294,22 @@ export class App<CTX> {
     return undefined;
   }
 
-  private observe(): TraceState {
-    const values = new Map<Term, unknown>();
-    for (const binding of this.model.bindings.values()) {
-      values.set(binding.term, copy(binding.read()));
-    }
-    const enabled = new Map<string, boolean>();
-    for (const def of this.tools.values()) {
-      enabled.set(def.id, this.refusal(def) === undefined);
-    }
-    // the controls whose presence depends on state, family members included, listed only while
-    // their scope is shown
+  // the controls whose presence depends on state, family members included, listed only while
+  // their scope is shown; `own` picks those of one instanced scope, or of none
+  private presentNodes(own: string | undefined): Map<string, boolean> {
     const present = new Map<string, boolean>();
+    const mine = (scopeId: string) => instancedScope(this.model, scopeId) === own;
     for (const [id, node] of this.model.nodes) {
-      if (node.present !== undefined && this.isOpen(node.scope)) {
+      if (node.present !== undefined && mine(node.scope) && this.isOpen(node.scope)) {
         present.set(id, this.isPresent(id));
       }
     }
     for (const family of this.families) {
       const members = this.model.env(family.members);
-      const shown = this.isOpen(family.prefix.slice(0, family.prefix.indexOf("/")));
+      const scopeId = family.prefix.slice(0, family.prefix.indexOf("/"));
       if (
-        shown &&
+        mine(scopeId) &&
+        this.isOpen(scopeId) &&
         this.model.presenceOf(`${family.prefix}*`) !== undefined &&
         members instanceof Set
       ) {
@@ -262,12 +318,62 @@ export class App<CTX> {
         }
       }
     }
+    return present;
+  }
+
+  // the answers of every command, or of those a host records in an instance of `scope`
+  private answers(scope?: string): Map<string, CommandState> {
+    const out = new Map<string, CommandState>();
+    for (const def of this.tools.values()) {
+      if (scope !== undefined && !ownAnswerCounts(this.model, def.id, scope)) {
+        continue;
+      }
+      const refused = this.refusal(def);
+      out.set(def.id, { enabled: refused === undefined, refusal: refused?.reason });
+    }
+    return out;
+  }
+
+  // the values of the terms that belong to one instance's scope
+  private instanceValues(id: string, scopeId: string): Map<Term, unknown> {
+    return new Map(
+      [...this.instanceReaders]
+        .filter(([term]) => term.instanceOf === scopeId)
+        .map(([term, read]) => [term, copy(read(id))])
+    );
+  }
+
+  private observe(): TraceState {
+    const values = new Map<Term, unknown>();
+    for (const binding of this.model.bindings.values()) {
+      if (binding.term.instanceOf === undefined) {
+        values.set(binding.term, copy(binding.read()));
+      }
+    }
+    const enabled = new Map([...this.answers()].map(([id, state]) => [id, state.enabled]));
+    const present = this.presentNodes(undefined);
+    const instances = [...this.instances].map(([id, editor]) =>
+      this.pinned(id, () => {
+        const own = this.presentNodes(editor.scope.id);
+        return {
+          id,
+          scope  : editor.scope.id,
+          values : this.instanceValues(id, editor.scope.id),
+          enabled: new Map(
+            [...this.answers(editor.scope.id)].map(([command, state]) => [command, state.enabled])
+          ),
+          ...(own.size > 0 ? { present: own } : {}),
+        };
+      })
+    );
     return {
       values,
       enabled,
       focus: this.focus?.node,
       owner: this.owner()?.runner.def.id,
       ...(present.size > 0 ? { present } : {}),
+      ...(isInstanced(this.model) ? { instances } : {}),
+      ...(this.activeInstance === undefined ? {} : { activeInstance: this.activeInstance }),
     };
   }
 
@@ -275,11 +381,14 @@ export class App<CTX> {
   private record(input: string, body: () => Outcome): boolean {
     const before = this.observe();
     const scopeId = this.active?.scope.id;
+    // the instance an input belongs to is the one in use when it arrived
+    const instance = this.activeInstance;
     this.notified = [];
     const outcome = body();
     this.trace.push({
       input,
       scope: scopeId,
+      ...(instance === undefined ? {} : { instance }),
       ...outcome,
       before,
       after   : this.observe(),
@@ -492,24 +601,23 @@ export class App<CTX> {
     return present === undefined || evalPred(present, this.model.env);
   }
 
+  // a popup of an instance is open only while that instance is in use
   private isOpen(scopeId: string): boolean {
-    return this.model.scopes.get(scopeId)?.kind !== "popup" || this.openPopups.has(scopeId);
+    if (this.model.scopes.get(scopeId)?.kind !== "popup") {
+      return true;
+    }
+    const elsewhere =
+      this.reading !== undefined &&
+      this.reading !== this.activeInstance &&
+      instancedScope(this.model, scopeId) !== undefined;
+    return this.openPopups.has(scopeId) && !elsewhere;
   }
 
-  /** Takes one emission of live state. */
-  snapshot(): Snapshot {
-    const { values } = this.observe();
-
-    const commands = new Map<string, CommandState>();
-    for (const def of this.tools.values()) {
-      const refused = this.refusal(def);
-      commands.set(def.id, { enabled: refused === undefined, refusal: refused?.reason });
-    }
-
-    // a control is left out while its scope is not shown, as in a closed popup
+  // the controls of one instanced scope, or of none, left out while their scope is not shown
+  private nodeStates(own: string | undefined, commands: ReadonlyMap<string, CommandState>) {
     const nodes = new Map<string, NodeState>();
     for (const [id, node] of this.model.nodes) {
-      if (!this.isOpen(node.scope)) {
+      if (instancedScope(this.model, node.scope) !== own || !this.isOpen(node.scope)) {
         continue;
       }
       const state = node.command === undefined ? undefined : commands.get(node.command);
@@ -519,8 +627,41 @@ export class App<CTX> {
         refusal: this.neverGreyed.has(id) ? undefined : state?.refusal,
       });
     }
+    return nodes;
+  }
 
-    const openScopes = [...this.model.scopes.keys()].filter((id) => this.isOpen(id));
-    return { values, commands, nodes, openScopes, activeScope: this.active?.scope.id };
+  /** Takes one emission of live state. */
+  snapshot(): Snapshot {
+    const { values } = this.observe();
+    const commands = this.answers();
+    const nodes = this.nodeStates(undefined, commands);
+    const openScopes = [...this.model.scopes.keys()].filter(
+      (id) => this.isOpen(id) && instancedScope(this.model, id) === undefined
+    );
+    const instances = [...this.instances].map(([id, editor]) =>
+      this.pinned(id, () => {
+        const answers = this.answers(editor.scope.id);
+        return {
+          id,
+          scope     : editor.scope.id,
+          values    : this.instanceValues(id, editor.scope.id),
+          nodes     : this.nodeStates(editor.scope.id, this.answers()),
+          commands  : answers,
+          openScopes: [...this.model.scopes.keys()].filter(
+            (scopeId) =>
+              instancedScope(this.model, scopeId) === editor.scope.id && this.isOpen(scopeId)
+          ),
+        };
+      })
+    );
+    return {
+      values,
+      commands,
+      nodes,
+      openScopes,
+      activeScope: this.active?.scope.id,
+      ...(isInstanced(this.model) ? { instances } : {}),
+      ...(this.activeInstance === undefined ? {} : { activeInstance: this.activeInstance }),
+    };
   }
 }

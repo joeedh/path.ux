@@ -10,6 +10,7 @@ import { evalRecorded, predText, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
 import { boundWrite } from "./trace_parts";
 import { canonical } from "./trace_values";
+import { asSeenBy, instancedScope, unsureWrites } from "./instances";
 
 export type TraceRule = Extract<Rule, { kind: "trace" }>;
 
@@ -132,17 +133,27 @@ export function surfacesOf(model: Model, machine: string): string[] {
 }
 
 /**
- * Names a copy of a machine, as the machine and its surface. Without a surface it names the
- * machine's only copy. Undefined means the copy cannot be told: no surface is given and the model
- * lists the machine on several, or the one surface lists it twice.
+ * Names a copy of a machine, as the machine and its surface, and the instance on a surface of an
+ * instanced scope. Without a surface it names the machine's only copy. Undefined means the copy
+ * cannot be told: no surface is given and the model lists the machine on several, the one surface
+ * lists it twice, or the surface is in an instanced scope and no instance is given.
  */
-export function copyOf(model: Model, machine: string, surface?: string): string | undefined {
+export function copyOf(
+  model: Model,
+  machine: string,
+  surface?: string,
+  instance?: string
+): string | undefined {
   const on = surfacesOf(model, machine);
   const node = surface ?? (on.length > 1 ? undefined : (on[0] ?? ""));
   if (node === undefined || on.filter((other) => other === node).length > 1) {
     return undefined;
   }
-  return `${machine}@${node}`;
+  const scope = model.surfaces.get(node)?.scope;
+  if (scope === undefined || instancedScope(model, scope) === undefined) {
+    return `${machine}@${node}`;
+  }
+  return instance === undefined ? undefined : `${machine}@${node}#${instance}`;
 }
 
 /**
@@ -214,6 +225,9 @@ function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
 /** Stands for the handler of an input that a machine took while the trace names no row. */
 export const UNNAMED_ROW = "";
 
+/** Stands for an input that names no instance, which an unattributed change names as its cause. */
+export const NO_INSTANCE = "\u0000instance";
+
 /**
  * Tells whether a machine held an input with no row matching: it names the machine, names no
  * step and no command, and ran nothing. The machine stayed where it was.
@@ -259,16 +273,20 @@ function differing(
   model: Model,
   keeps: TermSelector,
   event: TraceEvent,
-  from: TraceState
+  earlier: TraceState
 ):
   | { readonly changed: string[]; readonly handler?: string }
   | { readonly missing: string[] }
   | { readonly undeclared: true }
   | { readonly unattributed: string; readonly changed: string[] }
   | { readonly empty: true } {
+  // a mark taken at another instance's input is read as this input's instance sees it
+  const from = asSeenBy(earlier, event.after);
   let terms: Term[];
   let unknownHandler: string | undefined;
   let handler: string | undefined;
+  // the copies of declared writes that an input naming no instance may have written
+  let unsure = new Set<string>();
   if ("terms" in keeps) {
     terms = [...keeps.terms];
   } else {
@@ -289,18 +307,24 @@ function differing(
       for (const term of [...writes, ...(own?.writes ?? [])]) {
         skip.add(term.path);
       }
+      unsure = unsureWrites(event, [...writes, ...(own?.writes ?? [])]);
     }
     const written = keeps.exceptWrites === true ? boundWrite(model, event) : undefined;
     for (const term of written ?? []) {
       skip.add(term.path);
     }
+    unsure = new Set([...unsure, ...unsureWrites(event, written ?? [])]);
     if (keeps.exceptDerived === true) {
       for (const definition of model.definitions) {
         skip.add(definition.term.path);
       }
     }
-    // every bound state is expected, along with whatever either state recorded
-    const bound = [...model.bindings.keys()].filter((term) => !term.fact);
+    // every bound state is expected, along with whatever either state recorded; where the states
+    // record instances, a state of an instance is expected only as those instances
+    const split = (from.instances ?? []).length + (event.after.instances ?? []).length > 0;
+    const bound = [...model.bindings.keys()].filter(
+      (term) => !term.fact && (term.instanceOf === undefined || !split)
+    );
     terms = [...new Set([...bound, ...from.values.keys(), ...event.after.values.keys()])].filter(
       (term) => !skip.has(term.path)
     );
@@ -315,6 +339,9 @@ function differing(
   const differs = (term: Term) =>
     canonical(term, event.after.values.get(term)) !== canonical(term, from.values.get(term));
   const changed = terms.filter(differs).map((term) => term.path);
+  if (changed.some((path) => unsure.has(path))) {
+    return { unattributed: NO_INSTANCE, changed };
+  }
   if (unknownHandler !== undefined && changed.length > 0) {
     return { unattributed: unknownHandler, changed };
   }
@@ -350,7 +377,7 @@ export function evalTraceRule(
         ? ""
         : event.step === undefined
           ? undefined
-          : copyOf(model, event.step.machine, event.step.surface);
+          : copyOf(model, event.step.machine, event.step.surface, event.instance);
     const markOf = (key: string | undefined): Mark | undefined => {
       const entry = key === undefined ? UNKNOWN_MARK : marks.get(key);
       return entry === undefined ? (poisoned ? UNKNOWN_MARK : undefined) : (entry ?? undefined);
@@ -378,7 +405,7 @@ export function evalTraceRule(
         !perCopy &&
         matched !== false &&
         marker !== undefined &&
-        copyOf(model, marker) === undefined
+        copyOf(model, marker, undefined, trace[index].instance) === undefined
       ) {
         ambiguous ??= marker;
       }

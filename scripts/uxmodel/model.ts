@@ -29,6 +29,12 @@ export interface ScopeDef {
   readonly kind: "editor" | "header" | "popup";
   /** A popup names the scope that holds the control which opens it. */
   readonly parent?: string;
+  /**
+   * The scope may be shown several times at once, as an editor in two split areas is. Each copy
+   * is an instance with its own controls and its own values of the terms that belong to the
+   * scope, and a popup inside the scope belongs to the instance that holds it.
+   */
+  readonly instanced?: boolean;
 }
 
 export function scope(
@@ -582,16 +588,29 @@ export class Model {
 
   /** A scope that is its own ancestor, for each cycle of parents. Derived again on every read. */
   scopeProblems(): string[] {
-    return [...this.scopes.values()].flatMap((def) => {
-      const line = this.ancestry(def.id);
-      const last = line[line.length - 1];
-      const cycles = last?.parent !== undefined && this.scopes.get(last.parent) === def;
-      return cycles
-        ? [
-            `the scope ${def.id} is its own ancestor: ${[...line.map((s) => s.id), def.id].join(" > ")}`,
-          ]
-        : [];
+    const owners = [...this.terms.values()].flatMap((term) => {
+      const owner = term.instanceOf === undefined ? undefined : this.scopes.get(term.instanceOf);
+      return term.instanceOf === undefined || owner?.instanced === true
+        ? []
+        : [
+            owner === undefined
+              ? `the state ${term.path} belongs to the scope ${term.instanceOf}, which is not declared`
+              : `the state ${term.path} belongs to the scope ${term.instanceOf}, which is not instanced`,
+          ];
     });
+    return [
+      ...owners,
+      ...[...this.scopes.values()].flatMap((def) => {
+        const line = this.ancestry(def.id);
+        const last = line[line.length - 1];
+        const cycles = last?.parent !== undefined && this.scopes.get(last.parent) === def;
+        return cycles
+          ? [
+              `the scope ${def.id} is its own ancestor: ${[...line.map((s) => s.id), def.id].join(" > ")}`,
+            ]
+          : [];
+      }),
+    ];
   }
 
   /** True when a user in `from` can take a route recorded against `scopeId`. */
@@ -797,11 +816,44 @@ export interface CommandState {
   readonly pending?: boolean;
 }
 
-/** One emission of live state. */
+/** One instance of an instanced scope, as a snapshot records it. */
+export interface InstanceRecord {
+  readonly id: string;
+  /** The instanced scope this is an instance of. */
+  readonly scope: string;
+  /** The value of each term that belongs to the scope, for this instance. */
+  readonly values: ReadonlyMap<Term, unknown>;
+  /** The controls of this instance and its popups, by node id. A node id does not name its instance. */
+  readonly nodes?: ReadonlyMap<string, NodeState>;
+  /**
+   * The answers of the commands whose answer reads the state of this instance's scope and of no
+   * other instanced scope, each asked with this instance in use. A host records every other answer
+   * at the top level, asked with the instance in use. A command whose answer reads two instanced
+   * scopes answers for a pair of instances that neither place names, so it is not compared.
+   */
+  readonly commands?: ReadonlyMap<string, CommandState>;
+  /** The instance's scope and popups that are shown. Absent means its scope alone is shown. */
+  readonly openScopes?: readonly string[];
+}
+
+/**
+ * One emission of live state. Where the model declares an instanced scope, `values`, `nodes` and
+ * `commands` hold what is shared, and each instance's own state is in `instances`.
+ */
 export interface Snapshot {
   readonly values: ReadonlyMap<Term, unknown>;
   readonly commands: ReadonlyMap<string, CommandState>;
   readonly nodes: ReadonlyMap<string, NodeState>;
   readonly openScopes: readonly string[];
   readonly activeScope?: string;
+  /**
+   * Every instance of an instanced scope that exists. Absent, the host does not say which
+   * instances exist, and no state of an instance is read from the snapshot.
+   */
+  readonly instances?: readonly InstanceRecord[];
+  /**
+   * The instance in use, in whose context the answers in `commands` were given, and the
+   * controls in `nodes` drawn.
+   */
+  readonly activeInstance?: string;
 }

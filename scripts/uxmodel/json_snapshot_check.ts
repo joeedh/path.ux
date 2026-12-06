@@ -1,5 +1,6 @@
 import { nodeIdProblem, printNodeId } from "./ids";
 import { type ReadSchema } from "./json";
+import { nodeInstanceScope } from "./instances";
 import { familyMember } from "./model";
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -62,40 +63,90 @@ export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
   };
   const { model, terms } = schema;
 
-  const seen = new Set<string>();
-  list("values").forEach((entry, i) => {
-    const at = `values[${i}]`;
-    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string") {
-      fail(at, "expected a pair of a path and a value");
+  // the values of the snapshot, or of one of its instances, which holds only its scope's terms
+  const values = (entries: readonly unknown[], where: string, scope?: string) => {
+    const seen = new Set<string>();
+    entries.forEach((entry, i) => {
+      const at = `${where}[${i}]`;
+      if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string") {
+        fail(at, "expected a pair of a path and a value");
+        return;
+      }
+      const [path, value] = entry as [string, unknown];
+      const term = terms.get(path);
+      if (seen.has(path)) {
+        fail(at, `records ${path} a second time`);
+      } else if (term === undefined) {
+        fail(at, `records ${path}, which the model does not declare`);
+      } else if (term.fact) {
+        fail(
+          at,
+          `records ${path}, a fact, which a host computes for an input and a snapshot does not hold`
+        );
+      } else if (scope !== undefined && term.instanceOf !== scope) {
+        fail(at, `records ${path} for an instance of ${scope}, and the term does not belong to it`);
+      } else {
+        // a value outside its type is evidence, which valid-state reports
+        const shape = valueShapeProblem(value);
+        if (shape !== undefined) {
+          fail(at, `${path}: ${shape}`);
+        }
+      }
+      seen.add(path);
+    });
+  };
+  values(list("values"), "values");
+
+  // each instance names an instanced scope, once, and holds the values of that scope's terms
+  const instances = new Map<string, string>();
+  const records = json.instances === undefined ? [] : list("instances");
+  records.forEach((entry, i) => {
+    const at = `instances[${i}]`;
+    if (!isObj(entry) || typeof entry.id !== "string" || typeof entry.scope !== "string") {
+      fail(at, "expected an id and a scope");
       return;
     }
-    const [path, value] = entry as [string, unknown];
-    const term = terms.get(path);
-    if (seen.has(path)) {
-      fail(at, `records ${path} a second time`);
-    } else if (term === undefined) {
-      fail(at, `records ${path}, which the model does not declare`);
-    } else if (term.fact) {
-      fail(
-        at,
-        `records ${path}, a fact, which a host computes for an input and a snapshot does not hold`
-      );
-    } else {
-      // a value outside its type is evidence, which valid-state reports
-      const shape = valueShapeProblem(value);
-      if (shape !== undefined) {
-        fail(at, `${path}: ${shape}`);
-      }
+    if (instances.has(entry.id)) {
+      fail(at, `records the instance ${entry.id} a second time`);
+    } else if (model.scopes.get(entry.scope)?.instanced !== true) {
+      fail(at, `names the scope ${entry.scope}, which the model does not declare as instanced`);
     }
-    seen.add(path);
+    instances.set(entry.id, entry.scope);
+    values(Array.isArray(entry.values) ? entry.values : [], `${at}.values`, entry.scope);
+    if (!Array.isArray(entry.values)) {
+      fail(`${at}.values`, "expected a list");
+    }
+    if (entry.openScopes !== undefined && !Array.isArray(entry.openScopes)) {
+      fail(`${at}.openScopes`, "expected a list");
+    }
+    (Array.isArray(entry.openScopes) ? entry.openScopes : []).forEach((scope: unknown, j) => {
+      if (typeof scope !== "string" || !model.ancestry(scope).some((s) => s.id === entry.scope)) {
+        fail(
+          `${at}.openScopes[${j}]`,
+          `names ${JSON.stringify(scope)}, which is not a scope of ${entry.scope}`
+        );
+      }
+    });
   });
+  // a record that names an instance names one the snapshot lists
+  const instanceProblem = (entry: Obj): string | undefined =>
+    entry.instance === undefined
+      ? undefined
+      : typeof entry.instance !== "string"
+        ? "expected an instance to be named by its id"
+        : instances.has(entry.instance)
+          ? undefined
+          : `names the instance ${entry.instance}, which the snapshot does not list`;
 
   const commands = new Set<string>();
   list("commands").forEach((entry, i) => {
     const at = `commands[${i}]`;
+    const key = isObj(entry) ? `${String(entry.instance)}|${String(entry.id)}` : "";
     if (!isObj(entry) || typeof entry.id !== "string" || typeof entry.enabled !== "boolean") {
       fail(at, "expected an id and whether it is enabled");
-    } else if (commands.has(entry.id)) {
+    } else if (instanceProblem(entry) !== undefined) {
+      fail(at, instanceProblem(entry)!);
+    } else if (commands.has(key)) {
       fail(at, `records the command ${entry.id} a second time`);
     } else if (!model.commands.has(entry.id)) {
       fail(at, `records the command ${entry.id}, which the model does not declare`);
@@ -107,7 +158,7 @@ export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
       fail(at, "is pending and refused at once, but a pending command has no answer yet");
     }
     if (isObj(entry) && typeof entry.id === "string") {
-      commands.add(entry.id);
+      commands.add(key);
     }
   });
 
@@ -132,14 +183,20 @@ export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
     const declared =
       model.nodes.has(text) || model.families.some((f) => familyMember(f, text) !== undefined);
     const problem = nodeIdProblem(parts);
+    const key = `${String(entry.instance)}|${text}`;
+    const owner = typeof entry.instance === "string" ? instances.get(entry.instance) : undefined;
     if (problem !== undefined) {
       fail(at, problem);
-    } else if (nodes.has(text)) {
+    } else if (instanceProblem(entry) !== undefined) {
+      fail(at, instanceProblem(entry)!);
+    } else if (nodes.has(key)) {
       fail(at, `records the node ${text} a second time`);
     } else if (!declared) {
       fail(at, `records the node ${text}, which the model does not declare`);
+    } else if (owner !== undefined && nodeInstanceScope(model, text) !== owner) {
+      fail(at, `records the node ${text} for an instance of ${owner}, and the node is not in it`);
     }
-    nodes.add(text);
+    nodes.add(key);
   });
 
   list("openScopes").forEach((scope, i) => {
@@ -157,6 +214,15 @@ export function snapshotProblems(json: unknown, schema: ReadSchema): string[] {
     fail(
       "activeScope",
       `names the scope ${JSON.stringify(json.activeScope)}, which the model does not declare`
+    );
+  }
+  if (
+    json.activeInstance !== undefined &&
+    (typeof json.activeInstance !== "string" || !instances.has(json.activeInstance))
+  ) {
+    fail(
+      "activeInstance",
+      `names the instance ${JSON.stringify(json.activeInstance)}, which the snapshot does not list`
     );
   }
   return problems;

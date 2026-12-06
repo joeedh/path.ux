@@ -46,6 +46,7 @@ import { isUnstated, presentId, reachableWhen } from "./presence";
 import { recordSearched, satisfiable } from "./solve";
 import { traceFindings } from "./trace";
 import { checkImplementation, checkRule } from "./check_rule";
+import { definitionScopeProblems, eachView, pairedAnswers, projectTrace } from "./instances";
 
 export type { Evidence, Finding, RuleSet, Status, Tier } from "./check_frame";
 
@@ -138,8 +139,19 @@ function dispatchConcerns(model: Model, finding: Finding): Concerns | undefined 
  * Invariants in the rule set are assumptions for the static proofs. A proof that rests on an
  * invariant the evidence breaks is reported as unverified.
  */
-export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Finding[] {
-  const assumptions: Assumption[] = model.definitions.map((definition) => ({
+export function check(model: Model, rules: RuleSet, recorded: Evidence = {}): Finding[] {
+  // a trace is read as the instance that took each input sees it, and a snapshot once for each
+  // instance it records
+  const evidence: Evidence =
+    recorded.trace === undefined
+      ? recorded
+      : { ...recorded, trace: projectTrace(model, recorded.trace) };
+  const views = (run: (evidence: Evidence) => readonly Finding[]) =>
+    eachView(model, evidence.snapshot, (snapshot) => run({ ...evidence, snapshot }));
+  // a definition whose term is in the wrong place is neither assumed nor tested
+  const misplaced = definitionScopeProblems(model);
+  const definitions = model.definitions.filter((definition) => !misplaced.has(definition.term));
+  const assumptions: Assumption[] = definitions.map((definition) => ({
     id  : `definition:${definition.term.path}`,
     pred: definitionPred(definition),
   }));
@@ -177,6 +189,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     ...model.problems,
     ...routeFaults.map((fault) => fault.problem),
     ...model.scopeProblems(),
+    ...misplaced.values(),
   ];
   const concerns = new Map([
     ...model.concerns,
@@ -243,8 +256,15 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   // a static result that searched a term's values rests on the term's declared type, which a
   // value outside it refutes
-  const { terms: refuted, findings: overlaps } = refutedTypes(evidence);
-  add(overlaps, none);
+  const refuted = new Set<Term>();
+  add(
+    views((seen) => {
+      const { terms, findings } = refutedTypes(seen);
+      terms.forEach((term) => refuted.add(term));
+      return findings;
+    }),
+    none
+  );
   const typesOf = (terms: Set<Term>) => [...terms].filter((t) => refuted.has(t)).map(typeId);
   // invariants that cannot hold together would prove anything, so each is tested with the rest
   for (const entry of assumptions) {
@@ -271,7 +291,9 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       result: { result: found, terms, handed },
       touched,
     } = touching(model, (viewed) =>
-      recordSearched(() => checkRule({ ...frame, model: viewed }, rule))
+      recordSearched(() =>
+        views((seen) => checkRule({ ...frame, model: viewed, evidence: seen }, rule))
+      )
     );
     // the static results this rule decided, which together rest on all that a search finding no
     // state was handed; one result names those among them that share state with what it asked
@@ -320,12 +342,30 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   const snapshot = evidence.snapshot;
   if (snapshot !== undefined) {
-    traced((viewed) => definitionsInSnapshot(viewed, snapshot));
+    traced((viewed) =>
+      views((seen) =>
+        seen.snapshot === undefined ? [] : definitionsInSnapshot(viewed, seen.snapshot, misplaced)
+      )
+    );
+  }
+  for (const [term, problem] of misplaced) {
+    add(
+      [
+        {
+          rule   : `definition:${term.path}`,
+          status : "unverified",
+          tier   : "static",
+          subject: term.path,
+          message: `neither assumed nor tested against evidence, because ${problem}`,
+        },
+      ],
+      none
+    );
   }
   const trace = evidence.trace;
   if (trace !== undefined) {
     const invariants = [
-      ...model.definitions.map((definition) => ({
+      ...definitions.map((definition) => ({
         id     : `definition:${definition.term.path}`,
         pred   : definitionPred(definition),
         subject: definition.term.path,
@@ -338,8 +378,9 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     add(profileInTrace(frame.profile, trace), none);
   }
 
-  traced((viewed) => dispatchInEvidence(viewed, evidence));
-  traced((viewed) => presenceInEvidence(viewed, evidence));
+  traced((viewed) => views((seen) => dispatchInEvidence(viewed, seen)));
+  add(pairedAnswers(model, evidence.snapshot, evidence.trace), none);
+  traced((viewed) => views((seen) => presenceInEvidence(viewed, seen)));
 
   const broken = new Set([
     ...[...refuted].map(typeId),
@@ -456,7 +497,12 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       .map((entry) => entry.problem);
     return withdraw([finding], reasons)[0]!;
   });
-  return withdrawForStrayNames(local, strayNames(model, rules, evidence));
+  const stray = new Set<string>();
+  views((seen) => {
+    strayNames(model, rules, seen).forEach((name) => stray.add(name));
+    return [];
+  });
+  return withdrawForStrayNames(local, [...stray]);
 }
 
 /**

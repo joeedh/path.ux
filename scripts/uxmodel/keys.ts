@@ -1,5 +1,5 @@
 import { type Model } from "./model";
-import { always, evalPred, or, type Env, type Pred } from "./predicate";
+import { always, evalPred, or, termsOf, type Env, type Pred } from "./predicate";
 import { implies, satisfiable } from "./solve";
 
 /** Puts a key chord into one spelling, so that `Ctrl+a` and `ctrl+A` compare equal. */
@@ -116,6 +116,11 @@ export function judgeBindings(
   assume: readonly Pred[]
 ): BindingVerdict[] {
   const all = keyCandidates(model, scope);
+  // another instance of an instanced editor is one of the other editors, and is offered the key
+  // before any borrowed binding and the own handler; it decides differently from this instance
+  // only where a keymap of the own chain that binds the chord reads instance state
+  const instanced =
+    model.keyFallbacks.otherEditors && model.ancestry(scope).some((at) => at.instanced === true);
   return all.map((candidate, i) => {
     const earlier = all.slice(0, i).filter((other) => other.chord === candidate.chord);
     const result = implies(candidate.when, or(...earlier.map((other) => other.when)), assume);
@@ -125,6 +130,19 @@ export function judgeBindings(
     }
     if (result.status === "unknown") {
       return { candidate, verdict: "unknown", hiddenBy: earlier, reason: result.reason };
+    }
+    const own = earlier.filter((other) => other.borrowedFrom === undefined && !other.handler);
+    if (
+      instanced &&
+      (candidate.borrowedFrom !== undefined || candidate.handler === true) &&
+      own.some((other) => termsOf(other.when).some((term) => term.instanceOf !== undefined))
+    ) {
+      return {
+        candidate,
+        verdict : "unknown",
+        hiddenBy: earlier,
+        reason: `another instance of ${scope} is offered the key before it, and which binding of that instance takes the key needs two instances at once`,
+      };
     }
     return { candidate, verdict: "live", hiddenBy: [] };
   });
