@@ -175,7 +175,7 @@ test("session (b): two canvases, a view command from the menu and from each canv
   );
   // the canvas's wheel listener runs view.zoom as an op built in code, which is no declared command
   await act(
-    "pointer wheel paint_canvas/view",
+    "pointer wheel paint_canvas/surface:view",
     { instance: second, takenBy: UNKNOWN, ran: true, notifies: [`canvases[n].zoom@${second}`] },
     () => page.mouse.wheel(0, -120)
   );
@@ -271,9 +271,9 @@ test("a stroke of 500 pointer moves, and what it costs", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(view.middle.x + 200, view.middle.y + 100, { steps: 500 });
   await page.mouse.up();
-  await recorded(page, "pointer up paint_canvas/view", 0);
+  await recorded(page, "pointer up paint_canvas/surface:view", 0);
   const done = await finish(page, schema, "stroke");
-  const moves = done.trace.filter((e) => e.input === "pointer move paint_canvas/view");
+  const moves = done.trace.filter((e) => e.input === "pointer move paint_canvas/surface:view");
   expect(moves.length).toBeGreaterThanOrEqual(500);
   // a move during the stroke waits on the stroke, which is open from the press to the release
   expect(moves.filter((e) => e.settled !== false).length).toBeLessThan(5);

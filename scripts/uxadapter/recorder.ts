@@ -19,8 +19,8 @@ import { commandId } from "./commands";
 import { setInputTap } from "./input_tap";
 import { areaOf, InUseTracker } from "./in_use";
 import { setNoteSink } from "./notes";
-import { instanceAreas, instanceId, instanceOfArea } from "./instances";
-import { areaDef, type AdapterContext, type AreaLike } from "./read_app";
+import { instanceId, instanceOfArea } from "./instances";
+import { areaDef, type AdapterContext } from "./read_app";
 import { stateKey, traceStateOf } from "./recorder_state";
 import {
   eventChord,
@@ -28,12 +28,13 @@ import {
   keyScope,
   keyTaker,
   modalToolpath,
+  declaredSurface,
   pressTarget,
   type PressTarget,
 } from "./recorder_target";
 import { readLive } from "./snapshot";
 import { writtenPath } from "./terms";
-import { type FamilyDecl } from "./types";
+import { type FamilyDecl, type SurfaceDecl } from "./types";
 
 /**
  * Records a running app as a trace of the UX model: one input for each key press, press on a
@@ -46,8 +47,8 @@ export interface RecorderOptions {
   readonly families?: readonly FamilyDecl[];
   /** Milliseconds an input may stay open before the state after it is read anyway. */
   readonly timeout?: number;
-  /** Names the surface under a press in an area; undefined where the press is on none. */
-  readonly surfaceOf?: (target: Element, area: AreaLike, scope: string) => string | undefined;
+  /** The declared surfaces, by which a pointer event on one is named. */
+  readonly surfaces?: readonly SurfaceDecl[];
   /**
    * The tracker of the instance in use to carry on from. The recorder notes each input on it
    * after reading the state before the input, so it must not be listening itself.
@@ -204,6 +205,7 @@ export class Recorder {
     const live = readLive(this.ctx, {
       model   : this.options.model,
       families: this.options.families,
+      surfaces: this.options.surfaces,
       inUse   : () => this.inUse(),
       measure : false,
     });
@@ -344,7 +346,7 @@ export class Recorder {
           this.options.model,
           target,
           this.options.families ?? [],
-          this.options.surfaceOf ?? (() => undefined)
+          (at, _area, scope) => declaredSurface(this.options.surfaces ?? [], at, scope)
         )
       : undefined;
   }
@@ -439,7 +441,7 @@ export class Recorder {
   // the surface an unpressed pointer is over, found without walking the controls
   private surfaceUnder(e: Event): (PressTarget & { instance?: string }) | undefined {
     const target = e.composedPath()[0];
-    if (!(target instanceof Element) || this.options.surfaceOf === undefined) {
+    if (!(target instanceof Element) || this.options.surfaces === undefined) {
       return undefined;
     }
     const area = areaOf(this.ctx, target);
@@ -448,7 +450,7 @@ export class Recorder {
     }
     const scope = areaDef(area).areaname;
     const node = this.options.model.scopes.has(scope)
-      ? this.options.surfaceOf(target, area, scope)
+      ? declaredSurface(this.options.surfaces, target, scope)
       : undefined;
     return node === undefined
       ? undefined
@@ -534,11 +536,7 @@ export class Recorder {
 
   private onNotify(path: string | undefined, prop: string | undefined): void {
     const into = this.open?.notified ?? this.between.notified;
-    const instances = new Map<string, number[]>();
-    for (const { scope, area } of instanceAreas(this.ctx, this.options.model)) {
-      instances.set(scope, [...(instances.get(scope) ?? []), area._area_id]);
-    }
-    for (const term of notifiedTerms(this.options.model, path, prop, instances)) {
+    for (const term of notifiedTerms(this.options.model, path, prop)) {
       into.add(term);
     }
   }
@@ -687,15 +685,11 @@ export class Recorder {
 
 /**
  * The model's terms a change notification reaches: by datapath, by property name, or all. A term
- * of an instance is named with its instance (`canvases[n].zoom@paint_canvas#3`): the one the path
- * names by its member's key, or else each open instance in `instances` (area ids by scope).
+ * of an instance is named with the instance whose member key the path holds
+ * (`canvases[n].zoom@paint_canvas#3`), and plain where the path names no member, which says the
+ * trace does not know which instance changed.
  */
-export function notifiedTerms(
-  model: Model,
-  path?: string,
-  prop?: string,
-  instances: ReadonlyMap<string, readonly number[]> = new Map()
-): string[] {
+export function notifiedTerms(model: Model, path?: string, prop?: string): string[] {
   const terms = [...model.terms.values()].filter((term) => !term.fact);
   const raw = path?.trim().replace(/^\//, "");
   let reached = terms;
@@ -713,8 +707,7 @@ export function notifiedTerms(
     const list = term.path.slice(0, term.path.indexOf("[n]"));
     const member =
       raw?.startsWith(`${list}[`) === true ? /^\[(\d+)\]/.exec(raw.slice(list.length)) : null;
-    const ids = member !== null ? [Number(member[1])] : (instances.get(scope) ?? []);
-    return ids.map((id) => `${term.path}@${instanceId(scope, id)}`);
+    return member === null ? [term.path] : [`${term.path}@${instanceId(scope, Number(member[1]))}`];
   });
 }
 

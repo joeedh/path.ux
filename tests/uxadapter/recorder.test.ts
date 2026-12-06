@@ -20,7 +20,6 @@ describe("the terms a change notification reaches", () => {
   ]) {
     model.addTerm(term);
   }
-  const open = new Map([["canvas", [3, 7]]]);
 
   test("a path reaches the terms on its subtree and above it", () => {
     expect(notifiedTerms(model, "doc.width")).toEqual(["doc.width"]);
@@ -28,27 +27,17 @@ describe("the terms a change notification reaches", () => {
   });
 
   test("a term of an instance is named with the instance the path's member key names", () => {
-    expect(notifiedTerms(model, "canvases[3]", undefined, open)).toEqual([
+    expect(notifiedTerms(model, "canvases[3]")).toEqual([
       "canvases[n].zoom@canvas#3",
       "canvases[n].panX@canvas#3",
     ]);
-    expect(notifiedTerms(model, "/canvases[7].zoom", undefined, open)).toEqual([
-      "canvases[n].zoom@canvas#7",
-    ]);
+    expect(notifiedTerms(model, "/canvases[7].zoom")).toEqual(["canvases[n].zoom@canvas#7"]);
   });
 
-  test("with no member named, a term of an instance is named for every open instance", () => {
-    expect(notifiedTerms(model, "canvases", undefined, open)).toEqual([
-      "canvases[n].zoom@canvas#3",
-      "canvases[n].zoom@canvas#7",
-      "canvases[n].panX@canvas#3",
-      "canvases[n].panX@canvas#7",
-    ]);
-    expect(notifiedTerms(model, undefined, "zoom", open)).toEqual([
-      "canvases[n].zoom@canvas#3",
-      "canvases[n].zoom@canvas#7",
-    ]);
-    expect(notifiedTerms(model, undefined, undefined, open)).toHaveLength(6);
+  test("with no member named, a term of an instance is a plain path: which one is not known", () => {
+    expect(notifiedTerms(model, "canvases")).toEqual(["canvases[n].zoom", "canvases[n].panX"]);
+    expect(notifiedTerms(model, undefined, "zoom")).toEqual(["canvases[n].zoom"]);
+    expect(notifiedTerms(model, undefined, undefined)).toHaveLength(4);
   });
 });
 

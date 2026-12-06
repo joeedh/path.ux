@@ -150,6 +150,21 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
 - Controls that match a selector but are not one per member of any term are declared as
   undescribed. They stay out of the model and are listed in `side.undescribed` with the reason.
 
+## Machines and pointer surfaces (`build_machines.ts`)
+
+- A caller declares facts (a name with `"bool"` or named values and a `typeName`), machines
+  (`id`, `initial`, `live`, `transitions`, `writes`) and surfaces (`scope`, `key`, `selector`,
+  `machines`, `rawHandlers`, `why`).
+- A machine's guards are written with `PathPreds` for terms and `fact(name)` for facts. A fact not
+  declared, a handler writing a path that is no term, and a row whose command no registry holds
+  each fail the build. So does a machine no surface runs.
+- A surface fails the build when its scope is not shown, it runs a machine not declared, or its
+  selector matched nothing in every state or twice in one area.
+- Each surface becomes a `pointer-surface` node, and each row with a command becomes a route
+  `via: "gesture"` to that node. The command is made from the route like any other.
+- A snapshot or live read records the surface for each instance of its scope, present while
+  the first element its selector matches is shown. The sizes view measures it.
+
 ## Registered tools with no route
 
 - A registered tool that no route the adapter read names is listed in `side.unrouted`. These
@@ -163,6 +178,7 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
 - Kinds, with the lists whose members they are and the struct each stands for.
 - Terms the data API holds as plain ids, such as `doc.activeLayer`, typed as references, with
   the value that means none.
+- Facts, machines and pointer surfaces, as above.
 - Families, undescribed controls, the keys an editor's own `on_keydown` takes, extra control
   writes, views, tool sorts, keymap and presence conditions with the terms they may read,
   invariants, paths not modelled, untold ties, tools that finish later, each command's

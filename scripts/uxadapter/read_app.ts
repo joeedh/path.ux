@@ -9,6 +9,7 @@ import { commandFacts, registeredTools } from "./commands";
 import { countChrome, countMatches, readControls, walkElements } from "./controls";
 import { buildKinds, DeclarationCheck, listKinds } from "./declare";
 import { keymapId, readAreaKeymaps, readKeymap } from "./keymaps";
+import { surfaceMatchKey } from "./build_machines";
 import { menuRows } from "./menus";
 import { readTerms } from "./terms";
 import {
@@ -163,6 +164,11 @@ function readState<CTX extends AdapterContext>(
     for (const control of decl.undescribed ?? []) {
       if (control.scope === def.areaname) {
         familyMatches[`${control.scope}/${control.name}`] = countMatches(area, control.selector);
+      }
+    }
+    for (const surface of decl.surfaces ?? []) {
+      if (surface.scope === def.areaname) {
+        familyMatches[surfaceMatchKey(surface)] = countMatches(area, surface.selector);
       }
     }
     areas.push({

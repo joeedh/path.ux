@@ -23,14 +23,9 @@ export type * from "./types";
 export type { Pred, Term } from "../uxmodel/predicate";
 // the library's protocols a caller claims
 export { Mode, Selection } from "../uxmodel/library";
-// for an app that adds its own machines to the schema, since the adapter reads none
-export { schemaToJSON } from "../uxmodel/json";
-export { machine } from "../uxmodel/machine";
+// for an app that writes its machines' guards in declarations
 export type { TransitionDef } from "../uxmodel/machine";
-export { and, eq, fact, not, or } from "../uxmodel/predicate";
-export { bool, enumOf } from "../uxmodel/types";
-export { DeclarationCheck } from "./declare";
-export { pathPreds } from "./path_preds";
+export { and, not, or } from "../uxmodel/predicate";
 // the toolstack's activity record, which a page watches while a test drives the app
 export { onToolEvent, setActivityTracking } from "../path-controller/toolsys/activity";
 export type { ToolEvent } from "../path-controller/toolsys/activity";

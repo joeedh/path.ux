@@ -28,7 +28,7 @@ import { controlElements, shown, walkElements } from "./controls";
 import { instanceAreas, instanceTermPath, isInstancedScope } from "./instances";
 import { controlKey } from "./merge";
 import { areaDef, editors, listKeys, settle, type AdapterContext, type AreaLike } from "./read_app";
-import { type FamilyDecl } from "./types";
+import { type FamilyDecl, type SurfaceDecl } from "./types";
 
 /** A snapshot of the running app, and what it measured and left out. */
 export interface SnapshotRead {
@@ -55,6 +55,8 @@ export interface SnapshotOptions<CTX extends AdapterContext = AdapterContext> {
   readonly model: Model;
   /** The families of the declarations, for the selector and the member attribute of each. */
   readonly families?: readonly FamilyDecl[];
+  /** The surfaces of the declarations, each recorded present while its element is shown. */
+  readonly surfaces?: readonly SurfaceDecl[];
   /** Values the app keeps beside the snapshot, read after it. */
   readonly extras?: (ctx: CTX) => Record<string, unknown> | Promise<Record<string, unknown>>;
   /** The instance in use, as the caller tracks it; see `InUseTracker`. */
@@ -446,6 +448,17 @@ function readLiveOnce<CTX extends AdapterContext>(
             present: true,
             enabled: true,
           });
+        }
+      }
+    }
+    for (const surface of options.surfaces ?? []) {
+      if (surface.scope !== scope) {
+        continue;
+      }
+      for (const el of walkElements(area)) {
+        if (el.matches(surface.selector)) {
+          note(into, nodeId(surface), el, { present: shown(el), enabled: true });
+          break;
         }
       }
     }

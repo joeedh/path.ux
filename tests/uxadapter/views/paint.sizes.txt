@@ -1,7 +1,7 @@
 # The shorter side of each control in CSS pixels: id | smallest | each size, and the number of snapshots that measured it
 # A list box is measured by its rows, which are what a press lands on
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# varying: paint_properties/prop:tools.brush.falloff, paint_properties/prop:tools.brush.radius, paint_properties/prop:tools.brush.spacing, paint_properties/prop:tools.brush.strength
+# varying: paint_canvas/surface:view, paint_properties/prop:tools.brush.falloff, paint_properties/prop:tools.brush.radius, paint_properties/prop:tools.brush.spacing, paint_properties/prop:tools.brush.strength
 menu.Edit/cmd:app.redo() | 25 | 25 in 5
 menu.Edit/cmd:app.undo() | 25 | 25 in 5
 menu.Edit/cmd:shape.copy() | 25 | 25 in 5
@@ -40,6 +40,7 @@ paint_canvas/prop:tools.shapeTool[ELLIPSE] | 28 | 28 in 28
 paint_canvas/prop:tools.shapeTool[LINE] | 28 | 28 in 28
 paint_canvas/prop:tools.shapeTool[RECT] | 28 | 28 in 28
 paint_canvas/prop:tools.shapeTool[SELECT] | 28 | 28 in 28
+paint_canvas/surface:view | 478.5 | 478.5 in 5, 605 in 44
 paint_layers/cmd:layer.add(type='RASTER') | 28 | 28 in 49
 paint_layers/cmd:layer.add(type='VECTOR') | 28 | 28 in 49
 paint_layers/cmd:layer.clear() | 28 | 28 in 49

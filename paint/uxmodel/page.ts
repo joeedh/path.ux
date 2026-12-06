@@ -30,7 +30,6 @@ import { setClipboardBackend } from "../core/clipboard";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { VectorLayer } from "../model/layer";
 import { paintDeclarations } from "./declarations";
-import { withoutSurface } from "./machines";
 import { enterPaintState, readPaintModel } from "./read";
 // puts gestureProbe on the window, for the spec that holds the gesture tables to the app
 import "./gesture_probe";
@@ -150,16 +149,10 @@ function snapshot(schema: SchemaJSON) {
   return readSnapshot(adapterCtx, {
     model,
     families: paintDeclarations.families,
+    surfaces: paintDeclarations.surfaces,
     extras  : shapeTargets,
     inUse   : () => tracker.current(model),
-  }).then(withoutSurface);
-}
-
-/** The surface a press lands on: a canvas's drawing, and nothing else of the app. */
-function paintSurface(target: Element, area: unknown) {
-  return area instanceof CanvasEditor && target === area.view?.canvas
-    ? "paint_canvas/view"
-    : undefined;
+  });
 }
 
 /** Starts recording a trace against the schema a test read, replacing any trace kept before. */
@@ -171,8 +164,8 @@ function startRecorder(schema: SchemaJSON, timeout?: number) {
   recorder = new Recorder(adapterCtx, {
     model,
     families: paintDeclarations.families,
+    surfaces: paintDeclarations.surfaces,
     timeout,
-    surfaceOf: paintSurface,
     tracker,
   });
   recorder.start();
@@ -271,7 +264,11 @@ Object.assign(window, {
   appFingerprint: (schema: SchemaJSON) => appFingerprint(state, schema),
   readLiveNow: (schema: SchemaJSON) => {
     const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
-    readLive(adapterCtx, { model, families: paintDeclarations.families });
+    readLive(adapterCtx, {
+      model,
+      families: paintDeclarations.families,
+      surfaces: paintDeclarations.surfaces,
+    });
   },
   uxRecorder: {
     start  : startRecorder,

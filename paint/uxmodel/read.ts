@@ -8,7 +8,6 @@ import {
 import { ToolPaths } from "../core/toolpaths";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { paintDeclarations } from "./declarations";
-import { withGestureMachines } from "./machines";
 
 type PaintAdapterContext = AdapterContext & {
   readonly api: { execTool(ctx: unknown, path: string): Promise<unknown> };
@@ -81,5 +80,5 @@ export function readPaintModel(ctx: object): Promise<AdapterOutput> {
     declare     : paintDeclarations,
     excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
     stateExtras : canvasViews,
-  }).then(withGestureMachines);
+  });
 }

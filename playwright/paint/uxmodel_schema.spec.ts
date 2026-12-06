@@ -400,6 +400,8 @@ test("the paint app's UX model holds what the app shows and its source says", as
   expect(commands.filter((c) => c.requires !== undefined).length).toBe(26);
   expect(Object.keys(side.opaque).sort()).toEqual([
     "shape.paste()",
+    "shape.select",
+    "shape.translate",
     "view.actual_size()",
     "view.fit()",
     "view.zoom(dir=-1)",
@@ -426,8 +428,15 @@ test("the paint app's UX model holds what the app shows and its source says", as
   // every registered tool no route names is sorted
   const sorts = new Map(side.unrouted.map((u) => [u.tool, u.sort]));
   expect(side.unrouted.filter((u) => u.sort === undefined)).toEqual([]);
-  expect(sorts.get("paint.stroke")).toBe("gesture");
-  expect(sorts.get("shape.select")).toBe("raw handler");
+  // the commands the canvas's machines run are routed by gesture, and sorted no longer
+  for (const tool of ["paint.stroke", "shape.add", "shape.select", "shape.translate"]) {
+    expect(sorts.has(tool), tool).toBe(false);
+    expect(
+      model.routes.some((r) => r.command === tool && r.via === "gesture"),
+      tool
+    ).toBe(true);
+  }
+  expect(sorts.get("shape.pick_drag")).toBe("gesture");
   expect(sorts.get("layer.set_active")).toBe("raw handler");
   expect(sorts.get("app.prop_set")).toBe("run by bound widgets");
   expect(sorts.get("graph.add_node")).toBe("library only");

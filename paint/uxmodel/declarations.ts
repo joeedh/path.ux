@@ -9,6 +9,7 @@ import {
 } from "path.ux/uxadapter";
 
 import { paintOps } from "../ops/index";
+import { gestureAvailability, gestureDeclarations } from "./machines";
 
 // what the adapter cannot read from the app, written by hand and checked against every driven
 // state; each op's precondition is in its own file, beside its canRun
@@ -354,28 +355,17 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
 }
 
 /** Why each registered tool that no route the adapter reads names is there. */
+// paint.stroke, shape.add, shape.select and shape.translate are routes of the canvas's machines
 const toolSorts: Declarations["toolSorts"] = [
-  ...["paint.stroke", "view.pan", "shape.create", "shape.pick_drag", "shape.box_select"].map(
-    (tool) => ({
-      tool,
-      sort: "gesture" as const,
-      why : "a press on the canvas starts it (canvas_editor.ts onViewPointerDown, runTool)",
-    })
-  ),
-  {
-    tool: "shape.add",
-    sort: "gesture",
-    why : "shape.create commits its shape by running it (shape_gestures.ts:91, shape_ops.ts:110)",
-  },
+  ...["view.pan", "shape.create", "shape.pick_drag", "shape.box_select"].map((tool) => ({
+    tool,
+    sort: "gesture" as const,
+    why : "a press on the canvas starts it (canvas_editor.ts onViewPointerDown, runTool)",
+  })),
   {
     tool: "layer.set_active",
     sort: "raw handler",
     why: "a click on the row of a layer that is not active runs it (layer_list.ts:355-359); the row family has no command in the model, since a click on the active row runs nothing",
-  },
-  {
-    tool: "shape.select",
-    sort: "raw handler",
-    why: "a click on a shape row of the Layers list runs it (layer_list.ts:156), and a click on the canvas commits one (shape_gestures.ts:241)",
   },
   {
     tool: "app.prop_set",
@@ -447,7 +437,7 @@ export const paintDeclarations: Declarations = {
   presenceConditions,
   conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
   invariants,
-  availability: availability(),
+  availability: { ...gestureAvailability(), ...availability() },
   claims,
   notClaimed,
   notModelled,
@@ -461,4 +451,5 @@ export const paintDeclarations: Declarations = {
       why: "each canvas area keeps its own view and its own held Space (canvas_editor.ts defineAPI), over the one document",
     },
   ],
+  ...gestureDeclarations,
 };

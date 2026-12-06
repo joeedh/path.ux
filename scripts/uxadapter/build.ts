@@ -4,6 +4,7 @@ import { typeText, type Kind } from "../uxmodel/types";
 import { addClaims, addCommands } from "./build_commands";
 import { addControls, addFamilies } from "./build_controls";
 import { addKeys, SCREEN } from "./build_keys";
+import { addMachines } from "./build_machines";
 import {
   addInvariants,
   checkConditionTerms,
@@ -168,6 +169,7 @@ export function buildModel(
   const presence = presenceConditions(controls, read.states, read.terms, decl, terms, model, check);
   addControls(controls, presence, terms, read.terms, decl, check, model, side);
   addFamilies(read, decl, check, terms, model, side);
+  addMachines(read, decl, terms, check, model, side);
   addCommands(read, decl, terms, check, model, side);
   addClaims(decl, terms, check, model, side);
   addInvariants(read.states, read.terms, decl, terms, model, check, side);

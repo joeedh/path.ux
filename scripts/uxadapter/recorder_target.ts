@@ -12,7 +12,7 @@ import { areaOf } from "./in_use";
 import { controlKey } from "./merge";
 import { areaDef, type AdapterContext, type AreaLike } from "./read_app";
 import { deepContains, menuRowKeys, openPopups } from "./snapshot";
-import { type FamilyDecl } from "./types";
+import { type FamilyDecl, type SurfaceDecl } from "./types";
 
 /** What a press landed on, as the model names it. */
 export interface PressTarget {
@@ -73,6 +73,27 @@ function memberUnder(
           return nodeId({ scope, key: family.pattern.replace("*", member) });
         }
       }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The declared surface of `scope` that `target` is, or is inside of, crossing shadow roots, as a
+ * node id; undefined where it is in none.
+ */
+export function declaredSurface(
+  surfaces: readonly SurfaceDecl[],
+  target: Element,
+  scope: string
+): string | undefined {
+  for (const surface of surfaces.filter((each) => each.scope === scope)) {
+    for (let at: Element | null = target; at !== null;) {
+      if (at.matches(surface.selector)) {
+        return nodeId(surface);
+      }
+      const root: Node | null = at.parentNode;
+      at = root instanceof ShadowRoot ? (root.host as Element) : at.parentElement;
     }
   }
   return undefined;

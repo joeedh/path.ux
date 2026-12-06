@@ -24,7 +24,7 @@ once the checker reads the forms in `AWAITING_CHECKER` in the same file.
 
 ## Turning it on
 
-- `new Recorder(ctx, { model, families, surfaceOf, timeout, tracker }).start()` turns the tool
+- `new Recorder(ctx, { model, families, surfaces, timeout, tracker }).start()` turns the tool
   system's tracking on, sets the input tap, and sets the screen's key probe and the note sink. `stop()` removes all of them, reads the state after an input still
   open, and turns tracking off again unless it was on before.
 - **The input tap** (scripts/uxadapter/input_tap.ts) adds capture listeners on `window` when it is
@@ -35,9 +35,10 @@ once the checker reads the forms in `AWAITING_CHECKER` in the same file.
 - With no recorder running, the library carries three tests of an unset variable: the screen's
   key probe (scripts/screen/key_probe.ts), the path watcher's notification hook
   (`activityOn` in `notifyPathChange`), and the note sink (scripts/uxadapter/notes.ts).
-- `surfaceOf(target, area, scope)` names the surface under a pointer. The paint app names a
-  canvas's drawing `paint_canvas/view`. Without it the recorder uses the model's one surface of
-  the scope, and records no pointer input where there is none.
+- `surfaces` are the declared surfaces (`Declarations.surfaces`). A pointer on an element
+  their selector matches, or inside one, lands on that surface: the paint app's canvas view is
+  `paint_canvas/surface:view`. Without one the recorder uses the model's one surface of the scope,
+  and records no pointer input where there is none.
 
 ## One record for each input
 
@@ -123,8 +124,8 @@ the release, so without this the command would land in no input.
 - **`notified`.** These are the terms whose change notifications (`notifyPathChange`, through
   the activity hook `onPathNotify`) arrived while the input was open. A path reaches the terms on
   its subtree and above it, with a member's key read as `[n]`. A term of an instanced scope carries
-  the instance after `@`: the instance whose key is in the path, or each open instance when the
-  path names none.
+  the instance after `@` when its key is in the path. A path that names no member gives the plain
+  term, which the checker reads as "the trace does not say which instance".
 - **`settled`, `waitingOn`.** These are described in the next section.
 
 ## When the state after an input is read

@@ -1,5 +1,6 @@
+import { type TransitionDef } from "../uxmodel/machine";
 import { type ProtocolDef } from "../uxmodel/model";
-import { type Pred } from "../uxmodel/predicate";
+import { type Pred, type Term } from "../uxmodel/predicate";
 import { type Scalar, type StateType } from "../uxmodel/types";
 
 // plain data the in-page readers produce and the model builder consumes, so the builder can be
@@ -358,6 +359,42 @@ export interface ClaimDecl {
 }
 
 /** Everything the caller writes by hand. Each name in it is checked against the app. */
+/** A fact a machine's guard reads from an input, with the values it takes. */
+export interface FactDecl {
+  readonly name: string;
+  /** `bool`, or the names of an enum's values. */
+  readonly values: "bool" | readonly string[];
+  /** The enum type's name, for a fact with named values. */
+  readonly typeName?: string;
+}
+
+/**
+ * A machine the app runs on a surface. Its transitions are written over terms through `p`, and
+ * over the declared facts through `fact`, so that a name the app does not have fails the check.
+ */
+export interface MachineDecl {
+  readonly id: string;
+  readonly initial: string;
+  /** When the machine is live; absent means always. */
+  readonly live?: (p: PathPreds) => Pred;
+  readonly transitions: (p: PathPreds, fact: (name: string) => Term) => readonly TransitionDef[];
+  /** The terms each handler writes, by path. */
+  readonly writes?: Readonly<Record<string, readonly string[]>>;
+}
+
+/** An element of a scope that takes pointer input, and the machines that run on it. */
+export interface SurfaceDecl {
+  readonly scope: string;
+  /** The node's key, `surface:<name>`. */
+  readonly key: string;
+  /** A CSS selector for the element, which matches at most once in each area of the scope. */
+  readonly selector: string;
+  readonly machines: readonly string[];
+  /** The listeners on the element that no machine describes. */
+  readonly rawHandlers: number;
+  readonly why: string;
+}
+
 export interface Declarations {
   readonly kinds?: readonly KindDecl[];
   readonly terms?: readonly TermDecl[];
@@ -391,4 +428,8 @@ export interface Declarations {
   readonly refusalWrites?: readonly string[];
   /** Editors that may be shown more than once, with the state each instance holds alone. */
   readonly instances?: readonly InstanceDecl[];
+  /** The facts the machines' guards read. */
+  readonly facts?: readonly FactDecl[];
+  readonly machines?: readonly MachineDecl[];
+  readonly surfaces?: readonly SurfaceDecl[];
 }

@@ -550,17 +550,21 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
 
   // 2. what the paint mode snapshot marks absent is what only the shape mode page draws, and
   // the other way round; the pages are compared with no help from the adapter
-  // the adapter does not read surfaces yet, so the page leaves the canvas's surface out of every
-  // snapshot rather than have it recorded absent (paint/uxmodel/machines.ts, withoutSurface)
+  // the canvas's surface is recorded present in each canvas, in every state, since every state
+  // shows each canvas (uxmodel_surfaces.spec.ts compares it with the page)
   const surfaces = [...model.nodes].filter(([, n]) => n.roles.includes("pointer-surface"));
   expect(surfaces.map(([id]) => id)).toEqual(["paint_canvas/surface:view"]);
-  for (const r of runs) {
-    expect(r.snapshot.nodes.has("paint_canvas/surface:view"), r.name).toBe(false);
-  }
   for (const t of taken) {
-    expect(t.read.leftOut, t.name).toContain(
-      "node paint_canvas/surface:view: the adapter does not read surfaces yet"
+    const recorded = (t.read.snapshot.instances ?? []).map(
+      (record) =>
+        t.read.snapshot.nodes.find(
+          (node) =>
+            node.instance === record.id &&
+            `${node.id.scope}/${node.id.kind}:${node.id.subject}` === "paint_canvas/surface:view"
+        )?.present
     );
+    expect(recorded.length, t.name).toBeGreaterThan(0);
+    expect(recorded, t.name).toEqual(recorded.map(() => true));
   }
   const absent = (name: string) =>
     allNodes(run(name).snapshot)
@@ -573,12 +577,10 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   expect(run(PAINT).name).toBe(PAINT);
   expect([...new Set(absent(PAINT))].sort()).toEqual(only(SHAPE, PAINT));
   expect([...new Set(absent(SHAPE))].sort()).toEqual(only(PAINT, SHAPE));
-  // the Document page's controls are left out, and the canvas's surface, and nothing else
+  // the Document page's controls are left out, and nothing else
   for (const name of [PAINT, SHAPE]) {
     const leftOut = taken.find((t) => t.name === name)!.read.leftOut;
-    expect(leftOut.filter((l) => !l.endsWith(": on a tab page that is not open"))).toEqual([
-      "node paint_canvas/surface:view: the adapter does not read surfaces yet",
-    ]);
+    expect(leftOut.filter((l) => !l.endsWith(": on a tab page that is not open"))).toEqual([]);
   }
 
   // 3. a rule over raster layers and one over vector layers, each decided
