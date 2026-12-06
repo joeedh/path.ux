@@ -223,10 +223,11 @@ describe("pressure: evidence boundaries and proof withdrawal", () => {
     model.addNode({ scope: "editor", key: "cmd:act", roles: [], command: "act" });
     const snap: Snapshot = {
       ...snapshot([]),
-      commands: new Map([["act", { enabled: true }]]),
+      commands  : new Map([["act", { enabled: true }]]),
       nodes: new Map([
         ["editor/cmd:act", { enabled: false, present: true, refusal: "parent disabled" }],
       ]),
+      openScopes: ["editor"],
     };
     const actual = run(
       model,

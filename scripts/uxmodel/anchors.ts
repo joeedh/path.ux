@@ -1,4 +1,5 @@
 import { type FamilyDef, type Model, type Snapshot } from "./model";
+import { spelledBy } from "./presence";
 
 /**
  * What became of an anchor when it was looked up in a running app. A tour or a debugger acts on
@@ -7,6 +8,8 @@ import { type FamilyDef, type Model, type Snapshot } from "./model";
 export type AnchorOutcome =
   | { readonly outcome: "ready"; readonly node: string }
   | { readonly outcome: "disabled"; readonly node: string; readonly refusal?: string }
+  /** The app has asked whether the node's command may run and has no answer yet. */
+  | { readonly outcome: "pending"; readonly node: string }
   /** The node exists and is not drawn. Pressing the listed nodes in order brings it up. */
   | { readonly outcome: "closed"; readonly node: string; readonly open: readonly string[] }
   /** The node sits in a popup that no declared control opens. */
@@ -50,6 +53,9 @@ export function resolveAnchor(model: Model, snapshot: Snapshot, id: string): Anc
   const isOpen = (scopeId: string) => snapshot.openScopes.includes(scopeId);
   const enabledOf = (command?: string): AnchorOutcome => {
     const state = command === undefined ? undefined : snapshot.commands.get(command);
+    if (state?.pending === true) {
+      return { outcome: "pending", node: id };
+    }
     return state === undefined || state.enabled
       ? { outcome: "ready", node: id }
       : { outcome: "disabled", node: id, refusal: state.refusal };
@@ -69,7 +75,12 @@ export function resolveAnchor(model: Model, snapshot: Snapshot, id: string): Anc
   const hit = familyOf(model, id);
   if (hit !== undefined) {
     const members = snapshot.values.get(hit.family.members);
-    const exists = members instanceof Set && members.has(hit.member);
+    // a member id names the elements spelled as it, and an ordered set is recorded as a list
+    const exists =
+      typeof members === "object" &&
+      members !== null &&
+      Symbol.iterator in members &&
+      spelledBy(members as Iterable<unknown>, hit.member).length > 0;
     return exists
       ? enabledOf(hit.family.command)
       : {

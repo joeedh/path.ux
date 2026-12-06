@@ -1,10 +1,12 @@
 import { type Finding, type Frame } from "./check_frame";
 import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
+import { readableIn } from "./presence";
 
 /** A control that names a command: a plain node, or one member of a family. */
 interface Offer {
   readonly id: string;
   readonly command: string;
+  readonly member: boolean;
 }
 
 /**
@@ -19,7 +21,7 @@ function offersIn(
   const unclear = new Map<string, string>();
   for (const [id, node] of model.nodes) {
     if (node.command !== undefined) {
-      offers.push({ id, command: node.command });
+      offers.push({ id, command: node.command, member: false });
     }
   }
   for (const family of model.families) {
@@ -44,7 +46,7 @@ function offersIn(
           `${id} also fits ${owners.join(" and ")}, so which command it offers cannot be said`
         );
       } else {
-        offers.push({ id, command: family.command });
+        offers.push({ id, command: family.command, member: true });
       }
     }
   }
@@ -55,7 +57,8 @@ function offersIn(
  * Compares each drawn control that names a command with the command's own answer, in every
  * recorded state that records both: a control drawn present has to be enabled exactly while its
  * command may run. It reads evidence alone, never `requires`, so it has no static tier. A
- * trace's states record no control's flag, so a snapshot is the one state compared.
+ * trace's states record no control's flag, so a snapshot is the one state compared. A family
+ * member is never compared, since the snapshot records one answer for the whole family.
  */
 export function checkControlsFollow(
   frame: Frame,
@@ -85,7 +88,7 @@ export function checkControlsFollow(
       },
     ];
   }
-  for (const { id, command } of offers) {
+  for (const { id, command, member } of offers) {
     const drawn = snapshot.nodes.get(id);
     const answer = snapshot.commands.get(command);
     const never = (why: string): Finding => ({
@@ -98,6 +101,12 @@ export function checkControlsFollow(
       out.push(never("the snapshot records no member of the family"));
     } else if (drawn === undefined || !drawn.present) {
       out.push(never("the snapshot does not show the control"));
+    } else if (!readableIn(model, snapshot, id)) {
+      out.push(never("the snapshot lists it in a scope it does not name as open"));
+    } else if (member) {
+      out.push(
+        never(`the snapshot records the answer of ${command} for the family, not for this member`)
+      );
     } else if (answer === undefined) {
       out.push(never(`the snapshot records no answer for ${command}`));
     } else if (answer.pending === true) {

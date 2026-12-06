@@ -14,6 +14,7 @@ import {
   type Waiver,
 } from "../model";
 import { always, evalPred, predText, type Pred, type Term } from "../predicate";
+import { spelledBy } from "../presence";
 import { type TraceEvent, type TraceState } from "../trace";
 import { type Kind, type StateType } from "../types";
 
@@ -832,7 +833,9 @@ export class App<CTX> {
       if (family !== undefined) {
         const member = node.slice(family.prefix.length);
         const members = this.model.env(family.members);
-        const exists = members instanceof Set && members.has(member) && this.isPresent(node);
+        // the element the id names is the one spelled as it, so a number id is found too
+        const exists =
+          members instanceof Set && spelledBy(members, member).length === 1 && this.isPresent(node);
         return exists && family.tool !== undefined
           ? this.execStarting(family.tool, `control ${node}`, member)
           : { takenBy: "nothing", ran: false };

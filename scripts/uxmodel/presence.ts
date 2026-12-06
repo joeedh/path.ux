@@ -1,4 +1,4 @@
-import { familyMember, nodeId, type FamilyDef, type Model } from "./model";
+import { familyMember, nodeId, type FamilyDef, type Model, type Snapshot } from "./model";
 import { and, contains, never, nonEmpty, or, type Pred, type Term } from "./predicate";
 import { type Scalar } from "./types";
 import { satisfiable } from "./solve";
@@ -52,20 +52,25 @@ export function spelledBy(elements: Iterable<unknown>, member: string): unknown[
   return [...new Set([...elements].filter((element) => memberSpelling(element) === member))];
 }
 
-// the element of the members' set a member's id names, for the solver, whose ref and text
-// elements are their own spelling
-function memberValue(family: FamilyDef, member: string): string | number | boolean | Unstated {
+// when the members' set holds the element a member's id names. A ref id may be a number or
+// text, so a ref member spelled as a number is held as either
+function memberHeld(family: FamilyDef, member: string): Pred | Unstated {
   const type = family.members.type;
   const element = type.t === "set" ? type.of : type;
   const unstated = {
     unstated: `${family.members.path} holds ${element.t} elements, and which one the member id ${member} names cannot be said`,
   };
-  const named = (value: number | boolean) => (memberSpelling(value) === member ? value : unstated);
+  const held = (value: Scalar) => contains(family.members, value);
+  const named = (value: number | boolean) =>
+    memberSpelling(value) === member ? held(value) : unstated;
   switch (element.t) {
-    case "ref":
+    case "ref": {
+      const id = Number(member);
+      return memberSpelling(id) === member ? or(held(member), held(id)) : held(member);
+    }
     case "string":
     case "enum":
-      return member;
+      return held(member);
     case "number":
       return named(Number(member));
     case "bool":
@@ -118,11 +123,17 @@ export function familyExistence(family: FamilyDef, member?: string): Existence {
   if (member === undefined) {
     return both(family.present, nonEmpty(family.members));
   }
-  const value = memberValue(family, member);
-  if (typeof value === "object") {
-    return value;
-  }
-  return both(family.present, contains(family.members, value));
+  return both(family.present, memberHeld(family, member));
+}
+
+/**
+ * Whether a snapshot's record of a node is there to be read: the snapshot names the node's scope
+ * as open, or no declaration places the node in a scope. A host may leave the flags of a popup it
+ * has shut as they were, so a record in a scope the snapshot does not name as open is stale.
+ */
+export function readableIn(model: Model, snapshot: Snapshot, node: string): boolean {
+  const scope = model.nodes.get(node)?.scope ?? familyOf(model, node)?.family.scope;
+  return scope === undefined || snapshot.openScopes.includes(scope);
 }
 
 /** The family whose pattern or one of whose members a node id names, and that member. */

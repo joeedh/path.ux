@@ -257,7 +257,7 @@ describe("review 3: the five small fixes", () => {
       values    : new Map([[all, new Set(["x"])]]),
       commands  : new Map([["a", { enabled: true }]]),
       nodes     : new Map([["ed/item:K/x", { present: true, enabled: false }]]),
-      openScopes: [],
+      openScopes: ["ed"],
     };
     const enabled: Rule = {
       kind   : "enabled",

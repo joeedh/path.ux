@@ -8,7 +8,7 @@ import {
   restsOn,
 } from "./check_frame";
 import { concernsOf, familyToken } from "./check_touch";
-import { existence, familyOf, isUnstated, presentId } from "./presence";
+import { existence, familyOf, isUnstated, presentId, readableIn } from "./presence";
 import { type Profile } from "./machine";
 import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
 import {
@@ -176,7 +176,11 @@ export function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled"
           command: family.command,
         })),
     ];
-    if (!node.present || !owners.some((owner) => owner.command === rule.command)) {
+    if (
+      !node.present ||
+      !readableIn(model, snapshot, id) ||
+      !owners.some((owner) => owner.command === rule.command)
+    ) {
       continue;
     }
     if (owners.length > 1) {
@@ -369,11 +373,7 @@ export function presenceInEvidence(model: Model, evidence: Evidence): Finding[] 
     [];
   const snapshot = evidence.snapshot;
   if (snapshot !== undefined) {
-    const open = new Set(snapshot.openScopes);
-    const shown = [...snapshot.nodes].filter(([id]) => {
-      const scope = model.nodes.get(id)?.scope ?? familyOf(model, id)?.family.scope;
-      return scope === undefined || open.has(scope);
-    });
+    const shown = [...snapshot.nodes].filter(([id]) => readableIn(model, snapshot, id));
     states.push([
       snapshot.values,
       new Map(shown.map(([id, s]) => [id, s.present])),

@@ -122,7 +122,7 @@ describe("review 2: node ids", () => {
         ["b", { enabled: false }],
       ]),
       nodes     : new Map([["ed/item:K/x", { present: true, enabled: false }]]),
-      openScopes: [],
+      openScopes: ["ed"],
     };
     const enabled: Rule = {
       kind   : "enabled",

@@ -510,6 +510,7 @@ describe("review: snapshots", () => {
         ["ed/cmd:act", { present: false, enabled: false }],
         ["ed/item:RsShape/s1", { present: true, enabled: false, refusal: "locked" }],
       ]),
+      openScopes: ["ed"],
     });
     const findings = check(model, set([rule("act"), rule("lone")]), { snapshot: evidence });
     // FIXED: a drawn family row that runs act is disabled, and members are read.
