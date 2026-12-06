@@ -1,3 +1,4 @@
+import { nodeKeyOf, parseNodeId, printNodeId, type NodeIdParts } from "./ids";
 import { type MachineDef, type TransitionDef } from "./machine";
 import {
   Model,
@@ -50,7 +51,20 @@ export interface CommandJSON {
   readonly note?: string;
 }
 
-export type NodeJSON = Omit<NodeDef, "writes"> & { readonly writes?: string };
+/** A node in the JSON form, with its id as three fields (owner's decision O4). */
+export type NodeJSON = Omit<NodeDef, "scope" | "key" | "writes"> & {
+  readonly id: NodeIdParts;
+  readonly writes?: string;
+};
+
+/** Splits a node id into its three fields, and throws for one that has no such form. */
+function idToJSON(text: string, scope?: string): NodeIdParts {
+  const parts = parseNodeId(text);
+  if (parts === undefined || (scope !== undefined && parts.scope !== scope)) {
+    throw new Error(`the node id ${text} does not have the form scope/kind:subject`);
+  }
+  return parts;
+}
 
 export interface KeymapJSON {
   readonly id: string;
@@ -171,7 +185,7 @@ export interface SnapshotJSON {
     readonly enabled: boolean;
     readonly refusal?: string;
   }[];
-  readonly nodes: readonly (NodeState & { readonly id: string })[];
+  readonly nodes: readonly (NodeState & { readonly id: NodeIdParts })[];
   readonly openScopes: readonly string[];
   readonly activeScope?: string;
 }
@@ -344,7 +358,8 @@ export function schemaToJSON(model: Model): SchemaJSON {
     watched: binding.watched,
   }));
   const commands = [...model.commands.values()].map((def) => commandToJSON(names, def));
-  const nodes = [...model.nodes.values()].map(({ writes, ...rest }): NodeJSON => ({
+  const nodes = [...model.nodes.values()].map(({ scope, key, writes, ...rest }): NodeJSON => ({
+    id: idToJSON(nodeId({ scope, key }), scope),
     ...rest,
     ...(writes === undefined ? {} : { writes: names.term(writes) }),
   }));
@@ -471,8 +486,10 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
   for (const def of json.commands) {
     model.commands.set(def.id, commandFromJSON(lookup, def));
   }
-  for (const { writes, ...rest } of json.nodes) {
-    model.nodes.set(nodeId(rest), {
+  for (const { id, writes, ...rest } of json.nodes) {
+    model.nodes.set(printNodeId(id), {
+      scope: id.scope,
+      key  : nodeKeyOf(id),
       ...rest,
       ...(writes === undefined ? {} : { writes: lookup.term(writes) }),
     });
@@ -545,7 +562,7 @@ export function snapshotToJSON(snapshot: Snapshot): SnapshotJSON {
     version   : JSON_VERSION,
     values    : valuesToJSON(snapshot.values, { term: (term) => term.path }),
     commands  : [...snapshot.commands].map(([id, state]) => ({ id, ...state })),
-    nodes     : [...snapshot.nodes].map(([id, state]) => ({ id, ...state })),
+    nodes     : [...snapshot.nodes].map(([id, state]) => ({ id: idToJSON(id), ...state })),
     openScopes: [...snapshot.openScopes],
     ...(snapshot.activeScope === undefined ? {} : { activeScope: snapshot.activeScope }),
   };
@@ -569,7 +586,7 @@ export function snapshotFromJSON(json: SnapshotJSON, terms: ReadonlyMap<string, 
   return {
     values    : valuesFromJSON(json.values, term),
     commands  : new Map(json.commands.map(({ id, ...state }) => [id, state])),
-    nodes     : new Map(json.nodes.map(({ id, ...state }) => [id, state])),
+    nodes     : new Map(json.nodes.map(({ id, ...state }) => [printNodeId(id), state])),
     openScopes: [...json.openScopes],
     ...(json.activeScope === undefined ? {} : { activeScope: json.activeScope }),
   };
