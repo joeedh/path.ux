@@ -3,14 +3,21 @@ import { type ReadSchema } from "./json";
 import { nodeInstanceScope } from "./instances";
 import { familyMember } from "./model";
 
-type Obj = Readonly<Record<string, unknown>>;
+export type Obj = Readonly<Record<string, unknown>>;
 
-function isObj(value: unknown): value is Obj {
+/** Whether a parsed JSON value is an object other than a list. */
+export function isObj(value: unknown): value is Obj {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** How deep a recorded value may nest; a deeper one is refused rather than read. */
+export const MAX_VALUE_DEPTH = 1000;
+
 /** Tells what is wrong with the shape of a recorded value, or undefined when nothing is. */
-function valueShapeProblem(value: unknown): string | undefined {
+export function valueShapeProblem(value: unknown, depth = 0): string | undefined {
+  if (depth > MAX_VALUE_DEPTH) {
+    return `the value nests deeper than ${MAX_VALUE_DEPTH} levels`;
+  }
   if (value === null || ["string", "boolean", "number"].includes(typeof value)) {
     return undefined;
   }
@@ -18,6 +25,15 @@ function valueShapeProblem(value: unknown): string | undefined {
     return `${JSON.stringify(value)} is not a recorded value`;
   }
   const [[key, inner]] = Object.entries(value);
+  const each = (items: readonly unknown[]) => {
+    for (const item of items) {
+      const problem = valueShapeProblem(item, depth + 1);
+      if (problem !== undefined) {
+        return problem;
+      }
+    }
+    return undefined;
+  };
   switch (key) {
     case "unset":
       return inner === true ? undefined : "unset must be true";
@@ -27,15 +43,9 @@ function valueShapeProblem(value: unknown): string | undefined {
         : `${JSON.stringify(inner)} is not a number JSON cannot write`;
     case "set":
     case "list":
-      return Array.isArray(inner)
-        ? inner.map(valueShapeProblem).find((problem) => problem !== undefined)
-        : `${key} must be a list`;
+      return Array.isArray(inner) ? each(inner) : `${key} must be a list`;
     case "record":
-      return isObj(inner)
-        ? Object.values(inner)
-            .map(valueShapeProblem)
-            .find((problem) => problem !== undefined)
-        : "record must be an object";
+      return isObj(inner) ? each(Object.values(inner)) : "record must be an object";
     default:
       return `${key} is not a kind of recorded value`;
   }

@@ -10,6 +10,7 @@ import {
   type SchemaJSON,
   type SnapshotJSON,
 } from "../../scripts/uxmodel/json";
+import { traceFromJSON, traceToJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { Mode, Pointer, Selection, TOUCH } from "../../scripts/uxmodel/library";
 import { makeDiagramApp } from "../../scripts/uxmodel/mockapps/diagram";
 import { makeTouchDiagramApp } from "../../scripts/uxmodel/mockapps/diagram_touch";
@@ -17,8 +18,8 @@ import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
 import { makeNotesApp } from "../../scripts/uxmodel/mockapps/notes";
 import { Clipboard, Modal, Searchable } from "../../scripts/uxmodel/mockapps/notes_protocols";
 import { type Model, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
-import { state, type Term } from "../../scripts/uxmodel/predicate";
-import { type TraceEvent, type TraceState } from "../../scripts/uxmodel/trace";
+import { state } from "../../scripts/uxmodel/predicate";
+import { type TraceEvent } from "../../scripts/uxmodel/trace";
 import { toTouch, transformText } from "../../scripts/uxmodel/transform";
 import { bool, num } from "../../scripts/uxmodel/types";
 import { listed, statusOf } from "./probe";
@@ -40,19 +41,9 @@ function snapshotBack(snapshot: Snapshot, schema: ReadSchema): Snapshot {
   return snapshotFromJSON(json, schema);
 }
 
-// a trace has no JSON form yet, so its terms are found again by path for the read-back model
-function remap(values: ReadonlyMap<Term, unknown>, terms: ReadonlyMap<string, Term>) {
-  return new Map([...values].map(([term, value]) => [terms.get(term.path)!, value]));
-}
-
-function traceBack(trace: readonly TraceEvent[], terms: ReadonlyMap<string, Term>): TraceEvent[] {
-  const side = (s: TraceState): TraceState => ({ ...s, values: remap(s.values, terms) });
-  return trace.map((event) => ({
-    ...event,
-    before: side(event.before),
-    after : side(event.after),
-    ...(event.facts === undefined ? {} : { facts: remap(event.facts, terms) }),
-  }));
+/** Writes a trace out as JSON text and reads it back against a model read the same way. */
+function traceBack(trace: readonly TraceEvent[], schema: ReadSchema): TraceEvent[] {
+  return traceFromJSON(JSON.parse(JSON.stringify(traceToJSON(trace))) as TraceJSON, schema);
 }
 
 function staticFindings(model: Model): Finding[] {
@@ -102,12 +93,13 @@ describe("the JSON form of a model", () => {
     app.pressKey("R");
     app.pointer(canvas.view, "press", {});
 
-    const { model, terms } = readBack(app.model);
+    const read = readBack(app.model);
+    const { model } = read;
     const rules = rulesFor(app.model, "desktop", houseRules);
     const expected = check(app.model, rules, { trace: app.trace });
     expect(expected.some((finding) => finding.tier === "trace")).toBe(true);
     expect(
-      check(model, rulesFor(model, "desktop", houseRules), { trace: traceBack(app.trace, terms) })
+      check(model, rulesFor(model, "desktop", houseRules), { trace: traceBack(app.trace, read) })
     ).toEqual(expected);
   });
 
