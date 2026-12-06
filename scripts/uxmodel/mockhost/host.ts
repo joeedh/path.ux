@@ -226,6 +226,27 @@ export class EditorBuilder<CTX> {
   }
 
   /**
+   * Adds a control bound to one piece of state. It writes the state itself when the user changes
+   * it, runs no command, and is no route to one.
+   */
+  bound(
+    id: string,
+    term: Term,
+    write: (value: unknown) => void,
+    options: SizeOptions = {}
+  ): string {
+    const node = { scope: this.editor.scope.id, key: `prop:${id}` };
+    this.app.model.addNode({
+      ...node,
+      roles: ["bound-control"],
+      writes: term,
+      size: options.size ?? 24,
+    });
+    this.app.boundControls.set(nodeId(node), write);
+    return nodeId(node);
+  }
+
+  /**
    * Adds a region that takes pointer input. Every way the region responds is a declared
    * machine, and a row that runs a command is recorded as a gesture route to it.
    */
@@ -388,6 +409,7 @@ export class App<CTX> {
   readonly controls = new Map<string, Control<CTX>>();
   readonly openers = new Map<string, string>();
   readonly fields = new Map<string, TextField>();
+  readonly boundControls = new Map<string, (value: unknown) => void>();
   readonly surfaces = new Map<string, Surface<CTX>>();
   readonly families: Family<CTX>[] = [];
   readonly openPopups = new Set<string>();
@@ -758,6 +780,18 @@ export class App<CTX> {
       // a menu shuts once one of its rows is pressed
       this.openPopups.delete(control.scope);
       return outcome;
+    });
+  }
+
+  /** Changes the value of a bound control, which writes its state with no command. */
+  edit(node: string, value: unknown): boolean {
+    return this.record(`edit ${node}`, () => {
+      const write = this.boundControls.get(node);
+      if (write === undefined) {
+        return { takenBy: "nothing", ran: false };
+      }
+      write(value);
+      return { takenBy: `control ${node}`, ran: true };
     });
   }
 

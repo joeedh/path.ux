@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { evalRecorded, predText, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
+import { boundWrite } from "./trace_parts";
 import { canonical } from "./trace_values";
 
 export type TraceRule = Extract<Rule, { kind: "trace" }>;
@@ -288,6 +289,10 @@ function differing(
       for (const term of [...writes, ...(own?.writes ?? [])]) {
         skip.add(term.path);
       }
+    }
+    const written = keeps.exceptWrites === true ? boundWrite(model, event) : undefined;
+    if (written !== undefined) {
+      skip.add(written.path);
     }
     if (keeps.exceptDerived === true) {
       for (const definition of model.definitions) {

@@ -2,6 +2,7 @@ import { type Finding } from "./check";
 import { keyCandidates } from "./keys";
 import { type Model } from "./model";
 import { evalRecorded, termsOf, type Pred, type Term } from "./predicate";
+import { type TraceEvent } from "./trace";
 
 export interface Tally {
   checked: number;
@@ -51,10 +52,10 @@ export function summarize(
 
 export const tally = (): Tally => ({
   checked: 0,
-  faults: [],
-  doubts: [],
-  breaks: [],
-  given: new Map(),
+  faults : [],
+  doubts : [],
+  breaks : [],
+  given  : new Map(),
 });
 
 /** Lists the state terms given, with the terms each derived term among them is derived from. */
@@ -156,4 +157,15 @@ export function recordedKey(
     }
   }
   return {};
+}
+
+/**
+ * Names the term a bound control writes, for an input that such a control took with no command.
+ * Returns undefined for every other input.
+ */
+export function boundWrite(model: Model, event: TraceEvent): Term | undefined {
+  const control = "control ";
+  return event.command === undefined && event.takenBy.startsWith(control)
+    ? model.nodes.get(event.takenBy.slice(control.length))?.writes
+    : undefined;
 }

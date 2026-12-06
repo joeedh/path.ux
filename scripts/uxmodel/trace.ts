@@ -16,6 +16,7 @@ import {
   UNNAMED_ROW,
 } from "./trace_rules";
 import {
+  boundWrite,
   recordedKey,
   startGuard,
   summarize,
@@ -39,7 +40,7 @@ export interface TraceState {
 
 /** What the host did with one input, with its state before and after. */
 export interface TraceEvent {
-  /** The input, as `key <chord>`, `click <node>` or `pointer <event> <node>`. */
+  /** The input, as `key <chord>`, `click <node>`, `edit <node>` or `pointer <event> <node>`. */
   readonly input: string;
   /** The editor scope that was active. */
   readonly scope?: string;
@@ -194,6 +195,22 @@ export function traceFindings(
     }
     if (missing.length > 0 && undeclaredTaker) {
       declared.doubts.push(`${at}: ${notCompared(missing)}`);
+    }
+    // a bound control writes its own term, and the state derived from it, and nothing else
+    const written = boundWrite(model, event);
+    if (written !== undefined) {
+      tested ||= compared > 0;
+      const outside = (paths: readonly string[]) =>
+        paths.filter((path) => path !== written.path && !derived.has(path));
+      const stray = outside(changed);
+      const unseen = outside(missing);
+      if (stray.length > 0) {
+        declared.faults.push(
+          `${at}: ${stray.join(", ")} changed, and the control writes only ${written.path}`
+        );
+      } else if (unseen.length > 0) {
+        declared.doubts.push(`${at}: ${notCompared(unseen)}`);
+      }
     }
     declared.checked += tested ? 1 : 0;
 

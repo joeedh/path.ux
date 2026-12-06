@@ -50,7 +50,7 @@ export interface CommandJSON {
   readonly note?: string;
 }
 
-export type NodeJSON = NodeDef;
+export type NodeJSON = Omit<NodeDef, "writes"> & { readonly writes?: string };
 
 export interface KeymapJSON {
   readonly id: string;
@@ -344,7 +344,10 @@ export function schemaToJSON(model: Model): SchemaJSON {
     watched: binding.watched,
   }));
   const commands = [...model.commands.values()].map((def) => commandToJSON(names, def));
-  const nodes = [...model.nodes.values()].map((def) => ({ ...def }));
+  const nodes = [...model.nodes.values()].map(({ writes, ...rest }): NodeJSON => ({
+    ...rest,
+    ...(writes === undefined ? {} : { writes: names.term(writes) }),
+  }));
   const keymaps = [...model.keymaps.values()].map((def) => ({
     id: def.id,
     ...(def.when === undefined ? {} : { when: names.pred(def.when) }),
@@ -468,8 +471,11 @@ export function schemaFromJSON(json: SchemaJSON, code: SchemaCode): ReadSchema {
   for (const def of json.commands) {
     model.commands.set(def.id, commandFromJSON(lookup, def));
   }
-  for (const def of json.nodes) {
-    model.nodes.set(nodeId(def), { ...def });
+  for (const { writes, ...rest } of json.nodes) {
+    model.nodes.set(nodeId(rest), {
+      ...rest,
+      ...(writes === undefined ? {} : { writes: lookup.term(writes) }),
+    });
   }
   model.routes.push(...json.routes.map((route) => ({ ...route })));
   for (const def of json.keymaps) {
