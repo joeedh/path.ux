@@ -46,8 +46,9 @@ export interface TraceEventJSON {
   readonly refusal?: string;
   readonly step?: MachineStep;
   readonly facts?: ValuesJSON;
-  readonly before: TraceStateJSON;
-  readonly after: TraceStateJSON;
+  /** The state, or its index in the trace's `states` table. */
+  readonly before: TraceStateJSON | number;
+  readonly after: TraceStateJSON | number;
   readonly notified: readonly string[];
   readonly settled: boolean;
   readonly waitingOn?: readonly Waiting[];
@@ -57,10 +58,15 @@ export interface TraceEventJSON {
  * A trace in its JSON form. Unlike a trace held in memory, every input states whether it had
  * settled, and a form that leaves it out of one is refused, so that no reader takes a state that
  * was still moving for one that had stopped.
+ *
+ * Each side of an input is either written in place or given as an index into `states`, which
+ * holds each distinct state once. A long gesture repeats a few states many times, so the table
+ * keeps the form small. A reader takes both, and two sides that give one index read as one state.
  */
 export interface TraceJSON {
   readonly format: typeof TRACE_FORMAT;
   readonly version: typeof JSON_VERSION;
+  readonly states?: readonly TraceStateJSON[];
   readonly events: readonly TraceEventJSON[];
 }
 
@@ -96,30 +102,58 @@ function stateToJSON(state: TraceState): TraceStateJSON {
   };
 }
 
-/** Writes a trace in its JSON form. Throws for a value the form cannot hold. */
-export function traceToJSON(trace: readonly TraceEvent[]): TraceJSON {
+/**
+ * Writes a trace in its JSON form, each distinct state once in the `states` table and each side
+ * of an input as its index there. With `inline`, every side is written in place instead. Throws
+ * for a value the form cannot hold.
+ */
+export function traceToJSON(
+  trace: readonly TraceEvent[],
+  options: { readonly inline?: boolean } = {}
+): TraceJSON {
+  const states: TraceStateJSON[] = [];
+  // one index for each state object, and one for each distinct content
+  const byObject = new Map<TraceState, number>();
+  const byText = new Map<string, number>();
+  const side = (state: TraceState): TraceStateJSON | number => {
+    if (options.inline === true) {
+      return stateToJSON(state);
+    }
+    const known = byObject.get(state);
+    if (known !== undefined) {
+      return known;
+    }
+    const written = stateToJSON(state);
+    const text = JSON.stringify(written);
+    const index = byText.get(text) ?? states.push(written) - 1;
+    byText.set(text, index);
+    byObject.set(state, index);
+    return index;
+  };
+  const events = trace.map((event): TraceEventJSON => ({
+    input: event.input,
+    ...(event.scope === undefined ? {} : { scope: event.scope }),
+    ...(event.instance === undefined ? {} : { instance: event.instance }),
+    takenBy: event.takenBy,
+    ...(event.command === undefined ? {} : { command: event.command }),
+    ran: event.ran,
+    ...(event.refusal === undefined ? {} : { refusal: event.refusal }),
+    ...(event.step === undefined ? {} : { step: { ...event.step } }),
+    ...(event.facts === undefined ? {} : { facts: valuesToJSON(event.facts, path) }),
+    before  : side(event.before),
+    after   : side(event.after),
+    notified: [...event.notified],
+    settled : event.settled !== false,
+    // what an unsettled input waited on is always listed, and empty where the host did not say
+    ...(event.settled === false
+      ? { waitingOn: (event.waitingOn ?? []).map((w) => ({ ...w })) }
+      : {}),
+  }));
   return {
     format : TRACE_FORMAT,
     version: JSON_VERSION,
-    events: trace.map((event): TraceEventJSON => ({
-      input: event.input,
-      ...(event.scope === undefined ? {} : { scope: event.scope }),
-      ...(event.instance === undefined ? {} : { instance: event.instance }),
-      takenBy: event.takenBy,
-      ...(event.command === undefined ? {} : { command: event.command }),
-      ran: event.ran,
-      ...(event.refusal === undefined ? {} : { refusal: event.refusal }),
-      ...(event.step === undefined ? {} : { step: { ...event.step } }),
-      ...(event.facts === undefined ? {} : { facts: valuesToJSON(event.facts, path) }),
-      before  : stateToJSON(event.before),
-      after   : stateToJSON(event.after),
-      notified: [...event.notified],
-      settled : event.settled !== false,
-      // what an unsettled input waited on is always listed, and empty where the host did not say
-      ...(event.settled === false
-        ? { waitingOn: (event.waitingOn ?? []).map((w) => ({ ...w })) }
-        : {}),
-    })),
+    ...(options.inline === true ? {} : { states }),
+    events,
   };
 }
 
@@ -166,6 +200,10 @@ export function traceFromJSON(json: TraceJSON, schema: ReadSchema): TraceEvent[]
         }),
     ...(side.activeInstance === undefined ? {} : { activeInstance: side.activeInstance }),
   });
+  // each table entry is read once, so the sides that share an index share the state
+  const table = (json.states ?? []).map(state);
+  const side = (given: TraceStateJSON | number) =>
+    typeof given === "number" ? table[given] : state(given);
   return json.events.map((event): TraceEvent => ({
     input: event.input,
     ...(event.scope === undefined ? {} : { scope: event.scope }),
@@ -176,8 +214,8 @@ export function traceFromJSON(json: TraceJSON, schema: ReadSchema): TraceEvent[]
     ...(event.refusal === undefined ? {} : { refusal: event.refusal }),
     ...(event.step === undefined ? {} : { step: { ...event.step } }),
     ...(event.facts === undefined ? {} : { facts: valuesFromJSON(event.facts, term) }),
-    before  : state(event.before),
-    after   : state(event.after),
+    before  : side(event.before),
+    after   : side(event.after),
     notified: [...event.notified],
     // an input that settled is held as a trace in memory holds it: with no mark
     ...(event.settled ? {} : { settled: false, waitingOn: event.waitingOn ?? [] }),

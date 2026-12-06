@@ -230,7 +230,10 @@ describe("review16: trace JSON", () => {
     return {
       app,
       schema,
-      json: JSON.parse(JSON.stringify(traceToJSON(app.trace))) as Record<string, unknown> & {
+      json: JSON.parse(JSON.stringify(traceToJSON(app.trace, { inline: true }))) as Record<
+        string,
+        unknown
+      > & {
         events: Record<string, unknown>[];
       },
     };

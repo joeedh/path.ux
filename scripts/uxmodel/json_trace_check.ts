@@ -235,6 +235,23 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
     return ["the trace is not an object"];
   }
   const { model, terms } = schema;
+  // each state of the table is checked once, and a side that gives its index reads its result
+  const table = p
+    .listAt(json, "states", "trace", true)
+    .map((state, i) => stateProblems(p, schema, state, `states[${i}]`));
+  const sideProblems = (side: unknown, at: string): Set<string> => {
+    if (typeof side !== "number") {
+      return stateProblems(p, schema, side, at);
+    }
+    if (!Number.isInteger(side) || side < 0 || side >= table.length) {
+      p.fail(
+        at,
+        `gives the state ${side}, and the trace's states table holds ${table.length} state(s)`
+      );
+      return new Set();
+    }
+    return table[side];
+  };
   p.listAt(json, "events", "trace").forEach((event, i) => {
     const at = `events[${i}]`;
     if (!isObj(event)) {
@@ -292,8 +309,8 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
         p.fail(here, `${path}: ${valueShapeProblem((entry as unknown[])[1])!}`);
       }
     });
-    const before = stateProblems(p, schema, event.before, `${at}.before`);
-    const after = stateProblems(p, schema, event.after, `${at}.after`);
+    const before = sideProblems(event.before, `${at}.before`);
+    const after = sideProblems(event.after, `${at}.after`);
     // a notification about an instance term names the instance after an @
     const notifiedProblem = (path: string): string | undefined => {
       const mark = path.lastIndexOf("@");

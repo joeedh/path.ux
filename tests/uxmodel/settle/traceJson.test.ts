@@ -112,7 +112,7 @@ describe("the JSON form of a trace", () => {
   it("reads back pending answers, instances and the instance of each input", () => {
     const app = makeSplitApp().app as App<unknown>;
     app.pressKey("=");
-    const json = JSON.parse(JSON.stringify(traceToJSON(app.trace))) as TraceJSON;
+    const json = JSON.parse(JSON.stringify(traceToJSON(app.trace, { inline: true }))) as TraceJSON;
     const loose = json as unknown as {
       events: { before: { enabled: [string, boolean][]; pending?: string[] } }[];
     };
@@ -124,7 +124,7 @@ describe("the JSON form of a trace", () => {
     expect(event!.instance).toBe("A");
     expect([...event!.before.pending!]).toEqual(["diagram.paste"]);
     expect(event!.after.instances?.map((s) => s.id)).toEqual(["A", "B"]);
-    expect(traceToJSON([event!])).toEqual({ ...json, events: [json.events[0]] });
+    expect(traceToJSON([event!], { inline: true })).toEqual({ ...json, events: [json.events[0]] });
   });
 });
 
@@ -135,7 +135,7 @@ describe("a trace's malformed JSON form", () => {
   }
   const app = loadApp();
   const { schema } = readBack(app);
-  const fresh = () => JSON.parse(JSON.stringify(traceToJSON(app.trace))) as Loose;
+  const fresh = () => JSON.parse(JSON.stringify(traceToJSON(app.trace, { inline: true }))) as Loose;
   const cases: Record<string, [(json: Loose) => void, string]> = {
     "an input that does not say whether it settled": [
       (json) => delete json.events[2]!.settled,
@@ -190,7 +190,7 @@ describe("a trace's malformed JSON form", () => {
     const split = makeSplitApp().app as App<unknown>;
     split.pressKey("=");
     const read = readBack(split).schema;
-    const json = JSON.parse(JSON.stringify(traceToJSON(split.trace))) as Loose;
+    const json = JSON.parse(JSON.stringify(traceToJSON(split.trace, { inline: true }))) as Loose;
     (json.events[0]!.after as { values: unknown[] }).values.push(["view.zoom", "1"]);
     expect(() => traceFromJSON(json as unknown as TraceJSON, read)).toThrow(
       "belongs to an instance of canvas"
@@ -204,7 +204,7 @@ describe("a trace's JSON form: review 16", () => {
     const trace = app.trace.map((event) =>
       event.settled === false ? { ...event, waitingOn: undefined } : event
     );
-    const json = traceToJSON(trace);
+    const json = traceToJSON(trace, { inline: true });
     expect(json.events[0]!.waitingOn).toEqual([]);
     const { schema } = readBack(app);
     const back = traceFromJSON(JSON.parse(JSON.stringify(json)) as TraceJSON, schema);
@@ -222,7 +222,7 @@ describe("a trace's JSON form: review 16", () => {
     for (let i = 0; i < 20000; i++) {
       value = { list: [value] };
     }
-    const json = JSON.parse(JSON.stringify(traceToJSON(app.trace))) as {
+    const json = JSON.parse(JSON.stringify(traceToJSON(app.trace, { inline: true }))) as {
       events: { after: { values: unknown[] } }[];
     };
     json.events[0]!.after.values = [["s.loaded", value]];
