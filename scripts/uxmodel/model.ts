@@ -1,5 +1,6 @@
 import { rowProblem, transitionText, type MachineDef } from "./machine";
 import { type Pred, type Term } from "./predicate";
+import { addableIn, type DeclarationSort } from "./model_absence";
 import { refine, sameShape } from "./same_shape";
 import { type Kind, type StateType } from "./types";
 import {
@@ -346,11 +347,18 @@ export class Model {
     known: T,
     def: T,
     headline: string,
-    equal?: (key: string, a: unknown, b: unknown) => boolean
+    sort: DeclarationSort,
+    about: {
+      readonly equal?: (key: string, a: unknown, b: unknown) => boolean;
+      readonly concerns?: readonly string[];
+    } = {}
   ): T {
-    const result = refine(known, def, equal);
+    const result = refine(known, def, about.equal, addableIn(sort));
     if (result.kind === "conflicts") {
-      this.report(`${headline}: ${result.differences}, and the first is kept`, { dropped: true });
+      this.report(`${headline}: ${result.differences}, and the first is kept`, {
+        dropped: true,
+        ...(about.concerns === undefined ? {} : { concerns: about.concerns }),
+      });
       return known;
     }
     return result.kind === "refines" ? result.merged : known;
@@ -362,10 +370,11 @@ export class Model {
     id: string,
     def: T,
     headline: string,
+    sort: DeclarationSort,
     equal?: (key: string, a: unknown, b: unknown) => boolean
   ): boolean {
     const known = table.get(id);
-    table.set(id, known === undefined ? def : this.settle(known, def, headline, equal));
+    table.set(id, known === undefined ? def : this.settle(known, def, headline, sort, { equal }));
     return known === undefined;
   }
 
@@ -381,7 +390,7 @@ export class Model {
   }
 
   addScope(def: ScopeDef) {
-    this.declare(this.scopes, def.id, def, `two different scopes share the id ${def.id}`);
+    this.declare(this.scopes, def.id, def, `two different scopes share the id ${def.id}`, "scope");
   }
 
   addTerm(term: Term) {
@@ -414,7 +423,15 @@ export class Model {
   }
 
   addCommand(def: CommandDef) {
-    if (this.declare(this.commands, def.id, def, `two different commands share the id ${def.id}`)) {
+    if (
+      this.declare(
+        this.commands,
+        def.id,
+        def,
+        `two different commands share the id ${def.id}`,
+        "command"
+      )
+    ) {
       for (const term of def.reads) {
         this.addTerm(term);
       }
@@ -430,7 +447,7 @@ export class Model {
       if (sameShape(known, def)) {
         this.repeatedKeys.push(twice);
       } else {
-        this.nodes.set(id, this.settle(known, def, twice));
+        this.nodes.set(id, this.settle(known, def, twice, "node", { concerns: [`node:${id}`] }));
       }
       return;
     }
@@ -461,6 +478,7 @@ export class Model {
       def.id,
       def,
       `two different keymaps share the id ${def.id}`,
+      "keymap",
       sameKeys
     );
   }
@@ -470,13 +488,20 @@ export class Model {
       this.chains,
       def.scope,
       def,
-      `two different key chains share the scope ${def.scope}`
+      `two different key chains share the scope ${def.scope}`,
+      "chain"
     );
   }
 
   addMachine(def: MachineDef) {
     const known = this.machines.get(def.id);
-    this.declare(this.machines, def.id, def, `two different machines share the id ${def.id}`);
+    this.declare(
+      this.machines,
+      def.id,
+      def,
+      `two different machines share the id ${def.id}`,
+      "machine"
+    );
     // a machine added to several surfaces is one declaration, so its problems are recorded once
     const kept = this.machines.get(def.id);
     if (kept !== undefined && kept !== known) {
@@ -492,7 +517,13 @@ export class Model {
   }
 
   setSurface(def: SurfaceDef) {
-    this.declare(this.surfaces, def.node, def, `two different surfaces share the node ${def.node}`);
+    this.declare(
+      this.surfaces,
+      def.node,
+      def,
+      `two different surfaces share the node ${def.node}`,
+      "surface"
+    );
   }
 
   addFamily(def: FamilyDef) {
@@ -514,7 +545,7 @@ export class Model {
       if (sameShape(known, def)) {
         this.repeatedKeys.push(twice);
       } else {
-        this.families[this.families.indexOf(known)] = this.settle(known, def, twice);
+        this.families[this.families.indexOf(known)] = this.settle(known, def, twice, "family");
       }
       return;
     }
@@ -564,7 +595,8 @@ export class Model {
       this.implementations[this.implementations.indexOf(known)] = this.settle(
         known,
         impl,
-        headline
+        headline,
+        "implementation"
       );
       return;
     }
@@ -580,7 +612,12 @@ export class Model {
     if (known === undefined) {
       this.guarantees.push(rule);
     } else {
-      this.guarantees[this.guarantees.indexOf(known)] = this.settle(known, rule, headline);
+      this.guarantees[this.guarantees.indexOf(known)] = this.settle(
+        known,
+        rule,
+        headline,
+        "guarantee"
+      );
     }
   }
 
@@ -592,7 +629,7 @@ export class Model {
     if (known === undefined) {
       this.waivers.push(waiver);
     } else {
-      this.waivers[this.waivers.indexOf(known)] = this.settle(known, waiver, headline);
+      this.waivers[this.waivers.indexOf(known)] = this.settle(known, waiver, headline, "waiver");
     }
   }
 
@@ -603,7 +640,7 @@ export class Model {
       this.definitions.push({ term, is });
     } else {
       const headline = `two different definitions share the term ${term.path}`;
-      this.settle({ definition: known.is }, { definition: is }, headline);
+      this.settle({ definition: known.is }, { definition: is }, headline, "definition");
     }
   }
 
@@ -721,9 +758,15 @@ export class Model {
   readonly env = (term: Term): unknown => this.bindings.get(term)?.read();
 }
 
-/** The live state of one node at the moment a snapshot was taken. */
+/**
+ * The live state of one node at the moment a snapshot was taken. A host lists a node only while
+ * its scope is shown, and leaves out one in a scope that is not, such as a closed popup.
+ */
 export interface NodeState {
-  /** False when the node's scope is closed or the control is not drawn. */
+  /**
+   * Whether the control exists while its scope is shown. A trace's `present` means the same, so
+   * one host records both alike.
+   */
   readonly present: boolean;
   readonly enabled: boolean;
   readonly refusal?: string;

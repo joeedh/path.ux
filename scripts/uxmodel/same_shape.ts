@@ -69,16 +69,31 @@ function compare(a: object, b: object, open: Map<object, Set<object>>): boolean 
   return kx.length === ky.length && kx.every((key) => key in y && shapeOf(x[key], y[key], open));
 }
 
-// a short text for a value in a problem: a term by its path, a kind by its name, code as code
+// a short text for a value in a problem: a term by its path, a kind by its name, code as code,
+// and an object met again inside itself as a cycle
 function brief(value: unknown): string {
-  const text = JSON.stringify(value, (_key, field: unknown) => {
+  if (value === undefined) {
+    return "absent";
+  }
+  const within: object[] = [];
+  const text = JSON.stringify(value, function (this: unknown, _key, field: unknown) {
     if (typeof field === "function") {
       return "(code)";
     }
-    if (typeof field === "object" && field !== null && byIdentity(field)) {
+    if (typeof field !== "object" || field === null) {
+      return field;
+    }
+    if (byIdentity(field)) {
       const named = field as { readonly path?: string; readonly name?: string };
       return named.path ?? named.name;
     }
+    // the objects that hold this one are those up to its holder, which JSON passes as `this`
+    const holder = within.lastIndexOf(this as object);
+    within.length = holder + 1;
+    if (within.includes(field)) {
+      return "(cycle)";
+    }
+    within.push(field);
     return field;
   });
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
@@ -91,14 +106,16 @@ export type Refinement<T> =
   | { readonly kind: "conflicts"; readonly differences: string };
 
 /**
- * Compares a second declaration with the first under one id, field by field. A field only one of
- * them holds refines the first, and the two merge; a field both hold with different values is a
- * conflict, and the differences name both values.
+ * Compares a second declaration with the first under one id, field by field. A field whose
+ * absence means only that it was not stated may be added by either one, and the two merge. A
+ * field whose absence has a meaning differs when one holds it and the other does not, and that
+ * is a conflict, as is a field both hold with different values; the differences name both.
  */
 export function refine<T extends object>(
   known: T,
   def: T,
-  equal: (key: string, a: unknown, b: unknown) => boolean = (_key, a, b) => sameShape(a, b)
+  equal: (key: string, a: unknown, b: unknown) => boolean = (_key, a, b) => sameShape(a, b),
+  addable: (key: string) => boolean = () => true
 ): Refinement<T> {
   if (known === def) {
     return { kind: "same" };
@@ -109,10 +126,16 @@ export function refine<T extends object>(
   const differences: string[] = [];
   const added: Record<string, unknown> = {};
   for (const key of keys) {
-    if (y[key] === undefined) {
+    if (x[key] === undefined && y[key] === undefined) {
       continue;
     }
-    if (x[key] === undefined) {
+    if ((x[key] === undefined || y[key] === undefined) && !addable(key)) {
+      differences.push(
+        `${key} is ${brief(x[key])} in the first and ${brief(y[key])} in the second`
+      );
+    } else if (y[key] === undefined) {
+      continue;
+    } else if (x[key] === undefined) {
       added[key] = y[key];
     } else if (!equal(key, x[key], y[key])) {
       differences.push(
