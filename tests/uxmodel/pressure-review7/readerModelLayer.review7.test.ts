@@ -141,11 +141,14 @@ describe("review 7 A: the reader against the model layer on the mock apps", () =
           continue;
         }
         const own = decided(replay(mutated.form as SchemaJSON, code));
-        const more = [...decided(read)].filter((f) => !own.has(f));
-        if (more.length === 0) {
+        const found = decided(read);
+        // review 8: the agreement is checked in both directions
+        const more = [...found].filter((f) => !own.has(f));
+        const fewer = [...own].filter((f) => !found.has(f));
+        if (more.length + fewer.length === 0) {
           tally.agreeing++;
         } else {
-          extra.push(`${name} ${mutated.what}: ${more.join("; ")}`);
+          extra.push(`${name} ${mutated.what}: +${more.join("; ")} -${fewer.join("; ")}`);
         }
       }
     }
