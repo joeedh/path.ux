@@ -665,9 +665,15 @@ export function schemaProblems(json: Obj): string[] {
   if (json.repeatedKeys !== undefined) {
     c.strings(json.repeatedKeys, "repeatedKeys");
   }
-  if (json.dropped !== undefined) {
-    c.strings(json.dropped, "dropped");
-  }
+  c.list(json.dropped ?? [], "dropped").forEach((entry, i) => {
+    const o = c.obj(entry, `dropped[${i}]`);
+    if (o !== undefined) {
+      c.str(o, "problem", `dropped[${i}]`);
+      if (o.concerns !== undefined) {
+        c.strings(o.concerns, `dropped[${i}].concerns`);
+      }
+    }
+  });
   c.strings(json.withdrawn, "withdrawn");
   return c.problems;
 }

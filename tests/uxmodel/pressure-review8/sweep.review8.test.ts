@@ -128,7 +128,8 @@ describe("review 8 sweep: the declared dispatch", () => {
     expect(lines(out).filter((line) => line.startsWith("conformance"))).toEqual([
       "conformance.requires violated: r8d.save is disabled in the snapshot, and its requires r8d.flag = true holds there",
     ]);
-    expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
+    // review 9: only the enabled result reads what r8d.save requires
+    expect(statuses(out)).toEqual(["en unverified", "rt proved", "nd proved"]);
   });
 
   it("is refuted by a trace whose key the declared key order gives to another", () => {
@@ -144,7 +145,8 @@ describe("review 8 sweep: the declared dispatch", () => {
     expect(lines(out).filter((line) => line.startsWith("conformance.keys"))).toEqual([
       "conformance.keys violated: input 0 (key S): the model says keymap a.k takes it, and nothing did",
     ]);
-    expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
+    // review 9: the key results read the key order, and the enabled result does not
+    expect(statuses(out)).toEqual(["en proved", "rt unverified", "nd unverified"]);
   });
 
   it("is refuted by a trace whose control ran another command than it declares", () => {
@@ -155,7 +157,8 @@ describe("review 8 sweep: the declared dispatch", () => {
     expect(lines(out).filter((line) => line.startsWith("conformance.controls"))).toEqual([
       "conformance.controls violated: input 0 (click a/cmd:r8d.save) reached r8d.open, and the control declares r8d.save",
     ]);
-    expect(statuses(out)).toEqual(["en unverified", "rt unverified", "nd unverified"]);
+    // review 9: none of the three reads the control's command, since the route is by hotkey
+    expect(statuses(out)).toEqual(["en proved", "rt proved", "nd proved"]);
   });
 });
 

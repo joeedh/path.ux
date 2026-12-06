@@ -22,11 +22,20 @@ import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./c
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
 import { checkMaxControls, checkMinTarget, checkUniqueKeys } from "./check_nodes";
 import { strayNames, withdraw, withdrawForStrayNames } from "./check_terms";
+import {
+  concernsOf,
+  familyToken,
+  meets,
+  touching,
+  type Concerns,
+  type Touched,
+} from "./check_touch";
 import { checkConsistentVia, checkRoute } from "./check_routes";
 import { startRivals } from "./check_starts";
 import { normalizeChord } from "./keys";
 import { DESKTOP, rowProblem, startCommand, transitionText, type Profile } from "./machine";
 import {
+  familyMember,
   implId,
   protocolRules,
   type Implementation,
@@ -339,6 +348,32 @@ function deadRows(model: Model): string[] {
   );
 }
 
+const dispatchIds = ["conformance.keys", "conformance.requires", "conformance.controls"];
+
+/** What a broken dispatch assumption is about, or undefined where that cannot be said. */
+function dispatchConcerns(model: Model, finding: Finding): Concerns | undefined {
+  switch (finding.rule) {
+    case "conformance.keys":
+      return concernsOf.get(finding);
+    case "conformance.requires":
+      return [`command:${finding.subject}#requires`];
+    case "conformance.controls": {
+      const node = finding.subject;
+      const families = model.families.filter((family) => familyMember(family, node) !== undefined);
+      if (!model.nodes.has(node) && families.length === 0) {
+        // a control the model does not declare rests on the absence of one
+        return ["node", "family"];
+      }
+      return [
+        `node:${node}#command`,
+        ...families.map((family) => `${familyToken(family)}#command`),
+      ];
+    }
+    default:
+      return undefined;
+  }
+}
+
 /**
  * Runs a rule set against a model, and against a snapshot or a trace when one is supplied.
  * Invariants in the rule set are assumptions for the static proofs. A proof that rests on an
@@ -363,22 +398,43 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
     evidence,
   };
   const out: Finding[] = [];
+  // what each finding read of the model, in step with `out`; undefined where it is not known
+  const reads: (Touched | undefined)[] = [];
+  const add = (found: readonly Finding[], touched: Touched | undefined) => {
+    out.push(...found);
+    found.forEach(() => reads.push(touched));
+  };
+  const traced = (work: (viewed: Model) => readonly Finding[]) => {
+    const { result, touched } = touching(model, work);
+    add(result, touched);
+  };
+  const none: Touched = new Set();
 
   // the unique-keys rule reports a key that appears twice, where one is applied
   const keysRule = rules.rules.some((rule) => rule.kind === "unique-keys");
   const unknownStarts: string[] = [];
-  const modelProblems = [...model.problems, ...model.routeProblems()];
+  const routeFaults = model.routeFaults();
+  const modelProblems = [...model.problems, ...routeFaults.map((fault) => fault.problem)];
+  const concerns = new Map([
+    ...model.concerns,
+    ...routeFaults.map((fault) => [fault.problem, fault.concerns] as const),
+  ]);
   for (const problem of modelProblems) {
     if (keysRule && problem.includes("appears twice")) {
       continue;
     }
-    out.push({
-      rule   : "well-formed",
-      status : "violated",
-      tier   : "static",
-      subject: "model",
-      message: problem,
-    });
+    add(
+      [
+        {
+          rule   : "well-formed",
+          status : "violated",
+          tier   : "static",
+          subject: "model",
+          message: problem,
+        },
+      ],
+      none
+    );
   }
   // a command a row starts on may be registered after the machine, so it is looked up here
   for (const def of model.machines.values()) {
@@ -388,53 +444,74 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         unknownStarts.push(
           `machine ${def.id}: ${transitionText(t)}: ${command} is not a command of the model`
         );
-        out.push({
-          rule   : "well-formed",
-          status : "violated",
-          tier   : "static",
-          subject: "model",
-          message: `machine ${def.id}: ${transitionText(t)}: ${command} is not a command of the model`,
-        });
+        add(
+          [
+            {
+              rule   : "well-formed",
+              status : "violated",
+              tier   : "static",
+              subject: "model",
+              message: `machine ${def.id}: ${transitionText(t)}: ${command} is not a command of the model`,
+            },
+          ],
+          none
+        );
       }
     }
   }
-  for (const popup of model.scopes.values()) {
-    const opened = [...model.nodes.values()].some((node) => node.opens === popup.id);
-    if (popup.kind === "popup" && !opened) {
-      out.push({
-        rule   : "well-formed",
-        status : "violated",
-        tier   : "static",
-        subject: popup.id,
-        message: "no declared control opens this popup, so nothing in it can be reached",
-      });
-    }
-  }
+  traced((viewed) =>
+    [...viewed.scopes.values()].flatMap((popup): Finding[] => {
+      const opened = [...viewed.nodes.values()].some((node) => node.opens === popup.id);
+      return popup.kind === "popup" && !opened
+        ? [
+            {
+              rule   : "well-formed",
+              status : "violated",
+              tier   : "static",
+              subject: popup.id,
+              message: "no declared control opens this popup, so nothing in it can be reached",
+            },
+          ]
+        : [];
+    })
+  );
   for (const impl of model.implementations) {
-    out.push(...checkImplementation(model, impl));
+    traced((viewed) => checkImplementation(viewed, impl));
   }
   // a static result that searched a term's values rests on the term's declared type, which a
   // value outside it refutes
   const { terms: refuted, findings: overlaps } = refutedTypes(evidence);
-  out.push(...overlaps);
+  add(overlaps, none);
   const typesOf = (terms: Set<Term>) => [...terms].filter((t) => refuted.has(t)).map(typeId);
   // invariants that cannot hold together would prove anything, so each is tested with the rest
   for (const entry of assumptions) {
     const { result, terms } = recordSearched(() => satisfiable(entry.pred, frame.assume));
     if (result.status === "no") {
       const types = typesOf(terms);
-      out.push({
-        rule   : entry.id,
-        status : "violated",
-        tier   : "static",
-        subject: predText(entry.pred),
-        message: "cannot hold together with the other invariants over the same state",
-        ...(types.length > 0 ? { given: types } : {}),
-      });
+      add(
+        [
+          {
+            rule   : entry.id,
+            status : "violated",
+            tier   : "static",
+            subject: predText(entry.pred),
+            message: "cannot hold together with the other invariants over the same state",
+            ...(types.length > 0 ? { given: types } : {}),
+          },
+        ],
+        none
+      );
     }
   }
   for (const rule of rules.rules) {
-    const { result: found, terms } = recordSearched(() => checkRule(frame, rule));
+    const {
+      result: { result: found, terms },
+      touched,
+    } = touching(model, (viewed) =>
+      recordSearched(() => checkRule({ ...frame, model: viewed }, rule))
+    );
+    // a rule written as code may read the model through its own references, past the view
+    const read = rule.kind === "custom" ? undefined : touched;
     const types = typesOf(terms);
     for (const checked of found) {
       const finding =
@@ -451,18 +528,20 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       if (finding.status === "proved") {
         const consulted = restsOn(frame, consultedBy(frame, rule, finding.subject));
         const given = [...new Set([...consulted, ...handlers, ...stated])];
-        out.push(given.length > 0 ? { ...finding, given } : finding);
+        add([given.length > 0 ? { ...finding, given } : finding], read);
       } else if (finding.status === "violated" && handlers.length + stated.length > 0) {
-        out.push({ ...finding, given: [...handlers, ...stated] });
+        add([{ ...finding, given: [...handlers, ...stated] }], read);
       } else {
-        out.push(finding);
+        add([finding], read);
       }
     }
   }
-  if (evidence.snapshot !== undefined) {
-    out.push(...definitionsInSnapshot(model, evidence.snapshot));
+  const snapshot = evidence.snapshot;
+  if (snapshot !== undefined) {
+    traced((viewed) => definitionsInSnapshot(viewed, snapshot));
   }
-  if (evidence.trace !== undefined) {
+  const trace = evidence.trace;
+  if (trace !== undefined) {
     const invariants = [
       ...model.definitions.map((definition) => ({
         id     : `definition:${definition.term.path}`,
@@ -473,11 +552,11 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         rule.kind === "invariant" ? [{ id: rule.id, pred: rule.holds }] : []
       ),
     ];
-    out.push(...traceFindings(model, invariants, evidence.trace));
-    out.push(...profileInTrace(frame.profile, evidence.trace));
+    traced((viewed) => traceFindings(viewed, invariants, trace));
+    add(profileInTrace(frame.profile, trace), none);
   }
 
-  out.push(...dispatchInEvidence(model, evidence));
+  traced((viewed) => dispatchInEvidence(viewed, evidence));
 
   const broken = new Set([
     ...[...refuted].map(typeId),
@@ -485,14 +564,26 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       .filter((finding) => finding.status === "violated")
       .flatMap((finding) => [finding.rule, ...(finding.breaks ?? [])]),
   ]);
-  const dispatchIds = ["conformance.keys", "conformance.requires", "conformance.controls"];
+  // evidence against the key order, a command's precondition or a control's command withdraws
+  // the static results that read what it is about
+  const dispatch = out.flatMap((finding) =>
+    dispatchIds.includes(finding.rule) && finding.status === "violated"
+      ? [{ id: finding.rule, concerns: dispatchConcerns(model, finding) }]
+      : []
+  );
   const used = new Set<Waiver>();
-  const settled = out.map((finding): Finding => {
-    // the key order, the commands' preconditions and the controls' commands bear on most
-    // static results, so evidence against any of them withdraws every one
+  const settled = out.map((finding, i): Finding => {
+    const touched = reads[i];
     const lost =
       finding.given?.find((id) => broken.has(id)) ??
-      (finding.tier === "static" ? dispatchIds.find((id) => broken.has(id)) : undefined);
+      (finding.tier === "static"
+        ? dispatch.find(
+            (entry) =>
+              entry.concerns === undefined ||
+              touched === undefined ||
+              meets(entry.concerns, touched)
+          )?.id
+        : undefined);
     if ((finding.status === "proved" || finding.status === "violated") && lost !== undefined) {
       return {
         ...finding,
@@ -552,6 +643,7 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
         subject: waiver.subject,
         message: "a waiver names this subject, and the rule does not report it",
       });
+      reads.push(undefined);
     }
   }
   for (const id of model.missingGuarantees) {
@@ -563,14 +655,25 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
       message:
         "the guarantee is written as code, which the JSON form does not hold; supply it in the reader's code to check it",
     });
+    reads.push(undefined);
   }
   // any result may rest on the declaration a problem is about, and a problem only the JSON form
   // states is not confirmed here, so it withdraws without being reported
   const exempt = new Set([...unknownStarts, ...deadRows(model)]);
-  const problems = [...new Set([...modelProblems, ...model.formProblems])].filter(
-    (problem) => !exempt.has(problem)
-  );
-  return withdrawForStrayNames(withdraw(settled, problems), strayNames(model, rules, evidence));
+  const problems = [...new Set([...modelProblems, ...model.formProblems])]
+    .filter((problem) => !exempt.has(problem))
+    .map((problem) => ({ problem, concerns: concerns.get(problem) }));
+  const local = settled.map((finding, i) => {
+    const touched = reads[i];
+    const reasons = problems
+      .filter(
+        (entry) =>
+          entry.concerns === undefined || touched === undefined || meets(entry.concerns, touched)
+      )
+      .map((entry) => entry.problem);
+    return withdraw([finding], reasons)[0]!;
+  });
+  return withdrawForStrayNames(local, strayNames(model, rules, evidence));
 }
 
 /** Tells whether a waiver's reason was judged for the profile a rule set is checked under. */

@@ -271,7 +271,8 @@ export class EditorBuilder<CTX> {
         }
         if (t.does !== undefined && handlers[t.does] === undefined) {
           this.app.model.report(`machine ${def.id} names the missing handler ${t.does}`, {
-            dropped: true,
+            dropped : true,
+            concerns: [`machine:${def.id}`],
           });
         }
       }

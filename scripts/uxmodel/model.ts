@@ -310,11 +310,23 @@ export class Model {
    * commands under one id. A JSON form carries them, since its reader cannot derive them again.
    */
   readonly dropped: string[] = [];
+  /**
+   * What each localised problem is about, in the tokens of `check_touch.ts`. The checker
+   * withdraws only the results that read it. A problem with no entry here withdraws every
+   * result: two declarations under one id are one such problem.
+   */
+  readonly concerns = new Map<string, readonly string[]>();
 
   /** Records a problem, once however often it recurs. */
-  report(problem: string, about: { readonly dropped?: boolean } = {}) {
+  report(
+    problem: string,
+    about: { readonly dropped?: boolean; readonly concerns?: readonly string[] } = {}
+  ) {
     if (!this.problems.includes(problem)) {
       this.problems.push(problem);
+      if (about.concerns !== undefined) {
+        this.concerns.set(problem, about.concerns);
+      }
     }
     if (about.dropped === true && !this.dropped.includes(problem)) {
       this.dropped.push(problem);
@@ -419,11 +431,14 @@ export class Model {
       return;
     }
     if (!this.scopes.has(def.scope)) {
-      this.report(`node ${id} names the undeclared scope ${def.scope}`);
+      this.report(`node ${id} names the undeclared scope ${def.scope}`, {
+        concerns: [`node:${id}`],
+      });
     }
     if (def.writes !== undefined && def.command !== undefined) {
       this.report(
-        `node ${id} both runs ${def.command} and writes ${writesText(def.writes)} itself`
+        `node ${id} both runs ${def.command} and writes ${writesText(def.writes)} itself`,
+        { concerns: [`node:${id}`] }
       );
     }
     for (const term of def.writes ?? []) {
@@ -464,7 +479,9 @@ export class Model {
       kept.transitions.forEach((t, i) => {
         const problem = rowProblem(kept, i);
         if (problem !== undefined) {
-          this.report(`machine ${kept.id}: ${transitionText(t)}: ${problem}`);
+          this.report(`machine ${kept.id}: ${transitionText(t)}: ${problem}`, {
+            concerns: [`machine:${kept.id}`],
+          });
         }
       });
     }
@@ -480,7 +497,7 @@ export class Model {
     if (wildcards !== 1) {
       this.report(
         `the key pattern ${def.pattern} in the scope ${def.scope} has ${wildcards} wildcards, and a family pattern has exactly one`,
-        { dropped: true }
+        { dropped: true, concerns: ["family"] }
       );
       return;
     }
@@ -579,12 +596,21 @@ export class Model {
    * often recorded before its node, so this is asked once the model is complete.
    */
   routeProblems(): string[] {
-    return this.routes.flatMap((route) => [
-      ...(this.scopes.has(route.scope)
-        ? []
-        : [`the ${route.via} route to ${route.command} is in the undeclared scope ${route.scope}`]),
-      ...this.viaProblems(route),
-    ]);
+    return this.routeFaults().map((fault) => fault.problem);
+  }
+
+  /** The route problems, each with the route it concerns. */
+  routeFaults(): { readonly problem: string; readonly concerns: readonly string[] }[] {
+    return this.routes.flatMap((route) =>
+      [
+        ...(this.scopes.has(route.scope)
+          ? []
+          : [
+              `the ${route.via} route to ${route.command} is in the undeclared scope ${route.scope}`,
+            ]),
+        ...this.viaProblems(route),
+      ].map((problem) => ({ problem, concerns: [`route:${route.command}`] }))
+    );
   }
 
   private viaProblems(route: RouteDef): string[] {

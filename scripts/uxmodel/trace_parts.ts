@@ -1,4 +1,5 @@
-import { type Finding } from "./check";
+import { type Finding } from "./check_frame";
+import { concernsOf, type Concerns } from "./check_touch";
 import { keyCandidates } from "./keys";
 import { type Model } from "./model";
 import { evalRecorded, termsOf, type Pred, type Term } from "./predicate";
@@ -12,6 +13,8 @@ export interface Tally {
   readonly breaks: string[];
   /** Names the declarations a fault rests on, keyed by its message. */
   readonly given: Map<string, readonly string[]>;
+  /** What each fault concerns in the model, keyed by its message, where it can be said. */
+  readonly concerns: Map<string, Concerns>;
 }
 
 export function summarize(
@@ -25,7 +28,7 @@ export function summarize(
   const breaks = tally.breaks.length > 0 ? { breaks: [...new Set(tally.breaks)] } : {};
   for (const message of tally.faults) {
     const given = tally.given.get(message);
-    out.push({
+    const finding: Finding = {
       rule,
       status: "violated",
       tier  : "trace",
@@ -33,7 +36,12 @@ export function summarize(
       message,
       ...breaks,
       ...(given === undefined ? {} : { given }),
-    });
+    };
+    const concerns = tally.concerns.get(message);
+    if (concerns !== undefined) {
+      concernsOf.set(finding, concerns);
+    }
+    out.push(finding);
   }
   for (const message of tally.doubts) {
     out.push({ rule, status: "unverified", tier: "trace", subject, message });
@@ -51,11 +59,12 @@ export function summarize(
 }
 
 export const tally = (): Tally => ({
-  checked: 0,
-  faults : [],
-  doubts : [],
-  breaks : [],
-  given  : new Map(),
+  checked : 0,
+  faults  : [],
+  doubts  : [],
+  breaks  : [],
+  given   : new Map(),
+  concerns: new Map(),
 });
 
 /** Lists the state terms given, with the terms each derived term among them is derived from. */

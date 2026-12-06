@@ -190,8 +190,11 @@ export interface SchemaJSON {
   readonly problems: readonly string[];
   /** Keys placed again with an equal node or family, which only the unique-keys rule reports. */
   readonly repeatedKeys?: readonly string[];
-  /** The problems about a declaration the form could not hold, which the reader reports. */
-  readonly dropped?: readonly string[];
+  /**
+   * The problems about a declaration the form could not hold, which the reader reports, each
+   * with what it concerns where that can be said.
+   */
+  readonly dropped?: readonly { readonly problem: string; readonly concerns?: readonly string[] }[];
   /** Why no result read from this form can stand, such as two terms that share a path. */
   readonly withdrawn: readonly string[];
   /** The numbers JSON cannot write, each written as 0 at its place and held here. */
@@ -456,7 +459,10 @@ export function schemaToJSON(model: Model): SchemaJSON {
     hostNotes   : [...model.hostNotes],
     problems    : [...new Set([...model.problems, ...model.formProblems])],
     repeatedKeys: [...model.repeatedKeys],
-    dropped     : [...model.dropped],
+    dropped: model.dropped.map((problem) => {
+      const concerns = model.concerns.get(problem);
+      return concerns === undefined ? { problem } : { problem, concerns: [...concerns] };
+    }),
     withdrawn   : [...new Set([...model.withdrawn, ...names.clashes()])],
   } as const;
   const { json, nonFinite } = liftNonFinite(form);
@@ -618,8 +624,8 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
   }
   model.hostNotes.push(...json.hostNotes);
   // a problem about a declaration the form could not hold is the writer's, and stands as one
-  for (const problem of json.dropped ?? []) {
-    model.report(problem, { dropped: true });
+  for (const { problem, concerns } of json.dropped ?? []) {
+    model.report(problem, { dropped: true, ...(concerns === undefined ? {} : { concerns }) });
   }
   for (const twice of json.repeatedKeys ?? []) {
     if (!model.repeatedKeys.includes(twice)) {

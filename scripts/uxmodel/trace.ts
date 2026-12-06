@@ -1,5 +1,6 @@
 import { type Finding } from "./check";
 import { commandWritesId, handlerWritesId } from "./check_frame";
+import { touching } from "./check_touch";
 import { normalizeChord } from "./keys";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
@@ -150,7 +151,11 @@ export function traceFindings(
     // the model's own answer to who takes a key has to match what the host did
     if (event.input.startsWith("key ") && event.scope !== undefined) {
       const chord = normalizeChord(event.input.slice(4));
-      const hit = recordedKey(model, event.scope, chord, event.before.values);
+      // a wrong answer concerns what the model read to give it, and the key results reading that
+      const scope = event.scope;
+      const { result: hit, touched } = touching(model, (viewed) =>
+        recordedKey(viewed, scope, chord, event.before.values)
+      );
       const expected =
         event.before.focus !== undefined
           ? `field ${event.before.focus}`
@@ -168,7 +173,9 @@ export function traceFindings(
       } else {
         keys.checked++;
         if (expected !== event.takenBy) {
-          keys.faults.push(`${at}: the model says ${expected} takes it, and ${event.takenBy} did`);
+          const fault = `${at}: the model says ${expected} takes it, and ${event.takenBy} did`;
+          keys.faults.push(fault);
+          keys.concerns.set(fault, [...touched]);
         }
       }
     }

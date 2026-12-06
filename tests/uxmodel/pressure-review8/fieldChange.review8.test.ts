@@ -52,6 +52,9 @@ type Tally = Record<string, { forms: number; refused: number; agreeing: number; 
 /** Reads every field change of an app's form, and lists each form that breaks the agreement. */
 function examine(name: string, app: App<unknown>, tally: Tally, faults: string[]) {
   const json = JSON.parse(JSON.stringify(schemaToJSON(app.model))) as SchemaJSON;
+  // review 9: a route problem withdraws only the results that read the route, so a result the
+  // host contradicts is one proved here and not on the form the host itself wrote
+  const truth = decided(schemaFromJSON(json, code).model);
   for (const mutated of fieldChanges(json)) {
     const count = (tally[mutated.sort] ??= { forms: 0, refused: 0, agreeing: 0, host: 0 });
     count.forms++;
@@ -79,7 +82,7 @@ function examine(name: string, app: App<unknown>, tally: Tally, faults: string[]
         route.node !== undefined &&
         liveCommand(app, route.node) !== route.command
     );
-    const proved = [...found].filter((f) => f.includes(" proved "));
+    const proved = [...found].filter((f) => f.includes(" proved ") && !truth.has(f));
     if (more.length + fewer.length > 0) {
       faults.push(`${name} ${mutated.what}: +${more.join("; ")} -${fewer.join("; ")}`);
     } else if (contradicted && proved.length > 0) {
