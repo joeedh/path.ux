@@ -39,7 +39,8 @@ export interface KeyStage {
  * Lists the keymaps the global key handler tries for a scope, first to last: the editor's own
  * chain, the screen keymap, every other editor's chain when that fallback is on, and last the
  * keys the editor's own key handler takes. A matching binding takes the key even when its
- * command refuses, so a later stage sees only the keys every earlier stage declined.
+ * command refuses, so a later stage sees only the keys every earlier stage declined. A keymap
+ * is listed once, at its first place.
  */
 export function keyOrder(model: Model, scope: string): KeyStage[] {
   const chain = model.chains.get(scope);
@@ -58,7 +59,8 @@ export function keyOrder(model: Model, scope: string): KeyStage[] {
   if (chain?.handler !== undefined) {
     order.push({ keymap: chain.handler, handler: true });
   }
-  return order;
+  // a keymap's later place sees only keys its first place declined, so it never takes one
+  return order.filter((stage, i) => order.findIndex((s) => s.keymap === stage.keymap) === i);
 }
 
 /** Lists every binding reachable from a scope in dispatch order, or only those for one chord. */
