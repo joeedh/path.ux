@@ -257,6 +257,11 @@ test("FAULT: a zoom key on a canvas not yet drawn zooms about its corner", async
             splitArea(sarea: unknown, t: number, horiz: boolean): void;
           };
           const screen = (window as unknown as { C: { screen: Screen } }).C.screen;
+          // the frame loop measures a view on its first animation frame, so frames are held
+          // until the key is sent; otherwise a frame that lands first makes the canvas drawn
+          const raf = window.requestAnimationFrame;
+          const held: FrameRequestCallback[] = [];
+          window.requestAnimationFrame = (callback) => held.push(callback);
           const canvases = () =>
             screen.sareas
               .map((s) => s.area)
@@ -292,6 +297,8 @@ test("FAULT: a zoom key on a canvas not yet drawn zooms about its corner", async
                     bubbles: true,
                   })
                 );
+                window.requestAnimationFrame = raf;
+                held.forEach((callback) => raf(callback));
                 setTimeout(
                   () =>
                     resolve({
