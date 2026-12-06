@@ -45,7 +45,7 @@ const cases: Record<string, Case> = {
     copy   : { id: "c", name: "C", reads: [flag], opaque: false, requires: eq(flag, true) },
     other  : { id: "c", name: "C", reads: [flag], opaque: false, requires: eq(flag, false) },
     kept   : (m) => m.commands.get("c"),
-    problem: `two different commands share the id c: requires is {"op":"eq","term":"r8o.flag","value":true} in the first and {"op":"eq","term":"r8o.flag","value":false} in the second${KEPT}`,
+    problem: `two different commands share the id c: requires is r8o.flag = true in the first and r8o.flag = false in the second${KEPT}`,
   },
   addNode: {
     add: (m, v) => {
@@ -56,7 +56,7 @@ const cases: Record<string, Case> = {
     copy   : { scope: "s", key: "cmd:c", roles: ["button"], command: "c" },
     other  : { scope: "s", key: "cmd:c", roles: ["button"], command: "d" },
     kept   : (m) => m.nodes.get("s/cmd:c"),
-    problem: `the key cmd:c appears twice in the scope s: command is "c" in the first and "d" in the second${KEPT}`,
+    problem: `the node s/cmd:c is declared twice, and the two differ: command is "c" in the first and "d" in the second${KEPT}`,
   },
   addKeymap: {
     add    : (m, v) => m.addKeymap(v as never),
@@ -112,7 +112,7 @@ const cases: Record<string, Case> = {
     copy   : invariant(true),
     other  : invariant(false),
     kept   : (m) => m.guarantees,
-    problem: `two different guarantees share the id r8o.inv: holds is {"op":"eq","term":"r8o.flag","value":true} in the first and {"op":"eq","term":"r8o.flag","value":false} in the second${KEPT}`,
+    problem: `two different guarantees share the id r8o.inv: holds is r8o.flag = true in the first and r8o.flag = false in the second${KEPT}`,
   },
   waive: {
     add    : (m, v) => m.waive(v as never),

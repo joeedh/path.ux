@@ -99,6 +99,22 @@ function brief(value: unknown): string {
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 }
 
+/** How `refine` compares two declarations. Every field is optional. */
+export interface RefineOptions {
+  /** Whether two values of a field held by both are the same. */
+  readonly equal?: (key: string, a: unknown, b: unknown) => boolean;
+  /** Whether a field may be held by one declaration and left out of the other. */
+  readonly addable?: (key: string) => boolean;
+  /** Whether a field holds a record each of whose entries may be left out. */
+  readonly nested?: (key: string) => boolean;
+  /** Writes a field's value for a conflict, where it reads better than its JSON. */
+  readonly show?: (key: string, value: unknown) => string | undefined;
+}
+
+function isRecord(value: unknown): value is object {
+  return typeof value === "object" && value !== null && isPlain(value);
+}
+
 /** How a second declaration under a taken id relates to the first. */
 export type Refinement<T> =
   | { readonly kind: "same" }
@@ -111,36 +127,46 @@ export type Refinement<T> =
  * field whose absence has a meaning differs when one holds it and the other does not, and that
  * is a conflict, as is a field both hold with different values; the differences name both.
  */
-export function refine<T extends object>(
-  known: T,
-  def: T,
-  equal: (key: string, a: unknown, b: unknown) => boolean = (_key, a, b) => sameShape(a, b),
-  addable: (key: string) => boolean = () => true
-): Refinement<T> {
+export function refine<T extends object>(known: T, def: T, how: RefineOptions = {}): Refinement<T> {
   if (known === def) {
     return { kind: "same" };
   }
+  const {
+    equal = (_key, a, b) => sameShape(a, b),
+    addable = () => true,
+    nested = () => false,
+  } = how;
+  const show = (key: string, value: unknown) =>
+    value === undefined ? "absent" : (how.show?.(key, value) ?? brief(value));
   const x = known as Readonly<Record<string, unknown>>;
   const y = def as Readonly<Record<string, unknown>>;
   const keys = [...new Set([...Object.keys(x), ...Object.keys(y)])];
   const differences: string[] = [];
   const added: Record<string, unknown> = {};
+  const differ = (key: string) =>
+    differences.push(
+      `${key} is ${show(key, x[key])} in the first and ${show(key, y[key])} in the second`
+    );
   for (const key of keys) {
     if (x[key] === undefined && y[key] === undefined) {
       continue;
     }
     if ((x[key] === undefined || y[key] === undefined) && !addable(key)) {
-      differences.push(
-        `${key} is ${brief(x[key])} in the first and ${brief(y[key])} in the second`
-      );
+      differ(key);
     } else if (y[key] === undefined) {
       continue;
     } else if (x[key] === undefined) {
       added[key] = y[key];
+    } else if (nested(key) && isRecord(x[key]) && isRecord(y[key])) {
+      // a record whose every entry may be left out is compared entry by entry
+      const inner = refine(x[key] as object, y[key] as object, { equal, show: how.show });
+      if (inner.kind === "conflicts") {
+        differences.push(`in ${key}, ${inner.differences}`);
+      } else if (inner.kind === "refines") {
+        added[key] = inner.merged;
+      }
     } else if (!equal(key, x[key], y[key])) {
-      differences.push(
-        `${key} is ${brief(x[key])} in the first and ${brief(y[key])} in the second`
-      );
+      differ(key);
     }
   }
   if (differences.length > 0) {

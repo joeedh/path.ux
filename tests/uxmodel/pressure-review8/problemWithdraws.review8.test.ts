@@ -48,7 +48,7 @@ describe("review 8 item 1: a model problem withdraws every decided result", () =
     expect(app.click("a/cmd:q1.x")).toBe(false);
     const out = check(app.model, rulesFor(app.model, "t", rules));
     expect(decided(out)).toEqual([
-      'well-formed violated: two different commands share the id q1.x: name is "A" in the first and "B" in the second; requires is {"op":"eq","term":"r8p.flag","value":true} in the first and absent in the second; reads is ["r8p.flag"] in the first and [] in the second, and the first is kept',
+      'well-formed violated: two different commands share the id q1.x: name is "A" in the first and "B" in the second; requires is r8p.flag = true in the first and absent in the second; reads is ["r8p.flag"] in the first and [] in the second, and the first is kept',
     ]);
     for (const id of ["en", "rt"]) {
       const finding = out.find((f) => f.rule === id);
@@ -60,7 +60,7 @@ describe("review 8 item 1: a model problem withdraws every decided result", () =
   it("proves nothing about it once read from JSON, where the problem is the form's own", () => {
     const read = schemaFromJSON(formOf(twinTools().model), { protocols: [], terms: [flag] }).model;
     const problem =
-      'two different commands share the id q1.x: name is "A" in the first and "B" in the second; requires is {"op":"eq","term":"r8p.flag","value":true} in the first and absent in the second; reads is ["r8p.flag"] in the first and [] in the second, and the first is kept';
+      'two different commands share the id q1.x: name is "A" in the first and "B" in the second; requires is r8p.flag = true in the first and absent in the second; reads is ["r8p.flag"] in the first and [] in the second, and the first is kept';
     // review 9: the form carries a problem about a declaration it could not hold, and the reader
     // reports it as the live model does
     expect(read.formProblems).toEqual([]);
@@ -78,12 +78,12 @@ describe("review 8 item 1: a model problem withdraws every decided result", () =
     model.addNode({ scope: "a", key: "cmd:r8p.save", roles: ["button"] });
     model.addNode({ scope: "a", key: "cmd:r8p.save", roles: ["menu-item"] });
     const out = check(model, rulesFor(model, "t", [{ kind: "unique-keys", id: "uk", why: "" }]));
-    expect(decided(out)).toEqual([
-      'uk violated: the key cmd:r8p.save appears twice in the scope a: roles is ["button"] in the first and ["menu-item"] in the second, and the first is kept',
-    ]);
-    // without the unique-keys rule the problem is reported as well-formed
+    // two unequal declarations of one node are that node's problem, never a unique-keys verdict
+    const problem =
+      'the node a/cmd:r8p.save is declared twice, and the two differ: roles is ["button"] in the first and ["menu-item"] in the second, and the first is kept';
+    expect(decided(out)).toEqual([`well-formed violated: ${problem}`]);
     expect(decided(check(model, rulesFor(model, "t", [])))).toEqual([
-      'well-formed violated: the key cmd:r8p.save appears twice in the scope a: roles is ["button"] in the first and ["menu-item"] in the second, and the first is kept',
+      `well-formed violated: ${problem}`,
     ]);
   });
 

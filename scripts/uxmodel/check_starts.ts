@@ -3,7 +3,7 @@ import { hasEvent, rowProblem, startCommand, type Profile } from "./machine";
 import { type CommandStart, type CommandStarts } from "./machine_paths";
 import { type Model } from "./model";
 import { always, and, never, not, or, type Pred } from "./predicate";
-import { isUnstated, reachableWhen } from "./presence";
+import { existence, isUnstated, openWhen } from "./presence";
 import { satisfiable } from "./solve";
 
 /** Tells whether a scope can be brought up: any scope but a popup that no control opens. */
@@ -70,11 +70,18 @@ function routeCondition(
     }
     if (route.via !== "hotkey") {
       // a control that exists only in some states runs the command only there, and one whose
-      // states cannot be said is taken as always there, with a doubt
+      // states cannot be said is taken as always there, with a doubt. An opener's condition is
+      // a doubt as well, since nothing says a popup closes when its opener goes
       if (hasEvent(profile, "press") && canOpen(model, route.scope)) {
-        const { when } = reachableWhen(model, route.node, route.scope);
+        const when = route.node === undefined ? undefined : existence(model, route.node);
+        const open = openWhen(model, route.scope).when;
         if (isUnstated(when)) {
           unstated.push(when.unstated);
+        }
+        if (isUnstated(open)) {
+          unstated.push(open.unstated);
+        } else if (open !== undefined) {
+          unstated.push(`whether the popup ${route.scope} outlives its opener is not stated`);
         }
         conditions.push(when === undefined || isUnstated(when) ? always : when);
       }

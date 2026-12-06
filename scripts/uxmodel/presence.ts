@@ -1,5 +1,6 @@
 import { familyMember, nodeId, type FamilyDef, type Model } from "./model";
 import { and, contains, never, nonEmpty, or, type Pred } from "./predicate";
+import { satisfiable } from "./solve";
 
 /** A condition the model cannot put in a predicate, with the reason. */
 export interface Unstated {
@@ -45,8 +46,9 @@ function memberValue(family: FamilyDef, member: string): string | number | boole
     case "enum":
       return member;
     case "number": {
+      // only the host's own spelling of a number names it, so `01` and `1e0` name nothing known
       const value = Number(member);
-      return member.trim() !== "" && Number.isFinite(value) ? value : unstated;
+      return Number.isFinite(value) && String(value) === member ? value : unstated;
     }
     case "bool":
       return member === "true" ? true : member === "false" ? false : unstated;
@@ -152,6 +154,38 @@ export function openWhen(
   }
   const whens = parts.map((part) => part.when as Pred);
   return { when: whens.length === 0 ? never : or(...whens), claims };
+}
+
+/**
+ * Whether every popup on the way to a scope has an opener that exists in some valid state, each
+ * opener judged on its own. Nothing says a popup closes when its opener goes, so openers that
+ * never exist together still show the scope; only a popup no opener can ever show cannot be.
+ */
+export function openersEver(
+  model: Model,
+  scopeId: string,
+  assume: readonly Pred[],
+  seen: readonly string[] = []
+): "yes" | "no" | "unknown" {
+  if (model.scopes.get(scopeId)?.kind !== "popup") {
+    return "yes";
+  }
+  if (seen.includes(scopeId)) {
+    return "no";
+  }
+  let unknown = false;
+  for (const node of model.nodes.values()) {
+    if (node.opens !== scopeId) {
+      continue;
+    }
+    const own = node.present === undefined ? "yes" : satisfiable(node.present, assume).status;
+    const outer = own === "no" ? "no" : openersEver(model, node.scope, assume, [...seen, scopeId]);
+    if (own === "yes" && outer === "yes") {
+      return "yes";
+    }
+    unknown ||= own === "unknown" || outer === "unknown";
+  }
+  return unknown ? "unknown" : "no";
 }
 
 /**

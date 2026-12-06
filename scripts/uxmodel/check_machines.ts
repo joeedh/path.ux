@@ -6,7 +6,7 @@ import { carriesFacts, firingRows, machineIssues, type Surroundings } from "./ma
 import { MachinePaths, type Effects } from "./machine_paths";
 import { type Model, type Rule } from "./model";
 import { always, and, never, not, or, predText, type Pred } from "./predicate";
-import { isUnstated, reachableWhen } from "./presence";
+import { both, existence, isUnstated, openWhen } from "./presence";
 import { implies, satisfiable, witnessText } from "./solve";
 import { evalTraceRule, strayFrom, strayText } from "./trace_rules";
 
@@ -371,14 +371,25 @@ export function checkPressCovered(
       return and(def?.when ?? always, guards.length === 0 ? never : or(...guards));
     });
     const assume = [...profile.assume, ...frame.assume];
-    // a surface that exists only in some states takes presses only there
-    const { when: present } = reachableWhen(model, surface.node, surface.scope);
+    // a surface that exists only in some states takes presses only there; its popup's openers
+    // narrow that only for a violation, since nothing says a popup closes when its opener goes
+    const present = existence(model, surface.node);
+    const open = openWhen(model, surface.scope).when;
     const base = { rule: rule.id, tier: "static", subject: surface.node } as const;
     if (isUnstated(present)) {
       return { ...base, status: "unverified", message: present.unstated };
     }
+    if (isUnstated(open)) {
+      return { ...base, status: "unverified", message: open.unstated };
+    }
+    const takes = handled.length === 0 ? never : or(...handled);
     const within = present === undefined ? rule.within : and(rule.within, present);
-    const result = implies(within, handled.length === 0 ? never : or(...handled), assume);
+    const wide = implies(within, takes, assume);
+    const shown = both(present, open);
+    const result =
+      wide.status !== "fails" || shown === undefined || isUnstated(shown)
+        ? wide
+        : implies(and(rule.within, shown), takes, assume);
     // a rule about presses that cannot occur says nothing, as the `enabled` rule does
     if (!hasEvent(profile, "press") || satisfiable(within, assume).status === "no") {
       return {
@@ -387,8 +398,16 @@ export function checkPressCovered(
         message: `no press with ${profile.name} input has ${predText(rule.within)}, so the rule says nothing`,
       };
     }
-    if (result.status === "holds") {
+    if (wide.status === "holds") {
       return { ...base, status: "proved", message: "every press has a declared row" };
+    }
+    if (result.status === "holds") {
+      const facts = wide.status === "fails" ? ` with ${witnessText(wide.witness)}` : "";
+      return {
+        ...base,
+        status : "unverified",
+        message: `a press${facts} has no declared row once the popup's opener has gone, and whether a popup outlives its opener is not stated`,
+      };
     }
     if (result.status === "fails") {
       const facts = witnessText(result.witness);

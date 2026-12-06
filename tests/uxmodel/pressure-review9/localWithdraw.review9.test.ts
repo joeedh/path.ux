@@ -57,8 +57,8 @@ describe("review 9 item 4: a model problem", () => {
     const open = app.model.nodes.get(`a/cmd:${Open.id}`)!;
     app.model.addNode({ ...open, scope: "nowhere", key: "x" });
     const out = check(app.model, rulesFor(app.model, "t", rules));
-    // unique-keys reads the repeated keys and the families, and min-target reads every node
-    expect(statuses(out)).toEqual(["en proved", "uk proved", "mt unverified"]);
+    // unique-keys and min-target read every node's id
+    expect(statuses(out)).toEqual(["en proved", "uk unverified", "mt unverified"]);
     expect(out.find((f) => f.rule === "mt")?.message).toContain(
       "but node nowhere/x names the undeclared scope nowhere"
     );

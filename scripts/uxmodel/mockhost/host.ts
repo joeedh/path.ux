@@ -98,6 +98,11 @@ export interface ToolOptions {
   readonly present?: Pred;
 }
 
+export interface MenuOptions extends SizeOptions {
+  /** The menu's opener exists only in the states where this holds. An open menu stays open. */
+  readonly present?: Pred;
+}
+
 export interface ItemsOptions extends SizeOptions {
   /** Every member's control exists only in the states where this holds. */
   readonly present?: Pred;
@@ -207,7 +212,7 @@ export class EditorBuilder<CTX> {
   }
 
   /** Adds a menu. It is a popup scope of its own, opened by a control in the editor. */
-  menu(id: string, title: string, options: SizeOptions = {}): Bar<CTX> {
+  menu(id: string, title: string, options: MenuOptions = {}): Bar<CTX> {
     const size = options.size ?? 24;
     const popup = scope(`${this.editor.scope.id}.menu.${id}`, title, "popup", this.editor.scope.id);
     const opener = { scope: this.editor.scope.id, key: `open:${popup.id}` };
@@ -218,6 +223,7 @@ export class EditorBuilder<CTX> {
       label: title,
       opens: popup.id,
       size,
+      ...(options.present === undefined ? {} : { present: options.present }),
     });
     this.app.openers.set(nodeId(opener), popup.id);
     return new Bar(this.app, popup.id, "menu-row", "menu", size);

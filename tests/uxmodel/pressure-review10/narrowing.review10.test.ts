@@ -114,8 +114,10 @@ describe("review 10 A3: a requires the evidence contradicts", () => {
     const out = check(app.model, rulesFor(app.model, "t", rules), {
       snapshot: { ...shot, commands },
     });
-    // a route says nothing about requires, so this is expected to stand
-    expect(pick(out, ["rt"])).toEqual(["rt proved: reachable by button while r10c.flag = true"]);
+    // under `when` a route counts only where its command may run, so it rests on requires
+    expect(pick(out, ["rt"])).toEqual([
+      "rt unverified: reachable by button while r10c.flag = true, but only given requires:r10c.save, which the evidence breaks",
+    ]);
   });
 });
 
@@ -192,9 +194,9 @@ describe("review 10 A6: a scope problem the route rule reads through `reaches`",
     app.model.addNode({ scope: "ghost", key: `cmd:${Save.id}`, roles: [], command: Save.id });
     app.model.addRoute({
       command: Save.id,
-      via: "button",
-      scope: "ghost",
-      node: `ghost/cmd:${Save.id}`,
+      via    : "button",
+      scope  : "ghost",
+      node   : `ghost/cmd:${Save.id}`,
     });
     app.model.addScope(scope("z", "z"));
     const rule: Rule = {

@@ -1,8 +1,24 @@
 import { type Finding, type Frame, type Status } from "./check_frame";
 import { familyMember, nodeId, type FamilyDef, type NodeDef, type Rule } from "./model";
-import { and, memberOf, nonEmpty, state, type Pred } from "./predicate";
+import {
+  and,
+  atLeast,
+  memberOf,
+  nonEmpty,
+  state,
+  termsOf,
+  type Pred,
+  type Term,
+} from "./predicate";
 import { both, familyExistence, isUnstated, presentId, type Existence } from "./presence";
-import { atLeastTogether, satisfiable, witnessText, type Assignment } from "./solve";
+import {
+  atLeastTogether,
+  kindsExclude,
+  relevantTo,
+  satisfiable,
+  witnessText,
+  type Assignment,
+} from "./solve";
 import { optional } from "./types";
 
 export function checkMinTarget(
@@ -54,19 +70,29 @@ export function checkMaxControls(
   rule: Extract<Rule, { kind: "max-controls" }>
 ): Finding[] {
   const byScope = new Map<string, [string, NodeDef][]>();
+  const familiesIn = new Map<string, FamilyDef[]>();
   for (const [id, node] of frame.model.nodes) {
     if (node.roles.includes(rule.role)) {
       byScope.set(node.scope, [...(byScope.get(node.scope) ?? []), [id, node]]);
     }
   }
+  for (const family of frame.model.families) {
+    if (family.roles.includes(rule.role)) {
+      familiesIn.set(family.scope, [...(familiesIn.get(family.scope) ?? []), family]);
+      byScope.set(family.scope, byScope.get(family.scope) ?? []);
+    }
+  }
   return [...byScope].map(([scope, nodes]): Finding => {
+    const families = familiesIn.get(scope) ?? [];
     const count = nodes.length;
     const base = { rule: rule.id, tier: "static", subject: scope } as const;
-    const holds = `holds ${count} control(s) with the role ${rule.role}`;
+    const holds = `holds ${count} control(s)${
+      families.length === 0 ? "" : ` and ${families.length} family(ies) of controls`
+    } with the role ${rule.role}`;
     const conditional = nodes.filter(([, node]) => node.present !== undefined);
     const fixed = count - conditional.length;
-    if (count <= rule.max || fixed > rule.max) {
-      const ok = count <= rule.max;
+    if ((count <= rule.max && families.length === 0) || fixed > rule.max) {
+      const ok = fixed <= rule.max;
       return {
         ...base,
         status : ok ? "proved" : "violated",
@@ -74,12 +100,36 @@ export function checkMaxControls(
       };
     }
     // only controls that can be present together count, so look for a valid state with too many
-    const given = { given: conditional.map(([id]) => presentId(id)) };
+    const need = rule.max - fixed + 1;
+    // a family adds one control per member, counted by how many members its set holds
+    const counted = families.map((family) => familyExistence(family));
+    const sized = families.filter((_, i) => !isUnstated(counted[i]));
+    const given = {
+      given: [
+        ...conditional.map(([id]) => presentId(id)),
+        ...sized
+          .filter((family) => family.present !== undefined)
+          .map((family) => presentId(nodeId({ scope: family.scope, key: family.pattern }))),
+      ],
+    };
     const together = presentTogether(
-      conditional.map(([, node]) => node.present!),
-      rule.max - fixed + 1,
+      [
+        ...conditional.map(([, node]) => node.present!),
+        ...sized.flatMap((family) =>
+          Array.from(
+            { length: need },
+            (_, i) => both(family.present, atLeast(family.members, i + 1)) as Pred
+          )
+        ),
+      ],
+      need,
       frame.assume
     );
+    const unsized = families.length > sized.length;
+    const members =
+      families.length === 0
+        ? ""
+        : `; how many members ${families.map((f) => `${f.pattern}`).join(" and ")} can have is not stated`;
     if (together.status === "yes") {
       const facts = witnessText(together.witness);
       return {
@@ -89,7 +139,7 @@ export function checkMaxControls(
         message: `${holds}, more than ${rule.max} of them can be present together${facts ? `, as with ${facts}` : ""}, and ${rule.max} fit`,
       };
     }
-    return together.status === "no"
+    return together.status === "no" && !unsized
       ? {
           ...base,
           ...given,
@@ -99,7 +149,7 @@ export function checkMaxControls(
       : {
           ...base,
           status : "unverified",
-          message: `${holds}, and whether more than ${rule.max} of them can be present together could not be decided`,
+          message: `${holds}, and whether more than ${rule.max} of them can be present together could not be decided${members}`,
         };
   });
 }
@@ -123,6 +173,10 @@ function presentTogether(
   const direct = atLeastTogether(conditions, need, assume);
   if (direct.status !== "unknown") {
     return direct;
+  }
+  const split = apart(conditions, need, assume);
+  if (split.status !== "unknown") {
+    return split;
   }
   let unknown = false;
   let searched = 0;
@@ -153,6 +207,50 @@ function presentTogether(
     return undefined;
   };
   return grow(0, []) ?? { status: unknown ? "unknown" : "no" };
+}
+
+/**
+ * Counts the conditions in groups that share no state, directly or through an assumption, so
+ * that each group is searched on its own. The most of a group that can hold together add up.
+ */
+function apart(conditions: readonly Pred[], need: number, assume: readonly Pred[]): Together {
+  const groups: { terms: Set<Term>; conditions: Pred[] }[] = [];
+  for (const condition of conditions) {
+    const terms = new Set(
+      [condition, ...relevantTo([condition], assume)].flatMap((p) => termsOf(p))
+    );
+    const meets = (other: Set<Term>) =>
+      [...terms].some((a) => other.has(a) || [...other].some((b) => kindsExclude(a, b)));
+    const joined = groups.filter((group) => meets(group.terms));
+    const merged = {
+      terms     : new Set([...terms, ...joined.flatMap((group) => [...group.terms])]),
+      conditions: [...joined.flatMap((group) => group.conditions), condition],
+    };
+    groups.splice(0, groups.length, ...groups.filter((group) => !joined.includes(group)), merged);
+  }
+  if (groups.length < 2) {
+    return { status: "unknown" };
+  }
+  let reached = 0;
+  let exact = true;
+  const witness = new Map<Term, unknown>();
+  for (const group of groups) {
+    let most = 0;
+    for (let k = 1; k <= Math.min(group.conditions.length, need); k++) {
+      const result = atLeastTogether(group.conditions, k, assume);
+      if (result.status !== "yes") {
+        exact &&= result.status === "no";
+        break;
+      }
+      most = k;
+      result.witness.forEach((value, term) => witness.set(term, value));
+    }
+    reached += most;
+    if (reached >= need) {
+      return { status: "yes", witness };
+    }
+  }
+  return { status: exact ? "no" : "unknown" };
 }
 
 /** Splits a family's full id pattern at its `*`. */
@@ -251,6 +349,8 @@ export function checkUniqueKeys(
   });
   const claims = given.size > 0 ? { given: [...given] } : {};
   if (violated.length === 0 && unverified.length === 0) {
+    // a proof reads every node's id, so a fault in a node's declaration withdraws it
+    const ids = [...model.nodes.keys()];
     return [
       {
         ...claims,
@@ -258,7 +358,7 @@ export function checkUniqueKeys(
         status : "proved",
         tier   : "static",
         subject: "nodes",
-        message: `${model.nodes.size} node keys are unique within their scopes`,
+        message: `${ids.length} node keys are unique within their scopes`,
       },
     ];
   }

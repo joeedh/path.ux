@@ -14,7 +14,7 @@ const pick = (out: readonly Finding[], ids: readonly string[]) =>
   out.filter((f) => ids.includes(f.rule)).map((f) => `${f.rule} ${f.status}: ${f.message}`);
 
 describe("review 10 C1: one tool placed twice on a toolbar, the second only in some states", () => {
-  it("is still a key placed twice", () => {
+  it("is a problem of the node's own, which withdraws unique-keys rather than violating it", () => {
     const mode = state("r10h.mode", enumOf("R10HMode", "edit", "view"));
     const Save = tool({ id: "r10h.save", name: "Save", run: () => {} });
     const app = appOf(
@@ -30,8 +30,13 @@ describe("review 10 C1: one tool placed twice on a toolbar, the second only in s
       { kind: "route", id: "rt", why: "", commands: { ids: [Save.id] }, anyOf: ["button"] },
     ];
     const out = check(app.model, rulesFor(app.model, "t", rules));
-    // the same key in one scope twice: an identical second placement is reported, this one is not
-    expect(pick(out, ["uk"])[0]).toMatch(/^uk violated/);
+    // two unequal placements under one key are a fault in the node's declaration, named in full
+    expect(pick(out, ["uk"])[0]).toMatch(
+      /^uk unverified: .*the node a\/cmd:r10h.save is declared twice/
+    );
+    expect(pick(out, ["well-formed"])[0]).toMatch(
+      /present is absent in the first and r10h.mode = edit/
+    );
     // and the unconditional first placement is gone: the button now exists only in edit mode
     expect(app.model.nodes.get(`a/cmd:${Save.id}`)?.present).toBeUndefined();
   });
@@ -43,10 +48,10 @@ describe("review 10 C2: a second declaration that adds requires", () => {
     const app = appOf(null, new Probe<null>("a", [], () => {}));
     app.model.addCommand({ id: "r10i.c", name: "C", reads: [], opaque: false });
     app.model.addCommand({
-      id: "r10i.c",
-      name: "C",
-      reads: [],
-      opaque: false,
+      id      : "r10i.c",
+      name    : "C",
+      reads   : [],
+      opaque  : false,
       requires: eq(flag, true),
     });
     // absent requires means always; the two declarations disagree
@@ -69,11 +74,11 @@ describe("review 10 D: live and read back with presence", () => {
   const mode = state("r10j.mode", enumOf("R10JMode", "edit", "view"));
   const Pick = tool({ id: "r10j.pick", name: "Pick", run: () => {} });
   const Save = tool({
-    id: "r10j.save",
-    name: "Save",
+    id      : "r10j.save",
+    name    : "Save",
     requires: nonEmpty(layer),
-    reads: [layer],
-    run: () => {},
+    reads   : [layer],
+    run     : () => {},
   });
   const Draw = tool({ id: "r10j.draw", name: "Draw", run: () => {} });
   const btn = fact("r10j.button", enumOf("R10JButton", "left", "right"));
@@ -106,19 +111,19 @@ describe("review 10 D: live and read back with presence", () => {
     ...houseRules,
     { kind: "max-controls", id: "mc", why: "", role: "tool-button", max: 1 },
     {
-      kind: "route",
-      id: "rt1",
-      why: "",
+      kind    : "route",
+      id      : "rt1",
+      why     : "",
       commands: { ids: [Pick.id, Save.id, Draw.id] },
-      anyOf: ["button", "menu"],
+      anyOf   : ["button", "menu"],
     },
     {
-      kind: "route",
-      id: "rt2",
-      why: "",
+      kind    : "route",
+      id      : "rt2",
+      why     : "",
       commands: { ids: [Draw.id] },
-      anyOf: ["button"],
-      when: eq(mode, "edit"),
+      anyOf   : ["button"],
+      when    : eq(mode, "edit"),
     },
     { kind: "route", id: "rt3", why: "", commands: { ids: [Draw.id] }, anyOf: ["gesture"] },
     { kind: "press-covered", id: "pc", why: "", within: eq(btn, "left") } as Rule,

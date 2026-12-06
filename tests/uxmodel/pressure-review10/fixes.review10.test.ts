@@ -297,7 +297,7 @@ describe("review 10 C1 and C2: what a second declaration may add", () => {
     } else {
       expect(model.problems).toEqual([
         expect.stringMatching(
-          new RegExp(`^the key x appears twice in the scope s: ${field} is absent in the first`)
+          new RegExp(`^the node s/x is declared twice, and the two differ: ${field} is absent`)
         ),
       ]);
       // a conflict over one node is that node's problem

@@ -1,6 +1,6 @@
 import { rowProblem, transitionText, type MachineDef } from "./machine";
-import { type Pred, type Term } from "./predicate";
-import { addableIn, type DeclarationSort } from "./model_absence";
+import { predText, type Pred, type Term } from "./predicate";
+import { addableIn, nestedIn, type DeclarationSort } from "./model_absence";
 import { refine, sameShape } from "./same_shape";
 import { type Kind, type StateType } from "./types";
 import {
@@ -12,6 +12,9 @@ import {
 } from "./model_rules";
 
 export * from "./model_rules";
+
+// the fields of a declaration that hold a condition, written as one in a conflict
+const conditionFields = ["present", "when", "requires", "holds"];
 
 /** The ways a user can invoke a command. */
 export type Via = "hotkey" | "menu" | "button" | "gesture" | "search";
@@ -353,7 +356,12 @@ export class Model {
       readonly concerns?: readonly string[];
     } = {}
   ): T {
-    const result = refine(known, def, about.equal, addableIn(sort));
+    const result = refine(known, def, {
+      ...(about.equal === undefined ? {} : { equal: about.equal }),
+      addable: addableIn(sort),
+      nested : nestedIn(sort),
+      show: (key, value) => (conditionFields.includes(key) ? predText(value as Pred) : undefined),
+    });
     if (result.kind === "conflicts") {
       this.report(`${headline}: ${result.differences}, and the first is kept`, {
         dropped: true,
@@ -442,12 +450,13 @@ export class Model {
     const id = nodeId(def);
     const known = this.nodes.get(id);
     if (known !== undefined) {
-      // an equal node placed again is a matter for the unique-keys rule alone
-      const twice = `the key ${def.key} appears twice in the scope ${def.scope}`;
+      // an equal node placed again is a matter for the unique-keys rule alone; an unequal one
+      // is a fault in the node's declaration, which withdraws only what reads the node
       if (sameShape(known, def)) {
-        this.repeatedKeys.push(twice);
+        this.repeatedKeys.push(`the key ${def.key} appears twice in the scope ${def.scope}`);
       } else {
-        this.nodes.set(id, this.settle(known, def, twice, "node", { concerns: [`node:${id}`] }));
+        const headline = `the node ${id} is declared twice, and the two differ`;
+        this.nodes.set(id, this.settle(known, def, headline, "node", { concerns: [`node:${id}`] }));
       }
       return;
     }
