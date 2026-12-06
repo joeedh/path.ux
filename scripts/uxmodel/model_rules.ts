@@ -1,0 +1,223 @@
+// The rule language and the declarations beside a model's controls, split out of model.ts
+import { type Model, type Snapshot, type Via } from "./model";
+import { type Pred, type Term } from "./predicate";
+import { type TraceEvent } from "./trace";
+import { type Kind } from "./types";
+
+export type CommandSelector =
+  { readonly ids: readonly string[] } | { readonly all: true; readonly except?: readonly string[] };
+
+/** Picks the steps of pointer machines that an event pattern speaks about. */
+export interface StepPattern {
+  /** The machine's id. A rule checked for each machine leaves it out. */
+  readonly machine?: string;
+  /** The event name, such as `press`. */
+  readonly on?: string;
+  /** True picks the rows marked as restoring. */
+  readonly restores?: boolean;
+  /** Whether the step starts at the machine's start state or away from it. */
+  readonly from?: "start" | "away";
+  /** Whether the step ends at the machine's start state or away from it. */
+  readonly to?: "start" | "away";
+}
+
+/**
+ * Picks recorded inputs. Every part that is present has to match. `before` and `after` are
+ * tested on the state on either side of the input, so a change of state is the pair of them.
+ */
+export interface EventPattern {
+  readonly step?: StepPattern;
+  /**
+   * The command the input reached, whether it ran or refused. A rule checked for each command
+   * leaves it out.
+   */
+  readonly command?: string;
+  /** False picks the inputs that ran nothing: a command that refused, or an input nothing took. */
+  readonly ran?: boolean;
+  readonly before?: Pred;
+  readonly after?: Pred;
+}
+
+/** The state a trace rule asks to keep its value. */
+export type TermSelector =
+  | { readonly terms: readonly Term[] }
+  | {
+      readonly all: true;
+      /**
+       * Leaves out what the command of the input declares it writes, or the terms that the bound
+       * control which took the input writes.
+       */
+      readonly exceptWrites?: boolean;
+      /** Leaves out state defined by a predicate over other state. */
+      readonly exceptDerived?: boolean;
+    };
+
+/** An earlier point in a trace that a later input is compared with. */
+export interface TraceMark {
+  /** The latest input that matches sets the mark. */
+  readonly event: EventPattern;
+  /**
+   * Which side of that input the values are taken from. A mark taken before an input serves
+   * that input as well, and a mark taken after one serves only later inputs.
+   */
+  readonly state: "before" | "after";
+  /** An input that matches clears the mark, after it has been compared. */
+  readonly until?: EventPattern;
+}
+
+/** A lint rule, held as data so that a rule set can be printed, compared and transformed. */
+export type Rule =
+  | {
+      readonly kind: "route";
+      readonly id: string;
+      readonly why: string;
+      readonly commands: CommandSelector;
+      readonly anyOf: readonly Via[];
+      /** Counts only routes a user can take from this scope. Absent counts every route. */
+      readonly scope?: string;
+    }
+  | {
+      readonly kind: "enabled";
+      readonly id: string;
+      readonly why: string;
+      readonly command: string;
+      readonly when: Pred;
+      /** True requires the command to be enabled while `when` holds; false forbids it. */
+      readonly expect: boolean;
+    }
+  | { readonly kind: "invariant"; readonly id: string; readonly why: string; readonly holds: Pred }
+  | { readonly kind: "unique-keys"; readonly id: string; readonly why: string }
+  | { readonly kind: "no-dead-bindings"; readonly id: string; readonly why: string }
+  | {
+      readonly kind: "consistent-chords";
+      readonly id: string;
+      readonly why: string;
+      readonly protocol: string;
+      readonly action: string;
+    }
+  | { readonly kind: "valid-state"; readonly id: string; readonly why: string }
+  | { readonly kind: "machines-sound"; readonly id: string; readonly why: string }
+  | { readonly kind: "surfaces-declared"; readonly id: string; readonly why: string }
+  | { readonly kind: "quiet-press"; readonly id: string; readonly why: string }
+  | {
+      readonly kind: "press-covered";
+      readonly id: string;
+      readonly why: string;
+      /** The presses the rule speaks about, as a predicate over the event's facts. */
+      readonly within: Pred;
+    }
+  | { readonly kind: "no-borrowed-keys"; readonly id: string; readonly why: string }
+  | {
+      /** Every editor that claims the protocol offers the action by at least one common route. */
+      readonly kind: "consistent-via";
+      readonly id: string;
+      readonly why: string;
+      readonly protocol: string;
+      readonly action: string;
+    }
+  | { readonly kind: "min-target"; readonly id: string; readonly why: string; readonly min: number }
+  | {
+      readonly kind: "max-controls";
+      readonly id: string;
+      readonly why: string;
+      /** The role counted, such as `tool-button`. */
+      readonly role: string;
+      readonly max: number;
+    }
+  | {
+      /**
+       * At every recorded input that matches `at`, the state in `keeps` has the value it had
+       * before that input, or at the mark when `since` names one, and `ensures` holds in the
+       * state after it. An input with no mark set is not compared. A rule states at least one
+       * of `keeps` and `ensures`.
+       */
+      readonly kind: "trace";
+      readonly id: string;
+      readonly why: string;
+      /** Checks the rule once for each machine, or once for each command that declares writes. */
+      readonly each?: "machine" | "command";
+      readonly at: EventPattern;
+      readonly keeps?: TermSelector;
+      readonly since?: TraceMark;
+      /** Read over the state after the input, and over the facts of the input. */
+      readonly ensures?: Pred;
+    }
+  | {
+      /**
+       * A check written as code, for what the other kinds cannot say. It cannot be transformed.
+       * A check that throws gives one unverified finding with the error's text.
+       */
+      readonly kind: "custom";
+      readonly id: string;
+      readonly why: string;
+      /** The rule in words, for the text form. */
+      readonly text: string;
+      /**
+       * The terms and kinds the check names in code. On a model read from JSON a custom rule
+       * without them decides nothing, since it may name one the reader rebuilt. On any model, a
+       * lookup of evidence or of a binding by a term the model does not own leaves the rule
+       * unverified. A kind or a term the check compares with `===` itself is taken on faith.
+       */
+      readonly reads?: CustomReads;
+      readonly check: (model: Model, evidence: CustomEvidence) => readonly CustomResult[];
+    };
+
+/** What a custom rule's code names, which the checker compares with the model's own objects. */
+export interface CustomReads {
+  readonly terms?: readonly Term[];
+  readonly kinds?: readonly Kind[];
+}
+
+/** The evidence a check was run with, which a custom rule may read. */
+export interface CustomEvidence {
+  readonly snapshot?: Snapshot;
+  readonly trace?: readonly TraceEvent[];
+}
+
+/**
+ * One result of a custom rule. A result read from the model alone proves or refutes, and one
+ * read from a snapshot or a trace is observed or refutes.
+ */
+export interface CustomResult {
+  readonly ok: boolean;
+  readonly subject: string;
+  readonly message: string;
+  /** The evidence the result was read from. Absent means the model alone. */
+  readonly tier?: "static" | "snapshot" | "trace";
+}
+
+/** An exemption from one rule for one subject, with the reason the application gives. */
+export interface Waiver {
+  readonly rule: string;
+  /** The subject of the finding to waive, such as a command id. */
+  readonly subject: string;
+  readonly why: string;
+  /**
+   * The profiles the reason was judged for. Absent means the profile of the rule set the
+   * application wrote it against, and a rule set moved to another profile does not carry it.
+   * An empty list means the reason was judged for no profile, so the waiver excuses nothing.
+   */
+  readonly profiles?: readonly string[];
+}
+
+/** A boolean state whose value is a closed predicate over other state. */
+export interface Definition {
+  readonly term: Term;
+  readonly is: Pred;
+}
+
+/** Reads one piece of live state for a snapshot. */
+export interface Binding {
+  readonly term: Term;
+  readonly read: () => unknown;
+  /** False when nothing signals a change, so that a consumer has to poll. */
+  readonly watched: boolean;
+}
+
+/** The fallbacks the global key handler runs after an editor's own chain. */
+export interface KeyFallbacks {
+  /** The id of the keymap tried after every editor chain. */
+  readonly screenKeymap?: string;
+  /** True when a key that nothing matched is offered to every other editor's chain. */
+  readonly otherEditors: boolean;
+}
