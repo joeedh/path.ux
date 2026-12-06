@@ -148,3 +148,50 @@ describe("a key whose chord is a modifier alone", () => {
     expect(newlyViolated(plain, found).some((l) => l.includes("declared-change"))).toBe(true);
   });
 });
+
+describe("an unknown taker named in a sentence", () => {
+  it("reads as a taker the trace does not name, and is a doubt during another's gesture", () => {
+    const { app, doc, canvas } = makeDiagramApp();
+    doc.add("rect", "a");
+    app.pointer(canvas.view, "press", { shape: "s1" });
+    app.pointer(canvas.view, "move", { dx: 5 });
+    app.pressKey("Delete");
+    app.pointer(canvas.view, "release", {});
+    const why = "which canvas took it is not known";
+    const trace = app.trace.map((e, i) =>
+      i === 2
+        ? {
+            ...e,
+            takenBy: `unknown ${why}`,
+            after  : { ...e.after, values: new Map([...e.after.values, [S.hasClipboard, true]]) },
+          }
+        : e
+    );
+    const found = findings(app as App<unknown>, trace);
+    expect(
+      found.some((f) => f.message.includes(`${why} did`) || f.message.includes(`${why} took`))
+    ).toBe(false);
+    const gesture = found.filter((f) => f.rule === "exclusive-gesture:canvas.pick");
+    expect(gesture.map((f) => [f.status, f.message])).toEqual([
+      [
+        "unverified",
+        `input 2 (key Delete): a taker the trace does not name (${why}) took it while canvas.pick was in dragging; doc.hasClipboard changed; whether canvas.pick itself took it is not known`,
+      ],
+    ]);
+  });
+
+  it("is decided as before where no row of the gesture runs the command it ran", () => {
+    const { app, doc, canvas } = makeDiagramApp();
+    doc.add("rect", "a");
+    app.pointer(canvas.view, "press", { shape: "s1" });
+    app.pointer(canvas.view, "move", { dx: 5 });
+    app.pressKey("Delete");
+    const trace = app.trace.map((e, i) =>
+      i === 2 ? { ...e, takenBy: "unknown a listener", command: "diagram.delete", ran: true } : e
+    );
+    const gesture = findings(app as App<unknown>, trace).filter(
+      (f) => f.rule === "exclusive-gesture:canvas.pick"
+    );
+    expect(gesture.map((f) => f.status)).toEqual(["violated"]);
+  });
+});

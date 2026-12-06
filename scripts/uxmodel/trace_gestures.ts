@@ -1,9 +1,10 @@
 import { type Finding } from "./check";
 import { exclusiveGestureId } from "./check_frame";
+import { type MachineDef } from "./machine";
 import { type Model } from "./model";
 import { type TraceEvent } from "./trace";
 import { copyOf, noRowMatched, straySurface, strayText, surfacesOf } from "./trace_rules";
-import { outcomeUnread } from "./trace_forms";
+import { outcomeUnread, takerPhrase, unknownTaker } from "./trace_forms";
 import { markSettling, openAcross } from "./trace_settle";
 import { compareStates } from "./trace_values";
 
@@ -116,7 +117,7 @@ export function exclusiveGestures(
           step !== undefined && step.machine === def.id && stepCopy !== undefined
             ? `${copyText(def.id, stepCopy)} went from ${step.from} to ${step.to}`
             : undefined;
-        const during = `${event.takenBy} took it while ${copyText(def.id, copy)} was in ${state}`;
+        const during = `${takerPhrase(event.takenBy)} took it while ${copyText(def.id, copy)} was in ${state}`;
         // the input may have been this copy's own, when the machine took it and its copy is unknown
         const maybeOwn = taker === def.id && takerCopy === undefined;
         // a change across an input whose states had not settled is not the input's own
@@ -139,6 +140,15 @@ export function exclusiveGestures(
         } else if (what.length > 0 && stray !== undefined) {
           walk.tally.doubts.push(
             `${at}: ${during}; ${what.join(", and ")}; but ${strayText(step!.machine, stray)}`
+          );
+        } else if (
+          what.length > 0 &&
+          unknownTaker(event) !== undefined &&
+          mayHaveTaken(model, def, state, event.command, open === undefined ? changed : [])
+        ) {
+          // what the trace does not know may have been the gesture itself
+          walk.tally.doubts.push(
+            `${at}: ${during}; ${what.join(", and ")}; whether ${copyText(def.id, copy)} itself took it is not known`
           );
         } else if (what.length > 0) {
           walk.tally.faults.push(`${at}: ${during}; ${what.join(", and ")}`);
@@ -209,4 +219,31 @@ export function exclusiveGestures(
     }
   );
   return { findings, interposed };
+}
+
+/**
+ * Whether a row of `def` leaving `state` could have taken an input that ran `command` and changed
+ * `changed`: the row runs that command, where there is one, and the row's command or handler may
+ * write every term that changed. A command or handler that declares no writes may write anything.
+ */
+function mayHaveTaken(
+  model: Model,
+  def: MachineDef,
+  state: string,
+  command: string | undefined,
+  changed: readonly string[]
+): boolean {
+  const rows = def.transitions.filter(
+    (row) => row.from === state && (command === undefined || row.command === command)
+  );
+  const may = new Set<string>();
+  for (const row of rows) {
+    const writes = row.command === undefined ? [] : model.commands.get(row.command)?.writes;
+    const handler = row.does === undefined ? [] : def.writes?.[row.does];
+    if (writes === undefined || handler === undefined) {
+      return true;
+    }
+    [...writes, ...handler].forEach((term) => may.add(term.path));
+  }
+  return rows.length > 0 && changed.every((path) => may.has(path));
 }

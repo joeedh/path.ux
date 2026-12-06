@@ -67,6 +67,16 @@ export function unknownTaker(event: TraceEvent): string | undefined {
     : undefined;
 }
 
+/**
+ * Names an input's taker in a sentence where it is the subject: its spelling, or for an unknown
+ * taker words that say the trace does not know it, with the reason.
+ */
+export function takerPhrase(takenBy: string): string {
+  return takenBy.startsWith("unknown ")
+    ? `a taker the trace does not name (${takenBy.slice("unknown ".length)})`
+    : takenBy;
+}
+
 const MODIFIERS = ["control", "shift", "alt", "meta"];
 
 /**

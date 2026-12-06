@@ -3,7 +3,7 @@ import { instancedScope } from "./instances";
 import { normalizeChord } from "./keys";
 import { type Model } from "./model";
 import { type TraceEvent } from "./trace";
-import { bareModifier, unknownTaker, wellTaken } from "./trace_forms";
+import { bareModifier, takerPhrase, unknownTaker, wellTaken } from "./trace_forms";
 import { recordedKey, type Tally } from "./trace_parts";
 
 /** The key inputs whose chord is a modifier alone, which compare no dispatch. */
@@ -98,7 +98,7 @@ export function keyDispatch(
     );
   } else if (otherInstance && expected !== event.takenBy) {
     keys.doubts.push(
-      `${at}: the model says ${expected} takes it, and ${event.takenBy} did, but the fallback to other editors offers the key to an instanced editor, and which of its instances takes it the model does not state`
+      `${at}: the model says ${expected} takes it, and ${takerPhrase(event.takenBy)} did, but the fallback to other editors offers the key to an instanced editor, and which of its instances takes it the model does not state`
     );
   } else {
     keys.checked++;
@@ -106,7 +106,7 @@ export function keyDispatch(
     const runs = bindingOf(model, event.takenBy, chord);
     const fault =
       expected !== event.takenBy
-        ? `${at}: the model says ${expected} takes it, and ${event.takenBy} did`
+        ? `${at}: the model says ${expected} takes it, and ${takerPhrase(event.takenBy)} did`
         : runs !== undefined && event.command !== runs
           ? `${at}: ${event.takenBy} took it, whose binding runs ${runs}, and the trace ${event.command === undefined ? "names no command" : `names ${event.command}`}`
           : undefined;
