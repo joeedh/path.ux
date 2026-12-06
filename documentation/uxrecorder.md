@@ -100,9 +100,10 @@ the release, so without this the command would land in no input.
   - A tool belongs to the input whose event was being dispatched when the tool started,
     counting up to the next macrotask. Any other tool (one a timer queued, for example) gets its
     own record (`other tool …`).
-  - `ran` and `refusal` come from the command tool's end event. A tool with no end event when
-    the state after the input is read leaves `ran: false` with no refusal, the input not
-    settled, and the tool named in `waitingOn`.
+  - `ran` and `refusal` come from the command tool's end event. A modal tool that has no end
+    event yet but waits for input has run its start, so it gives `ran: true`. Any other tool with
+    no end event when the state after the input is read leaves `ran: false` with no refusal, the
+    input not settled, and the tool named in `waitingOn`.
   - With no command, `ran` says whether any tool the input started ran. A tool the model does
     not declare is kept in the input's note.
   - A bound widget writes its datapath directly, through no tool, so an edit records
@@ -163,8 +164,12 @@ the release, so without this the command would land in no input.
 
 ## When the state after an input is read
 
-An input is settled when nothing any input started is still running: no tool open, no `canRun`
-answer or toolstack lock pending, no notification flush or debounce queued (`settleState()`). Where
+An input is settled when nothing any input started is still running. A modal tool that has
+finished starting and waits for its next input is not running: the state between two moves of a
+stroke is a real state of the app, and the machine's table describes it. Everything else is
+running: a tool before the library's `modalStart` takes the input or after its `modalEnd`, a
+`canRun` answer, the toolstack's lock, a modal handler that returned a promise, a notification
+flush or a debounce. The recorder reads that as `settleState().idle`. Where
 the input ran a tool or a notification arrived, the recorder also waits for two of the screen's
 update passes, which rebuild the controls a change shows. Without that wait, a control's presence
 would be read before the editor redraws it.
@@ -177,7 +182,7 @@ The state after an input is read at the first of three moments.
    app's listeners, reads the state once, and uses that one read as the state after the open input
    and the state before the new one. The read calls getters, `canRun` (directly, so the tool system
    counts nothing), and DOM reads that change no state. The input is recorded settled only if
-   `settleState()` says so at that moment and no update pass is owed.
+   `settleState().idle` is true at that moment and no update pass is owed.
 3. **The timeout passed** (3 seconds unless the options say otherwise). The input is recorded
    not settled.
 
@@ -207,12 +212,11 @@ In the paint app, releasing Space clears `canvases[n].spaceDown` through the can
 
 Two reads that hold the same facts are one object: each read is keyed by `stateKey`, and a read
 equal to the last one is replaced by it. An input whose state did not change therefore shares its
-state with the inputs around it. `traceToJSON` writes each state in full, so the sharing does not
-survive the JSON form.
+state with the inputs around it. `traceToJSON` writes each distinct state once, in its `states`
+table, and each input's sides as indexes into it, so the sharing survives the JSON form.
 
-A stroke of 500 pointer moves in the paint app recorded 503 inputs from 504 reads, two of them
-distinct. In memory that is two states and 503 small records. The JSON form was 5.5 MB, about
-5.4 KB for each state written.
+A stroke of 500 pointer moves in the paint app recorded 503 inputs and three distinct states. The
+JSON form is 184 KB; written with every state in place it was 5.6 MB.
 
 ## What cannot be known
 
@@ -227,3 +231,12 @@ distinct. In memory that is two states and 503 small records. The JSON form was 
   paint/uxmodel/gesture_notes.ts passes each report on with its causing event.
 - Whether a change seen at the moment the next input arrived came from the open input or from
   something else running then. Such an input is recorded not settled.
+- What a tool another input started changed while this input was open. A tool seen running
+  during an input that has ended, or has come to wait for input, by the time the input closes
+  may have changed the state under it. The input is then recorded not settled, waiting on that
+  tool. A press whose stroke starts once a busy lock frees is the case: the stroke's push onto
+  the undo stack lands in whichever input is open then.
+- Whether a macro left open for good is still doing anything. The two macro faults pinned in
+  tests/toolMacroFaults_pinned.test.ts leave a macro open with nothing holding the input, so the
+  macro never waits for input, and every input after it is recorded not settled, waiting on the
+  macro. The macro has not ended, which is true, but it runs nothing.

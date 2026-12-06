@@ -9,6 +9,7 @@ import {
   onToolEvent,
   setActivityTracking,
   settleState,
+  type OpenTool,
   type SettleState,
   type ToolEvent,
 } from "../path-controller/toolsys/activity";
@@ -109,6 +110,8 @@ interface OpenInput {
   /** The screen's update passes ended when the input first read as settled, and one in progress. */
   mark?: { ended: number; running: boolean };
   quiet: boolean;
+  /** Tools another input started, seen running while this input was open, by id. */
+  readonly foreign: Map<number, OpenTool>;
   timer?: ReturnType<typeof setTimeout>;
 }
 
@@ -416,10 +419,12 @@ export class Recorder {
       notified: new Set(),
       note,
       ...(arrival === undefined ? {} : { arrival }),
-      since: now,
-      quiet: false,
+      since  : now,
+      quiet  : false,
+      foreign: new Map(),
     };
     this.open = open;
+    this.seeForeign(open, settleState());
     this.dispatch(open);
     this.schedule();
     return open;
@@ -657,11 +662,14 @@ export class Recorder {
   }
 
   // whether the input's command ran, or with no command, whether a tool it started ran; a tool
-  // that has not ended has no outcome yet, so it did not run
+  // waiting for input has run its start, and one still running has no outcome yet
   private outcome(
     note: InputNote,
-    command: string | undefined
+    command: string | undefined,
+    state: SettleState
   ): { ran: boolean; refusal?: string } {
+    const ran = (entry: ToolNote) =>
+      entry.ended === "ran" || (entry.ended === undefined && this.finished(entry, state));
     const tool =
       command === undefined
         ? undefined
@@ -672,9 +680,9 @@ export class Recorder {
     if (tool !== undefined) {
       return tool.ended === "refused" && tool.reason !== undefined
         ? { ran: false, refusal: tool.reason }
-        : { ran: tool.ended === "ran" };
+        : { ran: ran(tool) };
     }
-    return { ran: note.tools.some((entry) => entry.ended === "ran") };
+    return { ran: note.tools.some(ran) };
   }
 
   private onNotify(path: string | undefined, prop: string | undefined): void {
@@ -725,7 +733,8 @@ export class Recorder {
     }
     const passes = this.watchPasses();
     const state = settleState();
-    if (!state.settled || this.holding(open)) {
+    this.seeForeign(open, state);
+    if (!state.idle || this.holding(open)) {
       open.mark = undefined;
       open.quiet = false;
     } else if (open.mark === undefined) {
@@ -743,7 +752,7 @@ export class Recorder {
     this.schedule();
   }
 
-  private waiting(open: OpenInput, state: SettleState): Waiting[] {
+  private waiting(open: OpenInput, state: SettleState, progressed: OpenTool[] = []): Waiting[] {
     const out: Waiting[] = [];
     const model = this.options.model;
     let named = 0;
@@ -763,11 +772,13 @@ export class Recorder {
         }
       }
     };
-    for (const tool of state.tools) {
+    const running = state.tools.filter((tool) => !tool.awaitsInput);
+    // a tool of another input that ran on under this one is waited on, though it now waits itself
+    for (const tool of [...running, ...progressed]) {
       waitOn(tool.start.command ?? tool.start.toolpath, tool.stage);
     }
     // the input's own tools that have not ended, which a stopped tracker no longer lists
-    for (const tool of open.note.tools.filter((entry) => entry.ended === undefined)) {
+    for (const tool of open.note.tools.filter((entry) => !this.finished(entry, state))) {
       waitOn(tool.written, "running");
     }
     if (state.canRun > named) {
@@ -776,8 +787,11 @@ export class Recorder {
         name: `${state.canRun - named} canRun answers of tools the library does not name`,
       });
     }
-    if (state.tools.length === 0 && state.locks > 0) {
+    if (running.length === 0 && state.locks > 0) {
       out.push({ kind: "timer", name: "the toolstack's lock" });
+    }
+    if (state.handlers > 0) {
+      out.push({ kind: "timer", name: `${state.handlers} modal event handlers still running` });
     }
     if (state.paths.flushScheduled || state.paths.dirty.length > 0) {
       out.push({ kind: "flush" });
@@ -788,10 +802,34 @@ export class Recorder {
     if (this.holding(open)) {
       out.push({ kind: "timer", name: "the release of the press, still held" });
     }
-    if (state.settled && !this.passesWaited(open)) {
+    if (state.idle && !this.passesWaited(open)) {
       out.push({ kind: "timer", name: "the screen's update pass" });
     }
     return out;
+  }
+
+  // a tool another input started that runs while this one is open may change the state under it
+  private seeForeign(open: OpenInput, state: SettleState): void {
+    for (const tool of state.tools) {
+      if (!tool.awaitsInput && this.tools.get(tool.id) !== open.index) {
+        open.foreign.set(tool.id, tool);
+      }
+    }
+  }
+
+  // the tools of other inputs that ran on while this one was open, and have ended or now wait
+  private progressed(open: OpenInput, state: SettleState): OpenTool[] {
+    return [...open.foreign.values()].filter(
+      (seen) => !state.tools.some((tool) => tool.id === seen.id && !tool.awaitsInput)
+    );
+  }
+
+  // a tool has finished for now once it has ended, or once it waits for the next input
+  private finished(tool: ToolNote, state: SettleState): boolean {
+    return (
+      tool.ended !== undefined ||
+      state.tools.some((open) => open.id === tool.id && open.awaitsInput)
+    );
   }
 
   private close(by: ClosedBy, read?: TraceState): void {
@@ -803,32 +841,34 @@ export class Recorder {
     const after = read ?? this.readNow(open.note.leftOut);
     open.note.closedBy = by;
     open.note.closedAt = Date.now();
-    const unfinished = open.note.tools.some((entry) => entry.ended === undefined);
-    const waited = open.note.tools.find((entry) => entry.ended === undefined);
+    const unfinished = open.note.tools.some((entry) => !this.finished(entry, state));
+    const waited = open.note.tools.find((entry) => !this.finished(entry, state));
     const untaken = open.taken === undefined && open.takenBy.startsWith("unknown ");
     if (untaken && open.input.startsWith("pointer down") && waited !== undefined) {
       // a row noted after this record closes gets a record of its own, so this one says no row
       const tool = waited.written ?? "a tool";
       open.takenBy = `unknown the press started ${tool}, whose gesture had not begun when this record closed, so no row of a machine is noted for it`;
     }
+    const progressed = this.progressed(open, state);
     const settled =
       !unfinished &&
+      progressed.length === 0 &&
       !this.holding(open) &&
-      (by === "settled" || (state.settled && this.passesWaited(open)));
+      (by === "settled" || (state.idle && this.passesWaited(open)));
     const event: TraceEvent = {
       input: open.input,
       ...(open.scope === undefined ? {} : { scope: open.scope }),
       ...(open.instance === undefined ? {} : { instance: open.instance }),
       takenBy: open.takenBy,
       ...(open.command === undefined ? {} : { command: open.command }),
-      ...this.outcome(open.note, open.command),
+      ...this.outcome(open.note, open.command, state),
       ...(open.step === undefined ? {} : { step: open.step }),
       ...(open.facts === undefined ? {} : { facts: open.facts }),
       before: open.before,
       after,
       notified: [...open.notified].sort(),
       settled,
-      ...(settled ? {} : { waitingOn: this.waiting(open, state) }),
+      ...(settled ? {} : { waitingOn: this.waiting(open, state, progressed) }),
     };
     this.trace[open.index] = event;
     this.notes[open.index] = open.note;

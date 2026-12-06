@@ -126,10 +126,13 @@ export interface TraceEvent {
   readonly notified: readonly string[];
   /**
    * Whether the input had settled. An input has settled when, at the end of this input, nothing
-   * that any input started was still running. A check reads the state after an input that had
-   * not settled as unverified, and does not attribute the change across the next input either.
-   * Absent means settled, which only a trace held in memory may leave unsaid: the JSON form
-   * states it on every input.
+   * that any input started was still running. A modal tool that has finished starting and waits
+   * for its next input is not running, so a state inside a gesture can have settled. Everything
+   * else still counts: a pending canRun answer, a tool before its modalStart or after its
+   * modalEnd, the toolstack's lock, a notification flush, a debounce timer and the screen's
+   * update passes. A check reads the state after an input that had not settled as unverified,
+   * and does not attribute the change across the next input either. Absent means settled,
+   * which only a trace held in memory may leave unsaid: the JSON form states it on every input.
    */
   readonly settled?: boolean;
   /** What an input that had not settled was still waiting on. Empty where the host does not know. */

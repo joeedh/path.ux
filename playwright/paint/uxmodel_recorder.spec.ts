@@ -274,8 +274,8 @@ test("a stroke of 500 pointer moves, and what it costs", async ({ page }) => {
   expectResults("stroke", done);
   const moves = done.trace.filter((e) => e.input === "pointer move paint_canvas/surface:view");
   expect(moves.length).toBeGreaterThanOrEqual(500);
-  // a move during the stroke waits on the stroke, which is open from the press to the release
-  expect(moves.filter((e) => e.settled !== false).length).toBeLessThan(5);
+  // the stroke waits for input between moves, so the state after each move is a state of the app
+  expect(moves.filter((e) => e.settled === false).map((e) => e.waitingOn)).toEqual([]);
   console.log(
     JSON.stringify({
       stroke: {

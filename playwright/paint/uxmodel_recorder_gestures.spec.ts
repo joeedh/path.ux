@@ -339,6 +339,12 @@ test("FAULT: a click while the toolstack's lock is busy", async ({ page }) => {
   expect(trace[release].owners.after).toEqual({});
   expect(started).toBeGreaterThan(release);
   expect(trace[started].step?.to).toBe("stroking");
+  // the stroke's push onto the undo stack lands in the release's record, which therefore waits
+  // on the stroke, so the cancel's restore is compared with no state it can trust
+  expect(trace[release]).toMatchObject({
+    settled  : false,
+    waitingOn: [{ kind: "tool", command: "paint.stroke" }],
+  });
   console.log(
     JSON.stringify({
       session : "lock busy",
