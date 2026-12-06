@@ -11,6 +11,10 @@ import type { Availability } from "path.ux/uxadapter";
 import { BrushTypes } from "../model/brush";
 
 import { checkAgain, paintCtx } from "./op_base";
+import { ACTIVE_BRUSH } from "./written";
+
+// a step moves the radius, and with it whether the brush is at either end
+const RADIUS = ["tools.brush.radius", "brushAtLargest", "brushAtSmallest"];
 
 /** The smallest and largest brush radius, in document pixels. */
 export const MIN_RADIUS = 1;
@@ -51,8 +55,14 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
   }
 
   static readonly availability: Record<string, Availability> = {
-    "brush.step_radius(dir=1)" : { requires: (p) => p.eq("brushAtLargest", false) },
-    "brush.step_radius(dir=-1)": { requires: (p) => p.eq("brushAtSmallest", false) },
+    "brush.step_radius(dir=1)": {
+      requires: (p) => p.eq("brushAtLargest", false),
+      writes  : RADIUS,
+    },
+    "brush.step_radius(dir=-1)": {
+      requires: (p) => p.eq("brushAtSmallest", false),
+      writes  : RADIUS,
+    },
   };
 
   exec(ctx: ContextLike) {
@@ -78,6 +88,10 @@ export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> 
       outputs    : {},
     };
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "brush.add()": { writes: ACTIVE_BRUSH },
+  };
 
   exec(ctx: ContextLike) {
     const tools = paintCtx(ctx).tools;
@@ -110,7 +124,7 @@ export class DeleteBrushOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "brush.delete()": { requires: (p) => p.atLeast("tools.brushes", 2) },
+    "brush.delete()": { requires: (p) => p.atLeast("tools.brushes", 2), writes: ACTIVE_BRUSH },
   };
 
   exec(ctx: ContextLike) {

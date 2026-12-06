@@ -1,4 +1,5 @@
 import { EnumProperty, ToolOp, UndoFlags, type ContextLike } from "path.ux";
+import type { Availability } from "path.ux/uxadapter";
 
 import { ShapeTools, ToolModes } from "../model/toolsettings";
 import { paintCtx } from "./op_base";
@@ -17,6 +18,11 @@ export class SetToolModeOp extends ToolOp<{ mode: EnumProperty<number> }, {}, Co
       outputs    : {},
     };
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "toolmode.set(mode='PAINT')": { writes: ["tools.mode"] },
+    "toolmode.set(mode='SHAPE')": { writes: ["tools.mode"] },
+  };
 
   exec(ctx: ContextLike) {
     paintCtx(ctx).tools.mode = this.inputs.mode.getValue();
@@ -38,6 +44,13 @@ export class SetShapeToolOp extends ToolOp<{ tool: EnumProperty<number> }, {}, C
       outputs    : {},
     };
   }
+
+  static readonly availability: Record<string, Availability> = Object.fromEntries(
+    ["SELECT", "RECT", "ELLIPSE", "LINE"].map((tool) => [
+      `toolmode.set_shape_tool(tool='${tool}')`,
+      { writes: ["tools.shapeTool", "tools.mode"] },
+    ])
+  );
 
   exec(ctx: ContextLike) {
     const tools = paintCtx(ctx).tools;

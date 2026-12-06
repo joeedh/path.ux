@@ -191,7 +191,7 @@ proved | house.every-command-is-visible | view.actual_size() | reachable by hotk
 proved | house.every-command-is-visible | view.fit() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | view.zoom(dir=-1) | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | view.zoom(dir=1) | reachable by hotkey, menu | given:  | in: all
-proved | house.machines-sound | canvas.paint | 12 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, exclusive-gesture:canvas.paint | in: all
+proved | house.machines-sound | canvas.paint | 12 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: all
 proved | house.no-borrowed-keys | paint_canvas | no key pressed in paint_canvas reaches another editor's keymap | given:  | in: all
 proved | house.no-borrowed-keys | paint_layers | no key pressed in paint_layers reaches another editor's keymap | given:  | in: all
 proved | house.no-dead-bindings | paint_canvas | each of 30 binding(s) reachable from paint_canvas can run | given:  | in: all

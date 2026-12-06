@@ -1,4 +1,5 @@
 import { ToolOp, UndoFlags, error, message, type ContextLike } from "path.ux";
+import type { Availability } from "path.ux/uxadapter";
 
 import { exportPNG } from "../render/export";
 import { paintCtx } from "./op_base";
@@ -18,6 +19,10 @@ export class ExportPNGOp extends ToolOp<{}, {}, ContextLike> {
       outputs    : {},
     };
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "paint.export_png()": { writes: [], outside: "a PNG file the platform saves" },
+  };
 
   async exec(ctx: ContextLike) {
     const screen = ctx.screen as Parameters<typeof message>[0] | undefined;

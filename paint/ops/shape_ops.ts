@@ -14,6 +14,7 @@ import { makeShape, ShapeTypes, type Shape } from "../model/shape";
 import { VectorLayer } from "../model/layer";
 import type { PaintDocument } from "../model/document";
 import { DocOp, checkAgain, paintCtx } from "./op_base";
+import { SELECTION, SELECTION_PLACE, SHAPES, UNDO_STACK, terms } from "./written";
 import {
   activeVector,
   docOf,
@@ -215,7 +216,13 @@ export class TranslateShapesOp extends DocOp<{
   static readonly availability: Record<string, Availability> = Object.fromEntries(
     ["dx=-1", "dx=1", "dy=-1", "dy=1"].map((arg) => [
       `shape.translate(${arg})`,
-      { requires: editableSelection },
+      // the ids are the selection, on the active layer (the invariant selection-on-active-layer),
+      // so the selection stays; a move may make the last moved shape the active one
+      {
+        requires: editableSelection,
+        writes  : terms(["doc.activeShape"], UNDO_STACK),
+        outside : "the shapes' corners, which no term holds",
+      },
     ])
   );
 
@@ -377,6 +384,7 @@ export class SelectAllShapesOp extends DocOp {
   static readonly availability: Record<string, Availability> = {
     "shape.select_all()": {
       requires: (p) => p.and(editableVectorLayer(p), p.nonEmpty("activeLayer.shapes")),
+      writes  : terms(SELECTION, UNDO_STACK),
     },
   };
 
@@ -418,7 +426,7 @@ export class SelectNoneOp extends DocOp {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.select_none()": { requires: editableSelection },
+    "shape.select_none()": { requires: editableSelection, writes: terms(SELECTION, UNDO_STACK) },
   };
 
   undoPreDoc() {}
@@ -461,7 +469,7 @@ export class DeleteShapesOp extends DocOp {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.delete()": { requires: editableSelection },
+    "shape.delete()": { requires: editableSelection, writes: terms(SHAPES, UNDO_STACK) },
   };
 
   undoPreDoc() {}
@@ -513,7 +521,7 @@ export class DuplicateShapesOp extends DocOp {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.duplicate()": { requires: editableSelection },
+    "shape.duplicate()": { requires: editableSelection, writes: terms(SHAPES, UNDO_STACK) },
   };
 
   undoPreDoc() {}
@@ -571,6 +579,9 @@ export function steppedOrder(ids: number[], selected: Set<number>, dir: number) 
   return moved ? order : undefined;
 }
 
+// a step in the order moves the shapes' places, and whether the selection can step again
+const ORDERED = terms(["doc.shapes", "activeLayer.shapes"], SELECTION_PLACE, UNDO_STACK);
+
 /** Raises (`dir` 1) or lowers (`dir` -1) the selected shapes by one place. */
 export class OrderShapesOp extends DocOp<{ dir: IntProperty }> {
   private _before: number[] = [];
@@ -610,9 +621,11 @@ export class OrderShapesOp extends DocOp<{ dir: IntProperty }> {
   static readonly availability: Record<string, Availability> = {
     "shape.order(dir=1)": {
       requires: (p) => p.and(editableSelection(p), p.eq("activeLayer.selectionAtTop", false)),
+      writes  : ORDERED,
     },
     "shape.order(dir=-1)": {
       requires: (p) => p.and(editableSelection(p), p.eq("activeLayer.selectionAtBottom", false)),
+      writes  : ORDERED,
     },
   };
 

@@ -308,3 +308,30 @@ test("a menu command after hovering the canvas not in use", async ({ page }) => 
   expect(done.trace[index].instance).toBe(ids[0]);
   expect(zoomed).toHaveLength(1);
 });
+
+// the pinned fault "after an update pass a View menu command acts on the last canvas in screen
+// order" (faults_pinned.spec.ts), recorded: the user works in the second canvas, an update pass
+// moves the context to the first, and View > Zoom In zooms the first
+test("View > Zoom In after an update pass, from the canvas the pass did not leave the context on", async ({
+  page,
+}) => {
+  await startRecording(page, schema, () => splitCanvas(page));
+  const ids = (await canvasViews(page)).map((v) => canvasInstance(v.areaId));
+  await pointAtCanvas(page, 1);
+  await screenPasses(page);
+  await page.keyboard.press("=");
+  await screenPasses(page);
+  await openMenu(page, "View");
+  const before = (await canvasViews(page)).map((v) => v.zoom);
+  const from = await inputCount(page);
+  const row = await commandAt(page, "view.zoom(dir=1)");
+  await page.mouse.click(row.x, row.y);
+  const index = await recorded(page, "click menu.View/cmd:view.zoom(dir=1)", from);
+  await screenPasses(page);
+  const after = (await canvasViews(page)).map((v) => v.zoom);
+  const done = await finish(page, schema, "edge-wrong-canvas");
+  expectResults("edge-wrong-canvas", done);
+  // the record names the canvas in use, the second; the zoom landed on the first
+  expect(done.trace[index].instance).toBe(ids[1]);
+  expect(after.map((zoom, i) => zoom !== before[i])).toEqual([true, false]);
+});

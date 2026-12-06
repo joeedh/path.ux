@@ -28,6 +28,7 @@ import {
   PickDragOp,
 } from "../ops/shape_gestures";
 import { PAN_ROWS } from "../ops/view_ops";
+import { ACTIVE_LAYER, SELECTION, SHAPES, UNDO_STACK, terms } from "../ops/written";
 import { drawShapeOverlay } from "../render/shape_render";
 import {
   registerToolMode,
@@ -81,6 +82,8 @@ const LAYER_READS = [
   "activeLayer.visible",
   "activeLayer.locked",
 ];
+/** What a command writes that names shapes by id: their layer becomes active, and they selected. */
+const NAMED_LAYER = terms(["doc.activeLayer"], ACTIVE_LAYER, SELECTION, UNDO_STACK);
 const drawing: Guard = { term: "tools.shapeTool", oneOf: ["RECT", "ELLIPSE", "LINE"] };
 
 /** A press row that starts `op` into `to` when its `canRun` holds, and its refused twin. */
@@ -147,15 +150,19 @@ export const SHAPE_GESTURES: GestureTable = {
   preconditions: {
     "shape.create"    : { requires: editableVectorLayer },
     "shape.box_select": { requires: editableVectorLayer },
-    "shape.add"       : { requires: editableVectorLayer },
+    "shape.add"       : { requires: editableVectorLayer, writes: terms(SHAPES, UNDO_STACK) },
     // asked with no ids, as the model asks them, the two answer needsVectorLayer and needsSelection
+    // each makes the layer of the shapes it names active
     "shape.select": {
       opaque: "its ids are the picked shape or the shapes the box touched",
       reads : LAYER_READS,
+      writes: NAMED_LAYER,
     },
     "shape.translate": {
-      opaque: "its ids are the picked shape or the selection it is in",
-      reads : [...LAYER_READS, "doc.selection"],
+      opaque : "its ids are the picked shape or the selection it is in",
+      reads  : [...LAYER_READS, "doc.selection"],
+      writes : NAMED_LAYER,
+      outside: "the shapes' corners, which no term holds",
     },
   },
 };

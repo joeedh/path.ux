@@ -23,6 +23,10 @@ const STUCK_STROKE =
   'true of the app: a stroke whose start comes after its release stays in stroking, and the next late start begins a second run from idle; pinned by "FAULT: a click while the toolstack\'s lock is busy leaves a stroke running with no button held" (faults_pinned.spec.ts)';
 const PICK_UNSETTLED =
   "true of the app and honestly withheld: the second pointer's release closed with its change notification not yet flushed, so the panel was not yet rebuilt; the record says it had not settled";
+const WRONG_CANVAS =
+  'true of the app: an update pass leaves ctx.canvas on the last canvas in screen order, so View > Zoom In zooms that canvas and not the one in use; pinned by "FAULT: after an update pass a View menu command acts on the last canvas in screen order" (faults_pinned.spec.ts)';
+const REFUSAL_WRITE =
+  "a fault of the checker, reported: trace.declared-writes holds a refused input (ran false) to the command's writes, so the refusal reporter's write of lastRefusal (paint/app.ts, setRefusalReporter) is charged to layer.delete(), which did not run; the model has no place but a machine's refusal row to say what a refusal writes";
 
 /** The results every session gives, from the model alone, and the model's problems. */
 export const STATIC: Expected & { readonly problems?: Readonly<Record<string, string>> } = {
@@ -64,6 +68,22 @@ export const STATIC: Expected & { readonly problems?: Readonly<Record<string, st
 
 /** Each session's own results, by the name its trace is written under. */
 export const RESULTS: Readonly<Record<string, Expected>> = {
+  "edge-refusals": {
+    violated: {
+      "command-writes:layer.delete() layer.delete(): input 3 (click paint_layers/cmd:layer.delete()): layer.delete() changed lastRefusal, which it does not declare":
+        REFUSAL_WRITE,
+      "conformance.writes commands: input 3 (click paint_layers/cmd:layer.delete()): layer.delete() changed lastRefusal, which it does not declare":
+        REFUSAL_WRITE,
+    },
+  },
+  "edge-wrong-canvas": {
+    violated: {
+      "command-writes:view.zoom(dir=1) view.zoom(dir=1): input 3 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
+        WRONG_CANVAS,
+      "conformance.writes commands: input 3 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
+        WRONG_CANVAS,
+    },
+  },
   "gesture-a-second-pointer-during-a-pick": {
     violated: {
       "conformance.machines machines: input 6 (pointer down paint_canvas/surface:view): canvas.shape started in idle but the machine was in moving":

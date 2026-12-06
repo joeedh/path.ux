@@ -21,6 +21,7 @@ import {
   type GestureRun,
 } from "../core/gestures";
 import { checkAgain, paintCtx } from "./op_base";
+import { VIEW } from "./written";
 
 /** What the view commands need from a canvas editor. */
 export interface ViewHost {
@@ -42,9 +43,11 @@ function needsCanvas(ctx: ContextLike): CanRunResult {
 }
 
 /** Why the model holds no precondition for a view command. */
+// each acts on one canvas, the input's own, and moves its view: zoom about a point moves the pan
 const VIEW_OPAQUE: Availability = {
   opaque:
     "reads ctx.canvas, the canvas editor the library counts as current, which no term holds and which still names a closed editor when no canvas is open",
+  writes: VIEW,
 };
 
 /** The canvas a view command acts on; refuses when there is none. */

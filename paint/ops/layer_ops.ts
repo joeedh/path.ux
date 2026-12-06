@@ -6,6 +6,12 @@ import { LayerTypes, RasterLayer, VectorLayer, type Layer } from "../model/layer
 import type { Shape } from "../model/shape";
 import { TileStore } from "../brush/tiles";
 import { DocOp, checkAgain, paintCtx } from "./op_base";
+import { ACTIVE_LAYER, SELECTION, SHAPES, UNDO_STACK, terms } from "./written";
+
+// a change of the active layer moves what the context says of it, and clears the selection
+const NEW_ACTIVE = terms(["doc.layers", "doc.activeLayer"], ACTIVE_LAYER, SELECTION, UNDO_STACK);
+// a move changes the layers' order, and so where the active layer stands in it
+const MOVED = terms(["doc.layers", "activeLayer.isTop", "activeLayer.isBottom"], UNDO_STACK);
 
 function docOf(ctx: ContextLike): PaintDocument {
   return paintCtx(ctx).doc;
@@ -50,6 +56,11 @@ export class AddLayerOp extends DocOp<{ type: EnumProperty }> {
       outputs    : {},
     };
   }
+
+  static readonly availability: Record<string, Availability> = {
+    "layer.add(type='RASTER')": { writes: NEW_ACTIVE },
+    "layer.add(type='VECTOR')": { writes: NEW_ACTIVE },
+  };
 
   undoPreDoc() {}
 
@@ -103,7 +114,10 @@ export class DeleteLayerOp extends DocOp {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "layer.delete()": { requires: (p) => p.and(p.atLeast("doc.layers", 2), hasActive(p)) },
+    "layer.delete()": {
+      requires: (p) => p.and(p.atLeast("doc.layers", 2), hasActive(p)),
+      writes  : terms(NEW_ACTIVE, ["doc.shapes"]),
+    },
   };
 
   undoPreDoc() {}
@@ -162,7 +176,21 @@ export class DuplicateLayerOp extends DocOp {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "layer.duplicate()": { requires: hasActive },
+    // the copy is of the same kind and state, and sits above its source, so isTop holds as before
+    "layer.duplicate()": {
+      requires: hasActive,
+      writes: terms(
+        [
+          "doc.layers",
+          "doc.activeLayer",
+          "doc.shapes",
+          "activeLayer.isBottom",
+          "activeLayer.shapes",
+        ],
+        SELECTION,
+        UNDO_STACK
+      ),
+    },
   };
 
   undoPreDoc() {}
@@ -244,9 +272,13 @@ export class MoveLayerOp extends DocOp<{ dir: IntProperty }> {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "layer.move(dir=1)": { requires: (p) => p.and(hasActive(p), p.eq("activeLayer.isTop", false)) },
+    "layer.move(dir=1)": {
+      requires: (p) => p.and(hasActive(p), p.eq("activeLayer.isTop", false)),
+      writes  : MOVED,
+    },
     "layer.move(dir=-1)": {
       requires: (p) => p.and(hasActive(p), p.eq("activeLayer.isBottom", false)),
+      writes  : MOVED,
     },
   };
 
@@ -356,6 +388,8 @@ export class ClearLayerOp extends DocOp {
   static readonly availability: Record<string, Availability> = {
     "layer.clear()": {
       requires: (p) => p.and(hasActive(p), p.eq("activeLayer.locked", false)),
+      writes  : terms(SHAPES, UNDO_STACK),
+      outside : "the pixels of a raster layer",
     },
   };
 

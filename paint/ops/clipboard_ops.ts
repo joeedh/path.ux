@@ -6,6 +6,7 @@ import { shapeFromData, shapeToData } from "../model/shape";
 import { VectorLayer } from "../model/layer";
 import { DocOp, checkAgain } from "./op_base";
 import { DeleteShapesOp, removeShapes } from "./shape_ops";
+import { SHAPES, UNDO_STACK, terms } from "./written";
 import {
   activeVector,
   docOf,
@@ -40,7 +41,7 @@ export class CopyShapesOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.copy()": { requires: editableSelection },
+    "shape.copy()": { requires: editableSelection, writes: [], outside: "the system clipboard" },
   };
 
   async exec(ctx: ContextLike) {
@@ -63,7 +64,11 @@ export class CutShapesOp extends DeleteShapesOp {
 
   // canRun is DeleteShapesOp's
   static readonly availability: Record<string, Availability> = {
-    "shape.cut()": { requires: editableSelection },
+    "shape.cut()": {
+      requires: editableSelection,
+      writes  : terms(SHAPES, UNDO_STACK),
+      outside : "the system clipboard",
+    },
   };
 
   async exec(ctx: ContextLike) {
@@ -111,6 +116,7 @@ export class PasteShapesOp extends DocOp {
     "shape.paste()": {
       opaque:
         "reads the system clipboard, which answers later and which other programs change, so no term holds whether it has shapes",
+      writes: terms(SHAPES, UNDO_STACK),
     },
   };
 

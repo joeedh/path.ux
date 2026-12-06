@@ -15,6 +15,7 @@ import { ToolModes } from "../model/toolsettings";
 import { STROKE_ROWS, STROKING, StrokeOp, strokeRequires } from "../ops/stroke";
 import { paintCtx } from "../ops/op_base";
 import { PAN_ROWS } from "../ops/view_ops";
+import { UNDO_STACK } from "../ops/written";
 import {
   registerToolMode,
   ToolMode,
@@ -64,7 +65,14 @@ export const PAINT_GESTURES: GestureTable = {
     // the stroke is on the undo stack from its press, and Escape takes it off
     "stroke.restore": ["toolstack.cur", "toolstack.length", "toolstack.canUndo"],
   },
-  preconditions: { "paint.stroke": { requires: strokeRequires } },
+  preconditions: {
+    "paint.stroke": {
+      requires: strokeRequires,
+      // the stroke goes on the undo stack at its press
+      writes  : UNDO_STACK,
+      outside : "the pixels of the active layer",
+    },
+  },
 };
 
 /** Paint mode: a press starts a stroke with the active brush. */

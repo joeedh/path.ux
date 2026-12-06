@@ -123,6 +123,13 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
   `uxmodel_requires.spec.ts` does, in driven states.
 - A precondition that reads the op's inputs, `ctx.canvas`, the pointer, or an answer that
   arrives later stays opaque.
+- An entry may also say what the command changes. `writes` lists terms by path and goes in the
+  command's `writes`; an empty list says the command changes no term. `outside` names what it
+  changes that no term holds, such as pixels, the clipboard or a file, and goes in the command's
+  `note`. A tool with no `canRun` may have an entry with `writes` alone. The read fails on a
+  write that names no term, and on an `outside` with no `writes`.
+- A command with no `writes` does not say what it changes, and the checker leaves its changes
+  unchecked.
 
 ## Protocol claims
 
@@ -310,6 +317,14 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
   the JSON, for a run outside the browser.
 - Each op's `availability` sits beside its `canRun` in `paint/ops/`. `paint/uxmodel/declarations.ts`
   gathers them, and writes the library's own commands' (undo, redo, save, save as).
+- The same entries declare writes, built from the groups in `paint/ops/written.ts`. Undo, redo,
+  new and open declare none: each changes whatever its step or file holds, and new and open
+  reset the view of every canvas, which a write naming the input's own canvas cannot say.
+- `playwright/paint/uxmodel_writes.spec.ts` runs each command in each of the 23 driven states
+  where it may run, and fails on a term it changed that it does not declare. It logs each
+  declared term that no run changed, as a doubt about the declaration rather than a fault. It
+  does not run the commands that open a dialog or a file, or the gesture commands, which the
+  recorded sessions hold.
 - The preconditions read terms that `paint/core/context.ts` adds as read-only datapaths:
   `activeLayer.*` (kind, flags, place and shapes of the active layer, and whether the selection
   can move up or down), `toolstack.canUndo` and `canRedo`, `brushAtLargest`, `brushAtSmallest`

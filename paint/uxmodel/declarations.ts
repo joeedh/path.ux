@@ -268,8 +268,16 @@ function invariants(p: PathPreds): InvariantDecl[] {
 const libraryAvailability: Record<string, Availability> = {
   "app.undo()"   : { requires: (p) => p.eq("toolstack.canUndo", true) },
   "app.redo()"   : { requires: (p) => p.eq("toolstack.canRedo", true) },
-  "app.save()"   : { requires: (p) => p.eq("saveRunning", false) },
-  "app.save_as()": { requires: (p) => p.eq("saveRunning", false) },
+  "app.save()": {
+    requires: (p) => p.eq("saveRunning", false),
+    writes  : ["saveRunning"],
+    outside : "the file the platform saves",
+  },
+  "app.save_as()": {
+    requires: (p) => p.eq("saveRunning", false),
+    writes  : ["saveRunning"],
+    outside : "the file the platform saves",
+  },
 };
 
 /** Each command's availability, from the op beside whose `canRun` it is written, and the library's. */
