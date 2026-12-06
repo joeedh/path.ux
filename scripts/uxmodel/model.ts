@@ -360,7 +360,10 @@ export type Rule =
       readonly ensures?: Pred;
     }
   | {
-      /** A check written as code, for what the other kinds cannot say. It cannot be transformed. */
+      /**
+       * A check written as code, for what the other kinds cannot say. It cannot be transformed.
+       * A check that throws gives one unverified finding with the error's text.
+       */
       readonly kind: "custom";
       readonly id: string;
       readonly why: string;

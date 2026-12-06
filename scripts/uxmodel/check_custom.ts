@@ -1,6 +1,6 @@
 import { type Finding, type Frame } from "./check_frame";
 import { modelTerms } from "./check_terms";
-import { type Binding, type Model, type Rule, type Snapshot } from "./model";
+import { type Binding, type CustomResult, type Model, type Rule, type Snapshot } from "./model";
 import { type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
 
@@ -90,7 +90,22 @@ export function checkCustom(frame: Frame, rule: CustomRule): Finding[] {
   }
   const foreign = new Set<string>();
   const given = watched(model, new Set(modelTerms(model)), frame, foreign);
-  const results = rule.check(given.model, given.evidence);
+  let results: readonly CustomResult[];
+  try {
+    results = [...rule.check(given.model, given.evidence)];
+  } catch (error) {
+    // a rule that throws decides nothing, and the rules after it still run
+    const text = error instanceof Error ? error.message : String(error);
+    return [
+      {
+        rule   : rule.id,
+        status : "unverified",
+        tier   : "static",
+        subject: rule.id,
+        message: `the custom rule ${rule.id} threw: ${text}`,
+      },
+    ];
+  }
   const strays = [...foreign].join(", ");
   return results.map((result) => {
     const tier = result.tier ?? "static";
