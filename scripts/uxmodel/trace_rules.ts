@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { evalRecorded, predText, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
+import { outcomeUnread } from "./trace_forms";
 import { boundWrite } from "./trace_parts";
 import { markSettling, openAfter, openBefore } from "./trace_settle";
 import { canonical } from "./trace_values";
@@ -109,6 +110,10 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
   }
   if (pattern.command !== undefined && pattern.command !== event.command) {
     return false;
+  }
+  // an input whose outcome the trace leaves unread matches a pattern on it unknowably
+  if (pattern.ran !== undefined && outcomeUnread(event) !== undefined) {
+    return eventMatches(model, { ...pattern, ran: undefined }, event) === false ? false : undefined;
   }
   if (pattern.ran !== undefined && pattern.ran !== event.ran) {
     return false;
@@ -453,6 +458,8 @@ export function evalTraceRule(
         unreadAfter === undefined ? at : { ...at, after: undefined },
         event
       );
+      // a pattern on whether the input ran says nothing where its outcome is unread
+      const outcome = at.ran === undefined ? undefined : outcomeUnread(event);
       const mark = markOf(key);
       const known = mark === undefined || "state" in mark ? mark : undefined;
       const moving =
@@ -463,7 +470,10 @@ export function evalTraceRule(
           : rule.since === undefined
             ? openBefore(event)
             : known?.open);
-      if (matches === true && moving !== undefined) {
+      if (outcome !== undefined && matches !== false) {
+        uncompared++;
+        unsettled.push({ index, event, subject, why: `${outcome}, so whether it ran is not said` });
+      } else if (matches === true && moving !== undefined) {
         uncompared++;
         unsettled.push({ index, event, subject, why: moving });
       } else if (matches === undefined) {

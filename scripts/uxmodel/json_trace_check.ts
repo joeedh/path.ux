@@ -3,7 +3,7 @@ import { type ReadSchema } from "./json";
 import { isObj, valueShapeProblem, type Obj } from "./json_snapshot_check";
 import { nodeInstanceScope } from "./instances";
 import { familyMember, type Model } from "./model";
-import { takerProblem } from "./trace_forms";
+import { inputProblem, takerProblem } from "./trace_forms";
 
 const WAITING = ["tool", "answer", "flush", "timer"];
 
@@ -242,6 +242,10 @@ export function traceProblems(json: unknown, schema: ReadSchema): string[] {
       return;
     }
     p.text(event, "input", at, false);
+    const spelled = typeof event.input === "string" ? inputProblem(event.input) : undefined;
+    if (spelled !== undefined) {
+      p.fail(`${at}.input`, spelled);
+    }
     p.text(event, "takenBy", at, false);
     const taker = typeof event.takenBy === "string" ? takerProblem(model, event.takenBy) : undefined;
     if (taker !== undefined) {

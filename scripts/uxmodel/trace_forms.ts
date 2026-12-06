@@ -86,13 +86,13 @@ export function bareModifier(model: Model, chord: string): boolean {
 }
 
 /**
- * One unverified `well-formed` result for each input whose taker is spelled wrongly, and one
+ * One unverified `well-formed` result for each input or taker spelled wrongly, and one
  * unverified `conformance.takers` result that counts the inputs whose taker is unknown, so that a
  * trace that says `unknown` everywhere is not quiet.
  */
 export function traceFormFindings(model: Model, trace: readonly TraceEvent[]): Finding[] {
   const out = trace.flatMap((event, i): Finding[] => {
-    const problem = takerProblem(model, event.takenBy);
+    const problem = inputProblem(event.input) ?? takerProblem(model, event.takenBy);
     return problem === undefined
       ? []
       : [
@@ -101,7 +101,7 @@ export function traceFormFindings(model: Model, trace: readonly TraceEvent[]): F
             status : "unverified",
             tier   : "trace",
             subject: `input ${i} (${event.input})`,
-            message: `the trace ${problem}, so what reads the taker was not checked at this input`,
+            message: `the trace ${problem}, so what reads the input or its taker was not checked at this input`,
           },
         ];
   });
@@ -123,4 +123,84 @@ export function traceFormFindings(model: Model, trace: readonly TraceEvent[]): F
 /** Whether a taker is spelled as the language has it and names what the model declares. */
 export function wellTaken(model: Model, event: TraceEvent): boolean {
   return takerProblem(model, event.takenBy) === undefined;
+}
+
+/**
+ * Whether an input is one the language has no word for, spelled `other <event> <detail>`: a
+ * `keyup`, a tool a timer or code outside any dispatch started, a programmatic event. It is a
+ * record like any other, with its states, its command and whether it settled, so a change across
+ * it is not a change outside any input. Nothing about dispatch is read of it. The checks that
+ * still apply:
+ *
+ * - a command it names is held to its `writes` and, through the answers its states record, to
+ *   its `requires`;
+ * - every invariant and definition is tested on its states, and so is declared presence;
+ * - watchers of a watched term it changed are to be told, and an opaque answer that flips is to
+ *   follow its reads;
+ * - a machine step it names is checked as any step is, and a trace rule's pattern on states,
+ *   commands or steps matches it as any input.
+ *
+ * Unverified, with the input named: a change it made with no command, since no declaration of
+ * the model could have covered it, and a pattern on whether it ran, when it names no command.
+ * A host cannot hide a violation of a declared command or invariant by calling an input `other`,
+ * since none of the checks of those reads the input's spelling.
+ *
+ * `other` may not name an event the language has an input for, so a key cannot be respelled to
+ * escape the key order: `keydown` and `keypress` (a key), `click`, `input`, `beforeinput` and
+ * `change` (an edit), `pointerdown`, `pointermove`, `pointerup`, `pointercancel` and `wheel`, and
+ * their mouse and touch forms. Its words are separated by one space, so a tab cannot hide the
+ * event either. Such an input is a problem of the trace, as a wrongly spelled taker is.
+ */
+export function otherInput(event: TraceEvent): boolean {
+  return /^other\s/.test(event.input);
+}
+
+const LANGUAGE_EVENTS = [
+  "keydown",
+  "keypress",
+  "click",
+  "input",
+  "beforeinput",
+  "change",
+  "pointerdown",
+  "pointermove",
+  "pointerup",
+  "pointercancel",
+  "wheel",
+  "mousedown",
+  "mousemove",
+  "mouseup",
+  "touchstart",
+  "touchmove",
+  "touchend",
+  "touchcancel",
+];
+
+/** What is wrong with an input's spelling, of the forms the checks read; undefined for none. */
+export function inputProblem(input: string): string | undefined {
+  if (!/^other(\s|$)/.test(input)) {
+    return undefined;
+  }
+  const spelled = JSON.stringify(input);
+  const [, event, ...detail] = input.trim().split(/\s+/);
+  if (event === undefined || detail.length === 0) {
+    return `spells the input ${spelled}, and other has to be followed by the event and what it was about`;
+  }
+  if (LANGUAGE_EVENTS.includes(event.toLowerCase())) {
+    return `spells the input ${spelled}, and ${event} is an event the language has an input for`;
+  }
+  return input === ["other", event, ...detail].join(" ")
+    ? undefined
+    : `spells the input ${spelled}, and the words of an input are separated by one space`;
+}
+
+/**
+ * Why a trace leaves an input's outcome unread, so that its `ran` says neither that it ran nor
+ * that it did not; undefined where `ran` is read as recorded. An `other` input that names no
+ * command ran nothing the model knows of.
+ */
+export function outcomeUnread(event: TraceEvent): string | undefined {
+  return otherInput(event) && event.command === undefined
+    ? `${event.input} is an input the language has no word for, and names no command`
+    : undefined;
 }

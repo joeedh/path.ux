@@ -4,7 +4,7 @@ import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
 import { writesText, type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
-import { traceFormFindings, unknownTaker } from "./trace_forms";
+import { otherInput, traceFormFindings, unknownTaker } from "./trace_forms";
 import { exclusiveGestures } from "./trace_gestures";
 import { bareKeysDoubt, keyDispatch, type BareKeys } from "./trace_keys";
 import {
@@ -75,7 +75,10 @@ export interface InstanceState {
 
 /** What the host did with one input, with its state before and after. */
 export interface TraceEvent {
-  /** The input, as `key <chord>`, `click <node>`, `edit <node>` or `pointer <event> <node>`. */
+  /**
+   * The input, as `key <chord>`, `click <node>`, `edit <node>` or `pointer <event> <node>`, or as
+   * `other <event> <detail>` for one the language has no word for, which `otherInput` describes.
+   */
   readonly input: string;
   /** The editor scope that was active. */
   readonly scope?: string;
@@ -230,7 +233,10 @@ export function traceFindings(
 
     // an input counts as a test only where a state was compared: with the state after the
     // previous input, or across an input nothing declared took
-    const undeclaredTaker = event.takenBy === "nothing" || event.takenBy.startsWith("raw ");
+    // an input the language has no word for is held to no declaration of what takes it
+    const other = otherInput(event);
+    const undeclaredTaker =
+      !other && (event.takenBy === "nothing" || event.takenBy.startsWith("raw "));
     let tested = undeclaredTaker && compared > 0 && open === undefined;
     const previous = trace[i - 1];
     if (previous !== undefined) {
@@ -255,7 +261,11 @@ export function traceFindings(
     // a spelling the language does not have is reported as a problem of the trace, and only an
     // explicit unknown leaves the change unattributed
     const untaken = unknownTaker(event);
-    if (changed.length > 0 && event.takenBy === "nothing") {
+    if (changed.length > 0 && other && event.command === undefined) {
+      declared.doubts.push(
+        `${at}: ${changed.join(", ")} changed in an input the language has no word for, so no declaration of the model could have covered it`
+      );
+    } else if (changed.length > 0 && undeclaredTaker && event.takenBy === "nothing") {
       fault(declared, `${at}: ${changed.join(", ")} changed though nothing declared took it`, open);
     } else if (changed.length > 0 && event.takenBy.startsWith("raw ")) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
