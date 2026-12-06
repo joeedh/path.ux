@@ -11,7 +11,12 @@ import {
   type Status,
 } from "./check_frame";
 import { checkCustom } from "./check_custom";
-import { checkEnabled, definitionsInSnapshot, profileInTrace } from "./check_evidence";
+import {
+  checkEnabled,
+  definitionsInSnapshot,
+  profileInTrace,
+  refutedTypes,
+} from "./check_evidence";
 import { checkBorrowedKeys, checkConsistentChords, checkDeadBindings } from "./check_keys";
 import { checkMachines, checkPressCovered, checkQuietPress, checkSurfaces } from "./check_machines";
 import { checkMaxControls, checkMinTarget, checkUniqueKeys } from "./check_nodes";
@@ -314,35 +319,6 @@ function unknownRule(subject: string, message: string): Finding {
   return { rule: "well-formed", status: "violated", tier: "static", subject, message };
 }
 
-/**
- * Runs a rule set against a model, and against a snapshot or a trace when one is supplied.
- * Invariants in the rule set are assumptions for the static proofs. A proof that rests on an
- * invariant the evidence breaks is reported as unverified.
- */
-/**
- * Lists the terms the evidence shows holding a value outside their declared type, in a snapshot
- * or in the state or facts of a traced input.
- */
-function illTyped(evidence: Evidence): Set<Term> {
-  const maps = [
-    ...(evidence.snapshot === undefined ? [] : [evidence.snapshot.values]),
-    ...(evidence.trace ?? []).flatMap((event) => [
-      event.before.values,
-      event.after.values,
-      ...(event.facts === undefined ? [] : [event.facts]),
-    ]),
-  ];
-  const out = new Set<Term>();
-  for (const values of maps) {
-    for (const [term, value] of values) {
-      if (validateTerm(term, value) !== undefined) {
-        out.add(term);
-      }
-    }
-  }
-  return out;
-}
-
 /** Names the assumption that a term holds only values of its declared type. */
 function typeId(term: Term): string {
   return `type:${term.path}`;
@@ -362,6 +338,11 @@ function deadRows(model: Model): string[] {
   );
 }
 
+/**
+ * Runs a rule set against a model, and against a snapshot or a trace when one is supplied.
+ * Invariants in the rule set are assumptions for the static proofs. A proof that rests on an
+ * invariant the evidence breaks is reported as unverified.
+ */
 export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Finding[] {
   const assumptions: Assumption[] = model.definitions.map((definition) => ({
     id  : `definition:${definition.term.path}`,
@@ -433,7 +414,8 @@ export function check(model: Model, rules: RuleSet, evidence: Evidence = {}): Fi
   }
   // a static result that searched a term's values rests on the term's declared type, which a
   // value outside it refutes
-  const refuted = illTyped(evidence);
+  const { terms: refuted, findings: overlaps } = refutedTypes(evidence);
+  out.push(...overlaps);
   const typesOf = (terms: Set<Term>) => [...terms].filter((t) => refuted.has(t)).map(typeId);
   // invariants that cannot hold together would prove anything, so each is tested with the rest
   for (const entry of assumptions) {

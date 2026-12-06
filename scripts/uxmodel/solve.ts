@@ -415,7 +415,7 @@ function fits(type: StateType, value: unknown, standIns: ReadonlySet<unknown>): 
  * Tells whether two terms hold elements of two kinds neither of which descends from the other.
  * Such terms constrain each other through `kindsAgree` without sharing a term.
  */
-function kindsExclude(a: Term, b: Term): boolean {
+export function kindsExclude(a: Term, b: Term): boolean {
   const ka = memberType(a.type);
   const kb = memberType(b.type);
   return (

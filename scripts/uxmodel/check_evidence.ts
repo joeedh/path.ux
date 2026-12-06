@@ -1,9 +1,26 @@
-import { type Finding, type Frame, definitionPred, profileId, restsOn } from "./check_frame";
+import {
+  type Evidence,
+  type Finding,
+  type Frame,
+  definitionPred,
+  profileId,
+  restsOn,
+} from "./check_frame";
 import { type Profile } from "./machine";
 import { familyMember, nodeId, type Model, type Rule, type Snapshot } from "./model";
-import { always, evalRecorded, not, predText, termsOf } from "./predicate";
-import { implies, satisfiable, witnessText } from "./solve";
+import {
+  always,
+  evalRecorded,
+  isUnset,
+  not,
+  predText,
+  termsOf,
+  validateTerm,
+  type Term,
+} from "./predicate";
+import { implies, kindsExclude, satisfiable, witnessText } from "./solve";
 import { type TraceEvent } from "./trace";
+import { typeText } from "./types";
 
 /** Tests each definition against a snapshot, as an invariant is tested. */
 export function definitionsInSnapshot(model: Model, snapshot: Snapshot): Finding[] {
@@ -182,4 +199,66 @@ export function checkEnabled(frame: Frame, rule: Extract<Rule, { kind: "enabled"
         ? `${wanted} in this snapshot, and on each of ${offered.length} node(s) that offer it`
         : faults.join("; "),
   };
+}
+
+// the ids a value of a term names, as a set or as one optional id
+function idsOf(value: unknown): unknown[] {
+  if (isUnset(value)) {
+    return [];
+  }
+  return typeof value === "object" && value !== null && Symbol.iterator in value
+    ? [...(value as Iterable<unknown>)]
+    : [value];
+}
+
+/**
+ * Lists the terms whose declared types the evidence refutes, in a snapshot or in the state or
+ * facts of a traced input. A term refutes its type with a value outside it, and two terms refute
+ * theirs by holding one id while their kinds exclude each other, which is also reported.
+ */
+export function refutedTypes(evidence: Evidence): { terms: Set<Term>; findings: Finding[] } {
+  const maps: (readonly [ReadonlyMap<Term, unknown>, "snapshot" | "trace", string])[] = [
+    ...(evidence.snapshot === undefined
+      ? []
+      : [[evidence.snapshot.values, "snapshot", "the snapshot"] as const]),
+    ...(evidence.trace ?? []).flatMap((event, i) => {
+      const at = `input ${i} (${event.input})`;
+      return [
+        [event.before.values, "trace", `the state before ${at}`] as const,
+        [event.after.values, "trace", `the state after ${at}`] as const,
+        ...(event.facts === undefined
+          ? []
+          : [[event.facts, "trace", `the facts of ${at}`] as const]),
+      ];
+    }),
+  ];
+  const terms = new Set<Term>();
+  const findings: Finding[] = [];
+  for (const [values, tier, where] of maps) {
+    const held = [...values].filter(([term, value]) => {
+      if (validateTerm(term, value) !== undefined) {
+        terms.add(term);
+        return false;
+      }
+      return true;
+    });
+    held.forEach(([a, va], i) => {
+      for (const [b, vb] of held.slice(i + 1)) {
+        const shared = kindsExclude(a, b)
+          ? idsOf(va).find((id) => idsOf(vb).includes(id))
+          : undefined;
+        if (shared !== undefined) {
+          terms.add(a).add(b);
+          findings.push({
+            rule  : "conformance.kinds",
+            status: "violated",
+            tier,
+            subject: `${a.path}, ${b.path}`,
+            message: `in ${where}, ${String(shared)} is held by ${a.path}: ${typeText(a.type)} and by ${b.path}: ${typeText(b.type)}, whose kinds exclude each other`,
+          });
+        }
+      }
+    });
+  }
+  return { terms, findings };
 }
