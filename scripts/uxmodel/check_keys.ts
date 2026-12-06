@@ -1,5 +1,5 @@
 import { type Finding, type Frame } from "./check_frame";
-import { judgeBindings } from "./keys";
+import { actionText, judgeBindings } from "./keys";
 import { hasEvent } from "./machine";
 import { implId, type Rule } from "./model";
 
@@ -20,14 +20,16 @@ export function checkDeadBindings(
           hiddenBy.length === 0
             ? "the keymap's condition can never hold"
             : `${hiddenBy
-                .map((other) => `keymap ${other.keymap} binds ${other.chord} to ${other.command}`)
+                .map(
+                  (other) => `keymap ${other.keymap} binds ${other.chord} to ${actionText(other)}`
+                )
                 .join(", and ")} first`;
         out.push({
           rule  : rule.id,
           status: "violated",
           tier  : "static",
           subject,
-          message: `${candidate.command} in keymap ${candidate.keymap} can never run: ${by}`,
+          message: `${candidate.command ?? candidate.chord} in keymap ${candidate.keymap} can never run: ${by}`,
         });
       } else if (verdict === "unknown") {
         out.push({
@@ -35,7 +37,7 @@ export function checkDeadBindings(
           status: "unverified",
           tier  : "static",
           subject,
-          message: `could not decide whether ${candidate.command} in keymap ${candidate.keymap} can run: ${reason}`,
+          message: `could not decide whether ${candidate.command ?? candidate.chord} in keymap ${candidate.keymap} can run: ${reason}`,
         });
       }
     }
@@ -63,7 +65,7 @@ export function checkBorrowedKeys(
       ...frame.assume,
     ]).filter((entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead");
     for (const { candidate, verdict } of borrowed) {
-      const runs = `${candidate.chord} pressed in ${chain.scope} runs ${candidate.command} from the keymap of ${candidate.borrowedFrom}`;
+      const runs = `${candidate.chord} pressed in ${chain.scope} runs ${actionText(candidate)} from the keymap of ${candidate.borrowedFrom}`;
       out.push({
         rule   : rule.id,
         status : verdict === "live" ? "violated" : "unverified",

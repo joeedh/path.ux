@@ -4,6 +4,7 @@ import {
   nodeId,
   type CommandDef,
   type EventPattern,
+  type KeyBinding,
   type KeyChainDef,
   type KeyFallbacks,
   type NodeDef,
@@ -52,7 +53,7 @@ export type NodeJSON = NodeDef;
 export interface KeymapJSON {
   readonly id: string;
   readonly when?: PredJSON;
-  readonly bindings: readonly { readonly chord: string; readonly command: string }[];
+  readonly bindings: readonly KeyBinding[];
 }
 
 export type TransitionJSON = Omit<TransitionDef, "when"> & { readonly when?: PredJSON };

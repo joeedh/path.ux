@@ -14,31 +14,49 @@ export function normalizeChord(chord: string): string {
 export interface KeyCandidate {
   readonly chord: string;
   readonly keymap: string;
-  readonly command: string;
+  /** The command the binding runs. Absent means the handler acts on the key in its own code. */
+  readonly command?: string;
   /** The condition of the binding's keymap. */
   readonly when: Pred;
   /** The editor whose chain lent the binding, when the other-editors fallback reached it. */
   readonly borrowedFrom?: string;
+  /** True for a key the editor's own key handler takes, after every keymap. */
+  readonly handler?: boolean;
+}
+
+/** Names what a binding does: its command, or code of its own. */
+export function actionText(candidate: Pick<KeyCandidate, "command">): string {
+  return candidate.command ?? "code of its own";
+}
+
+export interface KeyStage {
+  readonly keymap: string;
+  readonly borrowedFrom?: string;
+  readonly handler?: boolean;
 }
 
 /**
  * Lists the keymaps the global key handler tries for a scope, first to last: the editor's own
- * chain, the screen keymap, then every other editor's chain when that fallback is on.
+ * chain, the screen keymap, every other editor's chain when that fallback is on, and last the
+ * keys the editor's own key handler takes. A matching binding takes the key even when its
+ * command refuses, so a later stage sees only the keys every earlier stage declined.
  */
-export function keyOrder(model: Model, scope: string): { keymap: string; borrowedFrom?: string }[] {
-  const order: { keymap: string; borrowedFrom?: string }[] = (
-    model.chains.get(scope)?.keymaps ?? []
-  ).map((keymap) => ({ keymap }));
+export function keyOrder(model: Model, scope: string): KeyStage[] {
+  const chain = model.chains.get(scope);
+  const order: KeyStage[] = (chain?.keymaps ?? []).map((keymap) => ({ keymap }));
 
   if (model.keyFallbacks.screenKeymap !== undefined) {
     order.push({ keymap: model.keyFallbacks.screenKeymap });
   }
   if (model.keyFallbacks.otherEditors) {
-    for (const chain of model.chains.values()) {
-      if (chain.scope !== scope) {
-        order.push(...chain.keymaps.map((keymap) => ({ keymap, borrowedFrom: chain.scope })));
+    for (const other of model.chains.values()) {
+      if (other.scope !== scope) {
+        order.push(...other.keymaps.map((keymap) => ({ keymap, borrowedFrom: other.scope })));
       }
     }
+  }
+  if (chain?.handler !== undefined) {
+    order.push({ keymap: chain.handler, handler: true });
   }
   return order;
 }
@@ -47,7 +65,7 @@ export function keyOrder(model: Model, scope: string): { keymap: string; borrowe
 export function keyCandidates(model: Model, scope: string, chord?: string): KeyCandidate[] {
   const wanted = chord === undefined ? undefined : normalizeChord(chord);
   const out: KeyCandidate[] = [];
-  for (const { keymap, borrowedFrom } of keyOrder(model, scope)) {
+  for (const { keymap, borrowedFrom, handler } of keyOrder(model, scope)) {
     const def = model.keymaps.get(keymap);
     for (const binding of def?.bindings ?? []) {
       const bound = normalizeChord(binding.chord);
@@ -57,7 +75,8 @@ export function keyCandidates(model: Model, scope: string, chord?: string): KeyC
           keymap,
           command: binding.command,
           when   : def?.when ?? always,
-          borrowedFrom,
+          ...(borrowedFrom === undefined ? {} : { borrowedFrom }),
+          ...(handler === true ? { handler } : {}),
         });
       }
     }
@@ -115,8 +134,14 @@ export function judgeBindings(
  */
 export function keyOrderText(model: Model, scope: string): string {
   const parts = ["focused text input", "gesture in progress"];
-  for (const { keymap, borrowedFrom } of keyOrder(model, scope)) {
-    parts.push(borrowedFrom === undefined ? keymap : `${keymap} (from ${borrowedFrom})`);
+  for (const { keymap, borrowedFrom, handler } of keyOrder(model, scope)) {
+    parts.push(
+      borrowedFrom !== undefined
+        ? `${keymap} (from ${borrowedFrom})`
+        : handler === true
+          ? `${keymap} (own handler)`
+          : keymap
+    );
   }
   return parts.join(" > ");
 }

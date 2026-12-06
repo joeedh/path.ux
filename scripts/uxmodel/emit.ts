@@ -1,5 +1,5 @@
 import { type RuleSet } from "./check";
-import { keyOrderText, normalizeChord } from "./keys";
+import { actionText, keyOrderText, normalizeChord } from "./keys";
 import { transitionText } from "./machine";
 import { implId, type Model, type Rule, type Snapshot } from "./model";
 import { predText } from "./predicate";
@@ -119,7 +119,7 @@ export function schemaText(model: Model): string {
     const when = keymap.when ? ` when ${predText(keymap.when)}` : "";
     lines.push(`keymap ${keymap.id}${when}`);
     for (const binding of keymap.bindings) {
-      lines.push(`  ${normalizeChord(binding.chord)} -> ${binding.command}`);
+      lines.push(`  ${normalizeChord(binding.chord)} -> ${actionText(binding)}`);
     }
   }
 

@@ -340,6 +340,14 @@ export abstract class Editor<CTX> {
     return [];
   }
 
+  /**
+   * The keys this editor's own key handler takes, which the host offers a key after every
+   * keymap and fallback declined it, while the editor is active. Read once.
+   */
+  ownKeys(): KeymapSpec<CTX> | undefined {
+    return undefined;
+  }
+
   abstract build(ux: EditorBuilder<CTX>): void;
 }
 
@@ -368,8 +376,8 @@ function copy(value: unknown): unknown {
 /**
  * A headless stand-in for path.ux. It owns the editors, runs tools, and dispatches input the way
  * path.ux does. A key goes to a focused text field, else to a gesture in progress, else to one
- * global handler over the active editor's keymaps. A matched binding takes the key even when
- * its command refuses.
+ * global handler over the active editor's keymaps, else to the active editor's own key handler.
+ * A matched binding takes the key even when its command refuses.
  */
 export class App<CTX> {
   readonly model = new Model();
@@ -386,6 +394,7 @@ export class App<CTX> {
   focus?: TextField;
   private readonly keymapSpecs = new Map<string, KeymapSpec<CTX>>();
   private readonly chains = new Map<Editor<CTX>, KeymapSpec<CTX>[]>();
+  private readonly ownKeys = new Map<Editor<CTX>, KeymapSpec<CTX>>();
   private screenKeymap?: KeymapSpec<CTX>;
   private tryOtherEditors = false;
   private notified: string[] = [];
@@ -481,11 +490,19 @@ export class App<CTX> {
     editor.build(new EditorBuilder(this, editor));
 
     const chain = editor.keymaps();
+    const own = editor.ownKeys();
     this.chains.set(editor, chain);
-    for (const spec of chain) {
+    for (const spec of own === undefined ? chain : [...chain, own]) {
       this.registerKeymap(spec, editor.scope.id);
     }
-    this.model.setChain({ scope: editor.scope.id, keymaps: chain.map((spec) => spec.id) });
+    if (own !== undefined) {
+      this.ownKeys.set(editor, own);
+    }
+    this.model.setChain({
+      scope  : editor.scope.id,
+      keymaps: chain.map((spec) => spec.id),
+      ...(own === undefined ? {} : { handler: own.id }),
+    });
     return this;
   }
 
@@ -650,7 +667,8 @@ export class App<CTX> {
           }
         }
       }
-      for (const chain of chains) {
+      const own = this.active === undefined ? undefined : this.ownKeys.get(this.active);
+      for (const chain of own === undefined ? chains : [...chains, [own]]) {
         const match = this.matchIn(chain, name);
         if (match !== undefined) {
           return this.execStarting(match.def, `keymap ${match.spec.id}`);

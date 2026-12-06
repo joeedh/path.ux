@@ -121,7 +121,8 @@ export interface RouteDef {
 
 export interface KeyBinding {
   readonly chord: string;
-  readonly command: string;
+  /** The command the key runs. Absent means the handler acts on the key in code of its own. */
+  readonly command?: string;
 }
 
 export interface KeymapDef {
@@ -138,6 +139,12 @@ export interface KeymapDef {
 export interface KeyChainDef {
   readonly scope: string;
   readonly keymaps: readonly string[];
+  /**
+   * The id of a keymap that lists the keys the editor's own key handler takes. The handler is
+   * offered a key after every keymap and fallback has declined it, and only while the editor is
+   * active. Such a keymap is not part of any other editor's chain.
+   */
+  readonly handler?: string;
 }
 
 export interface ProtocolSlot {
