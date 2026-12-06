@@ -42,6 +42,7 @@ const behave: {
   canRun: () => CanRunResult | Promise<CanRunResult>;
   fail?: Phase;
   modalRejects?: boolean;
+  handler?: () => unknown;
 } = { canRun: () => true };
 
 function failAt(who: string, phase: Phase) {
@@ -123,7 +124,28 @@ class SweepModal extends SweepOp {
   }
 }
 
-for (const cls of [SweepOp, SweepModal]) {
+/** A modal op with the library's own `modalStart`, whose keydown handler returns `behave.handler`. */
+class SweepCapture extends SweepOp {
+  constructor() {
+    super();
+    this.is_modal = true;
+  }
+  static tooldef() {
+    return {
+      toolpath: "sweep.capture",
+      uiname  : "Sweep",
+      is_modal: true,
+      inputs  : {},
+      outputs : {},
+    };
+  }
+  on_keydown() {
+    calls.push("SweepCapture:on_keydown");
+    return behave.handler?.();
+  }
+}
+
+for (const cls of [SweepOp, SweepModal, SweepCapture]) {
   if (!ToolOp.isRegistered(cls as never)) {
     ToolOp.register(cls as never);
   }
@@ -225,6 +247,7 @@ function fresh() {
   behave.canRun = () => true;
   behave.fail = undefined;
   behave.modalRejects = false;
+  behave.handler = undefined;
   calls = [];
   ctx = new Ctx();
   const api = new DataAPI();
@@ -486,5 +509,33 @@ describe("tracking changes nothing the library does", () => {
     );
     // a case that changes nothing would compare equal however the copies drifted
     expect(tracked.calls.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a modal handler's promise does the same both ways", () => {
+  const HANDLERS: Record<string, () => unknown> = {
+    "resolves": () => Promise.resolve(),
+    "rejects" : () => Promise.reject(new Error("handler rejected")),
+  };
+  test.each(Object.keys(HANDLERS))("a handler that %s", async (name) => {
+    const observe = async () => {
+      behave.handler = HANDLERS[name];
+      const capture = new SweepCapture();
+      const c = ctx as unknown as ContextLike;
+      const unhandled = await catchingUnhandled(async () => {
+        await ctx.toolstack.execTool(c, capture);
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        capture.modalEnd(false);
+      });
+      return { calls: [...calls], unhandled: unhandled.map(String) };
+    };
+    const tracked = await observe();
+    expect(settleState()).toMatchObject({ handlers: 0 });
+    fresh();
+    setActivityTracking(false);
+    const untracked = await observe();
+    expect(tracked).toEqual(untracked);
+    expect(tracked.calls).toContain("SweepCapture:on_keydown");
   });
 });
