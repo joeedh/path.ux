@@ -18,7 +18,7 @@ import type { CanvasView, CanvasViewHost } from "./canvas_view";
 import "./canvas_view";
 import { GestureRun, IGNORED_PRESS, refuseGesture, type GesturePress } from "../../core/gestures";
 import { ToolPaths } from "../../core/toolpaths";
-import { setHotkeyText } from "../button_text";
+import { describeIconEnum, setHotkeyText } from "../button_text";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import type { ViewTransform } from "../../render/view_render";
@@ -163,7 +163,7 @@ paint.CanvasEditor {
 
     row.tool(ToolPaths.UNDO, PackFlags.USE_ICONS);
     setHotkeyText(row.tool(ToolPaths.REDO, PackFlags.USE_ICONS), "Ctrl+Shift+Z");
-    row.prop("tools.mode", PackFlags.USE_ICONS);
+    describeIconEnum(row.prop("tools.mode", PackFlags.USE_ICONS), "tools.mode");
     this._modeControls = row.row();
     this._buildModeControls();
 

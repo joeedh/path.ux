@@ -59,13 +59,13 @@ test("U6: Raise and Lower have Edit menu rows (F12)", () => {
   );
 });
 
-test("FAULT U7: the mode and tool buttons' tooltips name no hotkey", () => {
-  expect(subjects(found, "paint.tooltip-names-hotkey")).toEqual(
-    expect.arrayContaining(
-      ["mode[PAINT]", "mode[SHAPE]", "shapeTool[SELECT]", "shapeTool[RECT]"].map(
-        (key) => `paint_canvas/prop:tools.${key}`
-      )
-    )
+test("U7: the mode and tool buttons' tooltips name their hotkeys (F13)", () => {
+  const buttons = ["mode[PAINT]", "mode[SHAPE]", "shapeTool[SELECT]", "shapeTool[RECT]"].map(
+    (key) => `paint_canvas/prop:tools.${key}`
+  );
+  expect(subjects(found, "paint.tooltip-names-hotkey")).toEqual([]);
+  expect(subjects(found, "paint.tooltip-names-hotkey", "proved")).toEqual(
+    expect.arrayContaining(buttons)
   );
 });
 

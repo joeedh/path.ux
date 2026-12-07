@@ -15,7 +15,8 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - the two macro faults;
   - the visibility toggle's missing `calcUndoMem`;
   - a `button-x` runs its `onclick` on a mouse click while it is disabled, for every button that does not follow `canRun` (F1);
-  - `saveAppFile` sets and clears `saveRunning` with no notification (app_ops.ts:123-127).
+  - `saveAppFile` sets and clears `saveRunning` with no notification (app_ops.ts:123-127);
+  - an icon enum's button shows its item's name instead of the description it was given, because `checkenumImpl` (container_enum.ts) looks the description up by the key read as a number. A right fix uses the description only where one was given: `EnumProperty` fills every other one with a name made from the key (enum.ts:207), which would replace a name set by `.uiNames()`. Pinned in faults_pinned.spec.ts; F13 sets the text in the app.
 - **Not a fault:** "a press on the active layer's row runs nothing" (faults_pinned.spec.ts:66). `_setActive` returns early on purpose (layer_list.ts:353-358), because `layer.set_active` on the active layer would push an undo step that does nothing. What the pin records is a gap of the model: the row family cannot declare its command. The pin should be renamed so that it no longer says FAULT, and it should keep asserting today's behaviour.
 
 ## The fixes
@@ -139,6 +140,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 
 - The pressure test is right that `toolmode.set` and `toolmode.set_shape_tool` have no icon and one description per class. `tool()` cannot take an icon per call, so it would draw text buttons with shared tooltips.
 - Turning them into `tool()` buttons is not worth it. The fix keeps the enum buttons and gives each enum item a description that names its key (toolsettings.ts:91-96), such as "Paint (B)".
+- The library's icon buttons do not show an item's description (see the library faults). After `prop()` builds each strip, the app copies every item's description from the property onto its button (`describeIconEnum`, button_text.ts). The shape tools' strip is rebuilt with each mode switch, and the call is made each time.
 - **Pins:** U7.
 - **Recommended against:** step 4.4's "buttons that run no command". F14 waives it instead.
 

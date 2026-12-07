@@ -110,11 +110,19 @@ paint.ToolSettings {
   static defineAPI(api: DataAPI, st: DataStruct) {
     st.enum("mode", "mode", ToolModes, "Mode")
       .uiNames({ PAINT: "Paint", SHAPE: "Shape" })
-      .descriptions({ PAINT: "Paint with brushes", SHAPE: "Draw and edit shapes" })
+      // each names its key on the canvas (canvas_editor.ts), as the button's tooltip
+      .descriptions({ PAINT: "Paint with brushes (B)", SHAPE: "Draw and edit shapes (V)" })
       .icons({ PAINT: PaintIcons.PAINT_MODE, SHAPE: PaintIcons.SHAPE_MODE })
       .noUndo();
     st.enum("shapeTool", "shapeTool", ShapeTools, "Shape Tool")
       .uiNames({ SELECT: "Select", RECT: "Rectangle", ELLIPSE: "Ellipse", LINE: "Line" })
+      // each names its key in shape mode (shape_mode.ts buildKeymap)
+      .descriptions({
+        SELECT : "Select and move shapes (S)",
+        RECT   : "Draw rectangles (R)",
+        ELLIPSE: "Draw ellipses (E)",
+        LINE   : "Draw lines (L)",
+      })
       .icons({
         SELECT : PaintIcons.TOOL_SELECT,
         RECT   : PaintIcons.TOOL_RECT,

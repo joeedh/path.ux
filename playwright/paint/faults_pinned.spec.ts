@@ -366,3 +366,42 @@ test("FAULT: after an update pass a View menu command acts on the last canvas in
   // the first canvas zoomed, and the second, which the user zoomed last, did not
   expect(after.map((z, i) => z !== before[i])).toEqual([true, false]);
 });
+
+// A fault of the library, pinned in the app that meets it: checkenumImpl (container_enum.ts)
+// looks an icon button's description up by its key read as a number, finds none, and falls back
+// to the item's name. The app sets the text itself (describeIconEnum in button_text.ts)
+test("FAULT: an icon enum's button shows its item's name, not the description it was given", async ({
+  page,
+}) => {
+  await openApp(page);
+  const shown = await page.evaluate(() => {
+    type Built = Element & { shadow: ShadowRoot; description?: string; remove(): void };
+    type Editor = { container: { prop(path: string, packflag: number): Built } };
+    const C = (
+      window as unknown as {
+        C: {
+          screen: {
+            sareas: { area?: Editor & { constructor: { define(): { areaname: string } } } }[];
+          };
+        };
+      }
+    ).C;
+    const editor = C.screen.sareas
+      .map((s) => s.area)
+      .find((a) => a?.constructor.define().areaname === "paint_canvas")!;
+    // 8 is PackFlags.USE_ICONS (ui_base_types.ts)
+    const strip = editor.container.prop("tools.mode", 8);
+    const buttons = Array.from(strip.shadow.querySelectorAll("[datapath]"));
+    const text = buttons.map((child) => [
+      child.getAttribute("datapath"),
+      (child as Built).description,
+    ]);
+    strip.remove();
+    return text;
+  });
+  // tools.mode's items are described as "Paint with brushes (B)" and "Draw and edit shapes (V)"
+  expect(shown).toEqual([
+    ["tools.mode[PAINT]", "Paint"],
+    ["tools.mode[SHAPE]", "Shape"],
+  ]);
+});
