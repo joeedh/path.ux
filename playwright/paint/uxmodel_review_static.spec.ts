@@ -52,11 +52,11 @@ test("U5: every hotkey text is written one way (F10)", () => {
   );
 });
 
-test("FAULT U6: Raise and Lower have no menu row", () => {
-  expect(subjects(found, "paint.shape-commands-in-menus")).toEqual([
-    "shape.order(dir=-1)",
-    "shape.order(dir=1)",
-  ]);
+test("U6: Raise and Lower have Edit menu rows (F12)", () => {
+  expect(subjects(found, "paint.shape-commands-in-menus")).toEqual([]);
+  expect(subjects(found, "paint.shape-commands-in-menus", "proved")).toEqual(
+    expect.arrayContaining(["shape.order(dir=-1)", "shape.order(dir=1)"])
+  );
 });
 
 test("FAULT U7: the mode and tool buttons' tooltips name no hotkey", () => {

@@ -27,6 +27,8 @@ export function registerMainMenu() {
       ToolPaths.SHAPE_PASTE,
       ToolPaths.SHAPE_DUPLICATE,
       ToolPaths.SHAPE_DELETE,
+      `${ToolPaths.SHAPE_RAISE}|Raise Shapes`,
+      `${ToolPaths.SHAPE_LOWER}|Lower Shapes`,
     ]);
     con.menu("Select", [
       `${ToolPaths.SHAPE_SELECT_ALL}|All`,
