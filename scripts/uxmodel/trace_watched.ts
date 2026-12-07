@@ -47,6 +47,12 @@ export function watchedChange(
     }
     watched.checked += open === undefined ? 1 : 0;
     if (event.notified.includes(told)) {
+      // the change may be another input's, so it is a doubt rather than a check
+      if (open !== undefined) {
+        watched.doubts.push(
+          `${at}: ${told} changed and its watchers were told, but ${open}, so this is not counted`
+        );
+      }
       continue;
     }
     if (vague) {

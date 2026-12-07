@@ -278,6 +278,8 @@ export function traceFindings(
       const drifted = drift.changed.filter((path) => !misplaced.has(path));
       if (drifted.length > 0) {
         fault(declared, `before ${at}: ${drifted.join(", ")} changed outside any input`, gap);
+      } else if (drift.compared > 0 && gap !== undefined) {
+        declared.doubts.push(`before ${at}: not compared, because ${gap}`);
       }
       for (const path of moved) {
         declared.doubts.push(
@@ -301,6 +303,8 @@ export function traceFindings(
       declared.doubts.push(`${at}: ${changed.join(", ")} changed in code the model cannot read`);
     } else if (changed.length > 0 && untaken !== undefined && event.command === undefined) {
       declared.doubts.push(`${at}: ${changed.join(", ")} changed, and ${untaken}`);
+    } else if (changed.length === 0 && undeclaredTaker && compared > 0 && open !== undefined) {
+      declared.doubts.push(`${at}: not compared, because ${open}`);
     }
     if (missing.length > 0 && undeclaredTaker) {
       declared.doubts.push(`${at}: ${notCompared(missing)}`);
@@ -326,6 +330,8 @@ export function traceFindings(
         declared.doubts.push(`${at}: ${notCompared(unseen)}`);
       } else if (untold.length > 0) {
         declared.doubts.push(`${at}: ${noInstance(untold)}`);
+      } else if (compared > 0 && open !== undefined) {
+        declared.doubts.push(`${at}: not compared, because ${open}`);
       }
     }
     declared.checked += tested ? 1 : 0;
@@ -341,6 +347,7 @@ export function traceFindings(
     );
     // an answer recorded on one side only is no change, and one recorded on neither tests nothing
     let comparedAnswers = false;
+    let openAnswers = false;
     for (const opaque of opaques) {
       const was = event.before.enabled.get(opaque.id);
       const is = event.after.enabled.get(opaque.id);
@@ -359,6 +366,7 @@ export function traceFindings(
       comparedAnswers ||= open === undefined;
       const flipped = was !== is;
       const moved = opaque.reads.some((term) => changed.includes(term.path));
+      openAnswers ||= open !== undefined && !(flipped && !moved);
       const unread = opaque.reads.filter((term) => missing.includes(term.path));
       if (flipped && !moved && unread.length > 0) {
         reads.doubts.push(
@@ -373,6 +381,9 @@ export function traceFindings(
       }
     }
     reads.checked += comparedAnswers ? 1 : 0;
+    if (openAnswers) {
+      reads.doubts.push(`${at}: not compared, because ${open}`);
+    }
 
     for (const binding of model.bindings.values()) {
       if (binding.watched) {
@@ -416,6 +427,8 @@ export function traceFindings(
         entry.tally.doubts.push(`${at}: ${noInstance(untold)}`);
       } else if (stray.length === 0 && open === undefined) {
         entry.tally.checked++;
+      } else if (stray.length === 0) {
+        entry.tally.doubts.push(`${at}: not compared, because ${open}`);
       }
     }
 

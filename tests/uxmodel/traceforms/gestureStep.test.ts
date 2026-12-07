@@ -141,7 +141,7 @@ describe("a machine step on an other record", () => {
         .map(line)
     ).toEqual([
       "conformance.takers unverified trace: 3 of 4 input(s) do not say what took them, the first input 0 (pointer press ed/surface:view), so what reads the taker was not checked there",
-      "conformance.declared-change observed state: no state changed undeclared in each of 2 recorded input(s)",
+      "conformance.declared-change unverified state: before input 1 (pointer move ed/surface:view): not compared, because the input before it, input 0 (pointer press ed/surface:view), had not settled when the state after it was recorded: it was waiting on an answer from stroke that was still pending",
       "conformance.machines observed machines: a declared row fired in each of 1 recorded input(s)",
       "exclusive-gesture:m observed m: 1 recorded gesture(s), and no input taken by anything else came during them",
     ]);
