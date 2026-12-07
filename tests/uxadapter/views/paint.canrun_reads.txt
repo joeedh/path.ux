@@ -36,7 +36,7 @@ brush.step_radius(dir=1)
   not made by a named term : -
   named, value not read    : -
 layer.clear()
-  named                    : activeLayer.locked, doc.activeLayer, doc.layers
+  named                    : activeLayer.isEmpty, activeLayer.locked, doc.activeLayer, doc.layers
   not made by a named term : -
   named, value not read    : -
 layer.delete()
@@ -116,6 +116,7 @@ shape.translate(dy=1)
 
 # each term's value reads
 activeLayer.isBottom: ctx.activeLayer.doc, ctx.activeLayer.index, ctx.activeLayer.isBottom, doc.activeLayer, doc.layers.length, doc.layers[n].id
+activeLayer.isEmpty: ctx.activeLayer.doc, ctx.activeLayer.isEmpty, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n]._emptyAt.empty, doc.layers[n]._emptyAt.pixels, doc.layers[n]._emptyAt.revision, doc.layers[n].id, doc.layers[n].isEmpty, doc.layers[n].pixels, doc.layers[n].revision, doc.layers[n].shapes.length
 activeLayer.isTop: ctx.activeLayer.doc, ctx.activeLayer.index, ctx.activeLayer.isTop, doc.activeLayer, doc.layers.length, doc.layers[n].id
 activeLayer.isVector: ctx.activeLayer.doc, ctx.activeLayer.isVector, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n]:kind
 activeLayer.locked: ctx.activeLayer.doc, ctx.activeLayer.locked, doc.active, doc.activeLayer, doc.layers.length, doc.layers[n].id, doc.layers[n].locked

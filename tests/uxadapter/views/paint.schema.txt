@@ -10,6 +10,7 @@ type ToolsBrushType = DRAW | BLUR
 type ToolsMode = PAINT | SHAPE
 type ToolsShapeTool = SELECT | RECT | ELLIPSE | LINE
 state activeLayer.isBottom: bool (unbound)
+state activeLayer.isEmpty: bool (unbound)
 state activeLayer.isTop: bool (unbound)
 state activeLayer.isVector: bool (unbound)
 state activeLayer.locked: bool (unbound)
@@ -95,13 +96,13 @@ command app.undo() "Undo"
   route hotkey ctrl+Z in screen (keymap screen.keymap)
   route menu menu.Edit/cmd:app.undo()
 command brush.add() "New Brush"
-  writes brushAtLargest, brushAtSmallest, lastRefusal, tools.activeBrush, tools.brush.name, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, tools.brushes
-  not undoable
+  writes brushAtLargest, brushAtSmallest, lastRefusal, tools.activeBrush, tools.brush.name, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, tools.brushes, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  undoable
   route button paint_properties/cmd:brush.add()
 command brush.delete() "Delete Brush"
   requires tools.brushes has at least 2
-  writes brushAtLargest, brushAtSmallest, lastRefusal, tools.activeBrush, tools.brush.name, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, tools.brushes
-  not undoable
+  writes brushAtLargest, brushAtSmallest, lastRefusal, tools.activeBrush, tools.brush.name, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, tools.brushes, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  undoable
   route button paint_properties/cmd:brush.delete()
 command brush.step_radius(dir=-1) "Brush Size"
   requires brushAtSmallest = false
@@ -114,25 +115,25 @@ command brush.step_radius(dir=1) "Brush Size"
   not undoable
   route hotkey ] in screen (keymap screen.keymap)
 command layer.add(type='RASTER') "New Layer"
-  writes activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route button paint_layers/cmd:layer.add(type='RASTER')
   route hotkey ctrl+shift+N in screen (keymap screen.keymap)
   route menu menu.Layer/cmd:layer.add(type='RASTER')
 command layer.add(type='VECTOR') "New Layer"
-  writes activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route button paint_layers/cmd:layer.add(type='VECTOR')
   route menu menu.Layer/cmd:layer.add(type='VECTOR')
 command layer.clear() "Clear Layer"
-  requires doc.activeLayer in doc.layers and activeLayer.locked = false
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  requires doc.activeLayer in doc.layers and activeLayer.locked = false and activeLayer.isEmpty = false
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route button paint_layers/cmd:layer.clear()
   route menu menu.Layer/cmd:layer.clear()
 command layer.delete() "Delete Layer"
   requires doc.layers has at least 2 and doc.activeLayer in doc.layers
-  writes activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route button paint_layers/cmd:layer.delete()
   route menu menu.Layer/cmd:layer.delete()
@@ -161,12 +162,12 @@ command paint.export_png() "Export PNG"
   route menu menu.File/cmd:paint.export_png()
 command paint.stroke "Brush Stroke"
   requires doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false
-  writes lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isEmpty, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route gesture on paint_canvas/surface:view (machine canvas.paint)
 command shape.add "Add Shape"
   requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.copy() "Copy"
@@ -179,7 +180,7 @@ command shape.copy() "Copy"
   route menu menu.Edit/cmd:shape.copy()
 command shape.cut() "Cut"
   requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   finishes later
   route hotkey ctrl+X in paint_canvas (keymap toolmode.shape)
@@ -187,14 +188,14 @@ command shape.cut() "Cut"
   route menu menu.Edit/cmd:shape.cut()
 command shape.delete() "Delete"
   requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route hotkey Delete in paint_canvas (keymap toolmode.shape)
   route hotkey Delete in paint_layers (keymap toolmode.shape)
   route menu menu.Edit/cmd:shape.delete()
 command shape.duplicate() "Duplicate"
   requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route hotkey ctrl+D in paint_canvas (keymap toolmode.shape)
   route hotkey ctrl+D in paint_layers (keymap toolmode.shape)
@@ -213,7 +214,7 @@ command shape.order(dir=1) "Order Shapes"
   route menu menu.Edit/cmd:shape.order(dir=1)
 command shape.paste() "Paste"
   available when (opaque) reads nothing declared
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   finishes later
   route hotkey ctrl+V in paint_canvas (keymap toolmode.shape)
@@ -221,27 +222,27 @@ command shape.paste() "Paste"
   route menu menu.Edit/cmd:shape.paste()
 command shape.select "Select Shapes"
   available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer
-  writes activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
-  undoable
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, lastRefusal
+  not undoable
   route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.select_all() "Select All"
   requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and activeLayer.shapes is not empty
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
-  undoable
+  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, lastRefusal
+  not undoable
   route hotkey ctrl+A in paint_canvas (keymap toolmode.shape)
   route hotkey ctrl+A in paint_layers (keymap toolmode.shape)
   route menu menu.Select/cmd:shape.select_all()
 command shape.select_none() "Select None"
   requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
-  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
-  undoable
+  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, lastRefusal
+  not undoable
   route hotkey alt+A in paint_canvas (keymap toolmode.shape)
   route hotkey alt+A in paint_layers (keymap toolmode.shape)
   route menu menu.Select/cmd:shape.select_none()
 command shape.translate "Move Shapes"
   available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer, doc.selection
-  writes activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
   route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)

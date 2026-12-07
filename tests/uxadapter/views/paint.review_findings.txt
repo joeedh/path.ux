@@ -29,28 +29,6 @@ violated | paint.blur-hides-color | paint_properties/prop:tools.brush.color | sh
   in snapshot requires: paint mode, the save done
 violated | paint.brush-settings-undo-alike | the brush's settings | paint_properties/prop:tools.brush.falloff left an undo step, and paint_properties/prop:tools.brush.radius did not
   in session review-U27
-violated | paint.new-brush-copies-the-active | input n (click paint_properties/cmd:brush.add()) | tools.brush.radius, tools.brush.strength, tools.brush.type changed
-  in session review-U46
-violated | paint.removals-undoable | brush.delete() | undoable is false
-  in every session
-violated | paint.selection-steps | input n (click paint_layers/item:Layer/1) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.shapes, doc.activeLayer
-  in session review-U24
-violated | paint.selection-steps | input n (click paint_layers/item:Layer/1) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, doc.activeLayer
-  in session review-U12
-violated | paint.selection-steps | input n (click paint_layers/item:Layer/2) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.shapes, doc.activeLayer
-  in session review-U24
-violated | paint.selection-steps | input n (key alt+A) | shape.select_none() left an undo step and changed doc.activeShape, doc.selection
-  in session review-U11-over-Layers
-  in session review-U24
-violated | paint.selection-steps | input n (key ctrl+A) | shape.select_all() left an undo step and changed activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.selection
-  in session review-U24
-violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed activeLayer.selectionAtBottom, doc.activeShape, doc.selection
-  in session review-U24
-violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed activeLayer.selectionAtTop, doc.activeShape, doc.selection
-  in session review-U21
-  in session review-U24
-violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed doc.activeShape, doc.selection
-  in session gesture-pick-with-no-drag
 violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 24
@@ -69,8 +47,6 @@ violated | paint.target-size | paint_properties/prop:tools.useFill | is 22 pixel
   in every session
 violated | paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 24
   in every session
-violated | paint.typed-value-steps | paint_properties/prop:doc.shapes[n].x1 from input n | typing one value left 4 undo steps
-  in session review-U25
 withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
   in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
@@ -224,6 +200,7 @@ paint.brush-kept-by-paint-mode
 paint.canvas-keys-over-layers
 paint.distinct-names
 paint.hotkey-text
+paint.new-brush-copies-the-active
 paint.new-keeps-unsaved-work
 paint.paint-mode-hides-shape-edits:shape.copy()
 paint.paint-mode-hides-shape-edits:shape.cut()
@@ -236,11 +213,14 @@ paint.quiet-press.away
 paint.quiet-press.start
 paint.refusal-clears
 paint.refusal-text
+paint.removals-undoable
+paint.selection-steps
 paint.shape-commands-in-menus
 paint.tool-kept-by-shape-mode
 paint.tool-keys-over-menu-bar
 paint.tool-keys-over-properties
 paint.tooltip-names-hotkey
+paint.typed-value-steps
 protocol:Selection@paint_canvas
 protocol:Selection@paint_layers
 selection-on-active-layer
