@@ -339,10 +339,10 @@ function contextCanvas(page: Page) {
   });
 }
 
-// An update pass pushes every area's context (ScreenArea.update), leaving ctx.canvas on the last
+// An update pass pushes every area's context (ScreenArea.update), leaving C.activeArea on the last
 // canvas in screen order; the screen runs one every 150 ms, and whole (completeUpdate) on a
 // resize, a regenerated layout, a loaded file and a theme edit
-test("FAULT: after an update pass a View menu command acts on the last canvas in screen order", async ({
+test("FAULT: after an update pass the context's active area is the last canvas in screen order", async ({
   page,
 }) => {
   await openReader(page);
@@ -353,7 +353,19 @@ test("FAULT: after an update pass a View menu command acts on the last canvas in
   await page.keyboard.press("=");
   expect(await contextCanvas(page)).toEqual({ canvas: second, activeArea: second });
   await screenPasses(page);
-  expect(await contextCanvas(page)).toEqual({ canvas: first, activeArea: first });
+  // the library's half; the app's canvas stays the one in use (F8)
+  expect(await contextCanvas(page)).toEqual({ canvas: second, activeArea: first });
+});
+
+test("F8: after an update pass a View menu command acts on the canvas used last", async ({
+  page,
+}) => {
+  await openReader(page);
+  await splitCanvas(page);
+  await pointAtCanvas(page, 1);
+  await screenPasses(page);
+  await page.keyboard.press("=");
+  await screenPasses(page);
 
   const zoom = async () => (await canvasViews(page)).map((v) => v.zoom);
   const before = await zoom();
@@ -363,8 +375,8 @@ test("FAULT: after an update pass a View menu command acts on the last canvas in
   await page.mouse.click(row.x, row.y);
   await screenPasses(page);
   const after = await zoom();
-  // the first canvas zoomed, and the second, which the user zoomed last, did not
-  expect(after.map((z, i) => z !== before[i])).toEqual([true, false]);
+  // the second canvas, which the user zoomed last, zoomed, and the first did not
+  expect(after.map((z, i) => z !== before[i])).toEqual([false, true]);
 });
 
 // A fault of the library, pinned in the app that meets it: checkenumImpl (container_enum.ts)

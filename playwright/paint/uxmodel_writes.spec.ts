@@ -48,17 +48,6 @@ const OWN_STATES: { name: string; enter(page: Page): Promise<void> }[] = [
   },
 ];
 
-const WRONG_CANVAS =
-  'true of the app: an update pass leaves ctx.canvas on the last canvas in screen order, which a view command acts on; pinned by "FAULT: after an update pass a View menu command acts on the last canvas in screen order" (faults_pinned.spec.ts)';
-
-/** The changes to a canvas other than the one in use that are true of the app, by state and command. */
-const OTHER_CANVAS: Record<string, string> = Object.fromEntries(
-  ["view.zoom(dir=1)", "view.zoom(dir=-1)", "view.fit()", "view.actual_size()"].map((id) => [
-    `${OWN_STATES[0].name}: ${id}`,
-    WRONG_CANVAS,
-  ])
-);
-
 const STATE_NAMES = [...STATES.map((state) => state.name), ...OWN_STATES.map((own) => own.name)];
 
 type WritesWindow = ReaderWindow & {
@@ -228,8 +217,8 @@ test("each command changes only what it declares it writes, in every driven stat
       declared.set(command.id, new Set(command.writes.map((term) => term.path)));
     }
   }
-  // a declared `canvases[n]` term covers the canvas the command ran in, and no other
-  const otherCanvas: string[] = [];
+  // a declared `canvases[n]` term covers the canvas the command ran in, and no other: since F8 a
+  // view command acts on the canvas in use even after an update pass
   for (const [command, byState] of changed) {
     const writes = declared.get(command);
     for (const [state, paths] of writes === undefined ? [] : byState) {
@@ -237,15 +226,10 @@ test("each command changes only what it declares it writes, in every driven stat
       if (stray.length === 0) {
         continue;
       }
-      if (`${state}: ${command}` in OTHER_CANVAS) {
-        otherCanvas.push(`${state}: ${command}`);
-      } else {
-        undeclared.push(`${state}: ${command} changed ${stray.join(", ")}`);
-      }
+      undeclared.push(`${state}: ${command} changed ${stray.join(", ")}`);
     }
   }
   expect(undeclared).toEqual([]);
-  expect(otherCanvas.sort()).toEqual(Object.keys(OTHER_CANVAS).sort());
   expect(
     commands
       .filter((c) => c.writes === undefined)

@@ -41,8 +41,6 @@ function panelWithheld(input: number, reason: string): Record<string, string> {
     ])
   );
 }
-const WRONG_CANVAS =
-  'true of the app: an update pass leaves ctx.canvas on the last canvas in screen order, so View > Zoom In zooms that canvas and not the one in use; pinned by "FAULT: after an update pass a View menu command acts on the last canvas in screen order" (faults_pinned.spec.ts)';
 const SECOND_RUN =
   "the trace's steps for one canvas do not form one run, which is the pinned second-pointer fault showing a second time";
 
@@ -54,22 +52,6 @@ export const STATIC: Expected & { readonly problems?: Readonly<Record<string, st
 
 /** Each session's own results, by the name its trace is written under. */
 export const RESULTS: Readonly<Record<string, Expected>> = {
-  "in-use-layers": {
-    violated: {
-      "command-writes:view.zoom(dir=1) view.zoom(dir=1): input 5 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
-        WRONG_CANVAS,
-      "conformance.writes commands: input 5 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
-        WRONG_CANVAS,
-    },
-  },
-  "edge-wrong-canvas": {
-    violated: {
-      "command-writes:view.zoom(dir=1) view.zoom(dir=1): input 3 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
-        WRONG_CANVAS,
-      "conformance.writes commands: input 3 (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare":
-        WRONG_CANVAS,
-    },
-  },
   "settle-create-then-key": { withdrawn: panelWithheld(6, RELEASE_UNDRAWN) },
   "settle-pick-then-key": { withdrawn: panelWithheld(6, RELEASE_UNDRAWN) },
   "gesture-a-second-pointer-during-a-pick": {

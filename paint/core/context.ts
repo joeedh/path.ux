@@ -83,9 +83,16 @@ export class PaintContext {
     return this.state.tools;
   }
 
-  /** The canvas editor the library counts as current, if there is one. */
+  /**
+   * The canvas in use while it is open and its area shows it (`PaintAppState.canvasInUse`), and
+   * otherwise the canvas editor the library counts as current, if there is one.
+   */
   get canvas(): CanvasEditor | undefined {
-    return simple.Editor.findEditor(CanvasEditor);
+    const used = this.state.canvasInUse;
+    return (
+      this.canvases.find((canvas) => canvas === used && canvas.owning_sarea?.area === canvas) ??
+      simple.Editor.findEditor(CanvasEditor)
+    );
   }
 
   /** The reason the last refused command gave, as each canvas's status line shows it. */

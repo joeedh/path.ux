@@ -32,6 +32,8 @@ export interface ViewHost {
   zoomStep(dir: number, center?: [number, number]): void;
   fitView(): void;
   actualSize(): void;
+  /** Makes this the canvas in use, as a view command that acted on it does. */
+  markInUse?(): void;
 }
 
 function viewOf(ctx: ContextLike): ViewHost | undefined {
@@ -46,14 +48,16 @@ function needsCanvas(ctx: ContextLike): CanRunResult {
 // each acts on one canvas, the input's own, and moves its view: zoom about a point moves the pan
 const VIEW_OPAQUE: Availability = {
   opaque:
-    "reads ctx.canvas, the canvas editor the library counts as current, which no term holds and which still names a closed editor when no canvas is open",
+    "reads ctx.canvas, the canvas in use (the last pressed, wheeled or keyed over), which no term holds; with that canvas closed, the editor the library counts as current, which still names a closed editor when no canvas is open",
   writes: VIEW,
 };
 
 /** The canvas a view command acts on; refuses when there is none. */
 function viewFor(op: ToolOp, ctx: ContextLike): ViewHost {
   checkAgain(op, needsCanvas(ctx));
-  return viewOf(ctx)!;
+  const host = viewOf(ctx)!;
+  host.markInUse?.();
+  return host;
 }
 
 /** The view commands share these settings: none is on the undo stack. */
@@ -109,6 +113,7 @@ export class ViewZoomOp extends ToolOp<
     const { dir, atPoint, x, y } = this.getInputs();
     const host = this.host ?? viewFor(this, ctx);
     this.host = undefined;
+    host.markInUse?.();
     host.zoomStep(dir, atPoint ? [x, y] : undefined);
   }
 }

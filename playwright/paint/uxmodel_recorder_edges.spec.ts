@@ -325,9 +325,8 @@ test("a menu command after hovering the canvas not in use", async ({ page }) => 
   expect(zoomed).toHaveLength(1);
 });
 
-// the pinned fault "after an update pass a View menu command acts on the last canvas in screen
-// order" (faults_pinned.spec.ts), recorded: the user works in the second canvas, an update pass
-// moves the context to the first, and View > Zoom In zooms the first
+// the user works in the second canvas, an update pass moves the library's active area to the
+// first, and View > Zoom In still zooms the second, the canvas in use (F8)
 test("View > Zoom In after an update pass, from the canvas the pass did not leave the context on", async ({
   page,
 }) => {
@@ -347,7 +346,7 @@ test("View > Zoom In after an update pass, from the canvas the pass did not leav
   const after = (await canvasViews(page)).map((v) => v.zoom);
   const done = await finish(page, schema, "edge-wrong-canvas");
   expectResults("edge-wrong-canvas", done);
-  // the record names the canvas in use, the second; the zoom landed on the first
+  // the record names the canvas in use, the second, and the zoom landed on it
   expect(done.trace[index].instance).toBe(ids[1]);
-  expect(after.map((zoom, i) => zoom !== before[i])).toEqual([true, false]);
+  expect(after.map((zoom, i) => zoom !== before[i])).toEqual([false, true]);
 });

@@ -109,12 +109,19 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - a view command, which records the canvas it acted on.
 - A hover alone does not set it.
 - **A key the canvas took.** The canvas cannot see a key that a keymap took, but a keymap may hold the app's own `HotKey` subclass (`KeyMap<CTX, HK>`). The canvas keymap's `CanvasHotKey` sets `canvasInUse` to its editor before it runs, so a key keeps acting on the canvas under the pointer.
-- **The context.** `PaintContext.canvas` (context.ts:87-89) returns `canvasInUse` while that editor is open, and otherwise `findEditor`. A menu command then acts on the canvas last used.
+- **The context.** `PaintContext.canvas` (context.ts:87-89) returns `canvasInUse` while that editor is open and its area shows it, and otherwise `findEditor`. A menu command then acts on the canvas last used.
 - This is the recorder's own "in use" (in_use.ts: a press, a handled wheel, a key its own keymap took), so the two agree.
 - **Has to change with it:**
   - the declarations of the `canvas.*` terms, which now read the canvas in use;
   - the pin at faults_pinned.spec.ts:345 splits: the library half (`C.activeArea` after an update pass) stays, and the zoom half flips;
   - the `edge-wrong-canvas` and `in-use-layers` sessions must come out with no undeclared write.
+- **Status: done** on `uxmodel-fix-keys`. Beyond the list:
+  - the mode keymap a canvas returns is a per-canvas copy of `CanvasHotKey`s, because in_use.ts counts any keymap an area returns, the mode's included;
+  - the press is caught in the capture phase on the whole editor, header and status line included, as in_use.ts counts them.
+- **Where the app and in_use.ts differ:** review 58 found a fourth difference, now gone. `ctx.canvas` kept a canvas whose area had switched to another editor, which in_use.ts never counts, so View > Zoom In zoomed a canvas off screen. It is pinned in canvas_in_use.spec.ts. Three remain:
+  - With the canvas in use closed, or replaced by a load, the recorder names no canvas in use and the app falls back to `findEditor`.
+  - A view command run with no canvas in use marks the fallback canvas in the app only.
+  - A wheel event that something else in a canvas editor prevents, outside the view, marks the canvas in the recorder only.
 
 ### Names, menus and commands
 

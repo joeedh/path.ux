@@ -168,7 +168,7 @@ const notModelled: Declarations["notModelled"] = [
   },
   {
     path: "canvas.",
-    why: "the view state of whichever canvas the context names (context.ts canvas), which each canvas instance holds as canvases[n]; with two canvases it changes when the pointer moves to the other, with no write. With the only canvas closed, canvases is empty and canvas still reads the closed editor, a fault in the app",
+    why: "the view state of the canvas in use (context.ts canvas: the canvas last pressed, wheeled or keyed over, while its area shows it), which each canvas instance holds as canvases[n]; with two canvases it changes at a press on the other, with no write. With the canvas in use closed or hidden it falls back to the editor the library counts as current, and with the only canvas closed it still reads the closed editor, a fault in the app",
   },
 ];
 

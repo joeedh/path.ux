@@ -217,8 +217,8 @@ test("a press in the Layers editor leaves the pressed canvas in use", async ({ p
   await zoomInFromMenu(page);
   const { named, zoomed } = await zoomRecord(page, "in-use-layers", ids, before);
   expect(named).toBe(ids[1]);
-  // the app zooms the first canvas instead, the pinned wrong-canvas fault, which the checker reports
-  expect(zoomed).toEqual([ids[0]]);
+  // the app zooms the canvas in use too (F8)
+  expect(zoomed).toEqual([ids[1]]);
 });
 
 for (const key of ["Shift", "Control+z"]) {

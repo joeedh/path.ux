@@ -68,6 +68,11 @@ export class PaintAppState extends simple.AppState {
   tools: ToolSettings;
   /** The reason the last refused command gave, shown in each canvas's status line. */
   lastRefusal = "";
+  /**
+   * The canvas last pressed, wheeled or keyed over, or acted on by a view command. The context's
+   * `canvas` names it while it is open. A hover does not change it.
+   */
+  canvasInUse: object | undefined;
 
   constructor() {
     super(PaintContext);
@@ -92,6 +97,11 @@ export class PaintAppState extends simple.AppState {
     if (this.screen) {
       message(this.screen, text);
     }
+  }
+
+  /** Makes `canvas` the canvas in use. */
+  useCanvas(canvas: object) {
+    this.canvasInUse = canvas;
   }
 
   /** Clears the refusal the status line shows, as every command attempt starts. */

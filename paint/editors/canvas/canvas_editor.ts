@@ -16,6 +16,7 @@ import {
 
 import type { CanvasView, CanvasViewHost } from "./canvas_view";
 import "./canvas_view";
+import { canvasKeymap } from "./canvas_keys";
 import { GestureRun, IGNORED_PRESS, refuseGesture, type GesturePress } from "../../core/gestures";
 import { ToolPaths } from "../../core/toolpaths";
 import { describeIconEnum, setHotkeyText } from "../button_text";
@@ -47,7 +48,7 @@ const PICK_TOLERANCE = 6;
 type PaintEditorCtx = IContextBase & {
   doc?: PaintDocument;
   tools?: ToolSettings;
-  state?: { lastRefusal: string };
+  state?: { lastRefusal: string; useCanvas(canvas: object): void };
 };
 
 /**
@@ -101,18 +102,33 @@ paint.CanvasEditor {
   // the part of the header holding the mode's controls, and the mode it was built for
   private _modeControls: Container<CTX> | undefined;
   private _headerMode: number | undefined;
+  // each mode's keymap as this canvas's own, by the mode's keymap
+  private readonly _modeKeys = new Map<KeyMap, KeyMap>();
 
   constructor() {
     super();
 
-    this.keymap = new KeyMap([
-      new HotKey("=", [], ToolPaths.ZOOM_IN),
-      new HotKey("-", [], ToolPaths.ZOOM_OUT),
-      new HotKey("Home", [], ToolPaths.FIT),
-      new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
-      new HotKey("B", [], ToolPaths.MODE_PAINT),
-      new HotKey("V", [], ToolPaths.MODE_SHAPE),
-    ]);
+    // named, so that it reads as the same keymap where Layers returns it (F6)
+    const keys = new KeyMap(
+      [
+        new HotKey("=", [], ToolPaths.ZOOM_IN),
+        new HotKey("-", [], ToolPaths.ZOOM_OUT),
+        new HotKey("Home", [], ToolPaths.FIT),
+        new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
+        new HotKey("B", [], ToolPaths.MODE_PAINT),
+        new HotKey("V", [], ToolPaths.MODE_SHAPE),
+      ],
+      "paint_canvas.keymap"
+    );
+    this.keymap = canvasKeymap(keys, this);
+
+    // raw-listener: marks the canvas in use, as any press in an area does for in_use.ts
+    this.addEventListener("pointerdown", () => this.markInUse(), { capture: true });
+  }
+
+  /** Makes this canvas the one commands act on, after a press, a wheel turn or a key over it. */
+  markInUse() {
+    this.paintCtx?.state?.useCanvas(this);
   }
 
   static define() {
@@ -234,7 +250,7 @@ paint.CanvasEditor {
     const maps: KeyMap[] = [];
     const mode = this.mode;
     if (mode) {
-      maps.push(mode.keymap);
+      maps.push(this._ownKeys(mode.keymap));
     }
     if (this.keymap) {
       maps.push(this.keymap);
@@ -242,9 +258,20 @@ paint.CanvasEditor {
     return maps;
   }
 
+  /** The mode's keymap as this canvas's own, so that its keys mark this canvas in use. */
+  private _ownKeys(keymap: KeyMap): KeyMap {
+    let own = this._modeKeys.get(keymap);
+    if (own === undefined || own.length !== keymap.length) {
+      own = canvasKeymap(keymap, this);
+      this._modeKeys.set(keymap, own);
+    }
+    return own;
+  }
+
   on_keydown(e: KeyboardEvent) {
     if (e.code === "Space") {
       e.preventDefault();
+      this.markInUse();
       this._setSpace(true);
     }
   }
@@ -367,6 +394,7 @@ paint.CanvasEditor {
       return;
     }
     e.preventDefault();
+    this.markInUse();
     const [x, y] = this.view.eventToView(e);
     // this canvas's point, so the zoom is this canvas's, whichever one the context names
     this.runTool(ViewZoomOp.about(e.deltaY < 0 ? 1 : -1, x, y, this));
