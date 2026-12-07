@@ -377,12 +377,16 @@ export class ClearLayerOp extends DocOp {
     if (layer.locked) {
       return { reason: "The active layer is locked. Unlock it to clear it." };
     }
+    if (layer.isEmpty) {
+      return { reason: "The layer is already empty." };
+    }
     return true;
   }
 
   static readonly availability: Record<string, Availability> = {
     "layer.clear()": {
-      requires: (p) => p.and(hasActive(p), p.eq("activeLayer.locked", false)),
+      requires: (p) =>
+        p.and(hasActive(p), p.eq("activeLayer.locked", false), p.eq("activeLayer.isEmpty", false)),
       writes  : terms(SHAPES, UNDO_STACK),
       outside : "the pixels of a raster layer",
     },

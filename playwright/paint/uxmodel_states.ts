@@ -37,6 +37,8 @@ const SELECTED = [
 const PAINTS = ["paint.stroke"];
 const DRAWS = ["shape.add"];
 const ON_TOP = [...SAVE, ...STEP, ...LAYER, "layer.delete()", "layer.move(dir=-1)", "app.undo()"];
+/** `ids` with an empty active layer, which Clear Layer refuses (F17). */
+const empty = (ids: string[]) => ids.filter((id) => id !== "layer.clear()");
 
 /** The commands whose model has a closed precondition, which the states below are checked on. */
 export const CLOSED = [
@@ -88,7 +90,8 @@ export type Step =
   | "hide and lock"
   | "show and unlock"
   | "load no layers"
-  | "load no brushes";
+  | "load no brushes"
+  | "paint a pixel";
 
 /**
  * The driven states in order, each entered from the one before, with the closed commands that
@@ -98,17 +101,17 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "fresh, paint mode",
     steps  : [],
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
+    enabled: empty([...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS]),
   },
   {
     name   : "the brush at its largest",
     steps  : [["radius", "256"]],
-    enabled: [...SAVE, "brush.step_radius(dir=-1)", "brush.delete()", ...LAYER, ...PAINTS],
+    enabled: empty([...SAVE, "brush.step_radius(dir=-1)", "brush.delete()", ...LAYER, ...PAINTS]),
   },
   {
     name   : "the brush at its smallest",
     steps  : [["radius", "1"]],
-    enabled: [...SAVE, "brush.step_radius(dir=1)", "brush.delete()", ...LAYER, ...PAINTS],
+    enabled: empty([...SAVE, "brush.step_radius(dir=1)", "brush.delete()", ...LAYER, ...PAINTS]),
   },
   {
     name   : "one brush",
@@ -116,13 +119,17 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["radius", "12"],
       ["exec", "brush.delete()"],
     ],
-    enabled: [...SAVE, ...STEP, ...LAYER, ...PAINTS],
+    enabled: empty([...SAVE, ...STEP, ...LAYER, ...PAINTS]),
   },
-  { name: "shape mode", steps: [["shape mode"]], enabled: [...SAVE, ...STEP, ...LAYER, ...PAINTS] },
+  {
+    name   : "shape mode",
+    steps  : [["shape mode"]],
+    enabled: empty([...SAVE, ...STEP, ...LAYER, ...PAINTS]),
+  },
   {
     name   : "a vector layer on top",
     steps  : [["exec", "layer.add(type='VECTOR')"]],
-    enabled: [...ON_TOP, ...DRAWS],
+    enabled: empty([...ON_TOP, ...DRAWS]),
   },
   {
     name   : "three shapes, the top one selected",
@@ -146,7 +153,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "a selection on a locked layer",
     steps  : [["exec", "shape.select_all()"], ["lock"]],
-    enabled: ON_TOP.filter((id) => id !== "layer.clear()"),
+    enabled: empty(ON_TOP),
   },
   { name: "unlocked and hidden", steps: [["unlock, hide"]], enabled: ON_TOP },
   {
@@ -157,7 +164,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "a raster layer at the bottom active",
     steps  : [["bottom active"]],
-    enabled: [
+    enabled: empty([
       ...SAVE,
       ...STEP,
       ...LAYER,
@@ -165,23 +172,27 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       "layer.move(dir=1)",
       "app.undo()",
       ...PAINTS,
-    ],
+    ]),
   },
   {
     name   : "nothing to undo",
     steps  : [["undo all"]],
-    enabled: [...SAVE, ...STEP, ...LAYER, "app.redo()", ...PAINTS],
+    enabled: empty([...SAVE, ...STEP, ...LAYER, "app.redo()", ...PAINTS]),
   },
-  { name: "one step redone", steps: [["redo"]], enabled: [...ON_TOP, "app.redo()", ...DRAWS] },
+  {
+    name   : "one step redone",
+    steps  : [["redo"]],
+    enabled: empty([...ON_TOP, "app.redo()", ...DRAWS]),
+  },
   {
     name   : "a save running",
     steps  : [["saving", "true"]],
-    enabled: [...[...ON_TOP, "app.redo()"].filter((id) => !SAVE.includes(id)), ...DRAWS],
+    enabled: empty([...[...ON_TOP, "app.redo()"].filter((id) => !SAVE.includes(id)), ...DRAWS]),
   },
   {
     name   : "paint mode, the save done",
     steps  : [["saving", "false"], ["paint mode"]],
-    enabled: [...ON_TOP, "app.redo()", ...DRAWS],
+    enabled: empty([...ON_TOP, "app.redo()", ...DRAWS]),
   },
   {
     name   : "one vector layer only, with no shapes",
@@ -191,7 +202,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["bottom active"],
       ["exec", "layer.delete()"],
     ],
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", ...DRAWS],
+    enabled: empty([...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", ...DRAWS]),
   },
   {
     name   : "the active shape toggled off, two of three selected",
@@ -224,7 +235,15 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
     name   : "undo all, then redo twice",
     steps  : [["show and unlock"], ["undo all"], ["redo"], ["redo"]],
     // the second redo deletes the raster layer the delete first took, not the active one (F16)
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", "app.redo()", ...DRAWS],
+    enabled: empty([
+      ...SAVE,
+      ...STEP,
+      "brush.delete()",
+      ...LAYER,
+      "app.undo()",
+      "app.redo()",
+      ...DRAWS,
+    ]),
   },
   {
     name   : "delete a layer, undo, then move one",
@@ -236,7 +255,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["undo"],
       ["exec", "layer.move(dir=-1)"],
     ],
-    enabled: [
+    enabled: empty([
       ...SAVE,
       ...STEP,
       "brush.delete()",
@@ -246,17 +265,23 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       "layer.move(dir=-1)",
       "app.undo()",
       ...PAINTS,
-    ],
+    ]),
   },
   // the app repairs a file with no layers or no brushes as it loads (F2)
   {
     name   : "a file with no layers, loaded and repaired",
     steps  : [["load no layers"]],
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
+    enabled: empty([...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS]),
   },
   {
     name   : "a file with no brushes, loaded and repaired",
     steps  : [["fresh page"], ["load no brushes"]],
+    enabled: empty([...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS]),
+  },
+  // the one raster layer with a pixel painted, which Clear Layer may clear (F17)
+  {
+    name   : "a painted raster layer",
+    steps  : [["fresh page"], ["paint a pixel"]],
     enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
   },
 ];
@@ -278,7 +303,11 @@ export function takeStep(page: Page, step: Step, arg?: string) {
             api: { execTool(ctx: unknown, path: string): Promise<unknown>; notifyChange(): void };
             doc: {
               layers: Layer[];
-              active?: Layer & { shapes?: { id: number }[] };
+              active?: Layer & {
+                shapes?: { id: number }[];
+                pixels?: Uint8ClampedArray;
+                markDirty?(rect: { x1: number; y1: number; x2: number; y2: number }): void;
+              };
               setActiveLayer(id: number): void;
               setSelection(ids: number[], active: number): void;
             };
@@ -328,6 +357,12 @@ export function takeStep(page: Page, step: Step, arg?: string) {
         }
         case "bottom active":
           doc.setActiveLayer(doc.layers[0].id);
+          break;
+        case "paint a pixel":
+          // as a dab writes, with no undo step: an opaque pixel, then the layer marked dirty
+          doc.active!.pixels![3] = 255;
+          doc.active!.markDirty!({ x1: 0, y1: 0, x2: 1, y2: 1 });
+          C.api.notifyChange();
           break;
         case "undo all":
           while (C.toolstack.cur >= 0) {

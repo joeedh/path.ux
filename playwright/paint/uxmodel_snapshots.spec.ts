@@ -446,6 +446,17 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   const { model, runs } = runOnSnapshots(sized.schema, taken);
   const run = (name: string) => runs.find((r) => r.name === name)!;
 
+  // activeLayer.isEmpty for each kind of layer, empty and not, with Clear Layer following it (F17)
+  const isEmpty = model.terms.get("activeLayer.isEmpty")!;
+  const emptiness = (name: string) => {
+    const r = run(`requires: ${name}`);
+    return [r.snapshot.values.get(isEmpty), r.snapshot.commands.get("layer.clear()")?.enabled];
+  };
+  expect(emptiness("fresh, paint mode")).toEqual([true, false]);
+  expect(emptiness("a painted raster layer")).toEqual([false, true]);
+  expect(emptiness("a vector layer on top")).toEqual([true, false]);
+  expect(emptiness("three shapes, the top one selected")).toEqual([false, true]);
+
   // in every state, each control's presence agrees with the page read without the adapter,
   // and a few sizes agree with Playwright's boundingBox
   for (const r of runs) {

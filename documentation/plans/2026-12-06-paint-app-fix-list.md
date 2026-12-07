@@ -200,6 +200,13 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 
 - `layer.clear`'s `canRun` refuses with "The layer is already empty.", which needs a new host term, `activeLayer.isEmpty`.
 - Pins: tests/paint/faults_pinned.test.ts:55.
+- **Status: done** on `uxmodel-fix-undo`.
+  - Each layer kind answers `isEmpty`. A vector layer has no shapes. Every pixel of a raster layer has alpha 0.
+  - The raster answer scans the pixels once and caches the result against the pixel array and `revision`. Every pixel write marks the layer dirty, which raises `revision`, and a load replaces the array, so either one causes a new scan. A button following `canRun` therefore asks for one comparison per update.
+  - `SHAPES` writes the term, and so does a stroke: its press, a dab and Escape.
+  - The requires states that leave an empty active layer no longer list `layer.clear()`. A new state, "a painted raster layer", lists it.
+  - The snapshots spec checks the term and Clear Layer together, on an empty and a painted raster layer and on an empty vector layer and one with shapes.
+  - The notification test clears a painted layer, since an empty one now refuses.
 
 **F18. A typed value is one step (U25).** S, with a choice to make.
 

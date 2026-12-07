@@ -34,6 +34,11 @@ export class ActiveLayerFacts {
     return this.doc.active?.locked ?? false;
   }
 
+  /** True when the active layer is a raster layer with every pixel clear, or a vector layer with no shape. */
+  get isEmpty() {
+    return this.doc.active?.isEmpty ?? false;
+  }
+
   /** True when the active layer is the top one, which is the last of the list. */
   get isTop() {
     const i = this.index;
@@ -191,6 +196,7 @@ function activeLayerStruct(api: DataAPI): DataStruct {
   st.bool("isVector", "isVector", "Vector").readOnly().noUndo();
   st.bool("visible", "visible", "Visible").readOnly().noUndo();
   st.bool("locked", "locked", "Locked").readOnly().noUndo();
+  st.bool("isEmpty", "isEmpty", "Empty").readOnly().noUndo();
   st.bool("isTop", "isTop", "Top").readOnly().noUndo();
   st.bool("isBottom", "isBottom", "Bottom").readOnly().noUndo();
   st.bool("selectionAtTop", "selectionAtTop", "Selection at Top").readOnly().noUndo();

@@ -147,6 +147,23 @@ const ROWS: Row[] = [
     raw   : { how: "layer.locked =", run: (fx) => void (fx.doc.active!.locked = true) },
   },
   {
+    term: "activeLayer.isEmpty",
+    prep: (fx) => {
+      const layer = fx.doc.active as RasterLayer;
+      layer.pixels[3] = 255;
+      layer.markDirty({ x1: 0, y1: 0, x2: 1, y2: 1 });
+    },
+    tool: (fx) => fx.run("layer.clear()"),
+    raw: {
+      how: "layer.pixels.fill (then markAllDirty)",
+      run: (fx) => {
+        const layer = fx.doc.active as RasterLayer;
+        layer.pixels.fill(0);
+        layer.markAllDirty(fx.doc.width, fx.doc.height);
+      },
+    },
+  },
+  {
     term  : "activeLayer.visible",
     widget: (fx) => fx.widget(`doc.layers[${activeId(fx)}].visible`, false),
     raw   : { how: "layer.visible =", run: (fx) => void (fx.doc.active!.visible = false) },
@@ -358,6 +375,12 @@ const ROWS: Row[] = [
   {
     term : "doc.layers[n].revision",
     watch: (fx) => `doc.layers[${activeId(fx)}].revision`,
+    // a painted pixel, since layer.clear refuses an empty layer (F17)
+    prep: (fx) => {
+      const layer = fx.doc.active as RasterLayer;
+      layer.pixels[3] = 255;
+      layer.markDirty({ x1: 0, y1: 0, x2: 1, y2: 1 });
+    },
     tool : (fx) => fx.run("layer.clear()"),
     raw: {
       how: "layer.markDirty (as a stroke's apply does)",

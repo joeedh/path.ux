@@ -9,6 +9,7 @@ activeLayer.isBottom           notified by: tool, undo; has to be polled: raw
 activeLayer.isTop              notified by: tool, undo; has to be polled: raw
 activeLayer.isVector           notified by: tool, undo; has to be polled: raw
 activeLayer.locked             notified by: -; has to be polled: widget, raw
+activeLayer.isEmpty            notified by: tool, undo; has to be polled: raw
 activeLayer.visible            notified by: -; has to be polled: widget, raw
 activeLayer.selectionAtTop     notified by: tool, undo; has to be polled: raw
 activeLayer.selectionAtBottom  notified by: tool, undo; has to be polled: raw
@@ -51,6 +52,7 @@ activeLayer.isBottom           doc.setActiveLayer
 activeLayer.isTop              doc.setActiveLayer
 activeLayer.isVector           doc.setActiveLayer
 activeLayer.locked             layer.locked =
+activeLayer.isEmpty            layer.pixels.fill (then markAllDirty)
 activeLayer.visible            layer.visible =
 activeLayer.selectionAtTop     doc.setSelection
 activeLayer.selectionAtBottom  doc.setSelection

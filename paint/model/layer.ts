@@ -41,6 +41,11 @@ paint.Layer {
     throw new Error("Layer is a base class");
   }
 
+  /** True when the layer holds nothing to show: each kind of layer says what that means. */
+  get isEmpty(): boolean {
+    return false;
+  }
+
   /** A copy with the same contents and the given id. */
   copy(id: number): Layer {
     const ret = new (this.constructor as new () => Layer)();
@@ -86,6 +91,9 @@ paint.RasterLayer {
   /** The part of the layer changed since the render layer last read it, or undefined. */
   dirty: PixelRect | undefined;
 
+  // isEmpty's last answer, good while the pixels and the revision are the same
+  private _emptyAt: { pixels: Uint8ClampedArray; revision: number; empty: boolean } | undefined;
+
   constructor(width = 0, height = 0) {
     super();
     this.name = "Raster";
@@ -115,6 +123,26 @@ paint.RasterLayer {
       this.dirty = { ...rect };
     }
     this.revision++;
+  }
+
+  /**
+   * True when every pixel is clear (alpha 0). Every pixel write marks the layer dirty, which raises
+   * the revision, and a load replaces the array, so the answer is scanned again only after either.
+   */
+  get isEmpty(): boolean {
+    const at = this._emptyAt;
+    if (at?.pixels === this.pixels && at.revision === this.revision) {
+      return at.empty;
+    }
+    let empty = true;
+    for (let i = 3; i < this.pixels.length; i += 4) {
+      if (this.pixels[i] !== 0) {
+        empty = false;
+        break;
+      }
+    }
+    this._emptyAt = { pixels: this.pixels, revision: this.revision, empty };
+    return empty;
   }
 
   /** Marks the whole layer changed. */
@@ -195,6 +223,11 @@ paint.VectorLayer {
   constructor() {
     super();
     this.name = "Vector";
+  }
+
+  /** True when the layer holds no shape. */
+  get isEmpty(): boolean {
+    return this.shapes.length === 0;
   }
 
   get layerType() {

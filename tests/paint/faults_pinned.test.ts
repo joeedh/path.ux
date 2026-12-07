@@ -4,6 +4,7 @@ import type { ContextLike } from "path.ux";
 import { PaintAppState } from "../../paint/core/appstate";
 import { PaintDocument } from "../../paint/model/document";
 import { ToolModes, ToolSettings } from "../../paint/model/toolsettings";
+import { RasterLayer } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { StepRadiusOp } from "../../paint/ops/brush_ops";
 import { ClearLayerOp } from "../../paint/ops/layer_ops";
@@ -78,18 +79,36 @@ describe("files the app repairs on load (F2)", () => {
   });
 });
 
-describe("commands that may run, change nothing and leave an undo step", () => {
-  test("FAULT: layer.clear on an empty layer", async () => {
+describe("commands that would change nothing leave no undo step", () => {
+  test("layer.clear refuses an empty vector layer (F17)", () => {
     const state = new PaintAppState();
     const ctx = state.ctx as unknown as ContextLike;
     const layer = state.doc.makeVectorLayer();
     state.doc.layers.push(layer);
     state.doc.setActiveLayer(layer.id);
 
-    expect(ClearLayerOp.canRun(ctx)).toBe(true);
+    expect(state.api.getValue(ctx, "activeLayer.isEmpty")).toBe(true);
+    expect(ClearLayerOp.canRun(ctx)).toEqual({ reason: "The layer is already empty." });
+  });
+
+  test("layer.clear refuses an empty raster layer, and runs once a pixel is painted (F17)", async () => {
+    const state = new PaintAppState();
+    const ctx = state.ctx as unknown as ContextLike;
+    const layer = state.doc.active as RasterLayer;
+    const isEmpty = () => state.api.getValue(ctx, "activeLayer.isEmpty");
+
+    expect(isEmpty()).toBe(true);
+    expect(ClearLayerOp.canRun(ctx)).toEqual({ reason: "The layer is already empty." });
+
+    // a pixel write marks the layer dirty, which is what asks the question again
+    layer.pixels[4 * 100 + 3] = 255;
+    layer.markDirty({ x1: 100, y1: 0, x2: 101, y2: 1 });
+    expect(isEmpty()).toBe(false);
     await state.toolstack.execTool(ctx, new ClearLayerOp());
-    expect(layer.shapes).toEqual([]);
-    expect([state.toolstack.cur, state.toolstack.length]).toEqual([0, 1]);
+    expect(isEmpty()).toBe(true);
+    await state.toolstack.undo();
+    expect(isEmpty()).toBe(false);
+    expect(ClearLayerOp.canRun(ctx)).toBe(true);
   });
 
   test("shape.select_all with every shape selected leaves no undo step (F16)", async () => {

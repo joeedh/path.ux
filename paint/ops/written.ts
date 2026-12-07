@@ -13,6 +13,7 @@ export const ACTIVE_LAYER = [
   "activeLayer.isVector",
   "activeLayer.visible",
   "activeLayer.locked",
+  "activeLayer.isEmpty",
   "activeLayer.isTop",
   "activeLayer.isBottom",
   "activeLayer.shapes",
@@ -27,7 +28,7 @@ export const SELECTION_PLACE = ["activeLayer.selectionAtTop", "activeLayer.selec
 export const SELECTION = ["doc.selection", "doc.activeShape", ...SELECTION_PLACE];
 
 /** The shapes of the active layer, with the selection a change of them clears or sets. */
-export const SHAPES = ["doc.shapes", "activeLayer.shapes", ...SELECTION];
+export const SHAPES = ["doc.shapes", "activeLayer.shapes", "activeLayer.isEmpty", ...SELECTION];
 
 /** The brush in use: tools.brush is read through tools.activeBrush. */
 export const ACTIVE_BRUSH = [

@@ -15,7 +15,7 @@ import { ToolModes } from "../model/toolsettings";
 import { STROKE_ROWS, STROKING, StrokeOp, strokeRequires } from "../ops/stroke";
 import { paintCtx } from "../ops/op_base";
 import { PAN_ROWS } from "../ops/view_ops";
-import { UNDO_STACK } from "../ops/written";
+import { UNDO_STACK, terms } from "../ops/written";
 import {
   registerToolMode,
   ToolMode,
@@ -60,16 +60,22 @@ export const PAINT_GESTURES: GestureTable = {
     // a pan moves the view of its own canvas, and Escape puts it back
     "pan.move"      : ["canvases[n].panX", "canvases[n].panY"],
     "pan.restore"   : ["canvases[n].panX", "canvases[n].panY"],
-    "stroke.dab"    : [],
+    // a dab on an empty layer leaves it not empty, and Escape may leave it empty again
+    "stroke.dab"    : ["activeLayer.isEmpty"],
     "stroke.finish" : [],
     // the stroke is on the undo stack from its press, and Escape takes it off
-    "stroke.restore": ["toolstack.cur", "toolstack.length", "toolstack.canUndo"],
+    "stroke.restore": [
+      "toolstack.cur",
+      "toolstack.length",
+      "toolstack.canUndo",
+      "activeLayer.isEmpty",
+    ],
   },
   preconditions: {
     "paint.stroke": {
       requires: strokeRequires,
-      // the stroke goes on the undo stack at its press
-      writes  : UNDO_STACK,
+      // the stroke goes on the undo stack at its press, and may leave an empty layer not empty
+      writes  : terms(UNDO_STACK, ["activeLayer.isEmpty"]),
       outside : "the pixels of the active layer",
     },
   },
