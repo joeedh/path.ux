@@ -115,8 +115,6 @@ paint.CanvasEditor {
         new HotKey("-", [], ToolPaths.ZOOM_OUT),
         new HotKey("Home", [], ToolPaths.FIT),
         new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
-        new HotKey("B", [], ToolPaths.MODE_PAINT),
-        new HotKey("V", [], ToolPaths.MODE_SHAPE),
       ],
       "paint_canvas.keymap"
     );

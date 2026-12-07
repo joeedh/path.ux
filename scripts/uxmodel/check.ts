@@ -563,11 +563,14 @@ function consultedBy(frame: Frame, rule: Rule, subject: string): Pred[] {
         ];
   };
   const ofChord = (chord: string): Pred[] =>
-    [...model.keymaps.values()]
-      .filter((keymap) =>
-        keymap.bindings.some((binding) => normalizeChord(binding.chord) === chord)
-      )
-      .flatMap((keymap) => (keymap.when ? [keymap.when] : []));
+    [...model.keymaps.values()].flatMap((keymap) =>
+      keymap.bindings
+        .filter((binding) => normalizeChord(binding.chord) === chord)
+        .flatMap((binding) => [
+          ...(keymap.when ? [keymap.when] : []),
+          ...(binding.when ? [binding.when] : []),
+        ])
+    );
   // a route by a control rests on the control's presence, as a key's on its keymap
   const ofCommand = (command: string): Pred[] =>
     model.routesTo(command).flatMap((route) => {

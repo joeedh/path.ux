@@ -444,6 +444,12 @@ function keymapConditions(p: PathPreds): Record<string, Pred> {
   };
 }
 
+/** The active mode's tool keys, which the screen keymap holds while the mode is on (screen_keys.ts). */
+const screenKeysWhen = {
+  "toolmode.paint": ["[", "]"],
+  "toolmode.shape": ["S", "R", "E", "L"],
+};
+
 /** Everything the paint app's model needs written by hand. */
 export const paintDeclarations: Declarations = {
   kinds,
@@ -455,6 +461,7 @@ export const paintDeclarations: Declarations = {
   views,
   toolSorts,
   keymapConditions,
+  screenKeysWhen,
   presenceConditions,
   conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
   invariants,

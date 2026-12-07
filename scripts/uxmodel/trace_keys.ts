@@ -2,6 +2,7 @@ import { touching } from "./check_touch";
 import { inputOwner, instancedScope } from "./instances";
 import { normalizeChord } from "./keys";
 import { type Model } from "./model";
+import { evalRecorded, type Term } from "./predicate";
 import { type TraceEvent } from "./trace";
 import { bareModifier, takerPhrase, unknownTaker, wellTaken } from "./trace_forms";
 import { recordedKey, type Tally } from "./trace_parts";
@@ -94,7 +95,7 @@ export function keyDispatch(
       `${at}: a keymap condition reads ${hit.unread}, which was not recorded, so the model's answer is unknown`
     );
   } else if (unknown !== undefined) {
-    const runs = bindingOf(model, expected, chord);
+    const runs = bindingOf(model, expected, chord, event.before.values);
     const ran =
       event.command === undefined
         ? "no command ran"
@@ -109,7 +110,7 @@ export function keyDispatch(
   } else {
     keys.checked++;
     // a keymap that took the key ran its binding's command, or the trace contradicts itself
-    const runs = bindingOf(model, event.takenBy, chord);
+    const runs = bindingOf(model, event.takenBy, chord, event.before.values);
     const fault =
       expected !== event.takenBy
         ? `${at}: the model says ${expected} takes it, and ${takerPhrase(event.takenBy)} did`
@@ -123,14 +124,26 @@ export function keyDispatch(
   }
 }
 
-/** The command a keymap taker's binding for a chord runs, or undefined for any other taker. */
-function bindingOf(model: Model, taker: string, chord: string): string | undefined {
+/**
+ * The command a keymap taker's binding for a chord runs, or undefined for any other taker. Of a
+ * keymap's bindings for the chord, the first whose condition held before the input took it.
+ */
+function bindingOf(
+  model: Model,
+  taker: string,
+  chord: string,
+  values: ReadonlyMap<Term, unknown>
+): string | undefined {
   if (!taker.startsWith("keymap ")) {
     return undefined;
   }
   return model.keymaps
     .get(taker.slice("keymap ".length))
-    ?.bindings.find((binding) => normalizeChord(binding.chord) === chord)?.command;
+    ?.bindings.find(
+      (binding) =>
+        normalizeChord(binding.chord) === chord &&
+        (binding.when === undefined || evalRecorded(binding.when, values) === true)
+    )?.command;
 }
 
 /** The doubt that sums up the keys `keyDispatch` counted as a modifier alone. */

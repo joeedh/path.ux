@@ -295,7 +295,7 @@ test("a late report that comes inside another input's dispatch", async ({ page }
   const press = trace.findIndex((e) => e.input.startsWith("pointer down"));
   const key = trace.findIndex((e) => e.input === "key ]");
   expect(trace[key]).toMatchObject({
-    takenBy: "keymap toolmode.paint",
+    takenBy: "keymap screen.keymap",
     command: "brush.step_radius(dir=1)",
     ran    : true,
   });

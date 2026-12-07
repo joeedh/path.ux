@@ -68,24 +68,24 @@ const BINDINGS: Record<string, [string, string][]> = {
     ["ctrl+shift+S", "app.save_as()"],
     ["ctrl+O", "app.open()"],
     ["ctrl+shift+N", "layer.add(type='RASTER')"],
+    // the mode keys, and the active mode's tool keys (F5, screen_keys.ts)
+    ["B", "toolmode.set(mode='PAINT')"],
+    ["V", "toolmode.set(mode='SHAPE')"],
+    ["[", "brush.step_radius(dir=-1)"],
+    ["]", "brush.step_radius(dir=1)"],
+    ["S", "toolmode.set_shape_tool(tool='SELECT')"],
+    ["R", "toolmode.set_shape_tool(tool='RECT')"],
+    ["E", "toolmode.set_shape_tool(tool='ELLIPSE')"],
+    ["L", "toolmode.set_shape_tool(tool='LINE')"],
   ],
   "paint_canvas.keymap": [
     ["=", "view.zoom(dir=1)"],
     ["-", "view.zoom(dir=-1)"],
     ["Home", "view.fit()"],
     ["Key1", "view.actual_size()"],
-    ["B", "toolmode.set(mode='PAINT')"],
-    ["V", "toolmode.set(mode='SHAPE')"],
   ],
-  "toolmode.paint": [
-    ["[", "brush.step_radius(dir=-1)"],
-    ["]", "brush.step_radius(dir=1)"],
-  ],
+  "toolmode.paint"     : [],
   "toolmode.shape": [
-    ["S", "toolmode.set_shape_tool(tool='SELECT')"],
-    ["R", "toolmode.set_shape_tool(tool='RECT')"],
-    ["E", "toolmode.set_shape_tool(tool='ELLIPSE')"],
-    ["L", "toolmode.set_shape_tool(tool='LINE')"],
     ["ctrl+A", "shape.select_all()"],
     ["alt+A", "shape.select_none()"],
     ["Delete", "shape.delete()"],
@@ -363,6 +363,14 @@ test("the paint app's UX model holds what the app shows and its source says", as
     }
   }
   expect(Object.values(BINDINGS).flat().length).toBe(29);
+  // a tool key is in the screen keymap only in its mode
+  const toolKeyModes = model.keymaps
+    .get("screen.keymap")!
+    .bindings.flatMap((b) => (b.when === undefined ? [] : [[b.chord, predText(b.when)]]));
+  expect(toolKeyModes).toEqual([
+    ...["[", "]"].map((chord) => [chord, "tools.mode = PAINT"]),
+    ...["S", "R", "E", "L"].map((chord) => [chord, "tools.mode = SHAPE"]),
+  ]);
   expect(side.chainsByState).toEqual(CHAINS);
   expect(model.chains.get("paint_canvas")?.handler).toBe("paint_canvas.on_keydown");
   expect(model.chains.has("paint_properties")).toBe(false);

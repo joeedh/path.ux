@@ -158,6 +158,8 @@ export interface KeyBinding {
   readonly chord: string;
   /** The command the key runs. Absent means the handler acts on the key in code of its own. */
   readonly command?: string;
+  /** The binding is in its keymap only while this holds, as in a keymap the app rebuilds. */
+  readonly when?: Pred;
 }
 
 export interface KeymapDef {

@@ -1,9 +1,9 @@
-import { HotKey, message, simple, type KeyMap } from "path.ux";
+import { message, simple, type ContextLike, type DataPathWatcher } from "path.ux";
+import { rebuildScreenKeys } from "./screen_keys";
 
 import { PaintContext } from "./context";
 import { PaintToolStack } from "./toolstack";
 import { buildDefaultLayout } from "./layout";
-import { ToolPaths } from "./toolpaths";
 import { PaintDocument } from "../model/document";
 import { ToolSettings } from "../model/toolsettings";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
@@ -66,6 +66,8 @@ export function repairText(noLayers: boolean, noBrushes: boolean): string | unde
 export class PaintAppState extends simple.AppState {
   doc: PaintDocument;
   tools: ToolSettings;
+  // held, since the path registry keeps only weak references
+  private readonly _modeWatch: DataPathWatcher;
   /** The reason the last refused command gave, shown in each canvas's status line. */
   lastRefusal = "";
   /**
@@ -90,6 +92,20 @@ export class PaintAppState extends simple.AppState {
 
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
+    // every change of the mode, by a command, a control, a load or a new file
+    this._modeWatch = this.api.watch(
+      () => this.ctx as unknown as ContextLike,
+      "tools.mode",
+      () => this.rebuildKeys(),
+      {
+        debounce: "immediate",
+      }
+    );
+  }
+
+  /** Rebuilds the app's part of the screen keymap for the active mode. */
+  rebuildKeys() {
+    rebuildScreenKeys(this.screen, this.tools.mode);
   }
 
   /** A passing notice, shown as "File saved" is. */
@@ -148,11 +164,10 @@ export class PaintAppState extends simple.AppState {
 
     const file = super.loadFileSync(data, args);
     const { doc, tools, repaired } = readObjects(file);
-    // a file that brings its own screen brings the library's keymap with it
-    bindScreenKeys(this.screen);
-
     this.doc = doc;
     this.tools = tools;
+    // a file that brings its own screen brings the library's keymap with it
+    this.rebuildKeys();
     this.api.notifyChange();
     // the next save writes the repair, so the user is told of it
     if (repaired !== undefined) {
@@ -165,25 +180,6 @@ export class PaintAppState extends simple.AppState {
   override makeScreen() {
     super.makeScreen();
     buildDefaultLayout(this.screen!);
-    bindScreenKeys(this.screen);
-  }
-}
-
-/** The app's keys on the screen's keymap, beside the library's undo, redo, save and open. */
-function screenKeys() {
-  return [new HotKey("N", ["ctrl", "shift"], ToolPaths.LAYER_NEW_RASTER)];
-}
-
-/** Adds the app's screen keys to `screen`'s keymap, once each. */
-function bindScreenKeys(screen: { keymap?: KeyMap } | undefined) {
-  const keymap = screen?.keymap;
-  if (!keymap) {
-    return;
-  }
-
-  for (const hotkey of screenKeys()) {
-    if (!keymap.some((hk) => hk.action === hotkey.action)) {
-      keymap.add(hotkey);
-    }
+    this.rebuildKeys();
   }
 }

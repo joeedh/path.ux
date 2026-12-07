@@ -429,6 +429,11 @@ export interface Declarations {
   readonly toolSorts?: readonly ToolSortDecl[];
   /** Conditions for keymaps returned only in some states, by keymap id. */
   readonly keymapConditions?: (p: PathPreds) => Readonly<Record<string, Pred>>;
+  /**
+   * The chords the screen keymap binds only in some states, by the id of the keymap whose
+   * condition holds in exactly those states, for an app that rebuilds the screen keymap.
+   */
+  readonly screenKeysWhen?: Readonly<Record<string, readonly string[]>>;
   /** Conditions for controls built only in some states. */
   readonly presenceConditions?: (p: PathPreds) => readonly PresenceDecl[];
   /** The only terms each sort of condition may read, so a stray one is refused. */

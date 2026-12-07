@@ -85,6 +85,12 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 - **Focus:** `checkForTextBox` (FrameManager.ts:2752) stops every keymap, the screen's included, while a text field has the focus, and an editing textbox holds a modal. Tab, F5, Ctrl+R and a field's own keys are unaffected.
 - **Pins:** U9 over Properties, U9 over the menu bar.
 - Whether a `route` rule with a scope counts a screen-keymap route is question 2.
+- **Status: done** on `uxmodel-fix-keys` (paint/core/screen_keys.ts). Beyond the list:
+  - The tool keys left the mode keymaps too, for each mode's `toolKeys`. Left in both, the screen's copy would be a dead binding over the canvas and Layers, where the mode keymap takes the chord first.
+  - A change of mode is caught by a path watcher on `tools.mode` with `debounce: "immediate"`. Every writer notifies: the two toolmode ops, the header's mode buttons through `api.setValue`, a load and a new file.
+  - **For the model:** the screen keymap now binds different keys in different states. The adapter reads it across the states as one keymap. A binding that is there in only some states takes the condition that a new declaration, `screenKeysWhen`, names for its chord. The adapter checks that this condition holds in exactly those states. `KeyBinding` gained `when` for this, which `keyCandidates` joins to the keymap's condition. Only the order within one chord decides which binding takes a key, so the read fails only where two states order a pair of one chord's bindings differently (review 29).
+  - **With a menu open** a screen key runs as it does with none, as the library's Ctrl+Z always did: B, V and the tool keys run, and an inert key runs nothing. Review 58 first made the tool keys run nothing there, and that was reversed, since the model cannot say a menu is open. The menu's own keys are taken by the wrangler first and are unchanged. A focused text field still takes every key. All of it is pinned in screen_keys.spec.ts with the Edit menu open in either mode.
+  - **What F5 leaves:** with the pointer on the menu, the menu stays open after every screen key, including V and `]`, which review 58 saw close it; that was not reproduced. Enter runs the row under the pointer and closes the menu, Escape closes it, and Left and Right open the next menu.
 
 **F6. Over Layers, the canvas keymap applies too (U11).** S.
 
@@ -277,6 +283,7 @@ F19 waits for the owner.
 
 - The map that adds `lastRefusal`, and later `doc.unsaved`, to every command's `writes` (F3, F23).
 - The host terms `activeLayer.isEmpty` (F17) and `gestureBusy` (F24, F25).
+- The adapter's `screenKeysWhen` declaration and the `when` of a key binding, for a screen keymap that changes with the mode (F5).
 - The adapter's `inertKeys` declaration and the `inert` flag on a key binding (F7).
 - The question popup declared as a scope (F23).
 - The waivers of F14.
@@ -290,6 +297,6 @@ F19 waits for the owner.
 ## Questions the code did not answer
 
 1. Does the trace mark a bound control's edit as a command that ran? If it does, `paint.refusal-clears` expects F3 to clear the refusal in `foldOrExec` too, and the controls' writes would then need `lastRefusal`.
-2. Does a `route` rule with a `scope` count a route in the screen keymap (F5, F6)?
+2. Does a `route` rule with a `scope` count a route in the screen keymap (F5, F6)? **Yes.** `checkRoute` keeps a route whose scope `model.reaches` from the rule's scope (check_routes.ts:225). `reaches` is true when the route's scope or a scope above it is the rule's scope or has the kind `header` (model.ts:623), and the adapter adds the `screen` scope as a header (build.ts:364). The hotkey is then judged from the rule's scope through `keyOrder`, which puts the screen keymap after that scope's own chain (keys.ts:49-51). So the route counts wherever no earlier keymap of the scope always takes the chord. The rules stand as written.
 3. Does the `realtime` attribute on the composite slider keep the drag live (F18)?
 4. Should the recorder carry a pointer id, so that a second pointer's moves are not read as moves of the running gesture (F24)?

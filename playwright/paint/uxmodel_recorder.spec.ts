@@ -68,9 +68,10 @@ test("session (a): keys, menu rows, tool buttons, widget edits and a key's relea
   const act = actor(page, expected);
 
   await aimAt(page, 0);
+  // the mode and tool keys are the screen keymap's (F5)
   const mode = (m: string) => ({
     command: `toolmode.set(mode='${m}')`,
-    takenBy: CANVAS_KEYMAP,
+    takenBy: "keymap screen.keymap",
     ran    : true,
   });
   await act("key V", mode("SHAPE"), () => page.keyboard.press("v"));
@@ -79,7 +80,7 @@ test("session (a): keys, menu rows, tool buttons, widget edits and a key's relea
     "key ]",
     {
       command : "brush.step_radius(dir=1)",
-      takenBy : "keymap toolmode.paint",
+      takenBy : "keymap screen.keymap",
       ran     : true,
       notifies: ["tools.brush.radius"],
     },
@@ -359,8 +360,12 @@ function plant(page: Page, fault: Plant) {
       const hear = r.onKeyDispatch.bind(r);
       r.onKeyDispatch = (...args) => {
         hear(...args);
+        // the session's keys are the screen keymap's (F5), so they are given the canvas's
         if (r.open?.takenBy.startsWith("keymap ") === true) {
-          r.open.takenBy = "keymap screen.keymap";
+          r.open.takenBy =
+            r.open.takenBy === "keymap screen.keymap"
+              ? "keymap paint_canvas.keymap"
+              : "keymap screen.keymap";
         }
       };
     } else {
@@ -395,7 +400,7 @@ async function keySession(page: Page, fault?: Plant) {
   );
   const step = (dir: number) => ({
     command: `brush.step_radius(dir=${dir})`,
-    takenBy: "keymap toolmode.paint",
+    takenBy: "keymap screen.keymap",
     ran    : true,
   });
   await act("key ]", step(1), () => page.keyboard.press("]"));

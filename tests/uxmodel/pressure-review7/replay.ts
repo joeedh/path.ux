@@ -66,7 +66,7 @@ export function replay(json: SchemaJSON, code: SchemaCode): Model {
     const key = id.kind === undefined ? id.subject : `${id.kind}:${id.subject}`;
     model.addNode({
       ...rest,
-      scope  : id.scope,
+      scope: id.scope,
       key,
       writes : writes?.map(term),
       present: pred(present),
@@ -74,7 +74,11 @@ export function replay(json: SchemaJSON, code: SchemaCode): Model {
   }
   json.routes.forEach((r) => model.addRoute({ ...r }));
   for (const k of json.keymaps) {
-    model.addKeymap({ id: k.id, when: pred(k.when), bindings: k.bindings.map((b) => ({ ...b })) });
+    model.addKeymap({
+      id      : k.id,
+      when    : pred(k.when),
+      bindings: k.bindings.map(({ when, ...b }) => ({ ...b, when: pred(when) })),
+    });
   }
   json.chains.forEach((c) => model.setChain({ ...c }));
   model.keyFallbacks = { ...json.keyFallbacks };

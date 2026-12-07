@@ -1,4 +1,4 @@
-import { HotKey, type Container, type ContextLike, type KeyMap } from "path.ux";
+import { HotKey, type Container, type ContextLike } from "path.ux";
 
 import {
   all,
@@ -83,9 +83,11 @@ export class PaintMode extends ToolMode {
     return { name: "paint", uiname: "Paint", icon: PaintIcons.PAINT_MODE };
   }
 
-  buildKeymap(keymap: KeyMap) {
-    keymap.add(new HotKey("[", [], ToolPaths.BRUSH_SMALLER));
-    keymap.add(new HotKey("]", [], ToolPaths.BRUSH_LARGER));
+  buildToolKeys() {
+    return [
+      new HotKey("[", [], ToolPaths.BRUSH_SMALLER),
+      new HotKey("]", [], ToolPaths.BRUSH_LARGER),
+    ];
   }
 
   onPointerDown(e: PointerEvent, editor: ModeEditor, target: PickTarget, press: PressStart) {

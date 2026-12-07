@@ -1,5 +1,5 @@
 import { type Model } from "./model";
-import { always, evalPred, or, termsOf, type Env, type Pred } from "./predicate";
+import { always, and, evalPred, or, termsOf, type Env, type Pred } from "./predicate";
 import { implies, satisfiable } from "./solve";
 
 /** Puts a key chord into one spelling, so that `Ctrl+a` and `ctrl+A` compare equal. */
@@ -76,7 +76,10 @@ export function keyCandidates(model: Model, scope: string, chord?: string): KeyC
           chord: bound,
           keymap,
           command: binding.command,
-          when   : def?.when ?? always,
+          when:
+            binding.when === undefined
+              ? (def?.when ?? always)
+              : and(def?.when ?? always, binding.when),
           ...(borrowedFrom === undefined ? {} : { borrowedFrom }),
           ...(handler === true ? { handler } : {}),
         });

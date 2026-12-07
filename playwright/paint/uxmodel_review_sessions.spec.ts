@@ -159,7 +159,7 @@ for (const [finding, over, place] of [
     },
   ],
 ] as const) {
-  test(`FAULT ${finding}: the canvas keys do nothing over ${over}`, async ({ page }) => {
+  test(`${finding}: the tool keys work over ${over} (F5)`, async ({ page }) => {
     await startSession(page, app, async () => {
       await reviewDocument(page);
       await run(page, "shape.select_all()");
@@ -171,13 +171,16 @@ for (const [finding, over, place] of [
     }
     const done = await finishSession(page, app, `${finding} over ${over}`);
     log(`${finding} over ${over}`, done.findings);
-    // no key of the list ran a command there
-    expect(done.trace.filter((e) => e.command !== undefined).map((e) => e.input)).toEqual([]);
+    // the mode and tool keys ran there, and the canvas's own keys and the shape edits did not
+    expect(done.trace.filter((e) => e.command !== undefined).map((e) => e.input)).toEqual(
+      ["B", "]", "V", "R", "S"].map((chord) => `key ${chord}`)
+    );
     const rule = {
       Properties    : "paint.tool-keys-over-properties",
       "the menu bar": "paint.tool-keys-over-menu-bar",
     }[over];
-    expect(subjects(done.findings, rule).length, rule).toBeGreaterThan(0);
+    expect(subjects(done.findings, rule), rule).toEqual([]);
+    expect(subjects(done.findings, rule, "proved").length, rule).toBeGreaterThan(0);
   });
 }
 

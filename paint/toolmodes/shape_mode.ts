@@ -179,11 +179,16 @@ export class ShapeMode extends ToolMode {
     return { name: "shape", uiname: "Shape", icon: PaintIcons.SHAPE_MODE };
   }
 
+  buildToolKeys() {
+    return [
+      new HotKey("S", [], ToolPaths.TOOL_SELECT),
+      new HotKey("R", [], ToolPaths.TOOL_RECT),
+      new HotKey("E", [], ToolPaths.TOOL_ELLIPSE),
+      new HotKey("L", [], ToolPaths.TOOL_LINE),
+    ];
+  }
+
   buildKeymap(keymap: KeyMap) {
-    keymap.add(new HotKey("S", [], ToolPaths.TOOL_SELECT));
-    keymap.add(new HotKey("R", [], ToolPaths.TOOL_RECT));
-    keymap.add(new HotKey("E", [], ToolPaths.TOOL_ELLIPSE));
-    keymap.add(new HotKey("L", [], ToolPaths.TOOL_LINE));
     keymap.add(new HotKey("A", ["ctrl"], ToolPaths.SHAPE_SELECT_ALL));
     keymap.add(new HotKey("A", ["alt"], ToolPaths.SHAPE_SELECT_NONE));
     keymap.add(new HotKey("Delete", [], ToolPaths.SHAPE_DELETE));

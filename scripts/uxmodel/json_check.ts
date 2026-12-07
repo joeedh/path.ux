@@ -552,6 +552,7 @@ export function schemaProblems(json: Obj): string[] {
         const binding = c.obj(b, `${at}.bindings[${j}]`);
         if (binding !== undefined) {
           c.str(binding, "chord", `${at}.bindings[${j}]`);
+          c.optPred(binding, "when", `${at}.bindings[${j}]`);
           if (binding.command !== undefined) {
             c.command(binding.command, `${at}.bindings[${j}].command`);
           }

@@ -139,7 +139,8 @@ export function schemaText(model: Model): string {
     const when = keymap.when ? ` when ${predText(keymap.when)}` : "";
     lines.push(`keymap ${keymap.id}${when}`);
     for (const binding of keymap.bindings) {
-      lines.push(`  ${normalizeChord(binding.chord)} -> ${actionText(binding)}`);
+      const only = binding.when ? ` when ${predText(binding.when)}` : "";
+      lines.push(`  ${normalizeChord(binding.chord)} -> ${actionText(binding)}${only}`);
     }
   }
 

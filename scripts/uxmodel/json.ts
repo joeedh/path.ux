@@ -79,10 +79,12 @@ function idToJSON(text: string): NodeIdParts {
   return parts;
 }
 
+export type KeyBindingJSON = Omit<KeyBinding, "when"> & { readonly when?: PredJSON };
+
 export interface KeymapJSON {
   readonly id: string;
   readonly when?: PredJSON;
-  readonly bindings: readonly KeyBinding[];
+  readonly bindings: readonly KeyBindingJSON[];
 }
 
 export type TransitionJSON = Omit<TransitionDef, "when"> & { readonly when?: PredJSON };
@@ -443,7 +445,10 @@ export function schemaToJSON(model: Model): SchemaJSON {
   const keymaps = [...model.keymaps.values()].map((def) => ({
     id: def.id,
     ...(def.when === undefined ? {} : { when: names.pred(def.when) }),
-    bindings: def.bindings.map((binding) => ({ ...binding })),
+    bindings: def.bindings.map(({ when, ...binding }) => ({
+      ...binding,
+      ...(when === undefined ? {} : { when: names.pred(when) }),
+    })),
   }));
   const machines = [...model.machines.values()].map((def) => machineToJSON(names, def));
   const families = model.families.map(({ present, ...def }): FamilyJSON => ({
@@ -616,7 +621,10 @@ export function schemaFromJSON(input: SchemaJSON, code: SchemaCode): ReadSchema 
     model.addKeymap({
       id: def.id,
       ...(def.when === undefined ? {} : { when: lookup.pred(def.when) }),
-      bindings: def.bindings.map((binding) => ({ ...binding })),
+      bindings: def.bindings.map(({ when, ...binding }) => ({
+        ...binding,
+        ...(when === undefined ? {} : { when: lookup.pred(when) }),
+      })),
     });
   }
   for (const def of json.chains) {

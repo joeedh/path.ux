@@ -92,6 +92,10 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
 - Each condition is evaluated in every state against the values read there. If it is true
   where no editor returned the keymap, or false where one did, the read fails.
 - `side.keymapPresence` keeps the states each keymap was returned in.
+- The screen keymap is one keymap across the states. A binding in only some takes, as its
+  `when`, the condition `screenKeysWhen` names for its chord. The read fails where the two
+  disagree, or where states order one chord's bindings differently. A named chord bound alike
+  everywhere is an issue.
 
 ## Conditions and invariants
 

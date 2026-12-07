@@ -3,6 +3,7 @@ import { type KeyBinding, type Model } from "../uxmodel/model";
 import { evalPred, predText, termsOf, type Env, type Pred } from "../uxmodel/predicate";
 import { type DeclarationCheck } from "./declare";
 import { mergeOrder } from "./merge";
+import { screenBindings } from "./build_screen_keys";
 import { addRoute, record, type SideTables } from "./side";
 import { type Declarations, type KeymapRead, type StateRead, type TermRead } from "./types";
 
@@ -100,13 +101,21 @@ export function addKeys(
   side: SideTables
 ) {
   const keymaps = new Map<string, KeymapRead>();
+  // a screen keymap the app rebuilds is read across the states as one
+  const screen = screenBindings(read, decl, check, conditions, side.issues);
+  if (screen !== undefined) {
+    keymaps.set(screen.id, screen);
+  }
   for (const s of read.states) {
     side.issues.push(...s.issues);
     for (const keymap of s.keymaps) {
       const known = keymaps.get(keymap.id);
       if (known === undefined) {
         keymaps.set(keymap.id, keymap);
-      } else if (JSON.stringify(known.bindings) !== JSON.stringify(keymap.bindings)) {
+      } else if (
+        keymap.id !== screen?.id &&
+        JSON.stringify(known.bindings) !== JSON.stringify(keymap.bindings)
+      ) {
         side.issues.push(`two keymaps share the id ${keymap.id} and bind different keys`);
       }
     }
@@ -116,7 +125,9 @@ export function addKeys(
     model.addKeymap({
       id: keymap.id,
       ...(conditions[keymap.id] === undefined ? {} : { when: conditions[keymap.id] }),
-      bindings: keymap.bindings.map((b): KeyBinding => ({ ...b })),
+      bindings: (keymap.id === screen?.id ? screen.bindings : keymap.bindings).map(
+        (b): KeyBinding => ({ ...b })
+      ),
     });
     record(side, `keymap:${keymap.id}`, "keymap", keymap.id);
     for (const binding of keymap.bindings) {

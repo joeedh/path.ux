@@ -1,4 +1,4 @@
-import { KeyMap, type Container, type ContextLike, type ToolOp } from "path.ux";
+import { HotKey, KeyMap, type Container, type ContextLike, type ToolOp } from "path.ux";
 
 import type { GesturePress, GestureTable } from "../core/gestures";
 
@@ -52,10 +52,16 @@ export interface ToolModeDef {
 export abstract class ToolMode {
   /** The mode's hotkeys, live only while it is the active mode. */
   readonly keymap: KeyMap;
+  /**
+   * The mode's tool keys, which work over every area while it is the active mode. The screen
+   * keymap holds them (screen_keys.ts), and `keymap` does not.
+   */
+  readonly toolKeys: readonly HotKey[];
 
   constructor() {
     this.keymap = new KeyMap([], "toolmode." + this.def().name);
     this.buildKeymap(this.keymap);
+    this.toolKeys = this.buildToolKeys();
   }
 
   abstract def(): ToolModeDef;
@@ -65,6 +71,11 @@ export abstract class ToolMode {
 
   /** Adds the mode's hotkeys. */
   buildKeymap(_keymap: KeyMap) {}
+
+  /** The mode's tool keys. */
+  buildToolKeys(): HotKey[] {
+    return [];
+  }
 
   /**
    * Starts a modal op for a press, if the mode has one, and hands it the row it takes. Returns
