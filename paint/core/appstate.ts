@@ -1,4 +1,4 @@
-import { HotKey, simple, type KeyMap } from "path.ux";
+import { HotKey, message, simple, type KeyMap } from "path.ux";
 
 import { PaintContext } from "./context";
 import { buildDefaultLayout } from "./layout";
@@ -22,7 +22,11 @@ type FileObjects = Pick<simple.FileFull, "objects" | "version_major">;
  * The document and tool settings a file holds, or a reason the file cannot be opened. What
  * can be put right without guessing, such as an id counter that is too low, is.
  */
-function readObjects(file: FileObjects): { doc: PaintDocument; tools: ToolSettings } {
+function readObjects(file: FileObjects): {
+  doc: PaintDocument;
+  tools: ToolSettings;
+  repaired: string | undefined;
+} {
   if (file.version_major > FILE_VERSION[0]) {
     throw new Error(`the file was saved by a later version of the app (${file.version_major}.x)`);
   }
@@ -37,9 +41,24 @@ function readObjects(file: FileObjects): { doc: PaintDocument; tools: ToolSettin
   if (bad) {
     throw new Error("the file is damaged: " + bad);
   }
-  doc.repairLoaded();
+  const noLayers = doc.repairLoaded();
+  const noBrushes = tools?.repairLoaded() ?? false;
 
-  return { doc, tools: tools ?? ToolSettings.create() };
+  return { doc, tools: tools ?? ToolSettings.create(), repaired: repairText(noLayers, noBrushes) };
+}
+
+/** What a load added to a file that lacked it, as one sentence, or undefined. */
+export function repairText(noLayers: boolean, noBrushes: boolean): string | undefined {
+  if (noLayers && noBrushes) {
+    return "The file had no layers and no brushes, so an empty layer and the default brushes were added.";
+  }
+  if (noLayers) {
+    return "The file had no layers, so an empty layer was added.";
+  }
+  if (noBrushes) {
+    return "The file had no brushes, so the default brushes were added.";
+  }
+  return undefined;
 }
 
 /** The paint app's state: the document, the tool settings, the data API, the toolstack and the screen. */
@@ -62,6 +81,13 @@ export class PaintAppState extends simple.AppState {
 
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
+  }
+
+  /** A passing notice, shown as "File saved" is. */
+  showNotice(text: string) {
+    if (this.screen) {
+      message(this.screen, text);
+    }
   }
 
   /** Records the reason a refused command gave, for the status line and `lastRefusal` watchers. */
@@ -96,13 +122,17 @@ export class PaintAppState extends simple.AppState {
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
 
     const file = super.loadFileSync(data, args);
-    const { doc, tools } = readObjects(file);
+    const { doc, tools, repaired } = readObjects(file);
     // a file that brings its own screen brings the library's keymap with it
     bindScreenKeys(this.screen);
 
     this.doc = doc;
     this.tools = tools;
     this.api.notifyChange();
+    // the next save writes the repair, so the user is told of it
+    if (repaired !== undefined) {
+      this.showNotice(repaired);
+    }
 
     return file;
   }

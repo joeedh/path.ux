@@ -80,6 +80,28 @@ paint.ToolSettings {
     return [this.activeBrush, ...this.brushes.map((b) => `${b.id}:${b.name}`)].join("|");
   }
 
+  /**
+   * Puts right what a loaded file can hold but the app never writes: no brushes at all, an id
+   * counter at or below a brush's id, and an active brush that is gone. True when it had to add
+   * brushes.
+   */
+  repairLoaded(): boolean {
+    this.idgen = Math.max(this.idgen, ...this.brushes.map((brush) => brush.id + 1));
+
+    const empty = this.brushes.length === 0;
+    if (empty) {
+      const defaults = ToolSettings.create();
+      for (const brush of defaults.brushes) {
+        brush.id = this.idgen++;
+        this.brushes.push(brush);
+      }
+    }
+    if (!this.getBrush(this.activeBrush)) {
+      this.activeBrush = this.brushes[0].id;
+    }
+    return empty;
+  }
+
   /** The active brush. A file always holds at least one. */
   get brush(): Brush {
     return this.getBrush(this.activeBrush) ?? this.brushes[0];

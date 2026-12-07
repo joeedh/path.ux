@@ -393,7 +393,8 @@ test("the paint app's UX model holds what the app shows and its source says", as
   }
   expect(side.invariants.map((i) => i.id)).toEqual(["selection-on-active-layer", "has-a-brush"]);
   expect(model.guarantees.filter((g) => g.kind === "invariant").length).toBe(2);
-  expect(Object.keys(side.brokenByLoading)).toEqual(["has-a-brush"]);
+  // a loaded file is repaired to hold a brush (F2), so no invariant is broken by loading
+  expect(Object.keys(side.brokenByLoading)).toEqual([]);
 
   // when each command may run, and the claims, which the static rules check
   const commands = [...model.commands.values()];

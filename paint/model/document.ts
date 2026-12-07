@@ -168,12 +168,19 @@ paint.PaintDocument {
   }
 
   /**
-   * Puts right what a loaded file can hold but the app never writes: an id counter at or
-   * below an id in use, an active layer that is gone, and a selection naming shapes that are
-   * not on the active layer.
+   * Puts right what a loaded file can hold but the app never writes: no layers at all, an id
+   * counter at or below an id in use, an active layer that is gone, and a selection naming
+   * shapes that are not on the active layer. True when it had to add a layer.
    */
-  repairLoaded() {
+  repairLoaded(): boolean {
     this.idgen = Math.max(this.idgen, ...this.usedIds().map((id) => id + 1));
+
+    const empty = this.layers.length === 0;
+    if (empty) {
+      const layer = this.makeRasterLayer();
+      layer.name = "Background";
+      this.layers.push(layer);
+    }
 
     if (!this.getLayer(this.activeLayer)) {
       this.activeLayer = this.layers.length > 0 ? this.layers[this.layers.length - 1].id : -1;
@@ -184,6 +191,7 @@ paint.PaintDocument {
       (id) => active instanceof VectorLayer && active.getShape(id) !== undefined
     );
     this.setSelection(selection, selection.includes(this.activeShape) ? this.activeShape : -1);
+    return empty;
   }
 
   loadSTRUCT(reader: nstructjs.StructReader<this>) {

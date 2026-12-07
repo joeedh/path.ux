@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ContextLike } from "path.ux";
 
 import { PaintAppState } from "../../paint/core/appstate";
@@ -24,30 +24,57 @@ function loaded(edit: (state: PaintAppState) => void) {
   return { state, ctx: state.ctx as unknown as ContextLike, api: state.api };
 }
 
-describe("files the app loads and should refuse", () => {
-  test("FAULT: a file with no layers loads, and the document is left with none", () => {
+describe("files the app repairs on load (F2)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test("the user is told what a load added, once, since the next save writes it", () => {
+    const notice = vi.spyOn(PaintAppState.prototype, "showNotice");
+    loaded((s) => {
+      s.doc = new PaintDocument(16, 8);
+      const tools = ToolSettings.create();
+      tools.brushes = [];
+      s.tools = tools;
+    });
+    expect(notice.mock.calls).toEqual([
+      [
+        "The file had no layers and no brushes, so an empty layer and the default brushes were added.",
+      ],
+    ]);
+
+    notice.mockClear();
+    loaded(() => {});
+    expect(notice).not.toHaveBeenCalled();
+  });
+
+  test("a file with no layers loads with one empty raster layer, active", () => {
     const { state, ctx, api } = loaded((s) => {
       s.doc = new PaintDocument(16, 8);
     });
-    expect(state.doc.layers.length).toBe(0);
-    expect(api.getValue(ctx, "doc.activeLayer")).toBe(-1);
-    // every precondition term still answers
+    expect(state.doc.layers.length).toBe(1);
+    expect(state.doc.layers[0].name).toBe("Background");
+    expect(api.getValue(ctx, "doc.activeLayer")).toBe(state.doc.layers[0].id);
     expect(api.getValue(ctx, "activeLayer.isVector")).toBe(false);
-    expect(api.getValue(ctx, "activeLayer.isBottom")).toBe(false);
   });
 
-  test("FAULT: a file with no brushes loads, and brush.step_radius's canRun throws", () => {
-    const { state, ctx, api } = loaded((s) => {
+  test("a file with no brushes loads with the default brushes, and step_radius answers", () => {
+    const { state, ctx } = loaded((s) => {
       const tools = ToolSettings.create();
       tools.brushes = [];
       tools.activeBrush = -1;
       s.tools = tools;
     });
-    expect(state.tools.brushes.length).toBe(0);
-    expect(() => StepRadiusOp.canRun(ctx)).toThrow(TypeError);
-    // the model's terms answer even so; this breaks the invariant has-a-brush
-    expect(api.getValue(ctx, "brushAtLargest")).toBe(false);
-    expect(api.getValue(ctx, "brushAtSmallest")).toBe(false);
+    expect(state.tools.brushes.map((b) => b.name)).toEqual(["Draw", "Blur"]);
+    expect(state.tools.getBrush(state.tools.activeBrush)).toBe(state.tools.brushes[0]);
+    expect(new Set(state.tools.brushes.map((b) => b.id)).size).toBe(2);
+    expect(StepRadiusOp.canRun(ctx)).toBe(true);
+  });
+
+  test("step_radius refuses rather than throws with no brush at all", () => {
+    const state = new PaintAppState();
+    state.tools.brushes = [];
+    expect(StepRadiusOp.canRun(state.ctx as unknown as ContextLike)).toEqual({
+      reason: "There is no brush.",
+    });
   });
 });
 

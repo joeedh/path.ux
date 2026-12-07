@@ -247,10 +247,16 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ...PAINTS,
     ],
   },
+  // the app repairs a file with no layers or no brushes as it loads (F2)
   {
-    name   : "a file with no layers, loaded",
+    name   : "a file with no layers, loaded and repaired",
     steps  : [["load no layers"]],
-    enabled: [...SAVE, ...STEP, "brush.delete()"],
+    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
+  },
+  {
+    name   : "a file with no brushes, loaded and repaired",
+    steps  : [["fresh page"], ["load no brushes"]],
+    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
   },
 ];
 
@@ -258,12 +264,7 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
  * A state for each entry of the adapter's `brokenByLoading` table, keyed by the invariant a
  * loaded file breaks, each entered from a fresh page.
  */
-export const BROKEN_BY_LOADING: Record<string, { name: string; steps: [Step, string?][] }> = {
-  "has-a-brush": {
-    name : "a file with no brushes, loaded",
-    steps: [["fresh page"], ["load no brushes"]],
-  },
-};
+export const BROKEN_BY_LOADING: Record<string, { name: string; steps: [Step, string?][] }> = {};
 
 /** Takes one step inside the page. */
 export function takeStep(page: Page, step: Step, arg?: string) {

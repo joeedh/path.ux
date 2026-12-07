@@ -8,7 +8,7 @@ import {
 } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
-import { BrushTypes } from "../model/brush";
+import { BrushTypes, type Brush } from "../model/brush";
 
 import { checkAgain, paintCtx } from "./op_base";
 import { ACTIVE_BRUSH } from "./written";
@@ -42,7 +42,11 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
   }
 
   static canRun(ctx: ContextLike, toolop?: ToolOp): CanRunResult {
-    const brush = paintCtx(ctx).tools.brush;
+    // a loaded file is repaired to hold a brush, so this guards only a model built in code
+    const brush = paintCtx(ctx).tools.brush as Brush | undefined;
+    if (brush === undefined) {
+      return { reason: "There is no brush." };
+    }
     const dir = (toolop as StepRadiusOp | undefined)?.inputs.dir.getValue() ?? 1;
 
     if (dir > 0 && brush.radius >= MAX_RADIUS) {

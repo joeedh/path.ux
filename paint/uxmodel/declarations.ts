@@ -252,11 +252,9 @@ function invariants(p: PathPreds): InvariantDecl[] {
       why: "needsSelection tests only the active layer (shape_common.ts:57-64), and then DeleteShapesOp removes the selected ids from the active layer alone (shape_ops.ts:478-481), DuplicateShapesOp copies every selected shape into the active layer (shape_ops.ts:530-538), and CopyShapesOp copies selected shapes whatever their layer (clipboard_ops.ts:48)",
     },
     {
-      id             : "has-a-brush",
-      holds          : p.nonEmpty("tools.brushes"),
-      why: "tools.brush reads the first brush when the active one is missing (toolsettings.ts:84-86), and StepRadiusOp.canRun and exec (brush_ops.ts:41-48, 61-62), StrokeOp.fromBrush (stroke.ts:99) and the canvas's redraw check (canvas_editor.ts:357) read its fields with no test",
-      brokenByLoading:
-        "a file whose tool settings hold no brushes: readObjects keeps them as saved (appstate.ts:25-43)",
+      id   : "has-a-brush",
+      holds: p.nonEmpty("tools.brushes"),
+      why: "tools.brush reads the first brush when the active one is missing (toolsettings.ts), and StrokeOp.fromBrush (stroke.ts:99) and the canvas's redraw check (canvas_editor.ts:357) read its fields with no test; a file with no brushes is given the default ones as it loads (ToolSettings.repairLoaded)",
     },
   ];
 }

@@ -16,7 +16,10 @@ type Answer = { reason: string; later: boolean };
  * The closed commands no driven state shows on one side, with why that side is out of reach.
  * The keys are the command and the side the states never reach.
  */
-const ONE_SIDED: Record<string, string> = {};
+const ONE_SIDED: Record<string, string> = {
+  "layer.duplicate() false":
+    "it refuses only with no active layer, and a file with none is given one as it loads (F2)",
+};
 
 /** Each term's value as the model reads it. A list reads as its members' keys, in order. */
 async function envOf(page: Page, terms: readonly Term[]) {
