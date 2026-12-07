@@ -272,6 +272,52 @@ export function selectionSteps(model: Model): CustomRule {
   };
 }
 
+/** The keys that end a typed value in a field: Escape drops it, and the others commit it. */
+const END_KEYS = new Set(["key Return", "key Enter", "key Escape", "key Tab", "key shift+Tab"]);
+
+/** The path a tool started outside every input was written through, as the recorder names it. */
+const ROUTE = /by widget (\S+)$/;
+
+/** The key inputs typed into one field, and the undo steps placed on them. */
+interface TypedRun {
+  readonly field: string;
+  readonly first: number;
+  steps: number;
+  ended: boolean;
+  /** An input whose step may be this typing's, but which the trace does not say. */
+  unsure?: number;
+}
+
+/**
+ * Whose step an input left: a field's typing, someone else's (`null`), or unknown (`undefined`).
+ * A path the recorder names decides first; then the field a key is typed into; then the input.
+ */
+function stepOwner(event: TraceEvent, from: string | undefined, to: string | undefined) {
+  const route = ROUTE.exec(event.takenBy)?.[1].replace(/\[\d+\]/g, "[n]");
+  if (route !== undefined) {
+    return { field: `prop:${route}`, byPath: true };
+  }
+  if (event.input.startsWith("edit ")) {
+    // a press that takes the focus into a field's text box writes nothing itself, so its step is
+    // the commit of the field it took the focus from; a press that leaves the focus is a drag
+    const pressed = event.input.slice("edit ".length);
+    return to === pressed && from !== undefined && from !== pressed
+      ? { field: from, byPath: false }
+      : null;
+  }
+  if (event.command !== undefined) {
+    // a command's step is its own unless a blur that may commit a field shares the input; a key
+    // typed into a field is the field's, and one with no field focused is the command's
+    if (!event.input.startsWith("key ")) {
+      return from !== undefined && to !== from ? undefined : null;
+    }
+    if (from === undefined) {
+      return null;
+    }
+  }
+  return from === undefined ? undefined : { field: from, byPath: false };
+}
+
 /** U25: typing one value into a field leaves at most one undo step. */
 export function typedValueSteps(model: Model): CustomRule {
   const cur = termOf(model, "toolstack.cur");
@@ -279,29 +325,65 @@ export function typedValueSteps(model: Model): CustomRule {
     kind                : "custom",
     id                  : "paint.typed-value-steps",
     why: "A value typed and committed once is one change, and undo should take it back at once.",
-    text: "The inputs that arrive while a field has focus leave at most one undo step",
+    text: "The keys typed into one field, up to the key or the blur that ends them, leave at most one undo step, wherever the recorder puts the steps",
     reads               : { terms: [cur] },
     accountsForUnsettled: true,
     check: (_model, { trace }) => {
-      // each run of inputs that arrive while one field has focus is one typed value
-      const runs: { field: string; first: number; steps: number }[] = [];
-      for (const { event, i } of settled(trace)) {
-        const field = event.before.focus;
-        const last = runs.at(-1);
-        if (field === undefined) {
-          continue;
+      const runs: TypedRun[] = [];
+      const last = new Map<string, TypedRun>();
+      // the runs the last blur ended, which a step no input names may still belong to until the
+      // next key, pointer or edit input; a late commit is a tool its widget's path names
+      let blurred: TypedRun[] = [];
+      // every input is read, settled or not: a field that writes each key leaves its steps in
+      // inputs still waiting on their tools
+      const events = trace ?? [];
+      events.forEach((event, i) => {
+        const from = event.before.focus;
+        const to = event.after.focus;
+        if (!event.input.startsWith("other ")) {
+          blurred = [];
         }
-        const run = last?.field === field ? last : { field, first: i, steps: 0 };
-        if (run !== last) {
+        if (
+          event.input.startsWith("key ") &&
+          from !== undefined &&
+          last.get(from)?.ended !== false
+        ) {
+          const run: TypedRun = { field: from, first: i, steps: 0, ended: false };
           runs.push(run);
+          last.set(from, run);
+          blurred = [];
         }
-        run.steps += rise(event, cur);
-      }
+        const steps = rise(event, cur);
+        const owner = steps === 0 ? null : stepOwner(event, from, to);
+        if (owner === undefined) {
+          for (const run of [...blurred, ...(from === undefined ? [] : [last.get(from)])]) {
+            if (run !== undefined) {
+              run.unsure ??= i;
+            }
+          }
+        } else if (owner !== null) {
+          const run = owner.byPath
+            ? [...last.values()].find((r) => r.field.endsWith(owner.field))
+            : last.get(owner.field);
+          if (run !== undefined && (owner.byPath || !run.ended)) {
+            run.steps += steps;
+          }
+        }
+        const left = from === undefined ? undefined : last.get(from);
+        if (left !== undefined && !left.ended && to !== from) {
+          left.ended = true;
+          blurred = END_KEYS.has(event.input) ? [] : [left];
+        }
+      });
       return runs.map((run) => ({
-        ok     : run.steps <= 1,
-        subject: `${run.field} from input ${run.first}`,
-        message: `typing one value left ${run.steps} undo steps`,
-        tier   : "trace",
+        ok       : run.steps <= 1,
+        undecided: run.steps <= 1 && run.unsure !== undefined,
+        subject  : `${run.field} from input ${run.first}`,
+        message:
+          run.unsure === undefined
+            ? `typing one value left ${run.steps} undo steps`
+            : `typing one value left ${run.steps} undo steps the trace places, and input ${run.unsure} (${events[run.unsure].input}) left one it does not place`,
+        tier     : "trace",
       }));
     },
   };

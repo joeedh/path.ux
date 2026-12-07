@@ -16,6 +16,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - the visibility toggle's missing `calcUndoMem`;
   - a `button-x` runs its `onclick` on a mouse click while it is disabled, for every button that does not follow `canRun` (F1);
   - `saveAppFile` sets and clears `saveRunning` with no notification (app_ops.ts:123-127);
+  - a built number field writes each typed key after `realtime = false`, through two writers: the composite's handler, chosen in `init()` (ui_numsliders.ts:2029), and the inner textbox (ui_textbox.ts:72-74) until `updateTextBox` copies the outer `realtime` in. The smallest library change covers both: the handler tests `realtime` when called, and the inner textbox takes the outer value as `realtime` is set. Pinned in faults_pinned.spec.ts; F18 works around it with `typedOnEnter`;
   - a property copied as a tool's input carries the model's change callbacks (controller_ops.ts:148), and `DataPathSetOp.foldFrom` fires them with no `dataref` (controller_ops.ts:197). F27 makes the app's callback tolerate it;
   - an icon enum's button shows its item's name instead of the description it was given, because `checkenumImpl` (container_enum.ts) looks the description up by the key read as a number. A right fix uses the description only where one was given: `EnumProperty` fills every other one with a name made from the key (enum.ts:207), which would replace a name set by `.uiNames()`. Pinned in faults_pinned.spec.ts; F13 sets the text in the app.
 - **Not a fault:** "a press on the active layer's row runs nothing" (faults_pinned.spec.ts:66). `_setActive` returns early on purpose (layer_list.ts:353-358), because `layer.set_active` on the active layer would push an undo step that does nothing. What the pin records is a gap of the model: the row family cannot declare its command. The pin should be renamed so that it no longer says FAULT, and it should keep asserting today's behaviour.
@@ -214,8 +215,26 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 - The pressure test is right: the slider copies its `realtime` into its textbox on every update (ui_numsliders.ts:2083-2087), and `NO_REALTIME` on the property stops the drag preview.
 - **The fix tried first:** set the `realtime="false"` attribute on the composite `numslider-textbox-x` before it builds. The inner slider reads its own attribute and stays live, while the textbox commits on Enter or blur (:2033-2039). This is untested.
 - **If it does not hold:** one typed value as one step costs the drag preview, and the coordinator chooses.
-- **Fields:** the shape's x1 to y2, the shape's stroke width, and `tools.strokeWidth`.
+- **Fields:** the shape's x1 to y2, the shape's stroke width, `tools.strokeWidth`, and the layer's opacity.
 - **Pins:** U25.
+- **Status: done** on `uxmodel-fix-undo`, in the app, as review 59 found it could be.
+  - The attribute alone did not hold. `Container.prop` ends with `self._add(ret); ret.checkInit();` (container_prop.ts:504-505), so `init()` has already wired `textbox.on_change = apply_textbox` (ui_numsliders.ts:2029-2031) by the time the app can set `realtime`.
+  - `typedOnEnter` in paint/editors/typed_number.ts sets `realtime` false on the field and on its inner textbox, and clears the textbox's `on_change`. It narrows the widget to `SliderWithTextbox`, which `path.ux` exports with `_textbox` public. It throws if the widget is none, or has no inner slider or end handler, so a change in the library fails loudly. It goes when the library change described under the library faults lands.
+  - Review 60: a second typed value folded into the first, because the commit goes through the inner slider with the same id and undo generation. The helper wraps the textbox's end handler, the only hook around the commit, and calls the slider's `undoBreakPoint()` before and after it.
+  - Seven fields use it: the shape's x1 to y2 and stroke width, `tools.strokeWidth`, and the layer's opacity.
+  - Review 62: typing 0.5 into opacity and pressing Enter left 4 steps, on `master` and on the branch. The brush's radius, spacing and strength leave none, being no undo steps (U27). The document's size is read-only.
+  - playwright/paint/typed_values.spec.ts pins, for each field:
+    - typing then Enter writes once, at Enter, as one step;
+    - a blur while typing does the same;
+    - Escape while typing writes nothing and leaves no step;
+    - a drag keeps the model on the slider at a middle move and at the release, as one step;
+    - two typed values are two steps, undone one at a time;
+    - a typed value next to a drag, before it or after it, makes two steps;
+    - Tab writes the value as one step, and a value that is no number writes nothing.
+    - `tools.strokeWidth` is `noUndo` and leaves no step in any of these cases.
+  - `paint.typed-value-steps` places each step by the path the recorder names, then by the field a key is typed into, then by the focus. typed_value_steps.spec.ts records honest sessions with no finding, and fields made to misbehave in the page with one.
+  - Pinned, not fixed (owner's decision): a click on the canvas takes no focus, so a typed value stays in its field unwritten, and the next key, such as B, is typed into it. Only a click that rebuilds the panel commits.
+  - The library fault stays pinned in faults_pinned.spec.ts on an opacity field the test builds in the Layers editor's place. The pin first checks that the field has no helper, then sets `realtime` false on it and finds a typed key written before Enter. A flip need not mean both writers are fixed, so check the helper against the library before removing it.
 
 **F19. Brush settings undo alike (U27): waits for the owner.** Neither option is built.
 
@@ -305,5 +324,5 @@ F19 waits for the owner.
 
 1. Does the trace mark a bound control's edit as a command that ran? If it does, `paint.refusal-clears` expects F3 to clear the refusal in `foldOrExec` too, and the controls' writes would then need `lastRefusal`.
 2. Does a `route` rule with a `scope` count a route in the screen keymap (F5, F6)? **Yes.** `checkRoute` keeps a route whose scope `model.reaches` from the rule's scope (check_routes.ts:225). `reaches` is true when the route's scope or a scope above it is the rule's scope or has the kind `header` (model.ts:623), and the adapter adds the `screen` scope as a header (build.ts:364). The hotkey is then judged from the rule's scope through `keyOrder`, which puts the screen keymap after that scope's own chain (keys.ts:49-51). So the route counts wherever no earlier keymap of the scope always takes the chord. The rules stand as written.
-3. Does the `realtime` attribute on the composite slider keep the drag live (F18)?
+3. Does the `realtime` attribute on the composite slider keep the drag live (F18)? **Yes, and alone it does not stop typing from writing each key.** See F18.
 4. Should the recorder carry a pointer id, so that a second pointer's moves are not read as moves of the running gesture (F24)?

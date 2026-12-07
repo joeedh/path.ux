@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { screenPasses } from "./app";
+import { nextFrames, screenPasses } from "./app";
 
 // What the paint app shows, read from the page with no help from the adapter, for
 // uxmodel_schema.spec.ts to hold the adapter's model against
@@ -332,4 +332,14 @@ export function drawnPaths(page: Page) {
     visit(document.body, "screen");
     return { shown: [...out].sort(), hidden: [...built].filter((p) => !out.has(p)).sort() };
   }, TAGS);
+}
+
+/** Clicks into the field bound to `path` and types `text`, one key a frame. */
+export async function typeInto(page: Page, path: string, text: string) {
+  const box = await boundAt(page, path, "textbox-x");
+  await page.mouse.click(box.x, box.y);
+  for (const chord of ["Control+a", ...text]) {
+    await page.keyboard.press(chord);
+    await nextFrames(page);
+  }
 }

@@ -215,6 +215,8 @@ export interface CustomEvidence {
  */
 export interface CustomResult {
   readonly ok: boolean;
+  /** The rule could not tell from its evidence; the finding is unverified, whatever `ok` says. */
+  readonly undecided?: boolean;
   readonly subject: string;
   readonly message: string;
   /** The evidence the result was read from. Absent means the model alone. */

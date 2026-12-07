@@ -10,6 +10,7 @@ import {
 
 import { makeEditorBody } from "../editor_body";
 import { setButtonText } from "../button_text";
+import { typedOnEnter } from "../typed_number";
 import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
@@ -138,7 +139,7 @@ paint.LayersEditor {
 
     con.clear();
     if (id !== undefined && this.doc?.getLayer(id)) {
-      con.prop(`doc.layers[${id}].opacity`);
+      typedOnEnter(con.prop(`doc.layers[${id}].opacity`));
     }
   }
 

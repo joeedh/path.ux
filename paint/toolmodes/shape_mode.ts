@@ -13,6 +13,7 @@ import {
 import { PaintIcons } from "../core/icon_ids";
 import { ToolPaths } from "../core/toolpaths";
 import { describeIconEnum, setButtonText } from "../editors/button_text";
+import { typedOnEnter } from "../editors/typed_number";
 import { ShapeTypes } from "../model/shape";
 import { ShapeTools, ToolModes } from "../model/toolsettings";
 import { paintCtx } from "../ops/op_base";
@@ -275,7 +276,7 @@ export class ShapeMode extends ToolMode {
     defaults.prop("tools.fill");
     defaults.prop("tools.useStroke");
     defaults.prop("tools.stroke");
-    defaults.prop("tools.strokeWidth");
+    typedOnEnter(defaults.prop("tools.strokeWidth"));
 
     const hint = con.label("Select a shape to edit it here.");
     shapePanels.set(con, { hint, id: undefined });
@@ -315,12 +316,19 @@ export class ShapeMode extends ToolMode {
   }
 }
 
+// the shape's number fields, whose typed value is one step (F18)
+const NUMBER_FIELDS = new Set(["x1", "y1", "x2", "y2", "strokeWidth"]);
+
 /** The active shape's panel, its widgets first bound to the shape `id`. */
 function buildShapePanel(con: Container<ContextLike>, id: number): ShapePanel["shape"] {
   const panel = con.panel("Shape");
   const fields: [Element, string][] = [];
   for (const field of SHAPE_FIELDS) {
-    fields.push([panel.prop(shapePath(id, field)), field]);
+    const widget = panel.prop(shapePath(id, field));
+    if (NUMBER_FIELDS.has(field)) {
+      typedOnEnter(widget);
+    }
+    fields.push([widget, field]);
   }
 
   const order = panel.row();

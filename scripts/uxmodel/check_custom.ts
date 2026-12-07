@@ -173,7 +173,7 @@ export function checkCustom(frame: Frame, rule: CustomRule): Finding[] {
     return {
       rule  : rule.id,
       status:
-        absent || unread || stray
+        absent || unread || stray || result.undecided === true
           ? "unverified"
           : !result.ok
             ? "violated"

@@ -3,7 +3,7 @@ import { type Page } from "@playwright/test";
 import { docToPage, expect, nextFrames, openApp, screenPasses, test } from "./app";
 import { finish, rows, type Finished, run, shapeSetup, startProbe, touchScreen } from "./gestures";
 import { canvasViews, commandAt, pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
-import { openRows } from "./uxmodel_dom";
+import { openRows, typeInto } from "./uxmodel_dom";
 import { openReader } from "./uxmodel_states";
 
 // Faults of the paint app's Layers list and canvas, pinned as the app behaves today. The step
@@ -416,4 +416,101 @@ test("FAULT: an icon enum's button shows its item's name, not the description it
     ["tools.mode[PAINT]", "Paint"],
     ["tools.mode[SHAPE]", "Shape"],
   ]);
+});
+
+// two writers send each key: the composite's handler, chosen in init() (ui_numsliders.ts:2029),
+// and the inner textbox until it is updated; a flip need not mean both are fixed
+test("FAULT: a built number field still writes each typed key after realtime = false, through two writers (check typedOnEnter against the library before removing it)", async ({
+  page,
+}) => {
+  await openApp(page);
+  const path = await page.evaluate(
+    () => `doc.layers[${(window as unknown as FaultWindow).C.doc.activeLayer}].opacity`
+  );
+  await screenPasses(page);
+  // the test builds its own opacity field, without typedOnEnter, in the Layers editor's place
+  const built = await page.evaluate((path) => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    type Field = Element & { realtime: boolean; _textbox: { on_change: unknown } };
+    type Props = { clear(): void; prop(path: string): Field };
+    const editor = all(document).find((el) => el.tagName.toLowerCase() === "paint-layers-editor-x");
+    const con = (editor as unknown as { _activeProps: Props })._activeProps;
+    con.clear();
+    const field = con.prop(path);
+    const before = {
+      realtime: field.realtime,
+      handler : typeof field._textbox.on_change === "function",
+    };
+    field.realtime = false;
+    return before;
+  }, path);
+  expect(built).toEqual({ realtime: true, handler: true });
+  await screenPasses(page);
+  const start = await page.evaluate((path) => {
+    const C = (window as unknown as { C: { api: { getValue(c: unknown, p: string): unknown } } }).C;
+    return C.api.getValue(C, path);
+  }, path);
+  await typeInto(page, path, "0.5");
+  const value = await page.evaluate((path) => {
+    const C = (window as unknown as { C: { api: { getValue(c: unknown, p: string): unknown } } }).C;
+    return C.api.getValue(C, path);
+  }, path);
+  // written before Enter
+  expect(start).not.toBe(0.5);
+  expect(value).toBe(0.5);
+});
+
+// a click on the canvas takes no focus, so a field with a typed value keeps it uncommitted; the
+// shape's x1 to y2 and stroke width do the same when the click leaves the panel built (on the
+// selected shape), and tools.strokeWidth on any click. Owner's decision, on the task list
+test("FAULT: a click on the canvas leaves a typed opacity in its field: the focus stays, nothing is written, and B is typed into it", async ({
+  page,
+}) => {
+  await openApp(page);
+  const path = await page.evaluate(async () => {
+    const C = (window as unknown as FaultWindow).C;
+    await C.api.execTool(C, "toolmode.set(mode='SHAPE')");
+    await C.api.execTool(C, "layer.add(type='VECTOR')");
+    await C.api.execTool(C, "shape.add(x1=100 y1=100 x2=300 y2=250)");
+    return `doc.layers[${C.doc.activeLayer}].opacity`;
+  });
+  await screenPasses(page);
+  const read = () =>
+    page.evaluate((path) => {
+      type Read = {
+        C: { api: { getValue(c: unknown, p: string): unknown }; tools: { mode: unknown } };
+      };
+      const C = (window as unknown as Read).C;
+      const all = (root: ParentNode): Element[] =>
+        Array.from(root.querySelectorAll("*")).flatMap((el) => [
+          el,
+          ...(el.shadowRoot ? all(el.shadowRoot) : []),
+        ]);
+      const box = all(document).find(
+        (el) =>
+          el.tagName.toLowerCase() === "textbox-x" &&
+          el.getAttribute("datapath") === path &&
+          (el as HTMLElement).checkVisibility()
+      ) as (Element & { dom: HTMLInputElement }) | undefined;
+      return {
+        focused: box?.shadowRoot?.activeElement === box?.dom,
+        text   : box?.dom.value,
+        value  : C.api.getValue(C, path),
+        mode   : C.tools.mode,
+      };
+    }, path);
+  const before = await read();
+  await typeInto(page, path, "0.25");
+  const at = await docToPage(page, 600, 500);
+  await page.mouse.click(at.x, at.y);
+  await screenPasses(page);
+  expect(await read()).toEqual({ ...before, focused: true, text: "0.25" });
+  // B is the paint mode's key, and it goes into the field instead
+  await page.keyboard.press("b");
+  await screenPasses(page);
+  expect(await read()).toEqual({ ...before, focused: true, text: "0.25b" });
 });

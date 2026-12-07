@@ -390,7 +390,7 @@ test("U24: locking and hiding the active layer are edits and not selection steps
   ]);
 });
 
-test("FAULT U25: typing a number leaves an undo step for each key", async ({ page }) => {
+test("U25: a typed number is one undo step (F18)", async ({ page }) => {
   await startSession(page, app, async () => {
     await reviewDocument(page);
     await run(page, "shape.select_all()");
@@ -399,12 +399,17 @@ test("FAULT U25: typing a number leaves an undo step for each key", async ({ pag
     () => (window as unknown as { C: { doc: { activeShape: number } } }).C.doc.activeShape
   );
   await clickAt(page, boundAt(page, `doc.shapes[${field}].x1`, "textbox-x"));
-  for (const chord of ["Control+a", "5", "0", "Enter", "Control+z", "Control+z"]) {
+  const before = await stackTop(page);
+  for (const chord of ["Control+a", "5", "0", "Enter"]) {
     await key(page, chord);
   }
+  // the typed number is one step, which one Ctrl+Z takes back
+  expect((await stackTop(page)) - before).toBe(1);
+  await key(page, "Control+z");
+  await key(page, "Control+z");
   const done = await finishSession(page, app, "U25");
   log("U25", done.findings);
-  expect(subjects(done.findings, "paint.typed-value-steps").length).toBe(1);
+  expect(subjects(done.findings, "paint.typed-value-steps")).toEqual([]);
 });
 
 test("U26: each nudge of a held arrow key is a step", async ({ page }) => {
