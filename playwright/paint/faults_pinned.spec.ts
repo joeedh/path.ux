@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, nextFrames, openApp, screenPasses } from "./app";
+import { docToPage, expect, nextFrames, openApp, screenPasses, test } from "./app";
 import { finish, rows, type Finished, run, shapeSetup, startProbe, touchScreen } from "./gestures";
 import { canvasViews, commandAt, pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
 import { openRows } from "./uxmodel_dom";

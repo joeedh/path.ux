@@ -23,6 +23,8 @@ dist/example
 dist/paint
 paint/dist/
 paint/artifacts/
+# the paint specs' traces under UXMODEL_RECORD_SPECS=1 (playwright/paint/spec_traces.ts)
+playwright/paint/spec-traces/
 
 # Declaration output of `pnpm run emitTypes` and the scratch decl configs; the package
 # build regenerates it and nothing reads a committed copy.

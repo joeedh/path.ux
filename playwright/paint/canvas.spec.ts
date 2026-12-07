@@ -1,6 +1,13 @@
-import { expect, test } from "@playwright/test";
-
-import { docToPage, drag, nextFrames, openApp, paintedPixels, type PaintWindow } from "./app";
+import {
+  docToPage,
+  drag,
+  expect,
+  nextFrames,
+  openApp,
+  paintedPixels,
+  test,
+  type PaintWindow,
+} from "./app";
 
 // The canvas in Chromium: painting, undo, a single dab, two views of one document, and
 // panning with Space held. Run `pnpm run build` first, since the page loads paint/dist/app.js

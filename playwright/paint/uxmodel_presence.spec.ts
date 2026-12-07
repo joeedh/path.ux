@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { PLAYWRIGHT_HOST } from "../location";
-import { nextFrames } from "./app";
+import { expect, nextFrames, test } from "./app";
+import { gotoApp } from "./spec_traces";
 
 // The shape panel's presence condition, `tools.mode = SHAPE and doc.activeShape is not empty`,
 // held against the page in a state the adapter does not drive: a selection whose active shape
@@ -44,7 +45,7 @@ function drawnShapeFields(page: Page) {
 }
 
 test("the shape panel shows exactly while a shape is active in shape mode", async ({ page }) => {
-  await page.goto(READER_PAGE);
+  await gotoApp(page, READER_PAGE);
   await page.waitForFunction(() =>
     (window as unknown as { C?: PageCtx }).C?.screen?.sareas.some((s) => s.area?.view?.canvas.width)
   );

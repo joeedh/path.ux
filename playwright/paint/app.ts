@@ -1,8 +1,27 @@
-import type { Page } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 
 import { PAINT_PAGE } from "../location";
+import { beginTest, endTest, gotoApp } from "./spec_traces";
 
-// helpers the paint app's specs share: opening the app, frames, document coordinates, a drag
+// helpers the paint app's specs share: the test fixture, opening the app, frames, document
+// coordinates, a drag
+
+export { expect } from "@playwright/test";
+
+/**
+ * The paint specs' `test`. With UXMODEL_RECORD_SPECS=1 each test's own page is recorded, as
+ * playwright/paint/spec_traces.ts says; otherwise it is Playwright's own.
+ */
+export const test = base.extend<{ specTrace: void }>({
+  specTrace: [
+    async ({ page }, use, info) => {
+      beginTest(page, info);
+      await use();
+      await endTest();
+    },
+    { auto: true },
+  ],
+});
 
 export type CanvasEditorLike = {
   panX: number;
@@ -24,7 +43,7 @@ export type PaintWindow = {
 };
 
 export async function openApp(page: Page) {
-  await page.goto(PAINT_PAGE);
+  await gotoApp(page, PAINT_PAGE);
   await page.waitForFunction(() => {
     const C = (window as unknown as Partial<PaintWindow>).C;
     return C?.screen?.sareas.some((s) => s.area?.view?.canvas.width);

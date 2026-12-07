@@ -1,9 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { evalPred, termsOf, type Pred, type Term } from "../../scripts/uxmodel/predicate";
-import { nextFrames } from "./app";
+import { expect, nextFrames, test } from "./app";
 import { termValues } from "./uxmodel_dom";
 import { CLOSED, OPAQUE, openReader, STATES, takeStep, type ReaderWindow } from "./uxmodel_states";
 

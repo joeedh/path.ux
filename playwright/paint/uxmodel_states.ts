@@ -2,6 +2,7 @@ import { type Page } from "@playwright/test";
 
 import { PLAYWRIGHT_HOST } from "../location";
 import { nextFrames } from "./app";
+import { gotoApp } from "./spec_traces";
 
 // The states the paint app is driven through to test its model, shared by the requires spec and
 // the snapshot spec. Run `pnpm run build` first
@@ -95,8 +96,8 @@ export type Step =
  */
 export const STATES: { name: string; steps: [Step, string?][]; enabled: string[] }[] = [
   {
-    name: "fresh, paint mode",
-    steps: [],
+    name   : "fresh, paint mode",
+    steps  : [],
     enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, ...PAINTS],
   },
   {
@@ -397,7 +398,7 @@ export function takeStep(page: Page, step: Step, arg?: string) {
 }
 
 export async function openReader(page: Page) {
-  await page.goto(READER_PAGE);
+  await gotoApp(page, READER_PAGE);
   await page.waitForFunction(() =>
     (window as unknown as Partial<ReaderWindow>).C?.screen?.sareas.some(
       (s) => s.area?.view?.canvas.width

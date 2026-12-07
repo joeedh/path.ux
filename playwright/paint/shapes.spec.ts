@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, drag, nextFrames, openApp } from "./app";
+import { docToPage, drag, expect, nextFrames, openApp, test } from "./app";
 
 // Shape mode end to end: drawing, selecting by click and by box, moving, the Layers
 // editor's shape rows, and the mode's controls in the header. Run `pnpm run build` first

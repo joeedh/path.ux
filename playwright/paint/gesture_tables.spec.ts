@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, drag, nextFrames } from "./app";
+import { docToPage, drag, expect, nextFrames, test } from "./app";
 import {
   expectClean,
   finish,

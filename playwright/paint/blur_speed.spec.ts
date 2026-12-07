@@ -1,6 +1,6 @@
-import { test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, openApp } from "./app";
+import { docToPage, openApp, test } from "./app";
 
 // Design 4.4's speed check: a blur stroke of radius 100 at the default spacing on the
 // default 1024 × 768 document, against a target of 30 frames a second. It measures rather

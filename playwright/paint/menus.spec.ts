@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, openApp } from "./app";
+import { docToPage, expect, openApp, test } from "./app";
 
 // Every row of the main menu whose command a live keymap binds shows that key. Each menu is
 // opened in paint mode and again in shape mode, whose keymaps differ. Run `pnpm run build` first

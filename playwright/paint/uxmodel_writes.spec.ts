@@ -1,9 +1,9 @@
 import fs from "fs";
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { schemaFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
-import { nextFrames, screenPasses } from "./app";
+import { expect, nextFrames, screenPasses, test } from "./app";
 import { pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
 import { openReader, STATES, takeStep, type ReaderWindow, type Step } from "./uxmodel_states";
 

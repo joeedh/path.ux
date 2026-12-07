@@ -1,10 +1,9 @@
 import fs from "fs";
-import { expect, test } from "@playwright/test";
 
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { termsOf } from "../../scripts/uxmodel/predicate";
-import { nextFrames } from "./app";
+import { expect, nextFrames, test } from "./app";
 import { CLOSED, openReader, STATES, takeStep, type ReaderWindow } from "./uxmodel_states";
 
 // What each closed precondition's canRun reads in the driven states, held against what the terms

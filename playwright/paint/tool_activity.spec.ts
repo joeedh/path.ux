@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, nextFrames } from "./app";
+import { docToPage, expect, nextFrames, test } from "./app";
 import { openReader } from "./uxmodel_states";
 
 // The library's tool events in the running app: each route names itself, and each input

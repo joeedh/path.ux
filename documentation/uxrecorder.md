@@ -41,6 +41,21 @@ model problems to a table with a reason for each (playwright/paint/uxmodel_recor
   `paint_canvas/surface:view`. Without one the recorder uses the model's one surface of the scope,
   and records no pointer input where there is none.
 
+## Recording the paint specs
+
+- `UXMODEL_RECORD_SPECS=1` records the paint app's own Playwright specs. The `test` that
+  playwright/paint/app.ts exports carries a fixture that decides for each test, and
+  playwright/paint/spec_traces.ts does the rest.
+- A recorded test's own page loads paint/uxmodel/index.html, which is the app with the recorder,
+  in place of the app's page. Each load saves the trace of the load before it, and the test's end
+  saves the last one. The schema is read once in each worker, on a page of its own, because the
+  reader drives the app through states.
+- The recorder's own specs are not recorded, since they record for themselves. A test whose title
+  or group names a planted fault is not recorded either, and neither is a page a test opens besides
+  its own. A pinned `FAULT` test is recorded, and its file says so.
+- The traces go to `UXMODEL_SPEC_TRACES`, or playwright/paint/spec-traces, which git ignores. Each
+  file holds `{ test: { file, title, fault, part }, trace }`.
+
 ## One record for each input
 
 | Input                          | Recorded as                 | When                                                                                                                                       |

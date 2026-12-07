@@ -1,13 +1,13 @@
 import fs from "fs";
 import path from "path";
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { schemaText } from "../../scripts/uxmodel/emit";
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { predText } from "../../scripts/uxmodel/predicate";
 import { PLAYWRIGHT_HOST } from "../location";
-import { nextFrames } from "./app";
+import { expect, nextFrames, test } from "./app";
 import {
   boundAt,
   menuRowAt,
@@ -16,6 +16,7 @@ import {
   settledControls,
   termValues,
 } from "./uxmodel_dom";
+import { gotoApp } from "./spec_traces";
 
 // The paint app's UX model, read in the page by paint/uxmodel, against what the app shows in
 // each driven state, against tables written from the app's source, and against one real input
@@ -194,7 +195,7 @@ const UNDESCRIBED = [
 const ISSUES: string[] = [];
 
 async function openReader(page: Page) {
-  await page.goto(READER_PAGE);
+  await gotoApp(page, READER_PAGE);
   await page.waitForFunction(() =>
     (window as unknown as Partial<ReaderWindow>).C?.screen?.sareas.some(
       (s) => s.area?.view?.canvas.width

@@ -1,6 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, memoryPickers, nextFrames, openApp, type PaintWindow } from "./app";
+import {
+  docToPage,
+  expect,
+  memoryPickers,
+  nextFrames,
+  openApp,
+  test,
+  type PaintWindow,
+} from "./app";
 
 // What a canvas listens to: the wheel over it, and the window's keys while it is active
 

@@ -1,6 +1,15 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, drag, memoryPickers, nextFrames, openApp, type MemoryFiles } from "./app";
+import {
+  docToPage,
+  drag,
+  expect,
+  memoryPickers,
+  nextFrames,
+  openApp,
+  test,
+  type MemoryFiles,
+} from "./app";
 
 // Files end to end in Chromium: a save and an open through the browser's file pickers, which
 // are replaced by ones that keep files in memory, and Export PNG. Run `pnpm run build` first

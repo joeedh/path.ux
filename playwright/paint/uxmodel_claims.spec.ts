@@ -1,11 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { check, rulesFor } from "../../scripts/uxmodel/check";
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
 import { PLAYWRIGHT_HOST } from "../location";
-import { nextFrames } from "./app";
+import { expect, nextFrames, test } from "./app";
+import { gotoApp } from "./spec_traces";
 
 // The checker's static tier, run here in Node on the schema the paint app emits. Only the
 // findings that judge a claim's bindings are asserted; the other rules' results belong to the
@@ -22,7 +23,7 @@ type ReaderWindow = {
 const EXPECTED: Record<string, string> = {};
 
 async function openReader(page: Page) {
-  await page.goto(READER_PAGE);
+  await gotoApp(page, READER_PAGE);
   await page.waitForFunction(() =>
     (window as unknown as Partial<ReaderWindow>).C?.screen?.sareas.some(
       (s) => s.area?.view?.canvas.width

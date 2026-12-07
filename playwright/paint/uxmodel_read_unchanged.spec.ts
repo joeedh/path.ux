@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
-import { screenPasses } from "./app";
+import { expect, screenPasses, test } from "./app";
 import { canvasViews, commandAt, pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
 import { boundAt, openRows } from "./uxmodel_dom";
 import { openReader } from "./uxmodel_states";

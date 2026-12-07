@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { docToPage, drag, nextFrames, openApp } from "./app";
+import { docToPage, drag, expect, nextFrames, openApp, test } from "./app";
 
 // The Properties and Layers editors in Chromium: the radius slider, a layer's visibility
 // toggle, renaming, and the layer buttons. Run `pnpm run build` first

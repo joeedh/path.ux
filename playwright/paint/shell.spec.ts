@@ -1,5 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./app";
 import { PAINT_PAGE } from "../location";
+import { gotoApp } from "./spec_traces";
 
 // The paint app's shell in Chromium: the editors, the main menu, splitting and hotkeys.
 // Run `pnpm run build` first, since the page loads paint/dist/app.js
@@ -25,7 +27,7 @@ async function openApp(page: Page) {
     w.showSaveFilePicker = dismissed;
   });
 
-  await page.goto(PAINT_PAGE);
+  await gotoApp(page, PAINT_PAGE);
   await page.waitForFunction(
     () => (window as unknown as Partial<PaintWindow>).C?.screen !== undefined
   );

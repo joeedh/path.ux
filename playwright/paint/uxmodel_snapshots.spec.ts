@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { measuredSizes } from "../../scripts/uxadapter/sizes";
 import { type SnapshotRead } from "../../scripts/uxadapter/snapshot";
@@ -9,7 +9,7 @@ import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { DESKTOP } from "../../scripts/uxmodel/machine";
 import { nodeId, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { and, eq, nonEmpty } from "../../scripts/uxmodel/predicate";
-import { nextFrames, screenPasses } from "./app";
+import { expect, nextFrames, screenPasses, test } from "./app";
 import {
   canvasInstance,
   canvasViews,
