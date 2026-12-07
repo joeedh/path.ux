@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { ROUTE_WAIVERS } from "./uxmodel_rules";
 import { openReader } from "./uxmodel_states";
+import { waivedLines } from "./uxmodel_trace_view";
 import {
   readApp,
   snapshotFindings,
@@ -59,6 +60,14 @@ test("every command with no menu or button route is waived, each with its reason
   expect(subjects(found, rule, "waived")).toEqual(ROUTE_WAIVERS.map((w) => w.subject).sort());
   // a waiver that excuses nothing is reported stale, as a violation of its rule
   expect(found.filter((f) => f.message.includes("does not report it"))).toEqual([]);
+});
+
+test("the views list each waived result with its waiver's reason", () => {
+  const lines = waivedLines([{ findings: found }]);
+  expect(lines).toHaveLength(ROUTE_WAIVERS.length);
+  expect(lines).toContain(
+    `house.every-command-is-visible | paint.stroke | ${ROUTE_WAIVERS.find((w) => w.subject === "paint.stroke")!.why}`
+  );
 });
 
 test("U6: Raise and Lower have Edit menu rows (F12)", () => {

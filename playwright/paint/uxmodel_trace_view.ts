@@ -128,6 +128,21 @@ function findingsOf(source: Source, schemaRead: ReturnType<typeof readSchema>, r
 
 type Found = { name: string; findings: readonly Finding[] };
 
+const WAIVED = "; waived: ";
+
+/**
+ * The waived results, one line each: the rule, the subject and the waiver's reason. Only a result
+ * found without a trace is listed, so no line turns on which inputs settled.
+ */
+export function waivedLines(all: readonly { findings: readonly Finding[] }[]): string[] {
+  const waived = all.flatMap(({ findings }) =>
+    findings.filter((f) => f.status === "waived" && f.tier !== "trace")
+  );
+  const line = (f: Finding) =>
+    `${f.rule} | ${f.subject} | ${f.message.slice(f.message.indexOf(WAIVED) + WAIVED.length)}`;
+  return [...new Set(waived.map(line))].sort();
+}
+
 const findingKey = (f: Finding) =>
   `${isWithdrawn(f) ? "withdrawn" : "violated"} | ${f.rule} | ${stableMessage(f.subject)} | ${stableMessage(f.message)}`;
 
@@ -222,7 +237,10 @@ function viewText(
   const broken = new Set(
     all.flatMap(({ name, findings }) =>
       findings
-        .filter((f) => f.status === "violated" || (isWithdrawn(f) && asserted(name)))
+        .filter(
+          (f) =>
+            f.status === "violated" || f.status === "waived" || (isWithdrawn(f) && asserted(name))
+        )
         .map((f) => f.rule)
     )
   );
@@ -245,10 +263,13 @@ function viewText(
     "## violated, and the withdrawals a recorder session asserts, with the sessions of each",
     ...keptText(kept, all.length),
     "",
+    "## waived: the rule, the subject and the waiver's reason",
+    ...waivedLines(all),
+    "",
     "## model problems",
     ...[...problems].sort(),
     "",
-    "## rules applied that were never violated, nor withdrawn where a recorder session asserts it",
+    "## rules applied that were never violated or waived, nor withdrawn where a recorder session asserts it",
     ...ids.filter((id) => !broken.has(id)).sort((a, b) => a.localeCompare(b)),
     "",
     "## unverified: the rule and the kind of reason",
