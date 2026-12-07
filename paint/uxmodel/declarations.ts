@@ -297,6 +297,21 @@ function availability(): Record<string, Availability> {
   return out;
 }
 
+/**
+ * Every command attempt clears the refusal the status line shows (PaintToolStack), so each entry
+ * that says what it writes names `lastRefusal` too. An entry that does not say is left alone.
+ */
+function withRefusalCleared(table: Record<string, Availability>): Record<string, Availability> {
+  return Object.fromEntries(
+    Object.entries(table).map(([id, entry]) => [
+      id,
+      entry.writes === undefined
+        ? entry
+        : { ...entry, writes: [...new Set([...entry.writes, "lastRefusal"])] },
+    ])
+  );
+}
+
 /** The protocols the app's editors claim, written by hand. */
 const claims: Declarations["claims"] = ["paint_canvas", "paint_layers"].map((scope) => ({
   protocol: Selection,
@@ -443,7 +458,7 @@ export const paintDeclarations: Declarations = {
   presenceConditions,
   conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
   invariants,
-  availability: { ...gestureAvailability(), ...availability() },
+  availability: withRefusalCleared({ ...gestureAvailability(), ...availability() }),
   claims,
   notClaimed,
   notModelled,

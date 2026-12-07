@@ -65,6 +65,9 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 - **The declaration.** `paintDeclarations.availability` passes the merged table through one map, which adds `lastRefusal` to every entry that declares `writes`. An entry with no `writes`, such as `app.undo()`, is left as it is.
   - This is what keeps `command-writes`, `conformance.writes`, `trace.declared-writes` and `paint.quiet-press.away` from reporting the write (the reviewer's scratch fix).
 - **Pins:** U12.
+- **What F3 leaves:**
+  - A refusal's text stays on the status line after a control edit that runs no command. For example, after a refusal and then a drag of the radius slider, the line still reads "Nothing to undo.". The trace records the drag with `ran=false`, so `paint.refusal-clears` is `unverified` there.
+  - Every command now declares `lastRefusal`, so `paint.quiet-press.away` excuses a change to it at a gesture press.
 
 **F4. Every reason ends with a period (U14).** S.
 

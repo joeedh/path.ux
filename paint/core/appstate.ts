@@ -1,6 +1,7 @@
 import { HotKey, message, simple, type KeyMap } from "path.ux";
 
 import { PaintContext } from "./context";
+import { PaintToolStack } from "./toolstack";
 import { buildDefaultLayout } from "./layout";
 import { ToolPaths } from "./toolpaths";
 import { PaintDocument } from "../model/document";
@@ -76,6 +77,9 @@ export class PaintAppState extends simple.AppState {
     this.fileExt = "pxpaint";
     this.defaultEditorClass = CanvasEditor;
 
+    const toolstack = new PaintToolStack();
+    toolstack.onAttempt = () => this.clearRefusal();
+    this.toolstack = toolstack;
     this.toolstack.enforceMemLimit = true;
     this.toolstack.memLimit = UNDO_MEMORY_LIMIT;
 
@@ -87,6 +91,14 @@ export class PaintAppState extends simple.AppState {
   showNotice(text: string) {
     if (this.screen) {
       message(this.screen, text);
+    }
+  }
+
+  /** Clears the refusal the status line shows, as every command attempt starts. */
+  clearRefusal() {
+    if (this.lastRefusal !== "") {
+      this.lastRefusal = "";
+      this.api.notifyChange("lastRefusal");
     }
   }
 

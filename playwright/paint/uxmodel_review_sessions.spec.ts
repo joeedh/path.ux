@@ -211,7 +211,7 @@ test("FAULT U10: over Properties and the menu bar, bound keys are let through to
   ]);
 });
 
-test("FAULT U12: a refusal stays in the status line after a command runs", async ({ page }) => {
+test("U12: a command that runs clears the refusal in the status line (F3)", async ({ page }) => {
   await startSession(page, app);
   const canvas = await onCanvas(page, 300, 300);
   await step(page, () => page.mouse.move(canvas.x, canvas.y));
@@ -224,7 +224,8 @@ test("FAULT U12: a refusal stays in the status line after a command runs", async
   await clickAt(page, rowAt(page, (await layerIds(page))[0]));
   const done = await finishSession(page, app, "U12");
   log("U12", done.findings);
-  expect(subjects(done.findings, "paint.refusal-clears").length).toBeGreaterThan(0);
+  expect(subjects(done.findings, "paint.refusal-clears")).toEqual([]);
+  expect(subjects(done.findings, "paint.refusal-clears", "observed").length).toBeGreaterThan(0);
 });
 
 test("D2: a stroke's press breaks quiet-press, and a waiver cannot name it", async ({ page }) => {
