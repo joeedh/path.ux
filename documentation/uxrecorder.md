@@ -55,6 +55,11 @@ model problems to a table with a reason for each (playwright/paint/uxmodel_recor
   its own. A pinned `FAULT` test is recorded, and its file says so.
 - The traces go to `UXMODEL_SPEC_TRACES`, or playwright/paint/spec-traces, which git ignores. Each
   file holds `{ test: { file, title, fault, part }, trace }`.
+- `UXMODEL_TRACE_RUN=1` runs playwright/paint/uxmodel_trace_run.spec.ts on what an earlier run
+  wrote: these traces, the recorder's sessions (`UXMODEL_TRACES`) and the snapshots
+  (`UXMODEL_SNAPSHOTS`). It holds what does not vary with timing to
+  tests/uxadapter/views/paint.trace_findings.txt, and writes the counts and the coverage to
+  `run-report.txt` beside the traces.
 
 ## One record for each input
 

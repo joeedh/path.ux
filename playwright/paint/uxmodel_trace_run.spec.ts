@@ -1,0 +1,378 @@
+import fs from "fs";
+import path from "path";
+import { expect, test } from "@playwright/test";
+
+import { check, type RuleSet } from "../../scripts/uxmodel/check";
+import {
+  commandWritesId,
+  exclusiveGestureId,
+  handlerClaimsOf,
+  type Finding,
+} from "../../scripts/uxmodel/check_frame";
+import { snapshotFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
+import { traceFromJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace";
+import { implId, type Model } from "../../scripts/uxmodel/model";
+import {
+  DeclaredWrites,
+  QuietPressTrace,
+  QuietRefusal,
+  RestoringRows,
+} from "../../scripts/uxmodel/library";
+import { SPEC_TRACE_DIR, type SpecTraceTest } from "./spec_traces";
+import { coverageText, type Coverage, traceCoverage } from "./uxmodel_trace_coverage";
+import { RESULTS } from "./uxmodel_recorder_results";
+import { withdrawn as isWithdrawn } from "./uxmodel_recorder_session";
+import { readSchema, runRules, type Taken } from "./uxmodel_run";
+
+// The first run of slice B: the rules of step 4.4 and every trace rule of the library, run in Node
+// on the paint specs' traces, the recorder's sessions and the snapshots of step 4.4. It reads what
+// earlier runs wrote, so it is skipped unless UXMODEL_TRACE_RUN=1; see documentation/uxrecorder.md
+
+const VIEW = "tests/uxadapter/views/paint.trace_findings.txt";
+const SESSIONS = process.env.UXMODEL_TRACES ?? "paint/artifacts/uxmodel/traces";
+const SNAPSHOTS = process.env.UXMODEL_SNAPSHOTS ?? "paint/artifacts/uxmodel/snapshots";
+/** Where the counts and the coverage go, which vary between runs and are not kept. */
+const REPORT = path.join(SPEC_TRACE_DIR, "run-report.txt");
+
+const TRACE_RULES = [QuietPressTrace, RestoringRows, DeclaredWrites, QuietRefusal];
+
+/** A body of evidence and the name the view gives it. */
+type Source =
+  { name: string; trace: TraceJSON } | { name: string; snapshot: Taken["read"]["snapshot"] };
+
+const readJSON = <T>(file: string): T => JSON.parse(fs.readFileSync(file, "utf8")) as T;
+const jsonIn = (dir: string) =>
+  fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith(".json") && !f.startsWith("schema"))
+        .sort()
+    : [];
+
+/** The recorder's sessions, without those that plant a fault in the recorder. */
+function sessionSources(): Source[] {
+  return jsonIn(SESSIONS)
+    .filter((f) => !/planted|^(keys|canvas|paste)-(?!unplanted)/.test(f))
+    .map((f) => ({
+      name : `session ${f.replace(/\.json$/, "")}`,
+      trace: readJSON(path.join(SESSIONS, f)),
+    }));
+}
+
+/** The paint specs' traces, one for each page load of a test. */
+function specSources(): Source[] {
+  return jsonIn(SPEC_TRACE_DIR).map((f) => {
+    const { test, trace } = readJSON<{ test: SpecTraceTest; trace: TraceJSON }>(
+      path.join(SPEC_TRACE_DIR, f)
+    );
+    const load = test.part > 0 ? ` (load ${test.part + 1})` : "";
+    const fault = test.fault ? " [pinned fault]" : "";
+    return { name: `spec ${test.file}: ${test.title}${load}${fault}`, trace };
+  });
+}
+
+function snapshotSources(): Source[] {
+  return jsonIn(SNAPSHOTS).map((f) => {
+    const taken = readJSON<Taken>(path.join(SNAPSHOTS, f));
+    return { name: `snapshot ${taken.name}`, snapshot: taken.read.snapshot };
+  });
+}
+
+/** A message with the parts that vary with timing taken out: input numbers, waits and counts. */
+function stableMessage(message: string): string {
+  return message
+    .replace(/: it was waiting on .*$/, "")
+    .replace(/\binputs? \d+\b/g, "input n")
+    .replace(/\b\d+ of \d+ input\(s\)/g, "some input(s)")
+    .replace(/\b\d+ (key )?input\(s\)/g, "some $1input(s)");
+}
+
+const SETTLING = "an input had not settled";
+const RUNNING = "a tool was still running";
+/** The kinds of reason that turn on how fast the inputs came, which differ from run to run. */
+const TIMED = new Set([SETTLING, RUNNING]);
+
+/** The kind of reason an unverified result gives, in words that do not vary with timing. */
+function reasonKind(f: Finding): string {
+  const m = f.message;
+  const kinds: [RegExp, string][] = [
+    [/had not settled/, SETTLING],
+    [/was still running when the input was recorded/, RUNNING],
+    [
+      /do(es)? not say what took|taker the trace does not name/,
+      "the trace does not say what took an input",
+    ],
+    [/names no instance/, "the input names no instance"],
+    [/an input the language has no word for/, "an input the language has no word for"],
+    [/a modifier alone/, "a modifier alone, which no keymap binds"],
+    [/declares no writes/, "a handler or command declares no writes"],
+    [/pending on one side only/, "an answer pending on one side only"],
+    [/recorded on one side only/, "a term recorded on one side only"],
+    [/no recorded input was compared|does not test it/, "nothing in the trace to test"],
+    [/the snapshot does not show the control/, "the control is not shown in the snapshot"],
+    [/has asked whether .* and has no answer/, "an answer pending in the snapshot"],
+    [
+      /only when a (snapshot|trace) is supplied|no snapshot was supplied/,
+      "the evidence is of the other kind",
+    ],
+    [/decided in opaque code|code the model cannot read/, "code the model cannot read"],
+    [/the snapshot does not record this state/, "a term the snapshot does not record"],
+  ];
+  return kinds.find(([re]) => re.test(m))?.[1] ?? `other: ${stableMessage(m).slice(0, 100)}`;
+}
+
+/** The findings of one body of evidence. */
+function findingsOf(
+  source: Source,
+  schemaRead: ReturnType<typeof readSchema>,
+  rules: ReturnType<typeof runRules>
+) {
+  const { model } = schemaRead;
+  if ("trace" in source) {
+    const trace = traceFromJSON(source.trace, schemaRead);
+    return { findings: check(model, rules, { trace }), trace };
+  }
+  const snapshot = snapshotFromJSON(source.snapshot, schemaRead);
+  return { findings: check(model, rules, { snapshot }), trace: undefined };
+}
+
+type Found = { name: string; findings: readonly Finding[] };
+
+const findingKey = (f: Finding) =>
+  `${isWithdrawn(f) ? "withdrawn" : "violated"} | ${f.rule} | ${stableMessage(f.subject)} | ${stableMessage(f.message)}`;
+
+/** Each violated result or withdrawal, by its key, with the sources it occurs in. */
+function keptFindings(all: readonly Found[], keep: (source: string, f: Finding) => boolean) {
+  const kept = new Map<string, Set<string>>();
+  for (const { name, findings } of all) {
+    for (const f of findings.filter((f) => keep(name, f))) {
+      const where = kept.get(findingKey(f)) ?? new Set<string>();
+      where.add(name);
+      kept.set(findingKey(f), where);
+    }
+  }
+  return kept;
+}
+
+function keptText(kept: Map<string, Set<string>>, everywhere: number): string[] {
+  return [...kept.keys()].sort().flatMap((key) => {
+    const where = [...kept.get(key)!].sort();
+    return [
+      key,
+      ...(where.length === everywhere ? ["  in every session"] : where.map((w) => `  in ${w}`)),
+    ];
+  });
+}
+
+/**
+ * Whether a source's withdrawals are its own and not timing's: only a recorder session whose
+ * spec holds its withdrawals to a list. Elsewhere an input is unsettled where the next one came
+ * before the app settled, so which results are withdrawn follows timing.
+ */
+function asserted(source: string): boolean {
+  const session = /^session (.+)$/.exec(source)?.[1];
+  return session !== undefined && RESULTS[session]?.withdrawn !== undefined;
+}
+
+/** The checks a trace or a snapshot brings with it, which are no rule of the rule set. */
+const CONFORMANCE = [
+  "conformance.controls",
+  "conformance.declared-change",
+  "conformance.keys",
+  "conformance.kinds",
+  "conformance.machines",
+  "conformance.opaque-reads",
+  "conformance.presence",
+  "conformance.requires",
+  "conformance.takers",
+  "conformance.watched",
+  "conformance.writes",
+];
+
+/**
+ * Every rule the run applies, whether or not it gave a finding: the rule set, each claim's
+ * protocol check, the model's guarantees about its machines and commands, the conformance checks,
+ * and the model's own check.
+ */
+function ruleIds(model: Model, rules: RuleSet): string[] {
+  const machines = [...model.machines.keys()];
+  const claims = model.implementations.map(
+    (impl) => `protocol:${impl.protocol.name}@${implId(impl)}`
+  );
+  const declaring = [...model.commands.values()].filter((command) => command.writes !== undefined);
+  return [
+    ...new Set([
+      ...rules.rules.map((rule) => rule.id),
+      ...claims,
+      ...machines.map(exclusiveGestureId),
+      ...handlerClaimsOf(model, machines),
+      ...declaring.map((command) => commandWritesId(command.id)),
+      ...CONFORMANCE,
+      "well-formed",
+    ]),
+  ];
+}
+
+/**
+ * The kept view: the results that do not vary with timing, each with the sessions it occurs in.
+ * Nothing here turns on whether an input settled, apart from a `violated` result that needs a
+ * settled input to be found at all.
+ */
+function viewText(all: readonly Found[], problems: readonly string[], ids: readonly string[]) {
+  const kept = keptFindings(
+    all,
+    (source, f) => f.status === "violated" || (isWithdrawn(f) && asserted(source))
+  );
+  const broken = new Set(
+    all.flatMap(({ name, findings }) =>
+      findings
+        .filter((f) => f.status === "violated" || (isWithdrawn(f) && asserted(name)))
+        .map((f) => f.rule)
+    )
+  );
+  const unverified = new Set(
+    all.flatMap(({ findings }) =>
+      findings
+        .filter((f) => f.status === "unverified" && !isWithdrawn(f))
+        .map((f) => [f.rule, reasonKind(f)])
+        .filter(([, kind]) => !TIMED.has(kind))
+        .map(([rule, kind]) => `${rule} | ${kind}`)
+    )
+  );
+  const lines = [
+    "# The first run of slice B on the paint app: what does not vary with timing.",
+    "# Regenerate with UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1 (playwright/paint/uxmodel_trace_run.spec.ts)",
+    "# A session is a paint spec's page load, a recorder session, or a snapshot of step 4.4.",
+    "# Withdrawals that timing decides, and how many sessions decided each rule, are in",
+    "# run-report.txt beside the traces.",
+    "",
+    "## violated, and the withdrawals a recorder session asserts, with the sessions of each",
+    ...keptText(kept, all.length),
+    "",
+    "## model problems",
+    ...[...problems].sort(),
+    "",
+    "## rules applied that were never violated, nor withdrawn where a recorder session asserts it",
+    ...ids.filter((id) => !broken.has(id)).sort((a, b) => a.localeCompare(b)),
+    "",
+    "## unverified: the rule and the kind of reason",
+    `# Any rule over a trace may be left undecided at an input, in any run, because ${[...TIMED].join(" or ")}.`,
+    "# Those reasons turn on how fast the inputs came, and are counted only in run-report.txt.",
+    ...[...unverified].sort(),
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
+/** For each rule applied, how many sessions decided it, observed or proved, and how many broke it. */
+function decidedText(all: readonly Found[], ids: readonly string[]): string {
+  const count = (id: string, test: (f: Finding) => boolean) =>
+    all.filter(({ findings }) => findings.some((f) => f.rule === id && test(f))).length;
+  const decided = (f: Finding) => f.status === "observed" || f.status === "proved";
+  return [
+    "## sessions that decided each rule applied, and sessions that broke it",
+    ...[...ids]
+      .sort((a, b) => a.localeCompare(b))
+      .map(
+        (id) =>
+          `${id}: decided in ${count(id, decided)}, violated in ${count(id, (f) => f.status === "violated")}, withdrawn in ${count(id, isWithdrawn)}`
+      ),
+  ].join("\n");
+}
+
+/** How many results of each rule family had each status, over every source. */
+function statusText(all: readonly Found[]): string {
+  const counts = new Map<string, Map<string, number>>();
+  for (const f of all.flatMap((found) => found.findings)) {
+    const family = f.rule.replace(/[:@].*$/, "");
+    const status = isWithdrawn(f) ? "withdrawn" : f.status;
+    const byStatus = counts.get(family) ?? new Map<string, number>();
+    byStatus.set(status, (byStatus.get(status) ?? 0) + 1);
+    counts.set(family, byStatus);
+  }
+  return [
+    "## results by rule family and status",
+    ...[...counts]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([family, byStatus]) =>
+          `${family}: ${[...byStatus].map(([s, n]) => `${n} ${s}`).join(", ")}`
+      ),
+  ].join("\n");
+}
+
+/** The counts the view leaves out: unverified results by rule and kind, and by kind alone. */
+function countsText(all: readonly Found[]): string {
+  const byRule = new Map<string, number>();
+  const byKind = new Map<string, number>();
+  for (const { findings } of all) {
+    for (const f of findings.filter((f) => f.status === "unverified")) {
+      const kind = reasonKind(f);
+      const group = `${f.rule.replace(/[:@].*$/, "")} | ${kind}`;
+      byRule.set(group, (byRule.get(group) ?? 0) + 1);
+      byKind.set(kind, (byKind.get(kind) ?? 0) + 1);
+    }
+  }
+  const sorted = (m: Map<string, number>) =>
+    [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => `${n} ${k}`);
+  return [
+    "## unverified by rule family and kind",
+    ...sorted(byRule),
+    "",
+    "## unverified by kind",
+    ...sorted(byKind),
+  ].join("\n");
+}
+
+test("the first run of slice B, kept as a view", async () => {
+  test.skip(process.env.UXMODEL_TRACE_RUN !== "1", "reads the traces of an earlier run");
+  test.setTimeout(600_000);
+  const sized = readJSON<{ schema: SchemaJSON }>(path.join(SNAPSHOTS, "schema.sized.json"));
+  const schemaRead = readSchema(sized.schema);
+  const sources = [...specSources(), ...sessionSources(), ...snapshotSources()];
+  expect(sources.filter((s) => s.name.startsWith("spec ")).length).toBeGreaterThan(0);
+  expect(sources.filter((s) => s.name.startsWith("session ")).length).toBeGreaterThan(0);
+  expect(sources.filter((s) => s.name.startsWith("snapshot ")).length).toBeGreaterThan(0);
+
+  const rules = runRules(schemaRead.model, TRACE_RULES);
+  const all: Found[] = [];
+  const coverage: Coverage[] = [];
+  for (const source of sources) {
+    const { findings, trace } = findingsOf(source, schemaRead, rules);
+    all.push({ name: source.name, findings });
+    if (trace !== undefined) {
+      coverage.push(traceCoverage(trace));
+    }
+  }
+  const ids = ruleIds(schemaRead.model, rules);
+  const unlisted = new Set(all.flatMap(({ findings }) => findings.map((f) => f.rule)));
+  ids.forEach((id) => unlisted.delete(id));
+  expect([...unlisted], "rules that gave findings and are not in the list applied").toEqual([]);
+  const text = viewText(all, schemaRead.model.problems, ids);
+  fs.mkdirSync(path.dirname(REPORT), { recursive: true });
+  fs.writeFileSync(
+    REPORT,
+    [
+      `${sources.length} sources: ${sources.filter((s) => s.name.startsWith("spec ")).length} spec traces, ${sources.filter((s) => s.name.startsWith("session ")).length} sessions, ${sources.filter((s) => s.name.startsWith("snapshot ")).length} snapshots`,
+      "",
+      countsText(all),
+      "",
+      "## every withdrawal timing decides, with where it occurred",
+      ...keptText(
+        keptFindings(all, (source, f) => isWithdrawn(f) && !asserted(source)),
+        all.length
+      ),
+      "",
+      statusText(all),
+      "",
+      decidedText(all, ids),
+      "",
+      coverageText(schemaRead.model, coverage),
+    ].join("\n")
+  );
+  if (process.env.UPDATE_VIEWS) {
+    fs.writeFileSync(VIEW, text);
+  }
+  expect(text, `${VIEW} is stale; rerun with UPDATE_VIEWS=1`).toBe(
+    fs.readFileSync(VIEW, "utf8").replace(/\r\n/g, "\n")
+  );
+});
