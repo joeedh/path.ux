@@ -90,6 +90,37 @@ test("a closed canvas in use, or one a load replaced, leaves the canvas the libr
   expect(before).toBe(first);
 });
 
+test("with no canvas open, Layers returns the mode's keymap alone (F6)", async ({ page }) => {
+  await openApp(page);
+  const ids = await page.evaluate(() => {
+    type Area = {
+      constructor: { define(): { areaname: string } };
+      getKeyMaps(): { pathid: string }[];
+    };
+    type Sarea = { area?: Area; editors: Area[]; switch_editor(cls: unknown): void };
+    const C = (window as unknown as { C: { screen: { sareas: Sarea[] } } }).C;
+    const named = (name: string) =>
+      C.screen.sareas.find((s) => s.area?.constructor.define().areaname === name)!;
+    const canvas = named("paint_canvas");
+    const before = named("paint_layers")
+      .area!.getKeyMaps()
+      .map((k) => k.pathid);
+    canvas.switch_editor(named("paint_properties").area!.constructor);
+    const after = named("paint_layers")
+      .area!.getKeyMaps()
+      .map((k) => k.pathid);
+    return {
+      before,
+      after,
+      left: C.screen.sareas.filter((s) => s.area?.constructor.define().areaname === "paint_canvas")
+        .length,
+    };
+  });
+  expect(ids.left).toBe(0);
+  expect(ids.before).toEqual(["toolmode.paint", "paint_canvas.keymap"]);
+  expect(ids.after).toEqual(["toolmode.paint"]);
+});
+
 test("a canvas in use whose area turns to another editor is in use no longer", async ({ page }) => {
   await openApp(page);
   await splitCanvas(page);

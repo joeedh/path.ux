@@ -19,6 +19,13 @@ import "../../toolmodes/shape_mode";
 import type { LayerList } from "./layer_list";
 import "./layer_list";
 
+/** What the Layers editor reads of the context to choose its keymaps. */
+type LayersKeyCtx = {
+  tools?: ToolSettings;
+  canvas?: { keymap?: KeyMap; owning_sarea?: { area?: object } };
+  canvases?: readonly object[];
+};
+
 /** The commands under the list, each with the short label its button shows. */
 // each button's label, and the tooltip of a button whose tool shares its description with another
 const COMMANDS: [string, string, [string, string?]?][] = [
@@ -76,11 +83,20 @@ paint.LayersEditor {
     return (this.ctx as unknown as { doc?: PaintDocument } | undefined)?.doc;
   }
 
-  /** The active mode's keymap, so its keys work with the pointer over the layers (4.9). */
+  /**
+   * The active mode's keymap, then the keymap of the canvas in use, so that the keys of both work
+   * with the pointer over the layers (4.9, F6).
+   */
   getKeyMaps() {
-    const tools = (this.ctx as unknown as { tools?: ToolSettings } | undefined)?.tools;
-    const mode = tools ? getToolMode(tools.mode) : undefined;
+    const ctx = this.ctx as unknown as LayersKeyCtx | undefined;
+    const mode = ctx?.tools ? getToolMode(ctx.tools.mode) : undefined;
     const maps: KeyMap[] = mode ? [mode.keymap] : [];
+    // the context's canvas can be a closed editor, or one its area has switched away from
+    const canvas = ctx?.canvas;
+    const shown = canvas !== undefined && canvas.owning_sarea?.area === canvas;
+    if (canvas?.keymap !== undefined && shown && ctx?.canvases?.includes(canvas)) {
+      maps.push(canvas.keymap);
+    }
     return maps;
   }
 

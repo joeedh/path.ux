@@ -115,9 +115,10 @@ const CHAINS: Record<string, Record<string, string[]>> = {
     "paint mode": ["toolmode.paint", "paint_canvas.keymap"],
     ...Object.fromEntries(SHAPE_STATES.map((s) => [s, ["toolmode.shape", "paint_canvas.keymap"]])),
   },
+  // the canvas in use lends Layers its keymap (F6)
   paint_layers: {
-    "paint mode": ["toolmode.paint"],
-    ...Object.fromEntries(SHAPE_STATES.map((s) => [s, ["toolmode.shape"]])),
+    "paint mode": ["toolmode.paint", "paint_canvas.keymap"],
+    ...Object.fromEntries(SHAPE_STATES.map((s) => [s, ["toolmode.shape", "paint_canvas.keymap"]])),
   },
   paint_properties: Object.fromEntries(["paint mode", ...SHAPE_STATES].map((s) => [s, []])),
 };

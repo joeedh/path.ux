@@ -158,7 +158,6 @@ for (const [finding, over, place] of [
       return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
     },
   ],
-  ["U11", "Layers", async (page: Page) => rowAt(page, (await layerIds(page))[0])],
 ] as const) {
   test(`FAULT ${finding}: the canvas keys do nothing over ${over}`, async ({ page }) => {
     await startSession(page, app, async () => {
@@ -173,17 +172,38 @@ for (const [finding, over, place] of [
     const done = await finishSession(page, app, `${finding} over ${over}`);
     log(`${finding} over ${over}`, done.findings);
     // no key of the list ran a command there
-    expect(done.trace.filter((e) => e.command !== undefined).map((e) => e.input)).toEqual(
-      finding === "U11" ? ["key R", "key S", "key ctrl+A", "key alt+A", "key ctrl+D"] : []
-    );
+    expect(done.trace.filter((e) => e.command !== undefined).map((e) => e.input)).toEqual([]);
     const rule = {
       Properties    : "paint.tool-keys-over-properties",
       "the menu bar": "paint.tool-keys-over-menu-bar",
-      Layers        : "paint.canvas-keys-over-layers",
     }[over];
     expect(subjects(done.findings, rule).length, rule).toBeGreaterThan(0);
   });
 }
+
+test("U11: over Layers every canvas key runs its command (F6)", async ({ page }) => {
+  await startSession(page, app, async () => {
+    await reviewDocument(page);
+    await run(page, "shape.select_all()");
+  });
+  const at = await rowAt(page, (await layerIds(page))[0]);
+  await page.mouse.move(at.x, at.y);
+  for (const chord of KEYS) {
+    await key(page, chord);
+  }
+  const done = await finishSession(page, app, "U11 over Layers");
+  log("U11 over Layers", done.findings);
+  // B leaves shape mode for paint mode, where ] steps the radius, and V goes back
+  expect(done.trace.filter((e) => e.command !== undefined).map((e) => e.input)).toEqual(
+    ["B", "]", "V", "R", "S", "ctrl+A", "alt+A", "=", "-", "Home", "Key1", "ctrl+D"].map(
+      (chord) => `key ${chord}`
+    )
+  );
+  expect(subjects(done.findings, "paint.canvas-keys-over-layers")).toEqual([]);
+  expect(subjects(done.findings, "paint.canvas-keys-over-layers", "proved").length).toBeGreaterThan(
+    0
+  );
+});
 
 test("FAULT U10: over Properties and the menu bar, bound keys are let through to the browser", async ({
   page,

@@ -89,6 +89,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 **F6. Over Layers, the canvas keymap applies too (U11).** S.
 
 - `LayersEditor.getKeyMaps` returns the mode keymap, then the keymap of the canvas in use (F8). Pins: U11. Lands after F8.
+- **Status: done** on `uxmodel-fix-keys`. With no canvas open the context's canvas is a closed editor (F8), so Layers returns the canvas keymap only for a canvas in `ctx.canvases` that its area shows. `ctx.canvases` keeps a canvas whose area has switched to another editor, but `ctx.canvas` no longer names it (review 58). The canvas keymap is named `paint_canvas.keymap`, so the model reads one keymap wherever it is returned. A key over Layers runs a `CanvasHotKey`, which marks its canvas in use; that is already the canvas in use unless none was, when it is the fallback canvas.
 
 **F7. A key that an app keymap binds never reaches the browser (U10).** M.
 
