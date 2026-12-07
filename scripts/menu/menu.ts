@@ -394,6 +394,7 @@ export class Menu<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
   /** Starts the menu with a search textbox that filters the items. */
   startSearch(prepend?: boolean, setActive = true) {
     this.hasSearchBox = true;
+    this.closed = false;
     this.started = true;
     menuWrangler.pushMenu(this);
 

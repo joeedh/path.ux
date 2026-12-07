@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { newMenu, type Menu } from "../scripts/menu/menu";
+import { menuWrangler } from "../scripts/menu/wrangler";
 
 beforeAll(() => {
   (globalThis as unknown as { window: unknown }).window ||= globalThis;
@@ -22,6 +23,29 @@ function shown(menu: Menu): string[] {
     .filter((item) => item.parentNode === menu.dom && !item.hidden)
     .map((item) => item.textContent!.trim());
 }
+
+describe("the menu stack", () => {
+  const long = Array.from({ length: 20 }, (_, i) => `row ${i}`);
+
+  test("a menu long enough to search is closed by one close()", () => {
+    const menu = buildMenu(long);
+    menu.start();
+    expect(menuWrangler.menu).toBe(menu);
+
+    menu.close();
+    expect(menuWrangler.menu).toBeUndefined();
+  });
+
+  test("a closed menu searched again can be closed", () => {
+    const menu = buildMenu(long);
+    menu.startSearch();
+    menu.close();
+    menu.startSearch();
+    menu.close();
+
+    expect(menuWrangler.menu).toBeUndefined();
+  });
+});
 
 describe("Menu.startSearch", () => {
   test("a menu searched, closed and searched again holds one search box", () => {
