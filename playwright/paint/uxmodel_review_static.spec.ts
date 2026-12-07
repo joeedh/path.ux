@@ -23,10 +23,15 @@ test.beforeAll(async ({ browser }) => {
   await page.close();
 });
 
-test("FAULT U3: Move Layer up and down share a tooltip in Layers; the menu labels differ (F10)", () => {
-  const names = subjects(found, "paint.distinct-names");
-  expect(names).toContain('paint_layers tooltip "Move the active layer up or down"');
-  expect(names.filter((s) => s.startsWith("menu."))).toEqual([]);
+test("U3: the menu labels (F10) and the Layers tooltips (F11) of Move Layer differ", () => {
+  expect(subjects(found, "paint.distinct-names")).toEqual([]);
+  expect(subjects(found, "paint.distinct-names", "proved")).toEqual(
+    expect.arrayContaining([
+      'menu.Layer label "Move Layer Up"',
+      'paint_layers tooltip "Move the active layer up"',
+      'paint_layers tooltip "Add a raster layer above the active one"',
+    ])
+  );
 });
 
 test("U4: the View menu names Zoom In and Zoom Out, and shows Actual Size's key as 1 (F10)", () => {

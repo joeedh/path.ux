@@ -9,6 +9,7 @@ import {
 } from "path.ux";
 
 import { makeEditorBody } from "../editor_body";
+import { setButtonText } from "../button_text";
 import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
@@ -19,13 +20,18 @@ import type { LayerList } from "./layer_list";
 import "./layer_list";
 
 /** The commands under the list, each with the short label its button shows. */
-const COMMANDS: [string, string][] = [
-  [ToolPaths.LAYER_NEW_RASTER, "Raster"],
-  [ToolPaths.LAYER_NEW_VECTOR, "Vector"],
+// each button's label, and the tooltip of a button whose tool shares its description with another
+const COMMANDS: [string, string, [string, string?]?][] = [
+  [
+    ToolPaths.LAYER_NEW_RASTER,
+    "Raster",
+    ["Add a raster layer above the active one", "Ctrl+Shift+N"],
+  ],
+  [ToolPaths.LAYER_NEW_VECTOR, "Vector", ["Add a vector layer above the active one"]],
   [ToolPaths.LAYER_DUPLICATE, "Duplicate"],
   [ToolPaths.LAYER_DELETE, "Delete"],
-  [ToolPaths.LAYER_UP, "Up"],
-  [ToolPaths.LAYER_DOWN, "Down"],
+  [ToolPaths.LAYER_UP, "Up", ["Move the active layer up"]],
+  [ToolPaths.LAYER_DOWN, "Down", ["Move the active layer down"]],
   [ToolPaths.LAYER_CLEAR, "Clear"],
 ];
 
@@ -90,8 +96,11 @@ paint.LayersEditor {
 
     const buttons = body.row();
     buttons.style.flexWrap = "wrap";
-    for (const [path, label] of COMMANDS) {
-      buttons.tool(`${path}|${label}`);
+    for (const [path, label, text] of COMMANDS) {
+      const button = buttons.tool(`${path}|${label}`);
+      if (text !== undefined) {
+        setButtonText(button, ...text);
+      }
     }
   }
 

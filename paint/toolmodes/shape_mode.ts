@@ -12,6 +12,7 @@ import {
 } from "../core/gestures";
 import { PaintIcons } from "../core/icon_ids";
 import { ToolPaths } from "../core/toolpaths";
+import { setButtonText } from "../editors/button_text";
 import { ShapeTypes } from "../model/shape";
 import { ShapeTools, ToolModes } from "../model/toolsettings";
 import { paintCtx } from "../ops/op_base";
@@ -316,8 +317,14 @@ function buildShapePanel(con: Container<ContextLike>, id: number): ShapePanel["s
   }
 
   const order = panel.row();
-  order.tool(`${ToolPaths.SHAPE_RAISE}|Raise`);
-  order.tool(`${ToolPaths.SHAPE_LOWER}|Lower`);
+  setButtonText(
+    order.tool(`${ToolPaths.SHAPE_RAISE}|Raise`),
+    "Raise the selected shapes one place"
+  );
+  setButtonText(
+    order.tool(`${ToolPaths.SHAPE_LOWER}|Lower`),
+    "Lower the selected shapes one place"
+  );
   return { frame: panel.panelFrame, fields };
 }
 
