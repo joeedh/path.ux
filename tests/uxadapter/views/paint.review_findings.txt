@@ -1,0 +1,689 @@
+# The run with the rules from the UX review on the paint app: what does not vary with timing.
+# Regenerate with UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1 (playwright/paint/uxmodel_trace_run.spec.ts)
+# A session is a paint spec's page load, a recorder session, or a snapshot of step 4.4.
+# Withdrawals that timing decides, and how many sessions decided each rule, are in
+# review-report.txt beside the traces.
+
+## violated, and the withdrawals a recorder session asserts, with the sessions of each
+violated | command-writes:view.zoom(dir=1) | view.zoom(dir=1) | input n (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare
+  in session edge-wrong-canvas
+  in session in-use-layers
+  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
+violated | conformance.machines | machines | input n (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
+  in session gesture-a-touch-press-while-the-mouse-stroke-starts-late
+  in session gesture-two-quick-clicks-each-stroke-started-late
+violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
+  in session gesture-a-second-pointer-during-a-stroke
+  in spec faults_pinned.spec.ts: FAULT: a second pointer during a stroke starts a second stroke [pinned fault]
+violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in moving
+  in session gesture-a-second-pointer-during-a-pick
+  in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
+violated | conformance.machines | machines | input n (pointer move paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in stroking, and the step before it for that copy (input n) ended in idle
+  in session gesture-a-second-pointer-during-a-stroke
+  in spec faults_pinned.spec.ts: FAULT: a second pointer during a stroke starts a second stroke [pinned fault]
+violated | conformance.machines | machines | input n (pointer up paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in moving, and the step before it for that copy (input n) ended in idle
+  in session gesture-a-second-pointer-during-a-pick
+  in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
+violated | conformance.writes | commands | input n (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare
+  in session edge-wrong-canvas
+  in session in-use-layers
+  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
+violated | has-a-brush | tools.brushes is not empty | does not hold in this snapshot
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+violated | house.controls-follow-commands | paint_canvas/cmd:app.redo() | instance paint_canvas#1 of paint_canvas: in the snapshot, drawn enabled while app.redo() refuses: Nothing to redo
+  in snapshot a layer rename in progress
+  in snapshot adapter: paint mode
+  in snapshot adapter: shape mode
+  in snapshot adapter: shape mode, active shape
+  in snapshot adapter: two canvases
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+  in snapshot menu Edit open, after edits
+  in snapshot menu Edit open, fresh
+  in snapshot menu File open, after edits
+  in snapshot menu File open, fresh
+  in snapshot menu Layer open, after edits
+  in snapshot menu Layer open, fresh
+  in snapshot menu Select open, after edits
+  in snapshot menu Select open, fresh
+  in snapshot menu View open, after edits
+  in snapshot menu View open, fresh
+  in snapshot requires: a file with no layers, loaded
+  in snapshot requires: a raster layer at the bottom active
+  in snapshot requires: a selection on a locked layer
+  in snapshot requires: a vector layer on top
+  in snapshot requires: delete a layer, undo, then move one
+  in snapshot requires: fresh, paint mode
+  in snapshot requires: nothing selected
+  in snapshot requires: one brush
+  in snapshot requires: one vector layer only, with no shapes
+  in snapshot requires: selected, hidden and locked at once
+  in snapshot requires: shape mode
+  in snapshot requires: the active shape toggled off, two of three selected
+  in snapshot requires: the bottom shape selected, and copied
+  in snapshot requires: the brush at its largest
+  in snapshot requires: the brush at its smallest
+  in snapshot requires: the middle of three layers active
+  in snapshot requires: three shapes, the top one selected
+  in snapshot requires: unlocked and hidden
+  in snapshot the Document page open
+  in snapshot the New Shape panel collapsed
+  in snapshot the shape panel built and hidden, the Document page open
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_canvas/cmd:app.redo() | instance paint_canvas#11 of paint_canvas: in the snapshot, drawn enabled while app.redo() refuses: Nothing to redo
+  in snapshot adapter: two canvases
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_canvas/cmd:app.undo() | instance paint_canvas#1 of paint_canvas: in the snapshot, drawn enabled while app.undo() refuses: Nothing to undo
+  in snapshot a layer rename in progress
+  in snapshot adapter: paint mode
+  in snapshot adapter: shape mode
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+  in snapshot menu Edit open, fresh
+  in snapshot menu File open, fresh
+  in snapshot menu Layer open, fresh
+  in snapshot menu Select open, fresh
+  in snapshot menu View open, fresh
+  in snapshot requires: a file with no layers, loaded
+  in snapshot requires: fresh, paint mode
+  in snapshot requires: nothing to undo
+  in snapshot requires: one brush
+  in snapshot requires: shape mode
+  in snapshot requires: the brush at its largest
+  in snapshot requires: the brush at its smallest
+  in snapshot the Document page open
+  in snapshot the New Shape panel collapsed
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_canvas/cmd:app.undo() | instance paint_canvas#11 of paint_canvas: in the snapshot, drawn enabled while app.undo() refuses: Nothing to undo
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_layers/cmd:layer.clear() | in the snapshot, drawn enabled while layer.clear() refuses: The active layer is locked. Unlock it to clear it.
+  in snapshot requires: a selection on a locked layer
+  in snapshot requires: selected, hidden and locked at once
+violated | house.controls-follow-commands | paint_layers/cmd:layer.clear() | in the snapshot, drawn enabled while layer.clear() refuses: There is no active layer.
+  in snapshot requires: a file with no layers, loaded
+violated | house.controls-follow-commands | paint_layers/cmd:layer.delete() | in the snapshot, drawn enabled while layer.delete() refuses: The last layer cannot be deleted.
+  in snapshot a layer rename in progress
+  in snapshot adapter: paint mode
+  in snapshot adapter: shape mode
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+  in snapshot menu Edit open, fresh
+  in snapshot menu File open, fresh
+  in snapshot menu Layer open, fresh
+  in snapshot menu Select open, fresh
+  in snapshot menu View open, fresh
+  in snapshot requires: a file with no layers, loaded
+  in snapshot requires: fresh, paint mode
+  in snapshot requires: nothing to undo
+  in snapshot requires: one brush
+  in snapshot requires: one vector layer only, with no shapes
+  in snapshot requires: selected, hidden and locked at once
+  in snapshot requires: shape mode
+  in snapshot requires: the active shape toggled off, two of three selected
+  in snapshot requires: the brush at its largest
+  in snapshot requires: the brush at its smallest
+  in snapshot requires: undo all, then redo twice
+  in snapshot the Document page open
+  in snapshot the New Shape panel collapsed
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | in the snapshot, drawn enabled while layer.duplicate() refuses: There is no active layer.
+  in snapshot requires: a file with no layers, loaded
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | in the snapshot, drawn enabled while layer.move(dir=-1) refuses: The active layer is already at the bottom.
+  in snapshot a layer rename in progress
+  in snapshot adapter: paint mode
+  in snapshot adapter: shape mode
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+  in snapshot menu Edit open, fresh
+  in snapshot menu File open, fresh
+  in snapshot menu Layer open, fresh
+  in snapshot menu Select open, fresh
+  in snapshot menu View open, fresh
+  in snapshot requires: a raster layer at the bottom active
+  in snapshot requires: fresh, paint mode
+  in snapshot requires: nothing to undo
+  in snapshot requires: one brush
+  in snapshot requires: one vector layer only, with no shapes
+  in snapshot requires: selected, hidden and locked at once
+  in snapshot requires: shape mode
+  in snapshot requires: the active shape toggled off, two of three selected
+  in snapshot requires: the brush at its largest
+  in snapshot requires: the brush at its smallest
+  in snapshot requires: undo all, then redo twice
+  in snapshot the Document page open
+  in snapshot the New Shape panel collapsed
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | in the snapshot, drawn enabled while layer.move(dir=-1) refuses: There is no active layer.
+  in snapshot requires: a file with no layers, loaded
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | in the snapshot, drawn enabled while layer.move(dir=1) refuses: The active layer is already at the top.
+  in snapshot a layer rename in progress
+  in snapshot adapter: paint mode
+  in snapshot adapter: shape mode
+  in snapshot adapter: shape mode, active shape
+  in snapshot adapter: two canvases
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+  in snapshot menu Edit open, after an undo
+  in snapshot menu Edit open, after edits
+  in snapshot menu Edit open, clipboard answered
+  in snapshot menu Edit open, clipboard answering late
+  in snapshot menu Edit open, fresh
+  in snapshot menu File open, after edits
+  in snapshot menu File open, fresh
+  in snapshot menu Layer open, after edits
+  in snapshot menu Layer open, fresh
+  in snapshot menu Select open, after edits
+  in snapshot menu Select open, fresh
+  in snapshot menu View open, after edits
+  in snapshot menu View open, fresh
+  in snapshot requires: a save running
+  in snapshot requires: a selection on a locked layer
+  in snapshot requires: a vector layer on top
+  in snapshot requires: fresh, paint mode
+  in snapshot requires: nothing selected
+  in snapshot requires: nothing to undo
+  in snapshot requires: one brush
+  in snapshot requires: one step redone
+  in snapshot requires: one vector layer only, with no shapes
+  in snapshot requires: paint mode, the save done
+  in snapshot requires: selected, hidden and locked at once
+  in snapshot requires: shape mode
+  in snapshot requires: the active shape toggled off, two of three selected
+  in snapshot requires: the bottom shape selected, and copied
+  in snapshot requires: the brush at its largest
+  in snapshot requires: the brush at its smallest
+  in snapshot requires: three shapes, the top one selected
+  in snapshot requires: undo all, then redo twice
+  in snapshot requires: unlocked and hidden
+  in snapshot the Document page open
+  in snapshot the New Shape panel collapsed
+  in snapshot the shape panel built and hidden, the Document page open
+  in snapshot two canvases, the first in use, the brush name focused
+  in snapshot two canvases, the first in use, the pointer on the second
+  in snapshot two canvases, the first in use, zoomed from the View menu
+  in snapshot two canvases, the second zoomed by its own key
+violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | in the snapshot, drawn enabled while layer.move(dir=1) refuses: There is no active layer.
+  in snapshot requires: a file with no layers, loaded
+violated | house.controls-follow-commands | paint_properties/cmd:brush.delete() | in the snapshot, drawn enabled while brush.delete() refuses: The last brush cannot be deleted.
+  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
+  in snapshot requires: one brush
+  in snapshot requires: paint mode, the save done
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The layer is hidden. Show it to edit its shapes.
+  in snapshot requires: unlocked and hidden
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The layer is locked. Unlock it to edit its shapes.
+  in snapshot requires: a selection on a locked layer
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The selected shapes are already at the bottom.
+  in snapshot adapter: shape mode, active shape
+  in snapshot adapter: two canvases
+  in snapshot menu Edit open, after edits
+  in snapshot menu File open, after edits
+  in snapshot menu Layer open, after edits
+  in snapshot menu Select open, after edits
+  in snapshot menu View open, after edits
+  in snapshot requires: the bottom shape selected, and copied
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The layer is hidden. Show it to edit its shapes.
+  in snapshot requires: unlocked and hidden
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The layer is locked. Unlock it to edit its shapes.
+  in snapshot requires: a selection on a locked layer
+violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The selected shapes are already at the top.
+  in snapshot adapter: shape mode, active shape
+  in snapshot adapter: two canvases
+  in snapshot menu Edit open, after an undo
+  in snapshot menu Edit open, after edits
+  in snapshot menu Edit open, clipboard answered
+  in snapshot menu Edit open, clipboard answering late
+  in snapshot menu File open, after edits
+  in snapshot menu Layer open, after edits
+  in snapshot menu Select open, after edits
+  in snapshot menu View open, after edits
+  in snapshot requires: three shapes, the top one selected
+violated | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture
+  in every session
+violated | house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture
+  in every session
+violated | house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture
+  in every session
+violated | house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture
+  in every session
+violated | house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
+  in every session
+violated | paint.blur-hides-color | paint_properties/prop:tools.brush.color | shown for a blur brush
+  in snapshot requires: one brush
+  in snapshot requires: paint mode, the save done
+violated | paint.bound-keys-held | key - | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key - | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key - | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key = | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key = | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key = | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key ] | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key ] | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key ] | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key alt+a | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key alt+a | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key b | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key b | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key b | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key ctrl+a | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U10
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key ctrl+a | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U10
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key ctrl+d | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U10
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key ctrl+d | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U10
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key home | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key home | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key home | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key key1 | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key key1 | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key key1 | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key r | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key r | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key s | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key s | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.bound-keys-held | key v | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-the-menu-bar
+violated | paint.bound-keys-held | key v | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U11-over-Layers
+violated | paint.bound-keys-held | key v | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
+  in session review-U9-over-Properties
+violated | paint.brush-settings-undo-alike | the brush's settings | paint_properties/prop:tools.brush.falloff left an undo step, and paint_properties/prop:tools.brush.radius did not
+  in session review-U27
+violated | paint.canvas-keys-over-layers | toolmode.set(mode='PAINT') | needs a route from paint_layers by hotkey; has none
+  in every session
+violated | paint.canvas-keys-over-layers | toolmode.set(mode='SHAPE') | needs a route from paint_layers by hotkey; has none
+  in every session
+violated | paint.canvas-keys-over-layers | view.actual_size() | needs a route from paint_layers by hotkey; has menu
+  in every session
+violated | paint.canvas-keys-over-layers | view.fit() | needs a route from paint_layers by hotkey; has menu
+  in every session
+violated | paint.canvas-keys-over-layers | view.zoom(dir=-1) | needs a route from paint_layers by hotkey; has menu
+  in every session
+violated | paint.canvas-keys-over-layers | view.zoom(dir=1) | needs a route from paint_layers by hotkey; has menu
+  in every session
+violated | paint.distinct-names | menu.Layer label "Move Layer" | shown by menu.Layer/cmd:layer.move(dir=-1), menu.Layer/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
+  in every session
+violated | paint.distinct-names | menu.View label "Zoom" | shown by menu.View/cmd:view.zoom(dir=-1), menu.View/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1)
+  in every session
+violated | paint.distinct-names | paint_layers tooltip "Add a layer above the active one" | shown by paint_layers/cmd:layer.add(type='RASTER'), paint_layers/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR')
+  in every session
+violated | paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
+  in every session
+violated | paint.distinct-names | paint_properties tooltip "Raise or lower the selected shapes by one place" | shown by paint_properties/cmd:shape.order(dir=-1), paint_properties/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
+  in every session
+violated | paint.hotkey-text | menu.Edit/cmd:app.redo() | shows "Ctrl + Shift+Z": it joins its parts both ways, and the usual style joins its parts with "+"
+  in every session
+violated | paint.hotkey-text | menu.File/cmd:app.save_as() | shows "Ctrl + Shift+S": it joins its parts both ways, and the usual style joins its parts with "+"
+  in every session
+violated | paint.hotkey-text | menu.Layer/cmd:layer.add(type='RASTER') | shows "Ctrl + Shift+N": it joins its parts both ways, and the usual style joins its parts with "+"
+  in every session
+violated | paint.hotkey-text | menu.View/cmd:view.actual_size() | shows "Key1": it names the key by its code, and the usual style names the key as printed
+  in every session
+violated | paint.hotkey-text | paint_canvas/cmd:app.redo() | shows "Ctrl + Shift+Z": it joins its parts both ways, and the usual style joins its parts with "+"
+  in every session
+violated | paint.new-brush-copies-the-active | input n (click paint_properties/cmd:brush.add()) | tools.brush.radius, tools.brush.strength, tools.brush.type changed
+  in session review-U46
+violated | paint.paint-mode-hides-shape-edits:shape.copy() | shape.copy() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
+  in every session
+violated | paint.paint-mode-hides-shape-edits:shape.cut() | shape.cut() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
+  in every session
+violated | paint.paint-mode-hides-shape-edits:shape.delete() | shape.delete() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
+  in every session
+violated | paint.paint-mode-hides-shape-edits:shape.duplicate() | shape.duplicate() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
+  in every session
+violated | paint.paint-mode-hides-shape-edits:shape.select_all() | shape.select_all() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {}, tools.mode = PAINT
+  in every session
+violated | paint.refusal-clears | input n (click paint_layers/cmd:layer.add(type='VECTOR')) | lastRefusal =  does not hold after it
+  in session review-U12
+violated | paint.refusal-clears | input n (key V) | lastRefusal =  does not hold after it
+  in session review-U14
+violated | paint.refusal-clears | input n (key ctrl+Z) | lastRefusal =  does not hold after it
+  in session review-U27
+violated | paint.refusal-clears | input n (pointer down paint_canvas/surface:view) | lastRefusal =  does not hold after it
+  in session review-U12
+violated | paint.refusal-text | "Nothing to undo" | a reason shown
+  in session edge-refusals
+  in session review-U1
+  in session review-U12
+  in session review-U14
+  in session review-U27
+  in session review-U28
+violated | paint.removals-undoable | brush.delete() | undoable is false
+  in every session
+violated | paint.selection-steps | input n (click paint_layers/item:Layer/1) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.shapes, doc.activeLayer
+  in session review-U24
+violated | paint.selection-steps | input n (click paint_layers/item:Layer/1) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, doc.activeLayer
+  in session review-U12
+violated | paint.selection-steps | input n (click paint_layers/item:Layer/2) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.shapes, doc.activeLayer
+  in session review-U24
+violated | paint.selection-steps | input n (key alt+A) | shape.select_none() left an undo step and changed doc.activeShape, doc.selection
+  in session review-U11-over-Layers
+  in session review-U24
+violated | paint.selection-steps | input n (key ctrl+A) | shape.select_all() left an undo step and changed activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.selection
+  in session review-U24
+violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed activeLayer.selectionAtBottom, doc.activeShape, doc.selection
+  in session review-U24
+violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed activeLayer.selectionAtTop, doc.activeShape, doc.selection
+  in session review-U21
+  in session review-U24
+violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed doc.activeShape, doc.selection
+  in session gesture-pick-with-no-drag
+violated | paint.shape-commands-in-menus | shape.order(dir=-1) | needs a route by menu; has button where tools.mode = SHAPE and doc.activeShape is not empty
+  in every session
+violated | paint.shape-commands-in-menus | shape.order(dir=1) | needs a route by menu; has button where tools.mode = SHAPE and doc.activeShape is not empty
+  in every session
+violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 20.58 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_layers/visible:Layer/* | is 20 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_properties/prop:doc.shapes[n].useFill | is 22 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_properties/prop:doc.shapes[n].useStroke | is 22 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_properties/prop:tools.brush.name | is 21 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.tool-keys-over-menu-bar | brush.step_radius(dir=-1) | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | brush.step_radius(dir=1) | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | toolmode.set(mode='PAINT') | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | toolmode.set(mode='SHAPE') | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='LINE') | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='RECT') | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='SELECT') | needs a route from menu by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | brush.step_radius(dir=-1) | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | brush.step_radius(dir=1) | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | toolmode.set(mode='PAINT') | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | toolmode.set(mode='SHAPE') | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='LINE') | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='RECT') | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='SELECT') | needs a route from paint_properties by hotkey; has none
+  in every session
+violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.mode[PAINT] | the tooltip "Paint" and the hotkeys b
+  in every session
+violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.mode[SHAPE] | the tooltip "Shape" and the hotkeys v
+  in every session
+violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[ELLIPSE] | the tooltip "Ellipse" and the hotkeys e
+  in every session
+violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[LINE] | the tooltip "Line" and the hotkeys l
+  in every session
+violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[RECT] | the tooltip "Rectangle" and the hotkeys r
+  in every session
+violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[SELECT] | the tooltip "Select" and the hotkeys s
+  in every session
+violated | paint.tooltip-names-hotkey | paint_layers/cmd:layer.add(type='RASTER') | the tooltip "Add a layer above the active one" and the hotkeys ctrl+shift+n
+  in every session
+violated | paint.typed-value-steps | paint_properties/prop:doc.shapes[n].x1 from input n | typing one value left 4 undo steps
+  in session review-U25
+violated | trace.declared-writes | input n (click menu.View/cmd:view.zoom(dir=1)) | view.zoom(dir=1): canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1 changed
+  in session edge-wrong-canvas
+  in session in-use-layers
+  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
+withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=1) | paint_properties/cmd:shape.order(dir=1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].fill | paint_properties/prop:doc.shapes[n].fill is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].stroke | paint_properties/prop:doc.shapes[n].stroke is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].strokeWidth | paint_properties/prop:doc.shapes[n].strokeWidth is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].useFill | paint_properties/prop:doc.shapes[n].useFill is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].useStroke | paint_properties/prop:doc.shapes[n].useStroke is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].x1 | paint_properties/prop:doc.shapes[n].x1 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].x2 | paint_properties/prop:doc.shapes[n].x2 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].y1 | paint_properties/prop:doc.shapes[n].y1 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].y2 | paint_properties/prop:doc.shapes[n].y2 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
+  in session gesture-a-second-pointer-during-a-pick
+  in session settle-create-then-key
+  in session settle-pick-then-key
+
+## model problems
+
+## rules applied that were never violated, nor withdrawn where a recorder session asserts it
+command-writes:app.save_as()
+command-writes:app.save()
+command-writes:brush.add()
+command-writes:brush.delete()
+command-writes:brush.step_radius(dir=-1)
+command-writes:brush.step_radius(dir=1)
+command-writes:layer.add(type='RASTER')
+command-writes:layer.add(type='VECTOR')
+command-writes:layer.clear()
+command-writes:layer.delete()
+command-writes:layer.duplicate()
+command-writes:layer.move(dir=-1)
+command-writes:layer.move(dir=1)
+command-writes:paint.export_png()
+command-writes:paint.stroke
+command-writes:shape.add
+command-writes:shape.copy()
+command-writes:shape.cut()
+command-writes:shape.delete()
+command-writes:shape.duplicate()
+command-writes:shape.order(dir=-1)
+command-writes:shape.order(dir=1)
+command-writes:shape.paste()
+command-writes:shape.select
+command-writes:shape.select_all()
+command-writes:shape.select_none()
+command-writes:shape.translate
+command-writes:shape.translate(dx=-1)
+command-writes:shape.translate(dx=1)
+command-writes:shape.translate(dy=-1)
+command-writes:shape.translate(dy=1)
+command-writes:toolmode.set_shape_tool(tool='ELLIPSE')
+command-writes:toolmode.set_shape_tool(tool='LINE')
+command-writes:toolmode.set_shape_tool(tool='RECT')
+command-writes:toolmode.set_shape_tool(tool='SELECT')
+command-writes:toolmode.set(mode='PAINT')
+command-writes:toolmode.set(mode='SHAPE')
+command-writes:view.actual_size()
+command-writes:view.fit()
+command-writes:view.zoom(dir=-1)
+conformance.controls
+conformance.declared-change
+conformance.keys
+conformance.kinds
+conformance.opaque-reads
+conformance.requires
+conformance.takers
+conformance.watched
+exclusive-gesture:canvas.paint
+exclusive-gesture:canvas.shape
+handler-writes:canvas.paint.pan.move
+handler-writes:canvas.paint.pan.restore
+handler-writes:canvas.paint.refusal.show
+handler-writes:canvas.paint.stroke.dab
+handler-writes:canvas.paint.stroke.finish
+handler-writes:canvas.paint.stroke.restore
+handler-writes:canvas.shape.box.preview
+handler-writes:canvas.shape.create.preview
+handler-writes:canvas.shape.pan.move
+handler-writes:canvas.shape.pan.restore
+handler-writes:canvas.shape.pick.preview
+handler-writes:canvas.shape.refusal.show
+house.machines-sound
+house.no-borrowed-keys
+house.no-dead-bindings
+house.press-covered
+house.select-all-key
+house.select-none-key
+house.surfaces-declared
+house.unique-keys
+house.valid-state
+paint.brush-kept-by-paint-mode
+paint.new-keeps-unsaved-work
+paint.quiet-press.away
+paint.quiet-press.start
+paint.tool-kept-by-shape-mode
+protocol:Selection@paint_canvas
+protocol:Selection@paint_layers
+selection-on-active-layer
+Selection.active-is-selected@paint_canvas
+Selection.active-is-selected@paint_layers
+Selection.items-exist@paint_canvas
+Selection.items-exist@paint_layers
+Selection.selectAll.route@paint_canvas
+Selection.selectAll.route@paint_layers
+Selection.selectNone.route@paint_canvas
+Selection.selectNone.route@paint_layers
+trace.quiet-refusal
+trace.restoring-rows
+well-formed
+
+## unverified: the rule and the kind of reason
+# Any rule over a trace may be left undecided at an input, in any run, because an input had not settled or a tool was still running.
+# Those reasons turn on how fast the inputs came, and are counted only in review-report.txt.
+conformance.declared-change | a term recorded on one side only
+conformance.declared-change | an input the language has no word for
+conformance.declared-change | nothing in the trace to test
+conformance.declared-change | the trace does not say what took an input
+conformance.keys | a modifier alone, which no keymap binds
+conformance.keys | the trace does not say what took an input
+conformance.opaque-reads | an answer pending on one side only
+conformance.takers | the trace does not say what took an input
+conformance.writes | a handler or command declares no writes
+conformance.writes | the input names no instance
+house.controls-follow-commands | an answer pending in the snapshot
+house.controls-follow-commands | the control is not shown in the snapshot
+house.controls-follow-commands | the evidence is of the other kind
+house.machines-sound | code the model cannot read
+house.surfaces-declared | code the model cannot read
+house.valid-state | a term the snapshot does not record
+house.valid-state | the evidence is of the other kind
+paint.brush-kept-by-paint-mode | nothing in the trace to test
+paint.brush-kept-by-paint-mode | the evidence is of the other kind
+paint.new-keeps-unsaved-work | state the app does not hold
+paint.quiet-press.away | nothing in the trace to test
+paint.quiet-press.away | the evidence is of the other kind
+paint.quiet-press.start | nothing in the trace to test
+paint.quiet-press.start | the evidence is of the other kind
+paint.refusal-clears | an input the language has no word for
+paint.refusal-clears | nothing in the trace to test
+paint.refusal-clears | the evidence is of the other kind
+paint.tool-kept-by-shape-mode | nothing in the trace to test
+paint.tool-kept-by-shape-mode | the evidence is of the other kind
+trace.declared-writes | nothing in the trace to test
+trace.declared-writes | the evidence is of the other kind
+trace.quiet-refusal | an input the language has no word for
+trace.quiet-refusal | nothing in the trace to test
+trace.quiet-refusal | the evidence is of the other kind
+trace.quiet-refusal | the trace does not say what took an input
+trace.restoring-rows | nothing in the trace to test
+trace.restoring-rows | the evidence is of the other kind

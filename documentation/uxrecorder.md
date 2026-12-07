@@ -60,6 +60,11 @@ model problems to a table with a reason for each (playwright/paint/uxmodel_recor
   (`UXMODEL_SNAPSHOTS`). It holds what does not vary with timing to
   tests/uxadapter/views/paint.trace_findings.txt, and writes the counts and the coverage to
   `run-report.txt` beside the traces.
+- The same spec runs the paint app's desktop rule set (playwright/paint/uxmodel_rules.ts) over the
+  same sources, the sessions of playwright/paint/uxmodel_review_sessions.spec.ts included. Those
+  sessions write `review-*.json` and `text.json` to `UXMODEL_TRACES`, and the run holds its view to
+  tests/uxadapter/views/paint.review_findings.txt, with `review-report.txt` beside the traces. The
+  first view leaves the review's sessions out.
 
 ## One record for each input
 

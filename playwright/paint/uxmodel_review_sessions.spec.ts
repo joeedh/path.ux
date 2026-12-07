@@ -1,0 +1,457 @@
+import fs from "fs";
+import { expect, test, type Page } from "@playwright/test";
+
+import { docToPage, nextFrames } from "./app";
+import { run } from "./gestures";
+import { commandAt } from "./uxmodel_canvases";
+import { boundAt, otherBrushRowAt } from "./uxmodel_dom";
+import { check } from "../../scripts/uxmodel/check";
+import { QuietPressTrace } from "../../scripts/uxmodel/library";
+import { paintDesktopRules } from "./uxmodel_rules";
+import {
+  finishSession,
+  findingLines,
+  readApp,
+  snapshotFindings,
+  startSession,
+  step,
+  subjects,
+  type AppRead,
+} from "./uxmodel_review_session";
+
+// The sessions that follow the UX review's steps (documentation/plans/2026-12-04-paint-app-ux-
+// review.md), each named by its finding. A test whose finding a rule reports pins the result as a
+// known fault of the app, which the step that fixes it flips. Run `pnpm run build` first
+
+let app: AppRead;
+
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage();
+  app = await readApp(page);
+  await page.close();
+});
+
+type Point = { x: number; y: number };
+
+/** The review's document: a raster Background, and a vector layer with three shapes. */
+async function reviewDocument(page: Page) {
+  await run(page, "layer.add(type='VECTOR')");
+  await run(page, "toolmode.set(mode='SHAPE')");
+  await run(page, "shape.add(type=0 x1=100 y1=100 x2=200 y2=200)");
+  await run(page, "shape.add(type=1 x1=250 y1=100 x2=350 y2=200)");
+  await run(page, "shape.add(type=2 x1=100 y1=250 x2=300 y2=300)");
+  await run(page, "shape.select_none()");
+  await run(page, "toolmode.set_shape_tool(tool='SELECT')");
+  await nextFrames(page);
+}
+
+const onCanvas = (page: Page, x: number, y: number) => docToPage(page, x, y);
+
+/** A press and a release at a point of the canvas, each let settle. */
+async function clickCanvas(page: Page, at: Point) {
+  await step(page, () => page.mouse.move(at.x, at.y));
+  await step(page, () => page.mouse.down());
+  await step(page, () => page.mouse.up());
+}
+
+/** A press, two moves and a release on the canvas, each let settle. */
+async function strokeCanvas(page: Page, at: Point, escape = false) {
+  await step(page, () => page.mouse.move(at.x, at.y));
+  await step(page, () => page.mouse.down());
+  await step(page, () => page.mouse.move(at.x + 30, at.y));
+  await step(page, () => page.mouse.move(at.x + 60, at.y + 10));
+  if (escape) {
+    await step(page, () => page.keyboard.press("Escape"));
+  }
+  await step(page, () => page.mouse.up());
+}
+
+/** A click on a control, the pointer brought to it first; a hover over a control is no input. */
+async function clickAt(page: Page, at: Point | Promise<Point>) {
+  const { x, y } = await at;
+  await page.mouse.move(x, y);
+  await step(page, () => page.mouse.click(x, y));
+}
+
+const key = (page: Page, chord: string) => step(page, () => page.keyboard.press(chord));
+
+async function layerIds(page: Page): Promise<number[]> {
+  return page.evaluate(() =>
+    (window as unknown as { C: { doc: { layers: { id: number }[] } } }).C.doc.layers.map(
+      (l) => l.id
+    )
+  );
+}
+
+const stackTop = (page: Page) =>
+  page.evaluate(() => (window as unknown as { C: { toolstack: { cur: number } } }).C.toolstack.cur);
+
+async function rowAt(page: Page, id: number, part?: string): Promise<Point> {
+  const row = page.locator(`paint-layer-list-x [data-layer-id="${id}"]`);
+  const box = await (part === undefined ? row : row.locator(part)).first().boundingBox();
+  return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+}
+
+async function openMenu(page: Page, title: string) {
+  const box = await page.locator(`dropbox-x[name="${title}"]`).boundingBox();
+  await clickAt(page, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
+}
+
+/** Writes a session's results beside its trace when REVIEW_LOG names a file, to read them. */
+function log(name: string, findings: Parameters<typeof findingLines>[0]) {
+  const file = process.env.REVIEW_LOG;
+  if (file !== undefined) {
+    fs.appendFileSync(file, [`== ${name}`, ...findingLines(findings), ""].join("\n"));
+  }
+}
+
+const KEYS = ["b", "]", "v", "r", "s", "Control+a", "Alt+a", "=", "-", "Home", "1", "Control+d"];
+
+test("FAULT U1: the undo button looks enabled while undo refuses", async ({ page }) => {
+  await startSession(page, app);
+  const snapshot = await snapshotFindings(page, app);
+  log("U1 snapshot", snapshot);
+  expect(subjects(snapshot, "house.controls-follow-commands")).toContain(
+    "paint_canvas/cmd:app.undo()"
+  );
+  await clickAt(page, commandAt(page, "app.undo()", "button"));
+  const done = await finishSession(page, app, "U1");
+  log("U1", done.findings);
+  expect(done.trace.at(-1)?.refusal).toBe("Nothing to undo");
+});
+
+test("FAULT U2: the layer buttons look enabled while their commands refuse", async ({ page }) => {
+  await startSession(page, app);
+  await openMenu(page, "Layer");
+  const snapshot = await snapshotFindings(page, app);
+  log("U2 snapshot", snapshot);
+  expect(subjects(snapshot, "house.controls-follow-commands")).toEqual(
+    expect.arrayContaining([
+      "paint_layers/cmd:layer.delete()",
+      "paint_layers/cmd:layer.move(dir=1)",
+      "paint_layers/cmd:layer.move(dir=-1)",
+    ])
+  );
+  await key(page, "Escape");
+  await clickAt(page, commandAt(page, "layer.delete()", "button"));
+  await clickAt(page, commandAt(page, "layer.move(dir=1)", "button"));
+  const done = await finishSession(page, app, "U2");
+  log("U2", done.findings);
+});
+
+for (const [finding, over, place] of [
+  ["U9", "Properties", (page: Page) => boundAt(page, "tools.strokeWidth", "numslider-x")],
+  [
+    "U9",
+    "the menu bar",
+    async (page: Page) => {
+      const box = await page.locator('dropbox-x[name="View"]').boundingBox();
+      return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+    },
+  ],
+  ["U11", "Layers", async (page: Page) => rowAt(page, (await layerIds(page))[0])],
+] as const) {
+  test(`FAULT ${finding}: the canvas keys do nothing over ${over}`, async ({ page }) => {
+    await startSession(page, app, async () => {
+      await reviewDocument(page);
+      await run(page, "shape.select_all()");
+    });
+    const at = await place(page);
+    await page.mouse.move(at.x, at.y);
+    for (const chord of KEYS) {
+      await key(page, chord);
+    }
+    const done = await finishSession(page, app, `${finding} over ${over}`);
+    log(`${finding} over ${over}`, done.findings);
+    // no key of the list ran a command there
+    expect(done.trace.filter((e) => e.command !== undefined).map((e) => e.input)).toEqual(
+      finding === "U11" ? ["key R", "key S", "key ctrl+A", "key alt+A", "key ctrl+D"] : []
+    );
+    const rule = {
+      Properties    : "paint.tool-keys-over-properties",
+      "the menu bar": "paint.tool-keys-over-menu-bar",
+      Layers        : "paint.canvas-keys-over-layers",
+    }[over];
+    expect(subjects(done.findings, rule).length, rule).toBeGreaterThan(0);
+  });
+}
+
+test("FAULT U10: over Properties and the menu bar, bound keys are let through to the browser", async ({
+  page,
+}) => {
+  await startSession(page, app, () => reviewDocument(page));
+  for (const place of [
+    boundAt(page, "tools.strokeWidth", "numslider-x"),
+    page.locator('dropbox-x[name="View"]').boundingBox(),
+  ]) {
+    const box = await place;
+    await page.mouse.move(box!.x + 1, box!.y + 1);
+    for (const chord of ["Control+a", "Control+d"]) {
+      await key(page, chord);
+    }
+  }
+  const done = await finishSession(page, app, "U10");
+  log("U10", done.findings);
+  expect(done.trace.filter((e) => e.command !== undefined)).toEqual([]);
+  // each key, once over each place
+  expect(subjects(done.findings, "paint.bound-keys-held")).toEqual([
+    "key ctrl+a",
+    "key ctrl+a",
+    "key ctrl+d",
+    "key ctrl+d",
+  ]);
+});
+
+test("FAULT U12: a refusal stays in the status line after a command runs", async ({ page }) => {
+  await startSession(page, app);
+  const canvas = await onCanvas(page, 300, 300);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  // (c) Ctrl+Z with nothing to undo, then a stroke
+  await key(page, "Control+z");
+  await strokeCanvas(page, canvas);
+  // (b) the brush on a vector layer, then a raster layer made active in Layers
+  await clickAt(page, commandAt(page, "layer.add(type='VECTOR')", "button"));
+  await clickCanvas(page, await onCanvas(page, 400, 400));
+  await clickAt(page, rowAt(page, (await layerIds(page))[0]));
+  const done = await finishSession(page, app, "U12");
+  log("U12", done.findings);
+  expect(subjects(done.findings, "paint.refusal-clears").length).toBeGreaterThan(0);
+});
+
+test("D2: a stroke's press breaks quiet-press, and a waiver cannot name it", async ({ page }) => {
+  await startSession(page, app);
+  await strokeCanvas(page, await onCanvas(page, 300, 300));
+  await strokeCanvas(page, await onCanvas(page, 300, 500), true);
+  const done = await finishSession(page, app, "D2");
+  log("D2", done.findings);
+  const press = (n: number) => `input ${n} (pointer down paint_canvas/surface:view)`;
+  const read = done;
+  const set = paintDesktopRules(read.model, app.text);
+  const library = { ...set, rules: [...set.rules, QuietPressTrace] };
+  const quiet = (evidence: object) =>
+    check(read.model, library, evidence).filter((f) => f.rule === "trace.quiet-press");
+  // the library's rule reports both presses of the stroke
+  expect(subjects(quiet({ trace: done.trace }), "trace.quiet-press")).toEqual([press(1), press(6)]);
+  // a waiver names one input of one trace, so it excuses that press alone, and is stale elsewhere
+  read.model.waive({
+    rule   : "trace.quiet-press",
+    subject: press(1),
+    why    : "A stroke marks the canvas on the press by design.",
+  });
+  expect(subjects(quiet({ trace: done.trace }), "trace.quiet-press")).toEqual([press(6)]);
+  expect(subjects(quiet({}), "trace.quiet-press")).toEqual([press(1)]);
+  // the narrower rules of the rule set hold at both presses, and Escape put everything back
+  for (const rule of ["paint.quiet-press.away", "trace.restoring-rows"]) {
+    expect(subjects(done.findings, rule, "observed"), rule).toEqual(["trace"]);
+  }
+});
+
+test("U13: shape mode on a raster layer shows nothing until a press is refused", async ({
+  page,
+}) => {
+  await startSession(page, app);
+  const canvas = await onCanvas(page, 300, 300);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  await key(page, "v");
+  await key(page, "r");
+  await step(page, () => page.mouse.down());
+  await step(page, () => page.mouse.up());
+  const done = await finishSession(page, app, "U13");
+  log("U13", done.findings);
+});
+
+test("FAULT U14: one reason has no final period", async ({ page }) => {
+  await startSession(page, app);
+  const canvas = await onCanvas(page, 300, 300);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  await key(page, "Control+z");
+  await key(page, "v");
+  await key(page, "Control+x");
+  const done = await finishSession(page, app, "U14");
+  log("U14", done.findings);
+  expect(subjects(done.findings, "paint.refusal-text")).toEqual(['"Nothing to undo"']);
+});
+
+test("FAULT U21: in paint mode Edit > Delete deletes a selection the canvas does not show", async ({
+  page,
+}) => {
+  await startSession(page, app, () => reviewDocument(page));
+  await clickCanvas(page, await onCanvas(page, 150, 150));
+  await key(page, "b");
+  await openMenu(page, "Edit");
+  const snapshot = await snapshotFindings(page, app);
+  log("U21 snapshot", snapshot);
+  await clickAt(page, commandAt(page, "shape.delete()", "row"));
+  const done = await finishSession(page, app, "U21");
+  log("U21", done.findings);
+  expect(done.trace.at(-1)?.command).toBe("shape.delete()");
+  expect(subjects(done.findings, "paint.paint-mode-hides-shape-edits")).toEqual([
+    "shape.copy()",
+    "shape.cut()",
+    "shape.delete()",
+    "shape.duplicate()",
+    "shape.select_all()",
+  ]);
+});
+
+test("FAULT U24: clicks that only select leave undo steps", async ({ page }) => {
+  await startSession(page, app, () => reviewDocument(page));
+  await clickCanvas(page, await onCanvas(page, 150, 150));
+  await clickCanvas(page, await onCanvas(page, 300, 150));
+  await clickCanvas(page, await onCanvas(page, 300, 150));
+  await key(page, "Control+a");
+  await key(page, "Alt+a");
+  const [background, shapes] = await layerIds(page);
+  await clickAt(page, rowAt(page, background));
+  await clickAt(page, rowAt(page, shapes));
+  await clickAt(page, rowAt(page, background, '[data-toggle="visible"]'));
+  const done = await finishSession(page, app, "U24");
+  log("U24", done.findings);
+  expect(subjects(done.findings, "paint.selection-steps").length).toBeGreaterThan(0);
+});
+
+test("U24: locking and hiding the active layer are edits and not selection steps", async ({
+  page,
+}) => {
+  await startSession(page, app, () => reviewDocument(page));
+  const [, shapes] = await layerIds(page);
+  const before = await stackTop(page);
+  for (const toggle of ["locked", "visible"]) {
+    await clickAt(page, rowAt(page, shapes, `[data-toggle="${toggle}"]`));
+  }
+  const done = await finishSession(page, app, "U24-lock");
+  log("U24 lock", done.findings);
+  // each toggle left an undo step and changed only the active layer's own state
+  expect((await stackTop(page)) - before).toBe(2);
+  expect(subjects(done.findings, "paint.selection-steps")).toEqual([]);
+  expect(subjects(done.findings, "paint.selection-steps", "observed")).toEqual([
+    "input 0 (click paint_layers/item:Layer/2)",
+    "input 1 (click paint_layers/item:Layer/2)",
+  ]);
+});
+
+test("FAULT U25: typing a number leaves an undo step for each key", async ({ page }) => {
+  await startSession(page, app, async () => {
+    await reviewDocument(page);
+    await run(page, "shape.select_all()");
+  });
+  const field = await page.evaluate(
+    () => (window as unknown as { C: { doc: { activeShape: number } } }).C.doc.activeShape
+  );
+  await clickAt(page, boundAt(page, `doc.shapes[${field}].x1`, "textbox-x"));
+  for (const chord of ["Control+a", "5", "0", "Enter", "Control+z", "Control+z"]) {
+    await key(page, chord);
+  }
+  const done = await finishSession(page, app, "U25");
+  log("U25", done.findings);
+  expect(subjects(done.findings, "paint.typed-value-steps").length).toBe(1);
+});
+
+test("U26: each nudge of a held arrow key is a step", async ({ page }) => {
+  await startSession(page, app, async () => {
+    await reviewDocument(page);
+    await run(page, "shape.select_all()");
+  });
+  const canvas = await onCanvas(page, 500, 500);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  // a key held down repeats with no release between
+  for (let i = 0; i < 4; i++) {
+    await step(page, () => page.keyboard.down("ArrowRight"));
+  }
+  await page.keyboard.up("ArrowRight");
+  const done = await finishSession(page, app, "U26");
+  log("U26", done.findings);
+});
+
+test("FAULT U27: the falloff curve can be undone and the radius cannot", async ({ page }) => {
+  await startSession(page, app);
+  for (const path of ["tools.brush.radius", "tools.brush.falloff"]) {
+    const at = await boundAt(page, path);
+    await page.mouse.move(at.x, at.y);
+    // a press on a control is recorded with its release, and settles only then
+    await step(page, async () => {
+      await page.mouse.down();
+      await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });
+      await page.mouse.up();
+    });
+    await key(page, "Control+z");
+  }
+  const done = await finishSession(page, app, "U27", /^(edit .*falloff|other tool curve1d)/);
+  log("U27", done.findings);
+  expect(subjects(done.findings, "paint.brush-settings-undo-alike")).toEqual([
+    "the brush's settings",
+  ]);
+});
+
+test("FAULT U28: a deleted brush cannot be got back", async ({ page }) => {
+  await startSession(page, app);
+  await clickAt(page, otherBrushRowAt(page));
+  await clickAt(page, commandAt(page, "brush.delete()", "button"));
+  await key(page, "Control+z");
+  const done = await finishSession(page, app, "U28");
+  log("U28", done.findings);
+  expect(subjects(done.findings, "paint.removals-undoable")).toContain("brush.delete()");
+});
+
+test("FAULT U32: the Blur brush shows a Color control", async ({ page }) => {
+  await startSession(page, app);
+  await clickAt(page, otherBrushRowAt(page));
+  const snapshot = await snapshotFindings(page, app);
+  log("U32 snapshot", snapshot);
+  expect(subjects(snapshot, "paint.blur-hides-color")).toEqual([
+    "paint_properties/prop:tools.brush.color",
+  ]);
+  await finishSession(page, app, "U32");
+});
+
+test("FAULT: one drag of a falloff curve point leaves two undo steps", async ({ page }) => {
+  // not a review finding: the library's curve widget runs a tool to add the point and another to
+  // move it, and Ctrl+Z takes back only the move
+  await startSession(page, app);
+  const before = await stackTop(page);
+  const at = await boundAt(page, "tools.brush.falloff");
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => stackTop(page)).toBe(before + 2);
+  const paths = await page.evaluate(() => {
+    type Op = { constructor: { tooldef(): { toolpath: string } } };
+    const stack = (window as unknown as { C: { toolstack: Op[] & { cur: number } } }).C.toolstack;
+    return [stack[stack.cur - 1], stack[stack.cur]].map((op) => op.constructor.tooldef().toolpath);
+  });
+  expect(paths).toEqual(["curve1d.bspline_add_point", "curve1d.transform_bspline"]);
+});
+
+test("FAULT U38: New throws away a stroke without asking", async ({ page }) => {
+  await startSession(page, app);
+  await strokeCanvas(page, await onCanvas(page, 300, 300));
+  await openMenu(page, "File");
+  await clickAt(page, commandAt(page, "app.new()", "row"));
+  const done = await finishSession(page, app, "U38");
+  log("U38", done.findings);
+  expect(subjects(done.findings, "paint.new-keeps-unsaved-work", "unverified")).toEqual([
+    "paint.new-keeps-unsaved-work",
+  ]);
+});
+
+test("FAULT U46: New in the brush list makes a default brush", async ({ page }) => {
+  await startSession(page, app);
+  await clickAt(page, otherBrushRowAt(page));
+  await clickAt(page, commandAt(page, "brush.add()", "button"));
+  const done = await finishSession(page, app, "U46");
+  log("U46", done.findings);
+  expect(subjects(done.findings, "paint.new-brush-copies-the-active").length).toBe(1);
+});
+
+test("section 4: the brush and the shape tool carry over a mode switch", async ({ page }) => {
+  await startSession(page, app, () => run(page, "layer.add(type='VECTOR')"));
+  await clickAt(page, otherBrushRowAt(page));
+  const canvas = await onCanvas(page, 300, 300);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  for (const chord of ["v", "e", "b", "v", "b"]) {
+    await key(page, chord);
+  }
+  const done = await finishSession(page, app, "slots");
+  log("slots", done.findings);
+});
