@@ -77,6 +77,9 @@ export function exclusiveGestures(
       return away.length === 1 ? away[0][0] : copyOf(model, walk.def.id, undefined, event.instance);
     })();
 
+    const previous = trace[i - 1] as TraceEvent | undefined;
+    const between =
+      previous === undefined ? [] : compareStates(previous.after, event.before).changed;
     for (const walk of walks.values()) {
       const { def } = walk;
       if (walk.lost !== undefined) {
@@ -88,6 +91,15 @@ export function exclusiveGestures(
         continue;
       }
       for (const [copy, state] of walk.copies) {
+        // a change between two inputs while the copy is away has no input to charge it to
+        const drift = previous === undefined || state === def.initial ? [] : between;
+        const charged = apartFrom(model, event, instanceOfCopy(model, def.id, copy));
+        const drifted = drift.filter((path) => charged === undefined || charged(path));
+        if (drifted.length > 0) {
+          walk.tally.doubts.push(
+            `${at}: ${drifted.join(", ")} changed after input ${i - 1} (${previous!.input}) and before this input, and ${lastText(walk, def.id, copy, state)}; the trace does not say what made the change`
+          );
+        }
         if (state === def.initial || copy === takerCopy) {
           continue;
         }
@@ -171,6 +183,8 @@ export function exclusiveGestures(
           walk.tally.doubts.push(
             `${at}: ${during}; ${paths.join(", ")} ${paths.length === 1 ? "was" : "were"} not recorded on both sides, so a change could not be ruled out`
           );
+        } else if (open !== undefined) {
+          walk.tally.doubts.push(`${at}: ${during}; not compared, because ${open}`);
         } else {
           walk.tally.checked++;
         }

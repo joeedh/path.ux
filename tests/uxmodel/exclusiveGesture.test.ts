@@ -272,6 +272,12 @@ describe("exclusive gestures: what a trace says", () => {
         message:
           "input 1 (key Delete): keymap ed.keys took it, and the last step of m before it (input 0) ended in drag; it ran clear, which writes xg.sel, and xg.sel changed",
       },
+      // moving the key in leaves the release's recorded state from before the key
+      {
+        status : "unverified",
+        message:
+          "input 2 (pointer release ed/surface:view): xg.sel changed after input 1 (key Delete) and before this input, and the last step of m before it (input 0) ended in drag; the trace does not say what made the change",
+      },
     ]);
     expect(of(findings, "machines-sound")).toMatchObject([
       {

@@ -177,6 +177,11 @@ describe("an unknown taker named in a sentence", () => {
         "unverified",
         `input 2 (key Delete): a taker the trace does not name (${why}) took it, and the last step of canvas.pick before it (input 1) ended in dragging; doc.hasClipboard changed; whether canvas.pick itself took it is not known`,
       ],
+      // the edit changes the state after input 2 only, so the next input's record goes back
+      [
+        "unverified",
+        "input 3 (pointer release canvas/surface:view): doc.hasClipboard changed after input 2 (key Delete) and before this input, and the last step of canvas.pick before it (input 1) ended in dragging; the trace does not say what made the change",
+      ],
     ]);
   });
 

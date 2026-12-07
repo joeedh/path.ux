@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { check, type Finding } from "../../../scripts/uxmodel/check";
 import { machine, row } from "../../../scripts/uxmodel/machine";
 import { keymap, tool } from "../../../scripts/uxmodel/mockhost/host";
-import { state } from "../../../scripts/uxmodel/predicate";
+import { nonEmpty, state, type Term } from "../../../scripts/uxmodel/predicate";
 import { type TraceEvent } from "../../../scripts/uxmodel/trace";
-import { bool } from "../../../scripts/uxmodel/types";
+import { bool, kind, ref, setOf } from "../../../scripts/uxmodel/types";
 import { appOf, Probe } from "../probe";
 
 const mark = state("ud.mark", bool);
@@ -135,5 +135,102 @@ describe("each check that reads an unsettled input says it did not decide it", (
     expect(of(found, "conformance.opaque-reads")).toEqual([
       `unverified: input 0 (key Q): not compared, because input 0 (key Q) ${WAIT}`,
     ]);
+  });
+});
+
+const Shape = kind("UdShape");
+const sel = state("ud.sel", setOf(ref(Shape)));
+
+/** A drag that moves the selection, with a click on look in the middle of it. */
+function dragApp() {
+  const doc = { sel: new Set(["s1"]), moved: 0 };
+  const Move = tool({
+    id      : "move",
+    name    : "Move",
+    requires: nonEmpty(sel),
+    writes  : [],
+    run     : () => void doc.moved++,
+  });
+  const Look = tool({ id: "look", name: "Look", writes: [], run: () => {} });
+  const def = machine("m", "idle", [
+    row("idle", "press", "drag", { when: nonEmpty(sel) }),
+    row("drag", "release", "idle", { command: "move" }),
+    row("drag", "key:Escape", "idle", { restores: true }),
+  ]);
+  let surface = "";
+  const app = appOf(
+    doc,
+    new Probe("ed", [], (ux) => {
+      ux.state(sel, () => doc.sel);
+      ux.toolbar().tool(Move).tool(Look);
+      surface = ux.surface("view", { facts: () => new Map(), machines: [[def, {}]] });
+    })
+  );
+  app.pointer(surface, "press", {});
+  app.click("ed/cmd:look");
+  app.pointer(surface, "release", {});
+  return app;
+}
+
+describe("exclusive-gesture reads an unsettled input and the state between inputs", () => {
+  it("does not count an open input during a gesture, or pass over a change after it", () => {
+    const app = dragApp();
+    const rules = { name: "t", rules: [] };
+    expect(of(check(app.model, rules, { trace: app.trace }), "exclusive-gesture:m")).toEqual([
+      "observed: 1 recorded gesture(s), and none of the 1 input(s) taken by anything else during them changed declared state",
+    ]);
+    // the click on look starts a timer that has not fired when its state is recorded, and clears sel
+    const t = [...app.trace];
+    t[1] = unsettled(t[1]);
+    const clear = (values: ReadonlyMap<Term, unknown>) =>
+      new Map<Term, unknown>([...values, [sel, new Set()]]);
+    t[2] = {
+      ...t[2],
+      before: { ...t[2].before, values: clear(t[2].before.values) },
+      after : { ...t[2].after, values: clear(t[2].after.values) },
+    };
+    expect(of(check(app.model, rules, { trace: t }), "exclusive-gesture:m")).toEqual([
+      `unverified: input 1 (click ed/cmd:look): control ed/cmd:look took it, and the last step of m before it (input 0) ended in drag; not compared, because input 1 (click ed/cmd:look) ${WAIT}`,
+      "unverified: input 2 (pointer release ed/surface:view): ud.sel changed after input 1 (click ed/cmd:look) and before this input, and the last step of m before it (input 0) ended in drag; the trace does not say what made the change",
+    ]);
+  });
+});
+
+/** A machine whose release runs a command that declares its writes, and whose handler h declares its own. */
+function sharedApp() {
+  const doc = { mark: false, lit: false };
+  const Act = tool({ id: "act", name: "Act", writes: [mark], run: () => void (doc.mark = true) });
+  const def = machine(
+    "m",
+    "idle",
+    [row("idle", "press", "drag"), row("drag", "release", "idle", { command: "act", does: "h" })],
+    undefined,
+    { h: [mark] }
+  );
+  let surface = "";
+  const app = appOf(
+    doc,
+    new Probe("ed", [], (ux) => {
+      ux.state(mark, () => doc.mark).state(lit, () => doc.lit);
+      ux.toolbar().tool(Act);
+      surface = ux.surface("view", {
+        facts   : () => new Map(),
+        machines: [[def, { h: () => void (doc.lit = true) }]],
+      });
+    })
+  );
+  app.pointer(surface, "press", {});
+  app.pointer(surface, "release", {});
+  return app;
+}
+
+describe("a handler sharing its input with a command that declares its writes", () => {
+  it("leaves a doubt for a stray change reported against the command", () => {
+    const app = sharedApp();
+    const found = check(app.model, { name: "t", rules: [] }, { trace: app.trace });
+    expect(of(found, "handler-writes:m.h")).toEqual([
+      "unverified: input 1 (pointer release ed/surface:view): ud.lit changed, which is reported against act, so the change is not attributed to the handler",
+    ]);
+    expect(of(found, "conformance.writes")[0]).toMatch(/^violated: input 1 .*ud\.lit/);
   });
 });

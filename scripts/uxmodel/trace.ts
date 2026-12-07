@@ -421,6 +421,11 @@ export function traceFindings(
           `${at}: ${entry.subject} changed ${stray.join(", ")}, which it does not declare`,
           open
         );
+      } else if (stray.length > 0) {
+        // the command's check carries the violation, which names this handler's declaration too
+        entry.tally.doubts.push(
+          `${at}: ${stray.join(", ")} changed, which is reported against ${event.command}, so the change is not attributed to the handler`
+        );
       } else if (stray.length === 0 && unseen.length > 0) {
         entry.tally.doubts.push(`${at}: ${notCompared(unseen)}`);
       } else if (stray.length === 0 && untold.length > 0) {
