@@ -74,4 +74,4 @@ Found by step 4.10 ([the fix list](2026-12-06-paint-app-fix-list.md)):
 - [ ] J53. Owner's decision: U27. Either the curve widget honours `noUndo` and no brush setting can be undone, or every brush setting can.
 - [ ] J54. Owner's decision: an icon enum's button ignores its item's description, because `checkenum` looks it up by an index that is never a number. A fix has to use the description only where one was given: `EnumProperty` fills every missing one with a name made from the key.
 - [ ] J55. Owner's decision: a refusal's text stays on the paint app's status line after a control edit that runs no command. No rule decides it, because the trace records such an edit as running nothing.
-- [ ] J56. The kept views of a trace run left waived results out, and listed a waived rule as never violated. Found by the review of the second group of fixes.
+- [x] J56. The kept views of a trace run left waived results out, and listed a waived rule as never violated. Fixed with the second group of fixes. A waived result of the trace tier is still left out, because whether it appears can turn on which inputs settled.

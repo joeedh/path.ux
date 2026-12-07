@@ -208,7 +208,13 @@ What the planning session expects, corrected by the pressure test, to be checked
   - The first review found that it broke `update.after` on every tool button, and that the library's own Save button stayed disabled after a save.
 - [ ] Fix the list in the app. Each change is one commit that names its finding.
   - [x] Group 1, with C5: a file with no layers or no brushes is repaired as it loads, and says so.
-  - [ ] Groups 2 to 8.
+  - [x] Groups 2 and 4, landed 2026-12-07: the status line, and names, menus and commands. Results marked `violated` went from 130 to 85 in the view of the review's rules, and from 26 to 10 in the view of the first run.
+    - A refusal is cleared at the start of every attempt, through a toolstack class of the app's own. No library change was needed.
+    - The mode buttons name their keys. The builder's library change for it was taken out after the review, and the app sets those tooltips itself.
+    - The six shape commands are refused in paint mode. Their reason shows only as the tooltip of a disabled menu row.
+    - 16 commands whose route is a gesture, a key or another control are waived from `every-command-is-visible`, each with its reason.
+  - [ ] Group 3, the keys and the canvas in use. Building.
+  - [ ] Groups 5 to 8.
 - [ ] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right.
 - [ ] Record each change the app needed only so that it could be described, apart from the fixes.
 
