@@ -23,28 +23,28 @@ test.beforeAll(async ({ browser }) => {
   await page.close();
 });
 
-test("FAULT U3: Move Layer up and down share a label in the menu and a tooltip in Layers", () => {
-  expect(subjects(found, "paint.distinct-names")).toEqual(
+test("FAULT U3: Move Layer up and down share a tooltip in Layers; the menu labels differ (F10)", () => {
+  const names = subjects(found, "paint.distinct-names");
+  expect(names).toContain('paint_layers tooltip "Move the active layer up or down"');
+  expect(names.filter((s) => s.startsWith("menu."))).toEqual([]);
+});
+
+test("U4: the View menu names Zoom In and Zoom Out, and shows Actual Size's key as 1 (F10)", () => {
+  expect(subjects(found, "paint.distinct-names")).not.toContain('menu.View label "Zoom"');
+  expect(subjects(found, "paint.hotkey-text")).not.toContain("menu.View/cmd:view.actual_size()");
+});
+
+test("U5: every hotkey text is written one way (F10)", () => {
+  expect(subjects(found, "paint.hotkey-text")).toEqual([]);
+  expect(subjects(found, "paint.hotkey-text", "proved")).toEqual(
     expect.arrayContaining([
-      'menu.Layer label "Move Layer"',
-      'paint_layers tooltip "Move the active layer up or down"',
+      "menu.Edit/cmd:app.redo()",
+      "menu.File/cmd:app.save_as()",
+      "menu.Layer/cmd:layer.add(type='RASTER')",
+      "menu.View/cmd:view.actual_size()",
+      "paint_canvas/cmd:app.redo()",
     ])
   );
-});
-
-test("FAULT U4: the View menu has two rows called Zoom, and shows a key as Key1", () => {
-  expect(subjects(found, "paint.distinct-names")).toContain('menu.View label "Zoom"');
-  expect(subjects(found, "paint.hotkey-text")).toContain("menu.View/cmd:view.actual_size()");
-});
-
-test("FAULT U5: hotkey text is written two ways", () => {
-  expect(subjects(found, "paint.hotkey-text")).toEqual([
-    "menu.Edit/cmd:app.redo()",
-    "menu.File/cmd:app.save_as()",
-    "menu.Layer/cmd:layer.add(type='RASTER')",
-    "menu.View/cmd:view.actual_size()",
-    "paint_canvas/cmd:app.redo()",
-  ]);
 });
 
 test("FAULT U6: Raise and Lower have no menu row", () => {

@@ -123,7 +123,10 @@ for (const mode of ["paint", "shape"] as const) {
           continue;
         }
         checked++;
-        if (row.hotkey !== key) {
+        // the app writes some rows' text itself (menu.ts), as "Ctrl+Shift+S" and "1"
+        const plain = (text: string | undefined) =>
+          text?.replace(/\s*\+\s*/g, "+").replace(/^Key(\d)$/, "$1");
+        if (plain(row.hotkey) !== plain(key)) {
           missing.push(
             `${name} > ${row.label} (${row.toolpath}): shows ${row.hotkey}, bound ${key}`
           );
