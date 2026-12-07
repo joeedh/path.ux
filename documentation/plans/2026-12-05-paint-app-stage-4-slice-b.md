@@ -1,6 +1,6 @@
 # Paint app stage 4: what slice B has built
 
-Status: **in progress.** Step 4.5, the library half of step 4.6 and the machines of step 4.7 landed on `master` on 2026-12-06. The recorder is in review, and the first run with traces has not been made. Date: 2026-12-06.
+Status: **in progress.** Step 4.5, the library half of step 4.6 and the machines of step 4.7 landed on `master` on 2026-12-06. The recorder landed the same day, and [the first run with traces](2026-12-06-paint-app-slice-b-run.md) has a record of its own. Date: 2026-12-06.
 
 - This file belongs to [the stage 4 plan](2026-12-05-paint-app-stage-4.md). Slice A's results are in [a file of their own](2026-12-05-paint-app-stage-4-slice-a.md).
 - [The reviews](2026-12-05-paint-app-stage-4-reviews.md) record what each review found.
@@ -253,3 +253,5 @@ None of these blocks the next step.
 - **`pnpm run test:tracked` is run by nobody unless they know to.** It could join `pnpm run test`, which would double the suite's time, or be named in CLAUDE.md as the check for a change to the tool system.
 - **The two macro faults** are behaviour of the library that other applications may rely on.
 - **The update pass that leaves the context on the last canvas** is behaviour of the library too. Step 4.10 would fix it, since a rule now states it.
+- **Every command of the paint app calls `api.notifyChange()` with no path.** That wakes every watcher, and the falloff curve's 200 ms debounce then holds the app unsettled after each command. No rule states it, so O8 does not put it on step 4.10's list.
+- **A key's release during a pan** is handled by the canvas's own listener while the gesture runs. `exclusive-gesture` would report it if the inputs settled, and no model can avoid that until a machine row can name a key's release (J27).

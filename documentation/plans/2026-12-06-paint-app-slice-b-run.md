@@ -64,12 +64,12 @@ every trace, and each result sorted. No rule was written for the run.
   section's header and never on a rule's line.
 - run-report.txt beside the traces lists the withdrawals that timing decides. It also counts the
   sessions that decided each rule.
-- The view built from each of my three runs of the folder and from the reviewer's 103 spec
+- The view built from each of the builder's three runs of the folder and from the reviewer's 103 spec
   traces (review 53) is the same bytes. The reviewer's traces were checked with the sessions and
-  snapshots of two of my runs. An earlier form of the view listed the rules decided in every
+  snapshots of two of those runs. An earlier form of the view listed the rules decided in every
   session, and the reviewer's run added three `handler-writes:canvas.shape.*.preview` lines to it.
   A handler gives a finding only from a settled input, those three were decided in 1 of 195
-  sessions there and in none of mine, and so the heading claimed more than held.
+  sessions there and in none of the builder's, and so the heading claimed more than held.
 - One line can still change with timing. If inputs 7 and 8 of "releasing Space before the button
   still ends the pan" both settle, the view gains a `violated` line for
   `exclusive-gesture:canvas.paint`, which then leaves the list of rules never violated.
@@ -96,7 +96,7 @@ every trace, and each result sorted. No rule was written for the run.
 - A recorder session's withdrawals are kept whole when its spec asserts them
   (playwright/paint/uxmodel_recorder_results.ts). The withdrawals of the specs' traces, and of
   `settle-keys-cutting`, whose test leaves its settling to timing, are listed in run-report.txt
-  with their sessions. In my runs they were all `conformance.presence`,
+  with their sessions. In the builder's runs they were all `conformance.presence`,
   `conformance.declared-change` and `exclusive-gesture:canvas.paint`.
 
 ## A known fault of the recorder, not fixed here
@@ -105,7 +105,7 @@ every trace, and each result sorted. No rule was written for the run.
   tool's `canRun` is still pending. The earlier input then reports the later input's tool as its
   own wait, and is recorded unsettled.
 - 108 of the reviewer's 185 inputs that waited on a pending answer named the next input's own tool,
-  and 111 of 186 in each of my three runs.
+  and 111 of 186 in each of the builder's three runs.
 - The fault errs toward doubt: it leaves an input undecided and never decides one wrongly.
 
 ## The sort
@@ -160,7 +160,7 @@ Withdrawn:
   before the button still ends the pan" and the checker said `violated`: a taker the trace does not
   name took input 8, the last step of `canvas.paint` before it ended in panning, and
   `canvases[n].spaceDown` changed. Settling input 8 alone leaves it withdrawn.
-- The coordinator's decision on it: the result is true of what the trace shows, since the canvas's
+- The planning session's decision on it: the result is true of what the trace shows, since the canvas's
   own key listener handles the release while the pan runs, and no model can avoid it, because a
   machine row cannot name a key's release. It goes to the task list as a gap of the language. If
   both inputs ever settle in a run, the view gains a `violated` line.
@@ -272,5 +272,5 @@ The three library trace rules that were never decided:
   is now recorded on its own. None of the 146 tests found one, and the edge specs pass.
 - Whether the rule `every-command-is-visible` should exempt gesture commands, or the app should
   waive them. This run calls the rule too strong.
-- Whether a reason kind kept on a rule's line could still change with timing. My three runs and
+- Whether a reason kind kept on a rule's line could still change with timing. The builder's three runs and
   the reviewer's traces gave the same kinds on every line.

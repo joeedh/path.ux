@@ -131,3 +131,14 @@ Four reviews on 2026-12-06 by one reviewer, and five short reviews of the checke
 - **Review 4.** Land as is.
 - **The checker fixes.** Two decisions of the planning session opened a hole or gave a false `violated`, and the reviewer of the checker caught both before they landed.
 - **The lesson:** the wrong-canvas fault was missed twice by probes that happened to use the canvas the fault lands on. A probe for a fault of "the wrong one of two" has to be run from both.
+
+## Step 4.8, the first run with traces
+
+One review on 2026-12-06. Verdict: land after fixes. The planning session checked the fixes by building the view from two sets of traces.
+
+- **What held:** the recorder fix, probed from the other side. A handler that starts a tool at once, from a microtask or from a chain of promises keeps it on its input. One that starts it from a timer or a frame is now always recorded apart, where before it was the input's on some runs and not on others. Every `violated` result the reviewer traced was real.
+- **The kept view changed on the reviewer's first run.** It listed the rules "observed or proved in every session" from the findings that came back, and three handler rules are decided only when one input happens to settle. The heading was false as well: they were decided in 1 of 195 sessions.
+  - The view now lists rules from the run's own list, and no line of it carries a reason that timing decides.
+- **A claim tested:** `exclusive-gesture` is `violated` at Space's release during a pan once both inputs before it are marked settled. The planning session ruled it true of what the trace shows, and a gap of the language (J27).
+- **A gap in the checker** came out of the same finding: an input that a check read and could not decide left nothing, where it should leave a doubt (J39).
+- **The lesson:** a kept output is stable only if nothing in it depends on which inputs settled. Seven runs on one machine agreeing did not show that.

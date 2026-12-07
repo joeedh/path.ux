@@ -224,7 +224,7 @@ Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.
 - [ ] J25. Two faults of the tool system, pinned in tests/toolMacroFaults_pinned.test.ts: a macro that never ends, and a cancelled modal child that does not cancel its macro.
 
 - [x] J26. The solver multiplies the domains of every term in a conjunction, with no split into groups that share no term. Two rows of the paint app's box selection are undecided for that reason. Done 2026-12-06.
-- [ ] J27. A key-up event, and a held key as the state of a machine. The paint app's Space key is a fact read at the press, and its release is an event the language has no input for.
+- [ ] J27. A key-up event, and a held key as the state of a machine. The paint app's Space key is a fact read at the press, and its release is an event the language has no input for. The canvas clears the fact at the release while the pan runs, which `exclusive-gesture` reports once the inputs settle, and no row can own it.
 - [ ] J28. A precondition over the thing a gesture picked.
 - [x] J29. The adapter takes no machine declarations and reads no surface into a snapshot. Done 2026-12-06.
 - [ ] J30. `every-command-is-visible` does not count a gesture as a route. The assumptions it listed under `given` without reading them are gone.
@@ -236,6 +236,14 @@ Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.
 - [ ] J34. An instance id that holds an `@` is refused by the JSON trace reader, and two copy keys can collide where a node id holds a `#`.
 - [ ] J35. A command whose writes are whatever an undo step changed cannot declare them.
 - [ ] J36. `trace.quiet-refusal` is in no shipped rule set. With it added, the mock apps give nothing `violated`.
+
+Found by the first run of slice B ([its record](2026-12-06-paint-app-slice-b-run.md)):
+
+- [ ] J37. A record cannot say which terms a pending wait may still change. An unsettled input then leaves every invariant undecided: 5 916 results in one run, most waiting on a redraw or a debounce that writes no term.
+- [ ] J38. The recorder closes a record while the `canRun` of the next tool, run by code, is still pending, and reports that tool as the earlier input's own wait. It errs toward doubt.
+- [ ] J39. An input that a check read and could not decide left neither a count nor a doubt, in `handler-writes`, `declared-change`, `opaque-reads`, `watched` and `exclusive-gesture`. A rule could vanish from the results with timing.
+- [ ] J40. A recording of the app's specs that waits for the app after each input. As they are, the specs outrun it: 775 of 903 inputs had not settled.
+- [ ] J41. A rule over the routes to a state and not to a command. The paint app's mode buttons write the mode with no command, so `every-command-is-visible` reports the mode commands.
 
 ### G. Deferred
 

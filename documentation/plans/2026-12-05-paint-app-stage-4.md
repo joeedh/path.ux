@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Of slice B, steps 4.5 and 4.6 and the machines of step 4.7 are done. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.8 are done too, apart from the sessions of step 4.7 that follow the review, which wait for step 4.9. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -9,7 +9,7 @@ Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided se
 - [What the pressure test changed](2026-12-05-paint-app-stage-4-pressure-test.md) is a file of its own.
 - Sections 7 to 9 are in [the acceptance checks](2026-12-05-paint-app-stage-4-checks.md), and [the reviews](2026-12-05-paint-app-stage-4-reviews.md) have a record of their own.
 - [What slice A found](2026-12-05-paint-app-stage-4-slice-a.md) holds the results of steps 4.2 to 4.4.
-- [What slice B has built](2026-12-05-paint-app-stage-4-slice-b.md) holds the results of steps 4.5 to 4.7.
+- [What slice B has built](2026-12-05-paint-app-stage-4-slice-b.md) holds the results of steps 4.5 to 4.7, and [the first run of slice B](2026-12-06-paint-app-slice-b-run.md) those of step 4.8.
 
 ## 1. What the stage has to answer
 
@@ -214,12 +214,24 @@ Landed on `master` after four reviews. [The slice B record](2026-12-05-paint-app
 - [x] **`shape.pick_drag` rewritten to run from its table.** The class grew from 64 lines to about 139, and its table of 40 lines is shared with the model. The pointer filter, the facts, the preview and the building of each command stayed as code.
 - [ ] **Sessions to record.** The app's Playwright specs with the recorder on, and new scripted sessions that follow the review's steps for each finding in step 4.9's table. The review's own scripts are not replayed: they hold fixed waits and pixel positions, make no assertion, and ran against an older build.
   - [x] Recorded with step 4.6, owing nothing to the UX review: three ordinary sessions, a stroke of 500 moves, a second pointer during a gesture, a click while the toolstack's lock is busy, and a View menu command after work in the other canvas.
+  - [x] The app's own specs, recorded with `UXMODEL_RECORD_SPECS=1`: 101 traces, one for each page a test loads. Recording adds no time that the spread between runs does not hide.
+  - [ ] The scripted sessions that follow the review's steps. Step 4.9 writes them, because D7 keeps the review from every step before it. Each waits for the app after every input, a press included.
 
-### 4.8 The first run of slice B — todo
+### 4.8 The first run of slice B — done 2026-12-06
 
-- [ ] Run the rules of step 4.4 again with the traces, and the library's trace rules, with nothing written from the review (D7). Keep the output.
-- [ ] Sort every finding as in step 4.4.
-- [ ] **The stage can stop here.**
+Landed on `master` after one review. [The record of the run](2026-12-06-paint-app-slice-b-run.md) holds the sort, the counts and what the sessions covered.
+
+- [x] **The run.** The rules of step 4.4, four of the library's trace rules and the conformance checks, over 101 traces of the app's specs, 45 recorder sessions and the 49 snapshots. The output that does not vary with timing is kept as tests/uxadapter/views/paint.trace_findings.txt.
+  - `slotRestored` did not run. It comes only from a `Mode` claim, which the app cannot make (J10).
+- [x] **The sort.** 45 distinct `violated` results, no model problem and no fault of the checker.
+  - Every `violated` from a trace is one of the faults pinned with step 4.6. The rest are the static and snapshot results of step 4.4. The app's own specs added none outside their pinned `FAULT` tests.
+  - Of the 16 `every-command-is-visible` results, the 4 on gesture commands are sorted as the rule being too strong (J30).
+- **The specs outrun the app.** 775 of 903 inputs of the specs had not settled when the next one came, so most rules over a trace were left undecided there. The recorder's own sessions left 209 of 818.
+  - `trace.quiet-press`, `trace.restoring-rows` and `trace.quiet-refusal` were decided on no input at all.
+  - Every command of the app wakes every watcher, which holds the app unsettled for 200 ms after it.
+- **The sessions reached** all 45 machine rows, 25 of 45 commands by an input, 21 of 30 keymap entries and 29 of 76 controls. A rule observed over them says nothing about the rest.
+- **One fault of the recorder** was found and fixed: a tool that a test's code ran just after a key was recorded as the key's command.
+- [x] **The stage can stop here.** It goes on to step 4.9.
 
 ### 4.9 Rules from the review — todo
 
