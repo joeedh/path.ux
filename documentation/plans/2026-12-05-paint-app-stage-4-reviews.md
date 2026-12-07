@@ -174,3 +174,9 @@ One review on 2026-12-06. Verdict: land after fixes.
   - The kept views left the 16 waived results out and listed their rule as never violated.
   - The reason the six shape commands give in paint mode named a key that does not work everywhere, and the review could not make the app show the reason at all.
   - The reviewer took four fixes out one at a time. Each time exactly that fix's pin failed.
+- **Group 3, three reviews.** Two said land after fixes, and the third, of the checker fixes, said land.
+  - **A wrong `proved`.** A binding that takes its key and runs nothing was left out when a rule compared the chords of two editors. The rule proved that both agree on Ctrl+A while another rule, in the same run, said one of them could never run it. Such a binding now reads as a callback binding does in every static rule.
+  - **A model wrong in silence.** The screen keymap of every mode is merged into one. The merge could put two bindings of one chord in an order that no mode has, and nothing failed.
+  - **A command on a canvas that is not shown.** After the area of the canvas last used switched to another editor, a View menu command still acted on it.
+  - **A decision reversed.** The planning session decided that the tool keys run nothing while a menu is open, believing that no key ran there before. Ctrl+Z always had. The decision made the tool keys a special case that the model could not state, and it was taken back: they run as the other screen keys do.
+  - The reviewer of the app pressed about 200 keys over every area in both modes, and took three fixes out: exactly their 11 pins failed.

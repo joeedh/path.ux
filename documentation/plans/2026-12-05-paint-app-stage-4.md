@@ -213,8 +213,13 @@ What the planning session expects, corrected by the pressure test, to be checked
     - The mode buttons name their keys. The builder's library change for it was taken out after the review, and the app sets those tooltips itself.
     - The six shape commands are refused in paint mode. Their reason shows only as the tooltip of a disabled menu row.
     - 16 commands whose route is a gesture, a key or another control are waived from `every-command-is-visible`, each with its reason.
-  - [ ] Group 3, the keys and the canvas in use. Building.
-  - [ ] Groups 5 to 8.
+  - [x] Group 3, landed 2026-12-07: the keys and the canvas in use. `violated` went from 85 to 29 and from 10 to 7.
+    - The tool keys work over every area, and a key the app binds no longer reaches the browser anywhere.
+    - A menu command acts on the canvas last used, while that canvas is shown.
+    - The language gained two things for it: a key binding that takes its key and runs nothing, and a condition on one binding. The review of them found a wrong `proved`, which was fixed before landing.
+    - 8 more waivers: a binding that only holds a key back is dead wherever an area's own binding takes that key first.
+  - [ ] Group 5, the undo steps. Building.
+  - [ ] Groups 6 to 8.
 - [ ] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right.
 - [ ] Record each change the app needed only so that it could be described, apart from the fixes.
 
