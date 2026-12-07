@@ -241,7 +241,7 @@ Found by the first run of slice B ([its record](2026-12-06-paint-app-slice-b-run
 
 - [ ] J37. A record cannot say which terms a pending wait may still change. An unsettled input then leaves every invariant undecided: 5 916 results in one run, most waiting on a redraw or a debounce that writes no term.
 - [ ] J38. The recorder closes a record while the `canRun` of the next tool, run by code, is still pending, and reports that tool as the earlier input's own wait. It errs toward doubt.
-- [ ] J39. An input that a check read and could not decide left neither a count nor a doubt, in `handler-writes`, `declared-change`, `opaque-reads`, `watched` and `exclusive-gesture`. A rule could vanish from the results with timing.
+- [x] J39. An input that a check read and could not decide left neither a count nor a doubt, in `handler-writes`, `declared-change`, `opaque-reads`, `watched` and `exclusive-gesture`. A rule could vanish from the results with timing. Each now leaves a doubt. Done 2026-12-06.
 - [ ] J40. A recording of the app's specs that waits for the app after each input. As they are, the specs outrun it: 775 of 903 inputs had not settled.
 - [ ] J41. A rule over the routes to a state and not to a command. The paint app's mode buttons write the mode with no command, so `every-command-is-visible` reports the mode commands.
 

@@ -141,4 +141,6 @@ One review on 2026-12-06. Verdict: land after fixes. The planning session checke
   - The view now lists rules from the run's own list, and no line of it carries a reason that timing decides.
 - **A claim tested:** `exclusive-gesture` is `violated` at Space's release during a pan once both inputs before it are marked settled. The planning session ruled it true of what the trace shows, and a gap of the language (J27).
 - **A gap in the checker** came out of the same finding: an input that a check read and could not decide left nothing, where it should leave a doubt (J39).
+  - Fixed on a branch of its own, with two short reviews. The first found that `exclusive-gesture` had the same gap and gave an `observed` that the trace contradicted, which the builder had argued was safe. The second found that the new doubt for a change between two inputs was charged to a canvas the change did not belong to.
+  - On a battery with 50 inputs marked unsettled in each session, the `violated` lines were the same before and after, and every added line was a doubt.
 - **The lesson:** a kept output is stable only if nothing in it depends on which inputs settled. Seven runs on one machine agreeing did not show that.
