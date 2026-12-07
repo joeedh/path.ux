@@ -107,14 +107,12 @@ command brush.step_radius(dir=-1) "Brush Size"
   requires brushAtSmallest = false
   writes brushAtLargest, brushAtSmallest, lastRefusal, tools.brush.radius
   not undoable
-  route hotkey [ in paint_canvas (keymap toolmode.paint)
-  route hotkey [ in paint_layers (keymap toolmode.paint)
+  route hotkey [ in screen (keymap screen.keymap)
 command brush.step_radius(dir=1) "Brush Size"
   requires brushAtLargest = false
   writes brushAtLargest, brushAtSmallest, lastRefusal, tools.brush.radius
   not undoable
-  route hotkey ] in paint_canvas (keymap toolmode.paint)
-  route hotkey ] in paint_layers (keymap toolmode.paint)
+  route hotkey ] in screen (keymap screen.keymap)
 command layer.add(type='RASTER') "New Layer"
   writes activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.length
   undoable
@@ -274,54 +272,54 @@ command shape.translate(dy=1) "Move Shapes"
 command toolmode.set_shape_tool(tool='ELLIPSE') "Set Shape Tool"
   writes lastRefusal, tools.mode, tools.shapeTool
   not undoable
-  route hotkey E in paint_canvas (keymap toolmode.shape)
-  route hotkey E in paint_layers (keymap toolmode.shape)
+  route hotkey E in screen (keymap screen.keymap)
 command toolmode.set_shape_tool(tool='LINE') "Set Shape Tool"
   writes lastRefusal, tools.mode, tools.shapeTool
   not undoable
-  route hotkey L in paint_canvas (keymap toolmode.shape)
-  route hotkey L in paint_layers (keymap toolmode.shape)
+  route hotkey L in screen (keymap screen.keymap)
 command toolmode.set_shape_tool(tool='RECT') "Set Shape Tool"
   writes lastRefusal, tools.mode, tools.shapeTool
   not undoable
-  route hotkey R in paint_canvas (keymap toolmode.shape)
-  route hotkey R in paint_layers (keymap toolmode.shape)
+  route hotkey R in screen (keymap screen.keymap)
 command toolmode.set_shape_tool(tool='SELECT') "Set Shape Tool"
   writes lastRefusal, tools.mode, tools.shapeTool
   not undoable
-  route hotkey S in paint_canvas (keymap toolmode.shape)
-  route hotkey S in paint_layers (keymap toolmode.shape)
+  route hotkey S in screen (keymap screen.keymap)
 command toolmode.set(mode='PAINT') "Set Tool Mode"
   writes lastRefusal, tools.mode
   not undoable
-  route hotkey B in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey B in screen (keymap screen.keymap)
 command toolmode.set(mode='SHAPE') "Set Tool Mode"
   writes lastRefusal, tools.mode
   not undoable
-  route hotkey V in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey V in screen (keymap screen.keymap)
 command view.actual_size() "Actual Size"
   available when (opaque) reads nothing declared
   writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
   not undoable
   route hotkey Key1 in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey Key1 in paint_layers (keymap paint_canvas.keymap)
   route menu menu.View/cmd:view.actual_size()
 command view.fit() "Fit"
   available when (opaque) reads nothing declared
   writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
   not undoable
   route hotkey Home in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey Home in paint_layers (keymap paint_canvas.keymap)
   route menu menu.View/cmd:view.fit()
 command view.zoom(dir=-1) "Zoom"
   available when (opaque) reads nothing declared
   writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
   not undoable
   route hotkey - in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey - in paint_layers (keymap paint_canvas.keymap)
   route menu menu.View/cmd:view.zoom(dir=-1)
 command view.zoom(dir=1) "Zoom"
   available when (opaque) reads nothing declared
   writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
   not undoable
   route hotkey = in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey = in paint_layers (keymap paint_canvas.keymap)
   route menu menu.View/cmd:view.zoom(dir=1)
 node menu.Edit/cmd:app.redo() roles menu-row
 node menu.Edit/cmd:app.undo() roles menu-row
@@ -410,8 +408,6 @@ keymap paint_canvas.keymap
   - -> view.zoom(dir=-1)
   Home -> view.fit()
   Key1 -> view.actual_size()
-  B -> toolmode.set(mode='PAINT')
-  V -> toolmode.set(mode='SHAPE')
 keymap paint_canvas.on_keydown
   Space -> code of its own
 keymap screen.keymap
@@ -421,14 +417,37 @@ keymap screen.keymap
   ctrl+shift+S -> app.save_as()
   ctrl+O -> app.open()
   ctrl+shift+N -> layer.add(type='RASTER')
+  B -> toolmode.set(mode='PAINT')
+  V -> toolmode.set(mode='SHAPE')
+  [ -> brush.step_radius(dir=-1) when tools.mode = PAINT
+  ] -> brush.step_radius(dir=1) when tools.mode = PAINT
+  S -> toolmode.set_shape_tool(tool='SELECT') when tools.mode = SHAPE
+  R -> toolmode.set_shape_tool(tool='RECT') when tools.mode = SHAPE
+  E -> toolmode.set_shape_tool(tool='ELLIPSE') when tools.mode = SHAPE
+  L -> toolmode.set_shape_tool(tool='LINE') when tools.mode = SHAPE
+  = -> nothing
+  - -> nothing
+  Home -> nothing
+  Key1 -> nothing
+  [ -> nothing
+  ] -> nothing
+  ctrl+A -> nothing
+  alt+A -> nothing
+  Delete -> nothing
+  ctrl+D -> nothing
+  ctrl+C -> nothing
+  ctrl+X -> nothing
+  ctrl+V -> nothing
+  Left -> nothing
+  Right -> nothing
+  Up -> nothing
+  Down -> nothing
+  S -> nothing
+  R -> nothing
+  E -> nothing
+  L -> nothing
 keymap toolmode.paint when tools.mode = PAINT
-  [ -> brush.step_radius(dir=-1)
-  ] -> brush.step_radius(dir=1)
 keymap toolmode.shape when tools.mode = SHAPE
-  S -> toolmode.set_shape_tool(tool='SELECT')
-  R -> toolmode.set_shape_tool(tool='RECT')
-  E -> toolmode.set_shape_tool(tool='ELLIPSE')
-  L -> toolmode.set_shape_tool(tool='LINE')
   ctrl+A -> shape.select_all()
   alt+A -> shape.select_none()
   Delete -> shape.delete()
@@ -441,7 +460,7 @@ keymap toolmode.shape when tools.mode = SHAPE
   Up -> shape.translate(dy=-1)
   Down -> shape.translate(dy=1)
 keys paint_canvas: focused text input > gesture in progress > toolmode.paint > toolmode.shape > paint_canvas.keymap > screen.keymap > paint_canvas.on_keydown (own handler)
-keys paint_layers: focused text input > gesture in progress > toolmode.paint > toolmode.shape > screen.keymap
+keys paint_layers: focused text input > gesture in progress > toolmode.paint > toolmode.shape > paint_canvas.keymap > screen.keymap
 dispatch keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/FrameManager.ts:2746, haveModal)
 dispatch keys: a text box under the pointer takes the key first (scripts/screen/FrameManager.ts:2741, checkForTextBox)
 dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)

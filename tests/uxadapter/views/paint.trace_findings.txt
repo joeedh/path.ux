@@ -5,10 +5,6 @@
 # run-report.txt beside the traces.
 
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
-violated | command-writes:view.zoom(dir=1) | view.zoom(dir=1) | input n (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare
-  in session edge-wrong-canvas
-  in session in-use-layers
-  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
 violated | conformance.machines | machines | input n (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
   in session gesture-a-touch-press-while-the-mouse-stroke-starts-late
   in session gesture-two-quick-clicks-each-stroke-started-late
@@ -24,18 +20,10 @@ violated | conformance.machines | machines | input n (pointer move paint_canvas/
 violated | conformance.machines | machines | input n (pointer up paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in moving, and the step before it for that copy (input n) ended in idle
   in session gesture-a-second-pointer-during-a-pick
   in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
-violated | conformance.writes | commands | input n (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare
-  in session edge-wrong-canvas
-  in session in-use-layers
-  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
 violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
   in every session
-violated | trace.declared-writes | input n (click menu.View/cmd:view.zoom(dir=1)) | view.zoom(dir=1): canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1 changed
-  in session edge-wrong-canvas
-  in session in-use-layers
-  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
 withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
   in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
@@ -98,6 +86,14 @@ house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The h
 house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
 house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
 house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.no-dead-bindings | paint_canvas: - | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_canvas: = | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_canvas: Home | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_canvas: Key1 | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: - | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: = | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: Home | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: Key1 | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
 
 ## model problems
 
@@ -142,6 +138,7 @@ command-writes:toolmode.set(mode='SHAPE')
 command-writes:view.actual_size()
 command-writes:view.fit()
 command-writes:view.zoom(dir=-1)
+command-writes:view.zoom(dir=1)
 conformance.controls
 conformance.declared-change
 conformance.keys
@@ -150,6 +147,7 @@ conformance.opaque-reads
 conformance.requires
 conformance.takers
 conformance.watched
+conformance.writes
 exclusive-gesture:canvas.paint
 exclusive-gesture:canvas.shape
 handler-writes:canvas.paint.pan.move
@@ -168,7 +166,6 @@ has-a-brush
 house.controls-follow-commands
 house.machines-sound
 house.no-borrowed-keys
-house.no-dead-bindings
 house.press-covered
 house.select-all-key
 house.select-none-key
@@ -186,6 +183,7 @@ Selection.selectAll.route@paint_canvas
 Selection.selectAll.route@paint_layers
 Selection.selectNone.route@paint_canvas
 Selection.selectNone.route@paint_layers
+trace.declared-writes
 trace.quiet-press
 trace.quiet-refusal
 trace.restoring-rows

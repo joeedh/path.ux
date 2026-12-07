@@ -5,10 +5,6 @@
 # review-report.txt beside the traces.
 
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
-violated | command-writes:view.zoom(dir=1) | view.zoom(dir=1) | input n (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare
-  in session edge-wrong-canvas
-  in session in-use-layers
-  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
 violated | conformance.machines | machines | input n (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
   in session gesture-a-touch-press-while-the-mouse-stroke-starts-late
   in session gesture-two-quick-clicks-each-stroke-started-late
@@ -24,10 +20,6 @@ violated | conformance.machines | machines | input n (pointer move paint_canvas/
 violated | conformance.machines | machines | input n (pointer up paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in moving, and the step before it for that copy (input n) ended in idle
   in session gesture-a-second-pointer-during-a-pick
   in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
-violated | conformance.writes | commands | input n (click menu.View/cmd:view.zoom(dir=1)): view.zoom(dir=1) changed canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1, which it does not declare
-  in session edge-wrong-canvas
-  in session in-use-layers
-  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
 violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
@@ -35,86 +27,8 @@ violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its sh
 violated | paint.blur-hides-color | paint_properties/prop:tools.brush.color | shown for a blur brush
   in snapshot requires: one brush
   in snapshot requires: paint mode, the save done
-violated | paint.bound-keys-held | key - | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key - | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key - | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key = | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key = | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key = | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key ] | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key ] | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key ] | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key alt+a | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key alt+a | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key b | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key b | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key b | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key ctrl+a | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U10
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key ctrl+a | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U10
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key ctrl+d | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U10
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key ctrl+d | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U10
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key home | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key home | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key home | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key key1 | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key key1 | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key key1 | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key r | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key r | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key s | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key s | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
-violated | paint.bound-keys-held | key v | taken by unknown menu.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-the-menu-bar
-violated | paint.bound-keys-held | key v | taken by unknown paint_layers.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U11-over-Layers
-violated | paint.bound-keys-held | key v | taken by unknown paint_properties.on_keydown saw the key and did not prevent it, so whether it used the key is not known
-  in session review-U9-over-Properties
 violated | paint.brush-settings-undo-alike | the brush's settings | paint_properties/prop:tools.brush.falloff left an undo step, and paint_properties/prop:tools.brush.radius did not
   in session review-U27
-violated | paint.canvas-keys-over-layers | toolmode.set(mode='PAINT') | needs a route from paint_layers by hotkey; has none
-  in every session
-violated | paint.canvas-keys-over-layers | toolmode.set(mode='SHAPE') | needs a route from paint_layers by hotkey; has none
-  in every session
-violated | paint.canvas-keys-over-layers | view.actual_size() | needs a route from paint_layers by hotkey; has menu
-  in every session
-violated | paint.canvas-keys-over-layers | view.fit() | needs a route from paint_layers by hotkey; has menu
-  in every session
-violated | paint.canvas-keys-over-layers | view.zoom(dir=-1) | needs a route from paint_layers by hotkey; has menu
-  in every session
-violated | paint.canvas-keys-over-layers | view.zoom(dir=1) | needs a route from paint_layers by hotkey; has menu
-  in every session
 violated | paint.new-brush-copies-the-active | input n (click paint_properties/cmd:brush.add()) | tools.brush.radius, tools.brush.strength, tools.brush.type changed
   in session review-U46
 violated | paint.removals-undoable | brush.delete() | undoable is false
@@ -155,44 +69,8 @@ violated | paint.target-size | paint_properties/prop:tools.useFill | is 22 pixel
   in every session
 violated | paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 24
   in every session
-violated | paint.tool-keys-over-menu-bar | brush.step_radius(dir=-1) | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | brush.step_radius(dir=1) | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | toolmode.set(mode='PAINT') | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | toolmode.set(mode='SHAPE') | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='LINE') | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='RECT') | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='SELECT') | needs a route from menu by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | brush.step_radius(dir=-1) | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | brush.step_radius(dir=1) | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | toolmode.set(mode='PAINT') | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | toolmode.set(mode='SHAPE') | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='LINE') | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='RECT') | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='SELECT') | needs a route from paint_properties by hotkey; has none
-  in every session
 violated | paint.typed-value-steps | paint_properties/prop:doc.shapes[n].x1 from input n | typing one value left 4 undo steps
   in session review-U25
-violated | trace.declared-writes | input n (click menu.View/cmd:view.zoom(dir=1)) | view.zoom(dir=1): canvases[n].zoom@paint_canvas#1, canvases[n].panX@paint_canvas#1, canvases[n].panY@paint_canvas#1 changed
-  in session edge-wrong-canvas
-  in session in-use-layers
-  in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
 withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
   in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
@@ -255,6 +133,14 @@ house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The h
 house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
 house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
 house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.no-dead-bindings | paint_canvas: - | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_canvas: = | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_canvas: Home | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_canvas: Key1 | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: - | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: = | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: Home | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+house.no-dead-bindings | paint_layers: Key1 | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
 
 ## model problems
 
@@ -299,6 +185,7 @@ command-writes:toolmode.set(mode='SHAPE')
 command-writes:view.actual_size()
 command-writes:view.fit()
 command-writes:view.zoom(dir=-1)
+command-writes:view.zoom(dir=1)
 conformance.controls
 conformance.declared-change
 conformance.keys
@@ -307,6 +194,7 @@ conformance.opaque-reads
 conformance.requires
 conformance.takers
 conformance.watched
+conformance.writes
 exclusive-gesture:canvas.paint
 exclusive-gesture:canvas.shape
 handler-writes:canvas.paint.pan.move
@@ -325,14 +213,15 @@ has-a-brush
 house.controls-follow-commands
 house.machines-sound
 house.no-borrowed-keys
-house.no-dead-bindings
 house.press-covered
 house.select-all-key
 house.select-none-key
 house.surfaces-declared
 house.unique-keys
 house.valid-state
+paint.bound-keys-held
 paint.brush-kept-by-paint-mode
+paint.canvas-keys-over-layers
 paint.distinct-names
 paint.hotkey-text
 paint.new-keeps-unsaved-work
@@ -349,6 +238,8 @@ paint.refusal-clears
 paint.refusal-text
 paint.shape-commands-in-menus
 paint.tool-kept-by-shape-mode
+paint.tool-keys-over-menu-bar
+paint.tool-keys-over-properties
 paint.tooltip-names-hotkey
 protocol:Selection@paint_canvas
 protocol:Selection@paint_layers
@@ -361,6 +252,7 @@ Selection.selectAll.route@paint_canvas
 Selection.selectAll.route@paint_layers
 Selection.selectNone.route@paint_canvas
 Selection.selectNone.route@paint_layers
+trace.declared-writes
 trace.quiet-refusal
 trace.restoring-rows
 well-formed
