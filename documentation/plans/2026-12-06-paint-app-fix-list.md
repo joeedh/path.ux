@@ -237,6 +237,17 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 - The brush id generator is restored on undo, so a redo makes the same id. `UNDO_STACK` joins their declared writes.
 - **Why this fix:** the rule chose undo; a question before the removal would still fail it.
 - **Pins:** U28 (static and session).
+- **Status: done** on `uxmodel-fix-undo`.
+  - `undoPre` keeps the active brush and the id generator. `exec` keeps the deleted brush as a copy that no list holds, together with its index. The undo inserts a fresh copy of that, so the op never holds a brush in the list.
+  - A redo reads nothing from the state it finds (review 59). Choosing a brush is no undo step, so the active brush may differ at redo time.
+    - A redone delete deletes the id its first run deleted.
+    - An add's undo keeps a copy of the brush it removes, with any settings the user changed since, which are `noUndo`. The redo puts a copy of that back at the same index with the same id.
+    - Both keep what they first began with, so a later undo restores the active brush the step began with.
+  - `calcUndoMem` is 32 bytes, plus the kept brush's name and falloff curve while a brush is kept: a delete's after its run, an add's after its undo.
+  - tests/paint/brush_undo.test.ts proves each point the list asks for, and both of review 59's reproductions. tests/paint/undo_all.test.ts now compares the brushes, the active brush and the id generator, counts a brush in the list as live, and chooses another brush between every undo and redo.
+  - The requires states changed with it. Undoing everything now undoes the brush delete, so the state after it offers `brush.delete()`. The next state redoes twice, the delete and then the vector layer, so it means what it meant before.
+  - An undo or redo of a brush step now changes the brush list and the active brush in any mode. The rule `paint.brush-kept-by-paint-mode` read that as the mode switch losing the brush. The rule claimed too much, and its fix lands before this one ("slotRestored: a declared write outside the mode clears the mark").
+  - The brush an undo puts back is a new object with the same id and settings. Anything that held the old object no longer finds it in the list.
 
 **F21. New in the brush list copies the active brush (U46).** S.
 

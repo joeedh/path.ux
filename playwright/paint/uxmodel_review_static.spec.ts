@@ -87,8 +87,9 @@ test("U7: the mode and tool buttons' tooltips name their hotkeys (F13)", () => {
   );
 });
 
-test("FAULT U28: deleting a brush cannot be undone", () => {
-  expect(subjects(found, "paint.removals-undoable")).toEqual(["brush.delete()"]);
+test("U28: deleting a brush can be undone (F20)", () => {
+  expect(subjects(found, "paint.removals-undoable")).toEqual([]);
+  expect(subjects(found, "paint.removals-undoable", "proved")).toContain("brush.delete()");
 });
 
 test("FAULT U43: the Up button and the layer row's toggles are under 24 pixels", async ({

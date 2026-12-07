@@ -443,14 +443,24 @@ test("FAULT U27: the falloff curve can be undone and the radius cannot", async (
   ]);
 });
 
-test("FAULT U28: a deleted brush cannot be got back", async ({ page }) => {
+test("U28: a deleted brush is got back by Ctrl+Z (F20)", async ({ page }) => {
   await startSession(page, app);
   await clickAt(page, otherBrushRowAt(page));
+  const brushes = () =>
+    page.evaluate(() => {
+      const tools = (
+        window as unknown as { C: { tools: { activeBrush: number; brushes: { id: number }[] } } }
+      ).C.tools;
+      return [tools.activeBrush, ...tools.brushes.map((b) => b.id)];
+    });
+  const before = await brushes();
   await clickAt(page, commandAt(page, "brush.delete()", "button"));
+  expect(await brushes()).not.toEqual(before);
   await key(page, "Control+z");
   const done = await finishSession(page, app, "U28");
   log("U28", done.findings);
-  expect(subjects(done.findings, "paint.removals-undoable")).toContain("brush.delete()");
+  expect(await brushes()).toEqual(before);
+  expect(subjects(done.findings, "paint.removals-undoable")).toEqual([]);
 });
 
 test("FAULT U32: the Blur brush shows a Color control", async ({ page }) => {

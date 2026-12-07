@@ -8,10 +8,10 @@ import {
 } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
-import { BrushTypes, type Brush } from "../model/brush";
+import { Brush, BrushTypes } from "../model/brush";
 
 import { checkAgain, paintCtx } from "./op_base";
-import { ACTIVE_BRUSH } from "./written";
+import { ACTIVE_BRUSH, UNDO_STACK, terms } from "./written";
 
 // a step moves the radius, and with it whether the brush is at either end
 const RADIUS = ["tools.brush.radius", "brushAtLargest", "brushAtSmallest"];
@@ -78,14 +78,43 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
   }
 }
 
-/** Adds a brush of a type and makes it active. Tool settings are not on the undo stack. */
+/** What a brush op began with, which its undo puts back. */
+type BrushesBefore = { activeBrush: number; idgen: number };
+
+function brushesBefore(ctx: ContextLike): BrushesBefore {
+  const { activeBrush, idgen } = paintCtx(ctx).tools;
+  return { activeBrush, idgen };
+}
+
+/** A copy of `brush`, id included, which no list holds. */
+function copyBrush(brush: Brush) {
+  const copy = new Brush();
+  brush.copyTo(copy);
+  copy.id = brush.id;
+  return copy;
+}
+
+/** The bytes a kept brush takes: its fields, its name and its falloff curve. */
+function brushMem(brush: Brush) {
+  return 128 + brush.name.length * 2 + JSON.stringify(brush.falloff.toJSON()).length * 2;
+}
+
+/**
+ * Adds a brush of a type and makes it active. Its undo removes it and gives back the id; its redo
+ * puts back the brush the undo removed.
+ */
 export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> {
+  private _before: BrushesBefore | undefined;
+  // the id the first run made
+  private _id = -1;
+  // a copy of the brush the undo removed, with what the user set on it, and its place
+  private _kept: { brush: Brush; index: number } | undefined;
+
   static tooldef() {
     return {
       uiname     : "New Brush",
       toolpath   : "brush.add",
       description: "Add a brush and make it the active one",
-      undoflag   : UndoFlags.NO_UNDO,
       inputs: {
         type: new EnumProperty(BrushTypes.DRAW, BrushTypes).ignoreLastValue(),
       },
@@ -94,28 +123,73 @@ export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> 
   }
 
   static readonly availability: Record<string, Availability> = {
-    "brush.add()": { writes: ACTIVE_BRUSH },
+    "brush.add()": { writes: terms(ACTIVE_BRUSH, UNDO_STACK) },
   };
+
+  undoPre(ctx: ContextLike) {
+    // what the add first began with; a redo reads nothing from the state it finds
+    this._before ??= brushesBefore(ctx);
+  }
+
+  calcUndoMem() {
+    return 32 + (this._kept ? brushMem(this._kept.brush) : 0);
+  }
 
   exec(ctx: ContextLike) {
     const tools = paintCtx(ctx).tools;
     const type = this.inputs.type.getValue() as number;
     const name = type === BrushTypes.BLUR ? "Blur" : "Draw";
     const brush = tools.addBrush(`${name} ${tools.brushes.length + 1}`, type);
+    this._id = brush.id;
 
     tools.activeBrush = brush.id;
     ctx.api.notifyChange();
   }
+
+  undo(ctx: ContextLike) {
+    const tools = paintCtx(ctx).tools;
+    const index = tools.brushes.findIndex((brush) => brush.id === this._id);
+    if (index >= 0) {
+      this._kept = { brush: copyBrush(tools.brushes[index]), index };
+      tools.brushes.splice(index, 1);
+    }
+    if (this._before) {
+      tools.activeBrush = this._before.activeBrush;
+      tools.idgen = this._before.idgen;
+    }
+    ctx.api.notifyChange();
+  }
+
+  redo(ctx: ContextLike) {
+    const tools = paintCtx(ctx).tools;
+    const kept = this._kept;
+    if (!kept) {
+      return;
+    }
+    tools.brushes.splice(Math.min(kept.index, tools.brushes.length), 0, copyBrush(kept.brush));
+    tools.idgen = Math.max(tools.idgen, this._id + 1);
+    tools.activeBrush = this._id;
+    this._kept = undefined;
+    ctx.api.notifyChange();
+  }
 }
 
-/** Deletes the active brush. The last brush cannot be deleted. */
+/**
+ * Deletes the active brush. The last brush cannot be deleted. Its undo puts the brush back, and
+ * its redo deletes that brush again, whichever is active then.
+ */
 export class DeleteBrushOp extends ToolOp<{}, {}, ContextLike> {
+  private _before: BrushesBefore | undefined;
+  // the id the first run deleted
+  private _id = -1;
+  // a copy of the deleted brush, which no list holds, and the place it had
+  private _removed: { brush: Brush; index: number } | undefined;
+
   static tooldef() {
     return {
       uiname     : "Delete Brush",
       toolpath   : "brush.delete",
       description: "Delete the active brush",
-      undoflag   : UndoFlags.NO_UNDO,
       inputs     : {},
       outputs    : {},
     };
@@ -128,20 +202,49 @@ export class DeleteBrushOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "brush.delete()": { requires: (p) => p.atLeast("tools.brushes", 2), writes: ACTIVE_BRUSH },
+    "brush.delete()": {
+      requires: (p) => p.atLeast("tools.brushes", 2),
+      writes  : terms(ACTIVE_BRUSH, UNDO_STACK),
+    },
   };
+
+  undoPre(ctx: ContextLike) {
+    // what the delete first began with; a redo reads nothing from the state it finds
+    this._before ??= brushesBefore(ctx);
+  }
+
+  calcUndoMem() {
+    return 32 + (this._removed ? brushMem(this._removed.brush) : 0);
+  }
 
   exec(ctx: ContextLike) {
     checkAgain(this, DeleteBrushOp.canRun(ctx));
 
     const tools = paintCtx(ctx).tools;
-    const index = Math.max(
-      0,
-      tools.brushes.findIndex((b) => b.id === tools.activeBrush)
-    );
+    const id = this._id >= 0 ? this._id : tools.activeBrush;
+    const found = tools.brushes.findIndex((b) => b.id === id);
+    if (this._id >= 0 && found < 0) {
+      checkAgain(this, { reason: "The brush is gone." });
+    }
+    const index = Math.max(0, found);
 
-    tools.brushes.splice(index, 1);
+    const [brush] = tools.brushes.splice(index, 1);
+    this._id = brush.id;
+    this._removed = { brush: copyBrush(brush), index };
     tools.activeBrush = tools.brushes[Math.min(index, tools.brushes.length - 1)].id;
+    ctx.api.notifyChange();
+  }
+
+  undo(ctx: ContextLike) {
+    const tools = paintCtx(ctx).tools;
+    if (this._removed) {
+      tools.brushes.splice(this._removed.index, 0, copyBrush(this._removed.brush));
+      this._removed = undefined;
+    }
+    if (this._before) {
+      tools.activeBrush = this._before.activeBrush;
+      tools.idgen = this._before.idgen;
+    }
     ctx.api.notifyChange();
   }
 }

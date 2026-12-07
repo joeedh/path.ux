@@ -8,6 +8,7 @@ import { ToolPaths } from "../../paint/core/toolpaths";
 import { RasterLayer } from "../../paint/model/layer";
 import { ShapeTypes, makeShape, shapeToData } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
+import { AddBrushOp, DeleteBrushOp } from "../../paint/ops/brush_ops";
 import { paintOps } from "../../paint/ops/index";
 import { TranslateShapesOp } from "../../paint/ops/shape_ops";
 import { StrokeOp } from "../../paint/ops/stroke";
@@ -81,6 +82,15 @@ function memoryClipboard() {
 }
 
 const cases: Record<string, UndoCase | UndoCase[]> = {
+  "brush.add"      : { op: () => new AddBrushOp() },
+  "brush.delete": [
+    { op: () => new DeleteBrushOp() },
+    {
+      variant: "the last of the list, active",
+      prepare: (s) => void (s.state.tools.activeBrush = s.state.tools.brushes[1].id),
+      op     : () => new DeleteBrushOp(),
+    },
+  ],
   "paint.stroke": {
     prepare: (s) => s.doc.setActiveLayer(s.top.id),
     op: (s) => {
@@ -168,7 +178,25 @@ function isOnStack(cls: OpClass) {
 
 // the id counter moves on with each id an op makes and does not move back on undo
 function snapshot(s: Setup) {
-  return { ...docFields(s.doc), idgen: 0 };
+  const tools = s.state.tools;
+  const brushes = tools.brushes.map((b) => ({
+    id      : b.id,
+    name    : b.name,
+    type    : b.type,
+    radius  : b.radius,
+    spacing : b.spacing,
+    strength: b.strength,
+    color   : [...b.color],
+    falloff : JSON.stringify(b.falloff.toJSON()),
+  }));
+  // the brush ids are given back on undo (F20); the document's are not
+  return {
+    ...docFields(s.doc),
+    idgen: 0,
+    brushes,
+    activeBrush: tools.activeBrush,
+    brushIds   : tools.idgen,
+  };
 }
 
 // the toolstack's and the context's own fields, which reach the whole app state
@@ -187,7 +215,7 @@ const NOT_THE_OPS_OWN = new Set([
  * ids; it may keep only what it removed, as its undo data.
  */
 function heldLive(op: ToolOp, s: Setup): string[] {
-  const live = new Set<unknown>([...s.doc.layers, ...s.doc.allShapes]);
+  const live = new Set<unknown>([...s.doc.layers, ...s.doc.allShapes, ...s.state.tools.brushes]);
   const seen = new Set<unknown>();
   const found: string[] = [];
 
@@ -260,11 +288,19 @@ describe("undo for every op on the stack", () => {
     expect(snapshot(s)).toEqual(before);
     expect(heldLive(op, s), "held after the undo").toEqual([]);
 
+    // choosing another brush is no undo step; a redo must read nothing from it
+    const tools = s.state.tools;
+    const other = tools.brushes.find((b) => b.id !== tools.activeBrush)!.id;
+    tools.activeBrush = other;
+    // only a brush op sets the active brush, so for any other the choice stays
+    const moved = (snap: ReturnType<typeof snapshot>) =>
+      name.startsWith("brush.") ? snap : { ...snap, activeBrush: other };
+
     await toolstack.redo();
-    expect(snapshot(s)).toEqual(after);
+    expect(snapshot(s)).toEqual(moved(after));
     expect(heldLive(op, s), "held after the redo").toEqual([]);
 
     await toolstack.undo();
-    expect(snapshot(s)).toEqual(before);
+    expect(snapshot(s)).toEqual(moved(before));
   });
 });

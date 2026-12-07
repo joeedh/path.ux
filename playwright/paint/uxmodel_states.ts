@@ -119,12 +119,13 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
       ["radius", "12"],
       ["exec", "brush.delete()"],
     ],
-    enabled: empty([...SAVE, ...STEP, ...LAYER, ...PAINTS]),
+    // deleting a brush is an undo step (F20)
+    enabled: empty([...SAVE, ...STEP, ...LAYER, "app.undo()", ...PAINTS]),
   },
   {
     name   : "shape mode",
     steps  : [["shape mode"]],
-    enabled: empty([...SAVE, ...STEP, ...LAYER, ...PAINTS]),
+    enabled: empty([...SAVE, ...STEP, ...LAYER, "app.undo()", ...PAINTS]),
   },
   {
     name   : "a vector layer on top",
@@ -177,11 +178,13 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "nothing to undo",
     steps  : [["undo all"]],
-    enabled: empty([...SAVE, ...STEP, ...LAYER, "app.redo()", ...PAINTS]),
+    // the brush delete is undone too (F20)
+    enabled: empty([...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.redo()", ...PAINTS]),
   },
   {
-    name   : "one step redone",
-    steps  : [["redo"]],
+    // the brush delete, then the vector layer
+    name   : "two steps redone",
+    steps  : [["redo"], ["redo"]],
     enabled: empty([...ON_TOP, "app.redo()", ...DRAWS]),
   },
   {

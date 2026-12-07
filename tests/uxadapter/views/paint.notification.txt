@@ -25,13 +25,13 @@ doc.selection                  notified by: tool; has to be polled: raw
 doc.shapes                     notified by: tool, undo; has to be polled: raw
 lastRefusal                    notified by: raw; has to be polled: -
 saveRunning                    notified by: -; has to be polled: raw
-tools.activeBrush              notified by: widget, tool; has to be polled: raw
+tools.activeBrush              notified by: widget, tool, undo; has to be polled: raw
 tools.brush.name               notified by: widget; has to be polled: raw
 tools.brush.radius             notified by: widget, tool; has to be polled: raw
 tools.brush.spacing            notified by: widget; has to be polled: raw
 tools.brush.strength           notified by: widget; has to be polled: raw
 tools.brush.type               notified by: widget; has to be polled: raw
-tools.brushes                  notified by: tool; has to be polled: raw
+tools.brushes                  notified by: tool, undo; has to be polled: raw
 tools.mode                     notified by: widget, tool; has to be polled: raw
 tools.shapeTool                notified by: widget, tool; has to be polled: raw
 tools.strokeWidth              notified by: widget; has to be polled: raw

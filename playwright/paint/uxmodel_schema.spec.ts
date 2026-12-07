@@ -133,7 +133,7 @@ const COMMANDS: Record<string, { undoable: boolean; asynchronous?: true }> = {
   "paint.export_png()"      : { undoable: false, asynchronous: true },
   "layer.add(type='RASTER')": { undoable: true },
   "view.zoom(dir=1)"        : { undoable: false },
-  "brush.delete()"          : { undoable: false },
+  "brush.delete()"          : { undoable: true },
   "app.undo()"              : { undoable: false, asynchronous: true },
   "app.redo()"              : { undoable: false, asynchronous: true },
   "app.save()"              : { undoable: false, asynchronous: true },
