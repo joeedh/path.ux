@@ -156,3 +156,16 @@ One review on 2026-12-06. Verdict: land after fixes.
 - **Two findings sorted as unstated could be stated** by a `custom` rule, and now are: a key that reaches the browser (U10), and the Blur brush's Color control (U32).
 - **A new fault from the reviewer's probe:** one drag of a curve point in the library's curve widget leaves two undo steps. The review did not have it, and neither did the rules.
 - **The lesson:** a rule written from a finding tends to state the fix its writer had in mind. A reader of the result has to be told which fix that was.
+
+## Step 4.10, the fixes
+
+- **The fix list was pressure-tested** before any code changed. Verdict: rework in four places.
+  - The button change could not use what it planned to: the record of what a `canRun` read is a debug tool, and nothing notified when the undo stack changed.
+  - The hook planned for clearing a refusal is off in a shipped app.
+  - The planned question before New and Open would have forgotten the open file after a Cancel.
+  - A press ignored "on any canvas" would have broken the other canvas's machine.
+- **Group 1, two reviews.** The first: land after fixes. The second: land as is.
+  - The button change replaced `update` on the instance, which broke the documented `update.after` hook.
+  - The library's own Save button stayed disabled after a save ended, because the flag its `canRun` reads is written with no notification. A button now asks again at every update while it is held disabled.
+  - Two of the new tests passed with the code they covered taken out. Both were replaced.
+  - A name had leaked into the `pathux` barrel through an `export *`. The planning session caught it from the diff of the barrel fixture.

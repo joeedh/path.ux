@@ -65,3 +65,10 @@ Found by step 4.9 ([its record](2026-12-06-paint-app-review-rules.md)):
 - [ ] J47. A trace does not mark a key repeat, so one held key cannot be told from many presses.
 - [ ] J48. The adapter reads whether a control's change can be undone from the property alone, and never sees a tool that the widget runs itself. It calls the falloff curve not undoable.
 - [ ] J49. One drag of a point in the library's curve widget leaves two undo steps. Pinned in the paint app's review sessions.
+
+Found by step 4.10 ([the fix list](2026-12-06-paint-app-fix-list.md)):
+
+- [ ] J50. What is left of a tool button that follows `canRun`. After `clearAspectCallbacks(button)` the follow stops for good. A late answer that never settles keeps a held button disabled. Notifications that come faster than a late `canRun` answers discard every answer.
+- [ ] J51. Owner's decision: a `button-x` runs its `onclick` on a mouse click while it is disabled. Only a tool button that follows `canRun` drops the click.
+- [ ] J52. Owner's decision: `saveAppFile` sets and clears `saveRunning` and notifies nobody.
+- [ ] J53. Owner's decision: U27. Either the curve widget honours `noUndo` and no brush setting can be undone, or every brush setting can.

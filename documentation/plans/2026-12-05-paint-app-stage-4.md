@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Steps 4.10 and 4.11 are left. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Step 4.10 is in progress, and step 4.11 is left. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -195,11 +195,20 @@ What the planning session expects, corrected by the pressure test, to be checked
 | U3 to U5, U7, U45: labels, tooltips and hotkey text         | `custom` rules over the text that step 4.2 reads                                                       |
 | U29 to U37, U41 to U44: look and layout                     | Outside the model, apart from `min-target` for cramped buttons                                         |
 
-### 4.10 Fix the app — todo
+### 4.10 Fix the app — in progress
 
-- [ ] Make a fix list from the findings that O8 keeps, each with the rule or the review finding that asked for it.
-- [ ] **`container.tool` disables its button from `canRun` (C5).** A library change: a trigger for a new check, a state for a pending answer, and a constructed op. It is the fix for U1 and U2.
+[The fix list](2026-12-06-paint-app-fix-list.md) holds each fix, its group and what is left out. Each group lands as a branch of its own after a review.
+
+- [x] **The fix list**, pressure-tested by a fresh agent before any code changed. The test found four fixes resting on things the library does not provide, and two that conflicted with the gesture tables.
+  - Left out by O8: the 13 findings about look, with U32 and U43 among them though a rule states each, and the 12 that nothing states.
+  - Left to the owner: every library fault but C5, and U27, whose better fix is in the library's curve widget.
+- [x] **`container.tool` disables its button from `canRun` (C5)**, landed 2026-12-06 after two reviews. It is the fix for U1 and U2, and `controls-follow-commands` went from 19 results to none.
+  - The button asks again when a datapath notification or the toolstack has moved, and at every update while it is held disabled, so that it cannot stay dead.
+  - It is on by default. `Container.toolButtonsFollowCanRun` turns it off for an application, and `followCanRun` for one call. A tool with no `canRun` of its own is never asked, and a call with its own `createCb` follows only when it says so.
+  - The first review found that it broke `update.after` on every tool button, and that the library's own Save button stayed disabled after a save.
 - [ ] Fix the list in the app. Each change is one commit that names its finding.
+  - [x] Group 1, with C5: a file with no layers or no brushes is repaired as it loads, and says so.
+  - [ ] Groups 2 to 8.
 - [ ] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right.
 - [ ] Record each change the app needed only so that it could be described, apart from the fixes.
 
