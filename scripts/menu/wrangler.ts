@@ -97,7 +97,10 @@ export class MenuWrangler {
       this.closeOnMouseUp = menu.closeOnMouseUp === true;
     }
 
-    this.menustack.push(menu);
+    // `close` pops one entry, and a long menu's `start` reaches here again through `startSearch`
+    if (!this.menustack.includes(menu)) {
+      this.menustack.push(menu);
+    }
   }
 
   popMenu(_menu?: Menu) {
