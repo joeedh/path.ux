@@ -169,3 +169,8 @@ One review on 2026-12-06. Verdict: land after fixes.
   - The library's own Save button stayed disabled after a save ended, because the flag its `canRun` reads is written with no notification. A button now asks again at every update while it is held disabled.
   - Two of the new tests passed with the code they covered taken out. Both were replaced.
   - A name had leaked into the `pathux` barrel through an `export *`. The planning session caught it from the diff of the barrel fixture.
+- **Groups 2 and 4, one review.** Verdict: land after fixes.
+  - The builder had changed two lines of the library so that an icon enum's button showed its item's description. The review found the change wrong for other applications: an enum with names and no descriptions would have shown a name made from its key. The change came out, and the paint app sets those descriptions itself.
+  - The kept views left the 16 waived results out and listed their rule as never violated.
+  - The reason the six shape commands give in paint mode named a key that does not work everywhere, and the review could not make the app show the reason at all.
+  - The reviewer took four fixes out one at a time. Each time exactly that fix's pin failed.
