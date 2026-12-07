@@ -75,6 +75,8 @@ describe("brush.add and brush.delete on the undo stack (F20)", () => {
     const s = setup();
     const layer = s.state.doc.active as RasterLayer;
     const blank = layer.pixelHash();
+    // the new brush copies the active one (F21), and a blur would leave a blank layer blank
+    s.tools.activeBrush = s.tools.brushes[0].id;
 
     await s.stack.execTool(s.ctx, new AddBrushOp());
     const added = s.tools.activeBrush;

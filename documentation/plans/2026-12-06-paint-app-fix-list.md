@@ -253,6 +253,10 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 
 - `brush.add` copies type, radius, spacing, strength, color and falloff from the active brush, and keeps making the new brush active.
 - Pins: U46.
+- **Status: done** on `uxmodel-fix-undo`.
+  - The new brush takes the active brush's settings through `Brush.copyTo`, so its color and curve are copies of its own. It is named for its type and its place in the list, as before.
+  - `brush.add` loses its `type` input, since the type is now copied. Nothing in the app passed one: the button, the toolpath and the model all use `brush.add()`.
+  - The unit test sets every copied setting on the active Blur brush before New and compares each one.
 
 ### Unsaved work
 

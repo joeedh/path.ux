@@ -264,18 +264,37 @@ describe("the shape selection by datapath", () => {
 });
 
 describe("brush commands", () => {
-  test("brush.add adds a brush of the type asked for and makes it active", async () => {
+  test("brush.add copies the active brush's settings into a new brush and makes it active (F21)", async () => {
     const s = setup();
     const tools = s.state.tools;
     const count = tools.brushes.length;
+    const from = tools.brushes.find((b) => b.type === BrushTypes.BLUR)!;
+    tools.activeBrush = from.id;
+    from.radius = 37;
+    from.spacing = 0.3;
+    from.strength = 0.4;
+    from.color.load([0.2, 0.5, 0.7, 1]);
+    from.falloff.loadJSON(JSON.parse(JSON.stringify(from.falloff.toJSON())));
 
-    const op = new AddBrushOp();
-    op.inputs.type.setValue(BrushTypes.BLUR);
-    await s.toolstack.execTool(s.ctx, op);
+    await s.toolstack.execTool(s.ctx, new AddBrushOp());
 
+    const made = tools.brush;
     expect(tools.brushes.length).toBe(count + 1);
-    expect(tools.brush.type).toBe(BrushTypes.BLUR);
     expect(tools.activeBrush).toBe(tools.brushes[count].id);
+    expect(made.id).not.toBe(from.id);
+    expect(made.name).toBe(`Blur ${count + 1}`);
+    const settings = (b: typeof made) => [
+      b.type,
+      b.radius,
+      b.spacing,
+      b.strength,
+      [...b.color],
+      JSON.stringify(b.falloff.toJSON()),
+    ];
+    expect(settings(made)).toEqual(settings(from));
+    // a copy: the new brush's colour and curve are its own
+    expect(made.color).not.toBe(from.color);
+    expect(made.falloff).not.toBe(from.falloff);
   });
 
   test("brush.delete removes the active brush, the next one becomes active, and the last is refused", async () => {

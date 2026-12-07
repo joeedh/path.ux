@@ -1,11 +1,4 @@
-import {
-  EnumProperty,
-  IntProperty,
-  ToolOp,
-  UndoFlags,
-  type CanRunResult,
-  type ContextLike,
-} from "path.ux";
+import { IntProperty, ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
 import { Brush, BrushTypes } from "../model/brush";
@@ -100,10 +93,10 @@ function brushMem(brush: Brush) {
 }
 
 /**
- * Adds a brush of a type and makes it active. Its undo removes it and gives back the id; its redo
- * puts back the brush the undo removed.
+ * Adds a copy of the active brush's settings as a new brush and makes it active (F21). Its undo
+ * removes it and gives back the id; its redo puts back the brush the undo removed.
  */
-export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> {
+export class AddBrushOp extends ToolOp<{}, {}, ContextLike> {
   private _before: BrushesBefore | undefined;
   // the id the first run made
   private _id = -1;
@@ -115,9 +108,7 @@ export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> 
       uiname     : "New Brush",
       toolpath   : "brush.add",
       description: "Add a brush and make it the active one",
-      inputs: {
-        type: new EnumProperty(BrushTypes.DRAW, BrushTypes).ignoreLastValue(),
-      },
+      inputs     : {},
       outputs    : {},
     };
   }
@@ -137,9 +128,12 @@ export class AddBrushOp extends ToolOp<{ type: EnumProperty }, {}, ContextLike> 
 
   exec(ctx: ContextLike) {
     const tools = paintCtx(ctx).tools;
-    const type = this.inputs.type.getValue() as number;
-    const name = type === BrushTypes.BLUR ? "Blur" : "Draw";
-    const brush = tools.addBrush(`${name} ${tools.brushes.length + 1}`, type);
+    const from = tools.brush;
+    const name = `${from.type === BrushTypes.BLUR ? "Blur" : "Draw"} ${tools.brushes.length + 1}`;
+    const brush = tools.addBrush(name, from.type);
+    // type, radius, spacing, strength, color and falloff; the name stays the new one
+    from.copyTo(brush);
+    brush.name = name;
     this._id = brush.id;
 
     tools.activeBrush = brush.id;

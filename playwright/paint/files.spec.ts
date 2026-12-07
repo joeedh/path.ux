@@ -123,11 +123,13 @@ test("a file with raster and vector layers, brushes and two canvases saves and o
   await run(page, "shape.add(type=0 x1=100 y1=100 x2=300 y2=250)");
   await run(page, "shape.add(type=1 x1=400 y1=300 x2=700 y2=500)");
 
-  // a third brush, edited, and shape mode with the ellipse tool
-  await run(page, "brush.add(type='BLUR')");
+  // a third brush, made a blur brush and edited, and shape mode with the ellipse tool
+  await run(page, "brush.add()");
   await page.evaluate(() => {
     const C = (window as unknown as { C: { tools: Record<string, unknown> } }).C;
-    const brush = C.tools.brush as { radius: number; strength: number };
+    const brush = C.tools.brush as { type: number; radius: number; strength: number };
+    // BrushTypes.BLUR (paint/model/brush.ts)
+    brush.type = 1;
     brush.radius = 33;
     brush.strength = 0.4;
   });

@@ -505,13 +505,14 @@ test("FAULT U38: New throws away a stroke without asking", async ({ page }) => {
   ]);
 });
 
-test("FAULT U46: New in the brush list makes a default brush", async ({ page }) => {
+test("U46: New in the brush list copies the active brush (F21)", async ({ page }) => {
   await startSession(page, app);
   await clickAt(page, otherBrushRowAt(page));
   await clickAt(page, commandAt(page, "brush.add()", "button"));
   const done = await finishSession(page, app, "U46");
   log("U46", done.findings);
-  expect(subjects(done.findings, "paint.new-brush-copies-the-active").length).toBe(1);
+  expect(subjects(done.findings, "paint.new-brush-copies-the-active")).toEqual([]);
+  expect(subjects(done.findings, "paint.new-brush-copies-the-active", "observed").length).toBe(1);
 });
 
 test("section 4: the brush and the shape tool carry over a mode switch", async ({ page }) => {
