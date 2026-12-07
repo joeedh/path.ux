@@ -155,14 +155,14 @@ export function recordedKey(
   scope: string,
   chord: string,
   values: ReadonlyMap<Term, unknown>
-): { keymap?: string; unread?: string } {
+): { keymap?: string; unread?: string; inert?: true } {
   for (const candidate of keyCandidates(model, scope, chord)) {
     const applies = evalRecorded(candidate.when, values);
     if (applies === undefined) {
       return { unread: unrecorded(candidate.when, values) };
     }
     if (applies) {
-      return { keymap: candidate.keymap };
+      return { keymap: candidate.keymap, ...(candidate.inert ? { inert: true as const } : {}) };
     }
   }
   return {};

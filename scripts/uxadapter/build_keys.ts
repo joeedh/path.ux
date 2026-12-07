@@ -85,6 +85,31 @@ function checkConditions(
 }
 
 /**
+ * The chords `inertKeys` declares, by keymap. Each has to be a hotkey of that keymap that names
+ * no command, or the declaration fails.
+ */
+function inertChords(
+  decl: Declarations,
+  keymaps: ReadonlyMap<string, KeymapRead>,
+  check: DeclarationCheck
+): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const { keymap, chords } of decl.inertKeys ?? []) {
+    const read = keymaps.get(keymap);
+    for (const chord of chords.map(normalizeChord)) {
+      const bound = read?.bindings.filter((b) => normalizeChord(b.chord) === chord) ?? [];
+      if (!bound.some((b) => b.command === undefined)) {
+        check.fail(
+          `the key ${chord} is declared inert in ${keymap}, which has no hotkey for it that runs nothing`
+        );
+      }
+      (out.get(keymap) ?? out.set(keymap, new Set()).get(keymap)!).add(chord);
+    }
+  }
+  return out;
+}
+
+/**
  * Adds every keymap the states saw, each scope's chain in the order its editor returns them, and
  * a hotkey route per binding. A keymap a scope returns in only some states needs a condition.
  */
@@ -121,17 +146,24 @@ export function addKeys(
     }
   }
   checkConditions(read, conditions, check);
+  const inert = inertChords(decl, keymaps, check);
   for (const keymap of keymaps.values()) {
+    const bindings = keymap.id === screen?.id ? screen.bindings : keymap.bindings;
     model.addKeymap({
       id: keymap.id,
       ...(conditions[keymap.id] === undefined ? {} : { when: conditions[keymap.id] }),
-      bindings: (keymap.id === screen?.id ? screen.bindings : keymap.bindings).map(
-        (b): KeyBinding => ({ ...b })
+      bindings: bindings.map((b): KeyBinding =>
+        b.command === undefined && inert.get(keymap.id)?.has(normalizeChord(b.chord))
+          ? { ...b, inert: true }
+          : { ...b }
       ),
     });
     record(side, `keymap:${keymap.id}`, "keymap", keymap.id);
-    for (const binding of keymap.bindings) {
-      if (binding.command === undefined) {
+    for (const binding of bindings) {
+      if (
+        binding.command === undefined &&
+        !inert.get(keymap.id)?.has(normalizeChord(binding.chord))
+      ) {
         side.issues.push(
           `the hotkey ${binding.chord} in ${keymap.id} runs a callback and names no command`
         );

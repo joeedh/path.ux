@@ -91,6 +91,53 @@ describe("a screen keymap whose bindings differ between states", () => {
   });
 });
 
+describe("a hotkey that runs nothing", () => {
+  const NOTHING = { chord: "ctrl+D" };
+  const inertDecl: Declarations = {
+    ...goodDeclarations(),
+    inertKeys: [{ keymap: "screen.keymap", chords: ["ctrl+D"], why: "held from the browser" }],
+  };
+
+  test("declared inert, is an inert binding and no route", () => {
+    const check = new DeclarationCheck();
+    const { model, side } = buildModel(
+      withScreen(() => [SAVE, NOTHING]),
+      inertDecl,
+      check
+    );
+    expect(check.errors).toEqual([]);
+    expect(side.issues).toEqual([]);
+    expect(model.keymaps.get("screen.keymap")!.bindings[1]).toEqual({
+      chord: "ctrl+D",
+      inert: true,
+    });
+    expect(model.routes.filter((r) => r.chord === "ctrl+D")).toEqual([]);
+  });
+
+  test("not declared, is a callback the issues name", () => {
+    const { side } = buildModel(
+      withScreen(() => [SAVE, NOTHING]),
+      goodDeclarations(),
+      new DeclarationCheck()
+    );
+    expect(side.issues).toEqual([
+      "the hotkey ctrl+D in screen.keymap runs a callback and names no command",
+    ]);
+  });
+
+  test("declared where no hotkey runs nothing, fails", () => {
+    const check = new DeclarationCheck();
+    buildModel(
+      withScreen(() => [SAVE, { chord: "ctrl+D", command: "app.undo()" }]),
+      inertDecl,
+      check
+    );
+    expect(check.errors).toEqual([
+      "the key ctrl+D is declared inert in screen.keymap, which has no hotkey for it that runs nothing",
+    ]);
+  });
+});
+
 // the reviewer's probe p5, on screenBindings alone
 describe("the screen keymap read across states (p5)", () => {
   const mode = state("tools.mode", str);

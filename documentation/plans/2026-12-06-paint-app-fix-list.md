@@ -106,6 +106,16 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - build_keys.ts consults the declaration instead of raising the issue.
   - This is a change needed only for description.
 - **Pins:** U10, and `paint.bound-keys-held` over Layers.
+- **Status: done** on `uxmodel-fix-keys`. Beyond the list:
+  - The inert entries are the same in every mode: one for each chord that the canvas keymap, a mode keymap or a mode's tool keys bind, less the screen's keys for every mode. In paint mode the inert `[` sits behind the real one and is never reached. Leaving it out there would make the inert entries differ by mode, and they would need conditions of their own.
+  - The browser's own keys that no app keymap binds (Tab, F5, Ctrl+R, F12, Ctrl+Shift+I) still reach the browser. This is pinned in screen_keys.spec.ts.
+- **What F7 leaves:** the inert arrow keys are prevented over Properties and the menu bar, so the arrow keys no longer scroll those panels (review 58). No fix.
+- **How each rule reads an inert binding** (tests/uxmodel/inertKeys.test.ts):
+  - It is never a route: the adapter adds routes only for bindings that name a command. So `every-command-is-visible`, the hotkey `route` rules and `paint.bound-keys-held` never count it.
+  - Every static rule reads it exactly as a binding that runs code of its own (review 28). A first version left it out of consistent chords and of borrowed keys, and gave a wrong `proved` for Select All on the diagram app.
+  - The trace check alone knows that it runs nothing. A key it took, with no command run, is checked and agrees; one that ran a command is a fault.
+  - A binding that is inert and names a command is a model problem.
+  - So `house.no-dead-bindings` finds the inert `=`, `-`, Home and `1` dead over the canvas and over Layers, where the canvas's keymap takes them first. Those eight results are waived (`KEY_WAIVERS` in uxmodel_rules.ts): the entries are there for Properties and the menu bar.
 
 **F8. Which canvas a command acts on.** M. Fixes the wrong canvas in the app; the library fault stays pinned.
 

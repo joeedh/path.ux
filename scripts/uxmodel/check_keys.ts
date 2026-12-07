@@ -9,6 +9,7 @@ export function checkDeadBindings(
 ): Finding[] {
   const out: Finding[] = [];
   for (const chain of frame.model.chains.values()) {
+    // an inert binding reads as one that runs code of its own, in this rule as in every static one
     const verdicts = judgeBindings(frame.model, chain.scope, [
       ...frame.profile.assume,
       ...frame.assume,
@@ -60,10 +61,10 @@ export function checkBorrowedKeys(
 ): Finding[] {
   const out: Finding[] = [];
   for (const chain of frame.model.chains.values()) {
-    const borrowed = judgeBindings(frame.model, chain.scope, [
-      ...frame.profile.assume,
-      ...frame.assume,
-    ]).filter((entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead");
+    const assume = [...frame.profile.assume, ...frame.assume];
+    const borrowed = judgeBindings(frame.model, chain.scope, assume).filter(
+      (entry) => entry.candidate.borrowedFrom !== undefined && entry.verdict !== "dead"
+    );
     for (const { candidate, verdict, reason } of borrowed) {
       const runs = `${candidate.chord} pressed in ${chain.scope} runs ${actionText(candidate)} from the keymap of ${candidate.borrowedFrom}`;
       out.push({

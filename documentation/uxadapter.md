@@ -96,6 +96,7 @@ Where the adapter cannot tell, it fails the read or records an issue rather than
   `when`, the condition `screenKeysWhen` names for its chord. The read fails where the two
   disagree, or where states order one chord's bindings differently. A named chord bound alike
   everywhere is an issue.
+- `inertKeys` names hotkeys that take a key and run nothing; each becomes an `inert` binding.
 
 ## Conditions and invariants
 

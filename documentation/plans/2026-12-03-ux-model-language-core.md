@@ -292,7 +292,7 @@ export const PickMachine = machine("canvas.pick", "idle", [
 
 - The model carries the whole key order of each editor: a focused text input, then a gesture in progress, then the editor's keymaps in order, then the screen keymap, then other editors where that fallback is on.
 - A keymap is a constant that binds keys to tools, with an optional condition. A mode's keymap is one whose condition is the mode.
-- A binding may carry a `when` of its own, which is joined to its keymap's condition.
+- A binding may carry a `when` of its own, which is joined to its keymap's condition. A binding marked `inert` takes its key and runs nothing; it names no command. Every static rule reads it as a binding that runs code of its own, and only the trace check knows that it ran nothing.
 - `resolveKey` answers who takes a key in a given state from the model alone.
 - **A binding that earlier keymaps always take is dead.** The check asks whether the binding's condition implies the union of the earlier conditions, so a binding hidden by two conditional keymaps that cover every state between them is found. A dead binding is not a route.
 - A key that, pressed in one editor, runs another editor's binding through the fallback is reported by a rule of its own.

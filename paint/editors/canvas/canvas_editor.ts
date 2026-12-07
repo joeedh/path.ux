@@ -1,6 +1,5 @@
 import {
   simple,
-  HotKey,
   KeyMap,
   PackFlags,
   UIBase,
@@ -16,7 +15,7 @@ import {
 
 import type { CanvasView, CanvasViewHost } from "./canvas_view";
 import "./canvas_view";
-import { canvasKeymap } from "./canvas_keys";
+import { canvasKeymap, canvasKeys } from "./canvas_keys";
 import { GestureRun, IGNORED_PRESS, refuseGesture, type GesturePress } from "../../core/gestures";
 import { ToolPaths } from "../../core/toolpaths";
 import { describeIconEnum, setHotkeyText } from "../button_text";
@@ -109,16 +108,7 @@ paint.CanvasEditor {
     super();
 
     // named, so that it reads as the same keymap where Layers returns it (F6)
-    const keys = new KeyMap(
-      [
-        new HotKey("=", [], ToolPaths.ZOOM_IN),
-        new HotKey("-", [], ToolPaths.ZOOM_OUT),
-        new HotKey("Home", [], ToolPaths.FIT),
-        new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
-      ],
-      "paint_canvas.keymap"
-    );
-    this.keymap = canvasKeymap(keys, this);
+    this.keymap = canvasKeymap(new KeyMap(canvasKeys(), "paint_canvas.keymap"), this);
 
     // raw-listener: marks the canvas in use, as any press in an area does for in_use.ts
     this.addEventListener("pointerdown", () => this.markInUse(), { capture: true });

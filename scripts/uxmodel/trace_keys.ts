@@ -107,6 +107,14 @@ export function keyDispatch(
     keys.doubts.push(
       `${at}: the model says ${expected} takes it, and ${takerPhrase(event.takenBy)} did, but the fallback to other editors offers the key to an instanced editor, and which of its instances takes it the model does not state`
     );
+  } else if (hit.inert === true && expected === event.takenBy) {
+    // the model and the host agree on the taker, and an inert binding runs nothing
+    keys.checked++;
+    if (event.command !== undefined) {
+      const fault = `${at}: ${event.takenBy} took it with an inert binding, which runs nothing, and the trace names ${event.command}`;
+      keys.faults.push(fault);
+      keys.concerns.set(fault, [...touched]);
+    }
   } else {
     keys.checked++;
     // a keymap that took the key ran its binding's command, or the trace contradicts itself

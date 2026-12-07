@@ -255,9 +255,21 @@ export const ROUTE_WAIVERS: readonly Waiver[] = [
   })),
 ].map((waiver) => ({ rule: "house.every-command-is-visible", ...waiver }));
 
+/**
+ * The screen keymap's inert entries for the canvas's own keys, which `house.no-dead-bindings`
+ * finds hidden over the canvas and Layers. They are there for the other areas (F7).
+ */
+export const KEY_WAIVERS: readonly Waiver[] = ["paint_canvas", "paint_layers"].flatMap((scope) =>
+  ["-", "=", "Home", "Key1"].map((chord) => ({
+    rule   : "house.no-dead-bindings",
+    subject: `${scope}: ${chord}`,
+    why: "An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.",
+  }))
+);
+
 /** Puts the rule set's waivers on a model read from the paint app. */
 export function waiveRoutes(model: Model): void {
-  for (const waiver of ROUTE_WAIVERS) {
+  for (const waiver of [...ROUTE_WAIVERS, ...KEY_WAIVERS]) {
     model.waive(waiver);
   }
 }

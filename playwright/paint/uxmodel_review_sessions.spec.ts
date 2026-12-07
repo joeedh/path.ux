@@ -208,13 +208,18 @@ test("U11: over Layers every canvas key runs its command (F6)", async ({ page })
   );
 });
 
-test("FAULT U10: over Properties and the menu bar, bound keys are let through to the browser", async ({
+test("U10: over Properties, the menu bar and Layers, bound keys are held from the browser (F7)", async ({
   page,
 }) => {
-  await startSession(page, app, () => reviewDocument(page));
+  // paint mode, where no keymap of those places binds the keys
+  await startSession(page, app, async () => {
+    await reviewDocument(page);
+    await run(page, "toolmode.set(mode='PAINT')");
+  });
   for (const place of [
-    boundAt(page, "tools.strokeWidth", "numslider-x"),
+    boundAt(page, "tools.brush.radius", "numslider-x"),
     page.locator('dropbox-x[name="View"]').boundingBox(),
+    rowAt(page, (await layerIds(page))[0]).then((at) => ({ x: at.x - 1, y: at.y - 1 })),
   ]) {
     const box = await place;
     await page.mouse.move(box!.x + 1, box!.y + 1);
@@ -224,13 +229,13 @@ test("FAULT U10: over Properties and the menu bar, bound keys are let through to
   }
   const done = await finishSession(page, app, "U10");
   log("U10", done.findings);
+  // the screen keymap's inert entries take them
   expect(done.trace.filter((e) => e.command !== undefined)).toEqual([]);
+  expect(subjects(done.findings, "paint.bound-keys-held")).toEqual([]);
   // each key, once over each place
-  expect(subjects(done.findings, "paint.bound-keys-held")).toEqual([
-    "key ctrl+a",
-    "key ctrl+a",
-    "key ctrl+d",
-    "key ctrl+d",
+  expect(subjects(done.findings, "paint.bound-keys-held", "observed")).toEqual([
+    ...Array(3).fill("key ctrl+a"),
+    ...Array(3).fill("key ctrl+d"),
   ]);
 });
 

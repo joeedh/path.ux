@@ -160,6 +160,11 @@ export interface KeyBinding {
   readonly command?: string;
   /** The binding is in its keymap only while this holds, as in a keymap the app rebuilds. */
   readonly when?: Pred;
+  /**
+   * The binding takes the key and runs nothing, so that the browser does not act on it. It is
+   * no route, and no result counts it as a way to run anything. It names no command.
+   */
+  readonly inert?: true;
 }
 
 export interface KeymapDef {
@@ -501,6 +506,12 @@ export class Model {
   }
 
   addKeymap(def: KeymapDef) {
+    for (const binding of def.bindings.filter((b) => b.inert && b.command !== undefined)) {
+      this.report(
+        `the binding ${binding.chord} in keymap ${def.id} is inert and names the command ${binding.command}`,
+        { concerns: [`keymap:${def.id}`] }
+      );
+    }
     this.declare(
       this.keymaps,
       def.id,

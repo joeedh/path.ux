@@ -553,6 +553,10 @@ export function schemaProblems(json: Obj): string[] {
         if (binding !== undefined) {
           c.str(binding, "chord", `${at}.bindings[${j}]`);
           c.optPred(binding, "when", `${at}.bindings[${j}]`);
+          c.bool(binding, "inert", `${at}.bindings[${j}]`, true);
+          if (binding.inert === true && binding.command !== undefined) {
+            c.fail(`${at}.bindings[${j}]`, "is inert and names a command");
+          }
           if (binding.command !== undefined) {
             c.command(binding.command, `${at}.bindings[${j}].command`);
           }

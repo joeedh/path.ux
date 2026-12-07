@@ -20,9 +20,20 @@ function withScreen() {
   return { state, keymap };
 }
 
+/** The commands of a keymap's entries, leaving out the inert ones (F7). */
 function actions(keymap: KeyMap) {
-  return [...keymap].map((hk) => hk.action);
+  return [...keymap].flatMap((hk) => (typeof hk.action === "string" ? [hk.action] : []));
 }
+
+/** The chords of the inert entries, which run a callback that does nothing. */
+function inert(keymap: KeyMap) {
+  return [...keymap].flatMap((hk) =>
+    typeof hk.action === "string" ? [] : [[...hk.mods, hk.key].join("+")]
+  );
+}
+
+// =, -, Home, 1; [, ], S, R, E, L; Ctrl+A, Alt+A, Delete, Ctrl+D, Ctrl+C, Ctrl+X, Ctrl+V; arrows
+const INERT = 21;
 
 function setMode(state: PaintAppState, mode: number) {
   state.tools.mode = mode;
@@ -47,13 +58,18 @@ describe("rebuildScreenKeys", () => {
     const file = state.saveFileSync(undefined, { doScreen: false });
     for (let i = 0; i < 2; i++) {
       state.loadFileSync(file, { doScreen: false });
-      expect(keymap).toHaveLength(LIBRARY.length + EVERY_MODE.length + PAINT.length);
+      expect(keymap).toHaveLength(LIBRARY.length + EVERY_MODE.length + PAINT.length + INERT);
     }
     for (const mode of [ToolModes.SHAPE, ToolModes.PAINT, ToolModes.SHAPE, ToolModes.SHAPE]) {
       setMode(state, mode);
     }
     expect(actions(keymap)).toEqual(["app.undo()", "app.redo()", ...EVERY_MODE, ...SHAPE]);
+    const shapeInert = inert(keymap);
     setMode(state, ToolModes.PAINT);
+    // the inert entries come last, and are the same in every mode
+    expect(inert(keymap)).toEqual(shapeInert);
+    expect(shapeInert).toHaveLength(INERT);
+    expect([...keymap].slice(-INERT).every((hk) => typeof hk.action !== "string")).toBe(true);
     expect(actions(keymap)).toEqual(["app.undo()", "app.redo()", ...EVERY_MODE, ...PAINT]);
   });
 

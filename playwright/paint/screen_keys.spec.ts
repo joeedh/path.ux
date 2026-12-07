@@ -116,3 +116,40 @@ for (const mode of ["paint", "shape"] as const) {
     });
   }
 }
+
+// F7 takes only the keys an app keymap binds; the browser's own keys still reach the browser
+test("keys no keymap binds are let through to the browser", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    const seen: [string, boolean][] = [];
+    (window as unknown as { seenKeys: typeof seen }).seenKeys = seen;
+    // raw-listener: records, last of all, whether the app prevented a key; stops a reload
+    window.addEventListener("keydown", (e) => {
+      seen.push([e.key, e.defaultPrevented]);
+      e.preventDefault();
+    });
+  });
+  for (const area of ["paint-properties-editor-x", "paint-layers-editor-x"]) {
+    const box = await page.locator(area).boundingBox();
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height - 10);
+    await nextFrames(page);
+    for (const chord of ["Tab", "F5", "Control+r", "F12", "Control+Shift+I", "Control+a"]) {
+      await page.keyboard.press(chord);
+    }
+  }
+  const seen = await page.evaluate(
+    () => (window as unknown as { seenKeys: [string, boolean][] }).seenKeys
+  );
+  const pairs = seen.filter(([key]) => !["Control", "Shift"].includes(key));
+  // Ctrl+A is bound by shape mode, and taken by an inert entry in paint mode
+  expect(pairs).toEqual(
+    [0, 1].flatMap(() => [
+      ["Tab", false],
+      ["F5", false],
+      ["r", false],
+      ["F12", false],
+      ["I", false],
+      ["a", true],
+    ])
+  );
+});

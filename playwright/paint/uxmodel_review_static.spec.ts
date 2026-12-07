@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { ROUTE_WAIVERS } from "./uxmodel_rules";
+import { KEY_WAIVERS, ROUTE_WAIVERS } from "./uxmodel_rules";
 import { openReader } from "./uxmodel_states";
 import { waivedLines } from "./uxmodel_trace_view";
 import {
@@ -64,7 +64,7 @@ test("every command with no menu or button route is waived, each with its reason
 
 test("the views list each waived result with its waiver's reason", () => {
   const lines = waivedLines([{ findings: found }]);
-  expect(lines).toHaveLength(ROUTE_WAIVERS.length);
+  expect(lines).toHaveLength(ROUTE_WAIVERS.length + KEY_WAIVERS.length);
   expect(lines).toContain(
     `house.every-command-is-visible | paint.stroke | ${ROUTE_WAIVERS.find((w) => w.subject === "paint.stroke")!.why}`
   );

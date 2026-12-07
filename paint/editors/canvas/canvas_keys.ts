@@ -1,5 +1,17 @@
 import { HotKey, KeyMap, type ContextLike } from "path.ux";
 
+import { ToolPaths } from "../../core/toolpaths";
+
+/** The keys of each canvas's own keymap. */
+export function canvasKeys() {
+  return [
+    new HotKey("=", [], ToolPaths.ZOOM_IN),
+    new HotKey("-", [], ToolPaths.ZOOM_OUT),
+    new HotKey("Home", [], ToolPaths.FIT),
+    new HotKey("Key1", [], ToolPaths.ACTUAL_SIZE),
+  ];
+}
+
 /** What a canvas key needs of its canvas. */
 export interface InUseMarker {
   /** Makes this canvas the one commands act on (`PaintContext.canvas`). */

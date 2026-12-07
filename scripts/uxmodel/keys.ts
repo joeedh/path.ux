@@ -22,11 +22,13 @@ export interface KeyCandidate {
   readonly borrowedFrom?: string;
   /** True for a key the editor's own key handler takes, after every keymap. */
   readonly handler?: boolean;
+  /** True for a binding that takes the key and runs nothing (`KeyBinding.inert`). */
+  readonly inert?: true;
 }
 
-/** Names what a binding does: its command, or code of its own. */
-export function actionText(candidate: Pick<KeyCandidate, "command">): string {
-  return candidate.command ?? "code of its own";
+/** Names what a binding does: its command, nothing, or code of its own. */
+export function actionText(candidate: Pick<KeyCandidate, "command" | "inert">): string {
+  return candidate.command ?? (candidate.inert ? "nothing" : "code of its own");
 }
 
 export interface KeyStage {
@@ -82,6 +84,7 @@ export function keyCandidates(model: Model, scope: string, chord?: string): KeyC
               : and(def?.when ?? always, binding.when),
           ...(borrowedFrom === undefined ? {} : { borrowedFrom }),
           ...(handler === true ? { handler } : {}),
+          ...(binding.inert ? { inert: true as const } : {}),
         });
       }
     }

@@ -116,6 +116,11 @@ export function registerToolMode(value: number, mode: ToolMode) {
   modes.set(value, mode);
 }
 
+/** Every registered mode. */
+export function toolModes(): ToolMode[] {
+  return [...modes.values()];
+}
+
 /** The mode registered for a value of `ToolModes`, if any. */
 export function getToolMode(value: number): ToolMode | undefined {
   return modes.get(value);

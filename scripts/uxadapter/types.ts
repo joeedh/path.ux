@@ -54,6 +54,13 @@ export interface KeymapRead {
   readonly bindings: readonly BindingRead[];
 }
 
+/** Chords of one keymap whose hotkeys take the key and run nothing, and why the app has them. */
+export interface InertKeysDecl {
+  readonly keymap: string;
+  readonly chords: readonly string[];
+  readonly why: string;
+}
+
 /** A control built in one area, read from its meta record or its datapath. */
 export interface ControlRead {
   readonly kind: "tool-button" | "bound" | "list-box";
@@ -434,6 +441,8 @@ export interface Declarations {
    * condition holds in exactly those states, for an app that rebuilds the screen keymap.
    */
   readonly screenKeysWhen?: Readonly<Record<string, readonly string[]>>;
+  /** Hotkeys that take their key and run nothing, which the model reads as inert bindings. */
+  readonly inertKeys?: readonly InertKeysDecl[];
   /** Conditions for controls built only in some states. */
   readonly presenceConditions?: (p: PathPreds) => readonly PresenceDecl[];
   /** The only terms each sort of condition may read, so a stray one is refused. */

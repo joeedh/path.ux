@@ -450,6 +450,20 @@ const screenKeysWhen = {
   "toolmode.shape": ["S", "R", "E", "L"],
 };
 
+/** The keys the screen keymap takes and runs nothing for (screen_keys.ts inertKeys). */
+const inertKeys = [
+  {
+    keymap: "screen.keymap",
+    chords: [
+      ...["=", "-", "Home", "Key1"],
+      ...["[", "]", "S", "R", "E", "L"],
+      ...["ctrl+A", "alt+A", "Delete", "ctrl+D", "ctrl+C", "ctrl+X", "ctrl+V"],
+      ...["Left", "Right", "Up", "Down"],
+    ],
+    why: "A key the canvas, a mode or a mode's tool keys bind is taken wherever nothing else binds it, so that the browser never acts on it: Ctrl+D would add a bookmark (U10, F7).",
+  },
+];
+
 /** Everything the paint app's model needs written by hand. */
 export const paintDeclarations: Declarations = {
   kinds,
@@ -462,6 +476,7 @@ export const paintDeclarations: Declarations = {
   toolSorts,
   keymapConditions,
   screenKeysWhen,
+  inertKeys,
   presenceConditions,
   conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
   invariants,

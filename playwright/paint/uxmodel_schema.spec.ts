@@ -350,7 +350,7 @@ test("the paint app's UX model holds what the app shows and its source says", as
   for (const [id, bindings] of Object.entries(BINDINGS)) {
     const keymap = model.keymaps.get(id);
     expect(
-      keymap?.bindings.map((b) => [b.chord, b.command]),
+      keymap?.bindings.filter((b) => !b.inert).map((b) => [b.chord, b.command]),
       id
     ).toEqual(bindings);
     const when = keymap!.when;
@@ -371,6 +371,13 @@ test("the paint app's UX model holds what the app shows and its source says", as
     ...["[", "]"].map((chord) => [chord, "tools.mode = PAINT"]),
     ...["S", "R", "E", "L"].map((chord) => [chord, "tools.mode = SHAPE"]),
   ]);
+  // last, the inert keys: each chord another app keymap binds, in every mode (F7)
+  const screenBindings = model.keymaps.get("screen.keymap")!.bindings;
+  const inert = screenBindings.filter((b) => b.inert).map((b) => b.chord);
+  expect(screenBindings.slice(-inert.length).every((b) => b.inert)).toBe(true);
+  const bound = [...BINDINGS["paint_canvas.keymap"], ...BINDINGS["toolmode.shape"]];
+  const toolKeys = ["[", "]", "S", "R", "E", "L"];
+  expect(inert.sort()).toEqual([...bound.map(([chord]) => chord), ...toolKeys].sort());
   expect(side.chainsByState).toEqual(CHAINS);
   expect(model.chains.get("paint_canvas")?.handler).toBe("paint_canvas.on_keydown");
   expect(model.chains.has("paint_properties")).toBe(false);
