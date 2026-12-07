@@ -1,0 +1,279 @@
+# Paint app: the fix list (step 4.10)
+
+The fixes that O8 of [stage 4](2026-12-05-paint-app-stage-4.md) asks for, from the [rules from the review](2026-12-06-paint-app-review-rules.md), step 4.4 and slice B. Revised after the pressure test and the coordinator's decisions of 2026-12-06. Date: 2026-12-06.
+
+Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests that flip. Each group regenerates the four views in `tests/uxadapter/views/` (`paint.schema.txt`, `paint.findings.txt`, `paint.trace_findings.txt`, `paint.review_findings.txt`).
+
+## Left out
+
+- **About look**, which O8 leaves for a later pass whatever a rule says: U16, U17, U29 to U37 (U32 included), and U41 to U44 (U43 included). The pins of U32 and U43 stay.
+- **No rule states a fix** for U8, U13, U15, U18, U19, U20, U22, U23, U26, U39, U40 or U45, so they are left as they are.
+- **No rule states it**, left pinned for the owner: a zoom key on a canvas not yet drawn zooms about its corner (faults_pinned.spec.ts:242). The fix would be one line in `_viewCenter` (canvas_editor.ts:450-452).
+- **Library faults, pinned and left to the owner:**
+  - the screen's update pass that leaves the context on the last canvas;
+  - the curve widget's two undo steps per drag;
+  - the two macro faults;
+  - the visibility toggle's missing `calcUndoMem`.
+- **Not a fault:** "a press on the active layer's row runs nothing" (faults_pinned.spec.ts:66). `_setActive` returns early on purpose (layer_list.ts:353-358), because `layer.set_active` on the active layer would push an undo step that does nothing. What the pin records is a gap of the model: the row family cannot declare its command. The pin should be renamed so that it no longer says FAULT, and it should keep asserting today's behaviour.
+
+## The fixes
+
+### Buttons follow their commands
+
+**F1. `container.tool` disables its button from `canRun` (C5).** L. Fixes U1, U2, and the `controls-follow-commands` results on Clear, Duplicate, Delete Brush, Raise and Lower.
+
+- **The trigger.** The button's `update()` compares two counters with the values it saw last. It asks `canRun` again only when one of them has moved.
+  - `getPathNotifyGen()` (new, pathwatch.ts) moves on every `notifyPathChange`, with a path or without. `getPathStructureGen()` moves only on the no-path form.
+  - `ToolStack.revision` (new) moves on every push, fold, undo, redo, cancel, reset and load, and when a modal tool starts or ends. It is bumped when the lock is released, so every operation under the lock moves it.
+  - The pressure test was right that `canRunReads` cannot drive this: it is a debug proxy that returns object paths.
+  - **What this misses:** a raw write that notifies nobody and does not touch the toolstack. Such a button stays stale until something else moves a counter.
+- **The state.** A refusal sets `internalDisabled` and `refusalReason`. `disabled` is never set, so a consumer's own setting survives.
+  - An answer that comes later: the button is disabled with no reason before the first answer, and keeps its last settled state during later checks.
+  - A `canRun` that throws is logged once, and the button is left enabled.
+- **The op.** The op is built anew at each check: with the caller's own `createCb` where there is one, and otherwise with `api.createTool` from the full toolpath. Checks are rare, so the cost is small.
+- **Each kind of caller:**
+  - **A plain `tool(path)` button**, and the xmlpage `<tool>` element, which calls it, get the default.
+  - **`toolPanel`** passes no `createCb` of its own, so the op comes from `createTool`. That reads the tool defaults the panel's fields edit. A field edit notifies, so the button follows the inputs as they are now.
+  - **`dragbox`** forwards to `contents.tool`, so it behaves as a plain button.
+- **The switch.** `Container.toolButtonsFollowCanRun` turns the behaviour off for a whole application; it is on by default. The `followCanRun` option of a single `tool()` call overrides it. Both are documented in documentation/container.md.
+- **Has to change with it:**
+  - specs that clicked a refused button to get its refusal: `uxmodel_review_sessions.spec.ts:118`, `layers.spec.ts:163`, `uxmodel_recorder_edges.spec.ts:139-150` and `uxmodel_snapshots.spec.ts:502`;
+  - `uxmodel_recorder_results.ts`;
+  - the barrel fixture, which gains `getPathNotifyGen`.
+- The toolstack change is in the submodule. It is committed there first, on a branch of the same name, and the gitlink is bumped after; `pnpm run test:tracked` runs too.
+
+**F2. A file with no layers or no brushes is repaired on load.** S.
+
+- `readObjects` (appstate.ts:25-43) adds a default layer, or the default brushes, when a file has none, and repairs `tools.activeBrush`.
+- `StepRadiusOp.canRun` and `exec` (brush_ops.ts:44-72) guard a missing brush.
+- Pins: the two load tests in tests/paint/faults_pinned.test.ts.
+- It needs nothing from F1 (`brush.step_radius` has no button), but it shares group 1.
+
+### The status line
+
+**F3. Every command attempt clears the refusal (U12).** M.
+
+- **The seam.** `PaintAppState` replaces `this.toolstack` after `super()` with a `PaintToolStack` subclass. `ctx.toolstack` reads the field each time (simple/app.ts:107-108, 334), so no library change is needed.
+  - The subclass overrides `execTool`, `execOrRedo`, `rerun`, `undo` and `redo` to clear `lastRefusal` and then call `super`.
+  - Hotkeys, menu rows, buttons and `api.execTool` all reach `execTool`, as do the canvas presses.
+  - A refusal is thrown inside `execTool` and reported after it, so a refused attempt shows its new reason.
+- **`foldOrExec` is not overridden.** A bound control's edit is not a command the status line speaks of. Whether the rule counts a control's edit as having run is question 1.
+- **Why this fix:** the review also allows a message tied to the moment it happened, which the rule would still fail.
+- **The declaration.** `paintDeclarations.availability` passes the merged table through one map, which adds `lastRefusal` to every entry that declares `writes`. An entry with no `writes`, such as `app.undo()`, is left as it is.
+  - This is what keeps `command-writes`, `conformance.writes`, `trace.declared-writes` and `paint.quiet-press.away` from reporting the write (the reviewer's scratch fix).
+- **Pins:** U12.
+
+**F4. Every reason ends with a period (U14).** S.
+
+- "Nothing to undo" and "Nothing to redo" are library text (app_ops.ts:336, 363). The app's `showRefusal` (appstate.ts:68-71) adds a period to a reason that lacks one.
+- Pins: U14.
+
+### Keys
+
+**F5. The tool keys work over every area (U9).** M.
+
+- One function, `rebuildScreenKeys(screen, mode)`, owns the app's part of the screen keymap. It removes what it added before and adds again, so a load or a mode switch never stacks entries. It replaces `bindScreenKeys` (appstate.ts:117-134).
+- It holds Ctrl+Shift+N, B, V and the active mode's tool keys: `[` and `]` in paint mode, and S, R, E and L in shape mode. It runs on load and on every change of `tools.mode`. B and V leave the canvas's own keymap.
+- The screen keymap is tried after the area's own, so nothing changes over the canvas or Layers.
+- **Focus:** `checkForTextBox` (FrameManager.ts:2752) stops every keymap, the screen's included, while a text field has the focus, and an editing textbox holds a modal. Tab, F5, Ctrl+R and a field's own keys are unaffected.
+- **Pins:** U9 over Properties, U9 over the menu bar.
+- Whether a `route` rule with a scope counts a screen-keymap route is question 2.
+
+**F6. Over Layers, the canvas keymap applies too (U11).** S.
+
+- `LayersEditor.getKeyMaps` returns the mode keymap, then the keymap of the canvas in use (F8). Pins: U11. Lands after F8.
+
+**F7. A key that an app keymap binds never reaches the browser (U10).** M.
+
+- `rebuildScreenKeys` ends with one entry for each chord that any app keymap binds and that the screen keymap does not. The entry runs nothing, so the key counts as taken and is prevented (FrameManager.ts:2758-2760). Lands after F5.
+- **How the model describes it.** Today the adapter raises an issue for a hotkey whose action is a callback (build_keys.ts:122-128), and `uxmodel_schema.spec.ts:445` asserts that there are none.
+  - The adapter gains a declaration `inertKeys` (a keymap id and a chord, with a reason).
+  - A `KeyBinding` gains an `inert` flag, meaning "taken, runs nothing".
+  - build_keys.ts consults the declaration instead of raising the issue.
+  - This is a change needed only for description.
+- **Pins:** U10, and `paint.bound-keys-held` over Layers.
+
+**F8. Which canvas a command acts on.** M. Fixes the wrong canvas in the app; the library fault stays pinned.
+
+- The app keeps `canvasInUse`. It is set by:
+  - a press on a canvas;
+  - a wheel event the canvas handled (`onViewWheel`);
+  - a key that the canvas's own keymap took;
+  - a view command, which records the canvas it acted on.
+- A hover alone does not set it.
+- **A key the canvas took.** The canvas cannot see a key that a keymap took, but a keymap may hold the app's own `HotKey` subclass (`KeyMap<CTX, HK>`). The canvas keymap's `CanvasHotKey` sets `canvasInUse` to its editor before it runs, so a key keeps acting on the canvas under the pointer.
+- **The context.** `PaintContext.canvas` (context.ts:87-89) returns `canvasInUse` while that editor is open, and otherwise `findEditor`. A menu command then acts on the canvas last used.
+- This is the recorder's own "in use" (in_use.ts: a press, a handled wheel, a key its own keymap took), so the two agree.
+- **Has to change with it:**
+  - the declarations of the `canvas.*` terms, which now read the canvas in use;
+  - the pin at faults_pinned.spec.ts:345 splits: the library half (`C.activeArea` after an update pass) stays, and the zoom half flips;
+  - the `edge-wrong-canvas` and `in-use-layers` sessions must come out with no undeclared write.
+
+### Names, menus and commands
+
+**F10. Distinct menu labels and one hotkey text (U3 labels, U4, U5).** S.
+
+- The menu template (paint/editors/menu.ts) gives labels with `|Label` and hotkey text with the `::` suffix, which wins over the tool's (menu_ops.ts:101-121).
+  - Labels: "Move Layer Up", "Move Layer Down", "Zoom In", "Zoom Out".
+  - Hotkey text: Undo, Redo, Save, Save As, Open and New Raster Layer, written as "Ctrl+Shift+Z", and Actual Size as "1".
+- The header's undo and redo buttons get their description set after `tool()`, which returns the button, so no library change is needed.
+- **Pins:** U3 (labels), U4, U5.
+
+**F11. Per-button tooltips (U3 tooltips; step 4.9's shared tooltips and missing hotkey).** S.
+
+- After `tool()`, the Layers editor sets each button's description:
+  - Up and Down: "Move the active layer up" / "down";
+  - Raster and Vector: "Add a raster layer (Ctrl+Shift+N)" / "Add a vector layer".
+- The shape panel does the same for Raise and Lower.
+- Pins: U3's tooltip half.
+
+**F12. Raise and Lower get Edit menu rows (U6).** S. Pins: U6.
+
+**F13. The mode and tool buttons name their hotkeys (U7).** S.
+
+- The pressure test is right that `toolmode.set` and `toolmode.set_shape_tool` have no icon and one description per class. `tool()` cannot take an icon per call, so it would draw text buttons with shared tooltips.
+- Turning them into `tool()` buttons is not worth it. The fix keeps the enum buttons and gives each enum item a description that names its key (toolsettings.ts:91-96), such as "Paint (B)".
+- **Pins:** U7.
+- **Recommended against:** step 4.4's "buttons that run no command". F14 waives it instead.
+
+**F14. Waivers for `every-command-is-visible`.** S. Each waiver goes in the rule set with its reason:
+
+- `toolmode.set` (×2) and `toolmode.set_shape_tool` (×4): the header's selector writes the same term, and the language cannot relate a selector to a command (slice A section 5).
+- `brush.step_radius(dir=±1)`: the radius slider makes the same change in a general form.
+- `shape.translate(dx=±1)` and `shape.translate(dy=±1)`: a drag and the coordinate fields make the same change.
+- `paint.stroke`, `shape.add`, `shape.select` and `shape.translate`: a gesture on the canvas is their route, and the rule has no word for it.
+
+**F15. Shape edits are refused in paint mode (U21).** S.
+
+- `canRun` and `requires` change together, through a helper beside `editableSelection` (shape_common.ts:23-24) that adds `tools.mode = SHAPE`. It covers cut, copy, duplicate, delete, select_all and `shape.order(±1)`.
+- **Why this fix:** the rule chose refusal; showing the selection in paint mode would still fail it. Conformance reports a change to `canRun` or to `requires` made alone.
+- **Pins:** U21.
+
+### Undo steps
+
+**F16. Selecting is not an undo step (U24; step 4.4's Select All with everything selected).** S.
+
+- `shape.select`, `select_all`, `select_none` and `layer.set_active` get `UndoFlags.NO_UNDO`, and `UNDO_STACK` leaves their declared writes.
+- `DocOp` saves and restores the selection around every edit, so undoing an edit still puts its selection back.
+- **What a user loses:** Ctrl+Z no longer gets back a selection lost by a stray click.
+- **Pins:** U24, and tests/paint/faults_pinned.test.ts:68.
+
+**F17. Clear Layer on an empty layer refuses (step 4.4).** S.
+
+- `layer.clear`'s `canRun` refuses with "The layer is already empty.", which needs a new host term, `activeLayer.isEmpty`.
+- Pins: tests/paint/faults_pinned.test.ts:55.
+
+**F18. A typed value is one step (U25).** S, with a choice to make.
+
+- The pressure test is right: the slider copies its `realtime` into its textbox on every update (ui_numsliders.ts:2083-2087), and `NO_REALTIME` on the property stops the drag preview.
+- **The fix tried first:** set the `realtime="false"` attribute on the composite `numslider-textbox-x` before it builds. The inner slider reads its own attribute and stays live, while the textbox commits on Enter or blur (:2033-2039). This is untested.
+- **If it does not hold:** one typed value as one step costs the drag preview, and the coordinator chooses.
+- **Fields:** the shape's x1 to y2, the shape's stroke width, and `tools.strokeWidth`.
+- **Pins:** U25.
+
+**F19. Brush settings undo alike (U27): waits for the owner.** Neither option is built.
+
+- **None undoable:** the library's curve widget honours `noUndo`. This is preferred by the pressure test and the coordinator, and it is a library change.
+- **All undoable:**
+  - remove `.noUndo()` from brush.ts:86-107;
+  - bind the panel to `tools.brushes[<id>].*`, so an undo lands on the brush it changed;
+  - make `[` and `]` undoable;
+  - make the brush text fields not realtime;
+  - update `BRUSH_SETTING` and `COLOR` in `uxmodel_rules_custom.ts`, so the rules still test something.
+
+  Undo would then interleave brush changes with strokes.
+
+**F20. Adding and deleting a brush are undoable (U28).** M.
+
+- `brush.add` and `brush.delete` lose `NO_UNDO` (brush_ops.ts:84, 114). Each gains:
+  - `undoPre`, which keeps the brush and its index;
+  - `undo`, which removes or re-inserts the brush and restores `tools.activeBrush`;
+  - `calcUndoMem`.
+- The brush id generator is restored on undo, so a redo makes the same id. `UNDO_STACK` joins their declared writes.
+- **Why this fix:** the rule chose undo; a question before the removal would still fail it.
+- **Pins:** U28 (static and session).
+
+**F21. New in the brush list copies the active brush (U46).** S.
+
+- `brush.add` copies type, radius, spacing, strength, color and falloff from the active brush, and keeps making the new brush active.
+- Pins: U46.
+
+### Unsaved work
+
+**F23. An unsaved flag, and a question before New and Open (U38).** L. Lands after F3.
+
+- **The flag.** `doc.unsaved` is set conservatively, so that asking once too often is possible and failing to ask is not.
+  - `PaintToolStack` (F3) sets it whenever a tool runs that may change what a save would write: any op that is not `NO_UNDO`, a fold, an undo and a redo.
+  - Save, Open and New clear it.
+  - It does not rest on the head op's identity, because a fold changes the head in place.
+- **The commands.** The app adds its own `paint.new()` and `paint.open()`, and the File menu rows, Ctrl+O and any New key point at them. Each refuses nothing.
+  - With `doc.unsaved` false, it queues the library's `app.new()` or `app.open()` without awaiting it, since the lock is not reentrant.
+  - With `doc.unsaved` true, it opens the question and changes nothing else.
+  - The library ops are not hooked. The pressure test was right that `app.new` calls `documentReplaced()` when a file is open, and that `openAppFile` records the picked path, so a hook inside either would forget or misname the file.
+- **The question.** There is no confirm widget in the library. The question is a small popup (`screen.popup`) with two `tool()` buttons:
+  - Discard runs `paint.discard_and_new()` or `paint.discard_and_open()`, which clears the flag and queues the library op;
+  - Cancel closes the popup.
+- **How the model describes it.** The model declares the popup as a scope, `paint_question`, with two nodes; it is not a term.
+  - The U38 rule moves to `at: { command: "paint.new()", before: eq(unsaved, true) }`, keeping everything except `lastRefusal`. On the fixed app it is decided as observed.
+  - The scope declaration is a change needed only for description.
+- **Pins:** U38.
+
+### Gestures
+
+**F24 and F25. A press during a gesture or a busy lock starts nothing (steps 4.6 and 4.8).** M.
+
+- **The term.** One host term, `gestureBusy`, is true while `toolstack.modal_running` is set, or while the lock is held or queued (`locked`, `lockQueueLength`).
+  - It is exposed on `PaintContext` as a read-only boolean, as `saveRunning` is.
+  - machines.ts adds `{ term: "gestureBusy", is: false }` to the guard of every row with `on: "press"`, centrally (machines.ts:73-82), so every canvas's machine expects what the app does.
+- **The behaviour.** `CanvasEditor.onViewPointerDown` drops the press when `gestureBusy` holds, on any canvas. This is the decision for the busy lock: the press is dropped and not queued.
+- **What a user loses:** a click during a long operation must be repeated.
+- **The trace after the fix.**
+  - A second pointer's press matches no row (the guard is false), so the machine holds it and runs nothing.
+  - Its raw moves still reach the recorder as `move` inputs of the running machine. They match `stroke.move` or the pick's move, whose handler filters by `pointerId` and changes nothing, so `handler-writes` holds.
+  - A new edge spec, "a second pointer during a stroke", pins this reading.
+- **Caveat:** `GestureRun.step` throws on a term guard, because it has no environment (gestures.ts:200-210). Press rows are taken by name (shape_gestures.ts:466), and the probe evaluates guards with one.
+- **Pins:** faults_pinned.spec.ts:108, :150 and :201, and uxmodel_recorder_gestures.spec.ts:311 and :332.
+
+### The layer row
+
+**F26. The whole layer row takes the rename double-click (step 4.4's 17-pixel name).** S.
+
+- layer_list.ts moves the double-click from the name's text to the row.
+- Pins: faults_pinned.spec.ts:83.
+- The 24-pixel targets of U43 are look, and are left out.
+
+## Groups
+
+Each group is a branch from `master`, reviewed and landed before the next starts:
+
+1. **Buttons:** F1, F2. Flips U1, U2 and the two load pins; `controls-follow-commands` leaves the views.
+2. **Status line:** F3, F4. Flips U12 and U14. F3's clearing lands with its `writes` map.
+3. **Keys and canvas:** F5, F7, F8, F6, in that order. Flips U9 twice, U10, U11, and the zoom half of fault :345.
+4. **Names and menus:** F10 to F15. Flips U3, U4, U5, U6, U7 and U21; `every-command-is-visible` leaves the views through F14.
+5. **Undo:** F16, F17, F18, F20, F21. Flips U24, U25, U28, U46 and the two empty-step pins.
+6. **Unsaved:** F23, after group 2. Flips U38.
+7. **Gestures:** F24, F25. Flips faults :108, :150 and :201, and the recorder pins.
+8. **The layer row:** F26. Flips fault :83.
+
+F19 waits for the owner.
+
+## Changes the app needs only so that it can be described
+
+- The map that adds `lastRefusal`, and later `doc.unsaved`, to every command's `writes` (F3, F23).
+- The host terms `activeLayer.isEmpty` (F17) and `gestureBusy` (F24, F25).
+- The adapter's `inertKeys` declaration and the `inert` flag on a key binding (F7).
+- The question popup declared as a scope (F23).
+- The waivers of F14.
+
+## Recommended against
+
+- Menu rows for the nudges and the radius steps (F14): four rows that nobody looks for.
+- A non-undoable visibility toggle (F16): it changes the picture, and no rule asks for it.
+- Tool buttons for the mode and the shape tool (F13): no icon, and shared tooltips.
+
+## Questions the code did not answer
+
+1. Does the trace mark a bound control's edit as a command that ran? If it does, `paint.refusal-clears` expects F3 to clear the refusal in `foldOrExec` too, and the controls' writes would then need `lastRefusal`.
+2. Does a `route` rule with a `scope` count a route in the screen keymap (F5, F6)?
+3. Does the `realtime` attribute on the composite slider keep the drag live (F18)?
+4. Should the recorder carry a pointer id, so that a second pointer's moves are not read as moves of the running gesture (F24)?
