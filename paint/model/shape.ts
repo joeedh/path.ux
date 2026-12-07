@@ -120,8 +120,10 @@ paint.Shape {
   }
 
   static defineAPI(_api: DataAPI, st: DataStruct) {
-    const changed = function (this: { dataref: Shape }) {
-      this.dataref.changed();
+    // a copy of the property made as a tool's input fires this too, with no shape; the write
+    // that follows goes through the api, and the real property's callback reaches the shape (F27)
+    const changed = function (this: { dataref?: Shape }) {
+      this.dataref?.changed();
     };
     const coord = (key: "x1" | "y1" | "x2" | "y2", name: string) =>
       st.float(key, key, name).decimalPlaces(1).step(1).noUnits().on("change", changed);

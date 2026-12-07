@@ -16,6 +16,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - the visibility toggle's missing `calcUndoMem`;
   - a `button-x` runs its `onclick` on a mouse click while it is disabled, for every button that does not follow `canRun` (F1);
   - `saveAppFile` sets and clears `saveRunning` with no notification (app_ops.ts:123-127);
+  - a property copied as a tool's input carries the model's change callbacks (controller_ops.ts:148), and `DataPathSetOp.foldFrom` fires them with no `dataref` (controller_ops.ts:197). F27 makes the app's callback tolerate it;
   - an icon enum's button shows its item's name instead of the description it was given, because `checkenumImpl` (container_enum.ts) looks the description up by the key read as a number. A right fix uses the description only where one was given: `EnumProperty` fills every other one with a name made from the key (enum.ts:207), which would replace a name set by `.uiNames()`. Pinned in faults_pinned.spec.ts; F13 sets the text in the app.
 - **Not a fault:** "a press on the active layer's row runs nothing" (faults_pinned.spec.ts:66). `_setActive` returns early on purpose (layer_list.ts:353-358), because `layer.set_active` on the active layer would push an undo step that does nothing. What the pin records is a gap of the model: the row family cannot declare its command. The pin should be renamed so that it no longer says FAULT, and it should keep asserting today's behaviour.
 
@@ -258,49 +259,17 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - `brush.add` loses its `type` input, since the type is now copied. Nothing in the app passed one: the button, the toolpath and the model all use `brush.add()`.
   - The unit test sets every copied setting on the active Blur brush before New and compares each one.
 
-### Unsaved work
+**F27. A shape field's fold reaches the shape.** S. Found by review 60; no U number.
 
-**F23. An unsaved flag, and a question before New and Open (U38).** L. Lands after F3.
+- **Fault, on `master` too:** a drag on a shape's number field applied only its first move. Each later frame threw `TypeError: Cannot read properties of undefined (reading 'changed')` from `DataPathSetOp.foldFrom`.
+- **Cause:** the op's `prop` input is a copy of the property (controller_ops.ts:148), which carries the shape struct's `.on("change", changed)` callback (shape.ts). `foldFrom` sets the copy's value (controller_ops.ts:197), the callback fires with no `dataref`, and it throws before `exec` runs.
+- **Fix:** the callback skips a missing `dataref`. The `exec` that follows writes through the api, and the real property's callback reaches the shape. No other `.on("change", …)` in `paint/` exists.
+- **Pins:** playwright/paint/shape_fields.spec.ts drags each shape number field and holds the model to the slider at a middle move and at the release, with one undo step and no console error. It fails on `master`.
+- **Status: done** on `uxmodel-fix-undo`.
 
-- **The flag.** `doc.unsaved` is set conservatively, so that asking once too often is possible and failing to ask is not.
-  - `PaintToolStack` (F3) sets it whenever a tool runs that may change what a save would write: any op that is not `NO_UNDO`, a fold, an undo and a redo.
-  - Save, Open and New clear it.
-  - It does not rest on the head op's identity, because a fold changes the head in place.
-- **The commands.** The app adds its own `paint.new()` and `paint.open()`, and the File menu rows, Ctrl+O and any New key point at them. Each refuses nothing.
-  - With `doc.unsaved` false, it queues the library's `app.new()` or `app.open()` without awaiting it, since the lock is not reentrant.
-  - With `doc.unsaved` true, it opens the question and changes nothing else.
-  - The library ops are not hooked. The pressure test was right that `app.new` calls `documentReplaced()` when a file is open, and that `openAppFile` records the picked path, so a hook inside either would forget or misname the file.
-- **The question.** There is no confirm widget in the library. The question is a small popup (`screen.popup`) with two `tool()` buttons:
-  - Discard runs `paint.discard_and_new()` or `paint.discard_and_open()`, which clears the flag and queues the library op;
-  - Cancel closes the popup.
-- **How the model describes it.** The model declares the popup as a scope, `paint_question`, with two nodes; it is not a term.
-  - The U38 rule moves to `at: { command: "paint.new()", before: eq(unsaved, true) }`, keeping everything except `lastRefusal`. On the fixed app it is decided as observed.
-  - The scope declaration is a change needed only for description.
-- **Pins:** U38.
+### Groups 6 to 8
 
-### Gestures
-
-**F24 and F25. A press during a gesture or a busy lock starts nothing (steps 4.6 and 4.8).** M.
-
-- **The term.** One host term, `gestureBusy`, is true while `toolstack.modal_running` is set, or while the lock is held or queued (`locked`, `lockQueueLength`).
-  - It is exposed on `PaintContext` as a read-only boolean, as `saveRunning` is.
-  - machines.ts adds `{ term: "gestureBusy", is: false }` to the guard of every row with `on: "press"`, centrally (machines.ts:73-82), so every canvas's machine expects what the app does.
-- **The behaviour.** `CanvasEditor.onViewPointerDown` drops the press when `gestureBusy` holds, on any canvas. This is the decision for the busy lock: the press is dropped and not queued.
-- **What a user loses:** a click during a long operation must be repeated.
-- **The trace after the fix.**
-  - A second pointer's press matches no row (the guard is false), so the machine holds it and runs nothing.
-  - Its raw moves still reach the recorder as `move` inputs of the running machine. They match `stroke.move` or the pick's move, whose handler filters by `pointerId` and changes nothing, so `handler-writes` holds.
-  - A new edge spec, "a second pointer during a stroke", pins this reading.
-- **Caveat:** `GestureRun.step` throws on a term guard, because it has no environment (gestures.ts:200-210). Press rows are taken by name (shape_gestures.ts:466), and the probe evaluates guards with one.
-- **Pins:** faults_pinned.spec.ts:108, :150 and :201, and uxmodel_recorder_gestures.spec.ts:311 and :332.
-
-### The layer row
-
-**F26. The whole layer row takes the rename double-click (step 4.4's 17-pixel name).** S.
-
-- layer_list.ts moves the double-click from the name's text to the row.
-- Pins: faults_pinned.spec.ts:83.
-- The 24-pixel targets of U43 are look, and are left out.
+F23 to F26 are in [the second part of the fix list](2026-12-06-paint-app-fix-list-2.md).
 
 ## Groups
 
@@ -310,7 +279,7 @@ Each group is a branch from `master`, reviewed and landed before the next starts
 2. **Status line:** F3, F4. Flips U12 and U14. F3's clearing lands with its `writes` map.
 3. **Keys and canvas:** F5, F7, F8, F6, in that order. Flips U9 twice, U10, U11, and the zoom half of fault :345.
 4. **Names and menus:** F10 to F15. Flips U3, U4, U5, U6, U7 and U21; `every-command-is-visible` leaves the views through F14.
-5. **Undo:** F16, F17, F18, F20, F21. Flips U24, U25, U28, U46 and the two empty-step pins.
+5. **Undo:** F16, F17, F18, F20, F21, F27. Flips U24, U25, U28, U46 and the two empty-step pins.
 6. **Unsaved:** F23, after group 2. Flips U38.
 7. **Gestures:** F24, F25. Flips faults :108, :150 and :201, and the recorder pins.
 8. **The layer row:** F26. Flips fault :83.
