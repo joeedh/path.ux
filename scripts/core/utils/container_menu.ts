@@ -15,6 +15,7 @@ import { UIBase } from "../ui_base";
 import { PathToolMeta, StdUXMeta } from "../base/ui_meta_tags";
 import { parsePathOverrides } from "../../path-controller/controller/path_overrides";
 import type { Container } from "../ui";
+import { followCanRun, hasOwnCanRun, toolsFollowCanRun } from "./tool_can_run";
 
 /**example usage:
 
@@ -114,17 +115,29 @@ export function toolPanelImpl<CTX extends IContextBase, SELF extends string>(
   return container;
 }
 
+/** The options of `Container.tool` given as an object. */
+export interface ToolButtonArgs {
+  packflag?: number;
+  createCb?: (cls: typeof ToolOp) => ToolOpAny;
+  label?: string;
+  /**
+   * Whether the button greys out while its command's `canRun` refuses. Defaults to
+   * `Container.toolButtonsFollowCanRun`, and to false when the call passes its own `createCb`,
+   * which was written to run at a click rather than at every check.
+   */
+  followCanRun?: boolean;
+}
+
 export function toolImpl<CTX extends IContextBase, SELF extends string>(
   self: Container<CTX, SELF, string>,
   path_or_cls: string | typeof ToolOp,
-  packflag_or_args:
-    | number
-    | { packflag?: number; createCb?: (cls: typeof ToolOp) => ToolOpAny; label?: string } = 0,
+  packflag_or_args: number | ToolButtonArgs = 0,
   createCb?: Function,
   label?: string
 ) {
   let cls: typeof ToolOp | undefined;
   let packflag: number;
+  let follow: boolean | undefined;
 
   if (typeof packflag_or_args === "object") {
     const args = packflag_or_args;
@@ -132,6 +145,7 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
     packflag = args.packflag ?? 0;
     createCb = args.createCb;
     label = args.label;
+    follow = args.followCanRun;
   } else {
     packflag = packflag_or_args ?? 0;
   }
@@ -163,6 +177,9 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
   }
 
   packflag |= self.inherit_packflag & ~PackFlags.NO_UPDATE;
+  const ownCreate = createCb;
+  // a tool with no canRun of its own never refuses, so there is nothing to follow
+  follow = hasOwnCanRun(cls) && (follow ?? (ownCreate === undefined && toolsFollowCanRun()));
 
   if (createCb === undefined) {
     const toolpath =
@@ -173,6 +190,10 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
   }
 
   const cb = () => {
+    // a button-x runs its onclick even while disabled, so a button that follows canRun checks
+    if (follow && ret.disabled) {
+      return;
+    }
     const ctx = self.ctx;
     const toolob = createCb!(cls);
 
@@ -243,6 +264,16 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
   ret
     .ensureMeta(StdUXMeta)
     .tools.push(new PathToolMeta(toolpath, undefined, { fullPath, classPath: def.toolpath }));
+
+  if (follow) {
+    const asked = cls;
+    // built anew at each check, from the inputs as they are now: a tool panel's fields edit them
+    followCanRun(ret, asked, (ctx) =>
+      ownCreate !== undefined
+        ? (ownCreate(asked) as ToolOpAny)
+        : (ctx.api.createTool(ctx, fullPath) as ToolOpAny)
+    );
+  }
 
   return ret;
 }

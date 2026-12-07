@@ -107,36 +107,45 @@ function log(name: string, findings: Parameters<typeof findingLines>[0]) {
 
 const KEYS = ["b", "]", "v", "r", "s", "Control+a", "Alt+a", "=", "-", "Home", "1", "Control+d"];
 
-test("FAULT U1: the undo button looks enabled while undo refuses", async ({ page }) => {
+test("U1: the undo button is drawn disabled while undo refuses (F1)", async ({ page }) => {
   await startSession(page, app);
   const snapshot = await snapshotFindings(page, app);
   log("U1 snapshot", snapshot);
-  expect(subjects(snapshot, "house.controls-follow-commands")).toContain(
-    "paint_canvas/cmd:app.undo()"
-  );
+  const rule = "house.controls-follow-commands";
+  expect(subjects(snapshot, rule)).not.toContain("paint_canvas/cmd:app.undo()");
+  expect(subjects(snapshot, rule, "observed")).toContain("paint_canvas/cmd:app.undo()");
   await clickAt(page, commandAt(page, "app.undo()", "button"));
   const done = await finishSession(page, app, "U1");
   log("U1", done.findings);
-  expect(done.trace.at(-1)?.refusal).toBe("Nothing to undo");
+  // a click on the disabled button runs nothing and leaves no refusal
+  expect(done.trace.at(-1)).toMatchObject({ ran: false, notified: [] });
+  expect(done.trace.at(-1)?.command).toBeUndefined();
 });
 
-test("FAULT U2: the layer buttons look enabled while their commands refuse", async ({ page }) => {
+test("U2: the layer buttons are drawn disabled while their commands refuse (F1)", async ({
+  page,
+}) => {
   await startSession(page, app);
   await openMenu(page, "Layer");
   const snapshot = await snapshotFindings(page, app);
   log("U2 snapshot", snapshot);
-  expect(subjects(snapshot, "house.controls-follow-commands")).toEqual(
-    expect.arrayContaining([
-      "paint_layers/cmd:layer.delete()",
-      "paint_layers/cmd:layer.move(dir=1)",
-      "paint_layers/cmd:layer.move(dir=-1)",
-    ])
-  );
+  const rule = "house.controls-follow-commands";
+  const buttons = [
+    "paint_layers/cmd:layer.delete()",
+    "paint_layers/cmd:layer.move(dir=-1)",
+    "paint_layers/cmd:layer.move(dir=1)",
+  ];
+  expect(subjects(snapshot, rule).filter((id) => buttons.includes(id))).toEqual([]);
+  expect(subjects(snapshot, rule, "observed")).toEqual(expect.arrayContaining(buttons));
   await key(page, "Escape");
   await clickAt(page, commandAt(page, "layer.delete()", "button"));
   await clickAt(page, commandAt(page, "layer.move(dir=1)", "button"));
   const done = await finishSession(page, app, "U2");
   log("U2", done.findings);
+  for (const event of done.trace.slice(-2)) {
+    expect(event).toMatchObject({ ran: false, notified: [] });
+    expect(event.command).toBeUndefined();
+  }
 });
 
 for (const [finding, over, place] of [

@@ -13,7 +13,9 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - the screen's update pass that leaves the context on the last canvas;
   - the curve widget's two undo steps per drag;
   - the two macro faults;
-  - the visibility toggle's missing `calcUndoMem`.
+  - the visibility toggle's missing `calcUndoMem`;
+  - a `button-x` runs its `onclick` on a mouse click while it is disabled, for every button that does not follow `canRun` (F1);
+  - `saveAppFile` sets and clears `saveRunning` with no notification (app_ops.ts:123-127).
 - **Not a fault:** "a press on the active layer's row runs nothing" (faults_pinned.spec.ts:66). `_setActive` returns early on purpose (layer_list.ts:353-358), because `layer.set_active` on the active layer would push an undo step that does nothing. What the pin records is a gap of the model: the row family cannot declare its command. The pin should be renamed so that it no longer says FAULT, and it should keep asserting today's behaviour.
 
 ## The fixes
@@ -22,31 +24,32 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 
 **F1. `container.tool` disables its button from `canRun` (C5).** L. Fixes U1, U2, and the `controls-follow-commands` results on Clear, Duplicate, Delete Brush, Raise and Lower.
 
-- **The trigger.** The button's `update()` compares two counters with the values it saw last. It asks `canRun` again only when one of them has moved.
-  - `getPathNotifyGen()` (new, pathwatch.ts) moves on every `notifyPathChange`, with a path or without. `getPathStructureGen()` moves only on the no-path form.
-  - `ToolStack.revision` (new) moves on every push, fold, undo, redo, cancel, reset and load, and when a modal tool starts or ends. It is bumped when the lock is released, so every operation under the lock moves it.
+- **Which buttons follow.** Every `tool()` button whose class declares its own `canRun`. A class with none is never asked and no op is built for it. A call that passes its own `createCb` follows only with `followCanRun: true`, since that callback was written to run at a click.
+- **The trigger.** The check hangs on the button's `update` through its `AfterAspect`, so `update.after` hooks keep working.
+  - An enabled button asks again only when one of three things has changed since it last asked: `getPathNotifyGen()` (new, in a module the barrel does not reach), which moves on every `notifyPathChange`; `ToolStack.revision` (new), which moves on every push, fold, undo, redo, cancel, reset and load and when a modal tool starts or ends; and the toolstack on the context.
+  - A button the follow holds disabled asks at every `update()`, so a write that notifies nobody (such as `saveRunning`) cannot leave it dead. While a late answer is out it is not asked again.
   - The pressure test was right that `canRunReads` cannot drive this: it is a debug proxy that returns object paths.
-  - **What this misses:** a raw write that notifies nobody and does not touch the toolstack. Such a button stays stale until something else moves a counter.
+  - **What this misses:** only an enabled button whose command began to refuse after a raw write that notifies nobody. A click on it is refused as before. A `push()` or `length = 0` from outside the lock does not move `revision`.
 - **The state.** A refusal sets `internalDisabled` and `refusalReason`. `disabled` is never set, so a consumer's own setting survives.
-  - An answer that comes later: the button is disabled with no reason before the first answer, and keeps its last settled state during later checks.
+  - An answer that comes later: the button is disabled with no reason before the first answer, and keeps its last settled state during later checks. Every check moves a ticket, so an older late answer never lands over a newer one.
   - A `canRun` that throws is logged once, and the button is left enabled.
-- **The op.** The op is built anew at each check: with the caller's own `createCb` where there is one, and otherwise with `api.createTool` from the full toolpath. Checks are rare, so the cost is small.
+  - The button's own click handler drops a click while the button is disabled.
+- **The op** is built anew at each check, by `api.createTool` from the full toolpath, or by the call's `createCb` when the call opted in.
 - **Each kind of caller:**
   - **A plain `tool(path)` button**, and the xmlpage `<tool>` element, which calls it, get the default.
-  - **`toolPanel`** passes no `createCb` of its own, so the op comes from `createTool`. That reads the tool defaults the panel's fields edit. A field edit notifies, so the button follows the inputs as they are now.
+  - **`toolPanel`** passes its caller's `createCb` straight through. With none, its button follows and is asked about the tool defaults its fields edit now; with one, it does not follow.
   - **`dragbox`** forwards to `contents.tool`, so it behaves as a plain button.
-- **The switch.** `Container.toolButtonsFollowCanRun` turns the behaviour off for a whole application; it is on by default. The `followCanRun` option of a single `tool()` call overrides it. Both are documented in documentation/container.md.
-- **Has to change with it:**
-  - specs that clicked a refused button to get its refusal: `uxmodel_review_sessions.spec.ts:118`, `layers.spec.ts:163`, `uxmodel_recorder_edges.spec.ts:139-150` and `uxmodel_snapshots.spec.ts:502`;
-  - `uxmodel_recorder_results.ts`;
-  - the barrel fixture, which gains `getPathNotifyGen`.
+- **The switch.** `Container.toolButtonsFollowCanRun` turns the behaviour off for a whole application; it is on by default and read when a button is built. The `followCanRun` option of a single `tool()` call overrides it. Both are documented in documentation/container.md.
+- **Has to change with it:** specs that clicked a refused button to get its refusal (`uxmodel_review_sessions.spec.ts:118`, `layers.spec.ts:163`, `uxmodel_recorder_edges.spec.ts:139-150` and `uxmodel_snapshots.spec.ts:502`).
 - The toolstack change is in the submodule. It is committed there first, on a branch of the same name, and the gitlink is bumped after; `pnpm run test:tracked` runs too.
 
 **F2. A file with no layers or no brushes is repaired on load.** S.
 
 - `readObjects` (appstate.ts:25-43) adds a default layer, or the default brushes, when a file has none, and repairs `tools.activeBrush`.
 - `StepRadiusOp.canRun` and `exec` (brush_ops.ts:44-72) guard a missing brush.
+- The next save writes the repair, so the load tells the user in one sentence, through the same notice as "File saved".
 - Pins: the two load tests in tests/paint/faults_pinned.test.ts.
+- `has-a-brush` is no longer broken by loading, so its `brokenByLoading` entry goes, and the two driven load states become checks of the repair.
 - It needs nothing from F1 (`brush.step_radius` has no button), but it shares group 1.
 
 ### The status line

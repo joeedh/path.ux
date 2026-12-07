@@ -273,7 +273,7 @@ export function takeStep(page: Page, step: Step, arg?: string) {
       const C = (
         window as unknown as {
           C: {
-            api: { execTool(ctx: unknown, path: string): Promise<unknown> };
+            api: { execTool(ctx: unknown, path: string): Promise<unknown>; notifyChange(): void };
             doc: {
               layers: Layer[];
               active?: Layer & { shapes?: { id: number }[] };
@@ -392,6 +392,8 @@ export function takeStep(page: Page, step: Step, arg?: string) {
           // taken in the test, which loads the page again
           break;
       }
+      // the raw writes above stand in for the app's own edits, which notify
+      C.api.notifyChange();
     },
     [step, arg] as const
   );

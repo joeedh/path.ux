@@ -512,7 +512,8 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
       status(nodeId({ scope, key: `cmd:${command}` })),
     ];
   };
-  const REFUSES = [false, "observed", "violated"];
+  // the button follows the command as the menu row does (F1)
+  const REFUSES = [false, "observed", "observed"];
   const RUNS = [true, "observed", "observed"];
   expect(follows("menu Edit open, fresh", "app.undo()", "menu.Edit", "paint_canvas")).toEqual(
     REFUSES

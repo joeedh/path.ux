@@ -117,7 +117,7 @@ test("Escape in an open menu is the menu's, and a bare modifier is not known to 
   expect(await openRows(page)).toEqual([]);
 });
 
-test("refusals: a hotkey and a tool button carry the reason, a disabled menu row runs nothing", async ({
+test("refusals: a hotkey carries the reason, a disabled tool button and menu row run nothing", async ({
   page,
 }) => {
   await startRecording(page, schema);
@@ -134,20 +134,12 @@ test("refusals: a hotkey and a tool button carry the reason, a disabled menu row
     },
     () => page.keyboard.press("Control+z")
   );
+  // the button is drawn disabled while its command refuses (F1), so a click runs nothing
   const button = "paint_layers/cmd:layer.delete()";
-  await act(
-    `click ${button}`,
-    {
-      command: "layer.delete()",
-      takenBy: `control ${button}`,
-      ran    : false,
-      refusal: "The last layer cannot be deleted.",
-    },
-    async () => {
-      const at = await commandAt(page, "layer.delete()", "button");
-      await page.mouse.click(at.x, at.y);
-    }
-  );
+  await act(`click ${button}`, { takenBy: `control ${button}`, ran: false }, async () => {
+    const at = await commandAt(page, "layer.delete()", "button");
+    await page.mouse.click(at.x, at.y);
+  });
   await act(
     "click menu/open:menu.Layer",
     { takenBy: "control menu/open:menu.Layer", ran: false },

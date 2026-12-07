@@ -160,17 +160,31 @@ test("Ctrl+Shift+N adds a raster layer", async ({ page }) => {
   await expect.poll(async () => (await layers(page)).length).toBe(2);
 });
 
-test("a refused tool button shows its reason in the canvas's status line", async ({ page }) => {
+test("a refused tool button is drawn disabled, names its reason and runs nothing (F1)", async ({
+  page,
+}) => {
   await openApp(page);
 
-  await page.locator('paint-layers-editor-x button-x[title^="Delete the active layer"]').click();
+  const button = page.locator('paint-layers-editor-x button-x[title*="Delete the active layer"]');
+  await expect(button).toHaveAttribute("title", /^The last layer cannot be deleted\./);
+  expect(await button.evaluate((el) => (el as unknown as { disabled: boolean }).disabled)).toBe(
+    true
+  );
 
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => (window as unknown as { C: { state: { lastRefusal: string } } }).C.state.lastRefusal
-      )
+  await button.click();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { C: { state: { lastRefusal: string } } }).C.state.lastRefusal
     )
-    .toBe("The last layer cannot be deleted.");
-  await expect(page.getByText("The last layer cannot be deleted.")).toBeVisible();
+  ).toBe("");
+  expect((await layers(page)).length).toBe(1);
+
+  // a second layer lets the command run, and the button follows at once
+  const at = await docToPage(page, 300, 200);
+  await page.mouse.move(at.x, at.y);
+  await page.keyboard.press("Control+Shift+N");
+  await expect
+    .poll(() => button.evaluate((el) => (el as unknown as { disabled: boolean }).disabled))
+    .toBe(false);
 });

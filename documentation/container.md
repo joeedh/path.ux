@@ -6,6 +6,7 @@
     - [Pack flags](#pack-flags)
   - [Sliders](#sliders)
   - [Other path-taking methods](#other-path-taking-methods)
+    - [Tool buttons follow `canRun`](#tool-buttons-follow-canrun)
   - [Virtualized panels](#virtualized-panels)
   - [Path prefixes](#path-prefixes)
     - [Declaring the prefix to the type system](#declaring-the-prefix-to-the-type-system)
@@ -223,6 +224,51 @@ name, tooltip and value type:
 
 `tool(toolpath, …)` and `menu()` bind a _tool_ path rather than a data path — see
 [toolsystem.md](toolsystem.md) and [menus.md](menus.md).
+
+### Tool buttons follow `canRun`
+
+A button built by `tool()` is disabled while its command's `canRun` refuses, and its
+tooltip states the refusal, as a menu row does.
+
+- **Which buttons follow.** Every `tool()` button whose tool class declares a `canRun` of
+  its own. A class that inherits `ToolOp.canRun` never refuses, so it is never asked and no op
+  is built for it. A call that passes its own `createCb` does not follow unless it also passes
+  `followCanRun: true`, because that callback was written to run at a click.
+- **When it asks.** An enabled button asks `canRun` again from its `update()` when one of
+  these has changed since it last asked:
+  - a datapath notification, with a path or without;
+  - `ToolStack.revision`, which moves on every push, fold, undo, redo, cancel, reset and
+    load, and when a modal tool starts or ends;
+  - the toolstack on the context, when a different one is put there.
+
+  A button that this holds disabled asks at every `update()`, so it cannot stay disabled
+  while its command may run. A `canRun` that answers later is not asked again while an answer
+  is still out.
+
+- **What staleness is left.** Only an enabled button whose command has begun to refuse,
+  after a raw write that notifies nobody and leaves the toolstack alone. It stays enabled
+  until one of the three changes; a click on it is then refused as before. Notify such writes
+  with `api.notifyChange`. A `push()` or a `length = 0` made on a toolstack from outside its
+  lock does not move `revision`; call `touch()` after one.
+- **The state.** A refusal sets `internalDisabled` and `refusalReason`. `disabled` is
+  left to the caller, so a button the caller disabled stays disabled.
+  - An answer that comes later (a `canRun` returning a Promise) leaves the button disabled
+    with no reason until the first answer, and keeps its last answer during later checks. An
+    older answer that lands after a newer one is dropped.
+  - A `canRun` that throws is logged once, and the button is left enabled.
+  - A click on the button while it is disabled runs nothing.
+- **The op it asks about** is built anew at each check, by `api.createTool` from the tool
+  path, or by the call's `createCb` when the call opted in. `toolPanel` passes its own
+  `createCb` straight through: with none, its button follows and is asked about the tool
+  defaults its fields edit now; with one, it does not follow. `dragbox` and the xmlpage
+  `<tool>` element build their buttons through `tool()` and behave the same way.
+- **Turning it off.** `Container.toolButtonsFollowCanRun = false` turns it off for every
+  button built after the assignment; the switch is read when a button is built. A single
+  call overrides it either way:
+
+  ```ts
+  container.tool("app.save()", { followCanRun: false });
+  ```
 
 ## Virtualized panels
 

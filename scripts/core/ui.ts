@@ -29,7 +29,8 @@ import type { RowFrame, ColumnFrame } from "./ui_containers";
 import type { TableFrame } from "../widgets/ui_table";
 import { ToolOpAny } from "../path-controller/controller/controller_abstract";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
-import { menuImpl, toolPanelImpl, toolImpl } from "./utils/container_menu";
+import { menuImpl, toolPanelImpl, toolImpl, type ToolButtonArgs } from "./utils/container_menu";
+import { setToolsFollowCanRun, toolsFollowCanRun } from "./utils/tool_can_run";
 import {
   textboxImpl,
   pathlabelImpl,
@@ -912,11 +913,21 @@ export class Container<
     return toolPanelImpl(this, path_or_cls, args);
   }
 
+  /**
+   * Whether every `tool()` button in the application greys out while its command's `canRun`
+   * refuses, unless the call says otherwise with `followCanRun`. On by default.
+   */
+  static get toolButtonsFollowCanRun(): boolean {
+    return toolsFollowCanRun();
+  }
+
+  static set toolButtonsFollowCanRun(value: boolean) {
+    setToolsFollowCanRun(value);
+  }
+
   tool(
     path_or_cls: string | typeof ToolOp,
-    packflag_or_args:
-      | number
-      | { packflag?: number; createCb?: (cls: typeof ToolOp) => ToolOpAny; label?: string } = 0,
+    packflag_or_args: number | ToolButtonArgs = 0,
     createCb?: Function,
     label?: string
   ) {
