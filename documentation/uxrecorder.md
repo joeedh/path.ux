@@ -108,6 +108,10 @@ the release, so without this the command would land in no input.
   - A tool belongs to the input whose event was being dispatched when the tool started,
     counting up to the next macrotask. Any other tool (one a timer queued, for example) gets its
     own record (`other tool …`).
+  - A tool started by code (route `code`) after the event has finished dispatching gets its own
+    record too, even inside that window. The browser runs some tasks ahead of the timer that ends
+    the window, a test's `page.evaluate` among them, and a test that pressed a key and then ran a
+    tool from code had the tool recorded as the key's.
   - `ran` and `refusal` come from the command tool's end event. A modal tool that has no end
     event yet but waits for input has run its start, so it gives `ran: true`. Any other tool with
     no end event when the state after the input is read leaves `ran: false` with no refusal, the

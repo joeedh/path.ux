@@ -141,7 +141,9 @@ export class Recorder {
   private readonly owners = new Map<string, string>();
   private last: { state: TraceState; key: string } | undefined;
   // the event being dispatched and the input it belongs to, until the macrotask after it
-  private dispatching: { input: OpenInput | undefined } | undefined;
+  private dispatching: { input: OpenInput | undefined; event: Event | undefined } | undefined;
+  // the event the tap is handing the recorder, while it does
+  private hearing: Event | undefined;
   // each pointer held down, by its id: a second pointer may press while the first is down
   private readonly held = new Map<number, Held>();
   // a press on a control whose click, if one comes, completes it rather than being an input
@@ -350,6 +352,20 @@ export class Recorder {
 
   private hear(e: Event): void {
     const earlier = this.dispatching;
+    this.hearing = e;
+    try {
+      this.hearEvent(e);
+    } finally {
+      this.hearing = undefined;
+    }
+    // each handler dispatches the event to its input, or to none
+    const input = this.dispatching === earlier ? undefined : this.dispatching?.input;
+    if (input !== undefined) {
+      this.inputOf.set(e, input);
+    }
+  }
+
+  private hearEvent(e: Event): void {
     switch (e.type) {
       case "keydown":
         this.onKey(e as KeyboardEvent);
@@ -376,22 +392,30 @@ export class Recorder {
         this.onWheel(e as WheelEvent);
         break;
     }
-    // each handler dispatches the event to its input, or to none
-    const input = this.dispatching === earlier ? undefined : this.dispatching?.input;
-    if (input !== undefined) {
-      this.inputOf.set(e, input);
-    }
   }
 
   // an event's dispatch lasts until the event and the microtasks it queued are done
   private dispatch(input: OpenInput | undefined): void {
-    const current = { input };
+    const current = { input, event: this.hearing };
     this.dispatching = current;
     setTimeout(() => {
       if (this.dispatching === current) {
         this.dispatching = undefined;
       }
     }, 0);
+  }
+
+  /**
+   * Whether a tool that starts now belongs to `open`. The timer that ends a dispatch comes after
+   * other tasks the browser ranks higher, a test's `page.evaluate` among them. So a tool run by
+   * code belongs to the input only while the event itself is still being dispatched.
+   */
+  private inDispatchOf(open: OpenInput, tool: ToolEvent): boolean {
+    const current = this.dispatching;
+    if (current?.input !== open) {
+      return false;
+    }
+    return tool.route.kind !== "code" || current.event?.eventPhase !== Event.NONE;
   }
 
   private begin(
@@ -645,7 +669,7 @@ export class Recorder {
     // a tool belongs to the input whose event was being dispatched when it started; one that
     // started outside every input's dispatch, from a timer or from code, is recorded on its own
     let open = this.open;
-    if (open === undefined || this.dispatching?.input !== open) {
+    if (open === undefined || !this.inDispatchOf(open, event)) {
       open = this.begin(
         `other tool ${written ?? "an undo or redo"}`,
         {},

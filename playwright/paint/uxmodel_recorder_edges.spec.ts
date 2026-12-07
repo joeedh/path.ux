@@ -228,6 +228,30 @@ test("a click with no pointer is an input of its own, and a key nothing takes ru
   expect(done.trace[click].ran).toBe(true);
 });
 
+test("a tool a test's code runs at once after a key is the code's, not the key's", async ({
+  page,
+}) => {
+  await startRecording(page, schema);
+  const from = await inputCount(page);
+  // the browser runs a test's evaluate ahead of the timer that ends the key's dispatch
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press("F7");
+    await page.evaluate(() => {
+      type Api = { execTool(ctx: unknown, path: string): unknown };
+      const C = (window as unknown as { C: { api: Api } }).C;
+      return C.api.execTool(C, "layer.add(type='RASTER')");
+    });
+  }
+  await screenPasses(page);
+  const done = await finish(page, schema, "edge-code-after-key");
+  expectResults("edge-code-after-key", done);
+  const after = done.trace.slice(from);
+  expect(after.filter((e) => e.input === "key F7").map((e) => e.command)).toEqual(
+    Array(8).fill(undefined)
+  );
+  expect(after.filter((e) => e.input === "other tool layer.add(type='RASTER')")).toHaveLength(8);
+});
+
 test("two keys dispatched in one task are two inputs, the first closed by the second", async ({
   page,
 }) => {

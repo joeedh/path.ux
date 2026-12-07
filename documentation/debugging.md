@@ -554,3 +554,15 @@ Expected ID, not COMMA`.
   `pushModal` also replaces the wrangler that `findInstance()` returns.
 - **Fix.** Ask through `withAreaContext` (scripts/uxadapter/area_context.ts), which saves the
   wrangler's state and restores it, and makes the earlier wrangler current again.
+
+## A recorded key runs a command its keymap does not have
+
+- **Symptom.** A paint spec recorded with `UXMODEL_RECORD_SPECS=1` has a `key F7` or a menu's
+  `key Escape` with `command: shape.copy()` and `ran: true`, where the test ran that tool from
+  code just after the key. Run three times, it is there in some runs and not in others.
+- **Cause.** The recorder gave a tool to the input whose dispatch window was open, and the window
+  closed on a `setTimeout(0)`. Chrome runs a DevTools task, such as the test's `page.evaluate`,
+  ahead of that timer, so a tool the next line of the test started landed in the window.
+- **Fix.** A tool with the route `code` belongs to the input only while the event's
+  `eventPhase` is not `NONE` (scripts/uxadapter/recorder.ts, `inDispatchOf`). A posted message in
+  place of the timer did not help: the evaluate came first as well.
