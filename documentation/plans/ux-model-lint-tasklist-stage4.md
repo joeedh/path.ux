@@ -1,0 +1,67 @@
+# UX model: what stage 4 of the paint app left open
+
+- This is section J of [the task list](ux-model-lint-tasklist.md), moved here on 2026-12-06 to keep that file under its size limit. The numbers are kept.
+
+## J. What stage 4 of the paint app left open in the checker
+
+Found while steps 4.1 to 4.3 of [the stage 4 plan](2026-12-05-paint-app-stage-4.md) were built and reviewed. Each of J1 to J3 has a test that pins what happens today.
+
+- [ ] J1. A rule's reads are recorded once for the rule. Evidence against one declaration then withdraws every result of that rule, including one that never read it. Recording reads for each result would also have to keep protecting presence and `requires`, which this coarseness does today.
+- [ ] J2. A machine on a surface inside a popup whose opener is conditional is doubted even where row, opener and `requires` can hold together. A popup that no opener can show gets a doubt, where a route through it is `violated`.
+- [ ] J3. The touch mock app breaks its own `items-exist` invariant in sessions of 200 steps, by a delete during a press.
+- [ ] J4. A rule for a control that is present only where its command is refused. Route rules do not read `requires`, so such a control counts as a route.
+- [ ] J5. `relevantTo` never picks an invariant that names no term, such as `never`.
+- [ ] J6. A slot's type still refuses an optional where a plain value is asked, and a kind where its parent kind is asked.
+- [ ] J7. A conflict between two declarations of one family is still reported as "appears twice", and not as a local problem that names both values.
+- [ ] J8. A `requires` that is only a necessary condition. Paste refuses at once on the layer and answers later on the clipboard, and only the first half can be stated.
+- [ ] J9. A `Clipboard` protocol in the library. It exists only in the notes mock app, and it has no cut action.
+- [ ] J10. `Mode` has one slot for the tool of every mode. The paint app keeps each mode's tool in a term of its own.
+- [ ] J11. An ordering between two terms in a predicate, such as `toolstack.cur` below `toolstack.length`.
+- [ ] J12. Text in `emit.ts` for invariants and guarantees, so that a golden view shows them.
+- [x] J13. There is no reader for a trace in JSON. Step 4.5 of the stage 4 plan built it.
+- [ ] J14. An answer for one member of a family's command. The smallest form is a map on `CommandState` from member id to an answer. `controls-follow-commands` is `unverified` for every member without it, and `checkEnabled` still compares a member with the rule's expected answer.
+- [ ] J15. A way to say that a visible control makes a command's change in a more general form: a bound widget that writes the term a command writes, or a gesture that commits the command with other arguments. Twelve of the paint app's commands count as having only a hotkey for want of it.
+- [ ] J16. A size in a snapshot, and a press target that is not a node. The model holds one declared size, and a shape on a canvas has none.
+- [ ] J17. A tab page and a collapsed panel are not scopes, and no term says which is open.
+- [ ] J18. `sameType` prints a ref member written as a number and as text alike, so a condition reads "contains 1 or contains 1".
+
+- [ ] J19. A declaration for a command that writes a term in every instance. The smallest form is a list of instance terms on the command, beside `writes`.
+- [ ] J20. A command whose answer reads two instanced scopes is not compared with the evidence, because no record says which pair of instances an answer is for.
+- [ ] J21. An instance's record has no `pending` of its own.
+- [ ] J22. The diagram mock app restores a selection of deleted shapes when Escape follows a delete during a pick, and the restore can throw. It also runs a control's tool during a pick. Both are pinned.
+- [ ] J23. Owner's decision: one exported name for the tool activity hooks, so that an app running the prebuilt bundle can use them.
+- [ ] J24. Owner's decision: where `pnpm run test:tracked` runs.
+- [ ] J25. Two faults of the tool system, pinned in tests/toolMacroFaults_pinned.test.ts: a macro that never ends, and a cancelled modal child that does not cancel its macro.
+
+- [x] J26. The solver multiplies the domains of every term in a conjunction, with no split into groups that share no term. Two rows of the paint app's box selection are undecided for that reason. Done 2026-12-06.
+- [ ] J27. A key-up event, and a held key as the state of a machine. The paint app's Space key is a fact read at the press, and its release is an event the language has no input for. The canvas clears the fact at the release while the pan runs, which `exclusive-gesture` reports once the inputs settle, and no row can own it.
+- [ ] J28. A precondition over the thing a gesture picked.
+- [x] J29. The adapter takes no machine declarations and reads no surface into a snapshot. Done 2026-12-06.
+- [ ] J30. `every-command-is-visible` does not count a gesture as a route. The assumptions it listed under `given` without reading them are gone.
+
+- [ ] J31. Nothing checks who took a pointer press where the trace says nothing took it and gives no step, even where a row of the table always matches. The facts a guard needs are optional in JSON, so only a row with no guard could be decided without them.
+- [ ] J32. A gesture that starts after the release that would end it. A rule needs a link from a late step back to the input that caused it.
+
+- [ ] J33. Nothing holds a text field or the handler stage of a keymap to what it may change. In the mock apps' sessions 2 963 field inputs fall in that gap.
+- [ ] J34. An instance id that holds an `@` is refused by the JSON trace reader, and two copy keys can collide where a node id holds a `#`.
+- [ ] J35. A command whose writes are whatever an undo step changed cannot declare them.
+- [ ] J36. `trace.quiet-refusal` is in no shipped rule set. With it added, the mock apps give nothing `violated`.
+
+Found by the first run of slice B ([its record](2026-12-06-paint-app-slice-b-run.md)):
+
+- [ ] J37. A record cannot say which terms a pending wait may still change. An unsettled input then leaves every invariant undecided: 5 916 results in one run, most waiting on a redraw or a debounce that writes no term.
+- [ ] J38. The recorder closes a record while the `canRun` of the next tool, run by code, is still pending, and reports that tool as the earlier input's own wait. It errs toward doubt.
+- [x] J39. An input that a check read and could not decide left neither a count nor a doubt, in `handler-writes`, `declared-change`, `opaque-reads`, `watched` and `exclusive-gesture`. A rule could vanish from the results with timing. Each now leaves a doubt. Done 2026-12-06.
+- [ ] J40. A recording of the app's specs that waits for the app after each input. As they are, the specs outrun it: 775 of 903 inputs had not settled.
+- [ ] J41. A rule over the routes to a state and not to a command. The paint app's mode buttons write the mode with no command, so `every-command-is-visible` reports the mode commands.
+
+Found by step 4.9 ([its record](2026-12-06-paint-app-review-rules.md)):
+
+- [ ] J42. A waiver for a kind of trace subject. A waiver names one subject, a trace subject carries its input number, and a waiver that matches nothing in another trace is reported as stale.
+- [ ] J43. The library's `trace.quiet-press` reports a refused press for writing its refusal. It should allow the model's `refusalWrites` there.
+- [ ] J44. State that must change at an input, and a comparison across inputs or across controls (B12). Five of the paint app's rules are `custom` for that reason.
+- [ ] J45. A rule kind over the text a control shows. Six of the paint app's rules read the adapter's side table of labels, tooltips and hotkey text.
+- [ ] J46. A rule kind that reads who took an input. The trace says a handler saw a key and did not prevent it, and only a `custom` rule over the recorder's wording can report it.
+- [ ] J47. A trace does not mark a key repeat, so one held key cannot be told from many presses.
+- [ ] J48. The adapter reads whether a control's change can be undone from the property alone, and never sees a tool that the widget runs itself. It calls the falloff curve not undoable.
+- [ ] J49. One drag of a point in the library's curve widget leaves two undo steps. Pinned in the paint app's review sessions.

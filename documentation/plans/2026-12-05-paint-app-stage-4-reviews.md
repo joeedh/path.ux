@@ -144,3 +144,15 @@ One review on 2026-12-06. Verdict: land after fixes. The planning session checke
   - Fixed on a branch of its own, with two short reviews. The first found that `exclusive-gesture` had the same gap and gave an `observed` that the trace contradicted, which the builder had argued was safe. The second found that the new doubt for a change between two inputs was charged to a canvas the change did not belong to.
   - On a battery with 50 inputs marked unsettled in each session, the `violated` lines were the same before and after, and every added line was a doubt.
 - **The lesson:** a kept output is stable only if nothing in it depends on which inputs settled. Seven runs on one machine agreeing did not show that.
+
+## Step 4.9, the rules from the review
+
+One review on 2026-12-06. Verdict: land after fixes.
+
+- **What held:** no `violated` result was false about the app. The reviewer fixed three faults in a scratch copy, and exactly their three pins flipped. A write planted on a press was caught by the narrowed `quiet-press` rules.
+- **One rule could report a real edit as a selection step,** because it counted every term of the active layer as selection. Found by reading, and fixed with a session that locks and hides the active layer.
+- **One rule was known to be too strong and was pinned anyway:** the rule for removals reported New, which the review answers with a question and not an undo step.
+- **Rules that state one fix of several.** The review often allows two fixes, and five rules would fail the other one. Each rule now says which fix it chose.
+- **Two findings sorted as unstated could be stated** by a `custom` rule, and now are: a key that reaches the browser (U10), and the Blur brush's Color control (U32).
+- **A new fault from the reviewer's probe:** one drag of a curve point in the library's curve widget leaves two undo steps. The review did not have it, and neither did the rules.
+- **The lesson:** a rule written from a finding tends to state the fix its writer had in mind. A reader of the result has to be told which fix that was.
