@@ -2,25 +2,37 @@
 # uxmodel_writes.spec.ts drives. A doubt about the declaration, not a fault.
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_writes.spec.ts)
 
-brush.add(): tools.brush.spacing
-brush.delete(): tools.brush.spacing
-brush.step_radius(dir=-1): brushAtSmallest
-brush.step_radius(dir=1): brushAtLargest
-layer.add(type='RASTER'): activeLayer.isTop
-layer.add(type='VECTOR'): activeLayer.isTop
-layer.delete(): toolstack.canUndo
-layer.move(dir=-1): toolstack.canUndo
-layer.move(dir=1): toolstack.canRedo, toolstack.canUndo
-shape.cut(): toolstack.canRedo, toolstack.canUndo
-shape.delete(): toolstack.canRedo, toolstack.canUndo
-shape.duplicate(): toolstack.canRedo, toolstack.canUndo
-shape.order(dir=-1): activeLayer.selectionAtBottom, toolstack.canRedo, toolstack.canUndo
-shape.order(dir=1): toolstack.canRedo, toolstack.canUndo
-shape.paste(): toolstack.canUndo
-shape.select_all(): toolstack.canRedo, toolstack.canUndo
-shape.select_none(): toolstack.canRedo, toolstack.canUndo
-shape.translate(dx=-1): toolstack.canRedo, toolstack.canUndo
-shape.translate(dx=1): toolstack.canRedo, toolstack.canUndo
-shape.translate(dy=-1): toolstack.canRedo, toolstack.canUndo
-shape.translate(dy=1): toolstack.canRedo, toolstack.canUndo
-toolmode.set_shape_tool(tool='SELECT'): tools.shapeTool
+brush.add(): lastRefusal, tools.brush.spacing
+brush.delete(): lastRefusal, tools.brush.spacing
+brush.step_radius(dir=-1): brushAtSmallest, lastRefusal
+brush.step_radius(dir=1): brushAtLargest, lastRefusal
+layer.add(type='RASTER'): activeLayer.isTop, lastRefusal
+layer.add(type='VECTOR'): activeLayer.isTop, lastRefusal
+layer.clear(): lastRefusal
+layer.delete(): lastRefusal, toolstack.canUndo
+layer.duplicate(): lastRefusal
+layer.move(dir=-1): lastRefusal, toolstack.canUndo
+layer.move(dir=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.copy(): lastRefusal
+shape.cut(): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.delete(): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.duplicate(): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.order(dir=-1): activeLayer.selectionAtBottom, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.order(dir=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.paste(): lastRefusal, toolstack.canUndo
+shape.select_all(): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.select_none(): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dx=-1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dx=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dy=-1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dy=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+toolmode.set(mode='PAINT'): lastRefusal
+toolmode.set(mode='SHAPE'): lastRefusal
+toolmode.set_shape_tool(tool='ELLIPSE'): lastRefusal
+toolmode.set_shape_tool(tool='LINE'): lastRefusal
+toolmode.set_shape_tool(tool='RECT'): lastRefusal
+toolmode.set_shape_tool(tool='SELECT'): lastRefusal, tools.shapeTool
+view.actual_size(): lastRefusal
+view.fit(): lastRefusal
+view.zoom(dir=-1): lastRefusal
+view.zoom(dir=1): lastRefusal

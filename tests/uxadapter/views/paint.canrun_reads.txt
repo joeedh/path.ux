@@ -64,31 +64,31 @@ shape.add
   not made by a named term : -
   named, value not read    : -
 shape.copy()
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection, tools.mode
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 shape.cut()
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection, tools.mode
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 shape.delete()
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection, tools.mode
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 shape.duplicate()
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.selection, tools.mode
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.layers[n].shapes, doc.layers[n].shapes.length, doc.layers[n].shapes[n], doc.layers[n].shapes[n].id, doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 shape.order(dir=-1)
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.visible, doc.selection
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.visible, doc.selection, tools.mode
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 shape.order(dir=1)
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtTop, activeLayer.visible, doc.selection
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtTop, activeLayer.visible, doc.selection, tools.mode
   not made by a named term : doc.allShapes, doc.allShapes.length, doc.allShapes[n], doc.selectedShapes, doc.selectedShapes.length, doc.vectorLayers.length, doc.vectorLayers[n]
   named, value not read    : -
 shape.select_all()
-  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.shapes, activeLayer.visible
+  named                    : activeLayer.isVector, activeLayer.locked, activeLayer.shapes, activeLayer.visible, tools.mode
   not made by a named term : -
   named, value not read    : -
 shape.select_none()

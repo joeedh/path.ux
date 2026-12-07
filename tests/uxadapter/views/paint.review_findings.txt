@@ -28,38 +28,6 @@ violated | conformance.writes | commands | input n (click menu.View/cmd:view.zoo
   in session edge-wrong-canvas
   in session in-use-layers
   in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
-violated | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture
-  in every session
-violated | house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture
-  in every session
-violated | house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture
-  in every session
-violated | house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture
-  in every session
-violated | house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has hotkey
-  in every session
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has hotkey
-  in every session
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
 violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
@@ -147,52 +115,8 @@ violated | paint.canvas-keys-over-layers | view.zoom(dir=-1) | needs a route fro
   in every session
 violated | paint.canvas-keys-over-layers | view.zoom(dir=1) | needs a route from paint_layers by hotkey; has menu
   in every session
-violated | paint.distinct-names | menu.Layer label "Move Layer" | shown by menu.Layer/cmd:layer.move(dir=-1), menu.Layer/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
-  in every session
-violated | paint.distinct-names | menu.View label "Zoom" | shown by menu.View/cmd:view.zoom(dir=-1), menu.View/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1)
-  in every session
-violated | paint.distinct-names | paint_layers tooltip "Add a layer above the active one" | shown by paint_layers/cmd:layer.add(type='RASTER'), paint_layers/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR')
-  in every session
-violated | paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
-  in every session
-violated | paint.distinct-names | paint_properties tooltip "Raise or lower the selected shapes by one place" | shown by paint_properties/cmd:shape.order(dir=-1), paint_properties/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
-  in every session
-violated | paint.hotkey-text | menu.Edit/cmd:app.redo() | shows "Ctrl + Shift+Z": it joins its parts both ways, and the usual style joins its parts with "+"
-  in every session
-violated | paint.hotkey-text | menu.File/cmd:app.save_as() | shows "Ctrl + Shift+S": it joins its parts both ways, and the usual style joins its parts with "+"
-  in every session
-violated | paint.hotkey-text | menu.Layer/cmd:layer.add(type='RASTER') | shows "Ctrl + Shift+N": it joins its parts both ways, and the usual style joins its parts with "+"
-  in every session
-violated | paint.hotkey-text | menu.View/cmd:view.actual_size() | shows "Key1": it names the key by its code, and the usual style names the key as printed
-  in every session
-violated | paint.hotkey-text | paint_canvas/cmd:app.redo() | shows "Ctrl + Shift+Z": it joins its parts both ways, and the usual style joins its parts with "+"
-  in every session
 violated | paint.new-brush-copies-the-active | input n (click paint_properties/cmd:brush.add()) | tools.brush.radius, tools.brush.strength, tools.brush.type changed
   in session review-U46
-violated | paint.paint-mode-hides-shape-edits:shape.copy() | shape.copy() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
-  in every session
-violated | paint.paint-mode-hides-shape-edits:shape.cut() | shape.cut() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
-  in every session
-violated | paint.paint-mode-hides-shape-edits:shape.delete() | shape.delete() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
-  in every session
-violated | paint.paint-mode-hides-shape-edits:shape.duplicate() | shape.duplicate() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {1 element}, tools.mode = PAINT
-  in every session
-violated | paint.paint-mode-hides-shape-edits:shape.select_all() | shape.select_all() | not disabled when activeLayer.isVector = true, activeLayer.locked = false, activeLayer.shapes = {1 element}, activeLayer.visible = true, doc.activeShape = unset, doc.selection = {}, tools.mode = PAINT
-  in every session
-violated | paint.refusal-clears | input n (click paint_layers/cmd:layer.add(type='VECTOR')) | lastRefusal =  does not hold after it
-  in session review-U12
-violated | paint.refusal-clears | input n (key V) | lastRefusal =  does not hold after it
-  in session review-U14
-violated | paint.refusal-clears | input n (key ctrl+Z) | lastRefusal =  does not hold after it
-  in session review-U27
-violated | paint.refusal-clears | input n (pointer down paint_canvas/surface:view) | lastRefusal =  does not hold after it
-  in session review-U12
-violated | paint.refusal-text | "Nothing to undo" | a reason shown
-  in session edge-refusals
-  in session review-U12
-  in session review-U14
-  in session review-U27
-  in session review-U28
 violated | paint.removals-undoable | brush.delete() | undoable is false
   in every session
 violated | paint.selection-steps | input n (click paint_layers/item:Layer/1) | an edit that names no command left an undo step and changed activeLayer.isBottom, activeLayer.isTop, activeLayer.isVector, activeLayer.shapes, doc.activeLayer
@@ -213,10 +137,6 @@ violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view
   in session review-U24
 violated | paint.selection-steps | input n (pointer up paint_canvas/surface:view) | shape.select left an undo step and changed doc.activeShape, doc.selection
   in session gesture-pick-with-no-drag
-violated | paint.shape-commands-in-menus | shape.order(dir=-1) | needs a route by menu; has button where tools.mode = SHAPE and doc.activeShape is not empty
-  in every session
-violated | paint.shape-commands-in-menus | shape.order(dir=1) | needs a route by menu; has button where tools.mode = SHAPE and doc.activeShape is not empty
-  in every session
 violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 24
@@ -266,20 +186,6 @@ violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='LINE'
 violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='RECT') | needs a route from paint_properties by hotkey; has none
   in every session
 violated | paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='SELECT') | needs a route from paint_properties by hotkey; has none
-  in every session
-violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.mode[PAINT] | the tooltip "Paint" and the hotkeys b
-  in every session
-violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.mode[SHAPE] | the tooltip "Shape" and the hotkeys v
-  in every session
-violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[ELLIPSE] | the tooltip "Ellipse" and the hotkeys e
-  in every session
-violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[LINE] | the tooltip "Line" and the hotkeys l
-  in every session
-violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[RECT] | the tooltip "Rectangle" and the hotkeys r
-  in every session
-violated | paint.tooltip-names-hotkey | paint_canvas/prop:tools.shapeTool[SELECT] | the tooltip "Select" and the hotkeys s
-  in every session
-violated | paint.tooltip-names-hotkey | paint_layers/cmd:layer.add(type='RASTER') | the tooltip "Add a layer above the active one" and the hotkeys ctrl+shift+n
   in every session
 violated | paint.typed-value-steps | paint_properties/prop:doc.shapes[n].x1 from input n | typing one value left 4 undo steps
   in session review-U25
@@ -332,9 +238,27 @@ withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].y2 | pain
   in session settle-create-then-key
   in session settle-pick-then-key
 
+## waived: the rule, the subject and the waiver's reason
+house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | brush.step_radius(dir=1) | The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | paint.stroke | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.add | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.select | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.translate | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.translate(dx=-1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+house.every-command-is-visible | shape.translate(dx=1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+house.every-command-is-visible | shape.translate(dy=-1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+house.every-command-is-visible | shape.translate(dy=1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+house.every-command-is-visible | toolmode.set(mode='PAINT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.every-command-is-visible | toolmode.set(mode='SHAPE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+
 ## model problems
 
-## rules applied that were never violated, nor withdrawn where a recorder session asserts it
+## rules applied that were never violated or waived, nor withdrawn where a recorder session asserts it
 command-writes:app.save_as()
 command-writes:app.save()
 command-writes:brush.add()
@@ -409,10 +333,23 @@ house.surfaces-declared
 house.unique-keys
 house.valid-state
 paint.brush-kept-by-paint-mode
+paint.distinct-names
+paint.hotkey-text
 paint.new-keeps-unsaved-work
+paint.paint-mode-hides-shape-edits:shape.copy()
+paint.paint-mode-hides-shape-edits:shape.cut()
+paint.paint-mode-hides-shape-edits:shape.delete()
+paint.paint-mode-hides-shape-edits:shape.duplicate()
+paint.paint-mode-hides-shape-edits:shape.order(dir=-1)
+paint.paint-mode-hides-shape-edits:shape.order(dir=1)
+paint.paint-mode-hides-shape-edits:shape.select_all()
 paint.quiet-press.away
 paint.quiet-press.start
+paint.refusal-clears
+paint.refusal-text
+paint.shape-commands-in-menus
 paint.tool-kept-by-shape-mode
+paint.tooltip-names-hotkey
 protocol:Selection@paint_canvas
 protocol:Selection@paint_layers
 selection-on-active-layer

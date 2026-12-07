@@ -8,6 +8,8 @@ menu.Edit/cmd:shape.copy() | 25 | 25 in 5
 menu.Edit/cmd:shape.cut() | 25 | 25 in 5
 menu.Edit/cmd:shape.delete() | 25 | 25 in 5
 menu.Edit/cmd:shape.duplicate() | 25 | 25 in 5
+menu.Edit/cmd:shape.order(dir=-1) | 25 | 25 in 5
+menu.Edit/cmd:shape.order(dir=1) | 25 | 25 in 5
 menu.Edit/cmd:shape.paste() | 25 | 25 in 5
 menu.File/cmd:app.new() | 25 | 25 in 2
 menu.File/cmd:app.open() | 25 | 25 in 2
@@ -88,7 +90,7 @@ paint_canvas/cmd:app.undo() | in: s37 s42
 paint_canvas/prop:tools.mode[PAINT] | in: s37 s38 s39 s42 s43 s44 s47 s48 s49
 paint_canvas/prop:tools.mode[SHAPE] | in: s37 s38 s39 s42 s43 s44 s47 s48 s49
 paint_canvas/prop:tools.shapeTool[ELLIPSE] | in: s42 s43 s44 s45 s46 s47 s48 s49
-paint_canvas/prop:tools.shapeTool[LINE] | in: s42 s43 s45 s46 s47 s48 s49
+paint_canvas/prop:tools.shapeTool[LINE] | in: s43 s45 s46 s47 s48 s49
 paint_canvas/prop:tools.shapeTool[RECT] | in: s42 s43 s44 s45 s46 s47 s48 s49
 paint_canvas/prop:tools.shapeTool[SELECT] | in: s42 s43 s44 s45 s47 s48 s49
 paint_properties/cmd:shape.order(dir=-1) | in: s03 s04 s11 s12 s14 s15 s42 s43 s44 s45 s46 s47 s48 s49

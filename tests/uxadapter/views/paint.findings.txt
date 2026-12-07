@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 118, proved 48, unverified 35, violated 18
+# distinct findings by status: observed 121, proved 48, unverified 37, violated 2, waived 16
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -76,6 +76,9 @@ observed | house.controls-follow-commands | menu.Edit/cmd:shape.delete() | drawn
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.delete() | drawn enabled as shape.delete() may run, in 1 recorded state | given:  | in: s43 s47 s48 s49
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.duplicate() | drawn disabled as shape.duplicate() refuses, in 1 recorded state | given:  | in: s38
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.duplicate() | drawn enabled as shape.duplicate() may run, in 1 recorded state | given:  | in: s43 s47 s48 s49
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=-1) | drawn disabled as shape.order(dir=-1) refuses, in 1 recorded state | given:  | in: s38 s43
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=-1) | drawn enabled as shape.order(dir=-1) may run, in 1 recorded state | given:  | in: s47 s48 s49
+observed | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=1) | drawn disabled as shape.order(dir=1) refuses, in 1 recorded state | given:  | in: s38 s43 s47 s48 s49
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | drawn disabled as shape.paste() refuses, in 1 recorded state | given:  | in: s38
 observed | house.controls-follow-commands | menu.File/cmd:app.new() | drawn enabled as app.new() may run, in 1 recorded state | given:  | in: s37 s42
 observed | house.controls-follow-commands | menu.File/cmd:app.open() | drawn enabled as app.open() may run, in 1 recorded state | given:  | in: s37 s42
@@ -192,8 +195,8 @@ proved | house.every-command-is-visible | shape.copy() | reachable by hotkey, me
 proved | house.every-command-is-visible | shape.cut() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.delete() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.duplicate() | reachable by hotkey, menu | given:  | in: all
-proved | house.every-command-is-visible | shape.order(dir=-1) | reachable by button where tools.mode = SHAPE and doc.activeShape is not empty | given: present:paint_properties/cmd:shape.order(dir=-1) | in: all
-proved | house.every-command-is-visible | shape.order(dir=1) | reachable by button where tools.mode = SHAPE and doc.activeShape is not empty | given: present:paint_properties/cmd:shape.order(dir=1) | in: all
+proved | house.every-command-is-visible | shape.order(dir=-1) | reachable by menu, button where tools.mode = SHAPE and doc.activeShape is not empty | given:  | in: all
+proved | house.every-command-is-visible | shape.order(dir=1) | reachable by menu, button where tools.mode = SHAPE and doc.activeShape is not empty | given:  | in: all
 proved | house.every-command-is-visible | shape.paste() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.select_all() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.select_none() | reachable by hotkey, menu | given:  | in: all
@@ -209,7 +212,7 @@ proved | house.no-dead-bindings | paint_layers | each of 23 binding(s) reachable
 proved | house.press-covered | paint_canvas/surface:view | every press has a declared row | given:  | in: all
 proved | house.select-all-key | Selection.selectAll | 2 editor(s) agree on ctrl+A | given:  | in: all
 proved | house.select-none-key | Selection.selectNone | 2 editor(s) agree on alt+A | given:  | in: all
-proved | house.unique-keys | nodes | 76 node keys are unique within their scopes | given:  | in: all
+proved | house.unique-keys | nodes | 78 node keys are unique within their scopes | given:  | in: all
 proved | protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | given:  | in: all
 proved | protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | given:  | in: all
 proved | protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | given:  | in: all
@@ -222,6 +225,8 @@ unverified | house.controls-follow-commands | menu.Edit/cmd:shape.copy() | never
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.cut() | never compared with shape.cut(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46
+unverified | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | never compared with shape.paste(): the app has asked whether shape.paste() may run and has no answer yet | given:  | in: s43 s47 s48 s49
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46
 unverified | house.controls-follow-commands | menu.File/cmd:app.new() | never compared with app.new(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s38 s39 s40 s41 s43 s44 s45 s46 s47 s48 s49
@@ -251,21 +256,21 @@ unverified | house.machines-sound | canvas.shape: moving --release--> idle | the
 unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.select, whose availability is decided in opaque code | given:  | in: all
 unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | given:  | in: all
 unverified | house.surfaces-declared | paint_canvas/surface:view | 4 pointer handler(s) here are code the model cannot read | given:  | in: all
-violated | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture | given:  | in: all
-violated | house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture | given:  | in: all
-violated | house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture | given:  | in: all
-violated | house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture | given:  | in: all
-violated | house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has hotkey | given:  | in: all
-violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has hotkey | given:  | in: all
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20 | given:  | in: all
 violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20 | given:  | in: all
+waived | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey; waived: The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas. | given:  | in: all
+waived | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey; waived: The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas. | given:  | in: all
+waived | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say. | given:  | in: all
+waived | house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say. | given:  | in: all
+waived | house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say. | given:  | in: all
+waived | house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say. | given:  | in: all
+waived | house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has hotkey; waived: A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one. | given:  | in: all
+waived | house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has hotkey; waived: A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one. | given:  | in: all
+waived | house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has hotkey; waived: A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one. | given:  | in: all
+waived | house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has hotkey; waived: A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one. | given:  | in: all
+waived | house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has hotkey; waived: The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change. | given:  | in: all
+waived | house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has hotkey; waived: The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change. | given:  | in: all
+waived | house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has hotkey; waived: The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change. | given:  | in: all
+waived | house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has hotkey; waived: The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change. | given:  | in: all
+waived | house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has hotkey; waived: The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change. | given:  | in: all
+waived | house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has hotkey; waived: The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change. | given:  | in: all
