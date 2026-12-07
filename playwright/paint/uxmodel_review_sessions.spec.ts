@@ -270,7 +270,7 @@ test("U13: shape mode on a raster layer shows nothing until a press is refused",
   log("U13", done.findings);
 });
 
-test("FAULT U14: one reason has no final period", async ({ page }) => {
+test("U14: every reason the status line shows ends with a period (F4)", async ({ page }) => {
   await startSession(page, app);
   const canvas = await onCanvas(page, 300, 300);
   await step(page, () => page.mouse.move(canvas.x, canvas.y));
@@ -279,7 +279,8 @@ test("FAULT U14: one reason has no final period", async ({ page }) => {
   await key(page, "Control+x");
   const done = await finishSession(page, app, "U14");
   log("U14", done.findings);
-  expect(subjects(done.findings, "paint.refusal-text")).toEqual(['"Nothing to undo"']);
+  expect(subjects(done.findings, "paint.refusal-text")).toEqual([]);
+  expect(subjects(done.findings, "paint.refusal-text", "observed")).toContain('"Nothing to undo."');
 });
 
 test("FAULT U21: in paint mode Edit > Delete deletes a selection the canvas does not show", async ({

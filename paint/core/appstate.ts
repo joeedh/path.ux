@@ -102,9 +102,12 @@ export class PaintAppState extends simple.AppState {
     }
   }
 
-  /** Records the reason a refused command gave, for the status line and `lastRefusal` watchers. */
+  /**
+   * Records the reason a refused command gave, for the status line and `lastRefusal` watchers. A
+   * reason the library words without a final period, such as "Nothing to undo", is given one.
+   */
   showRefusal(reason: string) {
-    this.lastRefusal = reason;
+    this.lastRefusal = /[.!?]$/.test(reason) ? reason : reason + ".";
     this.api.notifyChange("lastRefusal");
   }
 

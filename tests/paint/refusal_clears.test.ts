@@ -43,6 +43,15 @@ describe("the status line's refusal", () => {
     expect(state.lastRefusal).toBe("The last layer cannot be deleted.");
   });
 
+  test("a reason the library words without a final period is given one (F4)", () => {
+    const { state } = app();
+    // the library's own wording (scripts/simple/app_ops.ts)
+    state.showRefusal("Nothing to undo");
+    expect(state.lastRefusal).toBe("Nothing to undo.");
+    state.showRefusal("Done!");
+    expect(state.lastRefusal).toBe("Done!");
+  });
+
   test("an undo and a redo that run clear it", async () => {
     const { state, run } = app();
     await run("layer.add(type='RASTER')");

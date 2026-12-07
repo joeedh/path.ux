@@ -221,9 +221,9 @@ describe("changes the app notifies", () => {
     flushPathNotifications();
     expect(seen).toEqual([""]);
 
-    state.showRefusal("the active layer is locked");
+    state.showRefusal("The active layer is locked.");
     flushPathNotifications();
-    expect(seen).toEqual(["", "the active layer is locked"]);
+    expect(seen).toEqual(["", "The active layer is locked."]);
   });
 
   test("a canvas's view and its held Space", () => {
