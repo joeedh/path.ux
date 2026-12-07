@@ -1,7 +1,7 @@
 # The shorter side of each control in CSS pixels: id | smallest | each size, and the number of snapshots that measured it
 # A list box is measured by its rows, which are what a press lands on
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# varying: paint_canvas/surface:view, paint_properties/prop:tools.brush.falloff, paint_properties/prop:tools.brush.radius, paint_properties/prop:tools.brush.spacing, paint_properties/prop:tools.brush.strength
+# varying: paint_canvas/surface:view, paint_layers/cmd:layer.move(dir=1)
 menu.Edit/cmd:app.redo() | 25 | 25 in 5
 menu.Edit/cmd:app.undo() | 25 | 25 in 5
 menu.Edit/cmd:shape.copy() | 25 | 25 in 5
@@ -47,17 +47,17 @@ paint_layers/cmd:layer.clear() | 28 | 28 in 49
 paint_layers/cmd:layer.delete() | 28 | 28 in 49
 paint_layers/cmd:layer.duplicate() | 28 | 28 in 49
 paint_layers/cmd:layer.move(dir=-1) | 28 | 28 in 49
-paint_layers/cmd:layer.move(dir=1) | 20.58 | 20.58 in 49
-paint_layers/item:Layer/* | 28 | 28 in 48
-paint_layers/locked:Layer/* | 20 | 20 in 48
-paint_layers/name:Layer/* | 17 | 17 in 47
-paint_layers/prop:doc.layers[n].opacity | 25 | 25 in 48
-paint_layers/visible:Layer/* | 20 | 20 in 48
+paint_layers/cmd:layer.move(dir=1) | 19.31 | 19.31 in 46, 20.58 in 3
+paint_layers/item:Layer/* | 28 | 28 in 49
+paint_layers/locked:Layer/* | 20 | 20 in 49
+paint_layers/name:Layer/* | 17 | 17 in 48
+paint_layers/prop:doc.layers[n].opacity | 25 | 25 in 49
+paint_layers/visible:Layer/* | 20 | 20 in 49
 paint_properties/cmd:brush.add() | 28 | 28 in 20
 paint_properties/cmd:brush.delete() | 28 | 28 in 20
 paint_properties/cmd:shape.order(dir=-1) | 28 | 28 in 14
 paint_properties/cmd:shape.order(dir=1) | 28 | 28 in 14
-paint_properties/list:tools.brushes | 24 | 24 in 19
+paint_properties/list:tools.brushes | 24 | 24 in 20
 paint_properties/prop:doc.background | 32 | 32 in 2
 paint_properties/prop:doc.height | 25 | 25 in 2
 paint_properties/prop:doc.shapes[n].fill | 32 | 32 in 14
@@ -71,11 +71,11 @@ paint_properties/prop:doc.shapes[n].y1 | 25 | 25 in 14
 paint_properties/prop:doc.shapes[n].y2 | 25 | 25 in 14
 paint_properties/prop:doc.width | 25 | 25 in 2
 paint_properties/prop:tools.brush.color | 32 | 32 in 20
-paint_properties/prop:tools.brush.falloff | 260.92 | 260.92 in 19, 264.55 in 1
+paint_properties/prop:tools.brush.falloff | 260.92 | 260.92 in 20
 paint_properties/prop:tools.brush.name | 21 | 21 in 20
-paint_properties/prop:tools.brush.radius | 25 | 25 in 19, 28 in 1
-paint_properties/prop:tools.brush.spacing | 25 | 25 in 19, 28 in 1
-paint_properties/prop:tools.brush.strength | 25 | 25 in 19, 28 in 1
+paint_properties/prop:tools.brush.radius | 25 | 25 in 20
+paint_properties/prop:tools.brush.spacing | 25 | 25 in 20
+paint_properties/prop:tools.brush.strength | 25 | 25 in 20
 paint_properties/prop:tools.brush.type | 25 | 25 in 20
 paint_properties/prop:tools.fill | 32 | 32 in 26
 paint_properties/prop:tools.stroke | 32 | 32 in 26

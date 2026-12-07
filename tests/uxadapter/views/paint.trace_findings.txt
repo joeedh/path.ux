@@ -28,228 +28,6 @@ violated | conformance.writes | commands | input n (click menu.View/cmd:view.zoo
   in session edge-wrong-canvas
   in session in-use-layers
   in spec faults_pinned.spec.ts: FAULT: after an update pass a View menu command acts on the last canvas in screen order [pinned fault]
-violated | has-a-brush | tools.brushes is not empty | does not hold in this snapshot
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-violated | house.controls-follow-commands | paint_canvas/cmd:app.redo() | instance paint_canvas#1 of paint_canvas: in the snapshot, drawn enabled while app.redo() refuses: Nothing to redo
-  in snapshot a layer rename in progress
-  in snapshot adapter: paint mode
-  in snapshot adapter: shape mode
-  in snapshot adapter: shape mode, active shape
-  in snapshot adapter: two canvases
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-  in snapshot menu Edit open, after edits
-  in snapshot menu Edit open, fresh
-  in snapshot menu File open, after edits
-  in snapshot menu File open, fresh
-  in snapshot menu Layer open, after edits
-  in snapshot menu Layer open, fresh
-  in snapshot menu Select open, after edits
-  in snapshot menu Select open, fresh
-  in snapshot menu View open, after edits
-  in snapshot menu View open, fresh
-  in snapshot requires: a file with no layers, loaded
-  in snapshot requires: a raster layer at the bottom active
-  in snapshot requires: a selection on a locked layer
-  in snapshot requires: a vector layer on top
-  in snapshot requires: delete a layer, undo, then move one
-  in snapshot requires: fresh, paint mode
-  in snapshot requires: nothing selected
-  in snapshot requires: one brush
-  in snapshot requires: one vector layer only, with no shapes
-  in snapshot requires: selected, hidden and locked at once
-  in snapshot requires: shape mode
-  in snapshot requires: the active shape toggled off, two of three selected
-  in snapshot requires: the bottom shape selected, and copied
-  in snapshot requires: the brush at its largest
-  in snapshot requires: the brush at its smallest
-  in snapshot requires: the middle of three layers active
-  in snapshot requires: three shapes, the top one selected
-  in snapshot requires: unlocked and hidden
-  in snapshot the Document page open
-  in snapshot the New Shape panel collapsed
-  in snapshot the shape panel built and hidden, the Document page open
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_canvas/cmd:app.redo() | instance paint_canvas#11 of paint_canvas: in the snapshot, drawn enabled while app.redo() refuses: Nothing to redo
-  in snapshot adapter: two canvases
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_canvas/cmd:app.undo() | instance paint_canvas#1 of paint_canvas: in the snapshot, drawn enabled while app.undo() refuses: Nothing to undo
-  in snapshot a layer rename in progress
-  in snapshot adapter: paint mode
-  in snapshot adapter: shape mode
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-  in snapshot menu Edit open, fresh
-  in snapshot menu File open, fresh
-  in snapshot menu Layer open, fresh
-  in snapshot menu Select open, fresh
-  in snapshot menu View open, fresh
-  in snapshot requires: a file with no layers, loaded
-  in snapshot requires: fresh, paint mode
-  in snapshot requires: nothing to undo
-  in snapshot requires: one brush
-  in snapshot requires: shape mode
-  in snapshot requires: the brush at its largest
-  in snapshot requires: the brush at its smallest
-  in snapshot the Document page open
-  in snapshot the New Shape panel collapsed
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_canvas/cmd:app.undo() | instance paint_canvas#11 of paint_canvas: in the snapshot, drawn enabled while app.undo() refuses: Nothing to undo
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_layers/cmd:layer.clear() | in the snapshot, drawn enabled while layer.clear() refuses: The active layer is locked. Unlock it to clear it.
-  in snapshot requires: a selection on a locked layer
-  in snapshot requires: selected, hidden and locked at once
-violated | house.controls-follow-commands | paint_layers/cmd:layer.clear() | in the snapshot, drawn enabled while layer.clear() refuses: There is no active layer.
-  in snapshot requires: a file with no layers, loaded
-violated | house.controls-follow-commands | paint_layers/cmd:layer.delete() | in the snapshot, drawn enabled while layer.delete() refuses: The last layer cannot be deleted.
-  in snapshot a layer rename in progress
-  in snapshot adapter: paint mode
-  in snapshot adapter: shape mode
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-  in snapshot menu Edit open, fresh
-  in snapshot menu File open, fresh
-  in snapshot menu Layer open, fresh
-  in snapshot menu Select open, fresh
-  in snapshot menu View open, fresh
-  in snapshot requires: a file with no layers, loaded
-  in snapshot requires: fresh, paint mode
-  in snapshot requires: nothing to undo
-  in snapshot requires: one brush
-  in snapshot requires: one vector layer only, with no shapes
-  in snapshot requires: selected, hidden and locked at once
-  in snapshot requires: shape mode
-  in snapshot requires: the active shape toggled off, two of three selected
-  in snapshot requires: the brush at its largest
-  in snapshot requires: the brush at its smallest
-  in snapshot requires: undo all, then redo twice
-  in snapshot the Document page open
-  in snapshot the New Shape panel collapsed
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | in the snapshot, drawn enabled while layer.duplicate() refuses: There is no active layer.
-  in snapshot requires: a file with no layers, loaded
-violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | in the snapshot, drawn enabled while layer.move(dir=-1) refuses: The active layer is already at the bottom.
-  in snapshot a layer rename in progress
-  in snapshot adapter: paint mode
-  in snapshot adapter: shape mode
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-  in snapshot menu Edit open, fresh
-  in snapshot menu File open, fresh
-  in snapshot menu Layer open, fresh
-  in snapshot menu Select open, fresh
-  in snapshot menu View open, fresh
-  in snapshot requires: a raster layer at the bottom active
-  in snapshot requires: fresh, paint mode
-  in snapshot requires: nothing to undo
-  in snapshot requires: one brush
-  in snapshot requires: one vector layer only, with no shapes
-  in snapshot requires: selected, hidden and locked at once
-  in snapshot requires: shape mode
-  in snapshot requires: the active shape toggled off, two of three selected
-  in snapshot requires: the brush at its largest
-  in snapshot requires: the brush at its smallest
-  in snapshot requires: undo all, then redo twice
-  in snapshot the Document page open
-  in snapshot the New Shape panel collapsed
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | in the snapshot, drawn enabled while layer.move(dir=-1) refuses: There is no active layer.
-  in snapshot requires: a file with no layers, loaded
-violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | in the snapshot, drawn enabled while layer.move(dir=1) refuses: The active layer is already at the top.
-  in snapshot a layer rename in progress
-  in snapshot adapter: paint mode
-  in snapshot adapter: shape mode
-  in snapshot adapter: shape mode, active shape
-  in snapshot adapter: two canvases
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-  in snapshot menu Edit open, after an undo
-  in snapshot menu Edit open, after edits
-  in snapshot menu Edit open, clipboard answered
-  in snapshot menu Edit open, clipboard answering late
-  in snapshot menu Edit open, fresh
-  in snapshot menu File open, after edits
-  in snapshot menu File open, fresh
-  in snapshot menu Layer open, after edits
-  in snapshot menu Layer open, fresh
-  in snapshot menu Select open, after edits
-  in snapshot menu Select open, fresh
-  in snapshot menu View open, after edits
-  in snapshot menu View open, fresh
-  in snapshot requires: a save running
-  in snapshot requires: a selection on a locked layer
-  in snapshot requires: a vector layer on top
-  in snapshot requires: fresh, paint mode
-  in snapshot requires: nothing selected
-  in snapshot requires: nothing to undo
-  in snapshot requires: one brush
-  in snapshot requires: one step redone
-  in snapshot requires: one vector layer only, with no shapes
-  in snapshot requires: paint mode, the save done
-  in snapshot requires: selected, hidden and locked at once
-  in snapshot requires: shape mode
-  in snapshot requires: the active shape toggled off, two of three selected
-  in snapshot requires: the bottom shape selected, and copied
-  in snapshot requires: the brush at its largest
-  in snapshot requires: the brush at its smallest
-  in snapshot requires: three shapes, the top one selected
-  in snapshot requires: undo all, then redo twice
-  in snapshot requires: unlocked and hidden
-  in snapshot the Document page open
-  in snapshot the New Shape panel collapsed
-  in snapshot the shape panel built and hidden, the Document page open
-  in snapshot two canvases, the first in use, the brush name focused
-  in snapshot two canvases, the first in use, the pointer on the second
-  in snapshot two canvases, the first in use, zoomed from the View menu
-  in snapshot two canvases, the second zoomed by its own key
-violated | house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | in the snapshot, drawn enabled while layer.move(dir=1) refuses: There is no active layer.
-  in snapshot requires: a file with no layers, loaded
-violated | house.controls-follow-commands | paint_properties/cmd:brush.delete() | in the snapshot, drawn enabled while brush.delete() refuses: The last brush cannot be deleted.
-  in snapshot broken by loading (has-a-brush): a file with no brushes, loaded
-  in snapshot requires: one brush
-  in snapshot requires: paint mode, the save done
-violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The layer is hidden. Show it to edit its shapes.
-  in snapshot requires: unlocked and hidden
-violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The layer is locked. Unlock it to edit its shapes.
-  in snapshot requires: a selection on a locked layer
-violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | in the snapshot, drawn enabled while shape.order(dir=-1) refuses: The selected shapes are already at the bottom.
-  in snapshot adapter: shape mode, active shape
-  in snapshot adapter: two canvases
-  in snapshot menu Edit open, after edits
-  in snapshot menu File open, after edits
-  in snapshot menu Layer open, after edits
-  in snapshot menu Select open, after edits
-  in snapshot menu View open, after edits
-  in snapshot requires: the bottom shape selected, and copied
-violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The layer is hidden. Show it to edit its shapes.
-  in snapshot requires: unlocked and hidden
-violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The layer is locked. Unlock it to edit its shapes.
-  in snapshot requires: a selection on a locked layer
-violated | house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | in the snapshot, drawn enabled while shape.order(dir=1) refuses: The selected shapes are already at the top.
-  in snapshot adapter: shape mode, active shape
-  in snapshot adapter: two canvases
-  in snapshot menu Edit open, after an undo
-  in snapshot menu Edit open, after edits
-  in snapshot menu Edit open, clipboard answered
-  in snapshot menu Edit open, clipboard answering late
-  in snapshot menu File open, after edits
-  in snapshot menu Layer open, after edits
-  in snapshot menu Select open, after edits
-  in snapshot menu View open, after edits
-  in snapshot requires: three shapes, the top one selected
 violated | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey
   in every session
 violated | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey
@@ -281,6 +59,8 @@ violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE')
 violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has hotkey
   in every session
 violated | house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has hotkey
+  in every session
+violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
 violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
   in every session
@@ -398,6 +178,8 @@ handler-writes:canvas.shape.pan.move
 handler-writes:canvas.shape.pan.restore
 handler-writes:canvas.shape.pick.preview
 handler-writes:canvas.shape.refusal.show
+has-a-brush
+house.controls-follow-commands
 house.machines-sound
 house.no-borrowed-keys
 house.no-dead-bindings
@@ -441,7 +223,6 @@ house.controls-follow-commands | the control is not shown in the snapshot
 house.controls-follow-commands | the evidence is of the other kind
 house.machines-sound | code the model cannot read
 house.surfaces-declared | code the model cannot read
-house.valid-state | a term the snapshot does not record
 house.valid-state | the evidence is of the other kind
 trace.declared-writes | nothing in the trace to test
 trace.declared-writes | the evidence is of the other kind

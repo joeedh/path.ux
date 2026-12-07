@@ -6,6 +6,8 @@ brush.add(): tools.brush.spacing
 brush.delete(): tools.brush.spacing
 brush.step_radius(dir=-1): brushAtSmallest
 brush.step_radius(dir=1): brushAtLargest
+layer.add(type='RASTER'): activeLayer.isTop
+layer.add(type='VECTOR'): activeLayer.isTop
 layer.delete(): toolstack.canUndo
 layer.move(dir=-1): toolstack.canUndo
 layer.move(dir=1): toolstack.canRedo, toolstack.canUndo
