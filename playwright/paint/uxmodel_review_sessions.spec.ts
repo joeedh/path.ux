@@ -515,3 +515,44 @@ test("section 4: the brush and the shape tool carry over a mode switch", async (
   const done = await finishSession(page, app, "slots");
   log("slots", done.findings);
 });
+
+const BRUSH_KEPT = "paint.brush-kept-by-paint-mode";
+const statusesOf = (findings: readonly { rule: string; status: string }[], rule: string) =>
+  findings.filter((finding) => finding.rule === rule).map((finding) => finding.status);
+
+// review 59: an undo in shape mode writes the brush, and the language cannot say what it wrote
+test("review 59: New brush, V, Ctrl+Z, B is not a brush lost by the mode switch", async ({
+  page,
+}) => {
+  await startSession(page, app);
+  await clickAt(page, commandAt(page, "brush.add()", "button"));
+  for (const chord of ["v", "Control+z", "b"]) {
+    await key(page, chord);
+  }
+  const done = await finishSession(page, app, "review59-undo-in-shape-mode");
+  log("review59-undo-in-shape-mode", done.findings);
+  expect(subjects(done.findings, BRUSH_KEPT)).toEqual([]);
+  console.log("OBSERVE", statusesOf(done.findings, BRUSH_KEPT));
+});
+
+test("review 59: a shape deleted in shape mode, then undone, loses no slot", async ({ page }) => {
+  await startSession(page, app, async () => {
+    await reviewDocument(page);
+    await run(page, "shape.select_all()");
+  });
+  const canvas = await onCanvas(page, 300, 300);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  for (const chord of ["b", "v", "Delete", "Control+z", "b", "v"]) {
+    await key(page, chord);
+  }
+  const done = await finishSession(page, app, "review59-delete-in-shape-mode");
+  log("review59-delete-in-shape-mode", done.findings);
+  expect(done.trace.some((event) => event.command === "shape.delete()" && event.ran)).toBe(true);
+  expect(subjects(done.findings, BRUSH_KEPT)).toEqual([]);
+  expect(subjects(done.findings, "paint.tool-kept-by-shape-mode")).toEqual([]);
+  console.log(
+    "OBSERVE",
+    statusesOf(done.findings, BRUSH_KEPT),
+    statusesOf(done.findings, "paint.tool-kept-by-shape-mode")
+  );
+});

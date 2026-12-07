@@ -12,14 +12,12 @@ import {
   copyOf,
   evalTraceRule,
   NO_INSTANCE,
-  noRowMatched,
   refusedInput,
   refusedText,
-  rowHandler,
   straySurface,
   strayText,
-  UNNAMED_ROW,
 } from "./trace_rules";
+import { noRowMatched, rowHandler, UNNAMED_ROW } from "./trace_writes";
 import {
   boundWrite,
   startGuard,

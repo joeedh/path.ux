@@ -351,6 +351,7 @@ node viewport {
 - The review's finding: a protocol returns records of the closed kinds, so a new contract about behaviour needed a new kind in the checker or a rule written as code. Goal G1 asks for such contracts to be defined in the language.
 - The rule kind `trace` answers it for contracts about what an input may change. Its parts:
   - `at` is a pattern that picks recorded inputs. It can name a step of a machine (its event, a restoring row, a step that leaves the start state or returns to it), the command the input ran, whether anything ran, and a predicate over the state on either side of the input.
+    - `writes` picks the inputs whose taker declares it writes one of its terms. With a command, that is what `keeps.exceptWrites` leaves out, and a refused command matches too: it reached a command that may write the term, and a cleared mark only says less. With none, it is what the control, field or machine row that took the input declares. A command or handler that declares nothing, a keymap's handler, an unnamed row, a raw taker and an unknown one match unknowably.
   - `keeps` is the state that must have the value it had before the input. It is a list of terms, or all state with derived state and the command's declared writes left out.
   - `since` names an earlier input to compare with, in place of the state just before. The latest input that matches sets the mark, and an optional second pattern clears it.
   - `ensures` is a predicate that must hold after the input.
@@ -372,6 +373,7 @@ const paintSlot: Rule = {
 - **What the experiment showed (12.4).**
   - The three trace checks that were code in the checker are now three records of this kind in the library: a quiet press, restoring rows and declared writes. The checker reads the records, and its 102 earlier tests pass with no change to them.
   - `Mode` is written as a protocol. A claim that binds a slot gets one slot-restored rule for each mode. The same rule written as a literal record needs no helper. Neither needed a change to the checker.
+  - Since review 59, `slotRestored` takes `own`: the slot belongs to this mode alone. An owned slot's mark ends at an input outside the mode that declares it writes the slot, and an unknowable match leaves the mark unknown. A shared slot, as `Mode` binds, must not set it, because a pick in another mode is the fault the rule is for.
   - A trace rule is `unverified` with no trace, and with a trace that holds no input it can compare. The first entry to a mode has no mark, so it is not compared.
   - The touch transform keeps a trace rule, and flags one that names an event touch input does not send.
   - A claim may now name the type of a slot. `Mode` needs it, because the mode state and the slot have types the app chooses.

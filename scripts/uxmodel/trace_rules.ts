@@ -9,10 +9,10 @@ import {
 import { evalRecorded, predText, termsOf, type Term } from "./predicate";
 import { type TraceEvent, type TraceState } from "./trace";
 import { outcomeUnread, unknownTaker } from "./trace_forms";
-import { boundWrite } from "./trace_parts";
 import { markSettling, openAfter, openBefore } from "./trace_settle";
 import { canonical } from "./trace_values";
-import { asSeenBy, instancedScope, unsureWrites } from "./instances";
+import { asSeenBy, instancedScope } from "./instances";
+import { declaredWrites, writesMatch } from "./trace_writes";
 
 export type TraceRule = Extract<Rule, { kind: "trace" }>;
 
@@ -125,6 +125,14 @@ function eventMatches(model: Model, pattern: EventPattern, event: TraceEvent): b
   }
   if (pattern.command !== undefined && pattern.command !== event.command) {
     return false;
+  }
+  // an input whose writes are not known matches a pattern on them unknowably
+  if (pattern.writes !== undefined) {
+    const writes = writesMatch(model, pattern.writes, event);
+    if (writes !== true) {
+      const rest = eventMatches(model, { ...pattern, writes: undefined }, event);
+      return writes === false || rest === false ? false : undefined;
+    }
   }
   // an input whose outcome the trace leaves unread matches a pattern on it unknowably
   const onOutcome = pattern.ran !== undefined || pattern.refusedOrUntaken === true;
@@ -261,29 +269,8 @@ function subjectsOf(model: Model, rule: TraceRule): (string | undefined)[] {
   return [undefined];
 }
 
-/** Stands for the handler of an input that a machine took while the trace names no row. */
-export const UNNAMED_ROW = "";
-
 /** Stands for an input that names no instance, which an unattributed change names as its cause. */
 export const NO_INSTANCE = "\u0000instance";
-
-/**
- * Tells whether a machine held an input with no row matching: it names the machine, names no
- * step and no command, and ran nothing. The machine stayed where it was.
- */
-export function noRowMatched(event: TraceEvent): boolean {
-  return (
-    event.step === undefined &&
-    event.takenBy.startsWith("machine ") &&
-    !event.ran &&
-    event.command === undefined
-  );
-}
-
-/** Tells whether a machine took an input and ran something, while the trace names no row. */
-export function unnamedRow(event: TraceEvent): boolean {
-  return event.step === undefined && event.takenBy.startsWith("machine ") && !noRowMatched(event);
-}
 
 /** Tells whether an input's command refused it: it names a command that did not run, as read. */
 export function refusedInput(event: TraceEvent): boolean {
@@ -311,21 +298,6 @@ function withDerived(model: Model, paths: readonly string[]): Set<string> {
     }
   }
   return out;
-}
-
-/** Names the handler of the machine row an input fired, with its declared writes if it has them. */
-export function rowHandler(
-  model: Model,
-  event: TraceEvent
-):
-  | { readonly machine: string; readonly name: string; readonly writes?: readonly Term[] }
-  | undefined {
-  const step = event.step;
-  const def = step === undefined ? undefined : model.machines.get(step.machine);
-  const name = step === undefined ? undefined : def?.transitions[step.row]?.does;
-  return def === undefined || name === undefined
-    ? undefined
-    : { machine: def.id, name, writes: def.writes?.[name] };
 }
 
 /**
@@ -358,29 +330,17 @@ function differing(
     terms = [...keeps.terms];
   } else {
     const skip = new Set<string>();
-    if (keeps.exceptWrites === true && event.command !== undefined) {
-      const writes = model.commands.get(event.command)?.writes;
-      if (writes === undefined) {
+    if (keeps.exceptWrites === true) {
+      const declared = declaredWrites(model, event);
+      if ("undeclared" in declared) {
         return { undeclared: true };
       }
-      const own = rowHandler(model, event);
-      handler = own?.name;
-      // a machine took the input and the trace names no row, so its handler is not known
-      unknownHandler = unnamedRow(event)
-        ? UNNAMED_ROW
-        : own !== undefined && own.writes === undefined
-          ? own.name
-          : undefined;
-      for (const term of [...writes, ...(own?.writes ?? [])]) {
+      ({ handler, unknownHandler } = declared);
+      for (const term of declared.terms) {
         skip.add(term.path);
       }
-      unsure = unsureWrites(event, [...writes, ...(own?.writes ?? [])]);
+      unsure = new Set(declared.unsure);
     }
-    const written = keeps.exceptWrites === true ? boundWrite(model, event) : undefined;
-    for (const term of written ?? []) {
-      skip.add(term.path);
-    }
-    unsure = new Set([...unsure, ...unsureWrites(event, written ?? [])]);
     if (keeps.exceptDerived === true) {
       for (const definition of model.definitions) {
         skip.add(definition.term.path);
@@ -648,9 +608,13 @@ export function eventPatternText(pattern: EventPattern): string {
           : pattern.ran
             ? " that runs something"
             : " that runs nothing";
+  const writes =
+    pattern.writes === undefined
+      ? ""
+      : ` that declares it writes ${pattern.writes.map((term) => term.path).join(" or ")}`;
   const from = pattern.before === undefined ? "" : ` from [${predText(pattern.before)}]`;
   const to = pattern.after === undefined ? "" : ` to [${predText(pattern.after)}]`;
-  return `${what}${runs}${from}${to}`;
+  return `${what}${runs}${writes}${from}${to}`;
 }
 
 function keepsText(keeps: TermSelector): string {

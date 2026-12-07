@@ -282,6 +282,9 @@ class FormCheck {
     }
     this.bool(o, "ran", at, true);
     this.field(o, "refusedOrUntaken", at, (v) => v === true, "true", true);
+    if (o.writes !== undefined) {
+      this.pathList(o.writes, `${at}.writes`);
+    }
     this.optPred(o, "before", at);
     this.optPred(o, "after", at);
   }

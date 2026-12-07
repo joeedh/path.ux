@@ -120,7 +120,8 @@ export interface ImplementationJSON {
   readonly actions: Readonly<Record<string, string>>;
 }
 
-export type EventPatternJSON = Omit<EventPattern, "before" | "after"> & {
+export type EventPatternJSON = Omit<EventPattern, "before" | "after" | "writes"> & {
+  readonly writes?: readonly string[];
   readonly before?: PredJSON;
   readonly after?: PredJSON;
 };
@@ -247,18 +248,20 @@ export interface SnapshotJSON {
 }
 
 function eventToJSON(names: JsonNames, pattern: EventPattern): EventPatternJSON {
-  const { before, after, ...rest } = pattern;
+  const { before, after, writes, ...rest } = pattern;
   return {
     ...rest,
+    ...(writes === undefined ? {} : { writes: writes.map((term) => names.term(term)) }),
     ...(before === undefined ? {} : { before: names.pred(before) }),
     ...(after === undefined ? {} : { after: names.pred(after) }),
   };
 }
 
 function eventFromJSON(lookup: JsonLookup, json: EventPatternJSON): EventPattern {
-  const { before, after, ...rest } = json;
+  const { before, after, writes, ...rest } = json;
   return {
     ...rest,
+    ...(writes === undefined ? {} : { writes: writes.map((path) => lookup.term(path)) }),
     ...(before === undefined ? {} : { before: lookup.pred(before) }),
     ...(after === undefined ? {} : { after: lookup.pred(after) }),
   };

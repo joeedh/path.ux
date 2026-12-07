@@ -135,3 +135,7 @@ The most telling are U26, because the trace has no word for a key repeat, U15, b
 - A taker: only a `custom` rule reads it (U10).
 - Whether a control is shown for a value of a term: U32 is a `custom` rule over a snapshot.
 - A key repeat and an intermediate frame: U26 and U15.
+- A slot's mark across an undo (review 59). For a slot `slotRestored` is told the mode owns (`own`), any undo or redo between leaving the mode and returning leaves the next entry uncompared.
+- What `own` misses (review 60). An owned slot's declared write outside the mode ends the comparison, so a fault at the next entry goes unseen in that session; an app that resets the brush on entering paint read `observed` with one entry uncompared.
+  - Keeping the comparison would take a new mark at the state after the outside write in place of no mark. That is not built.
+- An undone pick behind a shared slot (review 59). An app may remember a tool for each mode behind one shared slot, with a pick as an undo step. Undoing the pick in another mode makes the return differ from the mark, and the default form reports it.

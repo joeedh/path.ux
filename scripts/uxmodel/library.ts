@@ -132,8 +132,18 @@ function modeValues(type: StateType): readonly string[] {
 /**
  * Entering a mode again finds a slot as it was when the mode was left. The first time a mode is
  * entered there is nothing to compare with, and the rule says nothing.
+ *
+ * `own` claims that the slot belongs to this mode alone. A declared write of it outside the mode
+ * (an undo, say) is then not the mode switch's doing, and ends the comparison. A slot that several
+ * modes share must not set it, because a pick in another mode is the fault the rule is for.
  */
-export function slotRestored(id: string, mode: Term, value: string, slot: Term): TraceRule {
+export function slotRestored(
+  id: string,
+  mode: Term,
+  value: string,
+  slot: Term,
+  own = false
+): TraceRule {
   const inMode = mode.type.t === "variant" ? is(mode, value) : eq(mode, value);
   return {
     kind: "trace",
@@ -141,7 +151,11 @@ export function slotRestored(id: string, mode: Term, value: string, slot: Term):
     why  : "A tool chosen in a mode is expected to be there when the user comes back to the mode.",
     at   : { before: not(inMode), after: inMode },
     keeps: { terms: [slot] },
-    since: { event: { before: inMode, after: not(inMode) }, state: "before" },
+    since: {
+      event: { before: inMode, after: not(inMode) },
+      state: "before",
+      ...(own ? { until: { writes: [slot], before: not(inMode), after: not(inMode) } } : {}),
+    },
   };
 }
 

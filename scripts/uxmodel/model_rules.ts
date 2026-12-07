@@ -40,6 +40,16 @@ export interface EventPattern {
    * matches unknowably.
    */
   readonly refusedOrUntaken?: true;
+  /**
+   * Picks the inputs whose taker declares it writes one of these terms. With a command, that is
+   * what `keeps.exceptWrites` leaves out: the command's writes and its row handler's. A refused
+   * command matches too, since it reached a command that may write the term, and a cleared mark
+   * only says less. With no command, it is what the control, field or machine row that took the
+   * input declares. An input matches unknowably where the writes are not known: a command or
+   * handler that declares none, a control or a field that is one of a family or declares no
+   * writes, a keymap's handler, an unnamed row, a raw taker or an unknown one.
+   */
+  readonly writes?: readonly Term[];
   readonly before?: Pred;
   readonly after?: Pred;
 }

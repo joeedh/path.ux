@@ -11,9 +11,12 @@ import { termsOf, type Pred, type Term } from "./predicate";
 import { kindsIn, ref, type Kind } from "./types";
 
 function patternTerms(pattern: EventPattern | undefined): Term[] {
-  return [pattern?.before, pattern?.after].flatMap((pred) =>
-    pred === undefined ? [] : termsOf(pred)
-  );
+  return [
+    ...(pattern?.writes ?? []),
+    ...[pattern?.before, pattern?.after].flatMap((pred) =>
+      pred === undefined ? [] : termsOf(pred)
+    ),
+  ];
 }
 
 /** Lists the terms a rule names. A rule written as code names those it declares it reads. */

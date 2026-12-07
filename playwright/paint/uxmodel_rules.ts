@@ -207,7 +207,8 @@ function traceRules(model: Model): Rule[] {
         "paint.brush-kept-by-paint-mode",
         mode,
         "PAINT",
-        termOf(model, "tools.activeBrush")
+        termOf(model, "tools.activeBrush"),
+        true
       ),
       why: "The review found the brush kept across a mode switch; this holds the app to it.",
     },
@@ -216,7 +217,8 @@ function traceRules(model: Model): Rule[] {
         "paint.tool-kept-by-shape-mode",
         mode,
         "SHAPE",
-        termOf(model, "tools.shapeTool")
+        termOf(model, "tools.shapeTool"),
+        true
       ),
       why: "The review found the shape tool kept across a mode switch; this holds the app to it.",
     },
