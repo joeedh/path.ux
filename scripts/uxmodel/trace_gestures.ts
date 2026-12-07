@@ -93,8 +93,8 @@ export function exclusiveGestures(
       for (const [copy, state] of walk.copies) {
         // a change between two inputs while the copy is away has no input to charge it to
         const drift = previous === undefined || state === def.initial ? [] : between;
-        const charged = apartFrom(model, event, instanceOfCopy(model, def.id, copy));
-        const drifted = drift.filter((path) => charged === undefined || charged(path));
+        const charged = chargeable(model, event, instanceOfCopy(model, def.id, copy));
+        const drifted = drift.filter(charged);
         if (drifted.length > 0) {
           walk.tally.doubts.push(
             `${at}: ${drifted.join(", ")} changed after input ${i - 1} (${previous!.input}) and before this input, and ${lastText(walk, def.id, copy, state)}; the trace does not say what made the change`
@@ -300,6 +300,24 @@ function instanceOfCopy(model: Model, machine: string, copy: string): string | u
     .filter((head) => copy.startsWith(head));
   const head = heads.sort((a, b) => b.length - a.length)[0];
   return head === undefined ? undefined : copy.slice(head.length);
+}
+
+/**
+ * Which paths of a change between two inputs a copy of `instance` can be charged with: its own
+ * instance's terms and those of no instance, whichever instance the next input names. The states
+ * are read as the next input sees them, so a plain path of an instanced term is that input's own.
+ */
+function chargeable(
+  model: Model,
+  event: TraceEvent,
+  instance: string | undefined
+): (path: string) => boolean {
+  const viewer = unlistedInstance(event) ? undefined : event.instance;
+  return (path) =>
+    instance === undefined ||
+    (path.includes("@")
+      ? path.endsWith(`@${instance}`)
+      : model.terms.get(path)?.instanceOf === undefined || viewer === instance);
 }
 
 /**
