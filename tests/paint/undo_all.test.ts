@@ -9,7 +9,7 @@ import { RasterLayer } from "../../paint/model/layer";
 import { ShapeTypes, makeShape, shapeToData } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
 import { paintOps } from "../../paint/ops/index";
-import { SelectModes, SelectShapesOp, TranslateShapesOp } from "../../paint/ops/shape_ops";
+import { TranslateShapesOp } from "../../paint/ops/shape_ops";
 import { StrokeOp } from "../../paint/ops/stroke";
 import { docFields } from "./fields";
 
@@ -90,7 +90,7 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
       return op;
     },
   },
-  "layer.add"        : { op: () => ToolPaths.LAYER_NEW_VECTOR },
+  "layer.add"      : { op: () => ToolPaths.LAYER_NEW_VECTOR },
   "layer.delete": [
     { op: () => ToolPaths.LAYER_DELETE },
     {
@@ -99,14 +99,13 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
       op     : () => ToolPaths.LAYER_DELETE,
     },
   ],
-  "layer.duplicate"  : { op: () => ToolPaths.LAYER_DUPLICATE },
-  "layer.move"       : { op: () => ToolPaths.LAYER_UP },
-  "layer.set_active" : { op: (s) => `layer.set_active(id=${s.top.id})` },
+  "layer.duplicate": { op: () => ToolPaths.LAYER_DUPLICATE },
+  "layer.move"     : { op: () => ToolPaths.LAYER_UP },
   "layer.clear": {
     prepare: (s) => s.doc.setActiveLayer(s.bottom.id),
     op     : () => ToolPaths.LAYER_CLEAR,
   },
-  "shape.add": { op: () => `shape.add(type=${ShapeTypes.ELLIPSE} x1=10 y1=20 x2=90 y2=60)` },
+  "shape.add"      : { op: () => `shape.add(type=${ShapeTypes.ELLIPSE} x1=10 y1=20 x2=90 y2=60)` },
   "shape.translate": [
     { op: (s) => TranslateShapesOp.of([s.ids[0], s.ids[2]], 7, -3) },
     {
@@ -128,22 +127,6 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
       op     : (s) => TranslateShapesOp.of([s.ids[1]], 4, 4),
     },
   ],
-  "shape.select": [
-    {
-      prepare: (s) => select(s, [s.ids[0]]),
-      op     : (s) => SelectShapesOp.of([s.ids[1]], SelectModes.ADD),
-    },
-    {
-      variant: "that makes the shapes' layer active",
-      prepare: (s) => s.doc.setActiveLayer(s.top.id),
-      op     : (s) => SelectShapesOp.of([s.ids[2]], SelectModes.SET),
-    },
-  ],
-  "shape.select_all" : { op: () => ToolPaths.SHAPE_SELECT_ALL },
-  "shape.select_none": {
-    prepare: (s) => select(s, [s.ids[0], s.ids[1]]),
-    op     : () => ToolPaths.SHAPE_SELECT_NONE,
-  },
   "shape.delete": {
     prepare: (s) => select(s, [s.ids[0], s.ids[2]]),
     op     : () => ToolPaths.SHAPE_DELETE,

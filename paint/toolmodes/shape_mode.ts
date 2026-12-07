@@ -84,7 +84,9 @@ const LAYER_READS = [
   "activeLayer.locked",
 ];
 /** What a command writes that names shapes by id: their layer becomes active, and they selected. */
-const NAMED_LAYER = terms(["doc.activeLayer"], ACTIVE_LAYER, SELECTION, UNDO_STACK);
+const NAMED_SELECTED = terms(["doc.activeLayer"], ACTIVE_LAYER, SELECTION);
+/** The same, for a command that is an undo step. */
+const NAMED_LAYER = terms(NAMED_SELECTED, UNDO_STACK);
 const drawing: Guard = { term: "tools.shapeTool", oneOf: ["RECT", "ELLIPSE", "LINE"] };
 
 /** A press row that starts `op` into `to` when its `canRun` holds, and its refused twin. */
@@ -157,7 +159,7 @@ export const SHAPE_GESTURES: GestureTable = {
     "shape.select": {
       opaque: "its ids are the picked shape or the shapes the box touched",
       reads : LAYER_READS,
-      writes: NAMED_LAYER,
+      writes: NAMED_SELECTED,
     },
     "shape.translate": {
       opaque : "its ids are the picked shape or the selection it is in",

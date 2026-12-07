@@ -15,12 +15,12 @@ activeLayer.selectionAtBottom  notified by: tool, undo; has to be polled: raw
 activeLayer.shapes             notified by: tool, undo; has to be polled: raw
 brushAtLargest                 notified by: -; has to be polled: widget, tool, raw
 brushAtSmallest                notified by: -; has to be polled: widget, tool, raw
-doc.activeLayer                notified by: tool, undo; has to be polled: raw
+doc.activeLayer                notified by: tool; has to be polled: raw
 doc.activeShape                notified by: tool, undo; has to be polled: raw
 doc.height                     notified by: -; has to be polled: raw
 doc.width                      notified by: -; has to be polled: raw
 doc.layers                     notified by: tool, undo; has to be polled: raw
-doc.selection                  notified by: tool, undo; has to be polled: raw
+doc.selection                  notified by: tool; has to be polled: raw
 doc.shapes                     notified by: tool, undo; has to be polled: raw
 lastRefusal                    notified by: raw; has to be polled: -
 saveRunning                    notified by: -; has to be polled: raw
@@ -36,9 +36,9 @@ tools.shapeTool                notified by: widget, tool; has to be polled: raw
 tools.strokeWidth              notified by: widget; has to be polled: raw
 tools.useFill                  notified by: widget; has to be polled: raw
 tools.useStroke                notified by: widget; has to be polled: raw
-toolstack.canRedo              notified by: -; has to be polled: widget, tool, undo
-toolstack.canUndo              notified by: -; has to be polled: widget, tool, undo
-toolstack.cur                  notified by: -; has to be polled: widget, tool, undo
+toolstack.canRedo              notified by: undo; has to be polled: widget, tool
+toolstack.canUndo              notified by: undo; has to be polled: widget, tool
+toolstack.cur                  notified by: undo; has to be polled: widget, tool
 toolstack.length               notified by: -; has to be polled: widget, tool
 canvases[n].zoom               notified by: tool, raw; has to be polled: -
 canvases[n].panX               notified by: raw; has to be polled: -

@@ -189,6 +189,12 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 - `DocOp` saves and restores the selection around every edit, so undoing an edit still puts its selection back.
 - **What a user loses:** Ctrl+Z no longer gets back a selection lost by a stray click.
 - **Pins:** U24, and tests/paint/faults_pinned.test.ts:68.
+- **Status: done** on `uxmodel-fix-undo`. Beyond the list:
+  - A redo runs the edit again, and the library leaves the redo in place after a `NO_UNDO` tool (toolstack.ts:499). So a redo after a selection change would act on the new selection. `DocOp` now puts back the selection it began with before a redo too, and `StrokeOp`'s own redo does the same.
+  - A bound control's edit is a library op, not a `DocOp`. `PaintToolStack` teaches such a step, as it is run, to keep what it began with in its own `undoPre` and to put it back in its own `undo` and `redo`.
+    - These are the step's own phases, which run under the stack's lock. The first version read the head before taking the lock, so two undos queued together both found the same step and the second step's selection was never put back (review 59). Two queued undos and two queued redos are now tested.
+  - tests/paint/undo_selection.test.ts proves it for each kind of edit, with a selection and an active layer changed between the edit and its undo and again before the redo. It also pins that the redo survives those changes.
+  - The four ops keep their `DocOp` base and keep nothing to undo from.
 
 **F17. Clear Layer on an empty layer refuses (step 4.4).** S.
 

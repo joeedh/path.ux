@@ -4,6 +4,7 @@ import {
   FloatArrayProperty,
   FloatProperty,
   IntProperty,
+  UndoFlags,
   Vec4Property,
   type CanRunResult,
   type ContextLike,
@@ -289,6 +290,7 @@ export class SelectShapesOp extends DocOp<{ ids: FloatArrayProperty; mode: EnumP
       uiname     : "Select Shapes",
       toolpath   : "shape.select",
       description: "Select shapes",
+      undoflag   : UndoFlags.NO_UNDO,
       inputs: {
         ids : new FloatArrayProperty().ignoreLastValue(),
         mode: new EnumProperty<number>(SelectModes.SET, SelectModes).ignoreLastValue(),
@@ -314,11 +316,10 @@ export class SelectShapesOp extends DocOp<{ ids: FloatArrayProperty; mode: EnumP
     return "reason" in found ? found : true;
   }
 
+  // never on the undo stack (NO_UNDO), so it keeps nothing to undo from
   undoPreDoc() {}
 
-  calcUndoMem() {
-    return 64;
-  }
+  undoDoc() {}
 
   exec(ctx: ContextLike) {
     checkAgain(this, SelectShapesOp.canRun(ctx, this));
@@ -354,11 +355,6 @@ export class SelectShapesOp extends DocOp<{ ids: FloatArrayProperty; mode: EnumP
     doc.setSelection(selection, active);
     notifyShapes(ctx);
   }
-
-  undoDoc(ctx: ContextLike) {
-    // DocOp restores the selection and the active layer
-    notifyShapes(ctx);
-  }
 }
 
 /** Selects every shape of the active layer. */
@@ -368,6 +364,7 @@ export class SelectAllShapesOp extends DocOp {
       uiname     : "Select All",
       toolpath   : "shape.select_all",
       description: "Select every shape of the active layer",
+      undoflag   : UndoFlags.NO_UNDO,
       inputs     : {},
       outputs    : {},
     };
@@ -390,15 +387,14 @@ export class SelectAllShapesOp extends DocOp {
   static readonly availability: Record<string, Availability> = {
     "shape.select_all()": {
       requires: inShapeMode((p) => p.and(editableVectorLayer(p), p.nonEmpty("activeLayer.shapes"))),
-      writes  : terms(SELECTION, UNDO_STACK),
+      writes  : SELECTION,
     },
   };
 
+  // never on the undo stack (NO_UNDO), so it keeps nothing to undo from
   undoPreDoc() {}
 
-  calcUndoMem() {
-    return 64;
-  }
+  undoDoc() {}
 
   exec(ctx: ContextLike) {
     checkAgain(this, SelectAllShapesOp.canSelect(ctx));
@@ -407,10 +403,6 @@ export class SelectAllShapesOp extends DocOp {
     const ids = activeVector(ctx).shapes.map((shape) => shape.id);
     const active = ids.includes(doc.activeShape) ? doc.activeShape : ids[ids.length - 1];
     doc.setSelection(ids, active);
-    notifyShapes(ctx);
-  }
-
-  undoDoc(ctx: ContextLike) {
     notifyShapes(ctx);
   }
 }
@@ -422,6 +414,7 @@ export class SelectNoneOp extends DocOp {
       uiname     : "Select None",
       toolpath   : "shape.select_none",
       description: "Deselect every shape",
+      undoflag   : UndoFlags.NO_UNDO,
       inputs     : {},
       outputs    : {},
     };
@@ -432,23 +425,18 @@ export class SelectNoneOp extends DocOp {
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.select_none()": { requires: editableSelection, writes: terms(SELECTION, UNDO_STACK) },
+    "shape.select_none()": { requires: editableSelection, writes: SELECTION },
   };
 
+  // never on the undo stack (NO_UNDO), so it keeps nothing to undo from
   undoPreDoc() {}
 
-  calcUndoMem() {
-    return 64;
-  }
+  undoDoc() {}
 
   exec(ctx: ContextLike) {
     checkAgain(this, SelectNoneOp.canRun(ctx));
 
     docOf(ctx).setSelection([], -1);
-    notifyShapes(ctx);
-  }
-
-  undoDoc(ctx: ContextLike) {
     notifyShapes(ctx);
   }
 }

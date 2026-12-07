@@ -22,10 +22,28 @@ export function paintCtx(ctx: unknown): PaintCtx {
   return ctx as PaintCtx;
 }
 
-interface SelectionState {
-  activeLayer: number;
-  selection: number[];
-  activeShape: number;
+/** The active layer and the shape selection, as an undo step began with them. */
+export interface SelectionState {
+  readonly activeLayer: number;
+  readonly selection: readonly number[];
+  readonly activeShape: number;
+}
+
+/** The document's active layer and shape selection now. */
+export function selectionOf(doc: PaintDocument): SelectionState {
+  return {
+    activeLayer: doc.activeLayer,
+    selection  : doc.selection.slice(),
+    activeShape: doc.activeShape,
+  };
+}
+
+/** Puts back an active layer and a selection that `selectionOf` read. */
+export function restoreSelection(ctx: ContextLike, state: SelectionState) {
+  const doc = paintCtx(ctx).doc;
+  doc.setActiveLayer(state.activeLayer);
+  doc.setSelection(state.selection, state.activeShape);
+  ctx.api.notifyChange();
 }
 
 /**
@@ -43,7 +61,8 @@ export function checkAgain(op: ToolOp, result: CanRunResult): void {
 /**
  * The base of every op that changes the document. It saves the active layer and the shape
  * selection before the op runs and restores them on undo; a subclass undoes its own change in
- * `undoDoc`, which runs first.
+ * `undoDoc`, which runs first. A redo starts from them again, since selecting is no undo step
+ * and may have changed them since the undo (F16).
  */
 export abstract class DocOp<
   Inputs extends PropertySlots = {},
@@ -53,22 +72,24 @@ export abstract class DocOp<
 
   undoPre(ctx: ContextLike) {
     const doc = paintCtx(ctx).doc;
-    this._savedSelection = {
-      activeLayer: doc.activeLayer,
-      selection  : doc.selection.slice(),
-      activeShape: doc.activeShape,
-    };
+    this._savedSelection = selectionOf(doc);
     this.undoPreDoc(ctx);
   }
 
   undo(ctx: ContextLike) {
     this.undoDoc(ctx);
+    this.restoreBegun(ctx);
+  }
 
-    const saved = this._savedSelection;
-    if (saved) {
-      const doc = paintCtx(ctx).doc;
-      doc.setActiveLayer(saved.activeLayer);
-      doc.setSelection(saved.selection, saved.activeShape);
+  redo(ctx: ContextLike) {
+    this.restoreBegun(ctx);
+    return super.redo(ctx);
+  }
+
+  /** Puts back the active layer and the selection this op began with. */
+  protected restoreBegun(ctx: ContextLike) {
+    if (this._savedSelection) {
+      restoreSelection(ctx, this._savedSelection);
     }
   }
 

@@ -190,15 +190,17 @@ describe("layer commands", () => {
     expect(s.toolstack.length).toBe(0);
   });
 
-  test("layer.set_active changes the active layer, and undo restores it and the selection", async () => {
+  test("layer.set_active changes the active layer and is no undo step (F16)", async () => {
     const s = setup();
     const op = new SetActiveLayerOp();
     op.inputs.id.setValue(s.doc.layers[0].id);
+    const length = s.toolstack.length;
 
-    const { after } = await roundTrip(s, op);
+    await s.toolstack.execTool(s.ctx, op);
 
-    expect(after.active).toBe(s.doc.layers[0].id);
-    expect(after.selection).toEqual([]);
+    expect(s.doc.activeLayer).toBe(s.doc.layers[0].id);
+    expect(s.doc.selection).toEqual([]);
+    expect(s.toolstack.length).toBe(length);
   });
 
   test("layer.clear empties the active layer and undo brings the pixels back", async () => {

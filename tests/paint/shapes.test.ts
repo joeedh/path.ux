@@ -99,6 +99,17 @@ async function roundTrip(s: Setup, op: ToolOp) {
   return { before, after };
 }
 
+/** Runs a selecting `op`, which changes the document and is no undo step (F16). */
+async function selects(s: Setup, op: ToolOp) {
+  const before = snapshot(s);
+  const length = s.toolstack.length;
+  await s.toolstack.execTool(s.ctx, op);
+  const after = snapshot(s);
+  expect(after).not.toEqual(before);
+  expect(s.toolstack.length).toBe(length);
+  return { before, after };
+}
+
 /** A clipboard that holds text in memory, as the system's would. */
 function memoryClipboard() {
   const board = { text: "" };
@@ -250,13 +261,13 @@ describe("shape commands", () => {
     const s = setup();
     const [a, b] = s.ids;
 
-    await roundTrip(s, SelectShapesOp.of([a]));
+    await selects(s, SelectShapesOp.of([a]));
     expect(s.doc.selection).toEqual([a]);
 
-    await roundTrip(s, SelectShapesOp.of([b], SelectModes.ADD));
+    await selects(s, SelectShapesOp.of([b], SelectModes.ADD));
     expect(s.doc.selection).toEqual([a, b]);
 
-    await roundTrip(s, SelectShapesOp.of([a], SelectModes.TOGGLE));
+    await selects(s, SelectShapesOp.of([a], SelectModes.TOGGLE));
     expect(s.doc.selection).toEqual([b]);
     expect(s.doc.activeShape).toBe(b);
   });
@@ -266,7 +277,7 @@ describe("shape commands", () => {
     const raster = s.doc.layers[0];
     s.doc.setActiveLayer(raster.id);
 
-    const { after } = await roundTrip(s, SelectShapesOp.of([s.ids[1]]));
+    const { after } = await selects(s, SelectShapesOp.of([s.ids[1]]));
     expect(after.active).toBe(s.layer.id);
     expect(after.selection).toEqual([s.ids[1]]);
   });
@@ -274,10 +285,10 @@ describe("shape commands", () => {
   test("shape.select_all and shape.select_none", async () => {
     const s = setup();
 
-    await roundTrip(s, new SelectAllShapesOp());
+    await selects(s, new SelectAllShapesOp());
     expect(s.doc.selection).toEqual(s.ids);
 
-    await roundTrip(s, new SelectNoneOp());
+    await selects(s, new SelectNoneOp());
     expect(s.doc.selection).toEqual([]);
     expect(SelectNoneOp.canRun(s.ctx)).toMatchObject({
       reason: expect.stringContaining("selected"),
@@ -492,14 +503,14 @@ describe("shape gestures", () => {
     expect(h.shapePreview).toBeUndefined();
   });
 
-  test("shape.pick_drag without a drag selects the shape, with Shift toggling", async () => {
+  test("shape.pick_drag without a drag selects the shape, with Shift toggling, and leaves no entry", async () => {
     const s = setup();
     const [a, b] = s.ids;
     s.doc.setSelection([a], a);
 
     await gesture(s, PickDragOp.fromPress(host(), press(110, 10), b, 110, 10), [[111, 11]], true);
     expect(s.doc.selection).toEqual([a, b]);
-    expect(s.toolstack.length).toBe(1);
+    expect(s.toolstack.length).toBe(0);
   });
 
   test("a press and drag on an unselected shape moves it alone and leaves one entry", async () => {
@@ -530,7 +541,7 @@ describe("shape gestures", () => {
     expect(s.toolstack.length).toBe(1);
   });
 
-  test("shape.box_select selects the shapes the box touches, in one entry", async () => {
+  test("shape.box_select selects the shapes the box touches, and leaves no entry", async () => {
     const s = setup();
 
     await gesture(s, BoxSelectOp.fromPress(host(), press(40, 40), 40, 40), [
@@ -539,7 +550,7 @@ describe("shape gestures", () => {
     ]);
 
     expect(s.doc.selection).toEqual([s.ids[0], s.ids[1]]);
-    expect(s.toolstack.length).toBe(1);
+    expect(s.toolstack.length).toBe(0);
   });
 
   test("a click on empty canvas with nothing selected leaves no entry", async () => {

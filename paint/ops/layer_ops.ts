@@ -1,4 +1,4 @@
-import { EnumProperty, IntProperty, type CanRunResult, type ContextLike } from "path.ux";
+import { EnumProperty, IntProperty, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
 import type { Availability, PathPreds } from "path.ux/uxadapter";
 
 import type { PaintDocument } from "../model/document";
@@ -317,13 +317,14 @@ export class MoveLayerOp extends DocOp<{ dir: IntProperty }> {
   }
 }
 
-/** Makes a layer active. Undo restores the layer that was active before. */
+/** Makes a layer active. It is no undo step (F16); an edit's undo restores the active layer. */
 export class SetActiveLayerOp extends DocOp<{ id: IntProperty }> {
   static tooldef() {
     return {
       uiname     : "Set Active Layer",
       toolpath   : "layer.set_active",
       description: "Make a layer the active one",
+      undoflag   : UndoFlags.NO_UNDO,
       inputs: {
         id: new IntProperty(-1).ignoreLastValue(),
       },
@@ -338,21 +339,15 @@ export class SetActiveLayerOp extends DocOp<{ id: IntProperty }> {
     return true;
   }
 
+  // never on the undo stack (NO_UNDO), so it keeps nothing to undo from
   undoPreDoc() {}
 
-  calcUndoMem() {
-    return 32;
-  }
+  undoDoc() {}
 
   exec(ctx: ContextLike) {
     checkAgain(this, SetActiveLayerOp.canRun(ctx, this));
 
     docOf(ctx).setActiveLayer(this.inputs.id.getValue());
-    notifyLayers(ctx);
-  }
-
-  undoDoc(ctx: ContextLike) {
-    // DocOp restores the active layer; the list only needs to look again
     notifyLayers(ctx);
   }
 }

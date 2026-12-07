@@ -92,7 +92,7 @@ describe("commands that may run, change nothing and leave an undo step", () => {
     expect([state.toolstack.cur, state.toolstack.length]).toEqual([0, 1]);
   });
 
-  test("FAULT: shape.select_all with every shape selected", async () => {
+  test("shape.select_all with every shape selected leaves no undo step (F16)", async () => {
     const state = new PaintAppState();
     const ctx = state.ctx as unknown as ContextLike;
     const doc = state.doc;
@@ -110,6 +110,6 @@ describe("commands that may run, change nothing and leave an undo step", () => {
     expect(SelectAllShapesOp.canRun(ctx)).toBe(true);
     await state.toolstack.execTool(ctx, new SelectAllShapesOp());
     expect([doc.selection, doc.activeShape]).toEqual([ids, ids[1]]);
-    expect([state.toolstack.cur, state.toolstack.length]).toEqual([0, 1]);
+    expect([state.toolstack.cur, state.toolstack.length]).toEqual([-1, 0]);
   });
 });

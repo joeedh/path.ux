@@ -223,7 +223,8 @@ export const STATES: { name: string; steps: [Step, string?][]; enabled: string[]
   {
     name   : "undo all, then redo twice",
     steps  : [["show and unlock"], ["undo all"], ["redo"], ["redo"]],
-    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", "app.redo()", ...PAINTS],
+    // the second redo deletes the raster layer the delete first took, not the active one (F16)
+    enabled: [...SAVE, ...STEP, "brush.delete()", ...LAYER, "app.undo()", "app.redo()", ...DRAWS],
   },
   {
     name   : "delete a layer, undo, then move one",

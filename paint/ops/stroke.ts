@@ -248,6 +248,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
 
   redo(ctx: ContextLike) {
     this._was_redo = true;
+    this.restoreBegun(ctx);
     this._restore(ctx, (tiles, buf) => tiles.restoreAfter(buf));
   }
 

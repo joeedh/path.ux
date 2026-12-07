@@ -351,8 +351,9 @@ test("U21: in paint mode Edit > Delete is refused, with the selection the canvas
   ]);
 });
 
-test("FAULT U24: clicks that only select leave undo steps", async ({ page }) => {
+test("U24: clicks that only select leave no undo step (F16)", async ({ page }) => {
   await startSession(page, app, () => reviewDocument(page));
+  const before = await stackTop(page);
   await clickCanvas(page, await onCanvas(page, 150, 150));
   await clickCanvas(page, await onCanvas(page, 300, 150));
   await clickCanvas(page, await onCanvas(page, 300, 150));
@@ -364,7 +365,9 @@ test("FAULT U24: clicks that only select leave undo steps", async ({ page }) => 
   await clickAt(page, rowAt(page, background, '[data-toggle="visible"]'));
   const done = await finishSession(page, app, "U24");
   log("U24", done.findings);
-  expect(subjects(done.findings, "paint.selection-steps").length).toBeGreaterThan(0);
+  expect(subjects(done.findings, "paint.selection-steps")).toEqual([]);
+  // only the visibility toggle, an edit, left a step
+  expect((await stackTop(page)) - before).toBe(1);
 });
 
 test("U24: locking and hiding the active layer are edits and not selection steps", async ({
