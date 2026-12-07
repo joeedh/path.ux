@@ -7,6 +7,7 @@ import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
 import { type Model, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { type MeasuredSizes } from "../../scripts/uxadapter/sizes";
 import { type SnapshotRead } from "../../scripts/uxadapter/snapshot";
+import { waiveRoutes } from "./uxmodel_rules";
 
 // The first run of slice A in Node: the house rules and the claimed protocols' rules, run on
 // each snapshot of the paint app under the desktop profile, with the conformance rules the
@@ -18,9 +19,14 @@ export interface Taken {
   readonly read: SnapshotRead;
 }
 
-/** Reads the schema, as the checker's own reader does, with the protocol the app claims. */
+/**
+ * Reads the schema, as the checker's own reader does, with the protocol the app claims and the
+ * rule set's waivers.
+ */
 export function readSchema(schema: SchemaJSON) {
-  return schemaFromJSON(schema, { protocols: [Selection], terms: [] });
+  const read = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
+  waiveRoutes(read.model);
+  return read;
 }
 
 /** The rule set of the run: the house rules and the protocols' rules, with the caller's. */

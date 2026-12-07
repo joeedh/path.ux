@@ -7,7 +7,7 @@ import {
 } from "../../scripts/uxmodel/library";
 import { DESKTOP } from "../../scripts/uxmodel/machine";
 import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
-import { type Model, type Rule } from "../../scripts/uxmodel/model";
+import { type Model, type Rule, type Waiver } from "../../scripts/uxmodel/model";
 import { eq } from "../../scripts/uxmodel/predicate";
 import {
   blurHidesColor,
@@ -219,6 +219,45 @@ function traceRules(model: Model): Rule[] {
       why: "The review found the shape tool kept across a mode switch; this holds the app to it.",
     },
   ];
+}
+
+const BY_SELECTOR =
+  "The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.";
+const BY_GESTURE =
+  "A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.";
+
+/**
+ * The commands `house.every-command-is-visible` excuses, each with its reason. The checker reads
+ * waivers off the model, so `waiveRoutes` puts them there as the schema is read (uxmodel_run.ts).
+ */
+export const ROUTE_WAIVERS: readonly Waiver[] = [
+  ...["toolmode.set(mode='PAINT')", "toolmode.set(mode='SHAPE')"].map((subject) => ({
+    subject,
+    why: BY_SELECTOR,
+  })),
+  ...["SELECT", "RECT", "ELLIPSE", "LINE"].map((tool) => ({
+    subject: `toolmode.set_shape_tool(tool='${tool}')`,
+    why    : BY_SELECTOR,
+  })),
+  ...["brush.step_radius(dir=-1)", "brush.step_radius(dir=1)"].map((subject) => ({
+    subject,
+    why: "The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas.",
+  })),
+  ...["dx=-1", "dx=1", "dy=-1", "dy=1"].map((step) => ({
+    subject: `shape.translate(${step})`,
+    why: "A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.",
+  })),
+  ...["paint.stroke", "shape.add", "shape.select", "shape.translate"].map((subject) => ({
+    subject,
+    why: BY_GESTURE,
+  })),
+].map((waiver) => ({ rule: "house.every-command-is-visible", ...waiver }));
+
+/** Puts the rule set's waivers on a model read from the paint app. */
+export function waiveRoutes(model: Model): void {
+  for (const waiver of ROUTE_WAIVERS) {
+    model.waive(waiver);
+  }
 }
 
 /**

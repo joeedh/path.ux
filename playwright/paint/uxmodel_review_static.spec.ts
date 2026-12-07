@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { ROUTE_WAIVERS } from "./uxmodel_rules";
 import { openReader } from "./uxmodel_states";
 import {
   readApp,
@@ -50,6 +51,14 @@ test("U5: every hotkey text is written one way (F10)", () => {
       "paint_canvas/cmd:app.redo()",
     ])
   );
+});
+
+test("every command with no menu or button route is waived, each with its reason (F14)", () => {
+  const rule = "house.every-command-is-visible";
+  expect(subjects(found, rule)).toEqual([]);
+  expect(subjects(found, rule, "waived")).toEqual(ROUTE_WAIVERS.map((w) => w.subject).sort());
+  // a waiver that excuses nothing is reported stale, as a violation of its rule
+  expect(found.filter((f) => f.message.includes("does not report it"))).toEqual([]);
 });
 
 test("U6: Raise and Lower have Edit menu rows (F12)", () => {

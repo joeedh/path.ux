@@ -9,12 +9,6 @@ export interface Expected {
 }
 
 // the reasons shared by many results
-const HOTKEY_ONLY =
-  "true of the app: its one route is a hotkey; pinned in the golden view tests/uxadapter/views/paint.findings.txt (uxmodel_snapshots.spec.ts)";
-const PROP_HOTKEY =
-  "true of the app: its one route is a hotkey, since the header's icon buttons write the property (tools.mode, tools.shapeTool) and run no command; pinned in the golden view paint.findings.txt";
-const GESTURE_ONLY =
-  "left for step 4.8: a gesture command has no menu or button route by nature, and whether the house rule should ask one of it is a question of the rules, not of the recorder or the description";
 const SECOND_STROKE =
   'true of the app: a second pointer\'s press starts a second run of the machine from idle while the first is out of it; pinned by "FAULT: a second pointer during a stroke starts a second stroke" (faults_pinned.spec.ts)';
 const SECOND_PICK =
@@ -54,40 +48,8 @@ const SECOND_RUN =
 
 /** The results every session gives, from the model alone, and the model's problems. */
 export const STATIC: Expected & { readonly problems?: Readonly<Record<string, string>> } = {
-  violated: {
-    "house.every-command-is-visible brush.step_radius(dir=-1): needs a route by menu or button; has hotkey":
-      HOTKEY_ONLY,
-    "house.every-command-is-visible brush.step_radius(dir=1): needs a route by menu or button; has hotkey":
-      HOTKEY_ONLY,
-    "house.every-command-is-visible paint.stroke: needs a route by menu or button; has gesture":
-      GESTURE_ONLY,
-    "house.every-command-is-visible shape.add: needs a route by menu or button; has gesture":
-      GESTURE_ONLY,
-    "house.every-command-is-visible shape.select: needs a route by menu or button; has gesture":
-      GESTURE_ONLY,
-    "house.every-command-is-visible shape.translate(dx=-1): needs a route by menu or button; has hotkey":
-      HOTKEY_ONLY,
-    "house.every-command-is-visible shape.translate(dx=1): needs a route by menu or button; has hotkey":
-      HOTKEY_ONLY,
-    "house.every-command-is-visible shape.translate(dy=-1): needs a route by menu or button; has hotkey":
-      HOTKEY_ONLY,
-    "house.every-command-is-visible shape.translate(dy=1): needs a route by menu or button; has hotkey":
-      HOTKEY_ONLY,
-    "house.every-command-is-visible shape.translate: needs a route by menu or button; has gesture":
-      GESTURE_ONLY,
-    "house.every-command-is-visible toolmode.set(mode='PAINT'): needs a route by menu or button; has hotkey":
-      PROP_HOTKEY,
-    "house.every-command-is-visible toolmode.set(mode='SHAPE'): needs a route by menu or button; has hotkey":
-      PROP_HOTKEY,
-    "house.every-command-is-visible toolmode.set_shape_tool(tool='ELLIPSE'): needs a route by menu or button; has hotkey":
-      PROP_HOTKEY,
-    "house.every-command-is-visible toolmode.set_shape_tool(tool='LINE'): needs a route by menu or button; has hotkey":
-      PROP_HOTKEY,
-    "house.every-command-is-visible toolmode.set_shape_tool(tool='RECT'): needs a route by menu or button; has hotkey":
-      PROP_HOTKEY,
-    "house.every-command-is-visible toolmode.set_shape_tool(tool='SELECT'): needs a route by menu or button; has hotkey":
-      PROP_HOTKEY,
-  },
+  // the commands with no menu or button route are waived in the rule set (ROUTE_WAIVERS)
+  violated: {},
 };
 
 /** Each session's own results, by the name its trace is written under. */
