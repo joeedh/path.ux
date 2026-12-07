@@ -239,9 +239,10 @@ function layerRules(model: Parameters<typeof check>[0]): Rule[] {
     {
       kind   : "enabled",
       id     : "paint.select-all-on-an-editable-vector-layer",
-      why    : "An editable vector layer with shapes offers Select All.",
+      why    : "An editable vector layer with shapes offers Select All in shape mode.",
       command: "shape.select_all()",
       when: and(
+        eq(term("tools.mode"), "SHAPE"),
         eq(term("activeLayer.isVector"), true),
         eq(term("activeLayer.visible"), true),
         eq(term("activeLayer.locked"), false),

@@ -283,7 +283,7 @@ test("U14: every reason the status line shows ends with a period (F4)", async ({
   expect(subjects(done.findings, "paint.refusal-text", "observed")).toContain('"Nothing to undo."');
 });
 
-test("FAULT U21: in paint mode Edit > Delete deletes a selection the canvas does not show", async ({
+test("U21: in paint mode Edit > Delete is refused, with the selection the canvas does not show (F15)", async ({
   page,
 }) => {
   await startSession(page, app, () => reviewDocument(page));
@@ -292,15 +292,33 @@ test("FAULT U21: in paint mode Edit > Delete deletes a selection the canvas does
   await openMenu(page, "Edit");
   const snapshot = await snapshotFindings(page, app);
   log("U21 snapshot", snapshot);
+  // the disabled row's hover text is the one place the reason shows: paint mode binds no shape key
+  const title = await page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from<Element>(root.querySelectorAll("li")).concat(
+        Array.from(root.querySelectorAll("*")).flatMap((el) =>
+          el.shadowRoot ? all(el.shadowRoot) : []
+        )
+      );
+    const rows = all(document).filter(
+      (li) => li.checkVisibility() && li.textContent?.startsWith("Delete")
+    );
+    return rows.map((li) => li.getAttribute("title"));
+  });
+  expect(title).toEqual([expect.stringContaining("Shapes can be edited only in shape mode.")]);
   await clickAt(page, commandAt(page, "shape.delete()", "row"));
+  await key(page, "Escape");
   const done = await finishSession(page, app, "U21");
   log("U21", done.findings);
-  expect(done.trace.at(-1)?.command).toBe("shape.delete()");
-  expect(subjects(done.findings, "paint.paint-mode-hides-shape-edits")).toEqual([
+  expect(done.trace.some((event) => event.command === "shape.delete()" && event.ran)).toBe(false);
+  expect(subjects(done.findings, "paint.paint-mode-hides-shape-edits")).toEqual([]);
+  expect(subjects(done.findings, "paint.paint-mode-hides-shape-edits", "proved")).toEqual([
     "shape.copy()",
     "shape.cut()",
     "shape.delete()",
     "shape.duplicate()",
+    "shape.order(dir=-1)",
+    "shape.order(dir=1)",
     "shape.select_all()",
   ]);
 });

@@ -21,21 +21,34 @@ const ONE_SIDED: Record<string, string> = {
     "it refuses only with no active layer, and a file with none is given one as it loads (F2)",
 };
 
-/** Each term's value as the model reads it. A list reads as its members' keys, in order. */
+/**
+ * Each term's value as the model reads it. A list reads as its members' keys, in order, and an
+ * enum as its item's name, as the adapter's snapshot reads it (scripts/uxadapter/snapshot.ts).
+ */
 async function envOf(page: Page, terms: readonly Term[]) {
   const raw = await termValues(
     page,
     terms.map((t) => t.path)
+  );
+  const enums = await page.evaluate(
+    (paths) => {
+      type Api = { resolvePath(ctx: unknown, path: string): { prop?: { values?: object } } };
+      const C = (window as unknown as { C: { api: Api } }).C;
+      return paths.map((path) => (C.api.resolvePath(C, path).prop?.values ?? {}) as object);
+    },
+    terms.filter((t) => t.type.t === "enum").map((t) => t.path)
+  );
+  const names = new Map(
+    terms.filter((t) => t.type.t === "enum").map((t, i) => [t.path, Object.entries(enums[i])])
   );
   return (term: Term): unknown => {
     const text = raw[term.path];
     if (text === undefined || text.startsWith("throws")) {
       throw new Error(`the term ${term.path} does not read: ${text}`);
     }
-    if (term.type.t === "enum") {
-      throw new Error(`the term ${term.path} is an enum, which this check does not map`);
-    }
-    return JSON.parse(text) as unknown;
+    const value = JSON.parse(text) as unknown;
+    const items = names.get(term.path);
+    return items === undefined ? value : (items.find(([, n]) => n === value)?.[0] ?? value);
   };
 }
 

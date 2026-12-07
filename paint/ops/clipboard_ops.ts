@@ -11,7 +11,9 @@ import {
   activeVector,
   docOf,
   editableSelection,
+  inShapeMode,
   needsSelection,
+  needsShapeMode,
   needsVectorLayer,
   notifyShapes,
 } from "./shape_common";
@@ -37,15 +39,19 @@ export class CopyShapesOp extends ToolOp<{}, {}, ContextLike> {
   }
 
   static canRun(ctx: ContextLike): CanRunResult {
-    return needsSelection(ctx);
+    return needsShapeMode(ctx, () => needsSelection(ctx));
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.copy()": { requires: editableSelection, writes: [], outside: "the system clipboard" },
+    "shape.copy()": {
+      requires: inShapeMode(editableSelection),
+      writes  : [],
+      outside : "the system clipboard",
+    },
   };
 
   async exec(ctx: ContextLike) {
-    checkAgain(this, CopyShapesOp.canRun(ctx));
+    checkAgain(this, needsSelection(ctx));
     await writeShapes(docOf(ctx).selectedShapes.map(shapeToData));
   }
 }
@@ -65,7 +71,7 @@ export class CutShapesOp extends DeleteShapesOp {
   // canRun is DeleteShapesOp's
   static readonly availability: Record<string, Availability> = {
     "shape.cut()": {
-      requires: editableSelection,
+      requires: inShapeMode(editableSelection),
       writes  : terms(SHAPES, UNDO_STACK),
       outside : "the system clipboard",
     },

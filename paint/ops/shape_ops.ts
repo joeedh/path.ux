@@ -21,8 +21,10 @@ import {
   editableSelection,
   editableVectorLayer,
   idList,
+  inShapeMode,
   layerOfShapes,
   needsSelection,
+  needsShapeMode,
   needsVectorLayer,
   notifyShapes,
 } from "./shape_common";
@@ -372,6 +374,10 @@ export class SelectAllShapesOp extends DocOp {
   }
 
   static canRun(ctx: ContextLike): CanRunResult {
+    return needsShapeMode(ctx, () => SelectAllShapesOp.canSelect(ctx));
+  }
+
+  private static canSelect(ctx: ContextLike): CanRunResult {
     const result = needsVectorLayer(ctx);
     if (result !== true) {
       return result;
@@ -383,7 +389,7 @@ export class SelectAllShapesOp extends DocOp {
 
   static readonly availability: Record<string, Availability> = {
     "shape.select_all()": {
-      requires: (p) => p.and(editableVectorLayer(p), p.nonEmpty("activeLayer.shapes")),
+      requires: inShapeMode((p) => p.and(editableVectorLayer(p), p.nonEmpty("activeLayer.shapes"))),
       writes  : terms(SELECTION, UNDO_STACK),
     },
   };
@@ -395,7 +401,7 @@ export class SelectAllShapesOp extends DocOp {
   }
 
   exec(ctx: ContextLike) {
-    checkAgain(this, SelectAllShapesOp.canRun(ctx));
+    checkAgain(this, SelectAllShapesOp.canSelect(ctx));
 
     const doc = docOf(ctx);
     const ids = activeVector(ctx).shapes.map((shape) => shape.id);
@@ -465,11 +471,14 @@ export class DeleteShapesOp extends DocOp {
   }
 
   static canRun(ctx: ContextLike): CanRunResult {
-    return needsSelection(ctx);
+    return needsShapeMode(ctx, () => needsSelection(ctx));
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.delete()": { requires: editableSelection, writes: terms(SHAPES, UNDO_STACK) },
+    "shape.delete()": {
+      requires: inShapeMode(editableSelection),
+      writes  : terms(SHAPES, UNDO_STACK),
+    },
   };
 
   undoPreDoc() {}
@@ -517,11 +526,14 @@ export class DuplicateShapesOp extends DocOp {
   }
 
   static canRun(ctx: ContextLike): CanRunResult {
-    return needsSelection(ctx);
+    return needsShapeMode(ctx, () => needsSelection(ctx));
   }
 
   static readonly availability: Record<string, Availability> = {
-    "shape.duplicate()": { requires: editableSelection, writes: terms(SHAPES, UNDO_STACK) },
+    "shape.duplicate()": {
+      requires: inShapeMode(editableSelection),
+      writes  : terms(SHAPES, UNDO_STACK),
+    },
   };
 
   undoPreDoc() {}
@@ -531,7 +543,7 @@ export class DuplicateShapesOp extends DocOp {
   }
 
   exec(ctx: ContextLike) {
-    checkAgain(this, DuplicateShapesOp.canRun(ctx));
+    checkAgain(this, needsSelection(ctx));
 
     const doc = docOf(ctx);
     const layer = activeVector(ctx);
@@ -600,6 +612,10 @@ export class OrderShapesOp extends DocOp<{ dir: IntProperty }> {
   }
 
   static canRun(ctx: ContextLike, toolop?: OrderShapesOp): CanRunResult {
+    return needsShapeMode(ctx, () => OrderShapesOp.canOrder(ctx, toolop));
+  }
+
+  private static canOrder(ctx: ContextLike, toolop?: OrderShapesOp): CanRunResult {
     const result = needsSelection(ctx);
     if (result !== true) {
       return result;
@@ -620,11 +636,15 @@ export class OrderShapesOp extends DocOp<{ dir: IntProperty }> {
 
   static readonly availability: Record<string, Availability> = {
     "shape.order(dir=1)": {
-      requires: (p) => p.and(editableSelection(p), p.eq("activeLayer.selectionAtTop", false)),
+      requires: inShapeMode((p) =>
+        p.and(editableSelection(p), p.eq("activeLayer.selectionAtTop", false))
+      ),
       writes  : ORDERED,
     },
     "shape.order(dir=-1)": {
-      requires: (p) => p.and(editableSelection(p), p.eq("activeLayer.selectionAtBottom", false)),
+      requires: inShapeMode((p) =>
+        p.and(editableSelection(p), p.eq("activeLayer.selectionAtBottom", false))
+      ),
       writes  : ORDERED,
     },
   };
@@ -636,7 +656,7 @@ export class OrderShapesOp extends DocOp<{ dir: IntProperty }> {
   }
 
   exec(ctx: ContextLike) {
-    checkAgain(this, OrderShapesOp.canRun(ctx, this));
+    checkAgain(this, OrderShapesOp.canOrder(ctx, this));
 
     const layer = activeVector(ctx);
     const ids = layer.shapes.map((shape) => shape.id);

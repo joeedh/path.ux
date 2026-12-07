@@ -6,6 +6,7 @@ import { getDataPathToolOp } from "../../scripts/path-controller/controller/cont
 import { PaintAppState } from "../../paint/core/appstate";
 import { setClipboardBackend } from "../../paint/core/clipboard";
 import { VectorLayer } from "../../paint/model/layer";
+import { ToolModes } from "../../paint/model/toolsettings";
 import {
   EllipseShape,
   LineShape,
@@ -40,11 +41,15 @@ _setModalAreaClass({ lock() {}, unlock() {} });
 
 afterEach(() => setClipboardBackend());
 
-/** A document whose active layer is a vector layer holding three rectangles, ids in `ids`. */
+/**
+ * A document whose active layer is a vector layer holding three rectangles, ids in `ids`, in
+ * shape mode, the one mode that runs shape edits.
+ */
 function setup() {
   const state = new PaintAppState();
   const ctx = state.ctx as unknown as ContextLike;
   const doc = state.doc;
+  state.tools.mode = ToolModes.SHAPE;
 
   const layer = doc.makeVectorLayer();
   doc.layers.push(layer);
@@ -335,6 +340,30 @@ describe("shape commands", () => {
     expect(hidden).toMatchObject({ reason: expect.stringContaining("hidden") });
     expect(locked).toMatchObject({ reason: expect.stringContaining("locked") });
     expect(raster).toMatchObject({ reason: expect.stringContaining("raster") });
+  });
+
+  test("F15 (U21): in paint mode the shape edits are refused, and a redo there still reapplies", async () => {
+    const s = setup();
+    s.doc.setSelection([s.ids[0]], s.ids[0]);
+    await s.toolstack.execTool(s.ctx, new DeleteShapesOp());
+    await s.toolstack.undo();
+
+    s.state.tools.mode = ToolModes.PAINT;
+    const refused = { reason: "Shapes can be edited only in shape mode." };
+    for (const op of [
+      CopyShapesOp,
+      CutShapesOp,
+      DuplicateShapesOp,
+      DeleteShapesOp,
+      SelectAllShapesOp,
+    ]) {
+      expect(op.canRun(s.ctx), op.name).toEqual(refused);
+    }
+    expect(OrderShapesOp.canRun(s.ctx)).toEqual(refused);
+
+    // the canvas shows no selection in paint mode, but the redo restores what undo put back
+    await s.toolstack.redo();
+    expect(s.layer.shapes.map((shape) => shape.id)).toEqual(s.ids.slice(1));
   });
 });
 

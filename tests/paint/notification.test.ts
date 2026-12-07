@@ -78,8 +78,9 @@ class Fixture {
     return layer;
   }
 
-  /** A vector layer on top, active, holding three shapes side by side. */
+  /** A vector layer on top, active, holding three shapes side by side, in shape mode. */
   vectorWithShapes() {
+    this.tools.mode = ToolModes.SHAPE;
     const layer = this.doc.makeVectorLayer();
     this.doc.layers.push(layer);
     this.doc.setActiveLayer(layer.id);

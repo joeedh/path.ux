@@ -141,6 +141,8 @@ function reviewRules(model: Model): Rule[] {
       "shape.duplicate()",
       "shape.delete()",
       "shape.select_all()",
+      "shape.order(dir=1)",
+      "shape.order(dir=-1)",
     ].map((command): Rule => ({
       kind: "enabled",
       id  : `paint.paint-mode-hides-shape-edits:${command}`,

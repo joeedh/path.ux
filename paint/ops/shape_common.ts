@@ -3,6 +3,7 @@ import type { PathPreds } from "path.ux/uxadapter";
 
 import type { PaintDocument } from "../model/document";
 import { VectorLayer, type Layer } from "../model/layer";
+import { ToolModes } from "../model/toolsettings";
 import { paintCtx } from "./op_base";
 
 // the refusals and lookups every shape command shares, each with the UX model's precondition
@@ -22,6 +23,25 @@ export const editableVectorLayer = (p: PathPreds) =>
  */
 export const editableSelection = (p: PathPreds) =>
   p.and(editableVectorLayer(p), p.nonEmpty("doc.selection"));
+
+type Requires = (p: PathPreds) => ReturnType<PathPreds["eq"]>;
+
+/** `requires` with shape mode added, the one mode whose canvas shows the selection. */
+export const inShapeMode =
+  (requires: Requires): Requires =>
+  (p) =>
+    p.and(p.eq("tools.mode", "SHAPE"), requires(p));
+
+/**
+ * Refuses outside shape mode, as `inShapeMode` says, then answers `check`. Only `canRun` asks it:
+ * a redo in paint mode reapplies an edit made in shape mode, so `exec` checks `check` alone.
+ */
+export function needsShapeMode(ctx: ContextLike, check: () => CanRunResult): CanRunResult {
+  if (paintCtx(ctx).tools.mode !== ToolModes.SHAPE) {
+    return { reason: "Shapes can be edited only in shape mode." };
+  }
+  return check();
+}
 
 export function docOf(ctx: ContextLike): PaintDocument {
   return paintCtx(ctx).doc;

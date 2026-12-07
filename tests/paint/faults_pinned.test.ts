@@ -3,7 +3,7 @@ import type { ContextLike } from "path.ux";
 
 import { PaintAppState } from "../../paint/core/appstate";
 import { PaintDocument } from "../../paint/model/document";
-import { ToolSettings } from "../../paint/model/toolsettings";
+import { ToolModes, ToolSettings } from "../../paint/model/toolsettings";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { StepRadiusOp } from "../../paint/ops/brush_ops";
 import { ClearLayerOp } from "../../paint/ops/layer_ops";
@@ -96,6 +96,7 @@ describe("commands that may run, change nothing and leave an undo step", () => {
     const state = new PaintAppState();
     const ctx = state.ctx as unknown as ContextLike;
     const doc = state.doc;
+    state.tools.mode = ToolModes.SHAPE;
     const layer = doc.makeVectorLayer();
     doc.layers.push(layer);
     doc.setActiveLayer(layer.id);

@@ -7,6 +7,7 @@ import { setClipboardBackend, writeShapes } from "../../paint/core/clipboard";
 import { ToolPaths } from "../../paint/core/toolpaths";
 import { RasterLayer } from "../../paint/model/layer";
 import { ShapeTypes, makeShape, shapeToData } from "../../paint/model/shape";
+import { ToolModes } from "../../paint/model/toolsettings";
 import { paintOps } from "../../paint/ops/index";
 import { SelectModes, SelectShapesOp, TranslateShapesOp } from "../../paint/ops/shape_ops";
 import { StrokeOp } from "../../paint/ops/stroke";
@@ -29,6 +30,8 @@ function setup() {
   const state = new PaintAppState();
   const ctx = state.ctx as unknown as ContextLike;
   const doc = state.doc;
+  // shape edits run only in shape mode
+  state.tools.mode = ToolModes.SHAPE;
 
   const bottom = doc.active as RasterLayer;
   for (let i = 0; i < 4096; i++) {
