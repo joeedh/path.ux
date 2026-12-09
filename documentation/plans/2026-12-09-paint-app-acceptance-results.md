@@ -50,3 +50,18 @@
   - What took it differs. On the canvas the release is taken by `machine canvas.shape` and settles. In the Layers list a shape's row is no control of the model (it is in `undescribed`), so the click is no input. The trace holds only `other tool shape.select`, "started outside the dispatch of any input, by code", which had not settled when its record closed, as it was waiting on the command's answer.
   - Clicking the other shape's row fails the test.
 - **Difference from the check's wording:** the two are the same change, but the Layers list's is recorded as a tool started by code, not as an input.
+
+## 11. Brush settings bound to datapaths
+
+- **Each bound widget is a control with its term: done before.** Test: `uxmodel_schema.spec.ts`, "the paint app's UX model holds what the app shows and its source says", which reads 15 writing nodes. Keyed members such as `doc.layers[n].opacity` are left out.
+- **A slider drag is recorded as inputs that change only that term: done, with three differences from the wording.**
+  - Tests: "row 11: a drag of the brush radius, a noUndo property, changes the radius alone", "row 11: a drag of a shape's x1, an undoable property, leaves one step", and "row 11, planted: a radius drag that also writes the strength".
+  - A drag is one input, not several. The recorder holds a press on a control open until its release, so the drag is one `edit` input that the control takes.
+  - Radius drag: it changes `tools.brush.radius` and `doc.unsaved`, which are what the model's node says it writes. `conformance.declared-change` is `observed`.
+  - x1 drag: it changes `toolstack.cur` and `toolstack.length`, one undo step. A shape's x1 is a keyed member and no term, so the value itself is not in the record. `conformance.declared-change` is `observed`.
+  - Planted radius drag that also writes the strength: `violated`, naming `tools.brush.strength` against the control's declared writes.
+  - Each session moves the pointer once before the drag. A drag that is the session's first input has no earlier state, and `declared-change` then says it compared nothing.
+- **The falloff curve's drag: recorded again, and still not settled.**
+  - Test: "row 11: a drag of the falloff curve still does not settle".
+  - The press is held, then the curve widget runs the library's `curve1d.bspline_add_point`, which the model does not declare. That tool is started by code outside any input, and the write comes through the falloff's debounce. The first two records do not settle.
+  - `conformance.declared-change` is `unverified` three times. Two say "not compared, because the input before it had not settled", and one says the tool's change "came in an input the language has no word for".
