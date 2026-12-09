@@ -126,3 +126,57 @@ test("row 2, planted: the brush reset after an undo wrote it in shape mode (revi
     "unverified trace: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
   ]);
 });
+
+// row 6 -----------------------------------------------------------------------------------------
+
+const RESTORING = "trace.restoring-rows";
+
+/** Plants a cancel that leaves the stroke's pixels: Escape takes the step off and restores nothing. */
+function plantSkippedRestore(page: Page) {
+  return page.evaluate(() => {
+    type Api = { toolPaths: Map<string, { cls: { prototype: { undoDoc(ctx: unknown): void } } }> };
+    const C = (window as unknown as { C: { api: Api } }).C;
+    C.api.toolPaths.get("paint.stroke")!.cls.prototype.undoDoc = () => {};
+  });
+}
+
+/** A stroke at `y` on the canvas, ended by Escape before the release when `escape`. */
+async function stroke(page: Page, y: number, escape: boolean) {
+  const at = await docToPage(page, 300, y);
+  await step(page, () => page.mouse.move(at.x, at.y));
+  await step(page, () => page.mouse.down());
+  await step(page, () => page.mouse.move(at.x + 30, at.y));
+  await step(page, () => page.mouse.move(at.x + 60, at.y + 10));
+  if (escape) {
+    await key(page, "Escape");
+  }
+  await step(page, () => page.mouse.up());
+}
+
+for (const planted of [false, true]) {
+  const name = planted
+    ? "planted: a cancel that skips the pixel restore"
+    : "a stroke Escape cancels";
+  test(`row 6, ${name}`, async ({ page }) => {
+    await startSession(page, app, async () => {
+      if (planted) {
+        await plantSkippedRestore(page);
+      }
+    });
+    // on the empty layer, then on the painted one
+    await stroke(page, 300, true);
+    await stroke(page, 400, false);
+    await stroke(page, 500, true);
+    const { findings } = await finishSession(
+      page,
+      app,
+      `acceptance-row6-${planted ? "planted" : "escape"}`
+    );
+    // the pixels are no term: a skip is seen only where it leaves an emptied layer not empty
+    expect(resultsOf(findings, RESTORING)).toEqual([
+      planted
+        ? "violated input 4 (key Escape): canvas.paint: activeLayer.isEmpty changed since before input 1 (pointer down paint_canvas/surface:view)"
+        : "observed trace: held at each of 2 matching input(s)",
+    ]);
+  });
+}

@@ -16,3 +16,17 @@
 - **Review 60's case: done, and it goes against the language.**
   - Test: "row 2, planted: the brush reset after an undo wrote it in shape mode (review 60)". The session runs New Brush, V, Ctrl+Z and B, with the brush reset planted.
   - Result: `unverified`, with no input compared. The undo's declared write of the owned slot ends the comparison, so the planted reset goes unseen. This is the gap that the review-rules document records for `own` (section 6).
+
+## 6. A stroke that Escape cancels
+
+- **The paint machine is decided by `machines-sound`: done before.** `tests/uxadapter/views/paint.findings.txt` holds `proved | house.machines-sound | canvas.paint`.
+- **A recorded Escape is `observed` to restore the pixel hash: tried, and taken out again.**
+  - The try added a host term, `activeLayer.pixelHash`. It read `rasterPixelHash` of the active raster layer's bytes at every read, and was declared written wherever `activeLayer.isEmpty` is: by the stroke, its dab and restore rows, `layer.clear`, and every command that changes the active layer.
+  - The model took it with no problem. On the honest app a stroke cancelled by Escape was `observed` under `trace.restoring-rows`, and a session with undo, redo and a new layer gave no finding from the term.
+  - The planted skip was `violated` at both Escapes, on the empty layer and on the painted one.
+  - **The cost is why it came out.** The layer is 1024 × 768, which is 3,145,728 bytes. One read took about 32 ms, and the recorder read it 4 times an input (68 reads over 17 inputs, 2,178 ms in all). That is about 128 ms an input, against a limit of a few milliseconds.
+  - Making pixels a term would need a hash kept up to date as pixels are written, which a restore must recompute rather than put back from a counter. Nothing of the kind was built.
+- **With today's terms: done.** Tests: "row 6, a stroke Escape cancels" and "row 6, planted: a cancel that skips the pixel restore". Each session has an Escape on the empty layer, a kept stroke, and an Escape on the painted layer.
+  - Honest app: `trace.restoring-rows` is `observed` at 2 inputs.
+  - Planted skip: `violated` only at the first Escape, through `activeLayer.isEmpty`. The second Escape leaves its pixels and passes unseen, since the undo stack is put back and the layer's `revision` is no term.
+- **Difference from the check's wording:** the pixel hash is no term, so the check holds only where a cancel empties a layer.
