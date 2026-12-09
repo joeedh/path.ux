@@ -1,16 +1,22 @@
 import { describe, expect, test } from "vitest";
-import { getDataPathToolOp, type ContextLike, type ToolOp } from "path.ux";
+import { getDataPathToolOp, ToolOp, type ContextLike } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
 import { StrokeOp } from "../../paint/ops/stroke";
 import { ViewZoomOp, type ViewHost } from "../../paint/ops/view_ops";
+import { register, registerUndoRedo, SimpleAppNewOp } from "../../scripts/simple/app_ops";
 
 // F23: doc.unsaved is true when a save would write what the file does not hold. It may be true
 // once too often; it must not be false while something unsaved would be lost
 
 const NO_SCREEN = { doScreen: false };
 
+// the library's file commands, and undo and redo, as the app's start registers them
+registerUndoRedo();
+if (!ToolOp.isRegistered(SimpleAppNewOp)) {
+  register();
+}
 // the screen module normally sets this; a modal push locks the active area through it
 _setModalAreaClass({ lock() {}, unlock() {} });
 
@@ -95,8 +101,8 @@ describe("doc.unsaved", () => {
   });
 
   test("an undo with nothing to undo leaves it clear", async () => {
-    const { run, unsaved } = app();
-    await run("app.undo()");
+    const { state, ctx, unsaved } = app();
+    await expect(state.api.execTool(ctx, "app.undo()")).rejects.toThrow(/Nothing to undo/);
     expect(unsaved()).toBe(false);
   });
 

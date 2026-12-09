@@ -59,7 +59,7 @@ const EDIT = "app.undo()";
 const UNDONE = { layers: 1 };
 const MENU_KEYS: MenuCase[] = [
   { key: "ArrowDown", change: {}, menu: EDIT },
-  { key: "ArrowLeft", change: {}, menu: "app.new()" },
+  { key: "ArrowLeft", change: {}, menu: "paint.new()" },
   { key: "ArrowRight", change: {}, menu: "shape.select_all()" },
   // the pointer rests on Undo, the first row
   { key: "Enter", change: UNDONE, menu: undefined },

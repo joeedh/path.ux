@@ -2,8 +2,8 @@
 // its hotkey by comparing strings
 
 export const ToolPaths = {
-  NEW       : "app.new()",
-  OPEN      : "app.open()",
+  NEW       : "paint.new()",
+  OPEN      : "paint.open()",
   SAVE      : "app.save()",
   SAVE_AS   : "app.save_as()",
   EXPORT_PNG: "paint.export_png()",

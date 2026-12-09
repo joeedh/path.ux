@@ -47,7 +47,12 @@ const SHAPE = [
   ToolPaths.TOOL_ELLIPSE,
   ToolPaths.TOOL_LINE,
 ];
-const EVERY_MODE = [ToolPaths.LAYER_NEW_RASTER, ToolPaths.MODE_PAINT, ToolPaths.MODE_SHAPE];
+const EVERY_MODE = [
+  ToolPaths.LAYER_NEW_RASTER,
+  ToolPaths.MODE_PAINT,
+  ToolPaths.MODE_SHAPE,
+  ToolPaths.OPEN,
+];
 
 describe("rebuildScreenKeys", () => {
   test("loads and mode switches leave one entry for each key", () => {
@@ -71,6 +76,14 @@ describe("rebuildScreenKeys", () => {
     expect(shapeInert).toHaveLength(INERT);
     expect([...keymap].slice(-INERT).every((hk) => typeof hk.action !== "string")).toBe(true);
     expect(actions(keymap)).toEqual(["app.undo()", "app.redo()", ...EVERY_MODE, ...PAINT]);
+  });
+
+  test("the library's Ctrl+O, which asks nothing, gives way to the app's Open (F23)", () => {
+    const { state, keymap } = withScreen();
+    keymap.add(new HotKey("O", ["ctrl"], "app.open()"));
+    state.rebuildKeys();
+    expect(actions(keymap)).not.toContain("app.open()");
+    expect(actions(keymap).filter((action) => action === ToolPaths.OPEN)).toHaveLength(1);
   });
 
   test("a load that changes the mode rebuilds the keys for it", () => {

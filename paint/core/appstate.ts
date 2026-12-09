@@ -81,6 +81,9 @@ export class PaintAppState extends simple.AppState {
    * `canvas` names it while it is open. A hover does not change it.
    */
   canvasInUse: object | undefined;
+  private readonly paintStack: PaintToolStack;
+  // the picture as the app's Open last let the library's Open go ahead
+  private openNote: string | undefined;
 
   constructor() {
     super(PaintContext);
@@ -99,6 +102,7 @@ export class PaintAppState extends simple.AppState {
       },
     };
     this.toolstack = toolstack;
+    this.paintStack = toolstack;
     this.toolstack.enforceMemLimit = true;
     this.toolstack.memLimit = UNDO_MEMORY_LIMIT;
 
@@ -163,6 +167,20 @@ export class PaintAppState extends simple.AppState {
     this.api.notifyChange();
   }
 
+  /** What a load from the app's Open must find unchanged: the edits counted and the settings. */
+  private changeStamp() {
+    return `${this.paintStack.marks} ${this.tools.fingerprint()}`;
+  }
+
+  /**
+   * Notes, as the app's Open lets the library's Open go ahead, what the picture is. Every load
+   * from an open dialog is refused while the picture differs from the latest note, however many
+   * dialogs are open. A load leaves the note in place, and moves the count itself.
+   */
+  armOpen() {
+    this.openNote = this.changeStamp();
+  }
+
   /** Saves the document and the tool settings, whatever list the caller passes. */
   override saveFileSync(_objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
     return super.saveFileSync([this.doc, this.tools], args);
@@ -172,14 +190,23 @@ export class PaintAppState extends simple.AppState {
    * Loads a file. It is read once without touching the app to check it, so a file that
    * is refused leaves the document, the undo stack, the screen and the remembered file as
    * they were.
+   *
+   * A load from the library's open dialog (`fromFileOp`) is refused too, the same way, if the
+   * picture changed since the app's Open last let a dialog through (F23).
    */
   override loadFileSync(data: unknown, args: Record<string, unknown> = {}) {
+    const note = args.fromFileOp === true ? this.openNote : undefined;
+    if (note !== undefined && note !== this.changeStamp()) {
+      throw new Error("The picture changed while the file dialog was open, so nothing was opened.");
+    }
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
 
     const file = super.loadFileSync(data, args);
     const { doc, tools, repaired, hadTools } = readObjects(file);
     this.doc = doc;
     this.tools = tools;
+    // a replaced picture is a change: a second open dialog answered after this one is refused
+    this.paintStack.marks++;
     tools.markOpened();
     // what a load added is not in the file yet, so the document is unsaved until a save
     doc.edited = repaired !== undefined || !hadTools;

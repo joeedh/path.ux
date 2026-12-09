@@ -2,6 +2,8 @@ import { PaintAppState } from "./core/appstate";
 import { instancedTheme } from "./core/theme";
 import { LibraryIconOverrides, loadIconSheet, PaintIcons } from "./core/icons";
 import { registerMainMenu } from "./editors/menu";
+import { discardQuestion } from "./editors/discard_question";
+import { setDiscardQuestion } from "./ops/unsaved_ops";
 import { setRefusalReporter } from "path.ux";
 
 /** Starts the paint app. Called once by each host page. */
@@ -14,6 +16,8 @@ export function start() {
   setRefusalReporter((refusal) => {
     state.showRefusal(refusal.reason);
   });
+  // New and Open ask first when the picture has unsaved changes (F23)
+  setDiscardQuestion(discardQuestion(() => state.screen));
   state.start({
     registerSaveOpenOps: true,
     theme              : instancedTheme,

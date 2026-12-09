@@ -10,8 +10,13 @@ function everyModeKeys() {
     new HotKey("N", ["ctrl", "shift"], ToolPaths.LAYER_NEW_RASTER),
     new HotKey("B", [], ToolPaths.MODE_PAINT),
     new HotKey("V", [], ToolPaths.MODE_SHAPE),
+    // the library binds Ctrl+O to its own Open, which asks nothing (F23)
+    new HotKey("O", ["ctrl"], ToolPaths.OPEN),
   ];
 }
+
+/** The library's screen keys the app's own commands replace. */
+const REPLACED = new Set(["app.open()"]);
 
 /**
  * A key the app binds somewhere, taken wherever no keymap before it binds the key, so that the
@@ -69,7 +74,9 @@ export function rebuildScreenKeys(screen: { keymap?: KeyMap } | undefined, mode:
   const fixed = [...everyModeKeys()];
   // a keymap that came with a loaded screen may hold an earlier copy under no record
   const ours = new Set(fixed.map((hk) => hk.action));
-  const kept = [...keymap].filter((hk) => !before.has(hk) && !ours.has(hk.action));
+  const kept = [...keymap].filter(
+    (hk) => !before.has(hk) && !ours.has(hk.action) && !REPLACED.has(String(hk.action))
+  );
   const mine = [
     ...fixed,
     ...(getToolMode(mode)?.toolKeys ?? []),
