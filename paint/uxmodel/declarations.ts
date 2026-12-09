@@ -108,9 +108,9 @@ const families: Declarations["families"] = [
     pattern        : "name:Layer/*",
     roles          : ["rename"],
     members        : "doc.layers",
-    selector       : "[data-name]",
+    selector       : "[data-layer-id]",
     memberAttribute: "data-layer-id",
-    note: "a double-click opens a text input over the name, which writes doc.layers[id].name (layer_list.ts:280-300)",
+    note: "a double-click on the row, but for its buttons, opens a text input over the name, which writes doc.layers[id].name (layer_list.ts:243, 303-350)",
   },
 ];
 

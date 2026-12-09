@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 124, proved 46, unverified 37, violated 2, waived 24
+# distinct findings by status: observed 123, proved 46, unverified 37, violated 1, waived 24
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -58,8 +58,7 @@ observed | Selection.items-exist@paint_layers | doc.selection within activeLayer
 observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 22 time(s) | given:  | in: s31
 observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 24 time(s) | given:  | in: s30
 observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 29 time(s) | given:  | in: s33
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 33 time(s) | given:  | in: s32
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 34 time(s) | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s22 s23 s24 s25 s27 s28 s29 s34 s35 s36 s37 s38 s39 s40 s41 s42
+observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 34 time(s) | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s22 s23 s24 s25 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
 observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 38 time(s) | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s19 s20 s21 s43 s44 s45 s46 s47 s48 s49 s50
 observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 42 time(s) | given:  | in: s16 s17 s26
 observed | conformance.presence | presence | instance paint_canvas#11 of paint_canvas: each control's presence matched its condition, 34 time(s) | given:  | in: s34 s35 s36 s37
@@ -259,7 +258,6 @@ unverified | house.machines-sound | canvas.shape: picking --release--> idle | th
 unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | given:  | in: all
 unverified | house.surfaces-declared | paint_canvas/surface:view | 4 pointer handler(s) here are code the model cannot read | given:  | in: all
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20 | given:  | in: all
-violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20 | given:  | in: all
 waived | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey; waived: The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas. | given:  | in: all
 waived | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey; waived: The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas. | given:  | in: all
 waived | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say. | given:  | in: all

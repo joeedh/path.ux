@@ -7,8 +7,6 @@
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
-violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
-  in every session
 withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
   in session settle-create-then-key
   in session settle-pick-then-key

@@ -186,7 +186,8 @@ function presenceAgainstPage(snapshot: Snapshot, paths: { shown: string[]; hidde
 
 /**
  * The shorter side of a few controls, read by Playwright's `boundingBox`, keyed by the end of
- * the node id: the active layer's name and row, the brush list's rows, a mode button, a slider.
+ * the node id: the active layer's row, which is both its rename and its item, the brush list's
+ * rows, a mode button and a slider.
  */
 async function boxSides(page: Page): Promise<Record<string, number>> {
   const active = await page.evaluate(
@@ -194,7 +195,7 @@ async function boxSides(page: Page): Promise<Record<string, number>> {
   );
   const row = `paint-layer-list-x [data-layer-id="${active}"]`;
   const found: Record<string, string> = {
-    [`name:Layer/${active}`]   : `${row} [data-name]`,
+    [`name:Layer/${active}`]   : row,
     [`item:Layer/${active}`]   : row,
     "list:tools.brushes"     : 'listbox-x[datapath="tools.brushes"] listitem-x',
     "prop:tools.mode[PAINT]" : '[datapath="tools.mode[PAINT]"]',
@@ -470,7 +471,7 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   }
 
   // the new states: what a closed page holds is left out, and so is a collapsed panel's
-  // contents; a rename in progress leaves the layer with no name control
+  // contents; a rename in progress keeps the layer's rename control, which is its row (F26)
   const leftOutOn = (read: SnapshotRead, why: string) =>
     read.leftOut.filter((l) => l.endsWith(`: ${why}`)).map((l) => l.slice(5, l.indexOf(": ")));
   expect(leftOutOn(closedPage, "on a tab page that is not open")).toContain(
@@ -486,7 +487,7 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
     renaming.snapshot.nodes.some(
       (n) => n.id.kind === "name" && n.id.subject === `Layer/${activeId}`
     )
-  ).toBe(false);
+  ).toBe(true);
 
   // the two-canvas states: one instance for each canvas, holding what the editor itself holds,
   // and the one in use the canvas the key was sent to

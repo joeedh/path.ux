@@ -118,6 +118,16 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
 
 **F26. The whole layer row takes the rename double-click (step 4.4's 17-pixel name).** S.
 
-- layer_list.ts moves the double-click from the name's text to the row.
-- Pins: faults_pinned.spec.ts:83.
+- **Status: done.** `layer_list.ts` moves the double-click from the name's text to the row, so the target is the 28-pixel row and not the 17-pixel text.
+- **The boundary, each pinned in `faults_pinned.spec.ts`:**
+  - A double-click anywhere on the row renames, including the row's edge above the name.
+  - A double-click on the visibility or lock button does not rename. Each click of a real double-click rebuilds the row, which alone stops it; the button stops a double-click that comes with no rebuild.
+  - A single click makes a layer active and opens nothing.
+  - A double-click on a row that is not active makes it active with its first click and then renames it. That is no undo step, as `layer.set_active` is NO_UNDO since F16.
+  - A double-click inside the field keeps it open, since renaming the same layer again changes nothing.
+  - Enter keeps the name and Escape drops it. A kept name is one undo step, and Undo puts the old name back.
+- **Found and fixed: a press on the canvas left the rename open.** The canvas's `pointerdown` prevents the default, so the field kept focus and never blurred. The field now ends the rename at any press outside it, with a window capture listener that it removes when the rename ends. A click on the canvas and a click on the label under the list both keep the name.
+- **The model.** The family `name:Layer/*` selects the row, `[data-layer-id]`, the same as the row's `item:Layer/*`. In `paint.sizes.txt` it goes from 17 to 28 pixels, and `house.min-target` no longer finds it.
+  - During a rename the row stays, so the snapshot of a rename in progress keeps the layer's rename control.
+- **The views** went from 13 `violated` lines in the review view and 2 in the trace view to 11 and 1. The lines that left were `house.min-target` for `name:Layer/*` in both views and `paint.target-size` for it in the review view. None came.
 - The 24-pixel targets of U43 are look, and are left out.

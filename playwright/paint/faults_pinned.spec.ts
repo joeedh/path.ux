@@ -95,22 +95,123 @@ test("FAULT: a press on the active layer's row runs nothing", async ({ page }) =
   expect(await activeLayer(page)).toBe(active);
 });
 
-test("FAULT: only the name text takes the double-click that renames a layer", async ({ page }) => {
+const editors = (page: Page) => page.locator("paint-layer-list-x input");
+
+function layerNames(page: Page) {
+  return page.evaluate(() =>
+    (window as unknown as { C: { doc: { layers: { name: string }[] } } }).C.doc.layers.map(
+      (l) => l.name
+    )
+  );
+}
+
+// the name text is about 17 pixels high, in a taller row, and the whole row takes the double-click
+test("F26: the whole layer row takes the double-click that renames a layer", async ({ page }) => {
   await openApp(page);
   const id = await activeLayer(page);
   const name = (await row(page, id).locator("[data-name]").boundingBox())!;
   const whole = (await row(page, id).boundingBox())!;
-
-  // the name element is about 17 pixels high, inside a taller row
   expect(Math.min(name.width, name.height)).toBeCloseTo(17, 0);
   expect(whole.height).toBeGreaterThan(name.height + 2);
 
-  // a double-click on the row above the name text starts no rename
   await page.mouse.dblclick(name.x + name.width / 2, whole.y + 1);
+  await expect(editors(page)).toHaveCount(1);
+  // a double-click in the field selects a word, and keeps the field open
+  const field = (await editors(page).boundingBox())!;
+  await page.mouse.dblclick(field.x + 5, field.y + field.height / 2);
   await nextFrames(page);
-  await expect(page.locator("paint-layer-list-x input")).toHaveCount(0);
-  await page.mouse.dblclick(name.x + name.width / 2, name.y + name.height / 2);
-  await expect(page.locator("paint-layer-list-x input")).toHaveCount(1);
+  await expect(editors(page)).toHaveCount(1);
+});
+
+test("F26: a double-click on a row's visibility or lock button starts no rename", async ({
+  page,
+}) => {
+  await openApp(page);
+  const id = await activeLayer(page);
+  for (const toggle of ["visible", "locked"]) {
+    await row(page, id).locator(`[data-toggle="${toggle}"]`).dblclick();
+    await nextFrames(page);
+    await expect(editors(page)).toHaveCount(0);
+    // each click above rebuilt the row; one double-click alone is kept from the row by the button
+    await row(page, id).locator(`[data-toggle="${toggle}"]`).dispatchEvent("dblclick");
+    await nextFrames(page);
+    await expect(editors(page)).toHaveCount(0);
+  }
+});
+
+// a click on a row not active makes it active, as the first click of a double-click does too
+test("F26: a click makes a layer active, and a double-click on another row makes it active and renames it", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    const C = (window as unknown as FaultWindow).C;
+    return C.api.execTool(C, "layer.add(type='RASTER')");
+  });
+  await nextFrames(page);
+  const [bottom, top] = (await page.evaluate(() =>
+    (window as unknown as FaultWindow).C.doc.layers.map((l) => l.id)
+  )) as number[];
+  expect(await activeLayer(page)).toBe(top);
+  const before = await toolstack(page);
+
+  await row(page, bottom).locator("[data-name]").click();
+  await nextFrames(page);
+  expect(await activeLayer(page)).toBe(bottom);
+  // layer.set_active is NO_UNDO since F16, so making a layer active is no step
+  expect(await toolstack(page)).toEqual(before);
+  await expect(editors(page)).toHaveCount(0);
+
+  await row(page, top).dblclick();
+  await nextFrames(page);
+  expect(await activeLayer(page)).toBe(top);
+  await expect(editors(page)).toHaveCount(1);
+  expect(await toolstack(page)).toEqual(before);
+});
+
+// Enter and a click elsewhere keep the name as one undo step; Escape keeps nothing
+test("F26: Enter, a click elsewhere and Escape end a rename; a kept name is one undo step", async ({
+  page,
+}) => {
+  await openApp(page);
+  const id = await activeLayer(page);
+  const [first] = await layerNames(page);
+  const rename = async (text: string, end: () => Promise<void>) => {
+    await row(page, id).dblclick();
+    await expect(editors(page)).toHaveCount(1);
+    await nextFrames(page);
+    await page.keyboard.type(text);
+    await end();
+    await nextFrames(page);
+    await expect(editors(page)).toHaveCount(0);
+  };
+  const start = await toolstack(page);
+
+  await rename("Ink", () => page.keyboard.press("Enter"));
+  expect(await layerNames(page)).toEqual(["Ink"]);
+  expect(await toolstack(page)).toEqual({ cur: start.cur + 1, length: start.length + 1 });
+  await page.keyboard.press("Control+z");
+  await screenPasses(page);
+  expect(await layerNames(page)).toEqual([first]);
+  expect(await toolstack(page)).toEqual({ cur: start.cur, length: start.length + 1 });
+
+  await rename("Wash", () => page.keyboard.press("Escape"));
+  expect(await layerNames(page)).toEqual([first]);
+  expect(await toolstack(page)).toEqual({ cur: start.cur, length: start.length + 1 });
+
+  // the canvas keeps focus where it was, so only the press itself can end the rename
+  const at = await docToPage(page, 300, 300);
+  await rename("Line", async () => {
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.up();
+  });
+  await screenPasses(page);
+  expect(await layerNames(page)).toEqual(["Line"]);
+  // and the label under the list, which takes no focus either
+  const list = (await page.locator("paint-layer-list-x").boundingBox())!;
+  await rename("Fill", () => page.mouse.click(list.x + 150, list.y + list.height + 8));
+  expect(await layerNames(page)).toEqual(["Fill"]);
 });
 
 // F24 and F25: a press while something else holds the app starts nothing. A second pointer's

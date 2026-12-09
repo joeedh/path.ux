@@ -239,6 +239,8 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     }
 
     row.addEventListener("click", () => this._setActive(layer.id));
+    // raw-listener: the whole row but its buttons takes the double-click that renames (F26)
+    row.addEventListener("dblclick", () => this._setRenaming(layer.id));
     return row;
   }
 
@@ -295,11 +297,6 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
       color = this.getDefault("RowDimText") as string;
     }
     name.style.color = color;
-
-    name.addEventListener("dblclick", (e) => {
-      e.stopPropagation();
-      this._setRenaming(layer.id);
-    });
     return name;
   }
 
@@ -313,11 +310,18 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     input.setAttribute("aria-label", "Layer name");
 
     let done = false;
+    // a press outside the field ends the rename, as a blur does: the canvas takes focus from no one
+    const outside = (e: PointerEvent) => {
+      if (!e.composedPath().includes(input)) {
+        finish(true);
+      }
+    };
     const finish = (commit: boolean) => {
       if (done) {
         return;
       }
       done = true;
+      window.removeEventListener("pointerdown", outside, true);
       this._setRenaming(undefined);
 
       const text = input.value.trim();
@@ -337,6 +341,8 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     input.addEventListener("blur", () => finish(true));
     input.addEventListener("click", (e) => e.stopPropagation());
 
+    // raw-listener: ends the rename at a press the canvas keeps from moving focus (F26)
+    window.addEventListener("pointerdown", outside, true);
     window.setTimeout(() => {
       input.focus();
       input.select();

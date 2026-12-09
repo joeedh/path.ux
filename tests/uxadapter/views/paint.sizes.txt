@@ -52,7 +52,7 @@ paint_layers/cmd:layer.move(dir=-1) | 28 | 28 in 50
 paint_layers/cmd:layer.move(dir=1) | 19.31 | 19.31 in 47, 20.58 in 3
 paint_layers/item:Layer/* | 28 | 28 in 50
 paint_layers/locked:Layer/* | 20 | 20 in 50
-paint_layers/name:Layer/* | 17 | 17 in 49
+paint_layers/name:Layer/* | 28 | 28 in 50
 paint_layers/prop:doc.layers[n].opacity | 25 | 25 in 50
 paint_layers/visible:Layer/* | 20 | 20 in 50
 paint_properties/cmd:brush.add() | 28 | 28 in 21
