@@ -218,8 +218,14 @@ What the planning session expects, corrected by the pressure test, to be checked
     - A menu command acts on the canvas last used, while that canvas is shown.
     - The language gained two things for it: a key binding that takes its key and runs nothing, and a condition on one binding. The review of them found a wrong `proved`, which was fixed before landing.
     - 8 more waivers: a binding that only holds a key back is dead wherever an area's own binding takes that key first.
-  - [ ] Group 5, the undo steps. Building.
-  - [ ] Groups 6 to 8.
+  - [x] Group 5, landed 2026-12-08: the undo steps. `violated` went from 29 to 18 in the view of the review's rules, and stayed at 7 in the view of the first run.
+    - Selecting is not an undo step, and undo and redo put back the selection an edit began with.
+    - Clear Layer refuses an empty layer. Adding and deleting a brush are undo steps, and New copies the active brush.
+    - A typed number is one undo step, on seven fields. The helper for it leans on three internals of the library's number field (J63).
+    - A fault no list had: a drag on a shape's number field applied only its first move. A review found it, and the app's change callback was at fault.
+    - The language gained three things: an input pattern that picks what declares a write of a term, a form of `slotRestored` for a slot one mode owns, and a result of a custom rule that says it could not tell.
+  - [ ] Group 6, the unsaved flag. Building.
+  - [ ] Groups 7 and 8.
 - [ ] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right.
 - [ ] Record each change the app needed only so that it could be described, apart from the fixes.
 

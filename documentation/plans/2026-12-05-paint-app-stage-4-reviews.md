@@ -180,3 +180,11 @@ One review on 2026-12-06. Verdict: land after fixes.
   - **A command on a canvas that is not shown.** After the area of the canvas last used switched to another editor, a View menu command still acted on it.
   - **A decision reversed.** The planning session decided that the tool keys run nothing while a menu is open, believing that no key ran there before. Ctrl+Z always had. The decision made the tool keys a special case that the model could not state, and it was taken back: they run as the other screen keys do.
   - The reviewer of the app pressed about 200 keys over every area in both modes, and took three fixes out: exactly their 11 pins failed.
+- **Group 5, three reviews and three short ones of the fixes.** Each of the three said land after fixes.
+  - **A redo that read the screen.** A redone brush delete removed the brush active at the redo, and a redone New copied it. A redo now acts on what the first run acted on.
+  - **A race.** Two queued undos read the same step before the lock was taken, so the second selection was never put back. The restore moved under the lock.
+  - **A fault reported on a correct app.** Once a brush could be undone, the rule that a mode keeps its slot failed after New, a mode switch, undo and a switch back. The planning session first relaxed the rule for every caller, which hid the fault it exists for, a slot that all modes share. The relaxed form is now only for a slot that one mode owns.
+  - **A fault older than the branch.** A drag on a shape's number field applied its first move and threw at every later one. The test for drags only asked whether the value had moved at all.
+  - **A fix that lost values.** The planning session chose to build the typed-number fix in the app after the builder had stopped it. The first form lost the second value typed into a field, through the same throw.
+  - **A rule specified twice by the planning session, and wrong both times.** The rule that a typed value is one undo step failed a correct session, then missed a field that writes a step for each key. The builder designed the third form from recorded sessions, seven correct and three with planted faults.
+  - The layer opacity field had the typed-number fault and was not on the list. A question about a test's stand-in field found it.

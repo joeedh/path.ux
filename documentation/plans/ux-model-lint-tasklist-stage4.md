@@ -79,3 +79,10 @@ Found by step 4.10 ([the fix list](2026-12-06-paint-app-fix-list.md)):
 - [ ] J58. The paint app's canvas in use and the recorder's differ in three cases: a canvas in use that was closed or replaced by a load, a view command with no canvas in use, and a wheel event prevented outside the view. The review found no route from any of them to a wrong `observed`.
 - [ ] J59. A reviewer found `command-writes:*` decided in no session for any command of the paint app. Find out whether that is by design or a silence.
 - [ ] J60. Owner's decision: the paint app's arrow keys are held back over Properties and the menu bar, so they no longer scroll those panels.
+- [ ] J61. `slotRestored` for a slot one mode owns clears its mark at a declared write outside the mode, so the next entry is not compared. Setting the mark again at the state after that write would keep the comparison.
+- [ ] J62. The default `slotRestored` can fail a correct app: one that keeps a tool for each mode behind one shared slot, where a pick is an undo step and is undone in another mode.
+- [ ] J63. Owner's decision: a number field with a text box reads `realtime` once, when it is built, and its inner text box writes each key on its own until the next update. The paint app's `typedOnEnter` works around both through `_textbox`, `onend` and the inner slider's `undoBreakPoint`. A pinned test fails when the library changes this.
+- [ ] J64. Owner's decision: a property copied as a tool's input carries the model's change callbacks, and `DataPathSetOp.foldFrom` fires them with no `dataref`. The paint app's callback now tolerates it.
+- [ ] J65. Owner's decision: a press on a paint canvas leaves the keyboard focus in a number field, so nothing typed there is committed and the next tool key is typed into the field. Pinned, not fixed.
+- [ ] J66. `CustomResult.undecided` and the `own` form of `slotRestored` are stated only in code comments and the paint app's rule notes. The language core plan is 219 bytes under its limit and needs a split before it can take them.
+- [ ] J67. Two tests of `tests/nodeeditor_lazy.test.ts` time out at 5 seconds when the machine is busy, and pass alone.
