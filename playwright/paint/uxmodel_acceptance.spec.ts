@@ -180,3 +180,108 @@ for (const planted of [false, true]) {
     ]);
   });
 }
+
+// row 8 -----------------------------------------------------------------------------------------
+
+/** Each binding the screen keymap or a mode keymap holds with a `when`, by its mode. */
+const MODE_KEYS = {
+  PAINT: ["[", "]"],
+  SHAPE: [
+    "s",
+    "r",
+    "e",
+    "l",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Control+a",
+    "Control+d",
+    "Delete",
+    "Alt+a",
+    "Control+c",
+    "Control+x",
+    "Control+v",
+  ],
+};
+
+/** Where the pointer rests for a key: the canvas, and a row of the Layers list. */
+async function places(page: Page) {
+  const canvas = await docToPage(page, 600, 500);
+  const row = (await page.locator("paint-layer-list-x [data-layer-id]").first().boundingBox())!;
+  return { canvas, layers: { x: row.x + row.width - 20, y: row.y + row.height / 2 } };
+}
+
+const MODES = { PAINT: "b", SHAPE: "v" } as const;
+
+// what each key runs in its own mode: the screen keymap's tool keys, or the shape mode's keymap
+const OWN: Record<string, string> = {
+  "key ["     : "keymap screen.keymap | brush.step_radius(dir=-1)",
+  "key ]"     : "keymap screen.keymap | brush.step_radius(dir=1)",
+  "key S"     : "keymap screen.keymap | toolmode.set_shape_tool(tool='SELECT')",
+  "key R"     : "keymap screen.keymap | toolmode.set_shape_tool(tool='RECT')",
+  "key E"     : "keymap screen.keymap | toolmode.set_shape_tool(tool='ELLIPSE')",
+  "key L"     : "keymap screen.keymap | toolmode.set_shape_tool(tool='LINE')",
+  "key Left"  : "keymap toolmode.shape | shape.translate(dx=-1)",
+  "key Right" : "keymap toolmode.shape | shape.translate(dx=1)",
+  "key Up"    : "keymap toolmode.shape | shape.translate(dy=-1)",
+  "key Down"  : "keymap toolmode.shape | shape.translate(dy=1)",
+  "key ctrl+A": "keymap toolmode.shape | shape.select_all()",
+  "key ctrl+D": "keymap toolmode.shape | shape.duplicate()",
+  "key Delete": "keymap toolmode.shape | shape.delete()",
+  "key alt+A" : "keymap toolmode.shape | shape.select_none()",
+  "key ctrl+C": "keymap toolmode.shape | shape.copy()",
+  "key ctrl+X": "keymap toolmode.shape | shape.cut()",
+  "key ctrl+V": "keymap toolmode.shape | shape.paste()",
+};
+const PAINT_KEYS = new Set(["key [", "key ]"]);
+
+/** Each key press after the mode key, as `input | taken by | command`, with its modifiers' own presses left out. */
+function keyRecords(
+  trace: readonly { input: string; takenBy: string; command?: string; ran: boolean }[]
+) {
+  return trace
+    .filter((e) => /^key /.test(e.input) && !/\+(Control|Alt)$/.test(e.input))
+    .slice(1)
+    .map((e) => ({
+      input: e.input,
+      taken: `${e.takenBy} | ${e.command ?? "nothing"}`,
+      ran  : e.ran,
+    }));
+}
+
+for (const mode of ["PAINT", "SHAPE"] as const) {
+  for (const where of ["canvas", "layers"] as const) {
+    test(`row 8: the mode keys pressed in ${mode.toLowerCase()} mode over the ${where}`, async ({
+      page,
+    }) => {
+      await startSession(page, app, async () => {
+        await run(page, "layer.add(type='VECTOR')");
+        await run(page, "shape.add(type=0 x1=100 y1=100 x2=200 y2=200)");
+        await run(page, "shape.select_none()");
+        // the browser's clipboard never answers a page without focus, so copy and paste use memory
+        await page.evaluate(() =>
+          (window as unknown as { useMemoryClipboard(delay: number): void }).useMemoryClipboard(0)
+        );
+      });
+      const at = await places(page);
+      await step(page, () => page.mouse.move(at.canvas.x, at.canvas.y));
+      await key(page, MODES[mode]);
+      await page.mouse.move(at[where].x, at[where].y);
+      for (const chord of [...MODE_KEYS.PAINT, ...MODE_KEYS.SHAPE]) {
+        await key(page, chord);
+      }
+      const { trace } = await finishSession(page, app, `acceptance-row8-${mode}-${where}`);
+      const records = keyRecords(trace);
+      expect(records.map((r) => r.input)).toEqual(Object.keys(OWN));
+      for (const r of records) {
+        const own = PAINT_KEYS.has(r.input) === (mode === "PAINT");
+        // in the other mode the screen keymap's inert binding takes the key, and runs nothing
+        expect(r.taken, r.input).toBe(own ? OWN[r.input] : "keymap screen.keymap | nothing");
+        if (!own) {
+          expect(r.ran, r.input).toBe(false);
+        }
+      }
+    });
+  }
+}

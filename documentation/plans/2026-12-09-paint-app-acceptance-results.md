@@ -30,3 +30,13 @@
   - Honest app: `trace.restoring-rows` is `observed` at 2 inputs.
   - Planted skip: `violated` only at the first Escape, through `activeLayer.isEmpty`. The second Escape leaves its pixels and passes unseen, since the undo stack is put back and the layer's `revision` is no term.
 - **Difference from the check's wording:** the pixel hash is no term, so the check holds only where a cancel empties a layer.
+
+## 8. Paint mode and shape mode
+
+- **Each mode key pressed in the other mode: done, and recorded differently from the check's wording.**
+  - Tests: "row 8: the mode keys pressed in paint mode over the canvas", and the same for the layers and for shape mode, four sessions in all.
+  - Each session presses every binding that has a `when`, in both modes, with the pointer over the canvas or over a row of the Layers list. That is the screen keymap's `[`, `]`, S, R, E and L, and the 11 keys of the shape mode's keymap, so every condition is pressed on both sides.
+  - In the other mode the record says the screen keymap took each key, with no command, and nothing ran. That is the inert binding F5 and F7 added. In its own mode each key is taken by its binding and runs its command, or refuses it.
+  - Taking the inert bindings out of `screen_keys.ts` fails all four tests.
+- **Difference from the check's wording:** the check says "taken by nothing". Since F5 and F7 an inert binding of the screen keymap takes the key, and the record names it.
+- **Seen on the way:** one session of about 180 inputs stalled at random inputs past the hundredth. The record waited on a screen update pass that began and never ended. Four sessions of about 18 inputs each settle every time. This was not looked into further.
