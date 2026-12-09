@@ -21,7 +21,11 @@ function app() {
   const state = new PaintAppState();
   const ctx = state.ctx as unknown as ContextLike;
   const asked: (DiscardKind | "closed")[] = [];
-  setDiscardQuestion({ ask: (kind) => asked.push(kind), close: () => asked.push("closed") });
+  setDiscardQuestion({
+    ask: (kind) => asked.push(kind),
+    close: () => asked.push("closed"),
+    openAt: () => false,
+  });
   // the toolpaths each run reaches the stack with, the library's queued ones included
   const ran: string[] = [];
   const execTool = state.toolstack.execTool.bind(state.toolstack);

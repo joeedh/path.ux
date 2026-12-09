@@ -7,6 +7,7 @@ import {
   IGNORED_PRESS,
   notFact,
   REFUSAL_WRITES,
+  unlessBlocked,
   type GestureTable,
 } from "../core/gestures";
 import { PaintIcons } from "../core/icon_ids";
@@ -34,7 +35,7 @@ export const PAINT_GESTURES: GestureTable = {
   machine      : "canvas.paint",
   mode         : "PAINT",
   initial      : IDLE,
-  rows: [
+  rows: unlessBlocked([
     ...PAN_ROWS,
     {
       name   : "stroke.press",
@@ -54,7 +55,7 @@ export const PAINT_GESTURES: GestureTable = {
     },
     IGNORED_PRESS,
     ...STROKE_ROWS,
-  ],
+  ]),
   writes: {
     ...REFUSAL_WRITES,
     // a pan moves the view of its own canvas, and Escape puts it back

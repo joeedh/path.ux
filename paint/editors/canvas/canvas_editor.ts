@@ -11,6 +11,7 @@ import {
   type IContextBase,
   type Label,
   type ToolOp,
+  type ToolStack,
 } from "path.ux";
 
 import type { CanvasView, CanvasViewHost } from "./canvas_view";
@@ -22,6 +23,7 @@ import { describeIconEnum, setHotkeyText } from "../button_text";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import type { ViewTransform } from "../../render/view_render";
+import { questionOpenAt } from "../../ops/unsaved_ops";
 import { ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
 import type { StrokeHost } from "../../ops/stroke";
 import {
@@ -103,6 +105,8 @@ paint.CanvasEditor {
   private _headerMode: number | undefined;
   // each mode's keymap as this canvas's own, by the mode's keymap
   private readonly _modeKeys = new Map<KeyMap, KeyMap>();
+  // the run of the gesture this canvas last started, which holds a press it drops while open
+  private _run: GestureRun | undefined;
 
   constructor() {
     super();
@@ -110,8 +114,32 @@ paint.CanvasEditor {
     // named, so that it reads as the same keymap where Layers returns it (F6)
     this.keymap = canvasKeymap(new KeyMap(canvasKeys(), "paint_canvas.keymap"), this);
 
+    // a dropped press leaves the canvas in use as it was
     // raw-listener: marks the canvas in use, as any press in an area does for in_use.ts
-    this.addEventListener("pointerdown", () => this.markInUse(), { capture: true });
+    this.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!this.pressBlocked(e)) {
+          this.markInUse();
+        }
+      },
+      { capture: true }
+    );
+  }
+
+  /**
+   * Whether something else holds the app at the press `e`, so that it starts nothing: a gesture
+   * on any canvas, the toolstack's lock held or queued, or the question before New or Open.
+   * The gesture probe's `blockedNow` reads the same condition its own way, and on purpose: a probe
+   * that called this could never disagree with it.
+   */
+  pressBlocked(e: PointerEvent): boolean {
+    // the paint app's toolstack is always a ToolStack, and ContextLike's IToolStack lacks these fields
+    const stack = (this.ctx as unknown as ContextLike | undefined)?.toolstack as
+      ToolStack | undefined;
+    const busy =
+      stack !== undefined && (stack.modal_running || stack.locked || stack.lockQueueLength > 0);
+    return busy || questionOpenAt(e);
   }
 
   /** Makes this canvas the one commands act on, after a press, a wheel turn or a key over it. */
@@ -321,6 +349,7 @@ paint.CanvasEditor {
 
   runGesture(op: GestureOp, e: PointerEvent, press: GesturePress) {
     op.press = press;
+    this._run = press.run;
     this.runTool(op, e, press);
   }
 
@@ -333,11 +362,25 @@ paint.CanvasEditor {
     // the press starts a run of the mode's machine on this canvas, whichever row it takes
     const [x, y] = this.view.eventToView(e);
     const target = this.pick(x, y);
+    const blocked = this.pressBlocked(e);
     const facts = {
-      "pointer.button": e.button === 0 ? "left" : e.button === 1 ? "middle" : "other",
-      "pointer.space" : this._spaceDown,
-      "pointer.target": target.kind,
+      "pointer.button" : e.button === 0 ? "left" : e.button === 1 ? "middle" : "other",
+      "pointer.space"  : this._spaceDown,
+      "pointer.target" : target.kind,
+      "pointer.blocked": blocked,
     };
+
+    if (blocked) {
+      // the press is ignored (F24, F25), or held by a gesture still open on this canvas
+      e.preventDefault();
+      const open = this._run;
+      if (open?.table === mode.gestures && open.state !== open.table.initial) {
+        open.hold("press", () => facts, e);
+      } else {
+        new GestureRun(mode.gestures, this._area_id).take(IGNORED_PRESS.name, () => facts, e);
+      }
+      return;
+    }
     const run = new GestureRun(mode.gestures, this._area_id);
 
     if (e.button === 1 || (e.button === 0 && this._spaceDown)) {

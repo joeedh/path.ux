@@ -33,6 +33,12 @@ interface Input {
   readonly instance: number | undefined;
   /** The state the canvas's machine was in when the event arrived. */
   readonly state: string;
+  /** For a press, whether something else held the app, read here before the canvas heard it. */
+  readonly blocked?: boolean;
+  /** The pointer of a pointer event. */
+  readonly pointerId?: number;
+  /** True for an event of a pointer other than the one whose press started the canvas's gesture. */
+  readonly foreign?: boolean;
   reports: number;
 }
 
@@ -46,6 +52,7 @@ type ProbeApi = {
     path: string
   ): { value: unknown; prop?: { values?: Record<string, unknown> }; dpath?: { data: unknown } };
 };
+type ToolStackLike = { modal_running: boolean; locked: boolean; lockQueueLength: number };
 type ListData = {
   getIter?(api: unknown, owner: unknown): Iterable<unknown>;
   getKey(api: unknown, owner: unknown, item: unknown): unknown;
@@ -68,6 +75,37 @@ function canvases(): CanvasEditor[] {
 function canvasUnder(e: Event): number | undefined {
   const path = e.composedPath();
   return canvases().find((editor) => editor.view && path.includes(editor.view.canvas))?._area_id;
+}
+
+/** Whether the question before New or Open is up: a popup with its Discard button showing. */
+function questionUp(): boolean {
+  const all = (root: ParentNode): Element[] =>
+    Array.from(root.querySelectorAll("*")).flatMap((el) => [
+      el,
+      ...(el.shadowRoot ? all(el.shadowRoot) : []),
+    ]);
+  return Array.from(document.querySelectorAll("screen-popup-x"))
+    .flatMap((popup) => all(popup))
+    .some((el) => {
+      const symbol = Object.getOwnPropertySymbols(el).find((s) => s.description === "uxMeta");
+      const tags = symbol && (el as unknown as Record<symbol, Map<string, unknown>>)[symbol];
+      const tools = [...(tags?.values() ?? [])].flatMap(
+        (tag) => (tag as { tools?: { fullPath?: string }[] }).tools ?? []
+      );
+      return (
+        el.checkVisibility() && tools.some((t) => t.fullPath?.startsWith("paint.discard_and_"))
+      );
+    });
+}
+
+/**
+ * What `pointer.blocked` should be at a press, read from the toolstack and the page. It is written
+ * apart from `CanvasEditor.pressBlocked`, and finds the question by its Discard button rather than
+ * by the press the question noted, so that the two can disagree and the probe can report it.
+ */
+function blockedNow(): boolean {
+  const stack = (ctxOf() as unknown as { toolstack: ToolStackLike }).toolstack;
+  return stack.modal_running || stack.locked || stack.lockQueueLength > 0 || questionUp();
 }
 
 /** Reads a term as the model holds it: a list by its members' keys, an enum by its name. */
@@ -157,6 +195,8 @@ let inputOf = new WeakMap<Event, Input>();
 let machines = new Map<number, { machine: string; state: string; row: string }>();
 /** The canvas each pressed pointer was sent to, which keeps its events while it is down. */
 let pointers = new Map<number, number>();
+/** The pointer whose press started each canvas's open gesture, by Area id. */
+let gesturePointers = new Map<number, number>();
 /** The reports that came after an input on another canvas than theirs. */
 let strays: string[] = [];
 let stopEvents = () => {};
@@ -184,7 +224,18 @@ function onInput(e: Event) {
   } else if (e.type === "pointerup" || e.type === "pointercancel") {
     pointers.delete(e.pointerId);
   }
-  const input = { type: e.type, instance, state: stateOf(instance), reports: 0 };
+  const owner = instance === undefined ? undefined : gesturePointers.get(instance);
+  const input = {
+    type: e.type,
+    instance,
+    state    : stateOf(instance),
+    pointerId: e.pointerId,
+    ...(e.type === "pointerdown" ? { blocked: blockedNow() } : {}),
+    ...(e.type !== "pointerdown" && owner !== undefined && owner !== e.pointerId
+      ? { foreign: true }
+      : {}),
+    reports: 0,
+  };
   inputs.push(input);
   inputOf.set(e, input);
 }
@@ -223,6 +274,15 @@ function onReport(report: GestureReport) {
   }
   const { machine, instance, run, from, on, row, index, to, facts } = report;
   const plain = { machine, instance, run, from, on, row, index, to, facts };
+  const blocked = report.facts["pointer.blocked"];
+  if (report.on === "press" && input?.blocked !== undefined && blocked !== input.blocked) {
+    problems.push(`pointer.blocked is ${String(blocked)}, and the probe read ${input.blocked}`);
+  }
+  if (report.to === IDLE) {
+    gesturePointers.delete(report.instance);
+  } else if (report.from === IDLE && input?.pointerId !== undefined) {
+    gesturePointers.set(report.instance, input.pointerId);
+  }
   const at = input === undefined ? -1 : inputs.indexOf(input);
   records.push({
     report : plain,
@@ -235,9 +295,11 @@ function onReport(report: GestureReport) {
 
 /**
  * The inputs not accounted for. A press on a canvas takes one row, held or not; while the
- * canvas's machine runs a gesture every event of the pointer and every key pressed takes one;
- * a key's release takes none, since no op reports it; and outside a gesture nothing does, since
- * hover, a stray release and the canvas's keys are its raw handlers, which no machine describes.
+ * canvas's machine runs a gesture every event of the pointer that started it and every key
+ * pressed takes one; another pointer's moves and release take none, since the op's modal takes
+ * its own pointer alone; a key's release takes none, since no op reports it; and outside a
+ * gesture nothing does, since hover, a stray release and the canvas's keys are its raw handlers,
+ * which no machine describes.
  */
 function unaccounted(): string[] {
   const out = [...strays];
@@ -246,7 +308,10 @@ function unaccounted(): string[] {
       return;
     }
     const expected =
-      input.type === "pointerdown" || (input.state !== IDLE && input.type !== "keyup") ? 1 : 0;
+      input.type === "pointerdown" ||
+      (input.state !== IDLE && input.type !== "keyup" && input.foreign !== true)
+        ? 1
+        : 0;
     if (input.reports !== expected) {
       out.push(
         `input ${i}, a ${input.type} on canvas ${input.instance} in ${input.state}, took ${input.reports} reports and should take ${expected}`
@@ -264,6 +329,7 @@ function start() {
   strays = [];
   machines = new Map();
   pointers = new Map();
+  gesturePointers = new Map();
   inputOf = new WeakMap();
   stopEvents();
   setActivityTracking(true);
@@ -302,7 +368,8 @@ function tableRows() {
   return CANVAS_GESTURES.flatMap((t) => t.rows.map((row) => `${t.machine} ${row.name}`));
 }
 
-type Plant = "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" | "late" | "held";
+type Plant =
+  "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" | "late" | "held" | "keyed";
 
 /**
  * Plants one error, so that a test can show the checks catch it: a row whose target state is
@@ -311,6 +378,7 @@ type Plant = "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" |
  * widened. `late` is no error: it starts the stroke 150 ms after its press, as a `canRun` that
  * answers late would, so the press is reported after the events that follow it. `held` starts it
  * once the next pointer move has been dispatched, so that move always comes before the report.
+ * `keyed` starts it inside the dispatch of the next key pressed.
  */
 function plant(which: Plant) {
   const row = (table: GestureTable, name: string) =>
@@ -322,6 +390,14 @@ function plant(which: Plant) {
       return new Promise<void>((resolve) => setTimeout(resolve, 150)).then(() =>
         started.call(this, ctx)
       );
+    };
+  } else if (which === "keyed") {
+    const started = StrokeOp.prototype.modalStart;
+    StrokeOp.prototype.modalStart = function (this: StrokeOp, ctx: ContextLike) {
+      return new Promise<void>((resolve) => {
+        // raw-listener: the plant waits for the key, and takes nothing from it
+        window.addEventListener("keydown", () => resolve(), { once: true });
+      }).then(() => started.call(this, ctx));
     };
   } else if (which === "held") {
     const started = StrokeOp.prototype.modalStart;

@@ -13,6 +13,9 @@ import {
   type GestureSession,
 } from "./uxmodel_recorder_gestures";
 import { readModel, report, traceFindings } from "./uxmodel_recorder_session";
+import { quietPress } from "./uxmodel_rules";
+import { runRules } from "./uxmodel_run";
+import { check } from "../../scripts/uxmodel/check";
 import { openReader } from "./uxmodel_states";
 
 // The recorder on canvas gestures: each session recorded with the gesture probe listening, the
@@ -233,45 +236,35 @@ type LockWindow = {
   letGo(): void;
 };
 
+// the lock is the toolstack's own (toolstack.ts, private); the session holds it over a press, and
+// lets it go before the release, so that the press's record settles and is compared
 const LOCK_BUSY: GestureSession = {
   drive: async (page: Page) => {
     const at = await docToPage(page, 300, 300);
+    // the hover settles first, so that the press's state before is one that settled
+    await page.mouse.move(at.x, at.y);
+    await nextFrames(page);
     await page.evaluate(() => {
       const w = window as unknown as LockWindow;
       void w.C.toolstack.protect(
-        "pinned fault",
+        "a held lock",
         () => new Promise<void>((resolve) => (w.letGo = resolve))
       );
     });
-    await page.mouse.move(at.x, at.y);
     await page.mouse.down();
+    await page.evaluate(() => (window as unknown as LockWindow).letGo());
+    await nextFrames(page);
     await page.mouse.move(at.x + 40, at.y);
     await page.mouse.up();
-    await page.evaluate(() => (window as unknown as LockWindow).letGo());
-    await page.waitForFunction(() => (window as unknown as LockWindow).C.toolstack.modal_running);
     await nextFrames(page);
-    // the stroke waits for a release that has already happened; Escape ends it
-    await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);
     return [0];
   },
 };
 
-/**
- * The lock-busy click, with a key pressed while the stroke waits; the lock frees inside that
- * key's dispatch, as an app's own key handler finishing the locked work would free it.
- */
-const LOCK_BUSY_KEY: GestureSession = {
+/** A click whose stroke starts inside the dispatch of the key pressed after it (the `keyed` plant). */
+const KEYED: GestureSession = {
   drive: async (page: Page) => {
     const at = await docToPage(page, 300, 300);
-    await page.evaluate(() => {
-      const w = window as unknown as LockWindow;
-      void w.C.toolstack.protect(
-        "pinned fault",
-        () => new Promise<void>((resolve) => (w.letGo = resolve))
-      );
-      window.addEventListener("keydown", () => w.letGo(), { once: true });
-    });
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 40, at.y);
@@ -288,8 +281,10 @@ const LOCK_BUSY_KEY: GestureSession = {
 // the stroke's start is reported inside the key's dispatch; it is recorded once that dispatch is
 // over, so the key keeps the command it ran and what it changed, and the late row follows it
 test("a late report that comes inside another input's dispatch", async ({ page }) => {
-  const recorded = await recordSession(page, schema, "lock busy, a key", LOCK_BUSY_KEY);
-  report("lock busy, a key", recorded.done);
+  const recorded = await recordSession(page, schema, "a stroke started by a key", KEYED, {
+    probe: "keyed",
+  });
+  report("a stroke started by a key", recorded.done);
   expect(gestureDisagreements(recorded)).toEqual([]);
   const { trace, notes } = recorded.done;
   const press = trace.findIndex((e) => e.input.startsWith("pointer down"));
@@ -305,64 +300,61 @@ test("a late report that comes inside another input's dispatch", async ({ page }
   expect(trace[key + 1].notified).not.toContain("tools.brush.radius");
 });
 
-// a second press while a gesture is open starts a second run from idle on the same canvas, so the
-// trace's steps for that canvas do not chain, and the checker says so twice
+// A second pointer's press while a gesture is open is held by the open run, and its moves and
+// release reach no op. The recorder knows the press by its pointer but not the moves after it,
+// so it names no taker for them, and the checker leaves them unverified (fix list question 4)
 for (const [name, session] of Object.entries(SECOND_POINTER)) {
-  test(`FAULT: the checker finds the pinned fault in its trace: ${name}`, async ({ page }) => {
+  test(`F24: the checker finds a second pointer's press held, and nothing changed: ${name}`, async ({
+    page,
+  }) => {
     const recorded = await recordSession(page, schema, name, session);
     report(name, recorded.done);
-    const found = violated(recorded.done);
-    console.log(JSON.stringify({ session: name, violated: found }));
     expect(gestureDisagreements(recorded)).toEqual([]);
-    const machines = found.filter((f) => f.startsWith("conformance.machines "));
-    expect(machines).toHaveLength(2);
-    expect(machines[0]).toMatch(
-      /pointer down .*starts in idle, and the step before it for that copy \(input \d+\) ended in (stroking|moving)/
-    );
-    expect(machines[1]).toMatch(
-      /starts in (stroking|moving), and the step before it for that copy \(input \d+\) ended in idle/
-    );
+    const { trace } = recorded.done;
+    const presses = trace.filter((e) => e.input.startsWith("pointer down"));
+    expect(presses).toHaveLength(2);
+    expect(presses[1]).toMatchObject({
+      takenBy: expect.stringMatching(/^machine canvas\./),
+      ran    : false,
+    });
+    expect(presses[1].step).toBeUndefined();
+    const second = trace.slice(trace.indexOf(presses[1]) + 1).filter((e) => e.step === undefined);
+    expect(second.map((e) => e.input.split(" ").slice(0, 2).join(" "))).toEqual([
+      "pointer move",
+      "pointer up",
+    ]);
+    for (const e of second) {
+      expect(e.takenBy).toMatch(
+        /^unknown the machine canvas\.\w+ holds the gesture, and noted nothing/
+      );
+    }
+    const found = traceFindings(recorded.done.model, recorded.done.trace).findings;
+    expect(found.filter((f) => f.status === "violated" && f.tier === "trace")).toEqual([]);
   });
 }
 
-// The stroke starts once the lock frees, after the release has passed, and its press row is
-// recorded then, as a record of its own; the machine is in stroking from there with no button
-// held, until Escape. Two quick clicks while a stroke is slow to start leave strokes stuck the
-// same way
-test("FAULT: a click while the toolstack's lock is busy", async ({ page }) => {
+// the press while the lock is held is ignored, so no stroke starts once the lock frees, and the
+// press is held to paint.quiet-press.start
+test("F25: a click while the toolstack's lock is busy is ignored", async ({ page }) => {
   const recorded = await recordSession(page, schema, "lock busy", LOCK_BUSY);
   report("lock busy", recorded.done);
   expect(gestureDisagreements(recorded)).toEqual([]);
   const { trace } = recorded.done;
   const press = trace.findIndex((e) => e.input.startsWith("pointer down"));
-  const release = trace.findIndex((e) => e.input.startsWith("pointer up"));
-  const started = trace.findIndex((e) => e.input.startsWith("other gesture "));
-  expect(trace[press].step).toBeUndefined();
-  expect(trace[release].owners.after).toEqual({});
-  expect(started).toBeGreaterThan(release);
-  expect(trace[started].step?.to).toBe("stroking");
-  // the stroke's push onto the undo stack lands in the release's record, which therefore waits
-  // on the stroke, so the cancel's restore is compared with no state it can trust; whether it
-  // also still owes an update pass depends on how many of the screen's passes ran before the click
-  expect(trace[release].settled).toBe(false);
-  expect(trace[release].waitingOn?.[0]).toEqual({ kind: "tool", command: "paint.stroke" });
-  expect(trace[release].waitingOn?.slice(1)).toEqual(
-    (trace[release].waitingOn ?? []).length > 1
-      ? [{ kind: "timer", name: "the screen's update pass" }]
-      : []
+  expect(trace[press].step).toMatchObject({ from: "idle", to: "idle" });
+  expect(trace[press].command).toBeUndefined();
+  expect(trace.some((e) => e.input.startsWith("other gesture "))).toBe(false);
+  expect(trace.map((e) => e.owners.after)).toEqual(trace.map(() => ({})));
+  const found = traceFindings(recorded.done.model, recorded.done.trace).findings;
+  expect(found.filter((f) => f.status === "violated" && f.tier === "trace")).toEqual([]);
+  // the narrowed quiet-press rules run with the review's rule set; the press is held to them
+  const { model } = recorded.done;
+  const quiet = check(model, runRules(model, quietPress(model)), { trace }).filter(
+    (f) => f.rule === "paint.quiet-press.start"
   );
-  console.log(
-    JSON.stringify({
-      session : "lock busy",
-      records: trace.map(
-        (e, i) =>
-          `${i} ${e.input} | ${e.takenBy.slice(0, 70)} | ${e.step === undefined ? "-" : `${e.step.from}->${e.step.to}`} | ${JSON.stringify(e.owners.before)}->${JSON.stringify(e.owners.after)}`
-      ),
-      findings: traceFindings(recorded.done.model, recorded.done.trace)
-        .findings.filter((f) => f.status !== "observed" && f.tier === "trace")
-        .map((f) => `${f.status} ${f.rule}: ${f.message}`),
-    })
-  );
+  expect(quiet.map((f) => `${f.status} ${f.rule} ${f.subject}`)).toEqual([
+    "observed paint.quiet-press.start trace",
+  ]);
 });
 
 type EffectsWindow = {

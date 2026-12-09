@@ -9,14 +9,6 @@ export interface Expected {
 }
 
 // the reasons shared by many results
-const SECOND_STROKE =
-  'true of the app: a second pointer\'s press starts a second run of the machine from idle while the first is out of it; pinned by "FAULT: a second pointer during a stroke starts a second stroke" (faults_pinned.spec.ts)';
-const SECOND_PICK =
-  'true of the app: a second pointer\'s press starts a second run of the machine from idle while the first is out of it; pinned by "FAULT: a second pointer during a pick drags a second shape" (faults_pinned.spec.ts)';
-const STUCK_STROKE =
-  'true of the app: a stroke whose start comes after its release stays in stroking, and the next late start begins a second run from idle; pinned by "FAULT: a click while the toolstack\'s lock is busy leaves a stroke running with no button held" (faults_pinned.spec.ts)';
-const PICK_UNSETTLED =
-  "true of the app and honestly withheld: the second pointer's release closed before its change was drawn, so the panel was not yet rebuilt; the record says it had not settled";
 const RELEASE_UNDRAWN =
   "true of the app and honestly withheld: the release closed when the key came, before the shape's panel was drawn; the record says it had not settled, and the key waited for the drawing";
 
@@ -41,8 +33,6 @@ function panelWithheld(input: number, reason: string): Record<string, string> {
     ])
   );
 }
-const SECOND_RUN =
-  "the trace's steps for one canvas do not form one run, which is the pinned second-pointer fault showing a second time";
 
 /** The results every session gives, from the model alone, and the model's problems. */
 export const STATIC: Expected & { readonly problems?: Readonly<Record<string, string>> } = {
@@ -53,34 +43,5 @@ export const STATIC: Expected & { readonly problems?: Readonly<Record<string, st
 /** Each session's own results, by the name its trace is written under. */
 export const RESULTS: Readonly<Record<string, Expected>> = {
   "settle-create-then-key": { withdrawn: panelWithheld(6, RELEASE_UNDRAWN) },
-  "settle-pick-then-key": { withdrawn: panelWithheld(6, RELEASE_UNDRAWN) },
-  "gesture-a-second-pointer-during-a-pick": {
-    violated: {
-      "conformance.machines machines: input 6 (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input 5) ended in moving":
-        SECOND_PICK,
-      "conformance.machines machines: input 9 (pointer up paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in moving, and the step before it for that copy (input 8) ended in idle":
-        SECOND_RUN,
-    },
-    withdrawn: panelWithheld(8, PICK_UNSETTLED),
-  },
-  "gesture-a-second-pointer-during-a-stroke": {
-    violated: {
-      "conformance.machines machines: input 3 (pointer down paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input 2) ended in stroking":
-        SECOND_STROKE,
-      "conformance.machines machines: input 6 (pointer move paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in stroking, and the step before it for that copy (input 5) ended in idle":
-        SECOND_RUN,
-    },
-  },
-  "gesture-a-touch-press-while-the-mouse-stroke-starts-late": {
-    violated: {
-      "conformance.machines machines: input 5 (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input 4) ended in stroking":
-        STUCK_STROKE,
-    },
-  },
-  "gesture-two-quick-clicks-each-stroke-started-late": {
-    violated: {
-      "conformance.machines machines: input 7 (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input 6) ended in stroking":
-        STUCK_STROKE,
-    },
-  },
+  "settle-pick-then-key"  : { withdrawn: panelWithheld(6, RELEASE_UNDRAWN) },
 };

@@ -12,20 +12,25 @@ import { gestureListener, type GestureFacts } from "./gesture_report";
  */
 export const GESTURE_FACTS = {
   /** The button pressed: 0 is left and 1 is middle, and every other button is other. */
-  "pointer.button": ["left", "middle", "other"],
+  "pointer.button" : ["left", "middle", "other"],
   /**
    * The canvas's `_spaceDown` at the press: set by a Space keydown the canvas heard, cleared by
    * any Space keyup or a window blur. A Space pressed while a modal op holds the keys is missed.
    */
-  "pointer.space" : "bool",
+  "pointer.space"  : "bool",
   /** What the canvas's `pick` found under the press. */
-  "pointer.target": ["none", "canvas", "shape"],
+  "pointer.target" : ["none", "canvas", "shape"],
   /** Whether Shift was held at the release. */
-  "pointer.shift" : "bool",
+  "pointer.shift"  : "bool",
   /** Whether the pointer has moved past `CLICK_DISTANCE` since the press, at any time. */
-  "drag.past"     : "bool",
+  "drag.past"      : "bool",
   /** Whether a box selection's rectangle touches a shape of the active layer, at the release. */
-  "box.hits"      : "bool",
+  "box.hits"       : "bool",
+  /**
+   * Whether something else held the app at the press: a gesture running on any canvas, the
+   * toolstack's lock held or queued, or the question before New or Open up (F24, F25).
+   */
+  "pointer.blocked": "bool",
 } as const;
 
 export type FactName = keyof typeof GESTURE_FACTS;
@@ -89,6 +94,8 @@ export const fact = (name: FactName, is: string | boolean): Guard => ({ fact: na
 /** Builds a guard that a fact does not have a value. */
 export const notFact = (name: FactName, is: string | boolean): Guard => ({ not: fact(name, is) });
 
+const UNBLOCKED: Guard = { fact: "pointer.blocked", is: false };
+
 /** The row a press takes when no other row out of the start state does: it is ignored. */
 export const IGNORED_PRESS: GestureRow = {
   name: "press.ignored",
@@ -96,6 +103,18 @@ export const IGNORED_PRESS: GestureRow = {
   on  : "press",
   to  : IDLE,
 };
+
+/**
+ * `rows` with `pointer.blocked` false added to the guard of every press row but `press.ignored`,
+ * so that a press while something else holds the app is ignored (F24, F25).
+ */
+export function unlessBlocked(rows: readonly GestureRow[]): GestureRow[] {
+  return rows.map((row) =>
+    row.on !== "press" || row === IGNORED_PRESS
+      ? row
+      : { ...row, when: row.when === undefined ? UNBLOCKED : all(UNBLOCKED, row.when) }
+  );
+}
 
 /** What `refusal.show` writes: the reason a refused press puts in the status line. */
 export const REFUSAL_WRITES = { "refusal.show": ["lastRefusal"] } as const;

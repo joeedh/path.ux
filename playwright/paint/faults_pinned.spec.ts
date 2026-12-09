@@ -1,7 +1,16 @@
 import { type Page } from "@playwright/test";
 
 import { docToPage, expect, memoryPickers, nextFrames, openApp, screenPasses, test } from "./app";
-import { finish, rows, type Finished, run, shapeSetup, startProbe, touchScreen } from "./gestures";
+import {
+  finish,
+  plant,
+  rows,
+  type Finished,
+  run,
+  shapeSetup,
+  startProbe,
+  touchScreen,
+} from "./gestures";
 import {
   canvasViews,
   commandAt,
@@ -104,14 +113,11 @@ test("FAULT: only the name text takes the double-click that renames a layer", as
   await expect(page.locator("paint-layer-list-x input")).toHaveCount(1);
 });
 
-// A second pointer pressed on the canvas during a gesture starts a second gesture beside the
-// first. The pointer modal of the first op captures only its own pointer and the keys, so the
-// second press reaches the canvas's raw pointerdown listener, which starts a run of the mode's
-// machine with no check for one in progress, and the toolstack runs a second modal op. It should
-// be held: the table has no press row out of any state but idle. The gesture probe keeps one
-// machine state for each canvas, so both sessions fail its table check, as pinned here
+// F24 and F25: a press while something else holds the app starts nothing. A second pointer's
+// press during a gesture is held by the gesture's run, and its moves and release reach no op,
+// since the op's pointer modal takes its own pointer alone
 
-test("FAULT: a second pointer during a stroke starts a second stroke", async ({ page }) => {
+test("F24: a second pointer during a stroke starts nothing", async ({ page }) => {
   await openReader(page);
   const touch = await touchScreen(page);
   await startProbe(page);
@@ -131,29 +137,19 @@ test("FAULT: a second pointer during a stroke starts a second stroke", async ({ 
   expect(rows(done)).toEqual([
     "canvas.paint stroke.press",
     "canvas.paint stroke.move",
-    // should be held, with no op started
-    "canvas.paint stroke.press",
-    "canvas.paint stroke.move",
-    "canvas.paint stroke.release",
-    // the first stroke goes on, on a machine the second has put back in idle
+    "canvas.paint held press",
     "canvas.paint stroke.move",
     "canvas.paint stroke.release",
   ]);
-  const [area] = done.areas;
-  expect(done.records.flatMap((r) => r.problems)).toEqual([
-    `canvas ${area} is in stroking, and stroke.press was reported from idle`,
-    `canvas ${area} is in idle, and stroke.move was reported from stroking`,
-  ]);
-  expect(done.unaccounted).toEqual([
-    `input 6, a pointermove on canvas ${area} in idle, took 1 reports and should take 0`,
-  ]);
+  expect(done.records.flatMap((r) => r.problems)).toEqual([]);
+  expect(done.unaccounted).toEqual([]);
   expect(done.events.filter((e) => e.phase === "start").map((e) => e.toolpath)).toEqual([
     "paint.stroke",
-    "paint.stroke",
   ]);
+  expect(await toolstack(page)).toEqual({ cur: 0, length: 1 });
 });
 
-test("FAULT: a second pointer during a pick drags a second shape", async ({ page }) => {
+test("F24: a second pointer during a pick drags nothing", async ({ page }) => {
   await openReader(page);
   await shapeSetup(page);
   await run(page, "shape.add(x1=300 y1=100 x2=400 y2=200)");
@@ -183,62 +179,214 @@ test("FAULT: a second pointer during a pick drags a second shape", async ({ page
     "canvas.shape pick.moving.move",
     "canvas.shape pick.moving.move",
     "canvas.shape pick.moving.move",
-    // should be held, with no op started and the second shape left where it is
-    "canvas.shape pick.press",
-    "canvas.shape pick.move.drag",
-    "canvas.shape pick.moving.release",
+    "canvas.shape held press",
     "canvas.shape pick.moving.release",
   ]);
-  const [area] = done.areas;
-  expect(done.records.flatMap((r) => r.problems)).toEqual([
-    `canvas ${area} is in moving, and pick.press was reported from idle`,
-    `canvas ${area} is in idle, and pick.moving.release was reported from moving`,
-  ]);
-  expect(done.unaccounted).toEqual([
-    `input 9, a pointerup on canvas ${area} in idle, took 1 reports and should take 0`,
-  ]);
+  expect(done.records.flatMap((r) => r.problems)).toEqual([]);
+  expect(done.unaccounted).toEqual([]);
   const ran = done.events.filter((e) => e.phase === "start").map((e) => e.toolpath);
-  expect(ran.filter((path) => path === "shape.translate")).toHaveLength(2);
-  // both shapes moved
+  expect(ran.filter((path) => path === "shape.translate")).toHaveLength(1);
+  // the first shape moved, and the second stayed where it was
   const after = await at();
-  expect(after.map((p, i) => p[0] !== before[i][0] || p[1] !== before[i][1])).toEqual([true, true]);
+  expect(after.map((p, i) => p[0] !== before[i][0] || p[1] !== before[i][1])).toEqual([
+    true,
+    false,
+  ]);
 });
 
-test("FAULT: a click while the toolstack's lock is busy leaves a stroke running with no button held", async ({
-  page,
-}) => {
-  await openReader(page);
-  await startProbe(page);
-  const at = await docToPage(page, 300, 300);
+type DropWindow = LockWindow & {
+  C: {
+    lastRefusal: string;
+    canvas: { _area_id: number };
+    api: { getValue(ctx: unknown, path: string): unknown };
+  };
+};
 
-  // the lock is the toolstack's own (toolstack.ts:202, private); a test holds it until it lets go
-  await page.evaluate(() => {
+/** What a dropped press must leave as it was. */
+function untouched(page: Page) {
+  return page.evaluate(() => {
+    const C = (window as unknown as DropWindow).C;
+    const { cur, length } = (C as unknown as FaultWindow["C"]).toolstack;
+    return {
+      cur,
+      length,
+      unsaved  : C.api.getValue(C, "doc.unsaved"),
+      refusal  : C.lastRefusal,
+      inUse    : C.canvas._area_id,
+      selection: `${String(C.api.getValue(C, "doc.selectionCount"))} ${String(C.api.getValue(C, "doc.activeShape"))}`,
+      modal    : C.toolstack.modal_running,
+    };
+  });
+}
+
+/** Holds the toolstack's lock (toolstack.ts, private) until `letGo`. */
+function holdLock(page: Page) {
+  return page.evaluate(() => {
     const w = window as unknown as LockWindow;
     void w.C.toolstack.protect(
-      "pinned fault",
+      "a held lock",
       () => new Promise<void>((resolve) => (w.letGo = resolve))
     );
   });
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.down();
-  await page.mouse.move(at.x + 40, at.y);
-  await page.mouse.up();
-  await page.evaluate(() => (window as unknown as LockWindow).letGo());
-  await page.waitForFunction(() => (window as unknown as LockWindow).C.toolstack.modal_running);
-  await nextFrames(page);
+}
 
-  // the press and the release both came before modalStart, so the stroke starts once the lock
-  // is free and waits for a release that has already happened; it should see the button is up
-  // and end at once, or not start. The press's report comes after the release and names the press
-  const done = await page.evaluate(() => (window as unknown as LockWindow).gestureProbe.finish());
-  expect(rows(done)).toEqual(["canvas.paint stroke.press"]);
-  const [area] = done.areas;
-  expect(done.end).toEqual([`canvas ${area} ended in stroking, where stroke.press left it`]);
-  expect(done.records.map((r) => r.input)).toEqual([1]);
+// the press is dropped, not queued: nothing starts once the lock frees, on the canvas not in use
+// as on the one in use, and a press on a locked layer shows no refusal
+test("F25: a click while the toolstack's lock is busy starts nothing and changes nothing", async ({
+  page,
+}) => {
+  await openReader(page);
+  await splitCanvas(page);
+  await startProbe(page);
+  const before = await untouched(page);
+  expect(before).toMatchObject({ unsaved: false, refusal: "", modal: false });
+  const areas = (await canvasViews(page)).map((v) => v.areaId);
+  const other = areas.findIndex((id) => id !== before.inUse);
+
+  for (const n of [other, 1 - other]) {
+    const at = await docToPage(page, 300, 300, n);
+    await page.mouse.move(at.x, at.y);
+    await holdLock(page);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 40, at.y);
+    await page.mouse.up();
+    await page.evaluate(() => (window as unknown as LockWindow).letGo());
+    await screenPasses(page);
+    expect(await untouched(page)).toEqual(before);
+  }
+  const done = await finish(page);
+  expect(rows(done)).toEqual(["canvas.paint press.ignored", "canvas.paint press.ignored"]);
+  expect(done.records.flatMap((r) => r.problems)).toEqual([]);
   expect(done.unaccounted).toEqual([]);
 
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);
+  await row(page, await activeLayer(page))
+    .locator('[data-toggle="locked"]')
+    .click();
+  await screenPasses(page);
+  const locked = await untouched(page);
+  const at = await docToPage(page, 300, 300, 1 - other);
+  await page.mouse.move(at.x, at.y);
+  await holdLock(page);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.evaluate(() => (window as unknown as LockWindow).letGo());
+  await screenPasses(page);
+  expect(await untouched(page)).toEqual(locked);
+});
+
+// a press on one canvas during a pan on the other, on a shape it would pick, picks nothing and
+// leaves the canvas in use; once the pan ends, the same press picks the shape
+test("F24: a press on another canvas during a gesture starts nothing and changes nothing", async ({
+  page,
+}) => {
+  await openApp(page);
+  await shapeSetup(page);
+  await splitCanvas(page);
+  const touch = await touchScreen(page);
+  const before = await untouched(page);
+  const inUse = before.inUse;
+  const pan = (await canvasViews(page)).findIndex((v) => v.areaId === inUse);
+  const other = 1 - pan;
+  const from = await docToPage(page, 400, 400, pan);
+  const shape = await docToPage(page, 150, 150, other);
+
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(from.x + 30, from.y, { steps: 3 });
+  await touch.start(shape);
+  await touch.move({ x: shape.x + 20, y: shape.y + 20 });
+  await touch.end();
+  await screenPasses(page);
+  expect(await untouched(page)).toEqual({ ...before, modal: true });
+  await page.mouse.up({ button: "middle" });
+  await screenPasses(page);
+  expect(await untouched(page)).toEqual(before);
+
+  await touch.start(shape);
+  await touch.end();
+  await screenPasses(page);
+  const after = await untouched(page);
+  expect(after.selection).not.toEqual(before.selection);
+  expect(after.inUse).not.toEqual(inUse);
+});
+
+// No route in the app starts a stroke after its own release; the `late` plant does. The stroke
+// then holds the modal with no button down, and every canvas drops presses until that pointer is
+// released again: the next click's press is ignored, and its move and release end the stroke
+test("PLANTED: a stroke started after its release blocks every canvas until the next release", async ({
+  page,
+}) => {
+  await openReader(page);
+  await splitCanvas(page);
+  await plant(page, "late");
+  await startProbe(page);
+  const before = await untouched(page);
+  const views = await canvasViews(page);
+  const n = views.findIndex((v) => v.areaId === before.inUse);
+  const first = await docToPage(page, 300, 300, n);
+  const other = await docToPage(page, 300, 300, 1 - n);
+  await page.mouse.move(first.x, first.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await screenPasses(page);
+  const stuck = { ...before, cur: 0, length: 1, unsaved: true, modal: true };
+  expect(await untouched(page)).toEqual(stuck);
+
+  await page.mouse.move(other.x, other.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await screenPasses(page);
+  expect(await untouched(page)).toEqual({ ...stuck, modal: false });
+  const done = await finish(page);
+  expect(rows(done)).toEqual([
+    "canvas.paint stroke.press",
+    "canvas.paint stroke.move",
+    "canvas.paint press.ignored",
+    "canvas.paint stroke.release",
+  ]);
+  expect(done.records.flatMap((r) => r.problems)).toEqual([]);
+  expect(done.unaccounted).toEqual([
+    `stroke.move on canvas ${before.inUse} came after a pointermove on canvas ${views[1 - n].areaId}`,
+    `stroke.release on canvas ${before.inUse} came after a pointerup on canvas ${views[1 - n].areaId}`,
+  ]);
+});
+
+// F24 guards presses only: onViewWheel (canvas_editor.ts) zooms and marks its canvas in use with
+// no look at pointer.blocked, so a wheel over the other canvas during a stroke zooms that canvas
+// and moves the canvas in use while the stroke runs; the stroke ends as it would alone
+test("FAULT: a wheel over another canvas during a stroke zooms it and takes the canvas in use", async ({
+  page,
+}) => {
+  await openApp(page);
+  await splitCanvas(page);
+  const before = await untouched(page);
+  const views = await canvasViews(page);
+  const stroke = views.findIndex((v) => v.areaId === before.inUse);
+  const other = 1 - stroke;
+  const from = await docToPage(page, 300, 300, stroke);
+  const over = await docToPage(page, 300, 300, other);
+
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 30, from.y, { steps: 3 });
+  await nextFrames(page);
+  // the held mouse goes on to the other canvas, where the wheel turns; the stroke holds the moves
+  await page.mouse.move(over.x, over.y, { steps: 3 });
+  await page.mouse.wheel(0, -100);
+  await screenPasses(page);
+  const during = await untouched(page);
+  expect(during.modal).toBe(true);
+  expect(during.inUse).toBe(views[other].areaId);
+  expect((await canvasViews(page))[other].zoom).toBeGreaterThan(views[other].zoom);
+
+  await page.mouse.up();
+  await screenPasses(page);
+  // the stroke is the one step: a zoom is no step
+  const after = await untouched(page);
+  expect(after).toMatchObject({ modal: false, length: before.length + 1, cur: before.cur + 1 });
+  expect(after.inUse).toBe(views[other].areaId);
+  expect((await canvasViews(page))[stroke].zoom).toBe(views[stroke].zoom);
 });
 
 // A canvas measures its view when it first draws, and a zoom key reads the middle of the view from
@@ -576,15 +724,21 @@ test("FAULT: after an edit and a finished Save, New still asks", async ({ page }
   expect(await question(page)).toMatchObject({ questions: 1, length: 1, unsaved: true });
 });
 
-// group 7's guard drops a press while something else holds the pointer, and the question joins it
-test("FAULT: with the question open, a press on the canvas closes it and starts a stroke", async ({
+// the screen closes the question at a press outside it before the canvas hears the press, which
+// the canvas then drops (F25): the press changes nothing else, and the picture is still unsaved
+test("F25: with the question open, a press on the canvas closes it and starts nothing", async ({
   page,
 }) => {
   await openApp(page);
   await strokeAt(page, 300, 300);
   await page.keyboard.press("Control+o");
   await screenPasses(page);
-  expect(await question(page)).toMatchObject({ questions: 1, length: 1 });
+  expect(await question(page)).toMatchObject({ questions: 1, length: 1, unsaved: true });
+  const before = await untouched(page);
+  await strokeAt(page, 500, 400);
+  expect(await question(page)).toMatchObject({ questions: 0, length: 1, unsaved: true });
+  expect(await untouched(page)).toEqual(before);
+  // the next press is not dropped
   await strokeAt(page, 500, 400);
   expect(await question(page)).toMatchObject({ questions: 0, length: 2 });
 });

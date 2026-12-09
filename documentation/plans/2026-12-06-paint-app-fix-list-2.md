@@ -51,7 +51,7 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   - New has no such window: `app.new()` runs as soon as the lock frees, and nothing waits on the user in between.
 - **`NOT_EDITS`** keeps only the tools that would otherwise mark a picture still to be kept: Save, Save As, Export, the library's Open, the app's New and Open, and the question's Cancel and Discard before Open, which may find the flag clear once a setting was put back (re-review, C8). Review 62 found four entries dead and they were removed: `app.new` and `paint.discard_and_new`, which mark a picture they replace, and `app.undo` and `app.redo`, refused with nothing to undo and otherwise marked by their step.
 - **The sessions** (`playwright/paint/unsaved_question.spec.ts`) record how the question behaves:
-  - Escape closes it. A press outside closes it and still reaches the canvas, so a press on the canvas paints a stroke as it closes the question. That is a fault F23 brings, pinned in `faults_pinned.spec.ts`; group 7's guard, which drops a press while something else holds the pointer, takes in the question.
+  - Escape closes it. A press outside closes it and still reaches the canvas. A press on the canvas painted a stroke as it closed the question until F25 dropped it.
   - A second New or Open while the question is open leaves one question.
   - Ctrl+Z and the mode keys still run beneath it, as they do beneath an open menu, and Discard afterwards still replaces the document.
   - A zoom alone, then New, asks nothing. A stroke, a zoom, then New asks. A zoom, a stroke and its undo, then New asks, as any undo back to the file does.
@@ -68,19 +68,48 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
 
 ### Gestures
 
-**F24 and F25. A press during a gesture or a busy lock starts nothing (steps 4.6 and 4.8).** M.
+**F24 and F25. A press while something else holds the app starts nothing (steps 4.6 and 4.8).** M.
 
-- **The term.** One host term, `gestureBusy`, is true while `toolstack.modal_running` is set, or while the lock is held or queued (`locked`, `lockQueueLength`).
-  - It is exposed on `PaintContext` as a read-only boolean, as `saveRunning` is.
-  - machines.ts adds `{ term: "gestureBusy", is: false }` to the guard of every row with `on: "press"`, centrally (machines.ts:73-82), so every canvas's machine expects what the app does.
-- **The behaviour.** `CanvasEditor.onViewPointerDown` drops the press when `gestureBusy` holds, on any canvas. This is the decision for the busy lock: the press is dropped and not queued.
-- **What a user loses:** a click during a long operation must be repeated.
-- **The trace after the fix.**
-  - A second pointer's press matches no row (the guard is false), so the machine holds it and runs nothing.
-  - Its raw moves still reach the recorder as `move` inputs of the running machine. They match `stroke.move` or the pick's move, whose handler filters by `pointerId` and changes nothing, so `handler-writes` holds.
-  - A new edge spec, "a second pointer during a stroke", pins this reading.
-- **Caveat:** `GestureRun.step` throws on a term guard, because it has no environment (gestures.ts:200-210). Press rows are taken by name (shape_gestures.ts:466), and the probe evaluates guards with one.
-- **Pins:** faults_pinned.spec.ts:108, :150 and :201, and uxmodel_recorder_gestures.spec.ts:311 and :332.
+- **Status: done** on `uxmodel-fix-gestures`, except the parts stopped below.
+- **A fact, not the host term the list planned.** `pointer.blocked` is true while a gesture runs on any canvas, while the toolstack's lock is held or queued, or while the question before New or Open is up. One name fits all three: in each, something else holds the app.
+  - A term would change at the start and end of every gesture. Every gesture command and every row that ends a gesture would then have to declare it written, and the pan's press and release have no handler to declare it.
+  - The screen closes the question at a press outside it before the canvas hears the press. A term read before the press would then change during a press the machine ignores, which `trace.quiet-refusal` reads as a fault.
+  - The probe reads a term when the report comes, which for a stroke is after the op started, so every stroke would fail its own guard.
+  - `pointer.space` is the precedent: a fact that reads the app's state at the press.
+  - The probe checks the fact apart from the canvas: it reads the toolstack, and looks for the question's Discard button, before the canvas hears the press.
+  - The two are written apart on purpose (review 63), since a probe that called `pressBlocked` could never disagree with it. The probe reports a disagreement only in sessions where it listens: the gesture specs and recorded sessions, not the app in use.
+- **The guard, in one place.** `unlessBlocked` (gestures.ts) adds `pointer.blocked` false to every press row of both tables but `press.ignored`.
+  - `house.press-covered` asks that some row take every press out of the start state, so a blocked press takes `press.ignored`.
+  - `paint.quiet-press.start` then holds it to changing nothing but the status line, and it changes nothing at all.
+- **The behaviour.** `CanvasEditor.pressBlocked` decides. `onViewPointerDown` drops the press, and the capture listener does not mark the canvas in use.
+  - On a canvas whose gesture is open, the gesture's run holds the press, since no press row leaves its state. Otherwise the press takes `press.ignored`.
+  - The question notes each press that comes while it is up, ahead of the screen (`DiscardQuestion.openAt`).
+- **The boundary, as recorded.**
+
+  | The press                                                                           | Dropped                                                                      |
+  | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+  | A second pointer during a stroke, a shape draw, a shape move, a box select or a pan | yes, held by the open run                                                    |
+  | On another canvas during a gesture                                                  | yes; the canvas in use and the selection stay                                |
+  | While the lock is held or queued, such as an op slow to start                       | yes; nothing starts when the lock frees, and a locked layer shows no refusal |
+  | On the canvas while the question is up                                              | yes; the screen closes the question, and nothing else changes                |
+  | The next press after any of these, or a press after a gesture's release             | no                                                                           |
+  | During a save, its dialog or its write                                              | no: the save holds no lock, and the stroke is kept                           |
+  | While the Open dialog is up, or its file loads                                      | no: the load is then refused by F23's note, and the stroke is kept           |
+  | A touch on the header's Undo during a stroke                                        | not a canvas press; nothing runs                                             |
+  | A touch on the canvas during a live drag of a number slider                         | never reaches the canvas: the slider's modal takes it, and it ends the drag  |
+
+- **The second pointer**, with a mouse and a touch and with two touches, in each of the five gestures: its press is held, and its moves and release reach no op, since the op's pointer modal takes its own pointer alone. Nothing changes, and the first gesture goes on. CDP cannot lift one of two touches, so there the second lifts with the first.
+- **Question 4 answered: the trace needs no pointer id.** The recorder already keys each press by its pointer (`held`, recorder.ts). It does not use it for what follows: a held press's moves and release are recorded as "the machine holds the gesture, and noted nothing", so they are unverified under `trace.quiet-refusal` and `exclusive-gesture`. None is violated.
+  - **Stopped: the change is the recorder's.** The smallest: when a machine holds a press, mark its pointer in `held`, and record that pointer's moves and release as held by the same machine.
+- **Stopped: a press while an Open's file loads.** The library's `openAppFile` reads and loads with no lock and no word to the app, so the app cannot drop it, and the stroke makes the load refuse.
+  - The smallest library change is an optional `AppState.fileLoading(loading)` hook, called before `platform.readFile` and again when the load ends. `pressBlocked` would read it.
+- **Telling the user is the coordinator's decision, and is not built.** The recommendation is to say nothing for a second pointer or for the question, where the gesture and the closing are the feedback. For the lock, which can be held for seconds, the status line would show "Busy: the click was not used" in the status line, not counted as a refusal.
+- **Not guarded: a wheel over the other canvas during a gesture** (review 63; older than F24). `onViewWheel` zooms that canvas and makes it the canvas in use while the stroke runs. The stroke ends as it would alone. Pinned as a FAULT in `faults_pinned.spec.ts` and on the task list.
+- **A slider drag is no gesture the guard needs** (review 63). It sets no `modal_running`, but its `pushModal` takes every press while it runs, so a touch on the canvas ends the drag and starts nothing. The reviewer's stroke came from a press on the slider's text half, where no drag runs.
+- **Planted: a stroke started after its release** (the `late` plant; no route in the app reaches it). The stroke holds the modal with no button down, so every canvas drops presses until that pointer is released again. The next click's press is ignored, and its move and release end the stroke. Pinned in `faults_pinned.spec.ts`, where it replaces the removed late-stroke pin.
+- **What a user loses:** a click during a long operation, or one that closes the question, must be repeated, and a second finger cannot start a second gesture.
+- **Pins flipped:** the three in `faults_pinned.spec.ts`, the question's, and the two recorder pins. New: the edge spec "a second pointer during a stroke" and two `faults_pinned` sessions, a press on another canvas and a click with the lock held.
+- **Changed only so the app could be described:** the probe tracks the pointer that started each gesture. It gained a `keyed` plant, which replaces the lock in the test of a late report inside a key's dispatch.
 
 ### The layer row
 

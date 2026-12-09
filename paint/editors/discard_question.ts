@@ -33,9 +33,23 @@ export function discardQuestion(
     open?.end();
     open = undefined;
   };
+  // the screen closes the popup at a press outside it before the press reaches its target, so
+  // the presses that came while it was up are noted ahead of the screen
+  const pressedWhileOpen = new WeakSet<Event>();
+  const note = (e: Event) => {
+    if (open?.isConnected) {
+      pressedWhileOpen.add(e);
+    }
+  };
+  let listening = false;
   return {
     ask(kind) {
       close();
+      if (!listening) {
+        listening = true;
+        // raw-listener: notes the press for openAt, and takes nothing from it
+        window.addEventListener("pointerdown", note, { capture: true });
+      }
       const screen = screenOf();
       if (!screen) {
         return;
@@ -53,5 +67,6 @@ export function discardQuestion(
       open = popup;
     },
     close,
+    openAt: (e) => pressedWhileOpen.has(e),
   };
 }

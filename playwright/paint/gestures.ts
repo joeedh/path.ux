@@ -38,7 +38,7 @@ export type Finished = {
   inputs: ProbeInput[];
 };
 export type Plant =
-  "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" | "late" | "held";
+  "target" | "from" | "fact" | "silent" | "keys" | "swap" | "widen" | "late" | "held" | "keyed";
 type ProbeWindow = {
   gestureProbe: {
     start(): void;

@@ -290,8 +290,9 @@ test("a stroke while the Open dialog is open: the file is not opened, and the st
 });
 
 // a box select is no undo step, so Escape puts its flag back at once, but only if nothing else
-// marked the picture while it ran: here a touch moved a rectangle (B2)
-test("a box select withdrawn after a touch moved a shape: the move is unsaved, and Open asks", async ({
+// marked the picture while it ran (B2). A touch was the way to mark it, and a press during a
+// gesture is now dropped (F24), so nothing does; tests/paint/unsaved_marks.test.ts keeps the case
+test("a box select withdrawn while a touch pressed a shape: nothing moved, and Escape leaves nothing unsaved", async ({
   page,
 }) => {
   await shapeSetup(page);
@@ -312,13 +313,11 @@ test("a box select withdrawn after a touch moved a shape: the move is unsaved, a
   }
   await touch.end();
   await screenPasses(page);
-  expect(await state(page)).toMatchObject({ length: 1, unsaved: true });
+  expect(await state(page)).toMatchObject({ length: 0, unsaved: true });
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await screenPasses(page);
-  expect(await state(page)).toMatchObject({ length: 1, unsaved: true });
-  await key(page, "Control+o");
-  expect(await state(page)).toMatchObject({ questions: 1, length: 1 });
+  expect(await state(page)).toMatchObject({ length: 0, unsaved: false });
 });
 
 // a load never uses up the note the app's Open took, so each dialog answered after the change is

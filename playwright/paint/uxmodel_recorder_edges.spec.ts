@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { screenPasses } from "./app";
+import { touchScreen } from "./gestures";
 import {
   canvasInstance,
   canvasViews,
@@ -87,6 +88,41 @@ test("a key during a stroke is held by the stroke's machine, which reports it he
   expect(key.step).toBeUndefined();
   expect(key.command).toBeUndefined();
   expect(key.ran).toBe(false);
+});
+
+// F24: the touch's press is held by the stroke's run, and its moves and release reach no op. The
+// recorder keys presses by pointer but does not use it for what follows, so it names no taker
+// for them (fix list question 4)
+test("a second pointer during a stroke is held by the stroke's machine, and starts nothing", async ({
+  page,
+}) => {
+  await startRecording(page, schema);
+  const touch = await touchScreen(page);
+  const view = await pointAtCanvas(page, 0);
+  await page.mouse.down();
+  await page.mouse.move(view.middle.x + 20, view.middle.y + 10, { steps: 3 });
+  const from = await inputCount(page);
+  const at = { x: view.middle.x - 80, y: view.middle.y + 60 };
+  await touch.start(at);
+  await touch.move({ x: at.x + 30, y: at.y });
+  await touch.end();
+  const index = await recorded(page, /^pointer up /, from);
+  await page.mouse.move(view.middle.x + 60, view.middle.y + 10, { steps: 3 });
+  await page.mouse.up();
+  await screenPasses(page);
+  const done = await finish(page, schema, "edge-second-pointer");
+  expectResults("edge-second-pointer", done);
+  const [press, move, release] = done.trace.slice(index - 2, index + 1);
+  expect(press.input).toMatch(/^pointer down /);
+  expect(press).toMatchObject({ takenBy: "machine canvas.paint", ran: false });
+  expect(press.step).toBeUndefined();
+  for (const e of [move, release]) {
+    expect(e.takenBy).toMatch(/^unknown the machine canvas\.paint holds the gesture, and noted/);
+    expect(e.step).toBeUndefined();
+  }
+  const steps = done.trace.slice(index + 1).map((e) => e.step && `${e.step.from}->${e.step.to}`);
+  expect(steps.at(-1)).toBe("stroking->idle");
+  expect(done.trace.filter((e) => e.command === "paint.stroke")).toHaveLength(1);
 });
 
 test("Escape in an open menu is the menu's, and a bare modifier is not known to be anyone's", async ({

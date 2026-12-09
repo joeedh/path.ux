@@ -11,6 +11,8 @@ export interface DiscardQuestion {
   /** Asks before `kind`, closing a question already open. */
   ask(kind: DiscardKind): void;
   close(): void;
+  /** Whether the question was up when `e` was sent, though the press has closed it since. */
+  openAt(e: Event): boolean;
 }
 
 let question: DiscardQuestion | undefined;
@@ -18,6 +20,11 @@ let question: DiscardQuestion | undefined;
 /** Sets what asks the question. Without one, New and Open with unsaved work do nothing. */
 export function setDiscardQuestion(to: DiscardQuestion | undefined) {
   question = to;
+}
+
+/** Whether the question was up when the press `e` was sent; the canvas drops such a press (F25). */
+export function questionOpenAt(e: Event): boolean {
+  return question?.openAt(e) ?? false;
 }
 
 const LIBRARY: Record<DiscardKind, string> = { new: "app.new()", open: "app.open()" };

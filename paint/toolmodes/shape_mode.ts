@@ -7,6 +7,7 @@ import {
   IGNORED_PRESS,
   notFact,
   REFUSAL_WRITES,
+  unlessBlocked,
   type GestureTable,
   type Guard,
 } from "../core/gestures";
@@ -120,7 +121,7 @@ export const SHAPE_GESTURES: GestureTable = {
   machine      : "canvas.shape",
   mode         : "SHAPE",
   initial      : IDLE,
-  rows: [
+  rows: unlessBlocked([
     ...PAN_ROWS,
     ...pressRows(
       "create",
@@ -141,7 +142,7 @@ export const SHAPE_GESTURES: GestureTable = {
     ...CREATE_ROWS,
     ...PICK_ROWS,
     ...BOX_ROWS,
-  ],
+  ]),
   writes: {
     ...REFUSAL_WRITES,
     // a pan moves the view of its own canvas, and Escape puts it back

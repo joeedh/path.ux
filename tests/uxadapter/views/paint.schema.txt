@@ -471,29 +471,29 @@ dispatch keys: a matching hotkey takes the key even when its command refuses, si
 dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)
 refusal writes lastRefusal
 machine canvas.paint starts idle when tools.mode = PAINT
-  idle --press--> panning [pointer.button = middle or (pointer.button = left and pointer.space = true)]
+  idle --press--> panning [pointer.blocked = false and (pointer.button = middle or (pointer.button = left and pointer.space = true))]
   panning --move--> panning: pan.move
   panning --release--> idle
   panning --cancel--> idle: pan.restore (restores)
   panning --key:Escape--> idle: pan.restore (restores)
-  idle --press--> stroking [pointer.button = left and not pointer.target = none and doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false]: run paint.stroke
-  idle --press--> idle [pointer.button = left and not pointer.target = none and not (doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> stroking [pointer.blocked = false and pointer.button = left and not pointer.target = none and doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false]: run paint.stroke
+  idle --press--> idle [pointer.blocked = false and pointer.button = left and not pointer.target = none and not (doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
   idle --press--> idle
   stroking --move--> stroking: stroke.dab
   stroking --release--> idle: stroke.finish
   stroking --cancel--> idle: stroke.restore (restores)
   stroking --key:Escape--> idle: stroke.restore (restores)
 machine canvas.shape starts idle when tools.mode = SHAPE
-  idle --press--> panning [pointer.button = middle or (pointer.button = left and pointer.space = true)]
+  idle --press--> panning [pointer.blocked = false and (pointer.button = middle or (pointer.button = left and pointer.space = true))]
   panning --move--> panning: pan.move
   panning --release--> idle
   panning --cancel--> idle: pan.restore (restores)
   panning --key:Escape--> idle: pan.restore (restores)
-  idle --press--> creating [pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
-  idle --press--> idle [pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
-  idle --press--> picking [pointer.button = left and pointer.target = shape]
-  idle --press--> boxing [pointer.button = left and pointer.target = canvas and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
-  idle --press--> idle [pointer.button = left and pointer.target = canvas and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> creating [pointer.blocked = false and pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
+  idle --press--> idle [pointer.blocked = false and pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> picking [pointer.blocked = false and pointer.button = left and pointer.target = shape]
+  idle --press--> boxing [pointer.blocked = false and pointer.button = left and pointer.target = canvas and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
+  idle --press--> idle [pointer.blocked = false and pointer.button = left and pointer.target = canvas and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
   idle --press--> idle
   creating --move--> creating [drag.past = false]
   creating --move--> creating [drag.past = true]: create.preview
