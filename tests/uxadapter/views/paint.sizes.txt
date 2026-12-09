@@ -11,11 +11,11 @@ menu.Edit/cmd:shape.duplicate() | 25 | 25 in 5
 menu.Edit/cmd:shape.order(dir=-1) | 25 | 25 in 5
 menu.Edit/cmd:shape.order(dir=1) | 25 | 25 in 5
 menu.Edit/cmd:shape.paste() | 25 | 25 in 5
-menu.File/cmd:app.new() | 25 | 25 in 2
-menu.File/cmd:app.open() | 25 | 25 in 2
 menu.File/cmd:app.save() | 25 | 25 in 2
 menu.File/cmd:app.save_as() | 25 | 25 in 2
 menu.File/cmd:paint.export_png() | 25 | 25 in 2
+menu.File/cmd:paint.new() | 25 | 25 in 2
+menu.File/cmd:paint.open() | 25 | 25 in 2
 menu.Layer/cmd:layer.add(type='RASTER') | 25 | 25 in 2
 menu.Layer/cmd:layer.add(type='VECTOR') | 25 | 25 in 2
 menu.Layer/cmd:layer.clear() | 25 | 25 in 2

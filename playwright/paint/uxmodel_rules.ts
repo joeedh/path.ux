@@ -157,7 +157,7 @@ function reviewRules(model: Model): Rule[] {
           kind : "trace",
           id   : "paint.new-keeps-unsaved-work",
           why  : newWhy,
-          at   : { command: "app.new()", before: eq(unsaved, true) },
+          at   : { command: "paint.new()", before: eq(unsaved, true) },
           keeps: { all: true, except: [termOf(model, "lastRefusal")] },
         },
     {

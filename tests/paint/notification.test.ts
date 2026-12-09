@@ -259,6 +259,13 @@ const ROWS: Row[] = [
     },
   },
   {
+    term: "doc.unsaved",
+    tool: (fx) => fx.run("layer.add(type='RASTER')"),
+    // an undo marks the document too, so it leaves the flag set
+    skip: ["undo"],
+    raw : { how: "doc.edited =", run: (fx) => void (fx.doc.edited = true) },
+  },
+  {
     term: "lastRefusal",
     raw : { how: "state.showRefusal", run: (fx) => fx.state.showRefusal("nothing is selected") },
   },

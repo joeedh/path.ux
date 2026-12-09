@@ -23,6 +23,7 @@ doc.width                      notified by: -; has to be polled: raw
 doc.layers                     notified by: tool, undo; has to be polled: raw
 doc.selection                  notified by: tool; has to be polled: raw
 doc.shapes                     notified by: tool, undo; has to be polled: raw
+doc.unsaved                    notified by: tool; has to be polled: raw
 lastRefusal                    notified by: raw; has to be polled: -
 saveRunning                    notified by: -; has to be polled: raw
 tools.activeBrush              notified by: widget, tool, undo; has to be polled: raw
@@ -66,6 +67,7 @@ doc.width                      doc.width = (no write in the app)
 doc.layers                     doc.layers.push
 doc.selection                  doc.setSelection
 doc.shapes                     layer.insertShape
+doc.unsaved                    doc.edited =
 lastRefusal                    state.showRefusal
 saveRunning                    state.saveRunning = (as app.save does)
 tools.activeBrush              tools.activeBrush =

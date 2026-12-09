@@ -113,6 +113,26 @@ describe("building the model", () => {
     ]);
   });
 
+  test("a side write is added to every control that writes, and to no other", () => {
+    const check = new DeclarationCheck();
+    const decl = {
+      ...goodDeclarations(),
+      controlSideWrites: { terms: ["doc.width", "doc.nothing"], note: "a derived flag" },
+    };
+    const { model } = buildModel(appRead(), decl, check);
+    const writes = (id: string) => model.nodes.get(id)?.writes?.map((t) => t.path);
+    expect(writes("properties/prop:doc.height")).toEqual(["doc.height", "doc.width"]);
+    expect(writes("properties/list:tools.brushes")).toEqual([
+      "tools.activeBrush",
+      "tools.brush.radius",
+      "doc.width",
+    ]);
+    expect(writes("properties/prop:doc.width")).toBeUndefined();
+    expect(check.errors).toEqual([
+      "every control is declared to write doc.nothing too, which is no term of the model",
+    ]);
+  });
+
   test("how each bound control's write reaches the app is recorded", () => {
     const read = appRead();
     const undoable = { ...read.states[0].areas[1], controls: [bound("doc.height", true, true)] };

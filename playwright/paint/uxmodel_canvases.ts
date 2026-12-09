@@ -122,3 +122,29 @@ export async function commandAt(page: Page, command: string, kind: "row" | "butt
     .toBe(true);
   return at!;
 }
+
+/**
+ * How many discard questions are open (F23), each found by its Discard button's meta tag rather
+ * than by its popup, since an open menu is a popup too.
+ */
+export function questionsOpen(page: Page) {
+  return page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    return all(document).filter((el) => {
+      const symbol = Object.getOwnPropertySymbols(el).find((s) => s.description === "uxMeta");
+      const tags = symbol && (el as unknown as Record<symbol, Map<string, unknown>>)[symbol];
+      const tools = [...(tags?.values() ?? [])].flatMap(
+        (tag) => (tag as { tools?: { fullPath?: string }[] }).tools ?? []
+      );
+      return (
+        !(el instanceof HTMLLIElement) &&
+        el.checkVisibility() &&
+        tools.some((tool) => tool.fullPath?.startsWith("paint.discard_and_"))
+      );
+    }).length;
+  });
+}

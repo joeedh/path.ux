@@ -431,6 +431,12 @@ export interface Declarations {
   readonly undescribed?: readonly UndescribedDecl[];
   readonly handlers?: readonly HandlerDecl[];
   readonly controlWrites?: readonly ControlWritesDecl[];
+  /**
+   * Terms that every control which writes anything changes as well, such as a derived
+   * unsaved-changes flag. Unlike `controlWrites` they may be read-only, since no control sets
+   * them directly.
+   */
+  readonly controlSideWrites?: { readonly terms: readonly string[]; readonly note: string };
   readonly views?: readonly ViewDecl[];
   /** Registered tools that no route the adapter reads names, each sorted by why. */
   readonly toolSorts?: readonly ToolSortDecl[];

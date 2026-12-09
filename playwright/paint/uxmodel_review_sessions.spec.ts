@@ -498,16 +498,15 @@ test("FAULT: one drag of a falloff curve point leaves two undo steps", async ({ 
   expect(paths).toEqual(["curve1d.bspline_add_point", "curve1d.transform_bspline"]);
 });
 
-test("FAULT U38: New throws away a stroke without asking", async ({ page }) => {
+test("U38: New asks before throwing away a stroke (F23)", async ({ page }) => {
   await startSession(page, app);
   await strokeCanvas(page, await onCanvas(page, 300, 300));
   await openMenu(page, "File");
-  await clickAt(page, commandAt(page, "app.new()", "row"));
+  await clickAt(page, commandAt(page, "paint.new()", "row"));
   const done = await finishSession(page, app, "U38");
   log("U38", done.findings);
-  expect(subjects(done.findings, "paint.new-keeps-unsaved-work", "unverified")).toEqual([
-    "paint.new-keeps-unsaved-work",
-  ]);
+  expect(subjects(done.findings, "paint.new-keeps-unsaved-work")).toEqual([]);
+  expect(subjects(done.findings, "paint.new-keeps-unsaved-work", "observed")).toEqual(["trace"]);
 });
 
 test("U46: New in the brush list copies the active brush (F21)", async ({ page }) => {

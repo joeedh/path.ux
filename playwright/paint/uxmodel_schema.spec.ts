@@ -66,11 +66,12 @@ const BINDINGS: Record<string, [string, string][]> = {
     ["ctrl+shift+Z", "app.redo()"],
     ["ctrl+S", "app.save()"],
     ["ctrl+shift+S", "app.save_as()"],
-    ["ctrl+O", "app.open()"],
     ["ctrl+shift+N", "layer.add(type='RASTER')"],
     // the mode keys, and the active mode's tool keys (F5, screen_keys.ts)
     ["B", "toolmode.set(mode='PAINT')"],
     ["V", "toolmode.set(mode='SHAPE')"],
+    // the app's Open, which asks first, in place of the library's (F23)
+    ["ctrl+O", "paint.open()"],
     ["[", "brush.step_radius(dir=-1)"],
     ["]", "brush.step_radius(dir=1)"],
     ["S", "toolmode.set_shape_tool(tool='SELECT')"],
@@ -138,8 +139,8 @@ const COMMANDS: Record<string, { undoable: boolean; asynchronous?: true }> = {
   "app.redo()"              : { undoable: false, asynchronous: true },
   "app.save()"              : { undoable: false, asynchronous: true },
   "app.save_as()"           : { undoable: false, asynchronous: true },
-  "app.open()"              : { undoable: false, asynchronous: true },
-  "app.new()"               : { undoable: false },
+  "paint.open()"            : { undoable: false, asynchronous: true },
+  "paint.new()"             : { undoable: false, asynchronous: true },
 };
 
 /** What each control may change: document.ts:195-196 (read-only), toolsettings.ts:84-136. */
@@ -150,11 +151,12 @@ const BRUSH_VIEW = [
   "tools.brush.strength",
   "tools.brush.type",
 ];
-const own = (path: string) => [path];
+// every writing control changes what a save writes, so it marks the document unsaved too (F23)
+const own = (path: string) => [path, "doc.unsaved"];
 const WRITES: Record<string, string[]> = {
   "paint_properties/prop:doc.width"    : [],
   "paint_properties/prop:doc.height"   : [],
-  "paint_properties/list:tools.brushes": ["tools.activeBrush", ...BRUSH_VIEW],
+  "paint_properties/list:tools.brushes": ["tools.activeBrush", ...BRUSH_VIEW, "doc.unsaved"],
   ...Object.fromEntries(BRUSH_VIEW.map((p) => [`paint_properties/prop:${p}`, own(p)])),
   "paint_canvas/prop:tools.mode[PAINT]": own("tools.mode"),
   "paint_canvas/prop:tools.mode[SHAPE]": own("tools.mode"),
@@ -193,7 +195,21 @@ const UNDESCRIBED = [
 ];
 
 /** What the adapter is expected to report as wrong or missing; kept visible here on purpose. */
-const ISSUES: string[] = [];
+/**
+ * F23's gap in the language. The adapter reads no route for a command that only another command
+ * runs, or for the buttons of a popup the app opens, and no sort covers them. They are left
+ * unsorted rather than decided.
+ */
+const UNSORTED = [
+  "app.new",
+  "app.open",
+  "paint.discard_and_new",
+  "paint.discard_and_open",
+  "paint.keep_unsaved",
+];
+const ISSUES: string[] = UNSORTED.map(
+  (tool) => `the tool ${tool} is registered, no route names it, and no sort says why`
+);
 
 async function openReader(page: Page) {
   await gotoApp(page, READER_PAGE);
@@ -445,7 +461,9 @@ test("the paint app's UX model holds what the app shows and its source says", as
 
   // every registered tool no route names is sorted
   const sorts = new Map(side.unrouted.map((u) => [u.tool, u.sort]));
-  expect(side.unrouted.filter((u) => u.sort === undefined)).toEqual([]);
+  expect(side.unrouted.filter((u) => u.sort === undefined)).toEqual(
+    UNSORTED.map((tool) => ({ tool }))
+  );
   // the commands the canvas's machines run are routed by gesture, and sorted no longer
   for (const tool of ["paint.stroke", "shape.add", "shape.select", "shape.translate"]) {
     expect(sorts.has(tool), tool).toBe(false);

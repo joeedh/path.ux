@@ -63,12 +63,14 @@ export const PAINT_GESTURES: GestureTable = {
     // a dab on an empty layer leaves it not empty, and Escape may leave it empty again
     "stroke.dab"    : ["activeLayer.isEmpty"],
     "stroke.finish" : [],
-    // the stroke is on the undo stack from its press, and Escape takes it off
+    // the stroke is on the undo stack from its press, and Escape takes it off and puts back
+    // the unsaved flag its start set (F23)
     "stroke.restore": [
       "toolstack.cur",
       "toolstack.length",
       "toolstack.canUndo",
       "activeLayer.isEmpty",
+      "doc.unsaved",
     ],
   },
   preconditions: {

@@ -62,6 +62,15 @@ export function addControls(
   side.readOnlyTerms.push(...[...readOnly].sort());
   const views = viewTerms(decl, terms, termReads, check, side);
   const handWrites = new Map((decl.controlWrites ?? []).map((d) => [d.node, d]));
+  const sideWrites: Term[] = [];
+  for (const path of decl.controlSideWrites?.terms ?? []) {
+    const named = terms.get(path);
+    if (named === undefined) {
+      check.fail(`every control is declared to write ${path} too, which is no term of the model`);
+    } else {
+      sideWrites.push(named);
+    }
+  }
   for (const control of controls) {
     const { read } = control;
     const id = `${control.scope}/${control.key}`;
@@ -122,6 +131,9 @@ export function addControls(
             writes.push(viewed);
           }
         }
+      }
+      if (writes.length > 0) {
+        writes.push(...sideWrites.filter((term) => !writes.includes(term)));
       }
       const shows = term !== undefined && readOnly.has(term.path) && hand === undefined;
       if (!shows) {

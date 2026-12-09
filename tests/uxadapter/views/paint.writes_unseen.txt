@@ -9,23 +9,23 @@ brush.step_radius(dir=1): brushAtLargest, lastRefusal
 layer.add(type='RASTER'): activeLayer.isTop, lastRefusal
 layer.add(type='VECTOR'): activeLayer.isTop, lastRefusal
 layer.clear(): lastRefusal, toolstack.canRedo
-layer.delete(): lastRefusal, toolstack.canUndo
+layer.delete(): doc.unsaved, lastRefusal, toolstack.canUndo
 layer.duplicate(): lastRefusal
-layer.move(dir=-1): lastRefusal, toolstack.canUndo
-layer.move(dir=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.copy(): lastRefusal
-shape.cut(): activeLayer.isEmpty, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.delete(): activeLayer.isEmpty, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.duplicate(): activeLayer.isEmpty, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.order(dir=-1): activeLayer.selectionAtBottom, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.order(dir=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.paste(): lastRefusal, toolstack.canUndo
-shape.select_all(): lastRefusal
-shape.select_none(): lastRefusal
-shape.translate(dx=-1): lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.translate(dx=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.translate(dy=-1): lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.translate(dy=1): lastRefusal, toolstack.canRedo, toolstack.canUndo
+layer.move(dir=-1): doc.unsaved, lastRefusal, toolstack.canUndo
+layer.move(dir=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.copy(): doc.unsaved, lastRefusal
+shape.cut(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.delete(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.duplicate(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.order(dir=-1): activeLayer.selectionAtBottom, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.order(dir=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.paste(): doc.unsaved, lastRefusal, toolstack.canUndo
+shape.select_all(): doc.unsaved, lastRefusal
+shape.select_none(): doc.unsaved, lastRefusal
+shape.translate(dx=-1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dx=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dy=-1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dy=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
 toolmode.set(mode='PAINT'): lastRefusal
 toolmode.set(mode='SHAPE'): lastRefusal
 toolmode.set_shape_tool(tool='ELLIPSE'): lastRefusal

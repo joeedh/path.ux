@@ -1,8 +1,14 @@
 import { type Page } from "@playwright/test";
 
-import { docToPage, expect, nextFrames, openApp, screenPasses, test } from "./app";
+import { docToPage, expect, memoryPickers, nextFrames, openApp, screenPasses, test } from "./app";
 import { finish, rows, type Finished, run, shapeSetup, startProbe, touchScreen } from "./gestures";
-import { canvasViews, commandAt, pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
+import {
+  canvasViews,
+  commandAt,
+  pointAtCanvas,
+  questionsOpen,
+  splitCanvas,
+} from "./uxmodel_canvases";
 import { openRows, typeInto } from "./uxmodel_dom";
 import { openReader } from "./uxmodel_states";
 
@@ -513,4 +519,72 @@ test("FAULT: a click on the canvas leaves a typed opacity in its field: the focu
   await page.keyboard.press("b");
   await screenPasses(page);
   expect(await read()).toEqual({ ...before, focused: true, text: "0.25b" });
+});
+
+type QuestionWindow = {
+  C: {
+    api: { getValue(ctx: unknown, path: string): unknown };
+    toolstack: { cur: number; length: number };
+  };
+  __files: Map<string, Blob>;
+};
+
+/** The open questions, the stack, and the unsaved flag. */
+async function question(page: Page) {
+  const rest = await page.evaluate(() => {
+    const C = (window as unknown as QuestionWindow).C;
+    return { length: C.toolstack.length, unsaved: C.api.getValue(C, "doc.unsaved") };
+  });
+  return { questions: await questionsOpen(page), ...rest };
+}
+
+/** A stroke across the canvas, from a real press, moves and a release. */
+async function strokeAt(page: Page, x: number, y: number) {
+  const at = await docToPage(page, x, y);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y + 10, { steps: 4 });
+  await page.mouse.up();
+  await screenPasses(page);
+}
+
+// flips when the library tells the app a save has written: an AppState.fileSaved(path) hook
+// that saveOnce calls after each successful write (fix list, F23)
+test("FAULT: after an edit and a finished Save, New still asks", async ({ page }) => {
+  await page.addInitScript(memoryPickers);
+  await openApp(page);
+  await strokeAt(page, 300, 300);
+  await page.keyboard.press("Control+s");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as QuestionWindow).__files.size))
+    .toBe(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const C = (window as unknown as QuestionWindow).C;
+        return C.api.getValue(C, "saveRunning");
+      })
+    )
+    .toBe(false);
+  const file = await page.locator('dropbox-x[name="File"]').boundingBox();
+  await page.mouse.click(file!.x + file!.width / 2, file!.y + file!.height / 2);
+  await screenPasses(page);
+  const row = await commandAt(page, "paint.new()", "row");
+  await page.mouse.move(row.x, row.y);
+  await page.mouse.click(row.x, row.y);
+  await screenPasses(page);
+  expect(await question(page)).toMatchObject({ questions: 1, length: 1, unsaved: true });
+});
+
+// group 7's guard drops a press while something else holds the pointer, and the question joins it
+test("FAULT: with the question open, a press on the canvas closes it and starts a stroke", async ({
+  page,
+}) => {
+  await openApp(page);
+  await strokeAt(page, 300, 300);
+  await page.keyboard.press("Control+o");
+  await screenPasses(page);
+  expect(await question(page)).toMatchObject({ questions: 1, length: 1 });
+  await strokeAt(page, 500, 400);
+  expect(await question(page)).toMatchObject({ questions: 0, length: 2 });
 });

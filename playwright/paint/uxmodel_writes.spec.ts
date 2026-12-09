@@ -15,7 +15,8 @@ const VIEW = "tests/uxadapter/views/paint.writes_unseen.txt";
 
 /** The commands the spec does not run, with why. Their writes are held by the recorded sessions. */
 const NOT_RUN: Record<string, string> = {
-  "app.open()"        : "opens a file chooser, which a page driven from code cannot answer",
+  "paint.open()":
+    "with nothing unsaved it opens a file chooser, which a page driven from code cannot answer",
   "app.save()"        : "writes a file through the platform's save dialog",
   "app.save_as()"     : "writes a file through the platform's save dialog",
   "paint.export_png()": "writes a file through the platform's save dialog",
@@ -27,12 +28,12 @@ const NOT_RUN: Record<string, string> = {
 
 /** The commands that declare no writes, with why none can be stated. */
 const NO_WRITES: Record<string, string> = {
-  "app.undo()": "changes what the step it undoes changed, which the model cannot name by step",
-  "app.redo()": "changes what the step it redoes changed, which the model cannot name by step",
-  "app.new()":
-    "replaces the document and resets every canvas's view, and a write names only the input's own instance",
-  "app.open()":
-    "replaces the document and resets every canvas's view, and a write names only the input's own instance",
+  "app.undo()"  : "changes what the step it undoes changed, which the model cannot name by step",
+  "app.redo()"  : "changes what the step it redoes changed, which the model cannot name by step",
+  "paint.new()":
+    "asks first, or replaces the document and resets every canvas's view, and a write names only the input's own instance",
+  "paint.open()":
+    "asks first, or replaces the document and resets every canvas's view, and a write names only the input's own instance",
 };
 
 /** States of the spec's own past the driven ones, each entered from a fresh page. */

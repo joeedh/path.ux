@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 123, proved 46, unverified 37, violated 2, waived 24
+# distinct findings by status: observed 124, proved 46, unverified 37, violated 2, waived 24
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -81,11 +81,11 @@ observed | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=-1) | 
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=-1) | drawn enabled as shape.order(dir=-1) may run, in 1 recorded state | given:  | in: s48 s49 s50
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=1) | drawn disabled as shape.order(dir=1) refuses, in 1 recorded state | given:  | in: s39 s44 s48 s49 s50
 observed | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | drawn disabled as shape.paste() refuses, in 1 recorded state | given:  | in: s39
-observed | house.controls-follow-commands | menu.File/cmd:app.new() | drawn enabled as app.new() may run, in 1 recorded state | given:  | in: s38 s43
-observed | house.controls-follow-commands | menu.File/cmd:app.open() | drawn enabled as app.open() may run, in 1 recorded state | given:  | in: s38 s43
 observed | house.controls-follow-commands | menu.File/cmd:app.save() | drawn enabled as app.save() may run, in 1 recorded state | given:  | in: s38 s43
 observed | house.controls-follow-commands | menu.File/cmd:app.save_as() | drawn enabled as app.save_as() may run, in 1 recorded state | given:  | in: s38 s43
 observed | house.controls-follow-commands | menu.File/cmd:paint.export_png() | drawn enabled as paint.export_png() may run, in 1 recorded state | given:  | in: s38 s43
+observed | house.controls-follow-commands | menu.File/cmd:paint.new() | drawn enabled as paint.new() may run, in 1 recorded state | given:  | in: s38 s43
+observed | house.controls-follow-commands | menu.File/cmd:paint.open() | drawn enabled as paint.open() may run, in 1 recorded state | given:  | in: s38 s43
 observed | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | given:  | in: s41 s46
 observed | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | given:  | in: s41 s46
 observed | house.controls-follow-commands | menu.Layer/cmd:layer.clear() | drawn disabled as layer.clear() refuses, in 1 recorded state | given:  | in: s41
@@ -154,6 +154,7 @@ observed | house.valid-state | doc.height | fits number | given:  | in: all
 observed | house.valid-state | doc.layers | fits ordered set<ref Layer> | given:  | in: all
 observed | house.valid-state | doc.selection | fits ordered set<ref Shape> | given:  | in: all
 observed | house.valid-state | doc.shapes | fits ordered set<ref Shape> | given:  | in: all
+observed | house.valid-state | doc.unsaved | fits bool | given:  | in: all
 observed | house.valid-state | doc.width | fits number | given:  | in: all
 observed | house.valid-state | lastRefusal | fits string | given:  | in: all
 observed | house.valid-state | saveRunning | fits bool | given:  | in: all
@@ -178,8 +179,6 @@ proved | Selection.selectAll.route@paint_canvas | shape.select_all() | reachable
 proved | Selection.selectAll.route@paint_layers | shape.select_all() | reachable from paint_layers by hotkey, menu | given:  | in: all
 proved | Selection.selectNone.route@paint_canvas | shape.select_none() | reachable from paint_canvas by hotkey, menu | given:  | in: all
 proved | Selection.selectNone.route@paint_layers | shape.select_none() | reachable from paint_layers by hotkey, menu | given:  | in: all
-proved | house.every-command-is-visible | app.new() | reachable by menu | given:  | in: all
-proved | house.every-command-is-visible | app.open() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | app.redo() | reachable by hotkey, menu, button | given:  | in: all
 proved | house.every-command-is-visible | app.save() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | app.save_as() | reachable by hotkey, menu | given:  | in: all
@@ -194,6 +193,8 @@ proved | house.every-command-is-visible | layer.duplicate() | reachable by menu,
 proved | house.every-command-is-visible | layer.move(dir=-1) | reachable by menu, button | given:  | in: all
 proved | house.every-command-is-visible | layer.move(dir=1) | reachable by menu, button | given:  | in: all
 proved | house.every-command-is-visible | paint.export_png() | reachable by menu | given:  | in: all
+proved | house.every-command-is-visible | paint.new() | reachable by menu | given:  | in: all
+proved | house.every-command-is-visible | paint.open() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.copy() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.cut() | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | shape.delete() | reachable by hotkey, menu | given:  | in: all
@@ -230,11 +231,11 @@ unverified | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=-1) 
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s40 s41 s42 s43 s45 s46 s47
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | never compared with shape.paste(): the app has asked whether shape.paste() may run and has no answer yet | given:  | in: s44 s48 s49 s50
 unverified | house.controls-follow-commands | menu.Edit/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s40 s41 s42 s43 s45 s46 s47
-unverified | house.controls-follow-commands | menu.File/cmd:app.new() | never compared with app.new(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
-unverified | house.controls-follow-commands | menu.File/cmd:app.open() | never compared with app.open(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
 unverified | house.controls-follow-commands | menu.File/cmd:app.save() | never compared with app.save(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
 unverified | house.controls-follow-commands | menu.File/cmd:app.save_as() | never compared with app.save_as(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
 unverified | house.controls-follow-commands | menu.File/cmd:paint.export_png() | never compared with paint.export_png(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
+unverified | house.controls-follow-commands | menu.File/cmd:paint.new() | never compared with paint.new(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
+unverified | house.controls-follow-commands | menu.File/cmd:paint.open() | never compared with paint.open(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s39 s40 s41 s42 s44 s45 s46 s47 s48 s49 s50
 unverified | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='RASTER') | never compared with layer.add(type='RASTER'): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s42 s43 s44 s45 s47 s48 s49 s50
 unverified | house.controls-follow-commands | menu.Layer/cmd:layer.add(type='VECTOR') | never compared with layer.add(type='VECTOR'): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s42 s43 s44 s45 s47 s48 s49 s50
 unverified | house.controls-follow-commands | menu.Layer/cmd:layer.clear() | never compared with layer.clear(): the snapshot does not show the control | given:  | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18 s19 s20 s21 s22 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s34 s35 s36 s37 s38 s39 s40 s42 s43 s44 s45 s47 s48 s49 s50

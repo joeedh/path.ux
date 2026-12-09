@@ -9,6 +9,7 @@ import {
 } from "path.ux/uxadapter";
 
 import { paintOps } from "../ops/index";
+import { VIEW } from "../ops/written";
 import { gestureAvailability, gestureDeclarations } from "./machines";
 
 // what the adapter cannot read from the app, written by hand and checked against every driven
@@ -238,6 +239,10 @@ const finishesLater: Declarations["finishesLater"] = [
     tool: "app.open",
     why : "starts openAppFile and does not await it (app_ops.ts:292)",
   },
+  ...["paint.new", "paint.open", "paint.discard_and_new", "paint.discard_and_open"].map((tool) => ({
+    tool,
+    why: "queues the library's New or Open behind the toolstack's lock and does not await it (unsaved_ops.ts queueLibrary)",
+  })),
 ];
 
 /**
@@ -298,17 +303,21 @@ function availability(): Record<string, Availability> {
 }
 
 /**
- * Every command attempt clears the refusal the status line shows (PaintToolStack), so each entry
- * that says what it writes names `lastRefusal` too. An entry that does not say is left alone.
+ * Every command attempt clears the refusal the status line shows, so each entry that says what it
+ * writes names `lastRefusal` too. Every tool that runs marks the document unsaved, except a view
+ * command (`ViewOp.changesOnlyTheView`, PaintToolStack), so each entry that writes more than the
+ * view names `doc.unsaved`. An entry that does not say is left alone.
  */
-function withRefusalCleared(table: Record<string, Availability>): Record<string, Availability> {
+function withAttemptWrites(table: Record<string, Availability>): Record<string, Availability> {
   return Object.fromEntries(
-    Object.entries(table).map(([id, entry]) => [
-      id,
-      entry.writes === undefined
-        ? entry
-        : { ...entry, writes: [...new Set([...entry.writes, "lastRefusal"])] },
-    ])
+    Object.entries(table).map(([id, entry]) => {
+      if (entry.writes === undefined) {
+        return [id, entry];
+      }
+      const onlyView = entry.writes.length > 0 && entry.writes.every((w) => VIEW.includes(w));
+      const added = onlyView ? ["lastRefusal"] : ["lastRefusal", "doc.unsaved"];
+      return [id, { ...entry, writes: [...new Set([...entry.writes, ...added])] }];
+    })
   );
 }
 
@@ -480,14 +489,18 @@ export const paintDeclarations: Declarations = {
   presenceConditions,
   conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
   invariants,
-  availability: withRefusalCleared({ ...gestureAvailability(), ...availability() }),
+  availability: withAttemptWrites({ ...gestureAvailability(), ...availability() }),
   claims,
   notClaimed,
   notModelled,
   untoldTies,
   finishesLater,
   // the refusal reporter (paint/app.ts, setRefusalReporter) shows the reason in the status line
-  refusalWrites: ["lastRefusal"],
+  refusalWrites    : ["lastRefusal"],
+  controlSideWrites: {
+    terms: ["doc.unsaved"],
+    note: "every control that writes sets a tool setting or runs a tool, and doc.unsaved compares the settings with the file's and is set by every tool (F23)",
+  },
   instances: [
     {
       scope : "paint_canvas",
