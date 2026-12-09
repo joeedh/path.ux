@@ -90,3 +90,7 @@ Found by step 4.10 ([the fix list](2026-12-06-paint-app-fix-list.md)):
 - [ ] J69. The adapter cannot declare a popup that the app opens, or a command that only another command runs. The paint app's question before New and Open is outside the model, and five tools are pinned as adapter issues.
 - [ ] J70. Owner's decision: the paint app does not count pan, zoom or the layout as unsaved work, though a save writes them. The planning session decided it, so that a question does not come after only looking.
 - [ ] J71. The paint app refuses a load from an open dialog when the picture has changed since its own Open was let through. A script that runs the library's `app.open()` directly after an edit is refused the same way. No route in the app does that.
+- [ ] J72. Owner's decision: a Save and an Open's load hold no lock, so the paint app cannot drop a press made during either. The builder's smallest change is an `AppState.fileLoading(loading)` hook. Nothing is lost today, because a load after a change is refused.
+- [ ] J73. A wheel over a second canvas during a gesture on the first still zooms the second and makes it the canvas in use. Pinned, not fixed.
+- [ ] J74. The recorder records a held pointer's moves and release as inputs that nothing took, so they read as unverified. It could record them as held by the machine that holds the pointer.
+- [ ] J75. Owner's decision: the paint app tells the user nothing when it drops a press. The builder suggests a note on the status line when the lock is the cause.

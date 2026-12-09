@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Step 4.10 is in progress, and step 4.11 is left. Date: 2026-12-05.
+Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Step 4.10 is done except F19, which waits for the owner, and step 4.11 is in progress. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -195,7 +195,7 @@ What the planning session expects, corrected by the pressure test, to be checked
 | U3 to U5, U7, U45: labels, tooltips and hotkey text         | `custom` rules over the text that step 4.2 reads                                                       |
 | U29 to U37, U41 to U44: look and layout                     | Outside the model, apart from `min-target` for cramped buttons                                         |
 
-### 4.10 Fix the app — in progress
+### 4.10 Fix the app — done, except F19
 
 [The fix list](2026-12-06-paint-app-fix-list.md) holds each fix, its group and what is left out. Each group lands as a branch of its own after a review.
 
@@ -206,7 +206,7 @@ What the planning session expects, corrected by the pressure test, to be checked
   - The button asks again when a datapath notification or the toolstack has moved, and at every update while it is held disabled, so that it cannot stay dead.
   - It is on by default. `Container.toolButtonsFollowCanRun` turns it off for an application, and `followCanRun` for one call. A tool with no `canRun` of its own is never asked, and a call with its own `createCb` follows only when it says so.
   - The first review found that it broke `update.after` on every tool button, and that the library's own Save button stayed disabled after a save.
-- [ ] Fix the list in the app. Each change is one commit that names its finding.
+- [x] Fix the list in the app. Each change is one commit that names its finding. F19 (U27) is not built: it waits for the owner's choice (J53).
   - [x] Group 1, with C5: a file with no layers or no brushes is repaired as it loads, and says so.
   - [x] Groups 2 and 4, landed 2026-12-07: the status line, and names, menus and commands. Results marked `violated` went from 130 to 85 in the view of the review's rules, and from 26 to 10 in the view of the first run.
     - A refusal is cleared at the start of every attempt, through a toolstack class of the app's own. No library change was needed.
@@ -230,13 +230,18 @@ What the planning session expects, corrected by the pressure test, to be checked
     - Save does not clear the flag, because the library gives no signal that a save has finished (J68). New asks again after a Save, and the question is worded so that it stays true.
     - The model cannot state the question (J69). Five tools are pinned as adapter issues.
     - `violated` went from 18 to 20 and from 7 to 9. The two new results in each view come from a new session with a second pointer, the fault that group 7 fixes.
-  - [ ] Group 7, the gestures. Building.
-  - [ ] Group 8.
-- [ ] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right.
-- [ ] Record each change the app needed only so that it could be described, apart from the fixes.
+  - [x] Groups 7 and 8, landed 2026-12-09 on one branch, because group 8 is one fix. `violated` went from 20 to 11 and from 9 to 1.
+    - A press on a canvas starts nothing while a gesture runs on any canvas, while the toolstack's lock is held, or while the question before New or Open is up. The model says it with a fact of the press, and a probe in the app reads that fact its own way so that the two can disagree.
+    - A second pointer's press, moves and release change nothing, and the first gesture ends as it would alone.
+    - The whole layer row takes the double-click that renames a layer, and a press outside the name field ends the rename.
+    - Pinned and not fixed: a Save and an Open's load hold no lock, so a press during either still starts a stroke (J72), and a wheel over another canvas during a gesture still zooms it (J73).
+    - The 11 results left are the review's findings about look, which wait for a later pass, and U27, which waits for the owner.
+- [x] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right. The views were built twice after each group and compared.
+- [x] Record each change the app needed only so that it could be described, apart from the fixes. They are in the fix list, under that heading.
 
-### 4.11 The record — todo
+### 4.11 The record — in progress
 
+- [ ] Carry out the parts of section 7's checks that were never done. A reading of the stage's documents found five rows with a part not done and four done in part.
 - [ ] Fill in section 7's table.
 - [ ] Write section 8's record as a file of its own.
 - [ ] Update the task list: each task in group C, and B6, B7 and B11, with what was done and what was left.

@@ -193,3 +193,7 @@ One review on 2026-12-06. Verdict: land after fixes.
   - The second review found that the refusal covered one dialog only. With two dialogs up, the second file still replaced the change.
   - Four tests passed with their code taken out. Of six list entries the builder then removed as dead, two were not.
   - The reviewer made New discard without asking, and the rule for the fault reported it.
+- **Groups 7 and 8, one review.** Verdict: land. The fixes it asked for were tests and comments.
+  - The reviewer could not leave the guard stuck on, which would have left the canvas dead, in a dozen ways of ending a gesture or closing the question.
+  - With the guard taken out of the app, and then out of the machines, the rules reported each case.
+  - A test for a stroke that starts after its own release had been removed with the fix. No route in the app reaches that case, and the test went back.
