@@ -1,6 +1,7 @@
 import { type Page } from "@playwright/test";
 
 import { docToPage, drag, expect, nextFrames, openApp, test } from "./app";
+import { otherBrushRowAt } from "./uxmodel_dom";
 
 // Shape mode end to end: drawing, selecting by click and by box, moving, the Layers
 // editor's shape rows, and the mode's controls in the header. Run `pnpm run build` first
@@ -222,15 +223,17 @@ test("leaving paint mode and coming back keeps the brush, and drops the shape to
   page,
 }) => {
   await openApp(page);
+  // a brush other than the first, so keeping it is not an accident of the default; chosen with a
+  // click on its row, so that a recording sees an input make the change
+  const other = await otherBrushRowAt(page);
+  await page.mouse.click(other.x, other.y);
+  await nextFrames(page);
+  const brush = await page.evaluate(() => (window as unknown as ShapeWindow).C.tools.activeBrush);
+  expect(brush).not.toBe(
+    await page.evaluate(() => (window as unknown as ShapeWindow).C.tools.brushes[0].id)
+  );
   const center = await docToPage(page, 512, 384);
   await page.mouse.move(center.x, center.y);
-
-  // a brush other than the first, so keeping it is not an accident of the default
-  const brush = await page.evaluate(() => {
-    const tools = (window as unknown as ShapeWindow).C.tools;
-    tools.activeBrush = tools.brushes[1].id;
-    return tools.activeBrush;
-  });
   expect(await headerHasShapeTools(page)).toBe(false);
   const fill = await headerFill(page);
   expect(fill).toBeDefined();

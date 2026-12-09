@@ -103,13 +103,16 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   - **Stopped: the change is the recorder's.** The smallest: when a machine holds a press, mark its pointer in `held`, and record that pointer's moves and release as held by the same machine.
 - **Stopped: a press while an Open's file loads.** The library's `openAppFile` reads and loads with no lock and no word to the app, so the app cannot drop it, and the stroke makes the load refuse.
   - The smallest library change is an optional `AppState.fileLoading(loading)` hook, called before `platform.readFile` and again when the load ends. `pressBlocked` would read it.
-- **Telling the user is the coordinator's decision, and is not built.** The recommendation is to say nothing for a second pointer or for the question, where the gesture and the closing are the feedback. For the lock, which can be held for seconds, the status line would show "Busy: the click was not used" in the status line, not counted as a refusal.
+- **Telling the user is the coordinator's decision, and is not built.** The recommendation is to say nothing for a second pointer or for the question, where the gesture and the closing are the feedback. For the lock, which can be held for seconds, the status line would show "Busy: the click was not used", not counted as a refusal.
 - **Not guarded: a wheel over the other canvas during a gesture** (review 63; older than F24). `onViewWheel` zooms that canvas and makes it the canvas in use while the stroke runs. The stroke ends as it would alone. Pinned as a FAULT in `faults_pinned.spec.ts` and on the task list.
 - **A slider drag is no gesture the guard needs** (review 63). It sets no `modal_running`, but its `pushModal` takes every press while it runs, so a touch on the canvas ends the drag and starts nothing. The reviewer's stroke came from a press on the slider's text half, where no drag runs.
 - **Planted: a stroke started after its release** (the `late` plant; no route in the app reaches it). The stroke holds the modal with no button down, so every canvas drops presses until that pointer is released again. The next click's press is ignored, and its move and release end the stroke. Pinned in `faults_pinned.spec.ts`, where it replaces the removed late-stroke pin.
 - **What a user loses:** a click during a long operation, or one that closes the question, must be repeated, and a second finger cannot start a second gesture.
 - **Pins flipped:** the three in `faults_pinned.spec.ts`, the question's, and the two recorder pins. New: the edge spec "a second pointer during a stroke" and two `faults_pinned` sessions, a press on another canvas and a click with the lock held.
 - **Changed only so the app could be described:** the probe tracks the pointer that started each gesture. It gained a `keyed` plant, which replaces the lock in the test of a late report inside a key's dispatch.
+- **The views** went from 20 `violated` lines in the review view and 9 in the trace view to 13 and 2.
+  - Seven `conformance.machines` lines left each view: the second pointer during a stroke (a press, a move) and during a pick (a press, a release), the two late-stroke sessions' "other gesture" step, and B2's press and Escape.
+  - None came. A `declared-change` line in `shapes.spec.ts` came in one recording and was the test's own: it set the brush from a script while the hover was settling. The test now picks the brush with a click on its row.
 
 ### The layer row
 

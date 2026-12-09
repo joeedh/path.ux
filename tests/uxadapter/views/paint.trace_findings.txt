@@ -5,71 +5,41 @@
 # run-report.txt beside the traces.
 
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
-violated | conformance.machines | machines | input n (key Escape): this step of canvas.shape in paint_canvas#1 starts in boxing, and the step before it for that copy (input n) ended in idle
-  in spec unsaved_question.spec.ts: a box select withdrawn after a touch moved a shape: the move is unsaved, and Open asks
-violated | conformance.machines | machines | input n (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
-  in session gesture-a-touch-press-while-the-mouse-stroke-starts-late
-  in session gesture-two-quick-clicks-each-stroke-started-late
-violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
-  in session gesture-a-second-pointer-during-a-stroke
-  in spec faults_pinned.spec.ts: FAULT: a second pointer during a stroke starts a second stroke [pinned fault]
-violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in boxing
-  in spec unsaved_question.spec.ts: a box select withdrawn after a touch moved a shape: the move is unsaved, and Open asks
-violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in moving
-  in session gesture-a-second-pointer-during-a-pick
-  in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
-violated | conformance.machines | machines | input n (pointer move paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in stroking, and the step before it for that copy (input n) ended in idle
-  in session gesture-a-second-pointer-during-a-stroke
-  in spec faults_pinned.spec.ts: FAULT: a second pointer during a stroke starts a second stroke [pinned fault]
-violated | conformance.machines | machines | input n (pointer up paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in moving, and the step before it for that copy (input n) ended in idle
-  in session gesture-a-second-pointer-during-a-pick
-  in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
 violated | house.min-target | paint_layers/name:Layer/* | is 17 pixels on its shorter side, and needs 20
   in every session
 withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/cmd:shape.order(dir=1) | paint_properties/cmd:shape.order(dir=1) is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].fill | paint_properties/prop:doc.shapes[n].fill is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].stroke | paint_properties/prop:doc.shapes[n].stroke is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].strokeWidth | paint_properties/prop:doc.shapes[n].strokeWidth is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].useFill | paint_properties/prop:doc.shapes[n].useFill is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].useStroke | paint_properties/prop:doc.shapes[n].useStroke is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].x1 | paint_properties/prop:doc.shapes[n].x1 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].x2 | paint_properties/prop:doc.shapes[n].x2 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].y1 | paint_properties/prop:doc.shapes[n].y1 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].y2 | paint_properties/prop:doc.shapes[n].y2 is absent in the state after input n in instance paint_canvas#1 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there, but input n (pointer up paint_canvas/surface:view) had not settled when the state after it was recorded
-  in session gesture-a-second-pointer-during-a-pick
   in session settle-create-then-key
   in session settle-pick-then-key
 
@@ -147,6 +117,7 @@ conformance.controls
 conformance.declared-change
 conformance.keys
 conformance.kinds
+conformance.machines
 conformance.opaque-reads
 conformance.requires
 conformance.takers
