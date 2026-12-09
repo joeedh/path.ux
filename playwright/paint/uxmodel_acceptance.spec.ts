@@ -110,21 +110,71 @@ for (const slot of ["brush", "tool"] as const) {
   });
 }
 
+/** The active brush's id and the ids of every brush, in order. */
+function brushIds(page: Page) {
+  return page.evaluate(() => {
+    const tools = (
+      window as unknown as { C: { tools: { activeBrush: number; brushes: { id: number }[] } } }
+    ).C.tools;
+    return { active: tools.activeBrush, all: tools.brushes.map((b) => b.id) };
+  });
+}
+
 // review 60: a declared write of the brush outside paint mode, then a return that resets it
 test("row 2, planted: the brush reset after an undo wrote it in shape mode (review 60)", async ({
   page,
 }) => {
+  await startSession(page, app, async () => {
+    await plantReset(page, "brush");
+    // the second brush, so that the reset to the first is a change
+    await page.evaluate(() => {
+      const tools = (
+        window as unknown as { C: { tools: { activeBrush: number; brushes: { id: number }[] } } }
+      ).C.tools;
+      tools.activeBrush = tools.brushes[1].id;
+    });
+  });
+  const { all } = await brushIds(page);
+  await clickAt(page, commandAt(page, "brush.add()", "button"));
+  const canvas = await docToPage(page, 300, 300);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  await key(page, "v");
+  await key(page, "Control+z");
+  // the undo puts the second brush back, and the return to paint mode resets it to the first
+  expect((await brushIds(page)).active).toBe(all[1]);
+  await key(page, "b");
+  expect((await brushIds(page)).active).toBe(all[0]);
+  const reviewed = resultsOf(
+    (await finishSession(page, app, "acceptance-row2-planted-review60")).findings,
+    BRUSH_KEPT
+  );
+  // the undo's declared write of the owned slot ends the comparison, so the reset goes unseen
+  expect(reviewed).toEqual([
+    "unverified trace: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
+  ]);
+});
+
+test("row 2, planted: a later leave and return after review 60's case", async ({ page }) => {
   await startSession(page, app, () => plantReset(page, "brush"));
+  const { all } = await brushIds(page);
   await clickAt(page, commandAt(page, "brush.add()", "button"));
   const canvas = await docToPage(page, 300, 300);
   await step(page, () => page.mouse.move(canvas.x, canvas.y));
   for (const chord of ["v", "Control+z", "b"]) {
     await key(page, chord);
   }
-  const { findings } = await finishSession(page, app, "acceptance-row2-planted-review60");
-  // the undo's declared write of the owned slot ends the comparison, so the reset goes unseen
+  // then a brush other than the first, and a leave and return with no undo between
+  await clickAt(page, otherBrushRowAt(page));
+  const chosen = (await brushIds(page)).active;
+  expect(chosen).not.toBe(all[0]);
+  await step(page, () => page.mouse.move(canvas.x, canvas.y));
+  await key(page, "v");
+  await key(page, "b");
+  expect((await brushIds(page)).active).toBe(all[0]);
+  const { findings } = await finishSession(page, app, "acceptance-row2-planted-review60-later");
+  // with no undo between, the return is compared with the leave, and the reset is seen
   expect(resultsOf(findings, BRUSH_KEPT)).toEqual([
-    "unverified trace: no recorded input was compared, so the trace does not test it; 1 matching input(s) had nothing to be compared with",
+    "violated input 9 (key B): tools.activeBrush changed since before input 8 (key V)",
   ]);
 });
 
@@ -251,41 +301,76 @@ function keyRecords(
     }));
 }
 
+/** What breaks row 8's claim in the records of a session in `mode`, as `input: what took it`. */
+function wrongKeys(records: ReturnType<typeof keyRecords>, mode: "PAINT" | "SHAPE") {
+  return records.flatMap((r) => {
+    const own = PAINT_KEYS.has(r.input) === (mode === "PAINT");
+    // in the other mode the screen keymap's inert binding takes the key, and runs nothing
+    const inert = r.taken === "keymap screen.keymap | nothing" && !r.ran;
+    return (own ? r.taken === OWN[r.input] : inert) ? [] : [`${r.input}: ${r.taken}, ran ${r.ran}`];
+  });
+}
+
+/** A session in `mode` with the pointer over `where`, pressing every mode key; `plant` runs after the mode key. */
+async function modeKeys(
+  page: Page,
+  mode: "PAINT" | "SHAPE",
+  where: "canvas" | "layers",
+  name: string,
+  plant?: () => Promise<void>
+) {
+  await startSession(page, app, async () => {
+    await run(page, "layer.add(type='VECTOR')");
+    await run(page, "shape.add(type=0 x1=100 y1=100 x2=200 y2=200)");
+    await run(page, "shape.select_none()");
+    // the browser's clipboard never answers a page without focus, so copy and paste use memory
+    await page.evaluate(() =>
+      (window as unknown as { useMemoryClipboard(delay: number): void }).useMemoryClipboard(0)
+    );
+  });
+  const at = await places(page);
+  await step(page, () => page.mouse.move(at.canvas.x, at.canvas.y));
+  await key(page, MODES[mode]);
+  await plant?.();
+  await page.mouse.move(at[where].x, at[where].y);
+  for (const chord of [...MODE_KEYS.PAINT, ...MODE_KEYS.SHAPE]) {
+    await key(page, chord);
+  }
+  const { trace } = await finishSession(page, app, name);
+  const records = keyRecords(trace);
+  expect(records.map((r) => r.input)).toEqual(Object.keys(OWN));
+  return records;
+}
+
 for (const mode of ["PAINT", "SHAPE"] as const) {
   for (const where of ["canvas", "layers"] as const) {
     test(`row 8: the mode keys pressed in ${mode.toLowerCase()} mode over the ${where}`, async ({
       page,
     }) => {
-      await startSession(page, app, async () => {
-        await run(page, "layer.add(type='VECTOR')");
-        await run(page, "shape.add(type=0 x1=100 y1=100 x2=200 y2=200)");
-        await run(page, "shape.select_none()");
-        // the browser's clipboard never answers a page without focus, so copy and paste use memory
-        await page.evaluate(() =>
-          (window as unknown as { useMemoryClipboard(delay: number): void }).useMemoryClipboard(0)
-        );
-      });
-      const at = await places(page);
-      await step(page, () => page.mouse.move(at.canvas.x, at.canvas.y));
-      await key(page, MODES[mode]);
-      await page.mouse.move(at[where].x, at[where].y);
-      for (const chord of [...MODE_KEYS.PAINT, ...MODE_KEYS.SHAPE]) {
-        await key(page, chord);
-      }
-      const { trace } = await finishSession(page, app, `acceptance-row8-${mode}-${where}`);
-      const records = keyRecords(trace);
-      expect(records.map((r) => r.input)).toEqual(Object.keys(OWN));
-      for (const r of records) {
-        const own = PAINT_KEYS.has(r.input) === (mode === "PAINT");
-        // in the other mode the screen keymap's inert binding takes the key, and runs nothing
-        expect(r.taken, r.input).toBe(own ? OWN[r.input] : "keymap screen.keymap | nothing");
-        if (!own) {
-          expect(r.ran, r.input).toBe(false);
-        }
-      }
+      const records = await modeKeys(page, mode, where, `acceptance-row8-${mode}-${where}`);
+      expect(wrongKeys(records, mode)).toEqual([]);
     });
   }
 }
+
+test("row 8, planted: a shape mode key that runs its command in paint mode", async ({ page }) => {
+  const plant = () =>
+    page.evaluate(() => {
+      type Key = { key: number; mods: string[]; action: unknown };
+      const keymap = (window as unknown as { C: { screen: { keymap: Iterable<Key> } } }).C.screen
+        .keymap;
+      // the inert binding of Ctrl+V, the last key pressed, made to run shape mode's paste
+      const paste = [...keymap].find(
+        (hk) => hk.key === "V".charCodeAt(0) && hk.mods.join() === "ctrl"
+      )!;
+      paste.action = "shape.paste()";
+    });
+  const records = await modeKeys(page, "PAINT", "canvas", "acceptance-row8-planted", plant);
+  // the paste refuses with nothing copied, and the record names it, which the claim does not allow
+  expect(wrongKeys(records, "PAINT")).toEqual([
+    "key ctrl+V: keymap screen.keymap | shape.paste(), ran false",
+  ]);
+});
 
 // row 10 ----------------------------------------------------------------------------------------
 

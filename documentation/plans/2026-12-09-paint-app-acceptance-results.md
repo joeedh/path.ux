@@ -19,8 +19,9 @@
   - Test: "row 2, planted: a mode switch that resets the brush on entering its mode", and the same for the tool. The plant wraps `toolmode.set` in the page.
   - Result: `violated` at the first return in each (B for the brush, V for the tool). The second return compares with the reset value and holds.
 - **Review 60's case: done, and it goes against the language.**
-  - Test: "row 2, planted: the brush reset after an undo wrote it in shape mode (review 60)". The session runs New Brush, V, Ctrl+Z and B, with the brush reset planted.
-  - Result: `unverified`, with no input compared. The undo's declared write of the owned slot ends the comparison, so the planted reset goes unseen. This is the gap that the review-rules document records for `own` (section 6).
+  - Test: "row 2, planted: the brush reset after an undo wrote it in shape mode (review 60)". The second brush is active before the session. The session runs New Brush, V, Ctrl+Z and B, with the brush reset planted. The undo puts the second brush back, and the test asserts that the return to paint mode then moves it to the first.
+  - Result: `unverified`, with no input compared, though the brush changed. The undo's declared write of the owned slot ends the comparison, so the planted reset goes unseen. This is the gap that the review-rules document records for `own` (section 6).
+  - Continuation: "row 2, planted: a later leave and return after review 60's case". The session starts from the first brush, with the reset planted, and runs New Brush, V, Ctrl+Z and B. It then clicks another brush's row and presses V and B with no undo between. Result: `violated` at that B. The gap covers only a return whose leave saw a declared write of the slot.
 
 ## 3. Raster and vector layers
 
@@ -46,12 +47,13 @@
   - The try added a host term, `activeLayer.pixelHash`. It read `rasterPixelHash` of the active raster layer's bytes at every read, and was declared written wherever `activeLayer.isEmpty` is: by the stroke, its dab and restore rows, `layer.clear`, and every command that changes the active layer.
   - The model took it with no problem. On the honest app a stroke cancelled by Escape was `observed` under `trace.restoring-rows`, and a session with undo, redo and a new layer gave no finding from the term.
   - The planted skip was `violated` at both Escapes, on the empty layer and on the painted one.
-  - **The cost is why it came out.** The layer is 1024 × 768, which is 3,145,728 bytes. One read took about 32 ms, and the recorder read it 4 times an input (68 reads over 17 inputs, 2,178 ms in all). That is about 128 ms an input, against a limit of a few milliseconds.
-  - Making pixels a term would need a hash kept up to date as pixels are written, which a restore must recompute rather than put back from a counter. Nothing of the kind was built.
+  - It was taken out because the page's read measured 15 to 32 ms a call. The try read it 4 times an input (68 reads over 17 inputs, 2,178 ms in all); those figures are from the try, which is not on the branch.
+  - Review 65 timed the same hash in node at 1.6 to 3.3 ms, the first call included, and a plain sum at 0.3 ms. Node reaches the page's figures only with its optimising compiler off. The page's 15 ms is how the page runs the hash, not what the hash costs, and why the page runs it so is not established.
 - **With today's terms: done.** Tests: "row 6, a stroke Escape cancels" and "row 6, planted: a cancel that skips the pixel restore". Each session has an Escape on the empty layer, a kept stroke, and an Escape on the painted layer.
   - Honest app: `trace.restoring-rows` is `observed` at 2 inputs.
   - Planted skip: `violated` only at the first Escape, through `activeLayer.isEmpty`. The second Escape leaves its pixels and passes unseen, since the undo stack is put back and the layer's `revision` is no term.
 - **Difference from the check's wording:** the pixel hash is no term, so the check holds only where a cancel empties a layer.
+- **Finding:** a cancel that leaves a painted layer's pixels changed is seen by no rule today.
 
 ## 7. A stroke marks the canvas on the press
 
@@ -64,9 +66,10 @@
   - Tests: "row 8: the mode keys pressed in paint mode over the canvas", and the same for the layers and for shape mode, four sessions in all.
   - Each session presses every binding that has a `when`, in both modes, with the pointer over the canvas or over a row of the Layers list. That is the screen keymap's `[`, `]`, S, R, E and L, and the 11 keys of the shape mode's keymap, so every condition is pressed on both sides.
   - In the other mode the record says the screen keymap took each key, with no command, and nothing ran. That is the inert binding F5 and F7 added. In its own mode each key is taken by its binding and runs its command, or refuses it.
-  - Taking the inert bindings out of `screen_keys.ts` fails all four tests.
+  - Test: "row 8, planted: a shape mode key that runs its command in paint mode". In paint mode the page's inert binding of Ctrl+V is made to run `shape.paste()`. The same check the four tests use then names that key alone: the screen keymap took it with `shape.paste()`, which refused.
+  - Taking the inert bindings out of `screen_keys.ts`, the mutation first given here, fails in `readApp` before any row 8 assertion, so it showed nothing.
 - **Difference from the check's wording:** the check says "taken by nothing". Since F5 and F7 an inert binding of the screen keymap takes the key, and the record names it.
-- **Seen on the way:** one session of about 180 inputs stalled at random inputs past the hundredth. The record waited on a screen update pass that began and never ended. Four sessions of about 18 inputs each settle every time. This was not looked into further.
+- **Seen on the way:** one session of about 180 inputs ended with inputs past the hundredth recorded unsettled, each waiting on a screen update pass. The recorder closes an input at its 3-second limit, so these were inputs closed unsettled, not a hang. Their count was not kept. Review 64 ran one session of 408 keys, more than twice the length, and every input settled. The tests use four sessions of about 18 inputs each.
 
 ## 9. Hotkeys in an editor, the screen and `on_keydown`
 
@@ -78,7 +81,7 @@
 - **`Selection` is claimed twice over one term: done before.** Test: `uxmodel_claims.spec.ts`, "…claims hold their bindings under the checker's static rules". Both claims bind `doc.selection`, and every binding is `proved`.
 - **A selection made in the Layers list is recorded as the same change the canvas makes: done, and the change is the same.**
   - Test: "row 10: a shape selected in the Layers list and on the canvas is one change". Two sessions start from the same document. One clicks the shape's row in the Layers list; the other clicks the shape on the canvas with the select tool.
-  - The change is the same in both: the command `shape.select`, the terms changed (`doc.selection`, `doc.activeShape` and `activeLayer.selectionAtTop`) with the same values, and the same paths notified.
+  - The change is the same in both: the command `shape.select`, the terms changed (`doc.selection`, `doc.activeShape` and `activeLayer.selectionAtTop`) with the same values, and the same paths notified. The notified paths are every path in both sessions, so their match proves little.
   - What took it differs. On the canvas the release is taken by `machine canvas.shape` and settles. In the Layers list a shape's row is no control of the model (it is in `undescribed`), so the click is no input. The trace holds only `other tool shape.select`, "started outside the dispatch of any input, by code", which had not settled when its record closed, as it was waiting on the command's answer.
   - Clicking the other shape's row fails the test.
 - **Difference from the check's wording:** the two are the same change, but the Layers list's is recorded as a tool started by code, not as an input.
@@ -87,16 +90,18 @@
 
 - **Each bound widget is a control with its term: done before.** Test: `uxmodel_schema.spec.ts`, "the paint app's UX model holds what the app shows and its source says", which reads 15 writing nodes. Keyed members such as `doc.layers[n].opacity` are left out.
 - **A slider drag is recorded as inputs that change only that term: done, with three differences from the wording.**
-  - Tests: "row 11: a drag of the brush radius, a noUndo property, changes the radius alone", "row 11: a drag of a shape's x1, an undoable property, leaves one step", and "row 11, planted: a radius drag that also writes the strength".
+  - Tests: "row 11: a drag of the brush radius, a noUndo property, changes the radius alone", "row 11: a drag of a shape's x1, an undoable property, leaves one step", "row 11, planted: a radius drag that also writes the strength", and "row 11, planted: an x1 drag that also writes the brush radius".
   - A drag is one input, not several. The recorder holds a press on a control open until its release, so the drag is one `edit` input that the control takes.
   - Radius drag: it changes `tools.brush.radius` and `doc.unsaved`, which are what the model's node says it writes. `conformance.declared-change` is `observed`.
-  - x1 drag: it changes `toolstack.cur` and `toolstack.length`, one undo step. A shape's x1 is a keyed member and no term, so the value itself is not in the record. `conformance.declared-change` is `observed`.
+  - x1 drag: it changes `toolstack.cur` and `toolstack.length`, one undo step. A shape's x1 is a keyed member and no term, so the value itself is not in the record. Its node declares no writes, so `conformance.declared-change` is `unverified`: the two paths "changed, and the control … declares no writes, so nothing says what it may change".
+  - Before review 64 this drag, and the review's planted one, read `observed`: the checker passed a control that declares no writes. It now leaves the doubt.
+  - Planted x1 drag that also writes the radius: `unverified`, with `tools.brush.radius` among the paths named. It is not `violated`, because the node says nothing that the change contradicts.
   - Planted radius drag that also writes the strength: `violated`, naming `tools.brush.strength` against the control's declared writes.
   - Each session moves the pointer once before the drag. A drag that is the session's first input has no earlier state, and `declared-change` then says it compared nothing.
 - **The falloff curve's drag: recorded again, and still not settled.**
   - Test: "row 11: a drag of the falloff curve still does not settle".
   - The press is held, then the curve widget runs the library's `curve1d.bspline_add_point`, which the model does not declare. That tool is started by code outside any input, and the write comes through the falloff's debounce. The first two records do not settle.
-  - `conformance.declared-change` is `unverified` three times. Two say "not compared, because the input before it had not settled", and one says the tool's change "came in an input the language has no word for".
+  - `conformance.declared-change` is `unverified` three times, each asserted in full. Before input 2 and before input 3: "not compared, because the input before it … had not settled", waiting on the undeclared tool's timer and on the held press or the falloff's debounce. At input 2: `doc.unsaved` and three toolstack paths "changed in an input the language has no word for".
 
 ## 12. One command on a button, a menu row and a hotkey
 
