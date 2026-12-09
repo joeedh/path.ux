@@ -40,3 +40,13 @@
   - Taking the inert bindings out of `screen_keys.ts` fails all four tests.
 - **Difference from the check's wording:** the check says "taken by nothing". Since F5 and F7 an inert binding of the screen keymap takes the key, and the record names it.
 - **Seen on the way:** one session of about 180 inputs stalled at random inputs past the hundredth. The record waited on a screen update pass that began and never ended. Four sessions of about 18 inputs each settle every time. This was not looked into further.
+
+## 10. Shapes selected in two editors
+
+- **`Selection` is claimed twice over one term: done before.** Test: `uxmodel_claims.spec.ts`, "…claims hold their bindings under the checker's static rules". Both claims bind `doc.selection`, and every binding is `proved`.
+- **A selection made in the Layers list is recorded as the same change the canvas makes: done, and the change is the same.**
+  - Test: "row 10: a shape selected in the Layers list and on the canvas is one change". Two sessions start from the same document. One clicks the shape's row in the Layers list; the other clicks the shape on the canvas with the select tool.
+  - The change is the same in both: the command `shape.select`, the terms changed (`doc.selection`, `doc.activeShape` and `activeLayer.selectionAtTop`) with the same values, and the same paths notified.
+  - What took it differs. On the canvas the release is taken by `machine canvas.shape` and settles. In the Layers list a shape's row is no control of the model (it is in `undescribed`), so the click is no input. The trace holds only `other tool shape.select`, "started outside the dispatch of any input, by code", which had not settled when its record closed, as it was waiting on the command's answer.
+  - Clicking the other shape's row fails the test.
+- **Difference from the check's wording:** the two are the same change, but the Layers list's is recorded as a tool started by code, not as an input.

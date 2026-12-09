@@ -4,6 +4,7 @@ import { docToPage } from "./app";
 import { run } from "./gestures";
 import { commandAt } from "./uxmodel_canvases";
 import { otherBrushRowAt } from "./uxmodel_dom";
+import { changedPaths } from "../../scripts/uxmodel/trace_values";
 import { finishSession, readApp, startSession, step, type AppRead } from "./uxmodel_review_session";
 
 // The parts of the stage 4 acceptance checks (documentation/plans/2026-12-05-paint-app-stage-4-
@@ -285,3 +286,97 @@ for (const mode of ["PAINT", "SHAPE"] as const) {
     });
   }
 }
+
+// row 10 ----------------------------------------------------------------------------------------
+
+/** A vector layer with two shapes, none selected, in shape mode with the select tool. */
+async function twoShapes(page: Page) {
+  await run(page, "layer.add(type='VECTOR')");
+  await run(page, "toolmode.set(mode='SHAPE')");
+  await run(page, "shape.add(type=0 x1=100 y1=100 x2=200 y2=200)");
+  await run(page, "shape.add(type=0 x1=300 y1=300 x2=400 y2=400)");
+  await run(page, "shape.select_none()");
+  await run(page, "toolmode.set_shape_tool(tool='SELECT')");
+}
+
+/** The inputs that ran a command, each as its command, the terms it changed and the paths notified. */
+function changes(trace: Awaited<ReturnType<typeof finishSession>>["trace"]) {
+  return trace
+    .filter((e) => e.command !== undefined)
+    .map((e) => ({
+      input   : e.input,
+      takenBy : e.takenBy,
+      settled : e.settled !== false,
+      command : e.command,
+      ran     : e.ran,
+      changed : changedPaths(e.before, e.after).sort(),
+      // what each changed term became
+      values: JSON.stringify(
+        [...e.after.values.entries()]
+          .filter(([term]) => changedPaths(e.before, e.after).includes(term.path))
+          .map(([term, value]) => [
+            term.path,
+            value instanceof Set || value instanceof Map ? [...value] : value,
+          ])
+          .sort()
+      ),
+      notified: [...e.notified].sort(),
+    }));
+}
+
+test("row 10: a shape selected in the Layers list and on the canvas is one change", async ({
+  browser,
+}) => {
+  const recorded = [];
+  for (const where of ["layers", "canvas"] as const) {
+    const page = await browser.newPage();
+    await startSession(page, app, () => twoShapes(page));
+    const id = await page.evaluate(
+      () =>
+        (window as unknown as { C: { doc: { allShapes: { id: number }[] } } }).C.doc.allShapes[0].id
+    );
+    if (where === "layers") {
+      await clickAt(
+        page,
+        page
+          .locator(`paint-layer-list-x [data-shape-id="${id}"]`)
+          .boundingBox()
+          .then((b) => ({ x: b!.x + b!.width / 2, y: b!.y + b!.height / 2 }))
+      );
+    } else {
+      const at = await docToPage(page, 150, 150);
+      await step(page, () => page.mouse.move(at.x, at.y));
+      await step(page, () => page.mouse.down());
+      await step(page, () => page.mouse.up());
+    }
+    const { trace } = await finishSession(page, app, `acceptance-row10-${where}`, /^other tool/);
+    recorded.push(changes(trace));
+    await page.close();
+  }
+  const [layers, canvas] = recorded;
+  // the Layers list's row is no control of the model, so its click is no input: the trace has the
+  // tool alone, started by code, and still waiting on its answer when the record closed
+  expect(layers.map((r) => [r.input, r.takenBy, r.settled])).toEqual([
+    [
+      "other tool shape.select",
+      "unknown the tool started outside the dispatch of any input, by code",
+      false,
+    ],
+  ]);
+  expect(canvas.map((r) => [r.input, r.takenBy, r.settled])).toEqual([
+    ["pointer up paint_canvas/surface:view", "machine canvas.shape", true],
+  ]);
+  // the change itself is the same
+  const change = (r: (typeof layers)[number]) => ({
+    ...r,
+    input  : undefined,
+    takenBy: undefined,
+    settled: undefined,
+  });
+  expect(change(layers[0])).toEqual(change(canvas[0]));
+  expect(canvas[0].changed).toEqual([
+    "activeLayer.selectionAtTop",
+    "doc.activeShape",
+    "doc.selection",
+  ]);
+});
