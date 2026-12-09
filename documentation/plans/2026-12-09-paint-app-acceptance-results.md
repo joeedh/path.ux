@@ -65,3 +65,31 @@
   - Test: "row 11: a drag of the falloff curve still does not settle".
   - The press is held, then the curve widget runs the library's `curve1d.bspline_add_point`, which the model does not declare. That tool is started by code outside any input, and the write comes through the falloff's debounce. The first two records do not settle.
   - `conformance.declared-change` is `unverified` three times. Two say "not compared, because the input before it had not settled", and one says the tool's change "came in an input the language has no word for".
+
+## 14. The canvas's own pointer listeners
+
+- **The lint reports each raw listener: done before.** `pathux/no-raw-input-listeners` is on for `paint/`. The plan counted 19 listeners; today the lint reports 17.
+  - Eight more carry a `// raw-listener:` reason and are not reported. Five are the app's: the canvas's press, its capture listener for the canvas in use, the question's press note, and the layer row's double-click and the rename's outside press from F26. Three are the gesture probe's.
+- **Each is covered by a declared surface or listed as not covered: done.**
+  - Test: `tests/paint/raw_listeners.test.ts`, "each raw listener under paint/ is listed, covered or with the reason it is not". It runs the rule over `paint/` and keys each report by file, enclosing method and event, so a listener added or removed without the list changing fails it. Adding one to the canvas fails the test.
+  - Five are covered and twelve are not. The table follows.
+
+| Listener (file, method, event)               | Covered by, or why not                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| `canvas_editor.ts` `_watchSpace` keyup       | covered: the `handlers` declaration for Space                          |
+| `canvas_view.ts` constructor pointermove     | not covered: the hover cursor (`house.surfaces-declared`)              |
+| `canvas_view.ts` constructor pointerleave    | not covered: the hover's end (the same)                                |
+| `canvas_view.ts` constructor wheel           | not covered: the wheel zoom (the same)                                 |
+| `canvas_view.ts` constructor contextmenu     | not covered: it keeps the browser's menu away (the same)               |
+| `layer_list.ts` `_makeShapeRow` pointerenter | not covered: a hover colour, no input of the model                     |
+| `layer_list.ts` `_makeShapeRow` pointerleave | not covered: the hover colour's end                                    |
+| `layer_list.ts` `_makeShapeRow` click        | not covered: undescribed `item:Shape/*`                                |
+| `layer_list.ts` `_makeDisclosure` click      | not covered: undescribed `disclosure:Layer/*`                          |
+| `layer_list.ts` `_makeDisclosure` dblclick   | not covered: it keeps a double-click from the rename                   |
+| `layer_list.ts` `_makeRow` pointerenter      | not covered: a hover colour, no input of the model                     |
+| `layer_list.ts` `_makeRow` pointerleave      | not covered: the hover colour's end                                    |
+| `layer_list.ts` `_makeRow` click             | covered: the family `item:Layer/*`                                     |
+| `layer_list.ts` `_makeToggle` click          | covered: the families `visible:Layer/*` and `locked:Layer/*`           |
+| `layer_list.ts` `_makeToggle` dblclick       | not covered: it keeps a double-click from the rename                   |
+| `layer_list.ts` `_makeNameEditor` keydown    | covered: the family `name:Layer/*`, whose field takes Enter and Escape |
+| `layer_list.ts` `_makeNameEditor` click      | not covered: it keeps a click in the field from the row                |
