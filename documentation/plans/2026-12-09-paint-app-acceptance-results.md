@@ -5,6 +5,11 @@
 - Tests named here are in `playwright/paint/` unless a path says otherwise. The new ones are in `uxmodel_acceptance.spec.ts`.
 - A test with "planted" in its name changes the app inside the test page only, and its trace is left out of the views.
 
+## 1. Menus built from data
+
+- **Every menu row is in the schema with its command and arguments, read with no menu open: done before.** Test: `uxmodel_schema.spec.ts`, "the paint app's UX model holds what the app shows and its source says". The reader runs before any menu opens, and each menu's commands are compared.
+- **The count matches one taken by opening each menu: done before.** Same test. The menu-row nodes equal the rows counted by opening each menu.
+
 ## 2. A brush kept across a mode switch
 
 - **The slot rule holds on a trace that leaves the mode and comes back: done.**
@@ -16,6 +21,23 @@
 - **Review 60's case: done, and it goes against the language.**
   - Test: "row 2, planted: the brush reset after an undo wrote it in shape mode (review 60)". The session runs New Brush, V, Ctrl+Z and B, with the brush reset planted.
   - Result: `unverified`, with no input compared. The undo's declared write of the owned slot ends the comparison, so the planted reset goes unseen. This is the gap that the review-rules document records for `own` (section 6).
+
+## 3. Raster and vector layers
+
+- **One rule over raster layers and one over vector layers, each decided: done before.** Test: `uxmodel_snapshots.spec.ts`, "snapshots of the paint app, and the first run of slice A on them". Both are `proved`.
+- **Deviation:** both rules are keyed on the host term `activeLayer.isVector`, not on the kinds. "No counterexample that is a layer of both kinds" holds only because `proved` has no counterexample.
+
+## 4. Two canvases on one document
+
+- **A snapshot holds zoom and pan for each canvas: done before.** The canvas instances declare zoom, panX, panY and spaceDown (`paint/uxmodel/declarations.ts`), and `tests/uxadapter/views/paint.schema.txt` lists them.
+- **A trace of a view command names the canvas it changed, compared with the canvas whose pixels changed: done differently, not built.**
+  - Test: `uxmodel_recorder.spec.ts`, "session (b): two canvases, a view command from the menu and from each canvas". Each record's instance and notifications are compared with what the test expects, and each canvas's zoom is read. Pixels are not compared.
+  - A cheap way: hash each canvas element's pixels (`toDataURL`) before and after each view command in session (b), and compare the canvas whose hash moved with the record's instance. Not built.
+
+## 5. Paste, whose `canRun` answers later
+
+- **With a late clipboard, the snapshot's pending mark agrees with the row's `aria-disabled`: done before.** Test: `uxmodel_snapshots.spec.ts`, "snapshots of the paint app, and the first run of slice A on them". The row's attribute is read with no help from the adapter. It says "true" while the snapshot marks paste pending, and "false" once the menu's question settles.
+- **A paste is not recorded settled before its shapes exist: done before.** Test: `uxmodel_recorder.spec.ts`, "session (c): a paste answered late, with another key at once". The paste is recorded unsettled, waiting on its answer.
 
 ## 6. A stroke that Escape cancels
 
@@ -31,6 +53,11 @@
   - Planted skip: `violated` only at the first Escape, through `activeLayer.isEmpty`. The second Escape leaves its pixels and passes unseen, since the undo stack is put back and the layer's `revision` is no term.
 - **Difference from the check's wording:** the pixel hash is no term, so the check holds only where a cancel empties a layer.
 
+## 7. A stroke marks the canvas on the press
+
+- **`quiet-press` reports the stroke's press: done before.** Test: `uxmodel_review_sessions.spec.ts`, "D2: a stroke's press breaks quiet-press, and a waiver cannot name it". Both presses are reported.
+- **D2's two ways out tried and compared: done before.** Same test. A waiver excuses one input of one trace and is stale elsewhere, so the rule was narrowed instead, into `paint.quiet-press.start` and `paint.quiet-press.away`.
+
 ## 8. Paint mode and shape mode
 
 - **Each mode key pressed in the other mode: done, and recorded differently from the check's wording.**
@@ -40,6 +67,11 @@
   - Taking the inert bindings out of `screen_keys.ts` fails all four tests.
 - **Difference from the check's wording:** the check says "taken by nothing". Since F5 and F7 an inert binding of the screen keymap takes the key, and the record names it.
 - **Seen on the way:** one session of about 180 inputs stalled at random inputs past the hundredth. The record waited on a screen update pass that began and never ended. Four sessions of about 18 inputs each settle every time. This was not looked into further.
+
+## 9. Hotkeys in an editor, the screen and `on_keydown`
+
+- **Space is in the model through the `on_keydown` stage: done before.** `uxmodel_schema.spec.ts`, "the paint app's UX model holds what the app shows and its source says" asserts the canvas chain's handler is `paint_canvas.on_keydown`. `uxmodel_recorder.spec.ts`, "session (a): keys, menu rows, tool buttons, widget edits and a key's release" records Space taken by that handler. Its release is no input.
+- **U9 and U11 reported by a rule: done before.** The rules `paint.tool-keys-over-*` and `paint.canvas-keys-over-layers` reported them, and F5 and F6 fixed them. The pins are now `uxmodel_review_sessions.spec.ts`, "U9: the tool keys work over Properties (F5)" (and the same over the other editors) and "U11: over Layers every canvas key runs its command (F6)".
 
 ## 10. Shapes selected in two editors
 
@@ -65,6 +97,18 @@
   - Test: "row 11: a drag of the falloff curve still does not settle".
   - The press is held, then the curve widget runs the library's `curve1d.bspline_add_point`, which the model does not declare. That tool is started by code outside any input, and the write comes through the falloff's debounce. The first two records do not settle.
   - `conformance.declared-change` is `unverified` three times. Two say "not compared, because the input before it had not settled", and one says the tool's change "came in an input the language has no word for".
+
+## 12. One command on a button, a menu row and a hotkey
+
+- **The three routes of Undo, Redo and New Raster Layer are in the schema: done before.** Test: `uxmodel_snapshots.spec.ts`, "snapshots of the paint app, and the first run of slice A on them". Each command has a button, a hotkey and a menu route.
+- **An `enabled` rule compares the three controls on a snapshot: done for two, not built for the third.**
+  - Same test. `house.controls-follow-commands` compares the button and the menu row with the command's answer, and is `observed` both where Undo and Redo refuse and where they run. A hotkey is no control, so it is not in the comparison.
+  - New Raster Layer refuses in no snapshot, so only its running side is seen.
+  - A cheap way: press each hotkey in the snapshot's state and compare the trace's refusal with the command's answer. A snapshot where New Raster Layer refuses would need a planted `canRun` in the test page. Not built.
+
+## 13. Tools drawn only in their mode
+
+- **The controls absent from a paint mode snapshot are the ones a comparison of the two built pages finds only in shape mode: done before.** Test: `uxmodel_snapshots.spec.ts`, "snapshots of the paint app, and the first run of slice A on them". They are equal both ways. The Document tab page is left out, as a page that is not open.
 
 ## 14. The canvas's own pointer listeners
 
@@ -93,3 +137,9 @@
 | `layer_list.ts` `_makeToggle` dblclick       | not covered: it keeps a double-click from the rename                   |
 | `layer_list.ts` `_makeNameEditor` keydown    | covered: the family `name:Layer/*`, whose field takes Enter and Escape |
 | `layer_list.ts` `_makeNameEditor` click      | not covered: it keeps a click in the field from the row                |
+
+## 15. Shapes as press targets
+
+- **A shape's measured size is in a snapshot: done before.** Test: `uxmodel_snapshots.spec.ts`, "snapshots of the paint app, and the first run of slice A on them". `extras.shapeTargets` holds each shape's press target, the smallest about 12 pixels across.
+- **`min-target` decided for it: not done.** The same test asserts that `house.min-target` says nothing about shapes, as a shape is not a node (language gap J16).
+  - A cheap way: a paint rule in `uxmodel_rules_custom.ts` reading `extras.shapeTargets` against the profile's 20-pixel minimum. It would say `violated` at 12 pixels. Not built.
