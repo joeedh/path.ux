@@ -1,4 +1,4 @@
-import { ToolStack, type ContextLike } from "path.ux";
+import { ToolStack, UndoFlags, type ContextLike } from "path.ux";
 
 import {
   DocOp,
@@ -44,6 +44,108 @@ function keepBegun(op: StepOf) {
 }
 
 /**
+ * The tools that change nothing the flag protects, and would otherwise mark a picture that is
+ * still to be kept: the save and export commands; the library's Open and the app's New and Open,
+ * whose dialog or file may not come; and the question's Cancel and Discard before Open, which
+ * may find the flag clear again once a setting was put back. The view commands are left out by
+ * their marker, `ViewOp.changesOnlyTheView`. A tool that marks only a picture it replaces, or
+ * whose step marks it anyway (undo, redo), needs no entry.
+ */
+const NOT_EDITS = new Set([
+  "app.open",
+  "app.save",
+  "app.save_as",
+  "paint.export_png",
+  "paint.new",
+  "paint.open",
+  "paint.discard_and_open",
+  "paint.keep_unsaved",
+]);
+
+/** The document's edited flag, read and written through whichever document is current. */
+export interface EditedFlag {
+  get(): boolean;
+  set(edited: boolean): void;
+}
+
+// the steps already taught to mark the document edited
+const marking = new WeakSet<object>();
+
+type Method = (...args: unknown[]) => unknown;
+
+/**
+ * Makes `op` mark the document edited each time it may change it: as it runs or starts its modal
+ * gesture, which edits from its event handlers and never runs `exec`, and as it folds, undoes or
+ * redoes. A refused attempt reaches none of these. Any tool counts but those in `NOT_EDITS` and
+ * the view commands, since the selection and the active layer that `NO_UNDO` tools change are
+ * saved too (F23). The view is saved, but it is not work the flag protects.
+ *
+ * A withdrawn gesture puts back everything it changed, so it puts back the flag it found too:
+ * after the stack's undo for an undoable op (toolstack.ts `_on_cancel`), at once for another. It
+ * does so only if no other mark was counted while it ran, so another tool's change stays marked.
+ */
+function markEdits(op: StepOf, stack: PaintToolStack) {
+  const toolpath = (op.constructor as unknown as { tooldef(): { toolpath: string } }).tooldef()
+    .toolpath;
+  const viewOnly = (op.constructor as { changesOnlyTheView?: boolean }).changesOnlyTheView;
+  if (marking.has(op) || NOT_EDITS.has(toolpath) || viewOnly === true) {
+    return;
+  }
+  marking.add(op);
+  const methods = op as unknown as Record<string, Method | undefined>;
+  const { modalEnd, undo } = methods;
+  // the flag as the gesture found it and the count after its own mark, while a withdrawn
+  // gesture waits for its undo
+  let found: { edited: boolean; marks: number } | undefined;
+  let withdrawn = false;
+  for (const name of ["exec", "modalStart", "undo", "redo", "foldFrom"]) {
+    const method = methods[name];
+    if (typeof method === "function") {
+      methods[name] = (...args: unknown[]) => {
+        const edited = stack.edited?.get();
+        stack.markEdit();
+        if (name === "modalStart" && edited !== undefined) {
+          found = { edited, marks: stack.marks };
+        }
+        return method.apply(op, args);
+      };
+    }
+  }
+  const putBack = () => {
+    if (found?.marks === stack.marks) {
+      stack.edited?.set(found.edited);
+    }
+    found = undefined;
+    withdrawn = false;
+  };
+  if (typeof undo === "function") {
+    methods.undo = async (...args: unknown[]) => {
+      if (!withdrawn) {
+        stack.markEdit();
+      }
+      await undo.apply(op, args);
+      if (withdrawn) {
+        putBack();
+      }
+    };
+  }
+  if (typeof modalEnd === "function") {
+    methods.modalEnd = (...args: unknown[]) => {
+      withdrawn = args[0] === true;
+      const result = modalEnd.apply(op, args);
+      if (!withdrawn || op.undoflag & UndoFlags.NO_UNDO) {
+        if (withdrawn) {
+          putBack();
+        }
+        found = undefined;
+        withdrawn = false;
+      }
+      return result;
+    };
+  }
+}
+
+/**
  * The app's toolstack. Every command attempt (a tool run, an undo, a redo or a rerun) first calls
  * `onAttempt`, which clears the refusal the status line shows; a refused attempt then sets its own
  * reason again through the refusal reporter. A bound control's edit, which goes through
@@ -52,25 +154,42 @@ function keepBegun(op: StepOf) {
  * Selecting is no undo step (F16), so every step's undo puts back the active layer and the
  * selection it began with, and its redo starts from them. A `DocOp` does that itself. Any other
  * step (a bound control's edit, for one) is taught to by `keepBegun` when it runs.
+ *
+ * Each step also marks the document edited when it may change it, through `markEdits`, and
+ * `marks` counts every such mark over the app's life; nothing resets it.
  */
 export class PaintToolStack extends ToolStack {
   // set after construction: Array methods build instances of this class with no arguments
   onAttempt: (() => void) | undefined;
+  edited: EditedFlag | undefined;
+  /** How many times a step has marked the document edited, or a load replaced it. */
+  marks = 0;
+
+  /** Sets the edited flag and counts the mark. */
+  markEdit() {
+    this.marks++;
+    this.edited?.set(true);
+  }
+
+  private teach(op: StepOf) {
+    keepBegun(op);
+    markEdits(op, this);
+  }
 
   override execTool(...args: Parameters<ToolStack["execTool"]>) {
     this.onAttempt?.();
-    keepBegun(args[1]);
+    this.teach(args[1]);
     return super.execTool(...args);
   }
 
   override foldOrExec(...args: Parameters<ToolStack["foldOrExec"]>) {
-    keepBegun(args[1]);
+    this.teach(args[1]);
     return super.foldOrExec(...args);
   }
 
   override execOrRedo(...args: Parameters<ToolStack["execOrRedo"]>) {
     this.onAttempt?.();
-    keepBegun(args[1]);
+    this.teach(args[1]);
     return super.execOrRedo(...args);
   }
 

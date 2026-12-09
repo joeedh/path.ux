@@ -27,6 +27,7 @@ function readObjects(file: FileObjects): {
   doc: PaintDocument;
   tools: ToolSettings;
   repaired: string | undefined;
+  hadTools: boolean;
 } {
   if (file.version_major > FILE_VERSION[0]) {
     throw new Error(`the file was saved by a later version of the app (${file.version_major}.x)`);
@@ -45,7 +46,12 @@ function readObjects(file: FileObjects): {
   const noLayers = doc.repairLoaded();
   const noBrushes = tools?.repairLoaded() ?? false;
 
-  return { doc, tools: tools ?? ToolSettings.create(), repaired: repairText(noLayers, noBrushes) };
+  return {
+    doc,
+    tools   : tools ?? ToolSettings.create(),
+    repaired: repairText(noLayers, noBrushes),
+    hadTools: tools !== undefined,
+  };
 }
 
 /** What a load added to a file that lacked it, as one sentence, or undefined. */
@@ -86,12 +92,19 @@ export class PaintAppState extends simple.AppState {
 
     const toolstack = new PaintToolStack();
     toolstack.onAttempt = () => this.clearRefusal();
+    toolstack.edited = {
+      get: () => this.doc.edited,
+      set: (edited) => {
+        this.doc.edited = edited;
+      },
+    };
     this.toolstack = toolstack;
     this.toolstack.enforceMemLimit = true;
     this.toolstack.memLimit = UNDO_MEMORY_LIMIT;
 
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
+    this.tools.markOpened();
     // every change of the mode, by a command, a control, a load or a new file
     this._modeWatch = this.api.watch(
       () => this.ctx as unknown as ContextLike,
@@ -144,6 +157,7 @@ export class PaintAppState extends simple.AppState {
   override createNewFile() {
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
+    this.tools.markOpened();
     this.reset();
     this.documentReplaced();
     this.api.notifyChange();
@@ -163,9 +177,12 @@ export class PaintAppState extends simple.AppState {
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
 
     const file = super.loadFileSync(data, args);
-    const { doc, tools, repaired } = readObjects(file);
+    const { doc, tools, repaired, hadTools } = readObjects(file);
     this.doc = doc;
     this.tools = tools;
+    tools.markOpened();
+    // what a load added is not in the file yet, so the document is unsaved until a save
+    doc.edited = repaired !== undefined || !hadTools;
     // a file that brings its own screen brings the library's keymap with it
     this.rebuildKeys();
     this.api.notifyChange();

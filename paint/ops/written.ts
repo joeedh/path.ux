@@ -43,7 +43,10 @@ export const ACTIVE_BRUSH = [
   "brushAtSmallest",
 ];
 
-/** A canvas's view: the instance's own zoom and pan. */
+/**
+ * A canvas's view: the instance's own zoom and pan. The one list of view terms, which the unsaved
+ * flag leaves alone (F23) and `tests/paint/view_marker.test.ts` holds the view marker to.
+ */
 export const VIEW = ["canvases[n].zoom", "canvases[n].panX", "canvases[n].panY"];
 
 /** The terms of several groups, each once. */

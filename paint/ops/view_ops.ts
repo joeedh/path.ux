@@ -6,6 +6,7 @@ import {
   UndoFlags,
   type CanRunResult,
   type ContextLike,
+  type PropertySlots,
 } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
@@ -60,6 +61,19 @@ function viewFor(op: ToolOp, ctx: ContextLike): ViewHost {
   return host;
 }
 
+/**
+ * The base of the commands that change only a canvas's view. A save writes the view, but the
+ * unsaved flag does not protect it (F23), so `PaintToolStack` does not mark the document edited
+ * for a tool that carries this marker.
+ */
+export abstract class ViewOp<Inputs extends PropertySlots = {}> extends ToolOp<
+  Inputs,
+  {},
+  ContextLike
+> {
+  static readonly changesOnlyTheView: boolean = true;
+}
+
 /** The view commands share these settings: none is on the undo stack. */
 function viewDef(toolpath: string, uiname: string, description: string) {
   return { toolpath, uiname, description, undoflag: UndoFlags.NO_UNDO, outputs: {} };
@@ -69,11 +83,12 @@ function viewDef(toolpath: string, uiname: string, description: string) {
  * Zooms one canvas in (`dir` 1) or out (`dir` -1) by a step, about the view's centre or,
  * with `atPoint`, about the view point `x`, `y` in CSS pixels (the pointer, for the wheel).
  */
-export class ViewZoomOp extends ToolOp<
-  { dir: IntProperty; atPoint: BoolProperty; x: FloatProperty; y: FloatProperty },
-  {},
-  ContextLike
-> {
+export class ViewZoomOp extends ViewOp<{
+  dir: IntProperty;
+  atPoint: BoolProperty;
+  x: FloatProperty;
+  y: FloatProperty;
+}> {
   /** The canvas a wheel turned over, which need not be the one the context names. Held only until the op runs. */
   host: ViewHost | undefined;
 
@@ -119,7 +134,7 @@ export class ViewZoomOp extends ToolOp<
 }
 
 /** Fits the whole document in one canvas. */
-export class ViewFitOp extends ToolOp<{}, {}, ContextLike> {
+export class ViewFitOp extends ViewOp {
   static tooldef() {
     return { ...viewDef("view.fit", "Fit", "Fit the whole picture in the view"), inputs: {} };
   }
@@ -138,7 +153,7 @@ export class ViewFitOp extends ToolOp<{}, {}, ContextLike> {
 }
 
 /** Shows one document pixel per CSS pixel in one canvas. */
-export class ViewActualSizeOp extends ToolOp<{}, {}, ContextLike> {
+export class ViewActualSizeOp extends ViewOp {
   static tooldef() {
     return {
       ...viewDef("view.actual_size", "Actual Size", "Show the picture at 100%"),
@@ -204,7 +219,7 @@ export const PAN_ROWS: readonly GestureRow[] = [
  * Drags one canvas's view. Escape puts the view back where it was. Every other key is
  * ignored, since the library's default would end the drag on the first repeat of Space.
  */
-export class ViewPanOp extends ToolOp<{}, {}, ContextLike> {
+export class ViewPanOp extends ViewOp {
   host: ViewHost | undefined;
   /** The press that started the op, set by the canvas, and the run it began once started. */
   press: GesturePress | undefined;

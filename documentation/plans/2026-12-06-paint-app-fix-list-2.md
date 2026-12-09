@@ -21,6 +21,23 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   - The U38 rule moves to `at: { command: "paint.new()", before: eq(unsaved, true) }`, keeping everything except `lastRefusal`. On the fixed app it is decided as observed.
   - The scope declaration is a change needed only for description.
 - **Pins:** U38.
+- **Status: in progress** on `uxmodel-fix-unsaved`.
+- **What a save writes, and what sets the flag.** The file holds the document, the tool settings and the screen (app_ops.ts:96-100). The fix list's flag, any op that is not `NO_UNDO`, missed the rows marked _wider_.
+
+  | Part of the file                                        | What changes it                                                      | What sets the flag                                                       |
+  | ------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+  | Layers, pixels, shapes, names, opacity, background      | commands, strokes, bound controls (a fold), undo, redo               | the tool's exec, fold, undo or redo                                      |
+  | Selection, active shape, active layer                   | `NO_UNDO` commands and picks (F16)                                   | the same, _wider_: any tool but the file commands                        |
+  | Tool mode, shape tool                                   | `toolmode.*`, `NO_UNDO`                                              | the same                                                                 |
+  | Brushes' settings, a new shape's fill, stroke and width | a `noUndo` control, which runs no tool (ui_base_datapath.ts:270-300) | _wider_: the settings differ from those the file was made or opened with |
+  | Brushes added or deleted                                | `brush.add`, `brush.delete`                                          | the tool                                                                 |
+  | A canvas's pan and zoom                                 | view commands and the wheel, which are tools                         | nothing: decided, the view is not protected                              |
+  | The same, placed by the canvas on open or resize        | no tool                                                              | nothing: decided, the view is not protected                              |
+  | The layout                                              | area drags and splits, which run no tool here                        | nothing: decided, the view is not protected                              |
+  | A repair at load (F2)                                   | the load                                                             | the load, since the file lacks the repair                                |
+  | Nothing                                                 | a refused command; an undo with nothing to undo                      | nothing: no exec runs                                                    |
+
+- **The view is not protected**, though a save writes it: a view is not work, and a question that comes after only looking teaches the user to dismiss it. The view commands extend `ViewOp`, whose marker `changesOnlyTheView` the stack reads; `tests/paint/view_marker.test.ts` holds the marker to the tools whose declared writes are only view terms.
 
 ### Gestures
 

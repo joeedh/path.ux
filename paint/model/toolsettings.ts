@@ -48,6 +48,24 @@ paint.ToolSettings {
   useFill = true;
   useStroke = true;
   idgen = 1;
+  // the settings as written when the file was made or opened: they are noUndo, so an edit of
+  // one runs no tool, and only a comparison tells it
+  private _opened: string | undefined;
+
+  /** Notes the settings as they are now, which a new or opened file holds. */
+  markOpened() {
+    this._opened = this.fingerprint();
+  }
+
+  /** Whether the settings differ from what `markOpened` noted, or nothing was noted. */
+  changedSinceOpened(): boolean {
+    return this._opened !== this.fingerprint();
+  }
+
+  /** The settings as a save would write them, to compare. */
+  fingerprint() {
+    return JSON.stringify(nstructjs.writeJSON(this));
+  }
 
   /** The settings a new file starts with: one draw brush and one blur brush. */
   static create() {

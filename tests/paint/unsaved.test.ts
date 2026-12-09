@@ -1,0 +1,177 @@
+import { describe, expect, test } from "vitest";
+import { getDataPathToolOp, type ContextLike, type ToolOp } from "path.ux";
+
+import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
+import { PaintAppState } from "../../paint/core/appstate";
+import { StrokeOp } from "../../paint/ops/stroke";
+import { ViewZoomOp, type ViewHost } from "../../paint/ops/view_ops";
+
+// F23: doc.unsaved is true when a save would write what the file does not hold. It may be true
+// once too often; it must not be false while something unsaved would be lost
+
+const NO_SCREEN = { doScreen: false };
+
+// the screen module normally sets this; a modal push locks the active area through it
+_setModalAreaClass({ lock() {}, unlock() {} });
+
+function app(state = new PaintAppState()) {
+  const ctx = state.ctx as unknown as ContextLike;
+  const unsaved = () => state.api.getValue(ctx, "doc.unsaved");
+  const run = (path: string) => state.api.execTool(ctx, path).catch(() => undefined);
+  return { state, ctx, unsaved, run };
+}
+
+/** An app with a file just opened from `from`'s save. */
+function opened(from: PaintAppState) {
+  const { state } = app();
+  state.loadFileSync(from.saveFileSync(undefined, NO_SCREEN), NO_SCREEN);
+  return app(state);
+}
+
+describe("doc.unsaved", () => {
+  test("a new app has nothing unsaved", () => {
+    expect(app().unsaved()).toBe(false);
+  });
+
+  test("an undoable command sets it", async () => {
+    const { run, unsaved } = app();
+    await run("layer.add(type='RASTER')");
+    expect(unsaved()).toBe(true);
+  });
+
+  test("a command that is no undo step sets it, since the active layer is saved", async () => {
+    const { state, run, unsaved } = app();
+    await run("layer.add(type='RASTER')");
+    const bottom = state.doc.layers[0].id;
+    state.doc.edited = false;
+    await run(`layer.set_active(id=${bottom})`);
+    expect(state.doc.activeLayer).toBe(bottom);
+    expect(unsaved()).toBe(true);
+  });
+
+  test("a modal stroke sets it as it starts, though it never runs exec", async () => {
+    const { state, ctx, unsaved } = app();
+    const op = StrokeOp.fromBrush(ctx, 40, 40);
+    await state.toolstack.execTool(ctx, op);
+    expect(op.modalRunning).toBe(true);
+    expect(unsaved()).toBe(true);
+    op.modalEnd(false);
+    await state.toolstack.idle();
+    expect(unsaved()).toBe(true);
+  });
+
+  test("a withdrawn stroke puts back the flag it found, as it puts back the pixels", async () => {
+    const { state, ctx, unsaved } = app();
+    const op = StrokeOp.fromBrush(ctx, 40, 40);
+    await state.toolstack.execTool(ctx, op);
+    op.modalEnd(true);
+    await state.toolstack.idle();
+    expect(state.toolstack.length).toBe(0);
+    expect(unsaved()).toBe(false);
+  });
+
+  test("a view command leaves it clear: the view is saved, but it is not work", async () => {
+    const { state, ctx, unsaved } = app();
+    let steps = 0;
+    const host: ViewHost = {
+      getView: () => ({ panX: 0, panY: 0, zoom: 1 }),
+      setView() {},
+      zoomStep() {
+        steps++;
+      },
+      fitView() {},
+      actualSize() {},
+    };
+    await state.toolstack.execTool(ctx, ViewZoomOp.about(1, 10, 10, host));
+    expect(steps).toBe(1);
+    expect(unsaved()).toBe(false);
+  });
+
+  test("a refused command leaves it clear", async () => {
+    const { state, run, unsaved } = app();
+    await run("layer.delete()");
+    expect(state.doc.layers.length).toBe(1);
+    expect(unsaved()).toBe(false);
+  });
+
+  test("an undo with nothing to undo leaves it clear", async () => {
+    const { run, unsaved } = app();
+    await run("app.undo()");
+    expect(unsaved()).toBe(false);
+  });
+
+  test("an undo and a redo each set it again", async () => {
+    const { state, run, unsaved } = app();
+    await run("layer.add(type='RASTER')");
+    state.doc.edited = false;
+    await state.toolstack.undo();
+    expect(unsaved()).toBe(true);
+    state.doc.edited = false;
+    await state.toolstack.redo();
+    expect(unsaved()).toBe(true);
+  });
+
+  test("a fold into the last step sets it", async () => {
+    const { state, ctx, unsaved } = app();
+    const opacity = `doc.layers[${state.doc.layers[0].id}].opacity`;
+    const set = (value: number) =>
+      state.toolstack.foldOrExec(
+        ctx,
+        getDataPathToolOp().create(ctx, opacity, value, "test") as ToolOp
+      );
+    await set(0.5);
+    const steps = state.toolstack.length;
+    state.doc.edited = false;
+    await set(0.25);
+    expect(state.toolstack.length).toBe(steps);
+    expect(unsaved()).toBe(true);
+  });
+
+  test("a tool setting changed with no tool sets it, and changed back clears it", () => {
+    const { state, ctx, unsaved } = app();
+    state.api.setValue(ctx, "tools.brush.radius", 30);
+    expect(unsaved()).toBe(true);
+    state.api.setValue(ctx, "tools.brush.radius", 12);
+    expect(unsaved()).toBe(false);
+  });
+
+  test("New clears it", async () => {
+    const { state, run, unsaved } = app();
+    await run("layer.add(type='RASTER')");
+    state.api.setValue(state.ctx as unknown as ContextLike, "tools.strokeWidth", 7);
+    state.createNewFile();
+    expect(unsaved()).toBe(false);
+  });
+
+  test("a file opened is clear, and a fold after it sets it", async () => {
+    const { state: from, run } = app();
+    await run("layer.add(type='RASTER')");
+    const { state, ctx, unsaved } = opened(from);
+    expect(unsaved()).toBe(false);
+    await state.toolstack.foldOrExec(
+      ctx,
+      getDataPathToolOp().create(
+        ctx,
+        `doc.layers[${state.doc.layers[0].id}].opacity`,
+        0.5,
+        "t"
+      ) as ToolOp
+    );
+    expect(unsaved()).toBe(true);
+  });
+
+  test("a file the load had to repair is unsaved, since the repair is not in it yet", () => {
+    const { state: from } = app();
+    from.tools.brushes.length = 0;
+    const { state, unsaved } = opened(from);
+    expect(state.tools.brushes.length).toBeGreaterThan(0);
+    expect(unsaved()).toBe(true);
+  });
+
+  test("the flag is not saved: a file saved while unsaved opens clear", async () => {
+    const { state: from, run } = app();
+    await run("layer.add(type='RASTER')");
+    expect(app(from).unsaved()).toBe(true);
+    expect(opened(from).unsaved()).toBe(false);
+  });
+});

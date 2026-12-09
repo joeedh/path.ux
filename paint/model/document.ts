@@ -1,6 +1,7 @@
 import { simple, nstructjs, Vector4, type DataAPI, type DataStruct } from "path.ux";
 import { Layer, RasterLayer, VectorLayer } from "./layer";
 import { Shape, RectShape, EllipseShape, LineShape } from "./shape";
+import type { ToolSettings } from "./toolsettings";
 
 export const DEFAULT_WIDTH = 1024;
 export const DEFAULT_HEIGHT = 768;
@@ -40,6 +41,8 @@ paint.PaintDocument {
   selection: number[] = [];
   activeShape = -1;
   idgen = 1;
+  /** Whether a tool has changed the document since it was made or opened. Not saved. */
+  edited = false;
 
   constructor(width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
     super();
@@ -205,6 +208,15 @@ paint.PaintDocument {
     st.color4("background", "background", "Background");
     st.int("activeLayer", "activeLayer", "Active Layer").readOnly();
     st.int("activeShape", "activeShape", "Active Shape").readOnly();
+    // what a save would write differs from the file: a tool changed the document, or the tool
+    // settings, which change with no tool, differ from those the file was made or opened with
+    st.bool("", "unsaved", "Unsaved Changes")
+      .customGet<PaintDocument>(function () {
+        const tools = (this.ctx as { tools?: ToolSettings }).tools;
+        return this.dataref.edited || (tools?.changedSinceOpened() ?? false);
+      })
+      .readOnly()
+      .noUndo();
 
     // the shape selection: its size, and one entry a selected id (doc.selection[7].id)
     st.int("", "selectionCount", "Selected Shapes")
