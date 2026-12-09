@@ -5,12 +5,16 @@
 # review-report.txt beside the traces.
 
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
+violated | conformance.machines | machines | input n (key Escape): this step of canvas.shape in paint_canvas#1 starts in boxing, and the step before it for that copy (input n) ended in idle
+  in spec unsaved_question.spec.ts: a box select withdrawn after a touch moved a shape: the move is unsaved, and Open asks
 violated | conformance.machines | machines | input n (other gesture canvas.paint 5): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
   in session gesture-a-touch-press-while-the-mouse-stroke-starts-late
   in session gesture-two-quick-clicks-each-stroke-started-late
 violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.paint in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in stroking
   in session gesture-a-second-pointer-during-a-stroke
   in spec faults_pinned.spec.ts: FAULT: a second pointer during a stroke starts a second stroke [pinned fault]
+violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in boxing
+  in spec unsaved_question.spec.ts: a box select withdrawn after a touch moved a shape: the move is unsaved, and Open asks
 violated | conformance.machines | machines | input n (pointer down paint_canvas/surface:view): this step of canvas.shape in paint_canvas#1 starts in idle, and the step before it for that copy (input n) ended in moving
   in session gesture-a-second-pointer-during-a-pick
   in spec faults_pinned.spec.ts: FAULT: a second pointer during a pick drags a second shape [pinned fault]
@@ -258,7 +262,8 @@ house.surfaces-declared | code the model cannot read
 house.valid-state | the evidence is of the other kind
 paint.brush-kept-by-paint-mode | nothing in the trace to test
 paint.brush-kept-by-paint-mode | the evidence is of the other kind
-paint.new-keeps-unsaved-work | state the app does not hold
+paint.new-keeps-unsaved-work | nothing in the trace to test
+paint.new-keeps-unsaved-work | the evidence is of the other kind
 paint.quiet-press.away | nothing in the trace to test
 paint.quiet-press.away | the evidence is of the other kind
 paint.quiet-press.start | nothing in the trace to test
