@@ -80,9 +80,9 @@ describe("trace.quiet-refusal: a taker with no command is held by its own check"
     ]);
   });
 
-  it("leaves a field and a keymap's handler stage to no check at all", () => {
+  it("leaves a field with no writes and a keymap's handler stage to a doubt", () => {
     const { ids, input, findings } = make();
-    // a gap: nothing holds what a field or a keymap's handler changes, even outside its own term
+    // nothing declares what a field with no writes or a keymap's handler changes
     const typed = input({ input: "key A", takenBy: `field ${ids.field}` }, [
       [label, "Drawa"],
       [other, 1],
@@ -91,8 +91,12 @@ describe("trace.quiet-refusal: a taker with no command is held by its own check"
       [zoom, 2],
       [other, 1],
     ]);
-    expect(findings(typed)).toEqual([]);
-    expect(findings(handled)).toEqual([]);
+    expect(findings(typed)).toEqual([
+      `conformance.declared-change unverified: input 0 (key A): q.label, q.other changed, and the field ${ids.field} declares no writes, so nothing says what it may change`,
+    ]);
+    expect(findings(handled)).toEqual([
+      "conformance.declared-change unverified: input 0 (key Space): q.zoom, q.other changed, and nothing of the model declares what keymap ed may change",
+    ]);
   });
 
   it("doubts an unknown taker, and still holds an input nothing took", () => {
@@ -128,6 +132,7 @@ describe("trace.quiet-refusal: a refusal is held whatever taker the record names
       ]);
       expect(findings(refused)).toEqual([
         'trace.quiet-refusal violated: q.go refused it ("no"), and q.other changed',
+        "conformance.declared-change unverified: input 0 (key G): q.other changed outside what q.go declares, which conformance.writes and command-writes:q.go judge, so this check does not count the input",
         `conformance.writes violated: input 0 (key G): ${why}`,
         `command-writes:q.go violated: input 0 (key G): ${why}`,
       ]);

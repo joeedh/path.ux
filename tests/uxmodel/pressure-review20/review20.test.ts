@@ -95,8 +95,11 @@ describe("review20 B: gestures open in both instances", () => {
     };
     const t = [pressA, pressB];
     const found = findings(app, t);
-    // two pointers on two canvases are honest: B's press steps only B's copy
-    expect(trace(found).filter((l) => !l.includes(" observed "))).toEqual([]);
+    // two pointers on two canvases are honest: B's press steps only B's copy. A's press runs
+    // pick, which declares no writes
+    expect(trace(found).filter((l) => !l.includes(" observed "))).toEqual([
+      "conformance.declared-change unverified state: input 0 (pointer press canvas/surface:view): doc.selection, doc.active changed, and the handler pick of canvas.pick declares no writes",
+    ]);
     expect(jsonProblems(app.model, JSON.parse(JSON.stringify(traceToJSON(t))))).toEqual([]);
   });
 });

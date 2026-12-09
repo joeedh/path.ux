@@ -2,7 +2,7 @@ import { type Finding } from "./check";
 import { commandWritesId, handlerWritesId } from "./check_frame";
 import { DeclaredWrites, RestoringRows } from "./library";
 import { startCommand, stepCheck, type MachineStep } from "./machine";
-import { writesText, type Model } from "./model";
+import { type Model } from "./model";
 import { always, evalRecorded, predText, termsOf, type Pred, type Term } from "./predicate";
 import { otherInput, toolStillRunning, traceFormFindings, unknownTaker } from "./trace_forms";
 import { copyText, exclusiveGestures } from "./trace_gestures";
@@ -18,8 +18,8 @@ import {
   strayText,
 } from "./trace_rules";
 import { noRowMatched, rowHandler, UNNAMED_ROW } from "./trace_writes";
+import { judgedElsewhere, takerChange } from "./trace_declared";
 import {
-  boundWrite,
   startGuard,
   summarize,
   tally,
@@ -178,6 +178,7 @@ export function traceFindings(
   // two of the checks are trace rules from the library, reported here in this function's words
   const strayWrites = evalTraceRule(model, DeclaredWrites, trace);
   writes.checked = strayWrites.checked;
+  const strayHits = new Map(strayWrites.hits.map((hit) => [hit.index, hit]));
   for (const hit of strayWrites.hits) {
     const at = `input ${hit.index} (${hit.event.input})`;
     const own = rowHandler(model, hit.event);
@@ -307,32 +308,14 @@ export function traceFindings(
     if (missing.length > 0 && undeclaredTaker) {
       declared.doubts.push(`${at}: ${notCompared(missing)}`);
     }
-    // a bound control writes its own term, and the state derived from it, and nothing else
-    const written = boundWrite(model, event);
-    if (written !== undefined) {
-      tested ||= compared > 0 && open === undefined;
-      const outside = (paths: readonly string[]) =>
-        paths.filter((path) => !written.some((term) => term.path === path) && !derived.has(path));
-      // an input that names no instance may have written another instance's copy of its term
-      const unsure = unsureWrites(event, written);
-      const stray = outside(changed).filter((path) => !unsure.has(path));
-      const unseen = outside(missing);
-      const untold = outside(changed).filter((path) => unsure.has(path));
-      if (stray.length > 0) {
-        fault(
-          declared,
-          `${at}: ${stray.join(", ")} changed, and the control writes ${written.length === 0 ? "nothing" : `only ${writesText(written)}`}`,
-          open
-        );
-      } else if (unseen.length > 0) {
-        declared.doubts.push(`${at}: ${notCompared(unseen)}`);
-      } else if (untold.length > 0) {
-        declared.doubts.push(`${at}: ${noInstance(untold)}`);
-      } else if (compared > 0 && open !== undefined) {
-        declared.doubts.push(`${at}: not compared, because ${open}`);
-      }
-    }
-    declared.checked += tested ? 1 : 0;
+    // called whether or not the input was compared already, for the results it leaves
+    const takerCompared = takerChange(
+      model,
+      declared,
+      { at, event, changed, missing, compared, open },
+      { derived, fault, notCompared, noInstance }
+    );
+    tested ||= takerCompared;
 
     // an opaque check that flips while none of its declared reads moved has an undeclared read.
     // The recorded answer is the closed precondition and the code together, so only an input
@@ -393,6 +376,8 @@ export function traceFindings(
     const own = rowHandler(model, event);
     // a handler's declaration that this input leaves in doubt answers nothing at this input
     let handlerDoubted = false;
+    // what the handler changed outside its writes, which its own check reports
+    let handlerStray: readonly string[] = [];
     if (own?.writes !== undefined) {
       const id = handlerWritesId(own.machine, own.name);
       const entry = handlers.get(id) ?? {
@@ -414,6 +399,7 @@ export function traceFindings(
           `${at}: ${stray.join(", ")} changed, and ${event.command} declares no writes, so the change is not attributed to the handler`
         );
       } else if (stray.length > 0 && event.command === undefined) {
+        handlerStray = stray;
         fault(
           entry.tally,
           `${at}: ${entry.subject} changed ${stray.join(", ")}, which it does not declare`,
@@ -433,6 +419,17 @@ export function traceFindings(
       } else if (stray.length === 0) {
         entry.tally.doubts.push(`${at}: not compared, because ${open}`);
       }
+    }
+
+    // a change outside a command's or a handler's writes is judged by that one's check, so this
+    // check does not count the input among those where nothing changed undeclared
+    const judged = judgedElsewhere(strayHits.get(i), own, handlerStray);
+    if (judged === undefined) {
+      declared.checked += tested ? 1 : 0;
+    } else {
+      declared.doubts.push(
+        `${at}: ${judged.paths.join(", ")} changed outside what ${judged.who} declares, which ${judged.by.join(" and ")} judge${judged.by.length === 1 ? "s" : ""}, so this check does not count the input`
+      );
     }
 
     // an input a machine held with no row matching leaves the machine, and state, as they were

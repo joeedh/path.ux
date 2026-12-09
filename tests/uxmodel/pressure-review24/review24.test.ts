@@ -104,8 +104,13 @@ describe("review24", () => {
             ? [
                 "conformance.declared-change unverified: input 0 (key Space): r24.other changed in code the model cannot read",
               ]
-            : // a gap: nothing holds what a field or a keymap's handler changes
-              []
+            : takenBy === "keymap ed"
+              ? [
+                  "conformance.declared-change unverified: input 0 (key Space): r24.other changed, and nothing of the model declares what keymap ed may change",
+                ]
+              : [
+                  `conformance.declared-change unverified: input 0 (key A): r24.other changed, and the field ${ids.field} declares no writes, so nothing says what it may change`,
+                ]
       );
     }
     const running = input(

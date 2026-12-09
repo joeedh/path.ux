@@ -265,13 +265,19 @@ describe("diagram app: trace checks", () => {
     const findings = check(app.model, rules, { trace: app.trace });
     const fromTrace = findings.filter((finding) => finding.tier === "trace");
     expect(withStatus(fromTrace, "violated")).toEqual([]);
-    // two commands that ran declare no writes, so nothing held them to a list
+    // two commands that ran declare no writes, so nothing held them to a list, and the row
+    // handlers that changed state with no command declare none either
     expect(withStatus(fromTrace, "unverified")).toEqual([
+      "conformance.declared-change: state",
+      "conformance.declared-change: state",
+      "conformance.declared-change: state",
       "conformance.writes: diagram.paste",
       "conformance.writes: diagram.place_shape",
     ]);
     expect(fromTrace.map((finding) => finding.rule)).toEqual([
       "conformance.keys",
+      "conformance.declared-change",
+      "conformance.declared-change",
       "conformance.declared-change",
       "conformance.writes",
       "conformance.writes",

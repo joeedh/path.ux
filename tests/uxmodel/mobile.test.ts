@@ -140,8 +140,13 @@ describe("mobile test: the reworked copy", () => {
       (finding) => finding.tier === "trace"
     );
     expect(listed(fromTrace, "violated")).toEqual([]);
-    // place_shape declares no writes, so nothing held it to a list
+    // place_shape declares no writes, so nothing held it to a list, and the gesture's handlers
+    // declare none either
     expect(listed(fromTrace, "unverified")).toEqual([
+      "conformance.declared-change: input 1 (pointer release canvas/surface:view): doc.selection, doc.active changed, and the handler pick of canvas.pick declares no writes",
+      "conformance.declared-change: input 3 (pointer hold canvas/surface:view): doc.selection, doc.active changed, and the handler toggle of canvas.pick declares no writes",
+      "conformance.declared-change: input 12 (pointer hold canvas/surface:view): doc.selection changed, and the handler toggle of canvas.pick declares no writes",
+      "conformance.declared-change: input 13 (pointer cancel canvas/surface:view): doc.selection changed, and the handler restore of canvas.pick declares no writes",
       "conformance.writes: declares no writes, so what it changed in 1 recorded input(s) was not checked",
     ]);
     expect(listed(fromTrace, "observed")).toContain(

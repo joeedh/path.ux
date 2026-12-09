@@ -151,3 +151,77 @@ describe("a control that writes its own term with no command", () => {
     ]);
   });
 });
+
+describe("a control whose node declares no writes", () => {
+  /** Two edits of the size widget, the second recorded as taken by `node`, with `change` applied to it. */
+  function retaken(
+    node: string,
+    change: (ctx: { size: number; color: string; layers: number }) => void
+  ) {
+    const { app, ctx, ids } = make();
+    app.edit(ids.size, 4);
+    app.edit(ids.size, 4);
+    // the second edit's state after, as the app would leave it had the control also run `change`
+    change(ctx);
+    const [first, second] = app.trace;
+    const after = new Map<Term, unknown>(second.after.values);
+    after.set(size, ctx.size).set(color, ctx.color).set(layers, ctx.layers);
+    const trace: TraceEvent[] = [
+      first,
+      { ...second, takenBy: `control ${node}`, after: { ...second.after, values: after } },
+    ];
+    return { model: app.model, trace, ids };
+  }
+  const declaredChange = (model: Model, trace: TraceEvent[]) =>
+    check(model, { name: "probe", rules: [] }, { trace })
+      .filter((f) => f.rule === "conformance.declared-change")
+      .map((f) => [f.status, f.message]);
+
+  it("leaves a doubt naming the control and what changed", () => {
+    const { model, trace } = retaken("props/prop:plain", (ctx) => (ctx.layers = 7));
+    model.addNode({ scope: "props", key: "prop:plain", roles: [] });
+    expect(declaredChange(model, trace)).toEqual([
+      [
+        "unverified",
+        "input 1 (edit props/prop:size): doc.layers changed, and the control props/prop:plain declares no writes, so nothing says what it may change",
+      ],
+    ]);
+  });
+
+  it("leaves a doubt naming a control the model has no node for", () => {
+    const { model, trace } = retaken("props/prop:ghost", (ctx) => (ctx.layers = 7));
+    expect(declaredChange(model, trace)).toEqual([
+      [
+        "unverified",
+        "input 1 (edit props/prop:size): doc.layers changed, and the model has no node props/prop:ghost, so nothing says what it may change",
+      ],
+    ]);
+  });
+
+  it("is observed where the edit changed nothing", () => {
+    const { model, trace } = retaken("props/prop:plain", () => {});
+    model.addNode({ scope: "props", key: "prop:plain", roles: [] });
+    expect(declaredChange(model, trace)).toEqual([
+      ["observed", "no state changed undeclared in each of 2 recorded input(s)"],
+    ]);
+  });
+
+  it("is still violated where the node declares it writes nothing", () => {
+    const { model, trace } = retaken("props/prop:none", (ctx) => (ctx.layers = 7));
+    model.addNode({ scope: "props", key: "prop:none", roles: [], writes: [] });
+    expect(declaredChange(model, trace)).toEqual([
+      [
+        "violated",
+        "input 1 (edit props/prop:size): doc.layers changed, and the control writes nothing",
+      ],
+    ]);
+  });
+
+  it("does not doubt an honest control that declares its writes", () => {
+    const { model, trace, ids } = retaken("props/prop:size", (ctx) => (ctx.size = 9));
+    expect(trace[1].takenBy).toBe(`control ${ids.size}`);
+    expect(declaredChange(model, trace)).toEqual([
+      ["observed", "no state changed undeclared in each of 2 recorded input(s)"],
+    ]);
+  });
+});
