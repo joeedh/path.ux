@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **in progress.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Step 4.10 is done except F19, which waits for the owner, and step 4.11 is in progress. Date: 2026-12-05.
+Status: **done on 2026-12-09.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Steps 4.10 and 4.11 are done too, so the stage is done. One fix, F19, waits for the owner. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -239,13 +239,15 @@ What the planning session expects, corrected by the pressure test, to be checked
 - [x] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right. The views were built twice after each group and compared.
 - [x] Record each change the app needed only so that it could be described, apart from the fixes. They are in the fix list, under that heading.
 
-### 4.11 The record — in progress
+### 4.11 The record — done 2026-12-09
 
-- [ ] Carry out the parts of section 7's checks that were never done. A reading of the stage's documents found five rows with a part not done and four done in part.
-- [ ] Fill in section 7's table.
-- [ ] Write section 8's record as a file of its own.
-- [ ] Update the task list: each task in group C, and B6, B7 and B11, with what was done and what was left.
-- [ ] Update the language plan where the stage showed a statement to be wrong.
+- [x] Carry out the parts of section 7's checks that were never done. A reading of the stage's documents found five rows with a part not done and four done in part. Landed after three reviews.
+  - [The results](2026-12-09-paint-app-acceptance-results.md) hold each check with its test.
+  - One check found a fault of the checker: `conformance.declared-change` passed a change that nothing declared. It now leaves a doubt.
+- [x] Fill in section 7's table. Six checks came out as written, and nine differ.
+- [x] Write section 8's record as a file of its own: [the record](2026-12-05-paint-app-stage-4-record.md).
+- [x] Update the task list: each task in group C, and B6, B7 and B11, with what was done and what was left.
+- [x] Update the language plan where the stage showed a statement to be wrong. Sixteen statements were corrected, and the core was split in two to make room.
 
 ## 7 to 9. Acceptance checks, the record, and risks
 

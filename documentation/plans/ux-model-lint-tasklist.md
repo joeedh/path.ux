@@ -87,12 +87,12 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - [x] B3. Replay each counterexample through the type validator and the predicate evaluator before it is reported as `violated` (R3).
 - [x] B4. Make sub-kinds disjoint in the solver's abstraction (R3, question 16).
 - [ ] B5. **Owner:** whether the predicate language gains a test for the kind of a member of a set, once B4 is in (question 16). The prototype's proposal was to leave it out for now.
-- [ ] B6. Menus and toolbars as data that the builder and the emitter both read, with a static anchor map made from the data alone (R1).
+- [ ] B6. Menus and toolbars as data that the builder and the emitter both read, with a static anchor map made from the data alone (R1). Stage 4 did the menus: the paint app's 25 menu rows are read from the menus' templates with no menu open, and the count agrees with one taken by opening each. Left: tool buttons are read from the built page over driven states, and no anchor map is made from data alone.
 - [x] B7. Two instances of one editor in the mock host, with state bound for each instance, and an instance field beside the id in snapshots and traces (R4). Done in step 4.5 of the stage 4 plan.
 - [ ] B8. Report an invariant once when two editors contribute the same one (3.7).
 - [ ] B9. Record the invariants a proof really used, in place of every invariant that shares state with it (question 25).
 - [ ] B10. Report rules that no model can meet together (question 26).
-- [ ] B11. An "absent" state beside "disabled" for a control that is not drawn, since a hidden control and a refused control are different facts (11.1 item 11).
+- [x] B11. An "absent" state beside "disabled" for a control that is not drawn, since a hidden control and a refused control are different facts (11.1 item 11). Done in stage 4: a node's `present` condition, `conformance.presence`, and presence in snapshots. Left as J17: a tab page or a collapsed panel is no scope, so its controls are left out.
   - Both pressure tests point out that the mock already has it, as `NodeState.present`. What is open is the real host.
 - [ ] B12. Decide what the `trace` rule kind grows (question 32): state that must change at an input, a count over a run of inputs, and who took the input. Each is a rule written as code today. Decided by the owner on 2026-12-04: wait for the paint app's mobile rules, which the form has not seen, and write these rules as code until then.
 
@@ -107,23 +107,23 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 - [x] C2. **Owner:** settle the decisions that block stage 1 of the paint app plan. Settled on 2026-12-04, and stage 1 is done. The app has to offer what the review's slice asked for: two instances of one editor, one command reachable by a button, a menu row and a hotkey, a refusal that resolves asynchronously, and a modal ToolOp that can be cancelled.
 - [x] C3. **Owner:** where the implementation lives (question 6). scripts/uxmodel imports nothing from the rest of path.ux today, and the `pathux` barrel does not export it.
   - Decided 2026-12-05 for this project: scripts/uxmodel stays free of imports, the adapter goes beside it in scripts/uxadapter, and the barrel exports neither. What forgedcc needs is not decided.
-- [ ] C4. An action id on `HotKey`, so a key, a button and a menu row name one command (11.1 item 8, 11.4).
-- [ ] C5. `container.tool` disables its button from `canRun`. This needs a trigger for a new check, a state for a pending answer, and a constructed op (question 12, 11.1 item 1).
+- [ ] C4. An action id on `HotKey`, so a key, a button and a menu row name one command (11.1 item 8, 11.4). Not built. Stage 4 names a command by its toolpath with its arguments (O5), and the tool's full path is in the meta tag of a button and a menu row. A `HotKey` still carries no id of its own.
+- [x] C5. `container.tool` disables its button from `canRun`. This needs a trigger for a new check, a state for a pending answer, and a constructed op (question 12, 11.1 item 1). Done in stage 4 as fix F1. Left: J50 and J51.
 - [x] C6. **Owner**, before any id is built: whether an id's discriminator and its subject are two fields from the start (question 10), and whether keyed state can be added later without changing ids or bindings (question 5).
   - Decided 2026-12-05: a scope, a discriminator and a subject are three fields from the start. A command's id is its toolpath with its arguments. Keyed state stays deferred, and stage 4 of the paint app records where the app wanted it.
-- [ ] C7. Nodes from the builders for tool buttons, menu rows, path widgets and Areas, with ids made of a declared scope and a key (question 10, 11.1 items 1 and 2).
-- [ ] C8. State terms bound to datapaths and to accessors, including the types the data API lacks (question 13, 11.1 item 4).
-- [ ] C9. Change notification for closed predicates from path.ux's datapath watching, and a debug check of declared reads at the context and datapath boundary (question 4, 11.1 item 3).
-- [ ] C10. A machine table that a modal ToolOp runs and records, and a modal stack that records who owns the input (3.6, 11.1 items 5 and 6).
-- [ ] C11. A trace recorder with stated boundaries: when notifications are flushed, how state is captured, how an input is tied to the command it ran, and what happens to an asynchronous answer that arrives late (R5).
+- [ ] C7. Nodes from the builders for tool buttons, menu rows, path widgets and Areas, with ids made of a declared scope and a key (question 10, 11.1 items 1 and 2). Stage 4 built it for the paint app: 82 nodes, with four families of the Layers list declared by hand. Left: a layer row's parts are no nodes, and controls on keyed state are left out.
+- [ ] C8. State terms bound to datapaths and to accessors, including the types the data API lacks (question 13, 11.1 item 4). Stage 4 bound 41 terms on the paint app, from datapaths and from accessors of the host, with references and sets declared by hand. Left: keyed state, colours, vectors and curves, and an order between terms (J11).
+- [ ] C9. Change notification for closed predicates from path.ux's datapath watching, and a debug check of declared reads at the context and datapath boundary (question 4, 11.1 item 3). Stage 4 built a view of which terms nothing notifies (11 on the paint app) and a debug comparison of what each `canRun` reads. Left: the comparison is a view and no rule, and `notifyChange()` with no path wakes every watcher.
+- [ ] C10. A machine table that a modal ToolOp runs and records, and a modal stack that records who owns the input (3.6, 11.1 items 5 and 6). Stage 4 built two tables for the paint canvas, with reports from the canvas and the ops, and `conformance.machines` to compare them. Left: only `shape.pick_drag` runs from its table, and J27, J31 and J32.
+- [x] C11. A trace recorder with stated boundaries: when notifications are flushed, how state is captured, how an input is tied to the command it ran, and what happens to an asynchronous answer that arrives late (R5). Done in stage 4, step 4.6, after four reviews. Left: J37, J38, J40 and J74.
   - The pressure test changed what this needs (6.4, questions 28, 31 and 36): the boundary has to follow the toolstack's lock and the debounce timers, the host has to say which editor instance an input belongs to, and a trace has to mark what it does not hold.
   - Question 36 is decided: each state says which terms it holds, each input is marked settled or not, and a helper lets a scripted test wait for an input to settle.
-- [ ] C12. Emission of the slice as schema, snapshot and text, and in the typed JSON form that the prototype did not build (6.3). Ids and diagnostics have to survive a rebuild, a split, a close and a restore (R4, the claim about ids in section 10).
-- [ ] C13. Run the checker and the house rules on the slice, and record what did not fit the language.
-- [ ] C14. Sizes that the host measures, reported in a snapshot (question 20).
-- [ ] C15. Try a lint for raw listeners in application code. It would cover part of what no tier sees (question 14).
-- [ ] C16. The key order on a real host, with the area's `on_keydown` fallback, which the mock did not model (3.6, question 15).
-- [ ] C17. The anchor points from Visualnovel that the prototype did not try: who resolves a click (`dom` against `pick`), the answers `input`, `offscreen`, `wrong-subject` and `pane-closed`, and bounds read live (3.4).
+- [ ] C12. Emission of the slice as schema, snapshot and text, and in the typed JSON form that the prototype did not build (6.3). Ids and diagnostics have to survive a rebuild, a split, a close and a restore (R4, the claim about ids in section 10). Stage 4 built the JSON forms of the schema, the snapshot and the trace. Left: no test takes ids through a rebuild, a split, a close and a restore together.
+- [x] C13. Run the checker and the house rules on the slice, and record what did not fit the language. Done in stage 4. What did not fit is in [the stage 4 record](2026-12-05-paint-app-stage-4-record.md).
+- [x] C14. Sizes that the host measures, reported in a snapshot (question 20). Done in stage 4, step 4.4. Left: a size for each state, and a press target that is no node (J16).
+- [x] C15. Try a lint for raw listeners in application code. It would cover part of what no tier sees (question 14). Done in stage 4: `no-raw-input-listeners`, which reports 19 listeners in the paint app.
+- [ ] C16. The key order on a real host, with the area's `on_keydown` fallback, which the mock did not model (3.6, question 15). Stage 4 built the handler stage of a key chain, the order of the screen's keymaps and their conditions. Left: a key's release (J27), and whether a menu is open.
+- [ ] C17. The anchor points from Visualnovel that the prototype did not try: who resolves a click (`dom` against `pick`), the answers `input`, `offscreen`, `wrong-subject` and `pane-closed`, and bounds read live (3.4). Not in stage 4.
 
 ### D. NodeEditor selection as a protocol
 

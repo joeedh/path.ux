@@ -197,3 +197,13 @@ One review on 2026-12-06. Verdict: land after fixes.
   - The reviewer could not leave the guard stuck on, which would have left the canvas dead, in a dozen ways of ending a gesture or closing the question.
   - With the guard taken out of the app, and then out of the machines, the rules reported each case.
   - A test for a stroke that starts after its own release had been removed with the fix. No route in the app reaches that case, and the test went back.
+
+## Step 4.11, the acceptance checks
+
+- The branch had three reviews, and the first two said land after fixes.
+  - **A fault of the checker.** The reviewer planted a drag of a shape's number field that also changed the brush radius. `conformance.declared-change` said `observed`, because the field's control declares no writes and the check then compared nothing.
+  - **A fix that weakened a result.** The builder closed the same hole in what a `keeps` rule reads. A rule that was `violated` on `master` then read `observed` with a clause in its message. That part was taken out (J76).
+  - **Still silent.** The first fix left a field, a keymap with no command and a focus move with no doubt. A table of 24 kinds of taker now pins each.
+  - **Two messages that were false**: "no row ran" where a row with no handler had run, and "the model has no node" for a member of a family.
+  - **A test that tested nothing.** The planted reset of review 60's case changed nothing in its session, and the test passed with the plant removed.
+  - **A cost that was not what it seemed.** The builder dropped a term for pixels because its hash took 32 ms. The reviewer timed the hash at 2 ms in node.
