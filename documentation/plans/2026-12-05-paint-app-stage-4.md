@@ -224,8 +224,14 @@ What the planning session expects, corrected by the pressure test, to be checked
     - A typed number is one undo step, on seven fields. The helper for it leans on three internals of the library's number field (J63).
     - A fault no list had: a drag on a shape's number field applied only its first move. A review found it, and the app's change callback was at fault.
     - The language gained three things: an input pattern that picks what declares a write of a term, a form of `slotRestored` for a slot one mode owns, and a result of a custom rule that says it could not tell.
-  - [ ] Group 6, the unsaved flag. Building.
-  - [ ] Groups 7 and 8.
+  - [x] Group 6, landed 2026-12-09: New and Open ask before they throw away unsaved work.
+    - The planned flag was too narrow. A stroke, a shape drag, a selection and a brush setting would each have gone unnoticed.
+    - The view is not protected: pan, zoom and the layout do not count as unsaved work, though a save writes them.
+    - Save does not clear the flag, because the library gives no signal that a save has finished (J68). New asks again after a Save, and the question is worded so that it stays true.
+    - The model cannot state the question (J69). Five tools are pinned as adapter issues.
+    - `violated` went from 18 to 20 and from 7 to 9. The two new results in each view come from a new session with a second pointer, the fault that group 7 fixes.
+  - [ ] Group 7, the gestures. Building.
+  - [ ] Group 8.
 - [ ] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right.
 - [ ] Record each change the app needed only so that it could be described, apart from the fixes.
 

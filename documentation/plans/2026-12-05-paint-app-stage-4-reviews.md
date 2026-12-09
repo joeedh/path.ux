@@ -188,3 +188,8 @@ One review on 2026-12-06. Verdict: land after fixes.
   - **A fix that lost values.** The planning session chose to build the typed-number fix in the app after the builder had stopped it. The first form lost the second value typed into a field, through the same throw.
   - **A rule specified twice by the planning session, and wrong both times.** The rule that a typed value is one undo step failed a correct session, then missed a field that writes a step for each key. The builder designed the third form from recorded sessions, seven correct and three with planted faults.
   - The layer opacity field had the typed-number fault and was not on the list. A question about a test's stand-in field found it.
+- **Group 6, one review and two short ones of the fixes.** Verdict: land after fixes.
+  - **Work lost with no question, twice.** A gesture that is cancelled put the flag back as it found it, over a change another pointer had made meanwhile. And a change made while the Open dialog was up was replaced by the file. The flag is now put back only if nothing else changed, and such a load is refused.
+  - The second review found that the refusal covered one dialog only. With two dialogs up, the second file still replaced the change.
+  - Four tests passed with their code taken out. Of six list entries the builder then removed as dead, two were not.
+  - The reviewer made New discard without asking, and the rule for the fault reported it.
