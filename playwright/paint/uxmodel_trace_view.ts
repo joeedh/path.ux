@@ -98,6 +98,15 @@ function reasonKind(f: Finding): string {
     [/names no instance/, "the input names no instance"],
     [/an input the language has no word for/, "an input the language has no word for"],
     [/a modifier alone/, "a modifier alone, which no keymap binds"],
+    [
+      /the (control|field) \S+ (declares no writes|is a member of)|the model has no node/,
+      "a control or field that declares no writes",
+    ],
+    [
+      /no row of \S+ matched|has no handler|which the input does not record|does not name the row/,
+      "a machine row with nothing declared",
+    ],
+    [/nothing of the model declares what/, "a keymap with no command, focus or an opener"],
     [/declares no writes/, "a handler or command declares no writes"],
     [/pending on one side only/, "an answer pending on one side only"],
     [/recorded on one side only/, "a term recorded on one side only"],

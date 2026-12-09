@@ -165,6 +165,9 @@ well-formed
 ## unverified: the rule and the kind of reason
 # Any rule over a trace may be left undecided at an input, in any run, because an input had not settled or a tool was still running.
 # Those reasons turn on how fast the inputs came, and are counted only in run-report.txt.
+conformance.declared-change | a control or field that declares no writes
+conformance.declared-change | a keymap with no command, focus or an opener
+conformance.declared-change | a machine row with nothing declared
 conformance.declared-change | a term recorded on one side only
 conformance.declared-change | an input the language has no word for
 conformance.declared-change | nothing in the trace to test
