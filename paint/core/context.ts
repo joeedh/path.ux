@@ -9,6 +9,7 @@ import { LayersEditor } from "../editors/layers/layers_editor";
 import { MAX_RADIUS, MIN_RADIUS } from "../ops/brush_ops";
 import { steppedOrder } from "../ops/shape_ops";
 import type { PaintAppState } from "./appstate";
+import { UserSettings } from "./settings";
 
 /**
  * Facts about the active layer that no other datapath gives, which the UX model's preconditions
@@ -88,6 +89,11 @@ export class PaintContext {
     return this.state.tools;
   }
 
+  /** The user's own settings, kept between runs and in no file. */
+  get settings(): UserSettings {
+    return this.state.settings;
+  }
+
   /**
    * The canvas in use while it is open and its area shows it (`PaintAppState.canvasInUse`), and
    * otherwise the canvas editor the library counts as current, if there is one.
@@ -138,6 +144,7 @@ export class PaintContext {
   static defineAPI(api: DataAPI, st: DataStruct): DataStruct {
     st.struct("doc", "doc", "Document", api.mapStruct(PaintDocument, true));
     st.struct("tools", "tools", "Tools", api.mapStruct(ToolSettings, true));
+    st.struct("settings", "settings", "Settings", UserSettings.defineAPI(api));
     st.struct("canvas", "canvas", "Canvas", api.mapStruct(CanvasEditor, true));
 
     st.string("lastRefusal", "lastRefusal", "Last Refusal").readOnly().noUndo();

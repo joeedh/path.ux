@@ -166,7 +166,8 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - The field is `Curve1DWidget.toolUndo`. The widget passes a getter to `makeGUI`, so the editor reads it at each run, and every tool goes through `BSplineCurve.runTool`.
   - Escape reaches the transform through `ToolOp.on_keydown`, which calls `modalEnd(true)` and not the op's `finish`. The copy is put back in `modalEnd`.
   - tests/curveToolUndo.test.ts. Each part was removed in turn and a test failed. The barrel's 619 names are unchanged.
-- [ ] 2. `UserSettings`, its store and its datapath, with tests.
+- [x] 2. `UserSettings`, its store and its datapath, with tests.
+  - paint/core/settings.ts and tests/paint/settings.test.ts. A store that throws keeps the setting for the run, with a warning.
 - [ ] 3. `Brush` copies a colour and a falloff in; the terms for both.
 - [ ] 4. The panel: the fields' container, binding by id, the check box, typed values, breaks between steps.
 - [ ] 5. `brush.step_radius` undoable by the setting.

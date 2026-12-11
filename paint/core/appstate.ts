@@ -3,6 +3,7 @@ import { rebuildScreenKeys } from "./screen_keys";
 
 import { PaintContext } from "./context";
 import { PaintToolStack } from "./toolstack";
+import { UserSettings, type SettingsStore } from "./settings";
 import { buildDefaultLayout } from "./layout";
 import { PaintDocument } from "../model/document";
 import { ToolSettings } from "../model/toolsettings";
@@ -72,6 +73,8 @@ export function repairText(noLayers: boolean, noBrushes: boolean): string | unde
 export class PaintAppState extends simple.AppState {
   doc: PaintDocument;
   tools: ToolSettings;
+  /** The user's own settings, which no file holds. */
+  readonly settings: UserSettings;
   // held, since the path registry keeps only weak references
   private readonly _modeWatch: DataPathWatcher;
   /** The reason the last refused command gave, shown in each canvas's status line. */
@@ -89,8 +92,11 @@ export class PaintAppState extends simple.AppState {
   // the library's opens now reading or loading a file
   private loadsRunning = 0;
 
-  constructor() {
+  /** `store` keeps the user's settings between runs; with none they live in memory alone. */
+  constructor(store?: SettingsStore) {
     super(PaintContext);
+
+    this.settings = new UserSettings(store);
 
     this.fileMagic = "PXPT";
     this.fileVersion = [...FILE_VERSION];

@@ -1,4 +1,5 @@
 import { PaintAppState } from "./core/appstate";
+import { storeOrNone } from "./core/settings";
 import { instancedTheme } from "./core/theme";
 import { LibraryIconOverrides, loadIconSheet, PaintIcons } from "./core/icons";
 import { registerMainMenu } from "./editors/menu";
@@ -10,7 +11,8 @@ import { setRefusalReporter } from "path.ux";
 export function start() {
   registerMainMenu();
 
-  const state = new PaintAppState();
+  // the user's settings are kept between runs; tests build the state with none
+  const state = new PaintAppState(storeOrNone(() => window.localStorage));
 
   // a refused hotkey, button or press shows its reason in the canvas's status line
   setRefusalReporter((refusal) => {
