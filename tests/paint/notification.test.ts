@@ -295,7 +295,8 @@ const ROWS: Row[] = [
     ] as const
   ).map(([field, value]): Row => ({
     term  : `${BRUSH}${field}`,
-    widget: (fx) => fx.widget(`${BRUSH}${field}`, value),
+    // the panel binds the active brush's fields by its id (F19)
+    widget: (fx) => fx.widget(`tools.brushes[${fx.tools.activeBrush}].${field}`, value),
     ...(field === "radius" && { tool: (fx: Fixture) => fx.run("brush.step_radius(dir=1)") }),
     raw: {
       how: `brush.${field} =`,
@@ -333,6 +334,31 @@ const ROWS: Row[] = [
     term  : "tools.useStroke",
     widget: (fx) => fx.widget("tools.useStroke", false),
     raw   : { how: "tools.useStroke =", run: (fx) => void (fx.tools.useStroke = false) },
+  },
+  {
+    term  : "settings.brushUndo",
+    widget: (fx) => fx.widget("settings.brushUndo", true),
+    raw   : { how: "settings.brushUndo =", run: (fx) => void (fx.state.settings.brushUndo = true) },
+  },
+  {
+    term  : `${BRUSH}colorText`,
+    widget: (fx) => fx.widget(`tools.brushes[${fx.tools.activeBrush}].color`, [1, 0, 0, 1]),
+    raw: {
+      how: "brush.color.load",
+      run: (fx) => void fx.tools.brush.color.loadXYZW(1, 0, 0, 1),
+    },
+  },
+  {
+    term  : `${BRUSH}falloffText`,
+    widget: (fx) => {
+      const curve = fx.tools.brush.falloff.copy();
+      curve.setGenerator("guassian");
+      return fx.widget(`tools.brushes[${fx.tools.activeBrush}].falloff`, curve);
+    },
+    raw: {
+      how: "brush.falloff.setGenerator",
+      run: (fx) => void fx.tools.brush.falloff.setGenerator("guassian"),
+    },
   },
   // driven by a step that notifies nothing itself, since the toolstack never notifies
   ...["canRedo", "canUndo", "cur", "length"].map((field): Row => ({

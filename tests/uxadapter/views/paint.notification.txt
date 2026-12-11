@@ -38,6 +38,9 @@ tools.shapeTool                notified by: widget, tool; has to be polled: raw
 tools.strokeWidth              notified by: widget; has to be polled: raw
 tools.useFill                  notified by: widget; has to be polled: raw
 tools.useStroke                notified by: widget; has to be polled: raw
+settings.brushUndo             notified by: widget; has to be polled: raw
+tools.brush.colorText          notified by: widget; has to be polled: raw
+tools.brush.falloffText        notified by: widget; has to be polled: raw
 toolstack.canRedo              notified by: undo; has to be polled: widget, tool
 toolstack.canUndo              notified by: undo; has to be polled: widget, tool
 toolstack.cur                  notified by: undo; has to be polled: widget, tool
@@ -82,6 +85,9 @@ tools.shapeTool                tools.shapeTool =
 tools.strokeWidth              tools.strokeWidth =
 tools.useFill                  tools.useFill =
 tools.useStroke                tools.useStroke =
+settings.brushUndo             settings.brushUndo =
+tools.brush.colorText          brush.color.load
+tools.brush.falloffText        brush.falloff.setGenerator
 canvases[n].zoom               canvas.setView
 canvases[n].panX               canvas.setView
 canvases[n].panY               canvas.setView

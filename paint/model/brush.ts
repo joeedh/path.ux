@@ -112,14 +112,36 @@ paint.Brush {
   }
 
   static defineAPI(_api: DataAPI, st: DataStruct) {
+    // the panel writes tools.brushes[id].<field>, and what watches tools.brush.<field> is told too
+    const alias = (...fields: string[]) =>
+      function (this: { ctx?: { api?: { notifyChange(path: string): void } } }) {
+        for (const field of fields) {
+          this.ctx?.api?.notifyChange(`tools.brush.${field}`);
+        }
+      };
     st.int("id", "id", "Id").readOnly();
-    st.string("name", "name", "Name");
-    st.enum("type", "type", BrushTypes, "Type");
-    st.float("radius", "radius", "Radius").range(1, 256).step(1).decimalPlaces(0).noUnits();
-    st.float("spacing", "spacing", "Spacing").range(0.02, 2).step(0.01).decimalPlaces(2).noUnits();
-    st.float("strength", "strength", "Strength").range(0, 1).step(0.05).decimalPlaces(2).noUnits();
-    st.color4("color", "color", "Color");
-    st.curve1d("falloff", "falloff", "Falloff");
+    st.string("name", "name", "Name").on("change", alias("name"));
+    st.enum("type", "type", BrushTypes, "Type").on("change", alias("type"));
+    st.float("radius", "radius", "Radius")
+      .range(1, 256)
+      .step(1)
+      .decimalPlaces(0)
+      .noUnits()
+      .on("change", alias("radius"));
+    st.float("spacing", "spacing", "Spacing")
+      .range(0.02, 2)
+      .step(0.01)
+      .decimalPlaces(2)
+      .noUnits()
+      .on("change", alias("spacing"));
+    st.float("strength", "strength", "Strength")
+      .range(0, 1)
+      .step(0.05)
+      .decimalPlaces(2)
+      .noUnits()
+      .on("change", alias("strength"));
+    st.color4("color", "color", "Color").on("change", alias("color", "colorText"));
+    st.curve1d("falloff", "falloff", "Falloff").on("change", alias("falloff", "falloffText"));
     st.string("colorText", "colorText", "Color as Text").readOnly().noUndo();
     st.string("falloffText", "falloffText", "Falloff as Text").readOnly().noUndo();
     return st;
