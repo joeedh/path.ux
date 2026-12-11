@@ -220,3 +220,86 @@ describe("the widget's toolUndo", () => {
     expect(gen.uidata?.toolUndo()).toBe(true);
   });
 });
+
+describe("a point drag with the widget bound to the curve", () => {
+  /** The widget on `ctx.curve`, built and listening to the curve's events. */
+  function boundWidget(undo: boolean) {
+    const con = UIBase.createElement("colframe-x") as unknown as Container;
+    document.body.appendChild(con);
+    con.ctx = ctx as never;
+    con.setUndo(undo);
+    const widget = con.prop("curve" as never) as unknown as Curve1DWidget;
+    widget.checkInit();
+    widget.rebuild();
+    widget.checkCurve1dEvents();
+    return widget;
+  }
+
+  // the widget copies the curve's moves into its own curve, and wrote that copy back into the
+  // bound curve with start positions of zero, so every other point went to (0, 0) (F19)
+  for (const undo of [true, false]) {
+    test(`moves the dragged point by the drag and leaves the others, ${undo ? "with" : "without"} a step`, async () => {
+      const bspline = spline();
+      const middle = bspline.add(0.5, 0.5);
+      bspline.updateKnots();
+      bspline.update();
+      boundWidget(undo);
+      for (const p of spline().points) {
+        p.flag &= ~CurveFlags.SELECT;
+      }
+      const dragged = spline().points.findIndex((p) => p.eid === middle.eid);
+      spline().points[dragged].flag |= CurveFlags.SELECT;
+      const before = points();
+
+      const op = new BSplineTransformOp<ContextLike>();
+      op.inputs.dataPath.setValue("curve");
+      editor(undo).runTool(ctx, op);
+      await settle();
+      op.on_pointermove({ x: 0, y: 0 });
+      op.on_pointermove({ x: 0.1, y: 0.1 });
+      op.on_pointermove({ x: 0.2, y: 0.1 });
+      op.on_pointerup({} as PointerEvent);
+      await settle();
+
+      const after = points();
+      expect(after.filter((_, i) => i !== dragged)).toEqual(before.filter((_, i) => i !== dragged));
+      expect(after[dragged][0]).toBeCloseTo(0.7);
+      expect(after[dragged][1]).toBeCloseTo(0.4);
+    });
+  }
+
+  test("fires on_change at each move of a drag, and as often as before by its end", async () => {
+    const bspline = spline();
+    const middle = bspline.add(0.5, 0.5);
+    bspline.updateKnots();
+    bspline.update();
+    const widget = boundWidget(true);
+    for (const p of spline().points) {
+      p.flag &= ~CurveFlags.SELECT;
+    }
+    spline().points.find((p) => p.eid === middle.eid)!.flag |= CurveFlags.SELECT;
+    const calls: unknown[] = [];
+    widget.on_change = (value) => calls.push(value);
+
+    const op = new BSplineTransformOp<ContextLike>();
+    op.inputs.dataPath.setValue("curve");
+    editor(true).runTool(ctx, op);
+    await settle();
+    const counts: number[] = [];
+    for (const at of [
+      { x: 0, y: 0 },
+      { x: 0.1, y: 0.1 },
+      { x: 0.2, y: 0.1 },
+    ]) {
+      op.on_pointermove(at);
+      counts.push(calls.length);
+    }
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    counts.push(calls.length);
+    // as before the fix: once at each move after the first, which only sets where the drag starts,
+    // and the release adds none
+    expect(counts).toEqual([0, 1, 2, 2]);
+    expect(calls.every((value) => value === widget.value)).toBe(true);
+  });
+});

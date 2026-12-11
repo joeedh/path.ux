@@ -20,6 +20,8 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
   "Curve1DWidget"
 > {
   #in_onchange: number = 0;
+  /** Set while the widget copies a move of the bound curve, which is not written back. */
+  #syncing = 0;
 
   _value: Curve1D;
   drawTransform: [number, [number, number]];
@@ -56,7 +58,7 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
       this.#in_onchange++;
 
       try {
-        if (this.hasAttribute("datapath")) {
+        if (this.hasAttribute("datapath") && !this.#syncing) {
           const path = this.getAttribute("datapath")!;
           if (this._value !== undefined) {
             const val = this.getPathValue(this.ctx, path);
@@ -177,9 +179,16 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
             bspline2.points[i].co.load(bspline1.points[i].co);
           }
 
-          bspline2.update();
-          bspline2.updateKnots();
-          bspline2.redraw();
+          // a copy of the bound curve, so it is not written back: that would replace the curve's
+          // points during the drag, and lose the start positions the transform moves them from
+          this.#syncing++;
+          try {
+            bspline2.update();
+            bspline2.updateKnots();
+            bspline2.redraw();
+          } finally {
+            this.#syncing--;
+          }
         });
 
         curve1d.on(
