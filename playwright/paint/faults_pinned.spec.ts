@@ -338,6 +338,8 @@ test("F25: a click while the toolstack's lock is busy starts nothing and changes
 }) => {
   await openReader(page);
   await splitCanvas(page);
+  // an update pass moves the context's active area, which names the canvas while none is in use
+  await screenPasses(page);
   await startProbe(page);
   const before = await untouched(page);
   expect(before).toMatchObject({ unsaved: false, refusal: "", modal: false });
