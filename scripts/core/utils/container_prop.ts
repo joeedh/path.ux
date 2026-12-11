@@ -11,6 +11,7 @@ import {
 import { PropTypes } from "../../path-controller/toolsys/toolprop";
 import { DataPathError } from "../../path-controller/controller/controller_base";
 import type { NumSliderTypes } from "../../widgets/ui_numsliders";
+import type { Curve1DWidget } from "../../widgets/ui_curvewidget";
 import cconst from "../../config/const";
 import type { AnyContainer, Container, SliderArgs } from "../ui";
 
@@ -81,8 +82,9 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
     }
     return ret;
   } else if (prop.type === PropTypes.CURVE) {
-    const ret = self.curve1d(inpath, packflag, mass_set_path);
+    const ret = self.curve1d(inpath, packflag, mass_set_path) as Curve1DWidget<CTX>;
     ret.useDataPathUndo = useDataPathUndo;
+    ret.toolUndo = useDataPathUndo;
     return ret;
   } else if (prop.type === PropTypes.INT || prop.type === PropTypes.FLOAT) {
     let ret: UIBase<CTX>;

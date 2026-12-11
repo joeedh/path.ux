@@ -30,6 +30,11 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
   g: CanvasRenderingContext2D;
   container: ColumnFrame<CTX> | undefined;
   dropbox!: DropBox<CTX>;
+  /**
+   * Whether the curve editor's own tools leave undo steps. `Container.prop` sets it from the
+   * container's undo flag and the property's `noUndo`; `useDataPathUndo` is always false here.
+   */
+  toolUndo = true;
 
   constructor() {
     super();
@@ -494,7 +499,8 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
         this.canvas,
         this.drawTransform,
         dpath,
-        onSourceUpdate
+        onSourceUpdate,
+        () => this.toolUndo
       );
 
       loadUIData(this.container, uidata);

@@ -1,6 +1,6 @@
 # Paint app: brush settings undo by a user setting (F19)
 
-Status: **pressure-tested on 2026-12-10, not yet built.** Date: 2026-12-10.
+Status: **being built** on `uxmodel-brush-undo`; see section 8. Date: 2026-12-10.
 
 The owner decided finding U27 on 2026-12-10: whether a brush's settings can be undone is a user setting. This plan is fix F19 of [the fix list](2026-12-06-paint-app-fix-list.md). It follows [stage 4](2026-12-05-paint-app-stage-4.md), whose rules about the checker still hold here.
 
@@ -162,7 +162,10 @@ Not checked by the pressure test: any browser run, `localStorage` under NW.js or
 
 Each step is one or more commits that pass typecheck, the unit tests and lint. A fresh agent reviews the branch before it lands.
 
-- [ ] 1. The library: the curve's tools follow the new field, and the transform restores on Escape, with tests.
+- [x] 1. The library: the curve's tools follow the new field, and the transform restores on Escape, with tests.
+  - The field is `Curve1DWidget.toolUndo`. The widget passes a getter to `makeGUI`, so the editor reads it at each run, and every tool goes through `BSplineCurve.runTool`.
+  - Escape reaches the transform through `ToolOp.on_keydown`, which calls `modalEnd(true)` and not the op's `finish`. The copy is put back in `modalEnd`.
+  - tests/curveToolUndo.test.ts. Each part was removed in turn and a test failed. The barrel's 619 names are unchanged.
 - [ ] 2. `UserSettings`, its store and its datapath, with tests.
 - [ ] 3. `Brush` copies a colour and a falloff in; the terms for both.
 - [ ] 4. The panel: the fields' container, binding by id, the check box, typed values, breaks between steps.
