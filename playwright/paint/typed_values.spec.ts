@@ -78,12 +78,60 @@ const FIELDS: { pathOf: (ids: Ids) => string; scale: number }[] = [
   { pathOf: (ids: Ids) => `doc.layers[${ids.layer}].opacity`, scale: 0.01 },
 ];
 
-for (const { pathOf, scale } of FIELDS) {
-  const name = pathOf({ shape: 0, layer: 0 }).replace("[0]", "[id]");
+/** A field's tests: `open` opens the app and gives the field's path. */
+type FieldCase = {
+  name: string;
+  open: (page: Page) => Promise<string>;
+  scale: number;
+  steps: number;
+};
+
+const CASES: FieldCase[] = FIELDS.map(({ pathOf, scale }) => {
+  const path0 = pathOf({ shape: 0, layer: 0 });
+  return {
+    name: path0.replace("[0]", "[id]"),
+    open: async (page: Page) => pathOf(await withShape(page)),
+    scale,
+    steps: stepsFor(path0),
+  };
+});
+
+/** Paint mode with the switch "Undo brush changes" set to `undo`, giving the active brush's id. */
+async function withBrush(page: Page, undo: boolean) {
+  await openApp(page);
+  const id = await page.evaluate((undo) => {
+    const C = (window as unknown as TypedWindow).C;
+    C.api.setValue(C, "settings.brushUndo", undo);
+    const id = C.api.getValue(C, "tools.activeBrush") as number;
+    // the strength starts at its top, where a drag to the right moves nothing
+    C.api.setValue(C, `tools.brushes[${id}].strength`, 0.5);
+    return id;
+  }, undo);
+  await screenPasses(page);
+  return id;
+}
+
+// F19: the brush's number fields, with the switch off (no step) and on (a step each)
+for (const undo of [false, true]) {
+  for (const [field, scale] of [
+    ["radius", 1],
+    ["spacing", 0.01],
+    ["strength", 0.01],
+  ] as const) {
+    CASES.push({
+      name: `tools.brushes[id].${field}, switch ${undo ? "on" : "off"}`,
+      open: async (page: Page) => `tools.brushes[${await withBrush(page, undo)}].${field}`,
+      scale,
+      steps: undo ? 1 : 0,
+    });
+  }
+}
+
+for (const { name, open, scale, steps } of CASES) {
   const [v17, v30, v40] = [17, 30, 40].map((n) => n * scale);
 
   test(`${name}: a typed number is written once, at Enter, as one undo step`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     const start = await valueOf(page, path);
     await typeInto(page, path, String(v17));
@@ -92,21 +140,21 @@ for (const { pathOf, scale } of FIELDS) {
     await page.keyboard.press("Enter");
     await screenPasses(page);
     expect(await valueOf(page, path)).toBe(v17);
-    expect((await stackTop(page)) - before).toBe(stepsFor(path));
+    expect((await stackTop(page)) - before).toBe(steps);
   });
 
   test(`${name}: a blur while typing writes the number, as one undo step`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     await typeInto(page, path, String(v17));
     await blurField(page, path);
     await screenPasses(page);
     expect(await valueOf(page, path)).toBe(v17);
-    expect((await stackTop(page)) - before).toBe(stepsFor(path));
+    expect((await stackTop(page)) - before).toBe(steps);
   });
 
   test(`${name}: Escape while typing writes nothing and leaves no step`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     const start = await valueOf(page, path);
     await typeInto(page, path, String(v17));
@@ -118,26 +166,26 @@ for (const { pathOf, scale } of FIELDS) {
 
   test(`${name}: a drag follows the slider at each move, as one step`, async ({ page }) => {
     const errors = pageErrors(page);
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     const start = await valueOf(page, path);
     const { middle, end } = await dragField(page, path);
     expect(middle.slider).not.toBe(start);
     expect(middle.model).toBeCloseTo(middle.slider, 5);
     expect(end.model).toBeCloseTo(end.slider, 5);
-    expect((await stackTop(page)) - before).toBe(stepsFor(path));
+    expect((await stackTop(page)) - before).toBe(steps);
     expect(errors).toEqual([]);
   });
 
   test(`${name}: two typed values are two steps, undone one at a time`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     const start = await valueOf(page, path);
     await typed(page, path, String(v30));
     await typed(page, path, String(v40));
     expect(await valueOf(page, path)).toBe(v40);
-    expect((await stackTop(page)) - before).toBe(2 * stepsFor(path));
-    if (stepsFor(path) > 0) {
+    expect((await stackTop(page)) - before).toBe(2 * steps);
+    if (steps > 0) {
       await undo(page);
       expect(await valueOf(page, path)).toBe(v30);
       await undo(page);
@@ -146,34 +194,34 @@ for (const { pathOf, scale } of FIELDS) {
   });
 
   test(`${name}: a drag and then a typed value are two steps`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     await dragField(page, path);
     await typed(page, path, String(v30));
     expect(await valueOf(page, path)).toBe(v30);
-    expect((await stackTop(page)) - before).toBe(2 * stepsFor(path));
+    expect((await stackTop(page)) - before).toBe(2 * steps);
   });
 
   test(`${name}: a typed value and then a drag are two steps`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     await typed(page, path, String(v30));
     const { end } = await dragField(page, path);
     expect(end.model).toBeCloseTo(end.slider, 5);
     expect(end.model).not.toBe(v30);
-    expect((await stackTop(page)) - before).toBe(2 * stepsFor(path));
+    expect((await stackTop(page)) - before).toBe(2 * steps);
   });
 
   test(`${name}: Tab writes the typed value, as one step`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     await typed(page, path, String(v30), "Tab");
     expect(await valueOf(page, path)).toBe(v30);
-    expect((await stackTop(page)) - before).toBe(stepsFor(path));
+    expect((await stackTop(page)) - before).toBe(steps);
   });
 
   test(`${name}: a value that is no number writes nothing`, async ({ page }) => {
-    const path = pathOf(await withShape(page));
+    const path = await open(page);
     const before = await stackTop(page);
     const start = await valueOf(page, path);
     await typed(page, path, "abc");

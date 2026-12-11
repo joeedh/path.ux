@@ -9,11 +9,13 @@ import {
 import type { PaintDocument } from "../model/document";
 import type { ToolSettings } from "../model/toolsettings";
 import type { CanvasEditor } from "../editors/canvas/canvas_editor";
+import type { UserSettings } from "../core/settings";
 
 /** The context an app op receives: the library's, plus the paint context's members. */
 export type PaintCtx = ContextLike & {
   doc: PaintDocument;
   tools: ToolSettings;
+  settings: UserSettings;
   canvas: CanvasEditor | undefined;
 };
 

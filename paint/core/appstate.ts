@@ -169,6 +169,7 @@ export class PaintAppState extends simple.AppState {
    * the remembered file forgotten.
    */
   override createNewFile() {
+    this.paintStack.replacements++;
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
     this.tools.markOpened();
@@ -244,6 +245,8 @@ export class PaintAppState extends simple.AppState {
       throw new Error("The picture changed after Open was chosen, so nothing was opened.");
     }
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
+    // counted before the screen is loaded, since loading it can end a field's edit
+    this.paintStack.replacements++;
 
     const file = super.loadFileSync(data, args);
     const { doc, tools, repaired, hadTools } = readObjects(file);

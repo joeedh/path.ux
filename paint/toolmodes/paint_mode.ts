@@ -11,6 +11,7 @@ import {
   type GestureTable,
 } from "../core/gestures";
 import { PaintIcons } from "../core/icon_ids";
+import { textOnEnter, typedOnEnter } from "../editors/typed_number";
 import { ToolPaths } from "../core/toolpaths";
 import { ToolModes } from "../model/toolsettings";
 import { STROKE_ROWS, STROKING, StrokeOp, strokeRequires } from "../ops/stroke";
@@ -115,7 +116,10 @@ export class PaintMode extends ToolMode {
     return "crosshair";
   }
 
-  /** The brush list with its commands, then the active brush's settings. */
+  /**
+   * The brush list with its commands, the active brush's settings, and the switch that makes
+   * them undoable. The settings sit in their own container, which `updateProperties` builds.
+   */
   buildProperties(con: Container<ContextLike>) {
     con.listbox("tools.brushes");
 
@@ -123,13 +127,26 @@ export class PaintMode extends ToolMode {
     row.tool(`${ToolPaths.BRUSH_NEW}|New`);
     row.tool(`${ToolPaths.BRUSH_DELETE}|Delete`);
 
-    con.prop("tools.brush.name");
-    con.prop("tools.brush.type");
-    con.prop("tools.brush.radius");
-    con.prop("tools.brush.spacing");
-    con.prop("tools.brush.strength");
-    con.prop("tools.brush.color");
-    con.prop("tools.brush.falloff");
+    const fields = con.col();
+    con.prop("settings.brushUndo");
+    brushPanels.set(con, { fields, built: undefined });
+    this.updateProperties(con);
+  }
+
+  /** Builds the brush's settings again when the active brush or the switch has changed. */
+  updateProperties(con: Container<ContextLike>) {
+    const panel = brushPanels.get(con);
+    if (!panel) {
+      return;
+    }
+    const ctx = paintCtx(con.ctx);
+    const id = ctx.tools.brush.id;
+    const undo = ctx.settings.brushUndo;
+    const built = `${id}:${undo}`;
+    if (built !== panel.built) {
+      panel.built = built;
+      buildBrushFields(panel.fields, id, undo);
+    }
   }
 
   /** The brush's outline at the pointer. */
@@ -151,6 +168,36 @@ export class PaintMode extends ToolMode {
     g.strokeStyle = editor.getDefault("BrushOutlineHalo") as string;
     g.stroke();
   }
+}
+
+/** Each Tool tab's container of brush settings, and the brush and switch it was built for. */
+const brushPanels = new WeakMap<
+  Container<ContextLike>,
+  { fields: Container<ContextLike>; built: string | undefined }
+>();
+
+/** The path of a setting of the brush `id`. */
+export function brushPath(id: number, field: string) {
+  return `tools.brushes[${id}].${field}`;
+}
+
+/**
+ * Builds the settings of the brush `id`, bound by its id so that an undo lands on that brush.
+ * `undo` is the switch: the widgets read it when built, so the fields are built again when it
+ * changes. A typed value is written at Enter or blur, and each commit is its own step.
+ */
+function buildBrushFields(fields: Container<ContextLike>, id: number, undo: boolean) {
+  fields.clear();
+  fields.setUndo(undo);
+
+  textOnEnter(fields.prop(brushPath(id, "name")));
+  // a press on the type list breaks the undo run itself (ui_button.ts), so two picks are two steps
+  fields.prop(brushPath(id, "type"));
+  for (const field of ["radius", "spacing", "strength"]) {
+    typedOnEnter(fields.prop(brushPath(id, field)));
+  }
+  fields.prop(brushPath(id, "color"));
+  fields.prop(brushPath(id, "falloff"));
 }
 
 registerToolMode(ToolModes.PAINT, new PaintMode());

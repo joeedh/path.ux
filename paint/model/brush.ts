@@ -95,7 +95,10 @@ paint.Brush {
 
   /** The falloff as text, so the UX model can hold it as a term. */
   get falloffText() {
-    return JSON.stringify(this._falloff.toJSON());
+    // a point's startco is the curve editor's scratch, written by a press that moves nothing
+    return JSON.stringify(this._falloff.toJSON(), (key, value: unknown) =>
+      key === "startco" ? undefined : value
+    );
   }
 
   copyTo(b: Brush) {
@@ -110,28 +113,13 @@ paint.Brush {
 
   static defineAPI(_api: DataAPI, st: DataStruct) {
     st.int("id", "id", "Id").readOnly();
-    st.string("name", "name", "Name").noUndo();
-    st.enum("type", "type", BrushTypes, "Type").noUndo();
-    st.float("radius", "radius", "Radius")
-      .range(1, 256)
-      .step(1)
-      .decimalPlaces(0)
-      .noUnits()
-      .noUndo();
-    st.float("spacing", "spacing", "Spacing")
-      .range(0.02, 2)
-      .step(0.01)
-      .decimalPlaces(2)
-      .noUnits()
-      .noUndo();
-    st.float("strength", "strength", "Strength")
-      .range(0, 1)
-      .step(0.05)
-      .decimalPlaces(2)
-      .noUnits()
-      .noUndo();
-    st.color4("color", "color", "Color").noUndo();
-    st.curve1d("falloff", "falloff", "Falloff").noUndo();
+    st.string("name", "name", "Name");
+    st.enum("type", "type", BrushTypes, "Type");
+    st.float("radius", "radius", "Radius").range(1, 256).step(1).decimalPlaces(0).noUnits();
+    st.float("spacing", "spacing", "Spacing").range(0.02, 2).step(0.01).decimalPlaces(2).noUnits();
+    st.float("strength", "strength", "Strength").range(0, 1).step(0.05).decimalPlaces(2).noUnits();
+    st.color4("color", "color", "Color");
+    st.curve1d("falloff", "falloff", "Falloff");
     st.string("colorText", "colorText", "Color as Text").readOnly().noUndo();
     st.string("falloffText", "falloffText", "Falloff as Text").readOnly().noUndo();
     return st;

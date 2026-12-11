@@ -170,7 +170,15 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - paint/core/settings.ts and tests/paint/settings.test.ts. A store that throws keeps the setting for the run, with a warning.
 - [x] 3. `Brush` copies a colour and a falloff in; the terms for both.
   - `color` and `falloff` are accessors over private objects that a set loads into. The read-only datapaths are `colorText` and `falloffText` on the brush struct; the model binds them in step 7.
-- [ ] 4. The panel: the fields' container, binding by id, the check box, typed values, breaks between steps.
+- [x] 4. The panel: the fields' container, binding by id, the check box, typed values, breaks between steps.
+  - paint/toolmodes/paint_mode.ts builds the fields again when the key `<brush id>:<switch>` changes. `textOnEnter` in paint/editors/typed_number.ts is the name field's helper.
+  - **The plan was wrong about the type list.** Two picks do not fold, because a press on the list breaks the run itself (ui_button.ts:58). A break added for it was taken out, since the tests passed without it.
+  - Two renames do fold without a break; `textOnEnter` breaks before and after each commit. The library's text box also writes at Escape unless `revertOnAbort` is set, so the helper sets it.
+  - Pinned as library faults: two arrow clicks fold (J85), a hue drag folds into the colour drag before it (J86), and the Interpolating check changes the falloff with no step (J87).
+  - **A typed value not yet committed is written to the brush it was typed for**, in each case tried: a click on another brush, a click on the switch, and a choice of brush made with the focus still in the field. playwright/paint/brush_undo.spec.ts holds all three.
+  - `falloffText` leaves out each point's `startco`, which a press writes without changing the curve.
+  - **`localStorage` under Electron:** the switch survived a reload and a restart. NW.js was not checked.
+  - playwright/paint/typed_values.spec.ts runs its nine field tests on the three brush number fields in both positions.
 - [ ] 5. `brush.step_radius` undoable by the setting.
 - [ ] 6. Brush add and delete, undo-all and unsaved work, in both positions.
 - [ ] 7. The model: the terms, the nodes' writes, the restated rule, the sessions and the kept views.

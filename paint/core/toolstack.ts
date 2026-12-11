@@ -1,4 +1,4 @@
-import { ToolStack, UndoFlags, type ContextLike } from "path.ux";
+import { getDataPathToolOp, ToolStack, UndoFlags, type ContextLike } from "path.ux";
 
 import {
   DocOp,
@@ -9,6 +9,9 @@ import {
 } from "../ops/op_base";
 
 type StepOf = Parameters<ToolStack["execTool"]>[1];
+
+/** Why a step asked for before New or a load is refused. */
+export const REPLACED = "The document was replaced before the change could be made";
 
 // the steps already taught to keep what they began with
 const taught = new WeakSet<object>();
@@ -145,6 +148,67 @@ function markEdits(op: StepOf, stack: PaintToolStack) {
   }
 }
 
+// the replacement count at which each taught step was last asked for
+const asked = new WeakMap<object, number>();
+
+/**
+ * Makes `op` refuse to run or fold when the document was replaced after it was last asked for: a
+ * value typed for one document is never written to another (F19). An undo or redo is not refused.
+ */
+function refuseIfReplaced(op: StepOf, stack: PaintToolStack) {
+  const taughtAlready = asked.has(op);
+  asked.set(op, stack.replacements);
+  if (taughtAlready) {
+    return;
+  }
+  const { historyPreflight } = op;
+  op.historyPreflight = (...args: Parameters<StepOf["historyPreflight"]>) => {
+    const action = args[1];
+    if ((action === "exec" || action === "fold") && stack.replacements !== asked.get(op)) {
+      return { reason: REPLACED };
+    }
+    return historyPreflight.apply(op, args);
+  };
+}
+
+/**
+ * Whether `a` and `b` are the same value: numbers and strings, vectors by element, curves by
+ * `equals`. One object handed back is not, since it may have been changed in place (J87).
+ */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) {
+    return typeof a !== "object";
+  }
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
+    return false;
+  }
+  if ("equals" in a && typeof a.equals === "function" && a.constructor === b.constructor) {
+    return a.equals(b) === true;
+  }
+  if (Symbol.iterator in a && Symbol.iterator in b) {
+    const x = Array.from(a as Iterable<unknown>);
+    const y = Array.from(b as Iterable<unknown>);
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  }
+  return false;
+}
+
+/**
+ * Whether `op` is a bound control's write of the value its path already holds, such as the colour
+ * picker setting itself to its button's colour as it opens (J91). Such a write is no edit.
+ */
+export function setsHeldValue(ctx: ContextLike, op: StepOf): boolean {
+  if (!(op instanceof getDataPathToolOp())) {
+    return false;
+  }
+  const inputs = op.inputs;
+  if (inputs.massSetPath.getValue() || inputs.useFlagBit.getValue()) {
+    return false;
+  }
+  const path = inputs.dataPath.getValue() as string;
+  return sameValue(inputs.prop.getValue(), ctx.api.getValue(ctx, path));
+}
+
 /**
  * The app's toolstack. Every command attempt (a tool run, an undo, a redo or a rerun) first calls
  * `onAttempt`, which clears the refusal the status line shows; a refused attempt then sets its own
@@ -164,6 +228,8 @@ export class PaintToolStack extends ToolStack {
   edited: EditedFlag | undefined;
   /** How many times a step has marked the document edited, or a load replaced it. */
   marks = 0;
+  /** How many times New or a load has replaced the document. */
+  replacements = 0;
 
   /** Sets the edited flag and counts the mark. */
   markEdit() {
@@ -174,6 +240,7 @@ export class PaintToolStack extends ToolStack {
   private teach(op: StepOf) {
     keepBegun(op);
     markEdits(op, this);
+    refuseIfReplaced(op, this);
   }
 
   override execTool(...args: Parameters<ToolStack["execTool"]>) {
@@ -183,6 +250,9 @@ export class PaintToolStack extends ToolStack {
   }
 
   override foldOrExec(...args: Parameters<ToolStack["foldOrExec"]>) {
+    if (setsHeldValue(args[0], args[1])) {
+      return Promise.resolve(false);
+    }
     this.teach(args[1]);
     return super.foldOrExec(...args);
   }
