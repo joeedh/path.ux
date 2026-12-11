@@ -8,7 +8,7 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
 
 - **The flag.** `doc.unsaved` is set conservatively, so that asking once too often is possible and failing to ask is not.
   - `PaintToolStack` (F3) sets it whenever a tool runs that may change what a save would write: any op that is not `NO_UNDO`, a fold, an undo and a redo.
-  - Open and New clear it. Save does not, as stopped below.
+  - Open and New clear it. A Save clears it when nothing has changed since the save serialized the picture (J68, below).
   - It does not rest on the head op's identity, because a fold changes the head in place.
 - **The commands.** The app adds its own `paint.new()` and `paint.open()`, and the File menu rows, Ctrl+O and any New key point at them. Each refuses nothing.
   - With `doc.unsaved` false, it queues the library's `app.new()` or `app.open()` without awaiting it, since the lock is not reentrant.
@@ -21,7 +21,7 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   - The U38 rule moves to `at: { command: "paint.new()", before: eq(unsaved, true) }`, keeping everything except `lastRefusal`. On the fixed app it is decided as observed.
   - `doc.unsaved` is in every command's `writes`, through the same map that adds `lastRefusal`.
 - **Pins:** U38.
-- **Status: done** on `uxmodel-fix-unsaved`, except the parts stopped below.
+- **Status: done** on `uxmodel-fix-unsaved`, except the parts stopped below. Save clearing the flag was done later, on `uxmodel-owner-hooks` (J68).
 - **What a save writes, and what sets the flag.** The file holds the document, the tool settings and the screen (app_ops.ts:96-100). The fix list's flag, any op that is not `NO_UNDO`, missed the rows marked _wider_.
 
   | Part of the file                                        | What changes it                                                      | What sets the flag                                                       |
@@ -45,7 +45,7 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   - Review 62 found the gap: a touch drag that moved a shape during a box select was forgotten when Escape ended the box select.
 - **A change while the Open dialog is open** (review 62). The app's Open decides before the dialog, and the library loads after it.
   - As the app's Open queues the library's, it notes the count of marks and the settings (`PaintAppState.armOpen`). The note means that nothing has changed since the latest Open was let through.
-  - A load with `fromFileOp`, which only the library's open dialog passes, is refused if the picture no longer matches the note: "The picture changed while the file dialog was open, so nothing was opened." Nothing is replaced, and the next Open asks.
+  - A load with `fromFileOp`, which only the library's open dialog passes, is refused if the picture no longer matches the note: "The picture changed after Open was chosen, so nothing was opened." Nothing is replaced, and the next Open asks.
   - No load uses the note up, and nothing resets the count. A finished load moves the count itself, so with two dialogs open every load after a change is refused (re-review, C10), and a second dialog answered after the first loaded is refused too, which is once too cautious and loses nothing.
   - A dismissed dialog leaves the note in place. After it and an edit, a load from a dialog that the app's Open did not let through is refused; no route in the app makes one.
   - New has no such window: `app.new()` runs as soon as the lock frees, and nothing waits on the user in between.
@@ -56,11 +56,16 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   - Ctrl+Z and the mode keys still run beneath it, as they do beneath an open menu, and Discard afterwards still replaces the document.
   - A zoom alone, then New, asks nothing. A stroke, a zoom, then New asks. A zoom, a stroke and its undo, then New asks, as any undo back to the file does.
   - Ctrl+O during a stroke is held by the stroke (stroke.ts `on_keydown`), so it asks nothing and opens nothing.
-  - Ctrl+O during a save asks, and the save finishes beneath the question.
+  - Ctrl+O during a save asks, and the save finishes beneath the question and clears the flag.
+  - A stroke while the Save dialog is open keeps the flag set after the save, and New asks.
 - **Undo after the question.** None of `paint.new`, `paint.open`, the two discards and Cancel is an undo step, so none is redone and none reads anything at redo. A confirmed New or Open empties the stack, so undo and redo after it are refused.
-- **Stopped: Save does not clear the flag; the library hook is the owner's decision.** The library does not export `saveAppFile`, and `app.save` does not await it, so the app cannot tell when a save has written. After a Save, New still asks, pinned as a FAULT in `faults_pinned.spec.ts`. The question's text is true in that case too: it asks about changes that may not be saved.
-  - The smallest library change is an `AppState.fileSaved(path)` hook, a no-op by default like `documentReplaced`, which `saveOnce` calls after each successful write.
-  - With the hook, the app notes what it wrote as the write starts, and clears the flag only if nothing has changed since then. The toolstack stays free while the save dialog is open, so an edit made during the dialog leaves the flag set.
+- **Save clears the flag (J68, done on `uxmodel-owner-hooks`).** The owner approved an `AppState.fileSaved(path)` hook, a no-op by default like `documentReplaced`. `saveOnce` calls it after each write, for Save and Save As, unless the document was replaced while the save ran.
+  - The save serializes the picture before its dialog opens, and the toolstack stays free while the dialog is open, so a change can come between the snapshot and the write. The app's `saveFileSync` notes the marks and the settings when the library's save calls it (`fromFileOp`), and `fileSaved` clears the flag only if both are unchanged.
+  - A gesture still running as the save serializes paints after its one mark, so no note is taken and the flag stays set.
+  - A failed write and a dismissed dialog do not call the hook, so the flag stays set. tests/paint/unsaved_save.test.ts covers each case, and the race fails without the note.
+  - The pinned FAULT "after a Save, New still asks" in `faults_pinned.spec.ts` is flipped: New after a Save asks nothing and starts a new picture. It moved with the J72 sessions to `file_hooks.spec.ts`.
+  - A checker gap, not fixed here: when a script answers a held file dialog, the save or load that a declared finishes-later command started changes state after later inputs settled. `conformance.declared-change` then reports the change `violated`, as "changed outside any input", before the next input. That result would be wrong, so the two new sessions that hold a dialog end before any further input. The kept views are unchanged.
+  - The question keeps its text. The flag can still be set with nothing unsaved, after an undo back to the file or an edit undone while a save ran, so "may not be saved" stays true.
 - **Stopped: the model cannot state the question.** Declarations have no field for a popup the app opens, so there is no `paint_question` scope. No tool sort fits a tool that only a popup or another command runs.
   - `app.new`, `app.open`, both discards and `paint.keep_unsaved` are therefore left unsorted, and the schema spec pins them as issues (`UNSORTED`).
   - Nothing in the model says that the question is open. While it is open, the screen's keys still run, and a press outside closes it.
@@ -70,13 +75,13 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
 
 **F24 and F25. A press while something else holds the app starts nothing (steps 4.6 and 4.8).** M.
 
-- **Status: done** on `uxmodel-fix-gestures`, except the parts stopped below.
-- **A fact, not the host term the list planned.** `pointer.blocked` is true while a gesture runs on any canvas, while the toolstack's lock is held or queued, or while the question before New or Open is up. One name fits all three: in each, something else holds the app.
+- **Status: done** on `uxmodel-fix-gestures`, except the parts stopped below. The press during an Open's load was done later, on `uxmodel-owner-hooks` (J72).
+- **A fact, not the host term the list planned.** `pointer.blocked` is true while a gesture runs on any canvas, while the toolstack's lock is held or queued, while an Open's file is read or loaded (J72), or while the question before New or Open is up. One name fits all four: in each, something else holds the app.
   - A term would change at the start and end of every gesture. Every gesture command and every row that ends a gesture would then have to declare it written, and the pan's press and release have no handler to declare it.
   - The screen closes the question at a press outside it before the canvas hears the press. A term read before the press would then change during a press the machine ignores, which `trace.quiet-refusal` reads as a fault.
   - The probe reads a term when the report comes, which for a stroke is after the op started, so every stroke would fail its own guard.
   - `pointer.space` is the precedent: a fact that reads the app's state at the press.
-  - The probe checks the fact apart from the canvas: it reads the toolstack, and looks for the question's Discard button, before the canvas hears the press.
+  - The probe checks the fact apart from the canvas: it reads the toolstack, counts the library's `fileLoading` calls itself, and looks for the question's Discard button, before the canvas hears the press.
   - The two are written apart on purpose (review 63), since a probe that called `pressBlocked` could never disagree with it. The probe reports a disagreement only in sessions where it listens: the gesture specs and recorded sessions, not the app in use.
 - **The guard, in one place.** `unlessBlocked` (gestures.ts) adds `pointer.blocked` false to every press row of both tables but `press.ignored`.
   - `house.press-covered` asks that some row take every press out of the start state, so a blocked press takes `press.ignored`.
@@ -93,21 +98,24 @@ The fixes of groups 6 to 8, split from [the fix list](2026-12-06-paint-app-fix-l
   | While the lock is held or queued, such as an op slow to start                       | yes; nothing starts when the lock frees, and a locked layer shows no refusal |
   | On the canvas while the question is up                                              | yes; the screen closes the question, and nothing else changes                |
   | The next press after any of these, or a press after a gesture's release             | no                                                                           |
-  | During a save, its dialog or its write                                              | no: the save holds no lock, and the stroke is kept                           |
-  | While the Open dialog is up, or its file loads                                      | no: the load is then refused by F23's note, and the stroke is kept           |
+  | During a save, its dialog or its write                                              | no: the save holds no lock, and the stroke is kept and the flag stays set    |
+  | While the Open dialog is up                                                         | no: the load is then refused by F23's note, and the stroke is kept           |
+  | While an Open's file is read or loaded                                              | yes, and the file opens (J72)                                                |
   | A touch on the header's Undo during a stroke                                        | not a canvas press; nothing runs                                             |
   | A touch on the canvas during a live drag of a number slider                         | never reaches the canvas: the slider's modal takes it, and it ends the drag  |
 
 - **The second pointer**, with a mouse and a touch and with two touches, in each of the five gestures: its press is held, and its moves and release reach no op, since the op's pointer modal takes its own pointer alone. Nothing changes, and the first gesture goes on. CDP cannot lift one of two touches, so there the second lifts with the first.
 - **Question 4 answered: the trace needs no pointer id.** The recorder already keys each press by its pointer (`held`, recorder.ts). It does not use it for what follows: a held press's moves and release are recorded as "the machine holds the gesture, and noted nothing", so they are unverified under `trace.quiet-refusal` and `exclusive-gesture`. None is violated.
   - **Stopped: the change is the recorder's.** The smallest: when a machine holds a press, mark its pointer in `held`, and record that pointer's moves and release as held by the same machine.
-- **Stopped: a press while an Open's file loads.** The library's `openAppFile` reads and loads with no lock and no word to the app, so the app cannot drop it, and the stroke makes the load refuse.
-  - The smallest library change is an optional `AppState.fileLoading(loading)` hook, called before `platform.readFile` and again when the load ends. `pressBlocked` would read it.
-- **Telling the user is the coordinator's decision, and is not built.** The recommendation is to say nothing for a second pointer or for the question, where the gesture and the closing are the feedback. For the lock, which can be held for seconds, the status line would show "Busy: the click was not used", not counted as a refusal.
+- **A press while an Open's file loads (J72, done on `uxmodel-owner-hooks`).** The owner approved an `AppState.fileLoading(loading)` hook. `openAppFile` calls it with true once it has a file, and with false in a `finally` after the read and the load, so a failed read or a refused file still ends it.
+  - The paint app counts the calls, since two opens can overlap, and `pressBlocked` reads the count. The press takes `press.ignored`, and the file then opens. Before, the stroke made the load refuse.
+  - Sessions in `file_hooks.spec.ts`: a click during a held read is ignored and the probe agrees, and after a refused file the next click strokes.
+- **A press during a Save is still taken.** The save serialized the picture before the press could come, inside the Save command's run and under the lock, so the stroke cannot reach the file half done. The stroke only makes the file older than the picture, and the note above keeps the flag set. Dropping presses for the whole save would leave the canvas dead for as long as a dialog stays open, and protect nothing more.
+- **Telling the user: the owner decided on nothing (J75).** No note is shown when a press is dropped, and none is built.
 - **Not guarded: a wheel over the other canvas during a gesture** (review 63; older than F24). `onViewWheel` zooms that canvas and makes it the canvas in use while the stroke runs. The stroke ends as it would alone. Pinned as a FAULT in `faults_pinned.spec.ts` and on the task list.
 - **A slider drag is no gesture the guard needs** (review 63). It sets no `modal_running`, but its `pushModal` takes every press while it runs, so a touch on the canvas ends the drag and starts nothing. The reviewer's stroke came from a press on the slider's text half, where no drag runs.
 - **Planted: a stroke started after its release** (the `late` plant; no route in the app reaches it). The stroke holds the modal with no button down, so every canvas drops presses until that pointer is released again. The next click's press is ignored, and its move and release end the stroke. Pinned in `faults_pinned.spec.ts`, where it replaces the removed late-stroke pin.
-- **What a user loses:** a click during a long operation, or one that closes the question, must be repeated, and a second finger cannot start a second gesture.
+- **What a user loses:** a click during a long operation or while a file loads, or one that closes the question, must be repeated, and a second finger cannot start a second gesture.
 - **Pins flipped:** the three in `faults_pinned.spec.ts`, the question's, and the two recorder pins. New: the edge spec "a second pointer during a stroke" and two `faults_pinned` sessions, a press on another canvas and a click with the lock held.
 - **Changed only so the app could be described:** the probe tracks the pointer that started each gesture. It gained a `keyed` plant, which replaces the lock in the test of a late report inside a key's dispatch.
 - **The views** went from 20 `violated` lines in the review view and 9 in the trace view to 13 and 2.
