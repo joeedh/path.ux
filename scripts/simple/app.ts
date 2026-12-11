@@ -414,6 +414,22 @@ export class AppState {
     this.fileGeneration++;
   }
 
+  /**
+   * Called after a save or a save as writes the document to `file`. A save that fails, whose
+   * dialog is dismissed, or whose document is replaced while it runs does not call it. The base
+   * does nothing. An override must not throw: the file is already written, but the save would be
+   * reported as failed and "File saved" would not show.
+   */
+  fileSaved(_file: unknown) {}
+
+  /**
+   * Called with true once an open has a file to read, and with false when that read and load
+   * end, whether they succeed or fail. Opens can overlap, so the calls can nest. The base does
+   * nothing. An override must not throw: an error thrown by the call with false replaces the
+   * read's or the load's own error, and one thrown by the call with true stops the open.
+   */
+  fileLoading(_loading: boolean) {}
+
   saveFileSync(objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
     return saveFile(
       this as unknown as { saveFilesInJSON?: boolean; screen: unknown },

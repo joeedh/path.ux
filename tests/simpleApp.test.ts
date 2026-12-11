@@ -13,7 +13,8 @@ import { setRefusalReporter } from "../scripts/path-controller/toolsys/refusal";
 import { ToolOp, type PropertySlots } from "../scripts/path-controller/toolsys/toolop";
 import { ToolRefusedError } from "../scripts/path-controller/toolsys/toolop";
 import { ToolRegistry } from "../scripts/path-controller/toolsys/toolregistry";
-import { FilePath } from "../scripts/platforms/platform_base";
+import { FilePath, type PlatformAPI } from "../scripts/platforms/platform_base";
+import { getPlatformAsync } from "../scripts/platforms/platform";
 import { FileFull } from "../scripts/simple/file";
 import type { DataAPI } from "../scripts/path-controller/controller/controller";
 import * as nstructjs from "../scripts/path-controller/util/nstructjs";
@@ -473,6 +474,207 @@ describe("app.save and app.save_as", () => {
     await state.api.execTool(state.ctx as unknown as AnyCtx, "app.new()");
 
     expect(state.currentFileRef).toBeUndefined();
+  });
+});
+
+/** An app state that records each call of the two file hooks, beside the platform's calls. */
+class HookAppState extends FileAppState {
+  hooks: string[] = [];
+  fake = new FakePlatform();
+
+  override fileSaved(file: unknown) {
+    this.hooks.push(`saved ${(file as FilePath).data}`);
+    this.fake.calls.push("fileSaved");
+  }
+
+  override fileLoading(loading: boolean) {
+    this.hooks.push(`loading ${loading}`);
+    this.fake.calls.push(`fileLoading ${loading}`);
+  }
+}
+
+describe("AppState.fileSaved", () => {
+  test("a save as and a save to the remembered file each call it after the write", async () => {
+    const state = new HookAppState(TestContext);
+    await saveAppFile(state, true, state.fake.api());
+    await saveAppFile(state, false, state.fake.api());
+
+    expect(state.fake.calls).toEqual(["showSaveDialog", "fileSaved", "writeFile", "fileSaved"]);
+    expect(state.hooks).toEqual(["saved /files/picture.data", "saved /files/picture.data"]);
+  });
+
+  test("app.save_as and app.save reach it through the platform the ops use", async () => {
+    const state = new HookAppState(TestContext);
+    const ctx = state.ctx as unknown as AnyCtx;
+    const platform = (await getPlatformAsync()) as typeof PlatformAPI;
+    const fake = state.fake.api();
+    vi.spyOn(platform, "showSaveDialog").mockImplementation(fake.showSaveDialog);
+    vi.spyOn(platform, "writeFile").mockImplementation(fake.writeFile);
+    vi.spyOn(platform, "canWriteFile").mockReturnValue(true);
+    try {
+      for (const op of ["app.save_as()", "app.save()"]) {
+        await state.api.execTool(ctx, op);
+        await vi.waitFor(() => expect(state.saveRunning).toBe(false));
+      }
+    } finally {
+      vi.restoreAllMocks();
+    }
+
+    expect(state.fake.calls).toEqual(["showSaveDialog", "fileSaved", "writeFile", "fileSaved"]);
+  });
+
+  test("a failed write, a dismissed dialog and a refused second save do not call it", async () => {
+    const state = new HookAppState(TestContext);
+    state.currentFileRef = new FilePath("/files/old.data", "old.data");
+    state.fake.failWrite = true;
+    await expect(saveAppFile(state, false, state.fake.api())).rejects.toThrow("disk full");
+
+    state.fake.nextSavePath = "cancel";
+    expect(await saveAppFile(state, true, state.fake.api())).toBeUndefined();
+
+    let open!: () => void;
+    state.fake.saveGate = new Promise((resolve) => (open = resolve));
+    const first = saveAppFile(state, true, state.fake.api());
+    await expect(saveAppFile(state, true, state.fake.api())).rejects.toThrow(ToolRefusedError);
+    open();
+    await first;
+
+    expect(state.hooks).toEqual([]);
+    expect(state.saveRunning).toBe(false);
+  });
+
+  test("a fileSaved that throws makes a written save report a failure", async () => {
+    class BrokenHookState extends HookAppState {
+      override fileSaved(file: unknown) {
+        super.fileSaved(file);
+        throw new Error("hook broke");
+      }
+    }
+    const state = new BrokenHookState(TestContext);
+    await expect(saveAppFile(state, true, state.fake.api())).rejects.toThrow("hook broke");
+    expect(state.fake.written.has("/files/picture.data")).toBe(true);
+    expect(state.saveRunning).toBe(false);
+
+    // through app.save_as the error is reported as a failed save
+    const platform = (await getPlatformAsync()) as typeof PlatformAPI;
+    vi.spyOn(platform, "showSaveDialog").mockImplementation(state.fake.api().showSaveDialog);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await state.api.execTool(state.ctx as unknown as AnyCtx, "app.save_as()");
+      await vi.waitFor(() =>
+        expect(logged).toHaveBeenCalledWith("Failed to save file: hook broke")
+      );
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  test("a save whose document was replaced while its dialog was open does not call it", async () => {
+    const state = new HookAppState(TestContext);
+    let open!: () => void;
+    state.fake.saveGate = new Promise((resolve) => (open = resolve));
+
+    const saving = saveAppFile(state, true, state.fake.api());
+    await vi.waitFor(() => expect(state.fake.calls).toEqual(["showSaveDialog"]));
+    state.documentReplaced(new FilePath("/files/opened.data", "opened.data"));
+    open();
+
+    expect(await saving).toBe(state.fake.nextSavePath);
+    expect(state.fake.written.has("/files/picture.data")).toBe(true);
+    expect(state.hooks).toEqual([]);
+  });
+});
+
+describe("AppState.fileLoading", () => {
+  test("an open calls it with true before the read and with false after the load", async () => {
+    const state = new HookAppState(TestContext);
+    state.fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+
+    await openAppFile(state, state.fake.api());
+
+    expect(state.fake.calls).toEqual([
+      "showOpenDialog",
+      "fileLoading true",
+      "readFile",
+      "fileLoading false",
+    ]);
+    expect(state.loads).toHaveLength(1);
+  });
+
+  test("app.open reaches it through the platform the op uses", async () => {
+    const state = new HookAppState(TestContext);
+    state.fake.files.set("/files/opened.data", state.saveFileSync([], { doScreen: false }));
+    const platform = (await getPlatformAsync()) as typeof PlatformAPI;
+    const fake = state.fake.api();
+    vi.spyOn(platform, "showOpenDialog").mockImplementation(fake.showOpenDialog);
+    vi.spyOn(platform, "readFile").mockImplementation(fake.readFile);
+    try {
+      await state.api.execTool(state.ctx as unknown as AnyCtx, "app.open()");
+      await vi.waitFor(() => expect(state.hooks).toEqual(["loading true", "loading false"]));
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(state.loads).toHaveLength(1);
+  });
+
+  test("a dismissed open dialog calls it not at all", async () => {
+    const state = new HookAppState(TestContext);
+    state.fake.nextOpenPath = "cancel";
+
+    expect(await openAppFile(state, state.fake.api())).toBeUndefined();
+    expect(state.hooks).toEqual([]);
+  });
+
+  test("a read that fails and a load that is refused each end with false", async () => {
+    const state = new HookAppState(TestContext);
+    const api = state.fake.api();
+    const failing = { ...api, readFile: () => Promise.reject(new Error("unreadable")) };
+    await expect(openAppFile(state, failing as FilePlatform)).rejects.toThrow("unreadable");
+
+    // nothing at the path is no file, and the load refuses it
+    await expect(openAppFile(state, api)).rejects.toThrow();
+
+    expect(state.hooks).toEqual(["loading true", "loading false", "loading true", "loading false"]);
+  });
+
+  test("a fileLoading(false) that throws replaces the failed read's own error", async () => {
+    class BrokenHookState extends HookAppState {
+      override fileLoading(loading: boolean) {
+        super.fileLoading(loading);
+        if (!loading) {
+          throw new Error("hook broke");
+        }
+      }
+    }
+    const state = new BrokenHookState(TestContext);
+    const failing = {
+      ...state.fake.api(),
+      readFile: () => Promise.reject(new Error("unreadable")),
+    };
+    await expect(openAppFile(state, failing as FilePlatform)).rejects.toThrow("hook broke");
+  });
+
+  test("a fileLoading(true) that throws stops the open before the read", async () => {
+    class BrokenHookState extends HookAppState {
+      override fileLoading(loading: boolean) {
+        super.fileLoading(loading);
+        if (loading) {
+          throw new Error("hook broke");
+        }
+      }
+    }
+    const state = new BrokenHookState(TestContext);
+    await expect(openAppFile(state, state.fake.api())).rejects.toThrow("hook broke");
+    expect(state.fake.calls).toEqual(["showOpenDialog", "fileLoading true"]);
+  });
+
+  test("the base hooks change nothing", () => {
+    const state = new FileAppState(TestContext);
+    const before = { ...state };
+    state.fileSaved(new FilePath("/files/picture.data", "picture.data"));
+    state.fileLoading(true);
+    state.fileLoading(false);
+    expect({ ...state }).toEqual(before);
   });
 });
 

@@ -109,7 +109,7 @@ async function serialize(appstate: AppState) {
  * Saves the app's file. Without `saveAs` it writes to the remembered file when there is
  * one and the platform can write to it, and asks for a file otherwise. Resolves with the
  * file written, or undefined when the dialog was dismissed. A save while another runs is
- * refused.
+ * refused. A write calls `appstate.fileSaved`.
  */
 export async function saveAppFile(
   appstate: AppState,
@@ -139,32 +139,43 @@ async function saveOnce(appstate: AppState, saveAs: boolean, platform: FilePlatf
   }
   const canWrite = remembered && (platform.canWriteFile?.(remembered) ?? true);
 
+  // the file holds the document as it was serialized, so a replaced one is not told it is saved
+  const written = (path: FilePath) => {
+    if (appstate.fileGeneration === generation) {
+      appstate.fileSaved(path);
+    }
+    notify(appstate, "File saved");
+    return path;
+  };
+
   if (!saveAs && remembered && canWrite) {
     await platform.writeFile(
       data as ArrayBuffer | Uint8Array | string,
       remembered,
       fileMime(appstate)
     );
-    notify(appstate, "File saved");
-    return remembered;
+    return written(remembered);
   }
 
+  let path: FilePath;
   try {
-    const path = await platform.showSaveDialog("Save As", () => data, dialogArgs(appstate));
-    if (appstate.fileGeneration === generation) {
-      appstate.currentFileRef = path;
-    }
-    notify(appstate, "File saved");
-    return path;
+    path = await platform.showSaveDialog("Save As", () => data, dialogArgs(appstate));
   } catch (err) {
     if (isCancel(err)) {
       return undefined;
     }
     throw err;
   }
+  if (appstate.fileGeneration === generation) {
+    appstate.currentFileRef = path;
+  }
+  return written(path);
 }
 
-/** Asks for a file and loads it. Resolves with the file read, or undefined when dismissed. */
+/**
+ * Asks for a file and loads it. Resolves with the file read, or undefined when dismissed. The
+ * read and the load run between `appstate.fileLoading(true)` and `fileLoading(false)`.
+ */
 export async function openAppFile(
   appstate: AppState,
   platform: FilePlatform = getPlatform()
@@ -184,18 +195,23 @@ export async function openAppFile(
     return undefined;
   }
 
-  // read as bytes, since a file in the other format would not survive a text read; JSON is
-  // handed on as text, as a text read gave it before
-  const data = asLoadedData(await platform.readFile(path, BINARY_MIME), appstate.fileMagic);
-  await appstate.loadFile(data, {
-    useJSON   : appstate.saveFilesInJSON,
-    doScreen  : true,
-    fromFileOp: true,
-    fileRef   : path,
-  });
-  // an app whose loadFileSync does not reach the base still remembers the file
-  if (appstate.currentFileRef !== path) {
-    appstate.documentReplaced(path);
+  appstate.fileLoading(true);
+  try {
+    // read as bytes, since a file in the other format would not survive a text read; JSON is
+    // handed on as text, as a text read gave it before
+    const data = asLoadedData(await platform.readFile(path, BINARY_MIME), appstate.fileMagic);
+    await appstate.loadFile(data, {
+      useJSON   : appstate.saveFilesInJSON,
+      doScreen  : true,
+      fromFileOp: true,
+      fileRef   : path,
+    });
+    // an app whose loadFileSync does not reach the base still remembers the file
+    if (appstate.currentFileRef !== path) {
+      appstate.documentReplaced(path);
+    }
+  } finally {
+    appstate.fileLoading(false);
   }
 
   return path;

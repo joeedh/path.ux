@@ -89,6 +89,19 @@ paint/, and each point below is one that app depended on.
   otherwise. `app.save_as` always asks. A save while another runs is refused, and a save whose
   document is replaced while `saveFile` runs writes nothing and fails with a reason. An override
   that replaces the document without calling the base calls `documentReplaced(file?)` itself.
+- **Two hooks tell the app about file work.** Both do nothing in the base class.
+  - `fileSaved(file)` runs after `app.save` or `app.save_as` writes the file. It does not run
+    when the write fails, when the dialog is dismissed, or when the document was replaced while
+    the save ran. The file holds the document as `saveFile` serialized it before the dialog
+    opened, so an app that clears an unsaved flag here checks that nothing changed since then.
+    The paint app notes the picture in its `saveFileSync` and compares at `fileSaved`.
+  - `fileLoading(true)` runs once `app.open` has a file to read, and `fileLoading(false)` runs
+    when the read and the load end, in a `finally`, so a failed read or a refused load still
+    ends it. Two opens can overlap, so an app counts the calls rather than keeping a flag. The
+    paint app drops a press on its canvas while a load runs.
+  - An override of either hook must not throw. A `fileSaved` that throws makes a save that has
+    written its file report "Failed to save file", and "File saved" does not show. A
+    `fileLoading(false)` that throws replaces the error of a read or a load that failed.
 - **The platform.** `platform.getPlatformAsync()` resolves with the backend for the runtime;
   `platform` is a namespace the entry point exports.
   In a browser the dialogs are the File System Access pickers, and a save falls back to a
