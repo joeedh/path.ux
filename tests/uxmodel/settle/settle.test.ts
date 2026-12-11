@@ -79,6 +79,8 @@ describe("settling: the mock host marks an input whose tool finishes later", () 
     expect(app.trace[0]!.waitingOn).toEqual([{ kind: "tool", command: "s.load" }]);
   });
 
+  // the declared-change line below is the J82 fault, pinned in j82_late_write.test.ts: s.load is
+  // declared to finish later, so a fix of J82 makes it unverified and changes this test too
   it("blames an honest app for its own load when the trace does not mark the wait", () => {
     const app = session();
     const out = run({ ...app, trace: strip(app.trace) } as typeof app, rules, { trace: true });

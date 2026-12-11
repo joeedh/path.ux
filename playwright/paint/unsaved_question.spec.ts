@@ -281,8 +281,8 @@ test("a stroke while the Save dialog is open: the save finishes, and the flag st
   await page.evaluate(() => (window as unknown as QuestionWindow).__release!());
   await expect.poll(() => filesSaved(page)).toBe(1);
   await expect.poll(() => state(page)).toMatchObject({ saving: false, length: 2, unsaved: true });
-  // no input follows: the trace checker would charge the save's late write, which no recorded
-  // input made, to the gap before it. With the flag set, New asks, as the sessions above show
+  // no input follows: the checker would wrongly charge the save's late write to the gap before
+  // it (J82, pinned in uxmodel_j82_gap.spec.ts). With the flag set, New asks, as shown above
 });
 
 test("an export of a clean picture, then New: nothing is asked", async ({ page }) => {

@@ -137,8 +137,8 @@ test("J72: a click while an Open's file loads starts nothing, and the file opens
   expect(done.unaccounted).toEqual([]);
   expect(await layerCount(page)).toBe(2);
   expect(await question(page)).toMatchObject({ questions: 0, length: 0, unsaved: false });
-  // no input follows: the trace checker would charge the load, which no recorded input made, to
-  // the gap before it. The test below strokes after a load has ended
+  // no input follows: the checker would wrongly charge the load to the gap before it (J82,
+  // pinned in uxmodel_j82_gap.spec.ts). The test below strokes after a load has ended
 });
 
 // a file that fails to load ends the load all the same, so the canvas takes the next press
