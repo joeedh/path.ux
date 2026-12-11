@@ -381,7 +381,7 @@ node paint_properties/cmd:shape.order(dir=-1) roles tool-button present when too
 node paint_properties/cmd:shape.order(dir=1) roles tool-button present when tools.mode = SHAPE and doc.activeShape is not empty
 node paint_properties/list:tools.brushes roles list-box writes tools.activeBrush, tools.brush.name, tools.brush.type, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.colorText, tools.brush.falloffText, doc.unsaved present when tools.mode = PAINT
 node paint_properties/prop:doc.background roles bound-control
-node paint_properties/prop:doc.height roles display
+node paint_properties/prop:doc.height roles display writes nothing
 node paint_properties/prop:doc.shapes[n].fill roles bound-control present when tools.mode = SHAPE and doc.activeShape is not empty
 node paint_properties/prop:doc.shapes[n].stroke roles bound-control present when tools.mode = SHAPE and doc.activeShape is not empty
 node paint_properties/prop:doc.shapes[n].strokeWidth roles bound-control present when tools.mode = SHAPE and doc.activeShape is not empty
@@ -391,7 +391,7 @@ node paint_properties/prop:doc.shapes[n].x1 roles bound-control present when too
 node paint_properties/prop:doc.shapes[n].x2 roles bound-control present when tools.mode = SHAPE and doc.activeShape is not empty
 node paint_properties/prop:doc.shapes[n].y1 roles bound-control present when tools.mode = SHAPE and doc.activeShape is not empty
 node paint_properties/prop:doc.shapes[n].y2 roles bound-control present when tools.mode = SHAPE and doc.activeShape is not empty
-node paint_properties/prop:doc.width roles display
+node paint_properties/prop:doc.width roles display writes nothing
 node paint_properties/prop:settings.brushUndo roles bound-control writes settings.brushUndo, doc.unsaved present when tools.mode = PAINT
 node paint_properties/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved present when tools.mode = PAINT
 node paint_properties/prop:tools.brushes[n].falloff roles bound-control writes tools.brush.falloffText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved present when tools.mode = PAINT

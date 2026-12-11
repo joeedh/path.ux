@@ -95,7 +95,7 @@ describe("building the model", () => {
   test("a control on a read-only property writes nothing", () => {
     const { model, side } = buildModel(appRead(), goodDeclarations(), new DeclarationCheck());
     const width = model.nodes.get("properties/prop:doc.width")!;
-    expect(width.writes).toBeUndefined();
+    expect(width.writes).toEqual([]);
     expect(width.roles).toEqual(["display"]);
     expect(side.readOnlyTerms).toEqual(["doc.width"]);
     expect(side.writeMode["properties/prop:doc.width"]).toBeUndefined();
@@ -112,6 +112,27 @@ describe("building the model", () => {
     };
     const { model } = buildModel(appRead(), decl, new DeclarationCheck());
     expect(model.nodes.get("properties/prop:doc.height")?.writes).toEqual([]);
+  });
+
+  test("a keyed or unfit bound control declares no writes, not an empty list", () => {
+    const read = appRead();
+    const panel = read.states[0].areas[1];
+    const more = {
+      ...panel,
+      controls: [...panel.controls, bound("doc.shapes[3].x1"), bound("doc.nothing")],
+    };
+    const states = [{ ...read.states[0], areas: [read.states[0].areas[0], more] }];
+    const { model, side } = buildModel(
+      { ...read, states },
+      goodDeclarations(),
+      new DeclarationCheck()
+    );
+    expect(side.unfit.map((u) => u.example)).toEqual([
+      "properties/prop:doc.shapes[n].x1 bound to doc.shapes[3].x1",
+      "properties/prop:doc.nothing bound to doc.nothing",
+    ]);
+    expect(model.nodes.get("properties/prop:doc.shapes[n].x1")?.writes).toBeUndefined();
+    expect(model.nodes.get("properties/prop:doc.nothing")?.writes).toBeUndefined();
   });
 
   test("a write of a selecting term also writes the terms read through it", () => {
@@ -137,7 +158,7 @@ describe("building the model", () => {
       "tools.brush.radius",
       "doc.width",
     ]);
-    expect(writes("properties/prop:doc.width")).toBeUndefined();
+    expect(writes("properties/prop:doc.width")).toEqual([]);
     expect(check.errors).toEqual([
       "every control is declared to write doc.nothing too, which is no term of the model",
     ]);

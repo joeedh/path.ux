@@ -160,8 +160,9 @@ export function addControls(
         key  : control.key,
         roles: [read.kind === "list-box" ? "list-box" : shows ? "display" : "bound-control"],
         ...(read.label === undefined ? {} : { label: read.label }),
-        // an empty list declared by hand means the control writes nothing, unlike no list at all
-        ...(writes.length > 0 || hand !== undefined ? { writes } : {}),
+        // an empty list, declared by hand or for a control that only shows a read-only term,
+        // means the control writes nothing, unlike no list at all
+        ...(writes.length > 0 || hand !== undefined || shows ? { writes } : {}),
       };
       record(side, `node:${id}`, "datapath", datapath ?? "");
       side.boundPaths[id] = [...control.datapaths].sort();
