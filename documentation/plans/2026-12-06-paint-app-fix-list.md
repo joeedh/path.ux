@@ -236,17 +236,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - Pinned, not fixed (owner's decision): a click on the canvas takes no focus, so a typed value stays in its field unwritten, and the next key, such as B, is typed into it. Only a click that rebuilds the panel commits.
   - The library fault stays pinned in faults_pinned.spec.ts on an opacity field the test builds in the Layers editor's place. The pin first checks that the field has no helper, then sets `realtime` false on it and finds a typed key written before Enter. A flip need not mean both writers are fixed, so check the helper against the library before removing it.
 
-**F19. Brush settings undo alike (U27): waits for the owner.** Neither option is built.
-
-- **None undoable:** the library's curve widget honours `noUndo`. This is preferred by the pressure test and the coordinator, and it is a library change.
-- **All undoable:**
-  - remove `.noUndo()` from brush.ts:86-107;
-  - bind the panel to `tools.brushes[<id>].*`, so an undo lands on the brush it changed;
-  - make `[` and `]` undoable;
-  - make the brush text fields not realtime;
-  - update `BRUSH_SETTING` and `COLOR` in `uxmodel_rules_custom.ts`, so the rules still test something.
-
-  Undo would then interleave brush changes with strokes.
+**F19. Brush settings undo alike (U27).** The owner decided on 2026-12-10 that it is a user setting, off by default. [Its own plan](2026-12-10-paint-app-brush-undo-setting.md) holds the design and the status.
 
 **F20. Adding and deleting a brush are undoable (U28).** M.
 
@@ -303,7 +293,7 @@ Each group is a branch from `master`, reviewed and landed before the next starts
 7. **Gestures:** F24, F25. Flips faults :108, :150 and :201, and the recorder pins.
 8. **The layer row:** F26. Flips fault :83.
 
-F19 waits for the owner.
+F19 has [its own plan](2026-12-10-paint-app-brush-undo-setting.md).
 
 ## Changes the app needs only so that it can be described
 
