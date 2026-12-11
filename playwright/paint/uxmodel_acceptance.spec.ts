@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { docToPage, nextFrames } from "./app";
 import { run } from "./gestures";
 import { commandAt } from "./uxmodel_canvases";
-import { boundAt, otherBrushRowAt } from "./uxmodel_dom";
+import { boundAt, brushField, otherBrushRowAt } from "./uxmodel_dom";
 import { changedPaths } from "../../scripts/uxmodel/trace_values";
 import { finishSession, readApp, startSession, step, type AppRead } from "./uxmodel_review_session";
 
@@ -529,39 +529,72 @@ async function settleFirst(page: Page) {
   await step(page, () => page.mouse.move(canvas.x, canvas.y));
 }
 
-test("row 11: a drag of the brush radius, a noUndo property, changes the radius alone", async ({
-  page,
-}) => {
-  await startSession(page, app);
-  await settleFirst(page);
-  await dragBound(page, "tools.brush.radius", "numslider-x");
-  const { trace, findings } = await finishSession(page, app, "acceptance-row11-radius");
-  // the drag is one input, held from the press to the release; the model's node writes the
-  // radius and doc.unsaved
-  expect(dragRecord(trace)).toEqual({
-    input  : "edit paint_properties/prop:tools.brush.radius",
-    takenBy: "control paint_properties/prop:tools.brush.radius",
-    changed: ["doc.unsaved", "tools.brush.radius"],
-  });
-  expect(resultsOf(findings, DECLARED)).toEqual([
-    "observed state: no state changed undeclared in each of 1 recorded input(s)",
-  ]);
-});
+/** Turns "Undo brush changes" on with a click on its check box, before the session records. */
+async function switchOn(page: Page) {
+  const at = await boundAt(page, "settings.brushUndo");
+  await page.mouse.click(at.x, at.y);
+  await nextFrames(page);
+}
 
-test("row 11, planted: a radius drag that also writes the strength", async ({ page }) => {
-  await startSession(page, app, () => plantRadiusWritesStrength(page));
-  await settleFirst(page);
-  await dragBound(page, "tools.brush.radius", "numslider-x");
-  const { trace, findings } = await finishSession(page, app, "acceptance-row11-planted-radius");
-  expect(dragRecord(trace).changed).toEqual([
-    "doc.unsaved",
-    "tools.brush.radius",
-    "tools.brush.strength",
-  ]);
-  expect(resultsOf(findings, DECLARED)).toEqual([
-    "violated state: input 1 (edit paint_properties/prop:tools.brush.radius): tools.brush.strength changed, and the control writes only tools.brush.radius, doc.unsaved",
-  ]);
-});
+const UNDO_MOVED = ["toolstack.canUndo", "toolstack.cur", "toolstack.length"];
+const RADIUS_WRITES =
+  "tools.brush.radius, brushAtLargest, brushAtSmallest, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved";
+
+for (const on of [false, true]) {
+  const position = on ? "on" : "off";
+
+  test(`row 11: a drag of the brush radius, with Undo brush changes ${position}, changes the radius alone`, async ({
+    page,
+  }) => {
+    await startSession(page, app, on ? () => switchOn(page) : undefined);
+    await settleFirst(page);
+    await dragBound(page, await brushField(page, "radius"), "numslider-x");
+    const { trace, findings } = await finishSession(
+      page,
+      app,
+      `acceptance-row11-radius-${position}`
+    );
+    // the drag is one input, held from the press to the release, and a step with the switch on
+    expect(dragRecord(trace)).toEqual({
+      input  : "edit paint_properties/prop:tools.brushes[n].radius",
+      takenBy: "control paint_properties/prop:tools.brushes[n].radius",
+      changed: ["doc.unsaved", "tools.brush.radius", ...(on ? UNDO_MOVED : [])].sort(),
+    });
+    expect(resultsOf(findings, DECLARED)).toEqual([
+      "observed state: no state changed undeclared in each of 1 recorded input(s)",
+    ]);
+  });
+
+  test(`row 11, planted: a radius drag that also writes the strength, with the switch ${position}`, async ({
+    page,
+  }) => {
+    await startSession(page, app, async () => {
+      if (on) {
+        await switchOn(page);
+      }
+      await plantRadiusWritesStrength(page);
+    });
+    await settleFirst(page);
+    await dragBound(page, await brushField(page, "radius"), "numslider-x");
+    const { trace, findings } = await finishSession(
+      page,
+      app,
+      `acceptance-row11-planted-radius-${position}`
+    );
+    expect(dragRecord(trace).changed).toEqual(
+      [
+        "doc.unsaved",
+        "tools.brush.radius",
+        "tools.brush.strength",
+        ...(on ? UNDO_MOVED : []),
+      ].sort()
+    );
+    // the field's node is declared by hand with its own term and the undo stack (F19, J81)
+    expect(resultsOf(findings, DECLARED)).toEqual([
+      `violated state: input 1 (edit paint_properties/prop:tools.brushes[n].radius): tools.brush.strength changed, and the control writes only ${RADIUS_WRITES}`,
+    ]);
+  });
+}
 
 test("row 11: a drag of a shape's x1, an undoable property, leaves one step", async ({ page }) => {
   let path = "";
@@ -630,20 +663,31 @@ test("row 11, planted: an x1 drag that also writes the brush radius", async ({ p
 test("row 11: a drag of the falloff curve still does not settle", async ({ page }) => {
   await startSession(page, app);
   await settleFirst(page);
-  await dragBound(page, "tools.brush.falloff", undefined);
+  const falloff = await brushField(page, "falloff");
+  await dragBound(page, falloff, undefined);
   const { trace, findings } = await finishSession(page, app, "acceptance-row11-falloff", /./);
   // the curve widget adds its point with a tool of the library's that the model does not
   // declare, started by code after the press, and the change is the debounced write's
   expect(trace.map((e) => [e.input, e.settled !== false])).toEqual([
     ["pointer move paint_canvas/surface:view", true],
-    ["edit paint_properties/prop:tools.brush.falloff", false],
+    ["edit paint_properties/prop:tools.brushes[n].falloff", false],
     ["other tool curve1d.bspline_add_point", false],
-    ["edit paint_properties/prop:tools.brush.falloff", true],
+    ["edit paint_properties/prop:tools.brushes[n].falloff", true],
   ]);
   const held = "the timer the tool curve1d.bspline_add_point, which the model does not declare";
-  expect(resultsOf(findings, DECLARED)).toEqual([
-    `unverified state: before input 2 (other tool curve1d.bspline_add_point): not compared, because the input before it, input 1 (edit paint_properties/prop:tools.brush.falloff), had not settled when the state after it was recorded: it was waiting on ${held} and the timer the release of the press, still held`,
-    "unverified state: input 2 (other tool curve1d.bspline_add_point): doc.unsaved, toolstack.cur, toolstack.length, toolstack.canUndo changed in an input the language has no word for, so no declaration of the model could have covered it",
-    `unverified state: before input 3 (edit paint_properties/prop:tools.brush.falloff): not compared, because the input before it, input 2 (other tool curve1d.bspline_add_point), had not settled when the state after it was recorded: it was waiting on ${held} and the timer the debounce of tools.brush.falloff`,
+  // the second timer input 2 waits on is the debounced write, or the update pass when the
+  // write has gone out first, which a loaded machine reaches
+  const last = `the timer the debounce of ${falloff}`;
+  const results = resultsOf(findings, DECLARED).map((line) =>
+    line.replace(/the timer the screen's update pass$/, last)
+  );
+  // the field's node declares its writes (F19), so each of its inputs is compared or in doubt
+  expect(results).toEqual([
+    `unverified state: input 1 (edit paint_properties/prop:tools.brushes[n].falloff): not compared, because input 1 (edit paint_properties/prop:tools.brushes[n].falloff) had not settled when the state after it was recorded: it was waiting on ${held} and the timer the release of the press, still held`,
+    `unverified state: before input 2 (other tool curve1d.bspline_add_point): not compared, because the input before it, input 1 (edit paint_properties/prop:tools.brushes[n].falloff), had not settled when the state after it was recorded: it was waiting on ${held} and the timer the release of the press, still held`,
+    // with Undo brush changes off the curve's tools leave no step, and its text term moves (F19)
+    "unverified state: input 2 (other tool curve1d.bspline_add_point): doc.unsaved, tools.brush.falloffText changed in an input the language has no word for, so no declaration of the model could have covered it",
+    `unverified state: before input 3 (edit paint_properties/prop:tools.brushes[n].falloff): not compared, because the input before it, input 2 (other tool curve1d.bspline_add_point), had not settled when the state after it was recorded: it was waiting on ${held} and ${last}`,
+    `unverified state: input 3 (edit paint_properties/prop:tools.brushes[n].falloff): not compared, because the input before it, input 2 (other tool curve1d.bspline_add_point), had not settled when the state after it was recorded: it was waiting on ${held} and ${last}`,
   ]);
 });

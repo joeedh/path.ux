@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 123, proved 46, unverified 37, violated 1, waived 24
+# distinct findings by status: observed 127, proved 46, unverified 37, violated 1, waived 24
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -55,14 +55,14 @@ observed | Selection.active-is-selected@paint_canvas | doc.activeShape is empty 
 observed | Selection.active-is-selected@paint_layers | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | given:  | in: all
 observed | Selection.items-exist@paint_canvas | doc.selection within activeLayer.shapes | holds in this snapshot | given:  | in: all
 observed | Selection.items-exist@paint_layers | doc.selection within activeLayer.shapes | holds in this snapshot | given:  | in: all
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 22 time(s) | given:  | in: s31
+observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 23 time(s) | given:  | in: s31
 observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 24 time(s) | given:  | in: s30
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 29 time(s) | given:  | in: s33
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 34 time(s) | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s22 s23 s24 s25 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 38 time(s) | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s19 s20 s21 s43 s44 s45 s46 s47 s48 s49 s50
-observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 42 time(s) | given:  | in: s16 s17 s26
-observed | conformance.presence | presence | instance paint_canvas#11 of paint_canvas: each control's presence matched its condition, 34 time(s) | given:  | in: s34 s35 s36 s37
-observed | conformance.presence | presence | instance paint_canvas#11 of paint_canvas: each control's presence matched its condition, 38 time(s) | given:  | in: s04
+observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 30 time(s) | given:  | in: s33
+observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 35 time(s) | given:  | in: s01 s02 s05 s06 s07 s08 s09 s18 s22 s23 s24 s25 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
+observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 39 time(s) | given:  | in: s03 s04 s10 s11 s12 s13 s14 s15 s19 s20 s21 s43 s44 s45 s46 s47 s48 s49 s50
+observed | conformance.presence | presence | instance paint_canvas#1 of paint_canvas: each control's presence matched its condition, 43 time(s) | given:  | in: s16 s17 s26
+observed | conformance.presence | presence | instance paint_canvas#11 of paint_canvas: each control's presence matched its condition, 35 time(s) | given:  | in: s34 s35 s36 s37
+observed | conformance.presence | presence | instance paint_canvas#11 of paint_canvas: each control's presence matched its condition, 39 time(s) | given:  | in: s04
 observed | has-a-brush | tools.brushes is not empty | holds in this snapshot | given:  | in: all
 observed | house.controls-follow-commands | menu.Edit/cmd:app.redo() | drawn disabled as app.redo() refuses, in 1 recorded state | given:  | in: s39 s44
 observed | house.controls-follow-commands | menu.Edit/cmd:app.redo() | drawn enabled as app.redo() may run, in 1 recorded state | given:  | in: s48 s49 s50
@@ -157,7 +157,10 @@ observed | house.valid-state | doc.unsaved | fits bool | given:  | in: all
 observed | house.valid-state | doc.width | fits number | given:  | in: all
 observed | house.valid-state | lastRefusal | fits string | given:  | in: all
 observed | house.valid-state | saveRunning | fits bool | given:  | in: all
+observed | house.valid-state | settings.brushUndo | fits bool | given:  | in: all
 observed | house.valid-state | tools.activeBrush | fits ref Brush | given:  | in: all
+observed | house.valid-state | tools.brush.colorText | fits string | given:  | in: all
+observed | house.valid-state | tools.brush.falloffText | fits string | given:  | in: all
 observed | house.valid-state | tools.brush.name | fits string | given:  | in: all
 observed | house.valid-state | tools.brush.radius | fits number | given:  | in: all
 observed | house.valid-state | tools.brush.spacing | fits number | given:  | in: all
@@ -172,6 +175,7 @@ observed | house.valid-state | tools.useStroke | fits bool | given:  | in: all
 observed | house.valid-state | toolstack.canRedo | fits bool | given:  | in: all
 observed | house.valid-state | toolstack.canUndo | fits bool | given:  | in: all
 observed | house.valid-state | toolstack.cur | fits number | given:  | in: all
+observed | house.valid-state | toolstack.dropped | fits number | given:  | in: all
 observed | house.valid-state | toolstack.length | fits number | given:  | in: all
 observed | selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | given:  | in: all
 proved | Selection.selectAll.route@paint_canvas | shape.select_all() | reachable from paint_canvas by hotkey, menu | given:  | in: all
@@ -213,7 +217,7 @@ proved | house.no-borrowed-keys | paint_layers | no key pressed in paint_layers 
 proved | house.press-covered | paint_canvas/surface:view | every press has a declared row | given:  | in: all
 proved | house.select-all-key | Selection.selectAll | 2 editor(s) agree on ctrl+A | given:  | in: all
 proved | house.select-none-key | Selection.selectNone | 2 editor(s) agree on alt+A | given:  | in: all
-proved | house.unique-keys | nodes | 78 node keys are unique within their scopes | given:  | in: all
+proved | house.unique-keys | nodes | 79 node keys are unique within their scopes | given:  | in: all
 proved | protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | given:  | in: all
 proved | protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | given:  | in: all
 proved | protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | given:  | in: all

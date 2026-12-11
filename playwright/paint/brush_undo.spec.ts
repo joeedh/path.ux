@@ -115,7 +115,7 @@ test("the switch starts off, is no step, survives a reload, and New and Open lea
   expect(await get(page, "settings.brushUndo")).toBe(true);
   expect(await page.evaluate(() => (window as unknown as BrushWindow).C.toolstack.length)).toBe(0);
 
-  await page.reload();
+  // a second load of the page, which a recorded run follows where it would not follow a reload
   await openApp(page);
   expect(await get(page, "settings.brushUndo")).toBe(true);
 

@@ -230,6 +230,15 @@ export class PaintToolStack extends ToolStack {
   marks = 0;
   /** How many times New or a load has replaced the document. */
   replacements = 0;
+  /** How many old steps the memory limit has dropped; with `cur` it only grows at a push. */
+  dropped = 0;
+
+  override limitMemory(...args: Parameters<ToolStack["limitMemory"]>) {
+    const length = this.length;
+    const size = super.limitMemory(...args);
+    this.dropped += length - this.length;
+    return size;
+  }
 
   /** Sets the edited flag and counts the mark. */
   markEdit() {

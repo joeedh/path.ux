@@ -9,6 +9,7 @@ import { LayersEditor } from "../editors/layers/layers_editor";
 import { MAX_RADIUS, MIN_RADIUS } from "../ops/brush_ops";
 import { steppedOrder } from "../ops/shape_ops";
 import type { PaintAppState } from "./appstate";
+import { PaintToolStack } from "./toolstack";
 import { UserSettings } from "./settings";
 
 /**
@@ -157,6 +158,14 @@ export class PaintContext {
     const toolstack = api.mapStruct(ToolStack, true);
     toolstack.int("cur", "cur", "Undo Position").readOnly().noUndo();
     toolstack.int("length", "length", "Undo Steps").readOnly().noUndo();
+    // the steps the memory limit dropped, so a step taken past it still moves cur + dropped
+    toolstack
+      .int("", "dropped", "Undo Steps Dropped")
+      .customGet<ToolStack>(function () {
+        return this.dataref instanceof PaintToolStack ? this.dataref.dropped : 0;
+      })
+      .readOnly()
+      .noUndo();
     toolstack
       .bool("", "canUndo", "Can Undo")
       .customGet<ToolStack>(function () {

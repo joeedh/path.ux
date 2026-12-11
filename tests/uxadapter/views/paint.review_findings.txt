@@ -7,11 +7,11 @@
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
 violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
   in every session
-violated | paint.blur-hides-color | paint_properties/prop:tools.brush.color | shown for a blur brush
+violated | paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush
   in snapshot requires: one brush
   in snapshot requires: paint mode, the save done
-violated | paint.brush-settings-undo-alike | the brush's settings | paint_properties/prop:tools.brush.falloff left an undo step, and paint_properties/prop:tools.brush.radius did not
-  in session review-U27
+violated | paint.brush-settings-undo-alike | input n (edit paint_properties/prop:tools.brushes[n].falloff) | falloffText changed with Undo brush changes on, and no undo step was left
+  in session review-J87
 violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 24
@@ -22,7 +22,9 @@ violated | paint.target-size | paint_properties/prop:doc.shapes[n].useFill | is 
   in every session
 violated | paint.target-size | paint_properties/prop:doc.shapes[n].useStroke | is 22 pixels on its shorter side, and needs 24
   in every session
-violated | paint.target-size | paint_properties/prop:tools.brush.name | is 21 pixels on its shorter side, and needs 24
+violated | paint.target-size | paint_properties/prop:settings.brushUndo | is 22 pixels on its shorter side, and needs 24
+  in every session
+violated | paint.target-size | paint_properties/prop:tools.brushes[n].name | is 21 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 24
   in every session
@@ -232,6 +234,7 @@ house.surfaces-declared | code the model cannot read
 house.valid-state | the evidence is of the other kind
 paint.brush-kept-by-paint-mode | nothing in the trace to test
 paint.brush-kept-by-paint-mode | the evidence is of the other kind
+paint.brush-settings-undo-alike | other: name, type, radius, strength changed as another brush was chosen, so the change may be the choice's
 paint.new-keeps-unsaved-work | nothing in the trace to test
 paint.new-keeps-unsaved-work | the evidence is of the other kind
 paint.quiet-press.away | nothing in the trace to test

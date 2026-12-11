@@ -3,7 +3,7 @@ import { type Page } from "@playwright/test";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { expect, screenPasses, test } from "./app";
 import { canvasViews, commandAt, pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
-import { boundAt, openRows } from "./uxmodel_dom";
+import { brushFieldAt, openRows } from "./uxmodel_dom";
 import { openReader } from "./uxmodel_states";
 
 // A read of the app's state, as a snapshot or as the recorder makes one, must leave the app as it
@@ -86,7 +86,7 @@ const STATES: { name: string; setup(page: Page): Promise<void> }[] = [
       await splitCanvas(page);
       await aimAt(page, 0);
       await page.keyboard.press("-");
-      const at = await boundAt(page, "tools.brush.name");
+      const at = await brushFieldAt(page, "name");
       await page.mouse.click(at.x, at.y);
     },
   },
@@ -105,7 +105,7 @@ const STATES: { name: string; setup(page: Page): Promise<void> }[] = [
       await splitCanvas(page);
       await aimAt(page, 0);
       await page.keyboard.press("-");
-      const at = await boundAt(page, "tools.brush.type");
+      const at = await brushFieldAt(page, "type");
       await page.mouse.click(at.x, at.y);
       await expect.poll(async () => popupOpen(page)).toBe(true);
     },

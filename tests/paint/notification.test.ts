@@ -376,6 +376,20 @@ const ROWS: Row[] = [
     // an undo keeps the length
     skip  : field === "length" ? ["undo"] : [],
   })),
+  // a step past the memory limit drops the oldest; a limit below 0 drops one at each step once
+  // cur is past 2
+  {
+    term  : "toolstack.dropped",
+    prep: async (fx: Fixture) => {
+      fx.state.toolstack.memLimit = -1;
+      for (let i = 0; i < 4; i++) {
+        await fx.step();
+      }
+    },
+    widget: (fx) => fx.widget("tools.strokeWidth", 7),
+    tool  : (fx) => fx.step(),
+    skip  : ["undo"],
+  },
   // each canvas's own view, a term of each instance of the canvas
   ...(["zoom", "panX", "panY"] as const).map((field): Row => ({
     term : `canvases[n].${field}`,

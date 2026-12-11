@@ -389,59 +389,143 @@ export function typedValueSteps(model: Model): CustomRule {
   };
 }
 
-/** The brush's own settings in Properties: its type, sizes, colour, falloff and name. */
-const BRUSH_SETTING = /^edit paint_properties\/prop:tools\.brush\./;
+/** The brush's own settings in Properties: its name, type, sizes, colour and falloff. */
+const BRUSH_FIELDS = ["name", "type", "radius", "spacing", "strength", "colorText", "falloffText"];
+
+// the input the recorder gives an undo or a redo that started outside every input's dispatch
+const UNDO_OR_REDO = "other tool an undo or redo";
 
 /**
- * U27: the brush's settings are all undoable or none is. An edit is the inputs from a press on
- * the control to the next input of the user, the tools its code started on the way included.
+ * U27, restated for F19: a change of the brush's settings leaves an undo step exactly when "Undo
+ * brush changes" was on. An edit is an input with the inputs after it on the same control and the
+ * tools that ran outside any input, and it is judged by the state it changed, so an edit that
+ * commits on a later input than its press is judged where it commits. Edits that fold into one
+ * step (J85, J86) read as one edit with one step, so the rule cannot see a fold. A step counts
+ * the steps the memory limit dropped, so a step taken past it is not read as none. A step that changes no
+ * setting is outside it, such as the one opening the colour picker leaves (J91). A change in the
+ * gap between inputs, or in a run that ends in such a tool, is undecided.
  */
 export function brushSettingsUndoAlike(model: Model): CustomRule {
   const cur = termOf(model, "toolstack.cur");
+  const dropped = termOf(model, "toolstack.dropped");
+  const on = termOf(model, "settings.brushUndo");
+  const active = termOf(model, "tools.activeBrush");
+  const fields = BRUSH_FIELDS.map((field) => termOf(model, `tools.brush.${field}`));
+  const label = (term: Term) => term.path.slice("tools.brush.".length);
   return {
     kind                : "custom",
     id                  : "paint.brush-settings-undo-alike",
     why: "Settings side by side that undo differently leave the user unsure what Ctrl+Z will take back.",
-    text                : "Edits of the brush's settings all leave an undo step, or none does",
-    reads               : { terms: [cur] },
+    text: "A change of the brush's settings leaves an undo step exactly when Undo brush changes is on",
+    reads               : { terms: [cur, dropped, on, active, ...fields] },
     accountsForUnsettled: true,
     check: (_model, { trace }) => {
       const events = trace ?? [];
-      const undone = new Map<string, boolean>();
-      for (let i = 0; i < events.length; i++) {
-        const control = events[i].input;
-        if (!BRUSH_SETTING.test(control) || events[i - 1]?.input === control) {
-          continue;
+      const out: CustomResult[] = [];
+      // a change between two inputs belongs to no input, so whether it left a step is not known
+      for (let n = 1; n < events.length; n++) {
+        const was = events[n - 1].after.values;
+        const is = events[n].before.values;
+        const moved = fields.filter((term) => was.get(term) !== is.get(term));
+        if (moved.length > 0) {
+          out.push({
+            ok       : true,
+            undecided: true,
+            subject  : `before input ${n} (${events[n].input})`,
+            message: `${moved.map(label).join(", ")} changed in the gap before this input, outside any input`,
+            tier     : "trace",
+          });
         }
+      }
+      for (let i = 0; i < events.length; i++) {
         let end = i;
-        // the edit goes on through the tools it started and the record of its release
         const next = (n: number) => events[n + 1]?.input ?? "";
-        while (next(end).startsWith("other tool ") || next(end) === control) {
+        const goesOn = (input: string) =>
+          input === events[i].input || (input.startsWith("other tool ") && input !== UNDO_OR_REDO);
+        while (goesOn(next(end))) {
           end++;
         }
-        if (events[end].settled === false) {
+        const span = events.slice(i, end + 1);
+        const first = events[i];
+        const subject = `input ${i} (${first.input})`;
+        i = end;
+        // an undo, a redo, another brush chosen or another command changes the settings for
+        // reasons of its own
+        const otherCommand = span.some(
+          (e) =>
+            e.input === UNDO_OR_REDO ||
+            (e.command !== undefined && !e.command.startsWith("brush.step_radius("))
+        );
+        if (otherCommand) {
           continue;
         }
-        const steps =
-          Number(events[end].after.values.get(cur)) - Number(events[i].before.values.get(cur));
-        undone.set(control, (undone.get(control) ?? false) || steps > 0);
+        const before = first.before.values;
+        const after = events[end].after.values;
+        const changed = fields.filter((term) => before.get(term) !== after.get(term));
+        if (changed.length === 0) {
+          continue;
+        }
+        const named = changed.map(label).join(", ");
+        if (before.get(active) !== after.get(active)) {
+          out.push({
+            ok       : true,
+            undecided: true,
+            subject,
+            message: `${named} changed as another brush was chosen, so the change may be the choice's`,
+            tier   : "trace",
+          });
+          continue;
+        }
+        // the states inside a held press are not read, only the one before it and the last one
+        if (events[end].settled === false) {
+          out.push({
+            ok       : true,
+            undecided: true,
+            subject,
+            message: `${named} changed at an input that had not settled`,
+            tier   : "trace",
+          });
+          continue;
+        }
+        // a tool started outside any input may push its step after the span is recorded
+        if (events[end].input.startsWith("other tool ")) {
+          out.push({
+            ok       : true,
+            undecided: true,
+            subject,
+            message: `${named} changed in a run that ends in ${events[end].input}, which can leave its step after the state was read`,
+            tier   : "trace",
+          });
+          continue;
+        }
+        // a step pushed past the memory limit drops an old one and leaves cur where it was
+        const at = (values: typeof before) => {
+          const c = values.get(cur);
+          const d = values.get(dropped) ?? 0;
+          return typeof c === "number" && typeof d === "number" ? c + d : undefined;
+        };
+        const from = at(before);
+        const to = at(after);
+        if (from === undefined || to === undefined) {
+          out.push({
+            ok       : true,
+            undecided: true,
+            subject,
+            message: `${named} changed, and the trace holds no toolstack.cur to compare`,
+            tier   : "trace",
+          });
+          continue;
+        }
+        const wanted = before.get(on) === true;
+        const stepped = to > from;
+        out.push({
+          ok: stepped === wanted,
+          subject,
+          message: `${named} changed with Undo brush changes ${wanted ? "on" : "off"}, and ${stepped ? `${to - from} undo step${to - from === 1 ? " was" : "s were"} left` : "no undo step was left"}`,
+          tier   : "trace",
+        });
       }
-      const kinds = new Set(undone.values());
-      const named = (value: boolean) =>
-        list([...undone].filter(([, v]) => v === value).map(([c]) => c.slice(5)));
-      return undone.size === 0
-        ? []
-        : [
-            {
-              ok     : kinds.size === 1,
-              subject: "the brush's settings",
-              message:
-                kinds.size === 1
-                  ? `${list([...undone.keys()].map((c) => c.slice(5)))} agree`
-                  : `${named(true)} left an undo step, and ${named(false)} did not`,
-              tier   : "trace",
-            },
-          ];
+      return out;
     },
   };
 }
@@ -546,7 +630,7 @@ export function boundKeysHeld(model: Model): CustomRule {
   };
 }
 
-const COLOR = "paint_properties/prop:tools.brush.color";
+const COLOR = "paint_properties/prop:tools.brushes[n].color";
 
 /** U32: the brush's Color control is not shown for a blur brush, which paints no colour. */
 export function blurHidesColor(model: Model): CustomRule {

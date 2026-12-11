@@ -3,6 +3,7 @@ import {
   type AdapterContext,
   type AdapterOutput,
   type AppStateDef,
+  type SchemaJSON,
 } from "path.ux/uxadapter";
 
 import { ToolPaths } from "../core/toolpaths";
@@ -74,11 +75,26 @@ export function enterPaintState(ctx: object, i: number): Promise<void> {
  * Reads the running paint app into the UX model's JSON form, with the side tables the model has
  * no field for. It puts the app through `paintStates`, so it leaves the app changed.
  */
-export function readPaintModel(ctx: object): Promise<AdapterOutput> {
-  return readApp(ctx as PaintAdapterContext, {
+export async function readPaintModel(ctx: object): Promise<AdapterOutput> {
+  const out = await readApp(ctx as PaintAdapterContext, {
     states      : paintStates,
     declare     : paintDeclarations,
     excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
     stateExtras : canvasViews,
   });
+  return { ...out, schema: { ...out.schema, commands: out.schema.commands.map(unstated) } };
+}
+
+/**
+ * The adapter reads a command's undoability from its tooldef. brush.step_radius is an undo step
+ * only with "Undo brush changes" on (brush_ops.ts historyPreflight), so either answer is false in
+ * one position, and the model leaves it unstated (F19).
+ */
+function unstated(command: SchemaJSON["commands"][number]): SchemaJSON["commands"][number] {
+  if (!command.id.startsWith("brush.step_radius(")) {
+    return command;
+  }
+  const rest = { ...command };
+  delete rest.undoable;
+  return rest;
 }

@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { docToPage, nextFrames } from "./app";
 import { run } from "./gestures";
 import { commandAt } from "./uxmodel_canvases";
-import { boundAt, otherBrushRowAt } from "./uxmodel_dom";
+import { boundAt, brushFieldAt, otherBrushRowAt } from "./uxmodel_dom";
 import { check } from "../../scripts/uxmodel/check";
 import { QuietPressTrace } from "../../scripts/uxmodel/library";
 import { paintDesktopRules } from "./uxmodel_rules";
@@ -217,7 +217,7 @@ test("U10: over Properties, the menu bar and Layers, bound keys are held from th
     await run(page, "toolmode.set(mode='PAINT')");
   });
   for (const place of [
-    boundAt(page, "tools.brush.radius", "numslider-x"),
+    brushFieldAt(page, "radius", "numslider-x"),
     page.locator('dropbox-x[name="View"]').boundingBox(),
     rowAt(page, (await layerIds(page))[0]).then((at) => ({ x: at.x - 1, y: at.y - 1 })),
   ]) {
@@ -428,24 +428,83 @@ test("U26: each nudge of a held arrow key is a step", async ({ page }) => {
   log("U26", done.findings);
 });
 
-test("FAULT U27: the falloff curve can be undone and the radius cannot", async ({ page }) => {
-  await startSession(page, app);
-  for (const path of ["tools.brush.radius", "tools.brush.falloff"]) {
-    const at = await boundAt(page, path);
-    await page.mouse.move(at.x, at.y);
-    // a press on a control is recorded with its release, and settles only then
-    await step(page, async () => {
-      await page.mouse.down();
-      await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });
-      await page.mouse.up();
-    });
-    await key(page, "Control+z");
-  }
-  const done = await finishSession(page, app, "U27", /^(edit .*falloff|other tool curve1d)/);
-  log("U27", done.findings);
-  expect(subjects(done.findings, "paint.brush-settings-undo-alike")).toEqual([
-    "the brush's settings",
-  ]);
+/** Turns "Undo brush changes" on, as a click on its check box does, before a session records. */
+async function brushUndoOn(page: Page) {
+  // the switch builds the brush's fields again: mark the radius field's widgets, then wait until
+  // none of them is left
+  const radiusFields = (mark: boolean) =>
+    page.evaluate((mark) => {
+      type Field = Element & { __beforeSwitch?: boolean };
+      const all = (root: ParentNode): Field[] =>
+        Array.from(root.querySelectorAll("*")).flatMap((el) => [
+          el,
+          ...(el.shadowRoot ? all(el.shadowRoot) : []),
+        ]);
+      const fields = all(document).filter((el) =>
+        /^tools\.brushes\[\d+\]\.radius$/.test(el.getAttribute("datapath") ?? "")
+      );
+      if (mark) {
+        fields.forEach((el) => (el.__beforeSwitch = true));
+      }
+      return fields.length > 0 && fields.every((el) => !el.__beforeSwitch);
+    }, mark);
+  await radiusFields(true);
+  await page.evaluate(() => {
+    (window as unknown as { C: { settings: { brushUndo: boolean } } }).C.settings.brushUndo = true;
+  });
+  await expect.poll(() => radiusFields(false)).toBe(true);
+}
+
+for (const on of [false, true]) {
+  test(`U27: the radius and the falloff undo alike, with Undo brush changes ${on ? "on" : "off"} (F19)`, async ({
+    page,
+  }) => {
+    await startSession(page, app, on ? () => brushUndoOn(page) : undefined);
+    for (const field of ["radius", "falloff"]) {
+      const at = await brushFieldAt(page, field);
+      await page.mouse.move(at.x, at.y);
+      // a press on a control is recorded with its release, and settles only then
+      await step(page, async () => {
+        await page.mouse.down();
+        await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });
+        await page.mouse.up();
+      });
+      await key(page, "Control+z");
+    }
+    const name = `U27-${on ? "on" : "off"}`;
+    const done = await finishSession(page, app, name, /^(edit .*falloff|other tool curve1d)/);
+    log(name, done.findings);
+    expect(subjects(done.findings, "paint.brush-settings-undo-alike")).toEqual([]);
+    expect(subjects(done.findings, "paint.brush-settings-undo-alike", "observed").length).toBe(2);
+  });
+}
+
+test("FAULT J87: with the switch on, the curve's Interpolating check is a falloff change with no step", async ({
+  page,
+}) => {
+  await startSession(page, app, () => brushUndoOn(page));
+  const at = await page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    const curve = all(document).find((el) => el.tagName === "CURVE-WIDGET-X")!;
+    // the curve editor's first check is Interpolating
+    const target = all(curve.shadowRoot!).find((el) => el.tagName === "CHECK-X")!;
+    target.scrollIntoView({ block: "center" });
+    const r = target.getBoundingClientRect();
+    return { x: r.left + 8, y: r.top + r.height / 2 };
+  });
+  await clickAt(page, at);
+  const done = await finishSession(page, app, "J87");
+  log("J87", done.findings);
+  // the library's curve editor writes the curve in place, so the undoable write sees no change
+  expect(
+    done.findings
+      .filter((f) => f.rule === "paint.brush-settings-undo-alike" && f.status === "violated")
+      .map((f) => f.message)
+  ).toEqual(["falloffText changed with Undo brush changes on, and no undo step was left"]);
 });
 
 test("U28: a deleted brush is got back by Ctrl+Z (F20)", async ({ page }) => {
@@ -474,17 +533,17 @@ test("FAULT U32: the Blur brush shows a Color control", async ({ page }) => {
   const snapshot = await snapshotFindings(page, app);
   log("U32 snapshot", snapshot);
   expect(subjects(snapshot, "paint.blur-hides-color")).toEqual([
-    "paint_properties/prop:tools.brush.color",
+    "paint_properties/prop:tools.brushes[n].color",
   ]);
   await finishSession(page, app, "U32");
 });
 
 test("FAULT: one drag of a falloff curve point leaves two undo steps", async ({ page }) => {
-  // not a review finding: the library's curve widget runs a tool to add the point and another to
-  // move it, and Ctrl+Z takes back only the move
-  await startSession(page, app);
+  // not a review finding (J49): the library's curve widget runs a tool to add the point and
+  // another to move it, and Ctrl+Z takes back only the move; with the switch off neither is a step
+  await startSession(page, app, () => brushUndoOn(page));
   const before = await stackTop(page);
-  const at = await boundAt(page, "tools.brush.falloff");
+  const at = await brushFieldAt(page, "falloff");
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });

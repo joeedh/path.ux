@@ -1,15 +1,18 @@
 import fs from "fs";
 import path from "path";
-import { type Page } from "@playwright/test";
+import { test as unrecorded, type Page } from "@playwright/test";
 
 import { schemaText } from "../../scripts/uxmodel/emit";
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { predText } from "../../scripts/uxmodel/predicate";
+import { UNDO_STACK } from "../../paint/ops/written";
 import { PLAYWRIGHT_HOST } from "../location";
-import { expect, nextFrames, test } from "./app";
+import { expect, nextFrames, screenPasses, test } from "./app";
 import {
   boundAt,
+  brushField,
+  brushFieldAt,
   menuRowAt,
   openEachMenu,
   otherBrushRowAt,
@@ -21,7 +24,8 @@ import { gotoApp } from "./spec_traces";
 // The paint app's UX model, read in the page by paint/uxmodel, against what the app shows in
 // each driven state, against tables written from the app's source, and against one real input
 // on every control that writes. Run `pnpm run build` first. The schema is written to
-// paint/artifacts
+// paint/artifacts. The type pick with "Undo brush changes" off reaches J90, which only the pins
+// spec reads, so it runs in a test of its own that UXMODEL_RECORD_SPECS does not record
 
 const READER_PAGE = `${PLAYWRIGHT_HOST}/paint/uxmodel/index.html`;
 const OUT_FILE = "paint/artifacts/uxmodel/paint.schema.json";
@@ -145,6 +149,8 @@ const COMMANDS: Record<string, { undoable: boolean; asynchronous?: true }> = {
 
 /** What each control may change: document.ts:195-196 (read-only), toolsettings.ts:84-136. */
 const BRUSH_VIEW = [
+  "tools.brush.colorText",
+  "tools.brush.falloffText",
   "tools.brush.name",
   "tools.brush.radius",
   "tools.brush.spacing",
@@ -157,9 +163,28 @@ const WRITES: Record<string, string[]> = {
   "paint_properties/prop:doc.width"    : [],
   "paint_properties/prop:doc.height"   : [],
   "paint_properties/list:tools.brushes": ["tools.activeBrush", ...BRUSH_VIEW, "doc.unsaved"],
-  ...Object.fromEntries(BRUSH_VIEW.map((p) => [`paint_properties/prop:${p}`, own(p)])),
-  "paint_canvas/prop:tools.mode[PAINT]": own("tools.mode"),
-  "paint_canvas/prop:tools.mode[SHAPE]": own("tools.mode"),
+  // a brush's fields are bound by its id and declared by hand, with the undo stack that the
+  // switch moves (F19, J81)
+  ...Object.fromEntries(
+    ["name", "type", "spacing", "strength"].map((field) => [
+      `paint_properties/prop:tools.brushes[n].${field}`,
+      [...own(`tools.brush.${field}`), ...UNDO_STACK],
+    ])
+  ),
+  "paint_properties/prop:tools.brushes[n].radius": [
+    ...own("tools.brush.radius"),
+    "brushAtLargest",
+    "brushAtSmallest",
+    ...UNDO_STACK,
+  ],
+  "paint_properties/prop:tools.brushes[n].color": [...own("tools.brush.colorText"), ...UNDO_STACK],
+  "paint_properties/prop:tools.brushes[n].falloff": [
+    ...own("tools.brush.falloffText"),
+    ...UNDO_STACK,
+  ],
+  "paint_properties/prop:settings.brushUndo"      : own("settings.brushUndo"),
+  "paint_canvas/prop:tools.mode[PAINT]"           : own("tools.mode"),
+  "paint_canvas/prop:tools.mode[SHAPE]"           : own("tools.mode"),
   ...Object.fromEntries(
     ["SELECT", "RECT", "ELLIPSE", "LINE"].map((t) => [
       `paint_canvas/prop:tools.shapeTool[${t}]`,
@@ -173,10 +198,11 @@ const WRITES: Record<string, string[]> = {
 
 /** Undoable properties write through app.prop_set; `.noUndo()` ones directly. */
 const WRITE_MODES: Record<string, string | undefined> = {
-  "paint_properties/prop:doc.shapes[n].x1"  : "app.prop_set",
-  "paint_layers/prop:doc.layers[n].opacity" : "app.prop_set",
-  "paint_properties/prop:tools.brush.radius": undefined,
-  "paint_properties/list:tools.brushes"     : undefined,
+  "paint_properties/prop:doc.shapes[n].x1"       : "app.prop_set",
+  "paint_layers/prop:doc.layers[n].opacity"      : "app.prop_set",
+  // the switch is off when the controls are read, so a brush field writes directly then (F19)
+  "paint_properties/prop:tools.brushes[n].radius": undefined,
+  "paint_properties/list:tools.brushes"          : undefined,
 };
 
 /** The controls the model leaves out, each listed with its reason. */
@@ -242,9 +268,6 @@ function modelControls(side: Side, state: string) {
   return counts;
 }
 
-const brushType = (page: Page) =>
-  page.evaluate(() => (window as unknown as ReaderWindow).C.tools.brush.type);
-
 async function click(page: Page, at: { x: number; y: number }) {
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
@@ -260,30 +283,82 @@ async function drag(page: Page, datapath: string) {
   await page.mouse.up();
 }
 
-/** One real input on each control that writes, in an order that leaves each a change to make. */
-const DRIVERS: [string, (page: Page) => Promise<void>][] = [
-  ["paint_properties/list:tools.brushes", async (page) => click(page, await otherBrushRowAt(page))],
+type Driver = [string, (page: Page) => Promise<void>];
+
+const brushType = (page: Page) =>
+  page.evaluate(() => (window as unknown as ReaderWindow).C.tools.brush.type);
+
+const BRUSH = (field: string) => `paint_properties/prop:tools.brushes[n].${field}`;
+
+/** One real input on each of the brush's fields, the active brush's. */
+const BRUSH_DRIVERS: Driver[] = [
   [
-    "paint_properties/prop:tools.brush.name",
+    BRUSH("name"),
     async (page) => {
-      await click(page, await boundAt(page, "tools.brush.name"));
+      await click(page, await brushFieldAt(page, "name"));
       await page.keyboard.press("Control+A");
-      await page.keyboard.type("Probe");
+      await page.keyboard.type(`Probe${Date.now() % 1000}`);
       await page.keyboard.press("Enter");
     },
   ],
   [
-    "paint_properties/prop:tools.brush.type",
+    BRUSH("type"),
     async (page) => {
       const other = (await brushType(page)) === 0 ? "blur" : "draw";
-      await click(page, await boundAt(page, "tools.brush.type"));
+      await click(page, await brushFieldAt(page, "type"));
       await click(page, await menuRowAt(page, other));
     },
   ],
-  ...["radius", "spacing", "strength"].map((field): [string, (page: Page) => Promise<void>] => [
-    `paint_properties/prop:tools.brush.${field}`,
-    (page) => drag(page, `tools.brush.${field}`),
+  ...["radius", "spacing", "strength"].map((field): Driver => [
+    BRUSH(field),
+    async (page) => drag(page, await brushField(page, field)),
   ]),
+  [
+    BRUSH("color"),
+    async (page) => {
+      // a drag in the popup picker's saturation field, then Escape closes the popup
+      await click(page, await brushFieldAt(page, "color"));
+      await nextFrames(page);
+      const at = await page.evaluate(() => {
+        const all = (root: ParentNode): Element[] =>
+          Array.from(root.querySelectorAll("*")).flatMap((el) => [
+            el,
+            ...(el.shadowRoot ? all(el.shadowRoot) : []),
+          ]);
+        const field = all(document).find(
+          (el) => el.tagName === "SATVALFIELD-X" && el.checkVisibility()
+        )!;
+        const r = field.getBoundingClientRect();
+        return { x: r.left + r.width / 3, y: r.top + r.height / 3 };
+      });
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 20, at.y + 20, { steps: 4 });
+      await page.mouse.up();
+      await page.keyboard.press("Escape");
+    },
+  ],
+  [
+    BRUSH("falloff"),
+    async (page) => {
+      // a press on the curve adds a point, and the drag moves it
+      const at = await brushFieldAt(page, "falloff");
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 10, at.y - 10, { steps: 4 });
+      await page.mouse.up();
+    },
+  ],
+];
+
+/**
+ * One real input on each control that writes, in an order that leaves each a change to make. The
+ * brush's fields run with the switch off and again with it on, when each moves the undo stack.
+ * The type pick with the switch off is left to its own test, which is not recorded (J90).
+ */
+const DRIVERS: Driver[] = [
+  ["paint_properties/list:tools.brushes", async (page) => click(page, await otherBrushRowAt(page))],
+  ...BRUSH_DRIVERS.filter(([id]) => id !== BRUSH("type")),
   [
     "paint_canvas/prop:tools.mode[SHAPE]",
     async (page) => click(page, await boundAt(page, "tools.mode[SHAPE]")),
@@ -302,6 +377,12 @@ const DRIVERS: [string, (page: Page) => Promise<void>][] = [
     "paint_canvas/prop:tools.mode[PAINT]",
     async (page) => click(page, await boundAt(page, "tools.mode[PAINT]")),
   ],
+  // the switch it turns on lasts for the rest of the page
+  [
+    "paint_properties/prop:settings.brushUndo",
+    async (page) => click(page, await boundAt(page, "settings.brushUndo")),
+  ],
+  ...BRUSH_DRIVERS,
 ];
 
 test("the paint app's UX model holds what the app shows and its source says", async ({ page }) => {
@@ -357,7 +438,8 @@ test("the paint app's UX model holds what the app shows and its source says", as
     const when = model.nodes.get(id)?.present;
     return when && predText(when);
   };
-  expect(present("paint_properties/prop:tools.brush.radius")).toBe("tools.mode = PAINT");
+  expect(present("paint_properties/prop:tools.brushes[n].radius")).toBe("tools.mode = PAINT");
+  expect(present("paint_properties/prop:settings.brushUndo")).toBe("tools.mode = PAINT");
   expect(present("paint_canvas/prop:tools.shapeTool[RECT]")).toBe("tools.mode = SHAPE");
   expect(present("paint_properties/prop:doc.shapes[n].x1")).toContain("doc.activeShape");
   expect(present("paint_properties/prop:doc.width")).toBeUndefined();
@@ -408,7 +490,7 @@ test("the paint app's UX model holds what the app shows and its source says", as
 
   // writes: a read-only property is only shown, and the brush list writes its views too
   const writing = [...model.nodes.values()].filter((n) => (n.writes ?? []).length > 0);
-  expect(writing.length).toBe(15);
+  expect(writing.length).toBe(18);
   for (const [id, writes] of Object.entries(WRITES)) {
     expect((model.nodes.get(id)?.writes ?? []).map((t) => t.path).sort(), id).toEqual(
       [...writes].sort()
@@ -493,12 +575,14 @@ test("the paint app's UX model holds what the app shows and its source says", as
   const paths = [...model.terms.keys()];
   const differ = (a: Record<string, string>, b: Record<string, string>) =>
     paths.filter((p) => a[p] !== b[p]);
-  expect(DRIVERS.map(([id]) => id).sort()).toEqual(
+  expect([...new Set(DRIVERS.map(([id]) => id))].sort()).toEqual(
     writing.map((n) => `${n.scope}/${n.key}`).sort()
   );
   for (const [id, drive] of DRIVERS) {
     const writes = (model.nodes.get(id)?.writes ?? []).map((t) => t.path);
-    await nextFrames(page);
+    // the last driver's change can still be rebuilding the panel, so the next control is found
+    // once the screen's update passes have run
+    await screenPasses(page);
     const before = await termValues(page, paths);
     await drive(page);
     await expect
@@ -514,3 +598,35 @@ test("the paint app's UX model holds what the app shows and its source says", as
     ).toEqual([]);
   }
 });
+
+/** The model's terms, read from the app on a fresh page, and the writes of the node `id`. */
+async function termsAndWrites(page: Page, id: string) {
+  await openReader(page);
+  const output = await page.evaluate(() => (window as unknown as ReaderWindow).readPaintModel());
+  const { model } = schemaFromJSON((output as Output).schema as never, {
+    protocols: [Selection],
+    terms    : [],
+  });
+  await openReader(page);
+  return {
+    paths : [...model.terms.keys()],
+    writes: (model.nodes.get(id)?.writes ?? []).map((t) => t.path),
+  };
+}
+
+unrecorded(
+  "a type pick with Undo brush changes off changes only the terms it writes (J90 kept unrecorded)",
+  async ({ page }) => {
+    const [id, drive] = BRUSH_DRIVERS.find(([id]) => id === BRUSH("type"))!;
+    const { paths, writes } = await termsAndWrites(page, id);
+    const before = await termValues(page, paths);
+    await drive(page);
+    const differ = async () => {
+      const after = await termValues(page, paths);
+      return paths.filter((p) => before[p] !== after[p]);
+    };
+    await expect.poll(async () => (await differ()).length).toBeGreaterThan(0);
+    await nextFrames(page);
+    expect((await differ()).filter((p) => !writes.includes(p))).toEqual([]);
+  }
+);

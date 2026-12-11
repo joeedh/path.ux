@@ -2,30 +2,30 @@
 # uxmodel_writes.spec.ts drives. A doubt about the declaration, not a fault.
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_writes.spec.ts)
 
-brush.add(): brushAtLargest, brushAtSmallest, lastRefusal, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type
-brush.delete(): lastRefusal, tools.brush.spacing
-brush.step_radius(dir=-1): brushAtSmallest, lastRefusal
-brush.step_radius(dir=1): brushAtLargest, lastRefusal
-layer.add(type='RASTER'): activeLayer.isTop, lastRefusal
-layer.add(type='VECTOR'): activeLayer.isTop, lastRefusal
-layer.clear(): lastRefusal, toolstack.canRedo
-layer.delete(): doc.unsaved, lastRefusal, toolstack.canUndo
-layer.duplicate(): lastRefusal
-layer.move(dir=-1): doc.unsaved, lastRefusal, toolstack.canUndo
-layer.move(dir=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+brush.add(): brushAtLargest, brushAtSmallest, lastRefusal, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, toolstack.dropped
+brush.delete(): lastRefusal, tools.brush.spacing, toolstack.dropped
+brush.step_radius(dir=-1): brushAtSmallest, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+brush.step_radius(dir=1): brushAtLargest, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+layer.add(type='RASTER'): activeLayer.isTop, lastRefusal, toolstack.dropped
+layer.add(type='VECTOR'): activeLayer.isTop, lastRefusal, toolstack.dropped
+layer.clear(): lastRefusal, toolstack.canRedo, toolstack.dropped
+layer.delete(): doc.unsaved, lastRefusal, toolstack.canUndo, toolstack.dropped
+layer.duplicate(): lastRefusal, toolstack.dropped
+layer.move(dir=-1): doc.unsaved, lastRefusal, toolstack.canUndo, toolstack.dropped
+layer.move(dir=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
 shape.copy(): doc.unsaved, lastRefusal
-shape.cut(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.delete(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.duplicate(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.order(dir=-1): activeLayer.selectionAtBottom, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.order(dir=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.paste(): doc.unsaved, lastRefusal, toolstack.canUndo
+shape.cut(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.delete(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.duplicate(): activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.order(dir=-1): activeLayer.selectionAtBottom, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.order(dir=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.paste(): doc.unsaved, lastRefusal, toolstack.canUndo, toolstack.dropped
 shape.select_all(): doc.unsaved, lastRefusal
 shape.select_none(): doc.unsaved, lastRefusal
-shape.translate(dx=-1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.translate(dx=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.translate(dy=-1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
-shape.translate(dy=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo
+shape.translate(dx=-1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.translate(dx=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.translate(dy=-1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
+shape.translate(dy=1): doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.dropped
 toolmode.set(mode='PAINT'): lastRefusal
 toolmode.set(mode='SHAPE'): lastRefusal
 toolmode.set_shape_tool(tool='ELLIPSE'): lastRefusal

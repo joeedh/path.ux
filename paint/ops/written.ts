@@ -6,6 +6,7 @@ export const UNDO_STACK = [
   "toolstack.length",
   "toolstack.canUndo",
   "toolstack.canRedo",
+  "toolstack.dropped",
 ];
 
 /** What the context says of the active layer (context.ts ActiveLayerFacts), which follows it. */

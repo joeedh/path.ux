@@ -17,7 +17,7 @@ import {
   pointAtCanvas,
   splitCanvas,
 } from "./uxmodel_canvases";
-import { boundAt, drawnPaths, openRows } from "./uxmodel_dom";
+import { brushField, brushFieldAt, drawnPaths, openRows } from "./uxmodel_dom";
 import { findingsText, runOnSnapshots, sizesText, type Taken } from "./uxmodel_run";
 import {
   BROKEN_BY_LOADING,
@@ -195,11 +195,11 @@ async function boxSides(page: Page): Promise<Record<string, number>> {
   );
   const row = `paint-layer-list-x [data-layer-id="${active}"]`;
   const found: Record<string, string> = {
-    [`name:Layer/${active}`]   : row,
-    [`item:Layer/${active}`]   : row,
-    "list:tools.brushes"     : 'listbox-x[datapath="tools.brushes"] listitem-x',
-    "prop:tools.mode[PAINT]" : '[datapath="tools.mode[PAINT]"]',
-    "prop:tools.brush.radius": 'numslider-textbox-x[datapath="tools.brush.radius"]',
+    [`name:Layer/${active}`]        : row,
+    [`item:Layer/${active}`]        : row,
+    "list:tools.brushes"          : 'listbox-x[datapath="tools.brushes"] listitem-x',
+    "prop:tools.mode[PAINT]"      : '[datapath="tools.mode[PAINT]"]',
+    "prop:tools.brushes[n].radius": `numslider-textbox-x[datapath="${await brushField(page, "radius")}"]`,
   };
   const out: Record<string, number> = {};
   for (const [key, selector] of Object.entries(found)) {
@@ -384,7 +384,7 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   await pointAtCanvas(page, 1);
   const hovered = await take("two canvases, the first in use, the pointer on the second");
   const hoveredViews = await canvasViews(page);
-  const nameField = await boundAt(page, "tools.brush.name");
+  const nameField = await brushFieldAt(page, "name");
   await page.mouse.click(nameField.x, nameField.y);
   const focused = await take("two canvases, the first in use, the brush name focused");
   const focusedViews = await canvasViews(page);

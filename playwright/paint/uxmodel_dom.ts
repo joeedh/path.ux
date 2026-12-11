@@ -238,6 +238,19 @@ export function boundAt(page: Page, datapath: string, part?: string): Promise<Po
   return pointOf(find, `a drawn ${part ?? "control"} bound to ${datapath}`);
 }
 
+/** The datapath of the active brush's field `field`, which the panel binds by the brush's id. */
+export async function brushField(page: Page, field: string): Promise<string> {
+  const id = await page.evaluate(
+    () => (window as unknown as { C: { tools: { activeBrush: number } } }).C.tools.activeBrush
+  );
+  return `tools.brushes[${id}].${field}`;
+}
+
+/** The centre of the active brush's drawn field `field`, as `boundAt` finds it. */
+export async function brushFieldAt(page: Page, field: string, part?: string): Promise<Point> {
+  return boundAt(page, await brushField(page, field), part);
+}
+
 /** Where the brush list's row that is not active is drawn. */
 export function otherBrushRowAt(page: Page): Promise<Point> {
   const find = () =>

@@ -74,6 +74,7 @@ The owner decided finding U27 on 2026-12-10: whether a brush's settings can be u
   - With the switch on each of these changes the falloff and leaves no step. That is a true fault of the on position. A pinned test shows the rule of section 4 reporting it for one of them.
   - Making them steps means the curve widget writing by copy through an undoable tool. That changes what every app with a curve sees at Ctrl+Z, so it is the owner's decision.
 - **Also not fixed here:** one drag of a curve point leaves two steps (J49), and a click that only selects a point runs a tool, which marks the picture as edited.
+- **Fixed here, found in review:** a point drag sent every other point to (0,0), on master too. The widget copies each move of the bound curve into its own copy, and the copy's `update()` wrote the copy back through `_value._on_change`, replacing the curve's points with ones whose start positions were zero. The next pointer move reset each point to its start. The copy's update now runs under a new `#syncing` flag, which makes `_on_change` skip the write back and still call `on_change` (ui_curvewidget.ts). tests/curveToolUndo.test.ts drags with the widget bound, and fails without the guard.
 
 ### 3.4 The keys
 
@@ -107,17 +108,21 @@ The model must describe the app truthfully in both positions. No rule may report
 - **A term** `settings.brushUndo`, and a node for the check box that writes it. The adapter adds `doc.unsaved` to every writing node, the check box too, and node writes mean "may change", so that is harmless.
 - **Terms for colour and falloff.** Neither has a term today, so no rule can see either change. Each gets a read-only datapath that gives the value as text, bound as a term. It is a change the app needs only so that it can be described. If a read proves too slow, the builder says so with figures, and edits of the two are reported `unverified` with that reason.
 - **The brush fields' nodes change id**, since their paths now carry an id. The adapter calls a control on a keyed path unfit and gives it no writes (build_controls.ts:117-126).
-  - The model declares their writes by hand, which overrides "unfit" (build_controls.ts:94-108): the field's own `tools.brush.*` term, `doc.unsaved`, and the undo stack's terms. The radius also writes `brushAtLargest` and `brushAtSmallest`. The panel shows the active brush only, so the `tools.brush.*` view is the right term.
+  - The model declares their writes by hand, which overrides "unfit": the field's own `tools.brush.*` term, and `doc.unsaved`. The panel shows the active brush only, so the `tools.brush.*` view is the right term.
+  - **The undo stack is read-only, and the adapter refuses a hand-declared write of a read-only term.** A `controlWrites` entry therefore gains `consequences`: terms the write moves and does not set, which may be read-only (scripts/uxadapter/build_controls.ts, tests/uxadapter/consequences.test.ts). Each field names the undo stack's terms there, and the radius also `brushAtLargest` and `brushAtSmallest`. The colour and the falloff have no term of their own, so they write nothing and move their text term and the undo stack.
   - The undo stack is declared for both positions, because the language has no writes that depend on a term. `conformance.declared-change` then cannot report a step left with the switch off. The custom rule below does. This is the first real case of J81.
-  - **A hand-declared write for a node that does not exist fails silently** today. A test checks that every node named in `controlWrites` is built.
+  - **A hand-declared write for a node that is not built is a declaration error,** which fails the model's build (build_controls.ts:196, tests/uxadapter/declare.test.ts).
 - **The custom rule** `paint.brush-settings-undo-alike` is restated over state, not over which control took an input.
   - At each settled input where one of the seven brush terms changed, `toolstack.cur` moved forward exactly when `settings.brushUndo` was true before the input.
   - It leaves out an input that ran undo or redo, one where `tools.activeBrush` changed, and one that ran a command other than `brush.step_radius`. Those change the terms for other reasons.
   - Judging by state is what makes it right for an edit that commits on another input than its press: a pick in a popup list, a colour chosen in the picker's popup (which the model cannot describe, J69), a value committed by Enter or by a blur. A press that only gives focus changes no term and is not judged.
   - An unsettled input where a brush term changed is `unverified` and named. Today's rule skips it without a word. A missing `toolstack.cur` is `unverified` too. Today it reads as "no step".
+  - So is a brush term changing in the gap between two inputs, named with the gap and the term, and an edit whose run ends in a tool started outside any input, which can push its step after the state is read.
+  - A step that changes no brush term is outside the rule, such as the empty one opening the colour picker leaves (J91).
+- **The schema spec's drivers** give each brush field one real input with the switch off, and again after the switch's own driver turns it on, so both positions are checked against the declared writes.
 - **`brush.step_radius` is undoable or not by the setting**, and the adapter reads a command's undoability from its tooldef alone (commands.ts:43). No rule of the checker reads it for this command. The model leaves it unstated for this command, which the language allows, so that no kept view says something false in one position.
-- **The adapter's side table** of write modes records a widget's flag when the controls are read. It describes the position the switch had then, and a note in the view says so.
-- **Sessions:** the review session for U27 is recorded in both positions. The kept review view loses its `violated` line for U27 and gains an `observed` one. Every other change in a kept view is listed in the builder's report.
+- **The adapter's side table** of write modes records a widget's flag when the controls are read. It describes the position the switch had then, which a comment in playwright/paint/uxmodel_schema.spec.ts says; the view itself carries no note.
+- **Sessions:** the review session for U27 is recorded in both positions. The kept review view loses its `violated` line for U27; the views list only `violated` lines, so the two `observed` results are asserted in the session spec. Every other change in a kept view is listed in the builder's report.
 - **Whatever named the old ids must still match something.** A pattern that matches nothing reports nothing, which is a silence.
   - `BRUSH_SETTING` and `COLOR` (U32) in playwright/paint/uxmodel_rules_custom.ts. `BRUSH_SETTINGS` (U46) names terms and needs no change.
   - The presence list, the note on tools run by widgets and the hand-declared writes in paint/uxmodel/declarations.ts.
@@ -173,7 +178,7 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
 - [x] 4. The panel: the fields' container, binding by id, the check box, typed values, breaks between steps.
   - paint/toolmodes/paint_mode.ts builds the fields again when the key `<brush id>:<switch>` changes. `textOnEnter` in paint/editors/typed_number.ts is the name field's helper.
   - **The plan was wrong about the type list.** Two picks do not fold, because a press on the list breaks the run itself (ui_button.ts:58). A break added for it was taken out, since the tests passed without it.
-  - Two renames do fold without a break; `textOnEnter` breaks before and after each commit. The library's text box also writes at Escape unless `revertOnAbort` is set, so the helper sets it.
+  - Two renames do fold without a break; `textOnEnter` breaks after each commit. The library's text box also writes at Escape unless `revertOnAbort` is set, so the helper sets it.
   - Pinned as library faults: two arrow clicks fold (J85), a hue drag folds into the colour drag before it (J86), and the Interpolating check changes the falloff with no step (J87).
   - **A typed value not yet committed is written to the brush it was typed for**, in each case tried: a click on another brush, a click on the switch, and a choice of brush made with the focus still in the field. playwright/paint/brush_undo.spec.ts holds all three.
   - `falloffText` leaves out each point's `startco`, which a press writes without changing the curve.
@@ -188,5 +193,30 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - tests/paint/undo_all.test.ts edits the radius, the name, the colour and the falloff twice each, edits the brush in place, chooses another brush, then undoes and redoes both. Without the copying of section 3.2 the colour and falloff cases fail.
   - **`brush.step_radius` marks the picture edited in both positions**, since any tool run does, as it did before. tests/paint/unsaved.test.ts says so, with a case for a field edit with the switch on.
   - stroke.test.ts, unsaved_open.test.ts and notification.test.ts needed no change: the paths they read through `tools.brush` still resolve.
-- [ ] 7. The model: the terms, the nodes' writes, the restated rule, the sessions and the kept views.
+- [x] 7. The model: the terms, the nodes' writes, the restated rule, the sessions and the kept views.
+  - The terms `settings.brushUndo`, `tools.brush.colorText` and `tools.brush.falloffText` come from the data API with no declaration. A read in node takes 4 µs for the colour (13 characters) and 12 µs for the falloff (901), against 2.6 µs for the radius.
+  - The brush fields' writes are declared as section 4 says, with the undo stack as consequences (review 67). The planted row 11 of the acceptance spec, a radius drag that also writes the strength, is `violated` in both positions.
+  - **A hand-declared write for a node that is not built already fails the build,** as section 4 says, so no test was added for it.
+  - `brush.step_radius` has its `undoable` left out by paint/uxmodel/read.ts, since the adapter has no declaration for it (J88).
+  - The rule is restated in playwright/paint/uxmodel_rules_custom.ts. An edit runs on through the next inputs on the same control and through tools started outside any input. It is judged by the state before its first input and after its last, and only the last input has to have settled, so a held press is judged at its release. tests/paint/brush_undo_rule.test.ts covers it, and each part was removed in turn and a test failed.
+  - U27 is now two sessions, one for each position, and each reports both edits `observed`. The J49 pin turns the switch on first. A session "FAULT J87" pins the rule's `violated` result for the Interpolating check.
+  - A write by id did not notify watchers of `tools.brush.<field>`, which the notification table showed. Each field's change callback in paint/model/brush.ts now notifies the alias, and the colour and falloff notify their text.
+  - The kept views were regenerated from empty trace folders, so no stale trace adds a line. The pathux barrel still has the same 619 names.
+  - The check box is 22 pixels high, and `paint.target-size` reports it as it reports the other check boxes.
+  - Recording policy: brush_undo.spec.ts records the tests driven by real input. The type picks (J90), the commit at a list press (J89) and the rebuild by code are run with Playwright's own `test`. J89 and J90 are pinned in playwright/paint/uxmodel_brush_pins.spec.ts, which checks its own sessions and writes no trace, and J89 also in tests/uxmodel/j89_blur_commit.test.ts.
 - [ ] 8. Review by a fresh agent, fixes, and landing.
+  - Review 67 fixes: the curve collapse (section 3.3); falloff tests compare every point's position, alone and after another drag, with undo and redo; a test that the fields follow the chosen brush; `textOnEnter` breaks only after a commit, since the trailing break is the one a test needs; a typed value is committed before the fields are rebuilt, which removed two `conformance.presence` lines; the field writes and the rule's silences of section 4; J91 to J95.
+  - Review 70 fixes:
+    - A value typed into a brush field is never written to another document. New and a load count a replacement on the toolstack; a field drops a value typed before one, and a step asked for before one is refused at its preflight (paint/core/toolstack.ts, paint/editors/typed_number.ts). Master does not have the fault.
+    - The app starts when reading `localStorage` throws, with the settings kept for the run (`storeOrNone`).
+    - The blur-before-rebuild loop is gone: no route rebuilds the fields with a brush text box still focused, since Ctrl+Z in a text box is the text box's own and every other route takes the focus first.
+    - The toolstack declines a bound control's write of the value it already holds, so opening the colour picker leaves no step and no unsaved mark (J91).
+    - The curve widget's `on_change` fires during a drag as it did on master.
+    - The rule counts `toolstack.dropped`, a term for the steps the memory limit drops, and a span where the active brush changes is undecided.
+    - Pinned: J89's second case (the switch), J98 (picker text box folds), J99 (two steps per curve gesture). Listed: J100 (no term for a brush that is not active), J101 (non-integer radius, on master too).
+  - Review 72 fixes:
+    - A field compares the replacement count at the first keystroke of its edit, not at its focus, so a value typed after New in a field that kept the focus is written to the new document.
+    - A step taught twice keeps one preflight wrapper, holding the count from its latest run.
+    - Browser tests for the name field before New and Open, and for a command refused after a load, whose reason the status line shows. Unit tests for declining a held value and for `toolstack.dropped`.
+    - The schema spec is recorded again, all but its J90 driver, which gives the trace views back their six controls.
+    - Listed: J102 (a typed value past a field's range stays shown, on master too).

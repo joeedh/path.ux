@@ -72,13 +72,14 @@ paint_properties/prop:doc.shapes[n].x2 | 25 | 25 in 14
 paint_properties/prop:doc.shapes[n].y1 | 25 | 25 in 14
 paint_properties/prop:doc.shapes[n].y2 | 25 | 25 in 14
 paint_properties/prop:doc.width | 25 | 25 in 2
-paint_properties/prop:tools.brush.color | 32 | 32 in 21
-paint_properties/prop:tools.brush.falloff | 260.92 | 260.92 in 21
-paint_properties/prop:tools.brush.name | 21 | 21 in 21
-paint_properties/prop:tools.brush.radius | 25 | 25 in 21
-paint_properties/prop:tools.brush.spacing | 25 | 25 in 21
-paint_properties/prop:tools.brush.strength | 25 | 25 in 21
-paint_properties/prop:tools.brush.type | 25 | 25 in 21
+paint_properties/prop:settings.brushUndo | 22 | 22 in 21
+paint_properties/prop:tools.brushes[n].color | 32 | 32 in 21
+paint_properties/prop:tools.brushes[n].falloff | 260.92 | 260.92 in 21
+paint_properties/prop:tools.brushes[n].name | 21 | 21 in 21
+paint_properties/prop:tools.brushes[n].radius | 25 | 25 in 21
+paint_properties/prop:tools.brushes[n].spacing | 25 | 25 in 21
+paint_properties/prop:tools.brushes[n].strength | 25 | 25 in 21
+paint_properties/prop:tools.brushes[n].type | 25 | 25 in 21
 paint_properties/prop:tools.fill | 32 | 32 in 26
 paint_properties/prop:tools.stroke | 32 | 32 in 26
 paint_properties/prop:tools.strokeWidth | 25 | 25 in 26
@@ -103,6 +104,7 @@ paint_properties/prop:doc.shapes[n].useStroke | in: s03 s04 s11 s12 s14 s15 s43 
 paint_properties/prop:doc.shapes[n].x2 | in: s03 s04 s11 s12 s14 s15 s43 s44 s45 s46 s47 s48 s49 s50
 paint_properties/prop:doc.shapes[n].y1 | in: s03 s04 s11 s12 s14 s15 s43 s44 s45 s46 s47 s48 s49 s50
 paint_properties/prop:doc.shapes[n].y2 | in: s03 s04 s11 s12 s14 s15 s43 s44 s45 s46 s47 s48 s49 s50
-paint_properties/prop:tools.brush.color | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
-paint_properties/prop:tools.brush.falloff | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
-paint_properties/prop:tools.brush.strength | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s38 s39 s40 s41 s42
+paint_properties/prop:settings.brushUndo | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
+paint_properties/prop:tools.brushes[n].color | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
+paint_properties/prop:tools.brushes[n].falloff | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
+paint_properties/prop:tools.brushes[n].strength | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s38 s39 s40 s41 s42

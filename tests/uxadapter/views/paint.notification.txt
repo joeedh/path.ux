@@ -45,6 +45,7 @@ toolstack.canRedo              notified by: undo; has to be polled: widget, tool
 toolstack.canUndo              notified by: undo; has to be polled: widget, tool
 toolstack.cur                  notified by: undo; has to be polled: widget, tool
 toolstack.length               notified by: -; has to be polled: widget, tool
+toolstack.dropped              notified by: -; has to be polled: widget, tool
 canvases[n].zoom               notified by: tool, raw; has to be polled: -
 canvases[n].panX               notified by: raw; has to be polled: -
 canvases[n].panY               notified by: raw; has to be polled: -

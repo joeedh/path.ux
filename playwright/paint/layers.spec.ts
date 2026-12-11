@@ -1,6 +1,7 @@
 import { type Page } from "@playwright/test";
 
 import { docToPage, drag, expect, nextFrames, openApp, test } from "./app";
+import { brushField } from "./uxmodel_dom";
 
 // The Properties and Layers editors in Chromium: the radius slider, a layer's visibility
 // toggle, renaming, and the layer buttons. Run `pnpm run build` first
@@ -67,7 +68,7 @@ test("dragging the radius slider right gives a wider stroke", async ({ page }) =
   const before = await strokeHeight(page, 300);
   await page.evaluate(() => (window as unknown as LayersWindow).C.toolstack.undo());
 
-  const slider = page.locator('numslider-x[datapath="tools.brush.radius"]');
+  const slider = page.locator(`numslider-x[datapath="${await brushField(page, "radius")}"]`);
   const box = (await slider.boundingBox())!;
   await drag(
     page,

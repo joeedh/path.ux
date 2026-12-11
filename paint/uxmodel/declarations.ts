@@ -9,7 +9,7 @@ import {
 } from "path.ux/uxadapter";
 
 import { paintOps } from "../ops/index";
-import { VIEW } from "../ops/written";
+import { UNDO_STACK, VIEW } from "../ops/written";
 import { gestureAvailability, gestureDeclarations } from "./machines";
 
 // what the adapter cannot read from the app, written by hand and checked against every driven
@@ -146,7 +146,38 @@ const controlWrites: Declarations["controlWrites"] = [
     writes: ["tools.activeBrush"],
     note: "the brush list box writes its active row through the list's setActive, which sets tools.activeBrush (toolsettings.ts:132-136)",
   },
+  ...brushFieldWrites(),
 ];
+
+/**
+ * The brush's fields, bound by id to the active brush (paint_mode.ts buildBrushFields). Each sets
+ * its own field, and with "Undo brush changes" on the write is an undo step, so the undo stack
+ * moves with it. The colour and the falloff have no term of their own, only their text.
+ */
+function brushFieldWrites(): NonNullable<Declarations["controlWrites"]> {
+  const node = (field: string) => `paint_properties/prop:tools.brushes[n].${field}`;
+  const own = (field: string, consequences: string[] = []) => ({
+    node        : node(field),
+    writes      : [`tools.brush.${field}`],
+    consequences: [...consequences, ...UNDO_STACK],
+    note: `the field writes tools.brushes[id].${field} of the active brush, which is tools.brush.${field}; the switch makes it a step`,
+  });
+  const text = (field: string) => ({
+    node        : node(field),
+    writes      : [],
+    consequences: [`tools.brush.${field}Text`, ...UNDO_STACK],
+    note: `the widget writes tools.brushes[id].${field}, which has no term; tools.brush.${field}Text shows it, and the switch makes the write a step`,
+  });
+  return [
+    own("name"),
+    own("type"),
+    own("radius", ["brushAtLargest", "brushAtSmallest"]),
+    own("spacing"),
+    own("strength"),
+    text("color"),
+    text("falloff"),
+  ];
+}
 
 /** Terms read through a selecting term. */
 const views: Declarations["views"] = [
@@ -352,8 +383,9 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
         "paint_properties/cmd:brush.add()",
         "paint_properties/cmd:brush.delete()",
         ...["name", "type", "radius", "spacing", "strength", "color", "falloff"].map(
-          (field) => `paint_properties/prop:tools.brush.${field}`
+          (field) => `paint_properties/prop:tools.brushes[n].${field}`
         ),
+        "paint_properties/prop:settings.brushUndo",
       ],
       when : p.eq("tools.mode", "PAINT"),
       why: "the Tool tab is built by the active mode, and rebuilt when it changes (properties_editor.ts:65-68)",
@@ -412,7 +444,7 @@ const toolSorts: Declarations["toolSorts"] = [
   ].map((tool) => ({
     tool,
     sort: "run by bound widgets" as const,
-    why : "the curve widget bound to tools.brush.falloff runs it (curve1d_bspline.ts:1789-1980)",
+    why: "the curve widget bound to the active brush's falloff runs it (curve1d_bspline.ts runTool), as an undo step only with Undo brush changes on",
   })),
   ...[
     "graph.add_group_socket",

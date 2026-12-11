@@ -10,7 +10,7 @@ import {
   pointAtCanvas,
   splitCanvas,
 } from "./uxmodel_canvases";
-import { boundAt, openRows } from "./uxmodel_dom";
+import { brushFieldAt, openRows } from "./uxmodel_dom";
 import {
   actor,
   disagreements,
@@ -55,10 +55,10 @@ const layerCount = (page: Page) =>
 
 test("keys typed into a text field are the field's", async ({ page }) => {
   await startRecording(page, schema);
-  const field = "paint_properties/prop:tools.brush.name";
+  const field = "paint_properties/prop:tools.brushes[n].name";
   const expected: Expected[] = [];
   const act = actor(page, expected);
-  const at = await boundAt(page, "tools.brush.name");
+  const at = await brushFieldAt(page, "name");
   await act(`edit ${field}`, { takenBy: `control ${field}`, ran: false }, () =>
     page.mouse.click(at.x, at.y)
   );
@@ -218,7 +218,7 @@ test("a click with no pointer is an input of its own, and a key nothing takes ru
   page,
 }) => {
   await startRecording(page, schema);
-  const at = await boundAt(page, "tools.brush.radius");
+  const at = await brushFieldAt(page, "radius");
   await page.mouse.move(at.x, at.y + 60);
   await screenPasses(page);
   const before = await layerCount(page);
