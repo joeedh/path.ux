@@ -297,6 +297,11 @@ export interface HandlerDecl {
 export interface ControlWritesDecl {
   readonly node: string;
   readonly writes: readonly string[];
+  /**
+   * Terms the write moves and does not set, such as the undo stack an undoable write pushes. A
+   * consequence may be read-only; a term in `writes` may not.
+   */
+  readonly consequences?: readonly string[];
   readonly note: string;
 }
 

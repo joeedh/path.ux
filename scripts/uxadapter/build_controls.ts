@@ -103,6 +103,16 @@ export function addControls(
             writes.push(named);
           }
         }
+        for (const path of hand.consequences ?? []) {
+          const named = terms.get(path);
+          if (named === undefined) {
+            check.fail(
+              `the control ${id} is declared to move ${path}, which is no term of the model`
+            );
+          } else if (!writes.includes(named)) {
+            writes.push(named);
+          }
+        }
         record(side, `writes:${id}`, "declared", hand.note);
       } else if (term !== undefined && readOnly.has(term.path)) {
         record(
