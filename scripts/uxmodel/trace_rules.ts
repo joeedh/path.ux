@@ -12,7 +12,14 @@ import { outcomeUnread, unknownTaker } from "./trace_forms";
 import { markSettling, openAfter, openBefore } from "./trace_settle";
 import { canonical } from "./trace_values";
 import { asSeenBy, instancedScope, unknownInstance, unsureWrites } from "./instances";
-import { declaredWrites, rowHandler, UNNAMED_ROW, writesMatch } from "./trace_writes";
+import {
+  declaredWrites,
+  rowHandler,
+  UNKNOWN_TAKER,
+  UNNAMED_ROW,
+  unknownTakerText,
+  writesMatch,
+} from "./trace_writes";
 
 export type TraceRule = Extract<Rule, { kind: "trace" }>;
 
@@ -38,7 +45,9 @@ export interface Unattributed {
   readonly subject?: string;
   /**
    * The handler of the row that fired, which declares no writes; `UNNAMED_ROW` when the trace
-   * names no row; or `NO_INSTANCE` when the input names no instance and that is the only reason.
+   * names no row; `UNKNOWN_TAKER` when an input with no command was taken by something whose
+   * writes are not known; or `NO_INSTANCE` when the input names no instance and that is the
+   * only reason.
    */
   readonly handler: string;
   /** True when the input names no instance as well as having a handler whose writes are not known. */
@@ -312,9 +321,9 @@ function withDerived(model: Model, paths: readonly string[]): Set<string> {
  * `missing` lists the kept terms one of the states holds no value for, and `undeclared` means
  * the rule leaves out the writes of a command that does not declare them. Neither of those two
  * compares anything, and neither does a selection that keeps no term. Leaving out a command's
- * writes leaves out those of the row's handler too. `unattributed` names a handler whose writes
- * are not known while something outside the known writes changed, with `noInstance` when the
- * input names no instance as well.
+ * writes leaves out those of the row's handler too, and with no command those of what took the
+ * input. `unattributed` names a handler, or a taker, whose writes are not known while something
+ * outside the known writes changed, with `noInstance` when the input names no instance as well.
  * `untold` lists the changed copies of a left-out term, any of which may be the own instance of an
  * input naming none; `changed` then holds the other changes.
  */
@@ -657,7 +666,7 @@ function keepsText(keeps: TermSelector): string {
   }
   const but = [
     keeps.exceptDerived === true ? "derived state" : undefined,
-    keeps.exceptWrites === true ? "what the input's command declares it writes" : undefined,
+    keeps.exceptWrites === true ? "what the input declares it writes" : undefined,
     ...(keeps.except ?? []).map((term) => term.path),
   ].filter((part) => part !== undefined);
   return `all state${but.length > 0 ? ` but ${but.join(" and ")}` : ""}`;
@@ -733,9 +742,11 @@ function unattributedText(
   const unknown =
     handler === NO_INSTANCE
       ? undefined
-      : handler === UNNAMED_ROW
-        ? `the trace does not name the row of ${event.takenBy.slice("machine ".length)} that ran`
-        : `the handler ${handler} of ${rowHandler(model, event)?.machine ?? event.takenBy} declares no writes`;
+      : handler === UNKNOWN_TAKER
+        ? unknownTakerText(model, event)
+        : handler === UNNAMED_ROW
+          ? `the trace does not name the row of ${event.takenBy.slice("machine ".length)} that ran`
+          : `the handler ${handler} of ${rowHandler(model, event)?.machine ?? event.takenBy} declares no writes`;
   const why = [
     handler === NO_INSTANCE || entry.noInstance === true ? instance : undefined,
     unknown,

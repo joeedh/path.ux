@@ -1,11 +1,10 @@
 import { commandWritesId, handlerWritesId } from "./check_frame";
 import { unsureWrites } from "./instances";
-import { nodeId, writesText, type Model } from "./model";
-import { familyOf } from "./presence";
+import { writesText, type Model } from "./model";
 import { type TraceEvent } from "./trace";
 import { type Tally } from "./trace_parts";
 import { type TraceHit } from "./trace_rules";
-import { noRowMatched, rowHandler, unnamedRow } from "./trace_writes";
+import { machineRowText, rowHandler, unknownNodeText } from "./trace_writes";
 
 // the parts of conformance.declared-change that hold an input with no command to what took it,
 // and that leave out an input another check judges
@@ -135,39 +134,12 @@ function undeclaredChange(
 ): string | undefined {
   const unsaid = "so nothing says what it may change";
   if (taker !== undefined) {
-    const { word, id } = taker;
-    if (model.nodes.has(id)) {
-      return `the ${word} ${id} declares no writes, ${unsaid}`;
-    }
-    const family = familyOf(model, id);
-    return family?.member !== undefined
-      ? `the ${word} ${id} is a member of the family ${nodeId({ scope: family.family.scope, key: family.family.pattern })}, and a family declares no writes, ${unsaid}`
-      : `the model has no node ${id}, ${unsaid}`;
+    return `${unknownNodeText(model, taker.word, taker.id)}, ${unsaid}`;
   }
   const space = event.takenBy.indexOf(" ");
   const word = space < 0 ? event.takenBy : event.takenBy.slice(0, space);
   if (word === "machine") {
-    const machine = event.takenBy.slice(space + 1);
-    if (noRowMatched(event)) {
-      return `no row of ${machine} matched the input`;
-    }
-    if (unnamedRow(event)) {
-      return `the trace does not name the row of ${machine} that ran`;
-    }
-    const step = event.step!;
-    const row = model.machines.get(step.machine)?.transitions[step.row];
-    const own = rowHandler(model, event);
-    if (row === undefined) {
-      return `the model has no row ${step.row} of ${step.machine}`;
-    }
-    if (own === undefined) {
-      return row.command === undefined
-        ? `row ${step.row} of ${step.machine} has no handler`
-        : `row ${step.row} of ${step.machine} names the command ${row.command}, which the input does not record`;
-    }
-    return own.writes === undefined
-      ? `the handler ${own.name} of ${own.machine} declares no writes`
-      : undefined;
+    return machineRowText(model, event);
   }
   return word === "keymap" || word === "focus" || word === "opener"
     ? `nothing of the model declares what ${event.takenBy} may change`

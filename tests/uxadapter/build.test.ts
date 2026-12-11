@@ -104,6 +104,16 @@ describe("building the model", () => {
     ]);
   });
 
+  test("a control declared by hand to write nothing keeps its empty list", () => {
+    const decl = {
+      ...goodDeclarations(),
+      controlWrites    : [{ node: "properties/prop:doc.height", writes: [], note: "shows only" }],
+      controlSideWrites: { terms: ["doc.width"], note: "a derived flag" },
+    };
+    const { model } = buildModel(appRead(), decl, new DeclarationCheck());
+    expect(model.nodes.get("properties/prop:doc.height")?.writes).toEqual([]);
+  });
+
   test("a write of a selecting term also writes the terms read through it", () => {
     const { model, side } = buildModel(appRead(), goodDeclarations(), new DeclarationCheck());
     const list = model.nodes.get("properties/list:tools.brushes")!;

@@ -8,6 +8,7 @@ import { tool } from "../../scripts/uxmodel/mockhost/host";
 import { type EventPattern, type Model, type Rule } from "../../scripts/uxmodel/model";
 import { state, type Term } from "../../scripts/uxmodel/predicate";
 import { type TraceEvent } from "../../scripts/uxmodel/trace";
+import { writesMatch } from "../../scripts/uxmodel/trace_writes";
 import { num, setOf, str } from "../../scripts/uxmodel/types";
 import { appOf, Probe } from "./probe";
 
@@ -153,6 +154,84 @@ describe("keeps with exceptWrites: an input it cannot attribute", () => {
   });
 });
 
+describe("keeps with exceptWrites: an input with no command", () => {
+  /** The rule's findings at one input after the first, taken by `takenBy` with `changes`. */
+  function at(takenBy: string, changes: [Term, unknown][], fields: Partial<TraceEvent> = {}) {
+    const { model, base, input } = make();
+    for (const word of ["control", "field"]) {
+      model.addNode({ scope: "ed", key: `${word}:writes`, roles: [], writes: [size] });
+      model.addNode({ scope: "ed", key: `${word}:empty`, roles: [], writes: [] });
+      model.addNode({ scope: "ed", key: `${word}:none`, roles: [] });
+    }
+    return ruleFindings(model, keeps({}), [base, input("x", { takenBy, ...fields }, changes)]);
+  }
+  const held = ["observed: trace: held at each of 2 matching input(s)"];
+
+  it("leaves out what a control that declares writes writes, and holds it to the rest", () => {
+    expect(at("control ed/control:writes", [[size, 2]])).toEqual(held);
+    expect(at("control ed/control:writes", [[layers, 2]])).toEqual([
+      "violated: input 1 (click ed/x): t.layers changed",
+    ]);
+  });
+
+  it("leaves out what a field that declares writes writes", () => {
+    expect(at("field ed/field:writes", [[size, 2]])).toEqual(held);
+  });
+
+  it("holds a control whose node declares it writes nothing to every change", () => {
+    expect(at("control ed/control:empty", [[size, 2]])).toEqual([
+      "violated: input 1 (click ed/x): t.size changed",
+    ]);
+  });
+
+  it("leaves a change undecided at a control whose node declares no writes", () => {
+    expect(at("control ed/control:none", [[size, 2]])).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the control ed/control:none declares no writes, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("leaves a change undecided at a control the model has no node for", () => {
+    expect(at("control ed/control:ghost", [[size, 2]])).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the model has no node ed/control:ghost, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("leaves a change undecided at a keymap whose own handler ran", () => {
+    expect(at("keymap ed", [[size, 2]], { ran: true })).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and nothing of the model declares what keymap ed may change, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("leaves a change undecided at a machine row whose handler declares no writes", () => {
+    const fields = { ran: true, step: step(1, "held", "release", "idle") };
+    expect(at("machine t.drag", [[size, 2]], fields)).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the handler drop of t.drag declares no writes, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("leaves out what a machine row's handler declares", () => {
+    const fields = { ran: true, step: step(0, "idle", "press", "held") };
+    expect(at("machine t.drag", [[size, 2]], fields)).toEqual(held);
+  });
+
+  it("holds a taker that runs nothing of the app's to every change", () => {
+    const fields = { ran: true, step: step(2, "held", "move", "held") };
+    expect(at("machine t.drag", [[size, 2]], fields)).toEqual([
+      "violated: input 1 (click ed/x): t.size changed",
+    ]);
+    expect(at("keymap ed", [[size, 2]], { ran: false })).toEqual([
+      "violated: input 1 (click ed/x): t.size changed",
+    ]);
+    expect(at("focus", [[size, 2]])).toEqual(["violated: input 1 (click ed/x): t.size changed"]);
+  });
+
+  it("leaves a change undecided in code the model cannot read", () => {
+    expect(at("raw window keydown", [[size, 2]])).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and raw window keydown took it, in code the model cannot read, so whether the rule leaves the change out is not known",
+    ]);
+  });
+});
+
 describe("keeps with exceptWrites: an input that names no instance", () => {
   /** The zoom-in of the split app, with no instance named and `doc.hasClipboard` flipped too. */
   function strayZoom() {
@@ -230,6 +309,102 @@ describe("keeps with exceptWrites: the wording of an undecided input", () => {
     const trace = [base, input("x", { ...viaGo, ran: false, refusal: "busy" }, [[layers, 2]])];
     expect(ruleFindings(model, keeps({}), trace)).toEqual([
       'unverified: input 1 (click ed/x): t.with refused it ("busy"), and t.layers changed, and the handler go of t.drag declares no writes, so whether the rule leaves the change out is not known',
+    ]);
+  });
+});
+
+describe("keeps with exceptWrites: a machine step the model cannot place", () => {
+  const cases: [string, Partial<TraceEvent>, string][] = [
+    [
+      "a row the model does not have",
+      { takenBy: "machine t.drag", ran: true, step: step(17, "idle", "press", "held") },
+      "the model has no row 17 of t.drag",
+    ],
+    [
+      "a machine the model does not have",
+      {
+        takenBy: "machine t.ghost",
+        ran    : true,
+        step   : { ...step(0, "idle", "press", "held"), machine: "t.ghost" },
+      },
+      "the model has no row 0 of t.ghost",
+    ],
+    [
+      "a row whose command the input does not record",
+      { takenBy: "machine t.drag", ran: true, step: step(4, "idle", "command:t.with", "idle") },
+      "row 4 of t.drag names the command t.with, which the input does not record",
+    ],
+  ];
+  for (const [name, fields, why] of cases) {
+    it(`leaves a change undecided at ${name}, and matches a writes pattern unknowably`, () => {
+      const { model, base, input } = make();
+      const event = input("x", fields, [[size, 2]]);
+      expect(ruleFindings(model, keeps({}), [base, event])).toEqual([
+        `unverified: input 1 (click ed/x): t.size changed, and ${why}, so whether the rule leaves the change out is not known`,
+      ]);
+      expect(writesMatch(model, [size], event)).toBeUndefined();
+    });
+  }
+
+  it("still reads a row with no handler and no command as writing nothing", () => {
+    const { model, input } = make();
+    const event = input(
+      "x",
+      { takenBy: "machine t.drag", ran: true, step: step(2, "held", "move", "held") },
+      []
+    );
+    expect(writesMatch(model, [size], event)).toBe(false);
+  });
+});
+
+describe("keeps with exceptWrites: more takers with no command", () => {
+  function at(takenBy: string, changes: [Term, unknown][], fields: Partial<TraceEvent> = {}) {
+    const { model, base, input } = make();
+    model.addNode({ scope: "ed", key: "field:none", roles: [] });
+    return ruleFindings(model, keeps({}), [base, input("x", { takenBy, ...fields }, changes)]);
+  }
+  const violated = ["violated: input 1 (click ed/x): t.size changed"];
+
+  it("leaves a change undecided where the trace names no row of the machine", () => {
+    expect(at("machine t.drag", [[size, 2]], { ran: true })).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the trace does not name the row of t.drag that ran, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("leaves out what the handler of a row that also names a command declares", () => {
+    const fields = { ran: true, step: step(5, "idle", "command:t.with", "idle") };
+    expect(at("machine t.drag", [[size, 2]], fields)).toEqual([
+      "observed: trace: held at each of 2 matching input(s)",
+    ]);
+  });
+
+  it("says what the trace gives as the reason it does not know the taker", () => {
+    expect(at("unknown the listeners do not say", [[size, 2]])).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the trace does not say what took it: the listeners do not say, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("holds an input that no row matched to every change", () => {
+    expect(at("machine t.drag", [[size, 2]], { ran: false })).toEqual(violated);
+  });
+
+  it("holds an opener to every change", () => {
+    expect(at("opener ed/x", [[size, 2]])).toEqual(violated);
+  });
+
+  it("holds an input nothing took to every change", () => {
+    expect(at("nothing", [[size, 2]])).toEqual(violated);
+  });
+
+  it("leaves a change undecided at a field whose node declares no writes", () => {
+    expect(at("field ed/field:none", [[size, 2]])).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the field ed/field:none declares no writes, so whether the rule leaves the change out is not known",
+    ]);
+  });
+
+  it("leaves a change undecided at a member of a family", () => {
+    expect(at("control ed/item:Thing/a", [[size, 2]])).toEqual([
+      "unverified: input 1 (click ed/x): t.size changed, and the control ed/item:Thing/a is a member of the family ed/item:Thing/*, and a family declares no writes, so whether the rule leaves the change out is not known",
     ]);
   });
 });

@@ -60,8 +60,10 @@ export type TermSelector =
   | {
       readonly all: true;
       /**
-       * Leaves out what the command of the input declares it writes, or the terms that the bound
-       * control which took the input writes.
+       * Leaves out what the command of the input and its row's handler declare they write, or,
+       * with no command, what took the input declares it writes. Where those writes are not known,
+       * a change at the input is left undecided. Where what took it runs nothing of the app's,
+       * such as focus, an opener or a machine row with no handler, nothing is left out.
        */
       readonly exceptWrites?: boolean;
       /** Leaves out state defined by a predicate over other state. */
