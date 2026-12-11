@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import { getDataPathToolOp, ToolOp, type ContextLike } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
+import { setPathValueUndo } from "../../scripts/core/base/ui_base_datapath";
+import type { UIBase } from "../../scripts/core/ui_base";
 import { PaintAppState } from "../../paint/core/appstate";
 import { StrokeOp } from "../../paint/ops/stroke";
 import { ViewZoomOp, type ViewHost } from "../../paint/ops/view_ops";
@@ -97,6 +99,23 @@ describe("doc.unsaved", () => {
     const { state, run, unsaved } = app();
     await run("layer.delete()");
     expect(state.doc.layers.length).toBe(1);
+    expect(unsaved()).toBe(false);
+  });
+
+  // a value typed into the Document tab's width box is such a widget edit, which builds no step
+  test("a write to a read-only field leaves it clear", async () => {
+    const { state, ctx, unsaved } = app();
+    // the members a widget's edit reads off the widget
+    const widget = {
+      _id        : 1,
+      pathUndoGen: 0,
+      ctx,
+      getAttribute: () => null,
+      pathSocketUpdate() {},
+    } as unknown as UIBase;
+    await setPathValueUndo(widget, ctx, "doc.width", 9);
+    expect(state.doc.width).not.toBe(9);
+    expect(state.toolstack.length).toBe(0);
     expect(unsaved()).toBe(false);
   });
 
