@@ -245,6 +245,7 @@ paint.tool-kept-by-shape-mode | nothing in the trace to test
 paint.tool-kept-by-shape-mode | the evidence is of the other kind
 trace.declared-writes | nothing in the trace to test
 trace.declared-writes | the evidence is of the other kind
+trace.declared-writes | the input names no instance
 trace.quiet-refusal | an input the language has no word for
 trace.quiet-refusal | nothing in the trace to test
 trace.quiet-refusal | the evidence is of the other kind

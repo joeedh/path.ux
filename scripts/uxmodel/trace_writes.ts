@@ -1,4 +1,3 @@
-import { unsureWrites } from "./instances";
 import { type Model } from "./model";
 import { type Term } from "./predicate";
 import { type TraceEvent } from "./trace";
@@ -59,15 +58,12 @@ export type InputWrites =
       readonly handler?: string;
       /** A handler that declares no writes, or `UNNAMED_ROW` when the trace names no row. */
       readonly unknownHandler?: string;
-      /** The copies of instanced terms that an input naming no instance may have written. */
-      readonly unsure: ReadonlySet<string>;
     };
 
 /** Reads what an input declares it writes, from its command or from the bound control that took it. */
 export function declaredWrites(model: Model, event: TraceEvent): InputWrites {
   if (event.command === undefined) {
-    const terms = boundWrite(model, event) ?? [];
-    return { terms, unsure: unsureWrites(event, terms) };
+    return { terms: boundWrite(model, event) ?? [] };
   }
   const writes = model.commands.get(event.command)?.writes;
   if (writes === undefined) {
@@ -85,7 +81,6 @@ export function declaredWrites(model: Model, event: TraceEvent): InputWrites {
     terms,
     ...(own === undefined ? {} : { handler: own.name }),
     ...(unknownHandler === undefined ? {} : { unknownHandler }),
-    unsure: unsureWrites(event, terms),
   };
 }
 

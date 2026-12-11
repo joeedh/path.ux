@@ -11,8 +11,8 @@ import { type TraceEvent, type TraceState } from "./trace";
 import { outcomeUnread, unknownTaker } from "./trace_forms";
 import { markSettling, openAfter, openBefore } from "./trace_settle";
 import { canonical } from "./trace_values";
-import { asSeenBy, instancedScope } from "./instances";
-import { declaredWrites, writesMatch } from "./trace_writes";
+import { asSeenBy, instancedScope, unknownInstance, unsureWrites } from "./instances";
+import { declaredWrites, rowHandler, UNNAMED_ROW, writesMatch } from "./trace_writes";
 
 export type TraceRule = Extract<Rule, { kind: "trace" }>;
 
@@ -36,9 +36,16 @@ export interface Unattributed {
   readonly index: number;
   readonly event: TraceEvent;
   readonly subject?: string;
-  /** The handler of the row that fired, which declares no writes. */
+  /**
+   * The handler of the row that fired, which declares no writes; `UNNAMED_ROW` when the trace
+   * names no row; or `NO_INSTANCE` when the input names no instance and that is the only reason.
+   */
   readonly handler: string;
+  /** True when the input names no instance as well as having a handler whose writes are not known. */
+  readonly noInstance?: true;
   readonly changed: readonly string[];
+  /** The input whose state the values were compared with, when the rule names a mark. */
+  readonly since?: number;
 }
 
 export interface TraceRuleResult {
@@ -305,8 +312,11 @@ function withDerived(model: Model, paths: readonly string[]): Set<string> {
  * `missing` lists the kept terms one of the states holds no value for, and `undeclared` means
  * the rule leaves out the writes of a command that does not declare them. Neither of those two
  * compares anything, and neither does a selection that keeps no term. Leaving out a command's
- * writes leaves out those of the row's handler too, and `unattributed` names a handler that
- * declares none while something outside the command's writes changed.
+ * writes leaves out those of the row's handler too. `unattributed` names a handler whose writes
+ * are not known while something outside the known writes changed, with `noInstance` when the
+ * input names no instance as well.
+ * `untold` lists the changed copies of a left-out term, any of which may be the own instance of an
+ * input naming none; `changed` then holds the other changes.
  */
 function differing(
   model: Model,
@@ -314,45 +324,49 @@ function differing(
   event: TraceEvent,
   earlier: TraceState
 ):
-  | { readonly changed: string[]; readonly handler?: string }
+  | { readonly changed: string[]; readonly handler?: string; readonly untold?: string[] }
   | { readonly missing: string[] }
   | { readonly undeclared: true }
-  | { readonly unattributed: string; readonly changed: string[] }
+  | { readonly unattributed: string; readonly changed: string[]; readonly noInstance?: true }
   | { readonly empty: true } {
   // a mark taken at another instance's input is read as this input's instance sees it
   const from = asSeenBy(earlier, event.after);
   let terms: Term[];
   let unknownHandler: string | undefined;
   let handler: string | undefined;
-  // the copies of declared writes that an input naming no instance may have written
+  // the copies of left-out terms, any of which may be the input's own when it names no instance
   let unsure = new Set<string>();
   if ("terms" in keeps) {
     terms = [...keeps.terms];
   } else {
-    const skip = new Set<string>();
+    const leftOut: Term[] = [];
     if (keeps.exceptWrites === true) {
       const declared = declaredWrites(model, event);
       if ("undeclared" in declared) {
         return { undeclared: true };
       }
       ({ handler, unknownHandler } = declared);
-      for (const term of declared.terms) {
-        skip.add(term.path);
-      }
-      unsure = new Set(declared.unsure);
+      leftOut.push(...declared.terms);
     }
     if (keeps.exceptDerived === true) {
-      for (const definition of model.definitions) {
-        skip.add(definition.term.path);
-      }
+      leftOut.push(...model.definitions.map((definition) => definition.term));
     }
     // left-out terms, and a refusal's writes at a refused input, take what is derived from them;
     // the plain path is the input's own instance, and another instance's copy has its own path
     const refusal = refusedInput(event) ? model.refusalWrites : [];
-    const left = [...(keeps.except ?? []), ...refusal].map((term) => term.path);
-    for (const path of withDerived(model, left)) {
-      skip.add(path);
-    }
+    const left = [...(keeps.except ?? []), ...refusal];
+    const derived = withDerived(
+      model,
+      left.map((term) => term.path)
+    );
+    leftOut.push(
+      ...left,
+      ...model.definitions
+        .filter((definition) => derived.has(definition.term.path))
+        .map((definition) => definition.term)
+    );
+    const skip = new Set(leftOut.map((term) => term.path));
+    unsure = unsureWrites(event, leftOut);
     // every bound state is expected, along with whatever either state recorded; where the states
     // record instances, a state of an instance is expected only as those instances
     const split = (from.instances ?? []).length + (event.after.instances ?? []).length > 0;
@@ -373,13 +387,22 @@ function differing(
   const differs = (term: Term) =>
     canonical(term, event.after.values.get(term)) !== canonical(term, from.values.get(term));
   const changed = terms.filter(differs).map((term) => term.path);
-  if (changed.some((path) => unsure.has(path))) {
-    return { unattributed: NO_INSTANCE, changed };
-  }
+  const untold = changed.filter((path) => unsure.has(path));
+  // with a handler whose writes are not known, no change is certain
   if (unknownHandler !== undefined && changed.length > 0) {
-    return { unattributed: unknownHandler, changed };
+    return {
+      unattributed: unknownHandler,
+      changed,
+      ...(untold.length === 0 ? {} : { noInstance: true as const }),
+    };
   }
-  return handler === undefined ? { changed } : { changed, handler };
+  // a change outside every copy of a left-out term is certain beside an unsure one
+  const certain = changed.filter((path) => !unsure.has(path));
+  return {
+    changed: certain,
+    ...(handler === undefined ? {} : { handler }),
+    ...(untold.length === 0 ? {} : { untold }),
+  };
 }
 
 /** Runs one trace rule over a recorded trace and lists the inputs that break it. */
@@ -510,9 +533,20 @@ export function evalTraceRule(
           : []) {
           unrecorded.add(path);
         }
+        const markIndex = known?.index;
+        const input = {
+          index,
+          event,
+          subject,
+          ...(markIndex === undefined ? {} : { since: markIndex }),
+        };
         if (compared !== undefined && "unattributed" in compared) {
-          const { unattributed: handler, changed } = compared;
-          unattributed.push({ index, event, subject, handler, changed });
+          const { unattributed: handler, changed, noInstance } = compared;
+          unattributed.push({ ...input, handler, changed, ...(noInstance ? { noInstance } : {}) });
+        }
+        const untold = compared !== undefined && "untold" in compared ? compared.untold : undefined;
+        if (untold !== undefined) {
+          unattributed.push({ ...input, handler: NO_INSTANCE, changed: untold });
         }
         const changed =
           compared !== undefined && "changed" in compared && !("unattributed" in compared)
@@ -528,7 +562,7 @@ export function evalTraceRule(
         const broke = ensured === false;
         // an input counts as checked only when every part the rule states was checked at it
         if (
-          (rule.keeps !== undefined && changed === undefined) ||
+          (rule.keeps !== undefined && (changed === undefined || untold !== undefined)) ||
           (rule.ensures !== undefined && ensured === undefined)
         ) {
           uncompared++;
@@ -542,7 +576,7 @@ export function evalTraceRule(
             subject,
             changed: changed ?? [],
             broke,
-            since: known?.index,
+            since: markIndex,
             ...(handler === undefined ? {} : { handler }),
           });
         }
@@ -651,6 +685,65 @@ export function traceRuleText(rule: TraceRule): string {
   return `${each}${parts.join(", and ")}`;
 }
 
+/** An unverified finding at one input, named as the input. */
+function undecided(
+  rule: TraceRule,
+  entry: { readonly index: number; readonly event: TraceEvent },
+  message: string
+): Finding {
+  return {
+    rule   : rule.id,
+    status : "unverified",
+    tier   : "trace",
+    subject: `input ${entry.index} (${entry.event.input})`,
+    message,
+  };
+}
+
+/**
+ * Says who a finding at an input speaks of: at a refused input the refusal, beside which the
+ * change is stated, and otherwise the rule's subject and the handler that ran with it.
+ */
+function whoText(event: TraceEvent, subject: string | undefined, handler?: string): string {
+  return refusedInput(event)
+    ? `${refusedText(event)}, and `
+    : subject === undefined
+      ? ""
+      : handler === undefined
+        ? `${subject}: `
+        : `${subject} or the handler ${handler}: `;
+}
+
+/** Says what a change was compared with: the state before the input, or the rule's mark. */
+function againstText(rule: TraceRule, trace: readonly TraceEvent[], since: number | undefined) {
+  return since === undefined
+    ? "changed"
+    : `changed since ${rule.since?.state ?? "before"} input ${since} (${trace[since].input})`;
+}
+
+/** Says what changed at an unattributed input, and why the rule cannot tell whether it leaves the change out. */
+function unattributedText(
+  model: Model,
+  rule: TraceRule,
+  trace: readonly TraceEvent[],
+  entry: Unattributed
+): string {
+  const { event, handler } = entry;
+  const instance = unknownInstance(event) ?? "the input names no instance";
+  const unknown =
+    handler === NO_INSTANCE
+      ? undefined
+      : handler === UNNAMED_ROW
+        ? `the trace does not name the row of ${event.takenBy.slice("machine ".length)} that ran`
+        : `the handler ${handler} of ${rowHandler(model, event)?.machine ?? event.takenBy} declares no writes`;
+  const why = [
+    handler === NO_INSTANCE || entry.noInstance === true ? instance : undefined,
+    unknown,
+  ].filter((part) => part !== undefined);
+  const changed = `${entry.changed.join(", ")} ${againstText(rule, trace, entry.since)}`;
+  return `${whoText(event, entry.subject)}${changed}, and ${why.join(", and ")}, so whether the rule leaves the change out is not known`;
+}
+
 /** Reports one trace rule. It decides nothing without a trace, and nothing from a trace no input of which matches. */
 export function checkTraceRule(
   model: Model,
@@ -689,32 +782,30 @@ export function checkTraceRule(
     result.unmatched > 0
       ? `; ${result.unmatched} input(s) were not compared, because the pattern they had to match reads a term the trace did not record`
       : "",
-    result.unattributed.length > 0
-      ? `; ${result.unattributed.length} input(s) changed state that a row's handler may have changed, whose writes are not known`
-      : "",
   ].join("");
-  // an input compared in a state that had not settled is unverified, and is named
-  const waits = result.unsettled.map((entry): Finding => ({
-    rule   : rule.id,
-    status : "unverified",
-    tier   : "trace",
-    subject: `input ${entry.index} (${entry.event.input})`,
-    message: `${entry.subject === undefined ? "" : `${entry.subject}: `}not compared, because ${entry.why}`,
-  }));
+  // an input compared in a state that had not settled, or whose change no declared write can be
+  // told to cover, is unverified, and is named
+  const waits = [
+    ...result.unsettled.map((entry) => ({
+      index  : entry.index,
+      finding: undecided(
+        rule,
+        entry,
+        `${entry.subject === undefined ? "" : `${entry.subject}: `}not compared, because ${entry.why}`
+      ),
+    })),
+    ...result.unattributed.map((entry) => ({
+      index  : entry.index,
+      finding: undecided(rule, entry, unattributedText(model, rule, trace, entry)),
+    })),
+  ]
+    .sort((a, b) => a.index - b.index)
+    .map((entry) => entry.finding);
   if (result.hits.length > 0) {
     const violated = result.hits.map((hit): Finding => {
       // a refused input's change is stated beside the refusal, not charged to the command
-      const who = refusedInput(hit.event)
-        ? `${refusedText(hit.event)}, and `
-        : hit.subject === undefined
-          ? ""
-          : hit.handler === undefined
-            ? `${hit.subject}: `
-            : `${hit.subject} or the handler ${hit.handler}: `;
-      const against =
-        hit.since === undefined
-          ? "changed"
-          : `changed since ${rule.since?.state ?? "before"} input ${hit.since} (${trace[hit.since].input})`;
+      const who = whoText(hit.event, hit.subject, hit.handler);
+      const against = againstText(rule, trace, hit.since);
       return {
         rule   : rule.id,
         status : "violated",

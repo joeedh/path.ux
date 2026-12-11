@@ -218,7 +218,7 @@ export function traceFindings(
   }
   for (const entry of strayWrites.unattributed) {
     const why =
-      entry.handler === NO_INSTANCE
+      entry.handler === NO_INSTANCE || entry.noInstance === true
         ? `${unknownInstance(entry.event)}, so which instance's state ${entry.subject ?? "the control"} writes is not known`
         : entry.handler === UNNAMED_ROW
           ? `the trace does not name the row of ${entry.event.takenBy} that ran with ${entry.subject}`
