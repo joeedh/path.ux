@@ -168,7 +168,8 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - tests/curveToolUndo.test.ts. Each part was removed in turn and a test failed. The barrel's 619 names are unchanged.
 - [x] 2. `UserSettings`, its store and its datapath, with tests.
   - paint/core/settings.ts and tests/paint/settings.test.ts. A store that throws keeps the setting for the run, with a warning.
-- [ ] 3. `Brush` copies a colour and a falloff in; the terms for both.
+- [x] 3. `Brush` copies a colour and a falloff in; the terms for both.
+  - `color` and `falloff` are accessors over private objects that a set loads into. The read-only datapaths are `colorText` and `falloffText` on the brush struct; the model binds them in step 7.
 - [ ] 4. The panel: the fields' container, binding by id, the check box, typed values, breaks between steps.
 - [ ] 5. `brush.step_radius` undoable by the setting.
 - [ ] 6. Brush add and delete, undo-all and unsaved work, in both positions.

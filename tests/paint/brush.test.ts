@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { Curve1D } from "path.ux";
+import { Curve1D, Vector4, type BSplineCurve, type ContextLike } from "path.ux";
 
 import { FALLOFF_SIZE, falloffAt, sampleFalloff } from "../../paint/brush/falloff";
 import { DabSpacer, dabStep } from "../../paint/brush/spacing";
 import { drawDab, type PixelBuffer } from "../../paint/brush/draw";
 import { blurDab, blurRadius } from "../../paint/brush/blur";
 import { TILE_SIZE, TileStore } from "../../paint/brush/tiles";
-import { setDefaultFalloff } from "../../paint/model/brush";
+import { Brush, setDefaultFalloff } from "../../paint/model/brush";
+import { PaintAppState } from "../../paint/core/appstate";
 
 // The brush engine: falloff table, dab spacing, the draw and blur dabs, and the undo tiles
 
@@ -253,5 +254,66 @@ describe("tile store", () => {
 
     tiles.restoreBefore(buf);
     expect(buf.pixels[0]).toBe(0);
+  });
+});
+
+describe("a brush's colour and falloff are its own (F19)", () => {
+  /** A falloff unlike the default: a straight fall from 1 to 0. */
+  function linear() {
+    const curve = new Curve1D();
+    setDefaultFalloff(curve);
+    const spline = curve.generators.active as unknown as BSplineCurve;
+    spline.points[1].co.loadXY(1 / 3, 2 / 3);
+    spline.points[2].co.loadXY(2 / 3, 1 / 3);
+    spline.updateKnots();
+    spline.update();
+    return curve;
+  }
+
+  test("an assigned colour is copied in, and a later change of the source does not reach it", () => {
+    const brush = new Brush();
+    const own = brush.color;
+    const source = new Vector4([1, 0.5, 0.25, 1]);
+
+    brush.color = source;
+    expect(brush.color).toBe(own);
+    expect(Array.from(brush.color)).toEqual([1, 0.5, 0.25, 1]);
+
+    source[0] = 0;
+    expect(brush.color[0]).toBe(1);
+  });
+
+  test("an assigned falloff is copied in, and a later change of the source does not reach it", () => {
+    const brush = new Brush();
+    const own = brush.falloff;
+    const source = linear();
+
+    brush.falloff = source;
+    expect(brush.falloff).toBe(own);
+    expect(brush.falloff.equals(source)).toBe(true);
+
+    const spline = source.generators.active as unknown as BSplineCurve;
+    spline.points[1].co.loadXY(0.5, 0.1);
+    expect(brush.falloff.equals(source)).toBe(false);
+  });
+
+  test("a write through the data API copies, and the text terms follow the value", () => {
+    const state = new PaintAppState();
+    const ctx = state.ctx as unknown as ContextLike;
+    const brush = state.tools.brush;
+    const path = `tools.brushes[${brush.id}]`;
+    const colorText = state.api.getValue(ctx, `${path}.colorText`);
+    const falloffText = state.api.getValue(ctx, `${path}.falloffText`);
+
+    const color = new Vector4([0, 1, 0, 1]);
+    state.api.setValue(ctx, `${path}.color`, color);
+    color[0] = 1;
+    expect(Array.from(brush.color)).toEqual([0, 1, 0, 1]);
+    expect(state.api.getValue(ctx, "tools.brush.colorText")).toBe("0,1,0,1");
+    expect(state.api.getValue(ctx, "tools.brush.colorText")).not.toBe(colorText);
+
+    state.api.setValue(ctx, `${path}.falloff`, linear());
+    expect(state.api.getValue(ctx, `${path}.falloffText`)).not.toBe(falloffText);
+    expect(brush.falloff.equals(linear())).toBe(true);
   });
 });

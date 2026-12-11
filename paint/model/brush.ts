@@ -38,7 +38,8 @@ export function setDefaultFalloff(curve: Curve1D) {
 
 /**
  * A brush's settings. `radius` is in document pixels, `spacing` a fraction of the
- * diameter, and `falloff` is read at distance / radius for a weight from 0 to 1.
+ * diameter, and `falloff` is read at distance / radius for a weight from 0 to 1. A colour or a
+ * falloff assigned to a brush is copied in, so a brush never shares one with an op or a widget.
  */
 export class Brush extends simple.DataModel {
   static STRUCT = nstructjs.inlineRegister(
@@ -63,12 +64,38 @@ paint.Brush {
   radius = 12;
   spacing = 0.15;
   strength = 1.0;
-  color = new Vector4([0.1, 0.1, 0.1, 1]);
-  falloff = new Curve1D();
+  private readonly _color = new Vector4([0.1, 0.1, 0.1, 1]);
+  private readonly _falloff = new Curve1D();
 
   constructor() {
     super();
-    setDefaultFalloff(this.falloff);
+    setDefaultFalloff(this._falloff);
+  }
+
+  get color(): Vector4 {
+    return this._color;
+  }
+
+  set color(color: Vector4) {
+    this._color.load(color);
+  }
+
+  get falloff(): Curve1D {
+    return this._falloff;
+  }
+
+  set falloff(curve: Curve1D) {
+    this._falloff.load(curve);
+  }
+
+  /** The colour as text, so the UX model can hold it as a term. */
+  get colorText() {
+    return Array.from(this._color).join(",");
+  }
+
+  /** The falloff as text, so the UX model can hold it as a term. */
+  get falloffText() {
+    return JSON.stringify(this._falloff.toJSON());
   }
 
   copyTo(b: Brush) {
@@ -105,6 +132,8 @@ paint.Brush {
       .noUndo();
     st.color4("color", "color", "Color").noUndo();
     st.curve1d("falloff", "falloff", "Falloff").noUndo();
+    st.string("colorText", "colorText", "Color as Text").readOnly().noUndo();
+    st.string("falloffText", "falloffText", "Falloff as Text").readOnly().noUndo();
     return st;
   }
 }
