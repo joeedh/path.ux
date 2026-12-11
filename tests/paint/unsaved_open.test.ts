@@ -29,7 +29,7 @@ function app() {
   return { state, ctx, unsaved, run };
 }
 
-const REFUSED = "The picture changed while the file dialog was open, so nothing was opened.";
+const REFUSED = "The picture changed after Open was chosen, so nothing was opened.";
 
 /** A file of three layers to open. */
 async function threeLayers() {

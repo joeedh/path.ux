@@ -10,7 +10,8 @@ interface PopupScreen {
   popup(owner: UIBase, x: number, y: number, closeOn: "click"): Popup;
 }
 
-// true whenever the flag is set, including after a save it cannot see (F23)
+// true whenever the flag is set, which it can be with nothing unsaved: after an undo back to the
+// file, or after an edit made while a save ran and then undone (F23, J68)
 const TEXT: Record<DiscardKind, string> = {
   new : "Start a new picture, and lose any changes to this one that may not be saved?",
   open: "Open another file, and lose any changes to this picture that may not be saved?",

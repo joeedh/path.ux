@@ -213,7 +213,7 @@ const untoldTies: Declarations["untoldTies"] = [
   },
   {
     terms: ["toolstack.canUndo", "toolstack.canRedo", "toolstack.cur", "toolstack.length"],
-    why: "canRedo is toolstack.cur + 1 < toolstack.length, and canUndo also reads the undo flags of the step at toolstack.cur (app_ops.ts:302-313), which needs arithmetic and keyed state",
+    why: "canRedo is toolstack.cur + 1 < toolstack.length, and canUndo also reads the undo flags of the step at toolstack.cur (app_ops.ts:318-329), which needs arithmetic and keyed state",
   },
 ];
 
@@ -221,23 +221,23 @@ const untoldTies: Declarations["untoldTies"] = [
 const finishesLater: Declarations["finishesLater"] = [
   {
     tool: "app.undo",
-    why: "queues toolstack.undo() behind the toolstack's lock and does not await it (app_ops.ts:345-346, toolstack.ts:190)",
+    why: "queues toolstack.undo() behind the toolstack's lock and does not await it (app_ops.ts:361-362, toolstack.ts:190)",
   },
   {
     tool: "app.redo",
-    why: "queues toolstack.redo() behind the toolstack's lock and does not await it (app_ops.ts:372, toolstack.ts:190)",
+    why: "queues toolstack.redo() behind the toolstack's lock and does not await it (app_ops.ts:388, toolstack.ts:190)",
   },
   {
     tool: "app.save",
-    why : "starts saveAppFile and does not await it (app_ops.ts:246-249)",
+    why: "starts saveAppFile and does not await it (app_ops.ts:262-265); its write clears doc.unsaved through fileSaved if nothing changed since it serialized (appstate.ts)",
   },
   {
     tool: "app.save_as",
-    why : "starts saveAppFile and does not await it (app_ops.ts:271-273)",
+    why: "starts saveAppFile and does not await it (app_ops.ts:287-289); its write clears doc.unsaved through fileSaved if nothing changed since it serialized (appstate.ts)",
   },
   {
     tool: "app.open",
-    why : "starts openAppFile and does not await it (app_ops.ts:292)",
+    why: "starts openAppFile and does not await it (app_ops.ts:308); a press on a canvas is dropped while its file is read and loaded (fileLoading)",
   },
   ...["paint.new", "paint.open", "paint.discard_and_new", "paint.discard_and_open"].map((tool) => ({
     tool,

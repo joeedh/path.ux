@@ -129,9 +129,9 @@ paint.CanvasEditor {
 
   /**
    * Whether something else holds the app at the press `e`, so that it starts nothing: a gesture
-   * on any canvas, the toolstack's lock held or queued, or the question before New or Open.
-   * The gesture probe's `blockedNow` reads the same condition its own way, and on purpose: a probe
-   * that called this could never disagree with it.
+   * on any canvas, the toolstack's lock held or queued, an Open's file being read or loaded, or
+   * the question before New or Open. The gesture probe's `blockedNow` reads the same condition
+   * its own way, and on purpose: a probe that called this could never disagree with it.
    */
   pressBlocked(e: PointerEvent): boolean {
     // the paint app's toolstack is always a ToolStack, and ContextLike's IToolStack lacks these fields
@@ -139,7 +139,8 @@ paint.CanvasEditor {
       ToolStack | undefined;
     const busy =
       stack !== undefined && (stack.modal_running || stack.locked || stack.lockQueueLength > 0);
-    return busy || questionOpenAt(e);
+    const loading = this.paintCtx?.state?.loadRunning === true;
+    return busy || loading || questionOpenAt(e);
   }
 
   /** Makes this canvas the one commands act on, after a press, a wheel turn or a key over it. */

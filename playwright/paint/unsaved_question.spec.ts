@@ -230,6 +230,9 @@ test("Ctrl+O during a stroke is held by it and asks nothing; the stroke is one s
   expect(await state(page)).toMatchObject({ questions: 0, cur: 0, length: 1, unsaved: true });
 });
 
+const filesSaved = (page: Page) =>
+  page.evaluate(() => (window as unknown as QuestionWindow).__files.size);
+
 test("Ctrl+O during a save asks, and the save still finishes", async ({ page }) => {
   await page.evaluate(() => {
     const win = window as unknown as QuestionWindow & {
@@ -248,11 +251,39 @@ test("Ctrl+O during a save asks, and the save still finishes", async ({ page }) 
   await key(page, "Control+o");
   expect((await state(page)).questions).toBe(1);
   await page.evaluate(() => (window as unknown as QuestionWindow).__release!());
-  await expect.poll(() => state(page)).toMatchObject({ questions: 1, saving: false, length: 1 });
+  // nothing changed since the save serialized, so its write clears the flag (J68)
+  await expect
+    .poll(() => state(page))
+    .toMatchObject({ questions: 1, saving: false, length: 1, unsaved: false });
 });
 
-const filesSaved = (page: Page) =>
-  page.evaluate(() => (window as unknown as QuestionWindow).__files.size);
+// the save serialized the picture before its dialog opened, and the dialog leaves the canvas free,
+// so a stroke made meanwhile is not in the file: the flag stays set and New asks (J68)
+test("a stroke while the Save dialog is open: the save finishes, and the flag stays set", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const win = window as unknown as QuestionWindow & {
+      showSaveFilePicker: () => Promise<unknown>;
+    };
+    const picker = win.showSaveFilePicker;
+    const held = new Promise<void>((resolve) => (win.__release = resolve));
+    win.showSaveFilePicker = async () => {
+      await held;
+      return picker();
+    };
+  });
+  await stroke(page);
+  await key(page, "Control+s");
+  expect((await state(page)).saving).toBe(true);
+  await stroke(page);
+  expect(await state(page)).toMatchObject({ length: 2, unsaved: true });
+  await page.evaluate(() => (window as unknown as QuestionWindow).__release!());
+  await expect.poll(() => filesSaved(page)).toBe(1);
+  await expect.poll(() => state(page)).toMatchObject({ saving: false, length: 2, unsaved: true });
+  // no input follows: the trace checker would charge the save's late write, which no recorded
+  // input made, to the gap before it. With the flag set, New asks, as the sessions above show
+});
 
 test("an export of a clean picture, then New: nothing is asked", async ({ page }) => {
   await run(page, "paint.export_png()");

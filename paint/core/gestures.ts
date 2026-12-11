@@ -28,7 +28,8 @@ export const GESTURE_FACTS = {
   "box.hits"       : "bool",
   /**
    * Whether something else held the app at the press: a gesture running on any canvas, the
-   * toolstack's lock held or queued, or the question before New or Open up (F24, F25).
+   * toolstack's lock held or queued, an Open's file being read or loaded (J72), or the question
+   * before New or Open up (F24, F25).
    */
   "pointer.blocked": "bool",
 } as const;

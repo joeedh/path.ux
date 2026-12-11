@@ -98,14 +98,38 @@ function questionUp(): boolean {
     });
 }
 
+/** How many of the library's loads have begun and not ended, counted from its own hook calls. */
+let loadsOpen = 0;
+
+type LoadHook = { fileLoading(loading: boolean): void };
+
 /**
- * What `pointer.blocked` should be at a press, read from the toolstack and the page. It is written
- * apart from `CanvasEditor.pressBlocked`, and finds the question by its Discard button rather than
- * by the press the question noted, so that the two can disagree and the probe can report it.
+ * Counts the library's `fileLoading` calls on the app state, ahead of the app's own override,
+ * and returns what puts the hook back.
+ */
+function watchLoads(): () => void {
+  const state = (ctxOf() as unknown as { state: LoadHook }).state;
+  const own = state.fileLoading;
+  state.fileLoading = function (this: LoadHook, loading: boolean) {
+    // a load begun before `start` ends at zero
+    loadsOpen = Math.max(0, loadsOpen + (loading ? 1 : -1));
+    own.call(this, loading);
+  };
+  return () => {
+    delete (state as Partial<LoadHook>).fileLoading;
+  };
+}
+
+/**
+ * What `pointer.blocked` should be at a press, read from the toolstack, the library's load hook
+ * and the page. It is written apart from `CanvasEditor.pressBlocked`: it counts the hook's calls
+ * itself rather than reading the app's count, and finds the question by its Discard button rather
+ * than by the press the question noted, so that the two can disagree and the probe can report it.
  */
 function blockedNow(): boolean {
   const stack = (ctxOf() as unknown as { toolstack: ToolStackLike }).toolstack;
-  return stack.modal_running || stack.locked || stack.lockQueueLength > 0 || questionUp();
+  const busy = stack.modal_running || stack.locked || stack.lockQueueLength > 0;
+  return busy || loadsOpen > 0 || questionUp();
 }
 
 /** Reads a term as the model holds it: a list by its members' keys, an enum by its name. */
@@ -332,6 +356,8 @@ function start() {
   gesturePointers = new Map();
   inputOf = new WeakMap();
   stopEvents();
+  loadsOpen = 0;
+  const offLoads = watchLoads();
   setActivityTracking(true);
   const offTools = onToolEvent((event) => events.push(event));
   const types = [...POINTER_EVENTS, "keydown", "keyup"];
@@ -341,6 +367,7 @@ function start() {
   }
   const offReports = addGestureListener(onReport);
   stopEvents = () => {
+    offLoads();
     offReports();
     offTools();
     for (const type of types) {

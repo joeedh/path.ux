@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 
-import { docToPage, expect, memoryPickers, nextFrames, openApp, screenPasses, test } from "./app";
+import { docToPage, expect, nextFrames, openApp, screenPasses, test } from "./app";
 import {
   finish,
   plant,
@@ -796,34 +796,6 @@ async function strokeAt(page: Page, x: number, y: number) {
   await page.mouse.up();
   await screenPasses(page);
 }
-
-// flips when the library tells the app a save has written: an AppState.fileSaved(path) hook
-// that saveOnce calls after each successful write (fix list, F23)
-test("FAULT: after an edit and a finished Save, New still asks", async ({ page }) => {
-  await page.addInitScript(memoryPickers);
-  await openApp(page);
-  await strokeAt(page, 300, 300);
-  await page.keyboard.press("Control+s");
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as QuestionWindow).__files.size))
-    .toBe(1);
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const C = (window as unknown as QuestionWindow).C;
-        return C.api.getValue(C, "saveRunning");
-      })
-    )
-    .toBe(false);
-  const file = await page.locator('dropbox-x[name="File"]').boundingBox();
-  await page.mouse.click(file!.x + file!.width / 2, file!.y + file!.height / 2);
-  await screenPasses(page);
-  const row = await commandAt(page, "paint.new()", "row");
-  await page.mouse.move(row.x, row.y);
-  await page.mouse.click(row.x, row.y);
-  await screenPasses(page);
-  expect(await question(page)).toMatchObject({ questions: 1, length: 1, unsaved: true });
-});
 
 // the screen closes the question at a press outside it before the canvas hears the press, which
 // the canvas then drops (F25): the press changes nothing else, and the picture is still unsaved

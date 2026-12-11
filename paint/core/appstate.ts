@@ -84,6 +84,10 @@ export class PaintAppState extends simple.AppState {
   private readonly paintStack: PaintToolStack;
   // the picture as the app's Open last let the library's Open go ahead
   private openNote: string | undefined;
+  // the picture as the library's latest Save serialized it, until that save writes
+  private saveNote: string | undefined;
+  // the library's opens now reading or loading a file
+  private loadsRunning = 0;
 
   constructor() {
     super(PaintContext);
@@ -181,9 +185,43 @@ export class PaintAppState extends simple.AppState {
     this.openNote = this.changeStamp();
   }
 
-  /** Saves the document and the tool settings, whatever list the caller passes. */
+  /**
+   * Saves the document and the tool settings, whatever list the caller passes. A save from the
+   * library's Save or Save As (`fromFileOp`) notes the picture it serialized, for `fileSaved`.
+   */
   override saveFileSync(_objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
+    if (args.fromFileOp === true) {
+      // a gesture still running paints after its one mark, so no note can vouch for the file
+      this.saveNote = this.toolstack.modal_running ? undefined : this.changeStamp();
+    }
     return super.saveFileSync([this.doc, this.tools], args);
+  }
+
+  /**
+   * Clears the unsaved flag once the library's Save has written the file, but only if the
+   * picture is still the one that save serialized (J68). The file dialog leaves the toolstack
+   * free, so an edit made while it is open keeps the flag set.
+   */
+  override fileSaved(_file: unknown) {
+    // a note outlives a failed save, which the app is not told of; the library calls this only
+    // after a write, and that write's own serialization took a new note
+    const note = this.saveNote;
+    if (note === undefined || note !== this.changeStamp()) {
+      return;
+    }
+    this.doc.edited = false;
+    this.tools.markOpened();
+    this.api.notifyChange("doc.unsaved");
+  }
+
+  /** Counts the library's opens that are reading or loading a file (J72). */
+  override fileLoading(loading: boolean) {
+    this.loadsRunning = Math.max(0, this.loadsRunning + (loading ? 1 : -1));
+  }
+
+  /** Whether an Open's file is being read or loaded. A press on a canvas is dropped meanwhile. */
+  get loadRunning() {
+    return this.loadsRunning > 0;
   }
 
   /**
@@ -197,7 +235,7 @@ export class PaintAppState extends simple.AppState {
   override loadFileSync(data: unknown, args: Record<string, unknown> = {}) {
     const note = args.fromFileOp === true ? this.openNote : undefined;
     if (note !== undefined && note !== this.changeStamp()) {
-      throw new Error("The picture changed while the file dialog was open, so nothing was opened.");
+      throw new Error("The picture changed after Open was chosen, so nothing was opened.");
     }
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
 
