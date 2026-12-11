@@ -179,7 +179,10 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - `falloffText` leaves out each point's `startco`, which a press writes without changing the curve.
   - **`localStorage` under Electron:** the switch survived a reload and a restart. NW.js was not checked.
   - playwright/paint/typed_values.spec.ts runs its nine field tests on the three brush number fields in both positions.
-- [ ] 5. `brush.step_radius` undoable by the setting.
+- [x] 5. `brush.step_radius` undoable by the setting.
+  - **A tool may set its instance flag in `historyPreflight(ctx, "exec")`.** Every push goes through the toolstack's `_execTool`, which calls it just before it reads the flag (toolstack.ts:494-498): `execTool`, `foldOrExec` when it does not fold, and both branches of `execOrRedo`. No library hook was needed. tests/paint/stroke.test.ts runs the tool by a hotkey, by a string and by `new`, in each position.
+  - The op keeps the id of the brush its first run stepped and acts on it at undo and redo, and `canRun` reads that brush too. A redo is `undoPre` and `exec` again, so the first run's id is kept with `??=`.
+  - The run and the undo notify `tools.brush.radius` and `tools.brushes[<id>].radius`.
 - [ ] 6. Brush add and delete, undo-all and unsaved work, in both positions.
 - [ ] 7. The model: the terms, the nodes' writes, the restated rule, the sessions and the kept views.
 - [ ] 8. Review by a fresh agent, fixes, and landing.

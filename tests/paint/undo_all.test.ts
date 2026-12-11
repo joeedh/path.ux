@@ -82,7 +82,12 @@ function memoryClipboard() {
 }
 
 const cases: Record<string, UndoCase | UndoCase[]> = {
-  "brush.add"      : { op: () => new AddBrushOp() },
+  "brush.add"        : { op: () => new AddBrushOp() },
+  // a step only with the switch "Undo brush changes" on (F19)
+  "brush.step_radius": {
+    prepare: (s) => void (s.state.settings.brushUndo = true),
+    op     : () => "brush.step_radius(dir=1)",
+  },
   "brush.delete": [
     { op: () => new DeleteBrushOp() },
     {
@@ -100,7 +105,7 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
       return op;
     },
   },
-  "layer.add"      : { op: () => ToolPaths.LAYER_NEW_VECTOR },
+  "layer.add"        : { op: () => ToolPaths.LAYER_NEW_VECTOR },
   "layer.delete": [
     { op: () => ToolPaths.LAYER_DELETE },
     {
@@ -109,13 +114,13 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
       op     : () => ToolPaths.LAYER_DELETE,
     },
   ],
-  "layer.duplicate": { op: () => ToolPaths.LAYER_DUPLICATE },
-  "layer.move"     : { op: () => ToolPaths.LAYER_UP },
+  "layer.duplicate"  : { op: () => ToolPaths.LAYER_DUPLICATE },
+  "layer.move"       : { op: () => ToolPaths.LAYER_UP },
   "layer.clear": {
     prepare: (s) => s.doc.setActiveLayer(s.bottom.id),
     op     : () => ToolPaths.LAYER_CLEAR,
   },
-  "shape.add"      : { op: () => `shape.add(type=${ShapeTypes.ELLIPSE} x1=10 y1=20 x2=90 y2=60)` },
+  "shape.add": { op: () => `shape.add(type=${ShapeTypes.ELLIPSE} x1=10 y1=20 x2=90 y2=60)` },
   "shape.translate": [
     { op: (s) => TranslateShapesOp.of([s.ids[0], s.ids[2]], 7, -3) },
     {
@@ -292,9 +297,10 @@ describe("undo for every op on the stack", () => {
     const tools = s.state.tools;
     const other = tools.brushes.find((b) => b.id !== tools.activeBrush)!.id;
     tools.activeBrush = other;
-    // only a brush op sets the active brush, so for any other the choice stays
+    // only adding and deleting a brush set the active brush, so for any other the choice stays
+    const setsActive = name.startsWith("brush.add") || name.startsWith("brush.delete");
     const moved = (snap: ReturnType<typeof snapshot>) =>
-      name.startsWith("brush.") ? snap : { ...snap, activeBrush: other };
+      setsActive ? snap : { ...snap, activeBrush: other };
 
     await toolstack.redo();
     expect(snapshot(s)).toEqual(moved(after));

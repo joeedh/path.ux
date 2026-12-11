@@ -10,6 +10,8 @@ import { sampleFalloff } from "../../paint/brush/falloff";
 import { StepRadiusOp, steppedRadius } from "../../paint/ops/brush_ops";
 import { BrushTypes } from "../../paint/model/brush";
 import { paintOps } from "../../paint/ops/index";
+import { PaintMode } from "../../paint/toolmodes/paint_mode";
+import { ToolPaths } from "../../paint/core/toolpaths";
 
 // paint.stroke through the toolstack: run from points, undo, redo, cancel and refusals
 
@@ -260,7 +262,7 @@ describe("brush.step_radius", () => {
     expect(steppedRadius(250, 1)).toBe(256);
   });
 
-  test("changes the active brush and stays off the undo stack", async () => {
+  test("changes the active brush and stays off the undo stack with the switch off", async () => {
     const { state, ctx, toolstack } = setup();
     const op = new StepRadiusOp();
     op.inputs.dir.setValue(1);
@@ -269,6 +271,83 @@ describe("brush.step_radius", () => {
 
     expect(state.tools.brush.radius).toBe(14);
     expect(toolstack.length).toBe(0);
+  });
+
+  // F19: each route a key, a toolpath string or a tool made with new takes, in both positions
+  const routes: [string, (ctx: ContextLike, s: ReturnType<typeof setup>) => Promise<unknown>][] = [
+    [
+      "a hotkey",
+      async (ctx) => {
+        const key = new PaintMode()
+          .buildToolKeys()
+          .find((k) => k.action === ToolPaths.BRUSH_LARGER)!;
+        key.exec(ctx);
+        // the key's run is not awaited by exec
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      },
+    ],
+    ["a toolpath string", (ctx) => ctx.api.execTool(ctx, "brush.step_radius(dir=1)")],
+    [
+      "new",
+      (ctx, s) => {
+        const op = new StepRadiusOp();
+        op.inputs.dir.setValue(1);
+        return s.toolstack.execTool(ctx, op);
+      },
+    ],
+  ];
+
+  for (const [route, run] of routes) {
+    for (const on of [false, true]) {
+      test(`by ${route}, switch ${on ? "on" : "off"}: ${on ? "one step, undone and redone" : "no step"}`, async () => {
+        const s = setup();
+        const { state, ctx, toolstack } = s;
+        state.settings.brushUndo = on;
+        const brush = state.tools.brush;
+
+        await run(ctx, s);
+        expect(brush.radius).toBe(14);
+        expect(toolstack.length).toBe(on ? 1 : 0);
+        if (!on) {
+          return;
+        }
+
+        await toolstack.undo();
+        expect(brush.radius).toBe(12);
+        await toolstack.redo();
+        expect(brush.radius).toBe(14);
+      });
+    }
+  }
+
+  test("an undo and a redo act on the brush stepped, whichever brush is active then", async () => {
+    const { state, ctx, toolstack } = setup();
+    state.settings.brushUndo = true;
+    const [first, second] = state.tools.brushes;
+    state.tools.activeBrush = first.id;
+    const secondBefore = second.radius;
+
+    await ctx.api.execTool(ctx, "brush.step_radius(dir=1)");
+    expect(first.radius).toBe(14);
+
+    state.tools.activeBrush = second.id;
+    await toolstack.undo();
+    expect(first.radius).toBe(12);
+    expect(second.radius).toBe(secondBefore);
+
+    await toolstack.redo();
+    expect(first.radius).toBe(14);
+    expect(second.radius).toBe(secondBefore);
+  });
+
+  test("the switch read at each run decides that run alone", async () => {
+    const { state, ctx, toolstack } = setup();
+    state.settings.brushUndo = true;
+    await ctx.api.execTool(ctx, "brush.step_radius(dir=1)");
+    state.settings.brushUndo = false;
+    await ctx.api.execTool(ctx, "brush.step_radius(dir=1)");
+    expect(toolstack.length).toBe(1);
+    expect(state.tools.brush.radius).toBe(steppedRadius(14, 1));
   });
 
   test("is refused at either end of the range", () => {

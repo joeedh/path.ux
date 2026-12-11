@@ -19,14 +19,21 @@ export function steppedRadius(radius: number, dir: number) {
   return Math.min(Math.max(Math.round(next), MIN_RADIUS), MAX_RADIUS);
 }
 
-/** Makes the active brush larger or smaller by a step. Tool settings are not on the undo stack. */
+/**
+ * Makes the active brush larger or smaller by a step. It is an undo step when the user's switch
+ * "Undo brush changes" is on, and none when it is off (F19). An undo or a redo acts on the brush
+ * the first run stepped, whichever brush is active then, since choosing a brush is no step.
+ */
 export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> {
+  // the brush the first run stepped, and its radius before each run
+  brushId: number | undefined;
+  private radiusBefore = 0;
+
   static tooldef() {
     return {
       uiname     : "Brush Size",
       toolpath   : "brush.step_radius",
       description: "Make the brush larger or smaller",
-      undoflag   : UndoFlags.NO_UNDO,
       inputs: {
         dir: new IntProperty(1).ignoreLastValue(),
       },
@@ -34,9 +41,16 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
     };
   }
 
+  /** The brush a run acts on: the one the first run stepped, or else the active brush. */
+  static target(ctx: ContextLike, toolop?: ToolOp): Brush | undefined {
+    const tools = paintCtx(ctx).tools;
+    const id = (toolop as StepRadiusOp | undefined)?.brushId;
+    return id === undefined ? (tools.brush as Brush | undefined) : tools.getBrush(id);
+  }
+
   static canRun(ctx: ContextLike, toolop?: ToolOp): CanRunResult {
     // a loaded file is repaired to hold a brush, so this guards only a model built in code
-    const brush = paintCtx(ctx).tools.brush as Brush | undefined;
+    const brush = StepRadiusOp.target(ctx, toolop);
     if (brush === undefined) {
       return { reason: "There is no brush." };
     }
@@ -51,24 +65,61 @@ export class StepRadiusOp extends ToolOp<{ dir: IntProperty }, {}, ContextLike> 
     return true;
   }
 
+  // `writes` means "may change", and a step moves the undo stack when the switch is on
   static readonly availability: Record<string, Availability> = {
     "brush.step_radius(dir=1)": {
       requires: (p) => p.eq("brushAtLargest", false),
-      writes  : RADIUS,
+      writes  : terms(RADIUS, UNDO_STACK),
     },
     "brush.step_radius(dir=-1)": {
       requires: (p) => p.eq("brushAtSmallest", false),
-      writes  : RADIUS,
+      writes  : terms(RADIUS, UNDO_STACK),
     },
   };
+
+  /**
+   * Sets the instance's undo flag from the switch. The toolstack calls this on every route,
+   * just before it reads the flag (toolstack.ts:494-499), and `static invoke` it does not.
+   */
+  historyPreflight(ctx: ContextLike, action: "exec" | "fold" | "undo" | "redo" | "rerun") {
+    if (action === "exec") {
+      this.undoflag = paintCtx(ctx).settings.brushUndo ? 0 : UndoFlags.NO_UNDO;
+    }
+    return undefined;
+  }
+
+  undoPre(ctx: ContextLike) {
+    const brush = StepRadiusOp.target(ctx, this);
+    this.brushId ??= brush?.id;
+    this.radiusBefore = brush?.radius ?? 0;
+  }
+
+  calcUndoMem() {
+    return 32;
+  }
+
+  undo(ctx: ContextLike) {
+    const brush =
+      this.brushId === undefined ? undefined : paintCtx(ctx).tools.getBrush(this.brushId);
+    if (brush) {
+      brush.radius = this.radiusBefore;
+      notifyRadius(ctx, brush.id);
+    }
+  }
 
   exec(ctx: ContextLike) {
     checkAgain(this, StepRadiusOp.canRun(ctx, this));
 
-    const brush = paintCtx(ctx).tools.brush;
+    const brush = StepRadiusOp.target(ctx, this)!;
     brush.radius = steppedRadius(brush.radius, this.inputs.dir.getValue());
-    ctx.api.notifyChange("tools.brush.radius");
+    notifyRadius(ctx, brush.id);
   }
+}
+
+/** Tells the watchers of a brush's radius, by both the paths a widget can bind it through. */
+function notifyRadius(ctx: ContextLike, id: number) {
+  ctx.api.notifyChange("tools.brush.radius");
+  ctx.api.notifyChange(`tools.brushes[${id}].radius`);
 }
 
 /** What a brush op began with, which its undo puts back. */
