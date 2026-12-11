@@ -54,7 +54,7 @@ The `--app` flag, the `paint` part of `typecheck` and `gen:paths:paint` exist on
 - An op records the ids it acted on and undoes from that record.
 - An op that makes a layer or a shape keeps the ids it made, and a redo uses them again.
 - A widget that edits a layer or a shape binds to the path with the id in it, such as `doc.layers[7].opacity`, and never to a path through the active item.
-- Datapaths under `tools` and `canvas` carry `.noUndo()`.
+- Datapaths under `tools` and `canvas` carry `.noUndo()`, except a brush's own seven properties (`tools.brushes[<id>].<field>`). Those carry none: the widget that edits one takes its undo from the user setting "Undo brush changes" (`settings.brushUndo`).
 
 ## The library
 

@@ -236,7 +236,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
   - Pinned, not fixed (owner's decision): a click on the canvas takes no focus, so a typed value stays in its field unwritten, and the next key, such as B, is typed into it. Only a click that rebuilds the panel commits.
   - The library fault stays pinned in faults_pinned.spec.ts on an opacity field the test builds in the Layers editor's place. The pin first checks that the field has no helper, then sets `realtime` false on it and finds a typed key written before Enter. A flip need not mean both writers are fixed, so check the helper against the library before removing it.
 
-**F19. Brush settings undo alike (U27).** The owner decided on 2026-12-10 that it is a user setting, off by default. [Its own plan](2026-12-10-paint-app-brush-undo-setting.md) holds the design and the status.
+**F19. Brush settings undo alike (U27).** The owner decided on 2026-12-10 that it is a user setting, off by default. [Its own plan](2026-12-10-paint-app-brush-undo-setting.md) holds the design and the status. It landed on 2026-12-11.
 
 **F20. Adding and deleting a brush are undoable (U28).** M.
 

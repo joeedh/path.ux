@@ -239,5 +239,12 @@ The sections above describe the stage as it ended on 2026-12-09 and are not rewr
   - A press while an Open's file loads is dropped. A press during a Save is still taken, because the picture is already serialized by then and the flag stays set.
 - **Dropped presses (J75):** the app tells the user nothing. Nothing was built.
 - **A checker fault found on the way (J82).** A Save or an Open finishes after the file dialog is answered. Where a later input had settled before that, `conformance.declared-change` reported the late write as `violated`, though the model declares both commands as finishing later. The right result is `unverified`. It is pinned as a known fault and not fixed.
-- **U27 (F19)** is a user setting, off by default, with [its own plan](2026-12-10-paint-app-brush-undo-setting.md).
+- **U27 (F19)** is a user setting, off by default, with [its own plan](2026-12-10-paint-app-brush-undo-setting.md). It landed on 2026-12-11.
+  - Its reviews found a fault `master` already had: a drag of one falloff point sent every other point to (0,0). The curve widget is fixed.
+  - Faults of the library and the checker that it met are pinned and listed as J85 to J102 in the task list. The owner has two to decide: each curve gesture leaves two undo steps (J99), and a colour typed into the picker folds into the step before it (J98).
+- **Unattributed changes (J76)**, decided by the owner on 2026-12-11 and landed that day.
+  - Each input a `keeps` rule cannot attribute is an `unverified` finding of its own, also beside a `violated`.
+  - What took an input with no command is read three ways: known writes, known to write nothing, and unknown. A change at an unknown taker is `unverified`.
+  - The paint views gained one line, "the input names no instance", for four zoom inputs on one canvas. J96 records that one instance makes them decidable.
+- **A fault of the app found on the way (J97).** A digit typed into the read-only width or height field marked the picture unsaved. The fix and a declaration that a display writes nothing are built and reviewed on `uxmodel-display-writes`. They wait for the owner, who decides whether the fix belongs in the library.
 - **Two flaky browser tests** were found and are flaky on the stage's last commit too: the lock test of F25, since fixed, and one of tool_activity.spec.ts (J84).

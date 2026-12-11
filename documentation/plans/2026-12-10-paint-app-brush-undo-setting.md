@@ -1,6 +1,6 @@
 # Paint app: brush settings undo by a user setting (F19)
 
-Status: **being built** on `uxmodel-brush-undo`; see section 8. Date: 2026-12-10.
+Status: **landed** on `master` on 2026-12-11 (`fe39603e`, submodule `dc1f050`); see section 8. Date: 2026-12-10.
 
 The owner decided finding U27 on 2026-12-10: whether a brush's settings can be undone is a user setting. This plan is fix F19 of [the fix list](2026-12-06-paint-app-fix-list.md). It follows [stage 4](2026-12-05-paint-app-stage-4.md), whose rules about the checker still hold here.
 
@@ -145,7 +145,7 @@ The model must describe the app truthfully in both positions. No rule may report
 - The parts of the curve editor listed in section 3.3, J49 and J63.
 - A preferences window.
 - Making the choice of a brush undoable.
-- paint/CLAUDE.md says that datapaths under `tools` carry `.noUndo()`. After this change a brush's settings do not. The file is the owner's, so the coordinator asks before it changes.
+- paint/CLAUDE.md says that datapaths under `tools` carry `.noUndo()`. After this change a brush's settings do not. The file is the owner's, so the coordinator asked. The owner agreed on 2026-12-11, and the line was changed when the branch landed.
 
 ## 7. The pressure test
 
@@ -204,7 +204,9 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - The kept views were regenerated from empty trace folders, so no stale trace adds a line. The pathux barrel still has the same 619 names.
   - The check box is 22 pixels high, and `paint.target-size` reports it as it reports the other check boxes.
   - Recording policy: brush_undo.spec.ts records the tests driven by real input. The type picks (J90), the commit at a list press (J89) and the rebuild by code are run with Playwright's own `test`. J89 and J90 are pinned in playwright/paint/uxmodel_brush_pins.spec.ts, which checks its own sessions and writes no trace, and J89 also in tests/uxmodel/j89_blur_commit.test.ts.
-- [ ] 8. Review by a fresh agent, fixes, and landing.
+- [x] 8. Review by a fresh agent, fixes, and landing.
+  - Landed on 2026-12-11 after three reviews (67, 70 and 72). The coordinator then ran typecheck, the unit tests, eslint and the prose lint on each of the ten commits, and the paint browser suite at the tip: 444 passed, 3 skipped.
+  - The owner confirmed on 2026-12-11 two calls the coordinator had made: the library fix for the curve collapse, and the adapter's consequences.
   - Review 67 fixes: the curve collapse (section 3.3); falloff tests compare every point's position, alone and after another drag, with undo and redo; a test that the fields follow the chosen brush; `textOnEnter` breaks only after a commit, since the trailing break is the one a test needs; a typed value is committed before the fields are rebuilt, which removed two `conformance.presence` lines; the field writes and the rule's silences of section 4; J91 to J95.
   - Review 70 fixes:
     - A value typed into a brush field is never written to another document. New and a load count a replacement on the toolstack; a field drops a value typed before one, and a step asked for before one is refused at its preflight (paint/core/toolstack.ts, paint/editors/typed_number.ts). Master does not have the fault.
