@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { UndoFlags, type ContextLike, type ToolOp } from "path.ux";
+import { UndoFlags, Vector4, type ContextLike, type ToolOp } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
+import { setPathValueUndo } from "../../scripts/core/base/ui_base_datapath";
 import { PaintAppState } from "../../paint/core/appstate";
 import { setClipboardBackend, writeShapes } from "../../paint/core/clipboard";
 import { ToolPaths } from "../../paint/core/toolpaths";
@@ -309,4 +310,89 @@ describe("undo for every op on the stack", () => {
     await toolstack.undo();
     expect(snapshot(s)).toEqual(moved(before));
   });
+});
+
+// F19: with the switch on, a brush field's write is a DataPathSetOp, which keeps the path and
+// resolves it again at undo time; the fields bind by id, so the step lands on its own brush
+describe("a brush setting edited through a field, with the switch on", () => {
+  let edits = 0;
+
+  /** Writes `value` at `path` as a field does, each write a step of its own. */
+  async function edit(s: Setup, path: string, value: unknown) {
+    // the members setPathValueUndo reads off a widget; a new generation each time is a break
+    const widget = {
+      _id             : 1,
+      ctx             : s.ctx,
+      pathUndoGen     : ++edits,
+      getAttribute    : () => null,
+      pathSocketUpdate: () => {},
+    };
+    await setPathValueUndo(widget as never, s.ctx, path, value);
+  }
+
+  const settingCases: [string, (s: Setup) => unknown, (s: Setup) => unknown][] = [
+    ["radius", () => 40, () => 60],
+    ["name", () => "Soft", () => "Hard"],
+    ["color", () => new Vector4([1, 0, 0, 1]), () => new Vector4([0, 0, 1, 1])],
+    [
+      "falloff",
+      (s) => {
+        const curve = s.state.tools.brush.falloff.copy();
+        (curve.generators.active as unknown as { deg: number }).deg = 2;
+        return curve;
+      },
+      (s) => {
+        const curve = s.state.tools.brush.falloff.copy();
+        (curve.generators.active as unknown as { deg: number }).deg = 1;
+        return curve;
+      },
+    ],
+  ];
+
+  for (const [name, first, second] of settingCases) {
+    test(`${name}: edit, edit again, then undo and redo both, holding nothing live`, async () => {
+      const s = setup();
+      s.state.settings.brushUndo = true;
+      const id = s.state.tools.activeBrush;
+      const path = `tools.brushes[${id}].${name}`;
+      const toolstack = s.state.toolstack;
+
+      const before = snapshot(s);
+      const firstValue = first(s);
+      await edit(s, path, firstValue);
+      const once = snapshot(s);
+      const secondValue = second(s);
+      await edit(s, path, secondValue);
+      const twice = snapshot(s);
+      expect(once).not.toEqual(before);
+      expect(twice).not.toEqual(once);
+      expect(toolstack.length).toBe(2);
+
+      for (const op of [toolstack[0], toolstack[1]]) {
+        expect(heldLive(op, s)).toEqual([]);
+      }
+      // an edit in place, as the curve editor's routes of J87 make, must not reach what the ops
+      // keep; it would if the brush held an op's value rather than a copy of it
+      const brush = s.state.tools.getBrush(id)!;
+      if (name === "color") {
+        brush.color.loadXYZW(0.5, 0.5, 0.5, 1);
+      } else if (name === "falloff") {
+        (brush.falloff.generators.active as unknown as { deg: number }).deg = 4;
+      }
+
+      // choosing another brush is no undo step; the undo lands on the edited one
+      const other = s.state.tools.brushes.find((b) => b.id !== id)!.id;
+      s.state.tools.activeBrush = other;
+      const chosen = (snap: ReturnType<typeof snapshot>) => ({ ...snap, activeBrush: other });
+
+      await toolstack.undo();
+      expect(snapshot(s)).toEqual(chosen(once));
+      await toolstack.undo();
+      expect(snapshot(s)).toEqual(chosen(before));
+      await toolstack.redo();
+      expect(snapshot(s)).toEqual(chosen(once));
+      await toolstack.redo();
+      expect(snapshot(s)).toEqual(chosen(twice));
+    });
+  }
 });

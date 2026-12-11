@@ -141,6 +141,35 @@ describe("doc.unsaved", () => {
     expect(unsaved()).toBe(false);
   });
 
+  // F19: with the switch off a brush field writes directly, as above; with it on the field writes
+  // through an undoable set, which marks the picture edited, and an undo leaves the mark as an
+  // undone stroke does. The field decides that, so this writes as such a field does
+  test("an undoable write of a brush setting, as a field makes with the switch on, sets it, and its undo leaves it set", async () => {
+    const { state, ctx, unsaved } = app();
+    const radius = `tools.brushes[${state.tools.activeBrush}].radius`;
+    await state.toolstack.foldOrExec(
+      ctx,
+      getDataPathToolOp().create(ctx, radius, 30, "t") as ToolOp
+    );
+    expect(state.toolstack.length).toBe(1);
+    expect(unsaved()).toBe(true);
+    await state.toolstack.undo();
+    expect(state.api.getValue(ctx, radius)).toBe(12);
+    expect(unsaved()).toBe(true);
+  });
+
+  test("brush.step_radius sets it in both positions, and its reverse leaves it set", async () => {
+    for (const on of [false, true]) {
+      const { state, run, unsaved } = app();
+      state.settings.brushUndo = on;
+      await run("brush.step_radius(dir=1)");
+      expect(unsaved()).toBe(true);
+      await run("brush.step_radius(dir=-1)");
+      // a tool run marks the picture edited whether or not it is a step, as it did before F19
+      expect(unsaved()).toBe(true);
+    }
+  });
+
   test("New clears it", async () => {
     const { state, run, unsaved } = app();
     await run("layer.add(type='RASTER')");

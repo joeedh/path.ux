@@ -183,6 +183,10 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - **A tool may set its instance flag in `historyPreflight(ctx, "exec")`.** Every push goes through the toolstack's `_execTool`, which calls it just before it reads the flag (toolstack.ts:494-498): `execTool`, `foldOrExec` when it does not fold, and both branches of `execOrRedo`. No library hook was needed. tests/paint/stroke.test.ts runs the tool by a hotkey, by a string and by `new`, in each position.
   - The op keeps the id of the brush its first run stepped and acts on it at undo and redo, and `canRun` reads that brush too. A redo is `undoPre` and `exec` again, so the first run's id is kept with `??=`.
   - The run and the undo notify `tools.brush.radius` and `tools.brushes[<id>].radius`.
-- [ ] 6. Brush add and delete, undo-all and unsaved work, in both positions.
+- [x] 6. Brush add and delete, undo-all and unsaved work, in both positions.
+  - tests/paint/brush_undo.test.ts holds the three orders of section 3.6, which pass with the ops as they are.
+  - tests/paint/undo_all.test.ts edits the radius, the name, the colour and the falloff twice each, edits the brush in place, chooses another brush, then undoes and redoes both. Without the copying of section 3.2 the colour and falloff cases fail.
+  - **`brush.step_radius` marks the picture edited in both positions**, since any tool run does, as it did before. tests/paint/unsaved.test.ts says so, with a case for a field edit with the switch on.
+  - stroke.test.ts, unsaved_open.test.ts and notification.test.ts needed no change: the paths they read through `tools.brush` still resolve.
 - [ ] 7. The model: the terms, the nodes' writes, the restated rule, the sessions and the kept views.
 - [ ] 8. Review by a fresh agent, fixes, and landing.

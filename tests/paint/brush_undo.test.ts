@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type ContextLike } from "path.ux";
+import { getDataPathToolOp, type ContextLike, type ToolOp } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
@@ -170,5 +170,62 @@ describe("brush.add and brush.delete on the undo stack (F20)", () => {
     const curve = JSON.stringify(brush.falloff.toJSON()).length * 2;
     expect(shortMem).toBeGreaterThan(curve);
     expect(long.calcUndoMem() - shortMem).toBe((brush.name.length - name.length) * 2);
+  });
+});
+
+// F19: with the switch "Undo brush changes" on, a brush field's edit is an undoable write that
+// names the brush by id. The field decides that, not the stack, so these write as such a field
+// does, and the orders below mix it with an add and a delete
+describe("undoable brush edits, as a field makes them with the switch on, around brush.add and brush.delete", () => {
+  /** Writes `value` at the setting `field` of the brush `id`, as a field does: one step. */
+  async function edit(s: Setup, id: number, field: string, value: unknown) {
+    const path = `tools.brushes[${id}].${field}`;
+    const op = getDataPathToolOp().create(s.ctx, path, value, `edit ${s.stack.length}`) as ToolOp;
+    await s.stack.foldOrExec(s.ctx, op);
+  }
+
+  test("add, edit, undo twice, redo twice: the brush is back with the edit", async () => {
+    const s = setup();
+    await s.stack.execTool(s.ctx, new AddBrushOp());
+    const added = s.tools.activeBrush;
+    await edit(s, added, "radius", 77);
+
+    await s.stack.undo();
+    expect(s.tools.getBrush(added)!.radius).not.toBe(77);
+    await s.stack.undo();
+    expect(s.tools.getBrush(added)).toBeUndefined();
+
+    await s.stack.redo();
+    await s.stack.redo();
+    expect(s.tools.activeBrush).toBe(added);
+    expect(s.tools.getBrush(added)!.radius).toBe(77);
+  });
+
+  test("edit, delete, undo twice: the brush is back with the value from before the edit", async () => {
+    const s = setup();
+    const id = s.tools.activeBrush;
+    const before = s.tools.brush.radius;
+    await edit(s, id, "radius", 77);
+    await s.stack.execTool(s.ctx, new DeleteBrushOp());
+    expect(s.tools.getBrush(id)).toBeUndefined();
+
+    await s.stack.undo();
+    expect(s.tools.getBrush(id)!.radius).toBe(77);
+    await s.stack.undo();
+    expect(s.tools.getBrush(id)!.radius).toBe(before);
+  });
+
+  test("edit brush A, choose brush B, undo: A's value goes back and B's does not change", async () => {
+    const s = setup();
+    const [a, b] = s.tools.brushes;
+    s.tools.activeBrush = a.id;
+    const aBefore = a.radius;
+    const bBefore = b.radius;
+    await edit(s, a.id, "radius", 77);
+
+    s.tools.activeBrush = b.id;
+    await s.stack.undo();
+    expect(s.tools.getBrush(a.id)!.radius).toBe(aBefore);
+    expect(s.tools.getBrush(b.id)!.radius).toBe(bBefore);
   });
 });
