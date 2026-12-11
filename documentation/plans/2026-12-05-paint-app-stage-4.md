@@ -1,6 +1,6 @@
 # Paint app stage 4: the UX model on the desktop app
 
-Status: **done on 2026-12-09.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Steps 4.10 and 4.11 are done too, so the stage is done. One fix, F19, waits for the owner. Date: 2026-12-05.
+Status: **done on 2026-12-09.** Pressure-tested on 2026-12-05, and the owner decided section 4 the same day. Steps 4.0 to 4.4 are done, which is slice A. Slice B's steps 4.5 to 4.9 are done too. Steps 4.10 and 4.11 are done too, so the stage is done. The owner decided the open items on 2026-12-10, and [the record](2026-12-05-paint-app-stage-4-record.md) says in its last section what followed. Date: 2026-12-05.
 
 - This is the detailed plan that stage 4 of [the integration plan](2026-12-04-paint-app-integration.md) asks for.
 - It carries out group C of [the task list](ux-model-lint-tasklist.md) against the paint app, and tasks B6 and B7 with it.
@@ -227,15 +227,15 @@ What the planning session expects, corrected by the pressure test, to be checked
   - [x] Group 6, landed 2026-12-09: New and Open ask before they throw away unsaved work.
     - The planned flag was too narrow. A stroke, a shape drag, a selection and a brush setting would each have gone unnoticed.
     - The view is not protected: pan, zoom and the layout do not count as unsaved work, though a save writes them.
-    - Save does not clear the flag, because the library gives no signal that a save has finished (J68). New asks again after a Save, and the question is worded so that it stays true.
+    - Save does not clear the flag, because the library gives no signal that a save has finished (J68). New asks again after a Save, and the question is worded so that it stays true. The hook landed on 2026-12-10, and a Save now clears the flag.
     - The model cannot state the question (J69). Five tools are pinned as adapter issues.
     - `violated` went from 18 to 20 and from 7 to 9. The two new results in each view come from a new session with a second pointer, the fault that group 7 fixes.
   - [x] Groups 7 and 8, landed 2026-12-09 on one branch, because group 8 is one fix. `violated` went from 20 to 11 and from 9 to 1.
     - A press on a canvas starts nothing while a gesture runs on any canvas, while the toolstack's lock is held, or while the question before New or Open is up. The model says it with a fact of the press, and a probe in the app reads that fact its own way so that the two can disagree.
     - A second pointer's press, moves and release change nothing, and the first gesture ends as it would alone.
     - The whole layer row takes the double-click that renames a layer, and a press outside the name field ends the rename.
-    - Pinned and not fixed: a Save and an Open's load hold no lock, so a press during either still starts a stroke (J72), and a wheel over another canvas during a gesture still zooms it (J73).
-    - The 11 results left are the review's findings about look, which wait for a later pass, and U27, which waits for the owner.
+    - Pinned and not fixed: a Save and an Open's load hold no lock, so a press during either still starts a stroke (J72; a press during a load is dropped since 2026-12-10), and a wheel over another canvas during a gesture still zooms it (J73).
+    - The 11 results left are the review's findings about look, which wait for a later pass, and U27, which waited for the owner and now has [its own plan](2026-12-10-paint-app-brush-undo-setting.md).
 - [x] Run again after each group. A fix that makes a rule pass also has to make the scripted session for that finding come out right. The views were built twice after each group and compared.
 - [x] Record each change the app needed only so that it could be described, apart from the fixes. They are in the fix list, under that heading.
 

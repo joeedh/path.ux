@@ -229,3 +229,15 @@ What that says about the work:
   - **A command's three routes** were compared on two controls, since a hotkey is no control.
   - **A shape's target size** is measured and in no rule (J16).
 - **A slot that one mode owns.** A planted reset of the brush on the way back into paint mode is `violated`. After an undo that wrote the brush in the other mode, the same reset is `unverified`, and it is `violated` again at the next leave and return (J61).
+
+## 11. After the record
+
+The sections above describe the stage as it ended on 2026-12-09 and are not rewritten. The owner decided the open items on 2026-12-10.
+
+- **The two library hooks landed** (J68, J72): `AppState.fileSaved` and `AppState.fileLoading`.
+  - A Save clears the unsaved flag, but only when nothing changed between the save's snapshot and its write. New and Open then ask nothing. This fixes U38 in full, which section 4 counts as fixed in part.
+  - A press while an Open's file loads is dropped. A press during a Save is still taken, because the picture is already serialized by then and the flag stays set.
+- **Dropped presses (J75):** the app tells the user nothing. Nothing was built.
+- **A checker fault found on the way (J82).** A Save or an Open finishes after the file dialog is answered. Where a later input had settled before that, `conformance.declared-change` reported the late write as `violated`, though the model declares both commands as finishing later. The right result is `unverified`. It is pinned as a known fault and not fixed.
+- **U27 (F19)** is a user setting, off by default, with [its own plan](2026-12-10-paint-app-brush-undo-setting.md).
+- **Two flaky browser tests** were found and are flaky on the stage's last commit too: the lock test of F25, since fixed, and one of tool_activity.spec.ts (J84).
