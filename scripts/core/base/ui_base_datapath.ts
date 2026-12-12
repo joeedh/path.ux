@@ -18,6 +18,15 @@ import type { UIBase } from "../ui_base";
 
 type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
 
+/**
+ * Whether `path` resolves to a property flagged `READ_ONLY`. A widget's edit of one builds no
+ * step and writes nothing, since the data API would only refuse it.
+ */
+function isReadOnlyPath<CTX extends ContextLike>(ctx: CTX, path: string): boolean {
+  const prop = ctx.api.resolvePath(ctx, path)?.prop;
+  return prop !== undefined && (prop.flag & PropFlags.READ_ONLY) !== 0;
+}
+
 export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
   ctx: CTX,
@@ -28,7 +37,7 @@ export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
 
   const mass_set_path = elem.getAttribute("mass_set_path");
 
-  if (ctx.api.getValue(ctx, path) === val) {
+  if (isReadOnlyPath(ctx, path) || ctx.api.getValue(ctx, path) === val) {
     return;
   }
 
@@ -266,6 +275,10 @@ export function setPathValue<T = unknown, CTX extends ContextLike = ContextLike>
   val: T
 ): void {
   elem.pathSocketUpdate(ctx, path);
+
+  if (isReadOnlyPath(ctx, path)) {
+    return;
+  }
 
   if (elem.useDataPathUndo) {
     // The undo path runs on the toolstack, so it outlives this call. Push and pop
