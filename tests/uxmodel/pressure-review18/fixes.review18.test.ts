@@ -1,5 +1,7 @@
 // Review 18 probes: neighbours of the review 17 fixes
 import { appendFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, rulesFor, type Finding } from "../../../scripts/uxmodel/check";
 import { makeSplitApp, V, ZoomReset } from "../../../scripts/uxmodel/mockapps/diagram_split";
@@ -11,7 +13,7 @@ import { type TraceEvent } from "../../../scripts/uxmodel/trace";
 import { bool } from "../../../scripts/uxmodel/types";
 import { appOf, Probe } from "../probe";
 
-const LOG = "C:/Users/joeed/AppData/Local/Temp/claude/s/344099732144/scratchpad/probe18.log";
+const LOG = join(tmpdir(), "probe18.log");
 const say = (...parts: unknown[]) =>
   appendFileSync(LOG, parts.map(String).join(" ") + String.fromCharCode(10));
 const line = (f: Finding) =>

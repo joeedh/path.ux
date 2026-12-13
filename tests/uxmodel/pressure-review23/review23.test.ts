@@ -1,5 +1,7 @@
 // Review 23 probes: refusal writes, and terms derived from left-out terms
 import { appendFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { check, rulesFor } from "../../../scripts/uxmodel/check";
@@ -14,7 +16,7 @@ import { bool } from "../../../scripts/uxmodel/types";
 import { appOf, Probe } from "../probe";
 import { line } from "../traceforms/forms";
 
-const LOG = "C:/Users/joeed/AppData/Local/Temp/claude/s/344099732144/scratchpad/probe23.log";
+const LOG = join(tmpdir(), "probe23.log");
 const say = (...parts: unknown[]) =>
   appendFileSync(LOG, parts.map(String).join(" ") + String.fromCharCode(10));
 
@@ -101,11 +103,11 @@ describe("review23 3: a definition over one listed and one other term", () => {
     const d = state("r23.d", bool);
     const doc = { x: false, y: false };
     const Lock = tool({
-      id: "lock",
-      name: "Lock",
-      writes: [],
+      id      : "lock",
+      name    : "Lock",
+      writes  : [],
       requires: eq(x, true),
-      run: () => {},
+      run     : () => {},
     });
     const app = appOf(
       doc,
