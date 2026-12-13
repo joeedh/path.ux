@@ -471,7 +471,14 @@ Fifteen findings, each checked against the code and folded in:
     the field directly, which skipped a custom setter and notified no watcher. A bit or item of
     one still takes the direct route, and now notifies too.
   - tests/curveDatapath.test.ts, 16 cases.
-- [ ] 4. The bspline split and the ops module (submodule).
+- [x] 4. The bspline split and the ops module (submodule).
+  - The ops are in curve/curve1d_bspline_ops.ts, which curve1d_all.ts re-exports.
+  - `SplineTemplates`, `RecalcFlags` and the interfaces the curve and its tools share are in
+    curve/curve1d_bspline_shared.ts, which nothing re-exports. bspline re-exports
+    `SplineTemplates` under its old name, so the barrel is unchanged.
+  - The ops import the curve classes as types only, so the two modules have no runtime cycle.
+  - curve1d_bspline.ts is 48 KB after this stage. It falls under 35 KB when stage 5 moves the
+    GUI code out.
 - [ ] 5. Editors in path.ux, the widget rewrite, the unbound widget, and the deprecated fallbacks.
 - [ ] 6. Gestures, hover, keys, J92 and J93.
 - [ ] 7. Paint: the J87 pins become regression tests, inner writes are checked to be charged to

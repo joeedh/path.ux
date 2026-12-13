@@ -5,11 +5,11 @@ import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 import { Curve1D } from "../scripts/path-controller/curve/curve1d";
+import { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
 import {
-  BSplineCurve,
   BSplineTransformOp,
   Curve1dBSplineResetOp,
-} from "../scripts/path-controller/curve/curve1d_bspline";
+} from "../scripts/path-controller/curve/curve1d_bspline_ops";
 import { UndoFlags } from "../scripts/path-controller/toolsys/toolop";
 import { CurveFlags } from "../scripts/path-controller/curve/curve1d_base";
 import { iconmanager, UIBase } from "../scripts/core/ui_base";
