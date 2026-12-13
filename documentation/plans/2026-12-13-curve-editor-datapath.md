@@ -28,12 +28,12 @@
 
 The owner approved D1 to D7 on 2026-12-13, with these notes:
 
-- **D1:** zoom does not have to be undoable.
-- **D4:** a local context that holds only the curve was suggested, to be investigated first.
-  Section 7 records the investigation, and the plan now uses that local context.
-- **D6:** copy-on-write semantics apply to almost all tool properties, so a whole-curve write is
-  correct.
-- The break in the GUI members of the built-in curve types is accepted.
+- The owner noted for D1 that zoom does not have to be undoable.
+- For D4 the owner suggested a local context that holds only the curve, to be investigated
+  first. Section 7 records the investigation, and the plan now uses that local context.
+- For D6 the owner noted that copy-on-write semantics apply to almost all tool properties, so a
+  whole-curve write is correct.
+- The owner accepted the break in the GUI members of the built-in curve types.
 
 - **D1. Zoom is view state.** The widget holds the zoom, seeded from the curve's `uiZoom` when
   it first binds, and never writes it back. Zoom is no undo step and does not change the curve.
@@ -68,9 +68,12 @@ A new module, `curve/curve1d_api.ts`, maps the curve classes onto `DataStruct`s.
 and imports nothing from path.ux.
 
 - **`Curve1D`:**
-  - `generatorType` is the enum built by `makeGenEnum`, whose values are typeName strings
-    (curve1d_utils.ts:15). It is written through a custom get/set that calls `setGenerator`, which
-    accepts a name or a typeName.
+  - `generatorType` is an enum whose values are indices into `CurveConstructors`, with each
+    type's `name` as its key. `makeGenEnum`'s values are typeName strings
+    (curve1d_utils.ts:15), which the enum machinery's number handling (`values[...]`, the bit
+    tests) does not expect. A custom get/set reads the active generator's index and calls
+    `setGenerator`. The getter rebuilds the items if a curve type was registered after the api
+    was built.
   - `xRange` and `yRange` are vec2, and `clipToRange` is a bool.
   - `uiZoom` is not mapped (D1).
   - `active` is a `dynamicStruct`. The resolver reads `obj[dpath.path]` literally
@@ -107,16 +110,17 @@ and imports nothing from path.ux.
   Sections 3 and 5 read these fields.
 - **The enclosing property's `NO_UNDO` reaches the widget.** Today only `Container.prop` reads
   `NO_UNDO`, at build time (container_prop.ts:54), and `DataPathSetOp` never does. So:
-  - the resolver reports the flag on a per-resolution copy of the sub-property. The structs are
-    shared across the api, and flagging the shared property would leak the flag to every curve.
-    The resolver already mutates `uiname` on shared properties (controller.ts:1231); this does
-    not copy that pattern.
-  - `Container.prop` reads it from the result as it reads it for any property.
+  - `Container.prop` reads `NO_UNDO` from the result's enclosing property as well as from the
+    sub-property itself. The structs are shared across the api, so the flag is never written onto
+    a sub-property, where it would leak to every curve.
+  - The plan first proposed a per-resolution copy of the sub-property. The check in
+    `Container.prop` does the same job without copying.
 - **Each api registers the curve structs lazily**, the first time it resolves through a curve
   property. That keeps the rule that a `DataAPI` owns every struct it maps, without asking every
   app to call a define function. `defineCurve1DAPI(api)` is also exported.
 - **`gen:paths`.** The walker stops at a property (datapath-walker.mjs:124-133), so it learns the
-  curve hop too. The `example/` app calls `defineCurve1DAPI` to exercise it.
+  curve hop too. It walks into every curve property, through `api.propertyStruct`, because such
+  paths resolve at runtime whether or not the app called `defineCurve1DAPI`.
 - **Mass set.** A member whose active generator is of another type has no such sub-path, and is
   skipped (controller.ts:1166-1175), as any mass set skips a member that does not resolve.
 - **A known limit.** An undo of `<curve>.active.deg` resolves the path at undo time. If the type
@@ -453,8 +457,20 @@ Fifteen findings, each checked against the code and folded in:
 - [x] 1. Plan written, reviewed by pathux-uxmodel-designer, and pressure-tested by a fresh agent.
 - [x] 2. The owner approves D1 to D7 (2026-12-13). D4 changed to a local context after
       investigation.
-- [ ] 3. Curve structs, the resolver rule, flag carry-down, change callbacks and the enum undo
+- [x] 3. Curve structs, the resolver rule, flag carry-down, change callbacks and the enum undo
       notification, with tests (submodule commit, then the gitlink).
+  - The hook is general: `registerPropertyStruct(propType, build)` in
+    controller/property_structs.ts, with `DataAPI.propertyStruct(type)` building and caching
+    per api. Neither the registry nor `fireEnclosingChange` reaches the barrel.
+  - The barrel gains `defineCurve1DAPI` and the type `EnclosingProperty`, the new
+    `ResolvePathResult.enclosing` field's type (tests/fixtures/barrel-surface.json).
+  - Each path recomputes in a custom setter rather than a change callback, because
+    `DataPathSetOp.create` copies a property's change callbacks onto its own copy and fires them
+    before the write.
+  - `DataPathSetOp.undo` now sends a whole enum or flag value through `setValue`. Before, it wrote
+    the field directly, which skipped a custom setter and notified no watcher. A bit or item of
+    one still takes the direct route, and now notifies too.
+  - tests/curveDatapath.test.ts, 16 cases.
 - [ ] 4. The bspline split and the ops module (submodule).
 - [ ] 5. Editors in path.ux, the widget rewrite, the unbound widget, and the deprecated fallbacks.
 - [ ] 6. Gestures, hover, keys, J92 and J93.

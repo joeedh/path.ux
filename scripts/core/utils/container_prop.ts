@@ -51,7 +51,10 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
     throw new DataPathError(`Unknown property at path "${fullpath}"${detail}`);
   }
   const prop = rdef.prop as ToolPropertyTypes;
-  const useDataPathUndo = self.useDataPathUndo && !(prop.flag & PropFlags.NO_UNDO);
+  // a path below a property (a curve's degree) makes no step where the property makes none
+  const enclosingNoUndo = (rdef.enclosing?.prop.flag ?? 0) & PropFlags.NO_UNDO;
+  const useDataPathUndo =
+    self.useDataPathUndo && !(prop.flag & PropFlags.NO_UNDO) && !enclosingNoUndo;
 
   const uiName = prop.uiname ?? ToolProperty.makeUIName(prop.apiname ?? inpath);
 

@@ -129,6 +129,15 @@ function walkStruct(api, struct, prefix, depth, opts, out, visited) {
           indexed: prefix.includes("["),
           ...readPropMeta(dpath.data),
         });
+
+        // a property whose value has a struct of its own (a curve) continues into it
+        const sub =
+          typeof api.propertyStruct === "function"
+            ? api.propertyStruct(dpath.data?.type)
+            : undefined;
+        if (sub && !visited.has(sub) && depth + 1 <= opts.maxDepth) {
+          walkStruct(api, sub, path, depth + 1, opts, out, new Set(visited).add(sub));
+        }
         break;
       }
 
