@@ -246,5 +246,5 @@ The sections above describe the stage as it ended on 2026-12-09 and are not rewr
   - Each input a `keeps` rule cannot attribute is an `unverified` finding of its own, also beside a `violated`.
   - What took an input with no command is read three ways: known writes, known to write nothing, and unknown. A change at an unknown taker is `unverified`.
   - The paint views gained one line, "the input names no instance", for four zoom inputs on one canvas. J96 records that one instance makes them decidable.
-- **A fault of the app found on the way (J97).** A digit typed into the read-only width or height field marked the picture unsaved. The fix and a declaration that a display writes nothing are built and reviewed on `uxmodel-display-writes`. They wait for the owner, who decides whether the fix belongs in the library.
+- **A fault found on the way (J97), fixed in the library.** A digit typed into the read-only width or height field marked the picture unsaved. By the owner's choice the fix is in the library: an edit of a read-only property builds no step and throws nothing. The adapter declares that a display writes nothing. Landed on 2026-12-12 (`91641fc7`) after review 74.
 - **Two flaky browser tests** were found and are flaky on the stage's last commit too: the lock test of F25, since fixed, and one of tool_activity.spec.ts (J84).
