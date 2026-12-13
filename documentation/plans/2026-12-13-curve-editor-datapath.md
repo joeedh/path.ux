@@ -24,9 +24,16 @@
   comes from the property and the widget's `toolUndo`. The gesture commit is still a curve tool
   the widget runs, and undoability that depends on a setting is J88, which stays open.
 
-## Owner's decisions to approve
+## Owner's decisions
 
-These are policy calls. The rest of the plan assumes the answer given here.
+The owner approved D1 to D7 on 2026-12-13, with these notes:
+
+- **D1:** zoom does not have to be undoable.
+- **D4:** a local context that holds only the curve was suggested, to be investigated first.
+  Section 7 records the investigation, and the plan now uses that local context.
+- **D6:** copy-on-write semantics apply to almost all tool properties, so a whole-curve write is
+  correct.
+- The break in the GUI members of the built-in curve types is accepted.
 
 - **D1. Zoom is view state.** The widget holds the zoom, seeded from the curve's `uiZoom` when
   it first binds, and never writes it back. Zoom is no undo step and does not change the curve.
@@ -40,8 +47,9 @@ These are policy calls. The rest of the plan assumes the answer given here.
   `evaluate` (curve1d.ts:408, :422), so it changes the curve's output.
 - **D3. A step is made only if the enclosing curve property allows undo and the widget's
   `toolUndo` is true.** A write below `st.curve1d("quiet").noUndo()` is never a step.
-- **D4. An unbound widget writes its own curve directly**, through a private api (section 7). Its
-  public contract is unchanged: `value` (get and set), `getValue`/`setValue`, and `on_change`.
+- **D4. An unbound widget binds to a local context that holds only its own curve** (section 7).
+  Its writes leave no undo history. Its public contract is unchanged: `value` (get and set),
+  `getValue`/`setValue`, and `on_change`.
 - **D5. `on_change` keeps today's counts.** It fires synchronously at each change the widget
   sees in its curve: each move of a drag, and each datapath write. The drag test's counts stay
   `[0, 1, 2, 2]`. Every call passes `widget.value`, which is now the bound curve itself, not a
@@ -214,23 +222,58 @@ and imports nothing from path.ux.
 
 ### 7. An unbound widget
 
-A curve widget with no `datapath` has no path in the app's api. It gives itself a private one
-(D4).
+A curve widget with no `datapath` has no path in the app's api. It binds its editor to a local
+context that holds only its own curve (D4). The editor then has one code path for bound and
+unbound widgets.
 
-- **A private api** maps one object holding the widget's own curve as `curve`. The curve structs
-  are registered on it, as on any api.
-- **A ctx proxy** over the widget's host ctx overrides only `api`. Everything else the editor's
-  widgets and ops need comes from the host ctx: `screen` for tooltips, copy and paste and pointer
-  capture (ui_base_tooltips.ts:132,157, ui_base_modal.ts:203, toolop.ts:1009), `toLocked`
-  (toolstack.ts:513), and the `toolstack`.
-- **No history.** An unbound widget's `toolUndo` is false and its controls'
-  `useDataPathUndo` is false. Its controls write with a direct `api.setValue`, and its gesture ops
-  run `NO_UNDO`, so the host toolstack keeps none of them (toolstack.ts:498-511).
-- **The ctx cascade.** A ctx set on a `UIBase` overwrites the ctx of every descendant
-  (ui_base.ts:465, ui_base_props.ts:129-135), and the screen sets it on every frame
-  (FrameManager.ts:283-291). So the widget puts the proxy back on its editor's container whenever
-  its own ctx is set.
-- `widget.value = curve` loads into the private curve. `on_change` fires as D5 says.
+- **`LocalCurveContext`** is a small class in `scripts/widgets/curve1d/`. Its module is imported
+  by the widget but not re-exported, so the class does not reach the `pathux` barrel. Its
+  members:
+  - `curve` is the widget's own curve;
+  - `api` is one `DataAPI` shared by every local context. It maps `LocalCurveContext` with
+    `curve1d("curve")` as its root, and gets the curve structs as any api does. It is built
+    lazily, once, with `updateToolSysAPI`, so `curve1d.*` toolpaths resolve. One api for all
+    unbound widgets avoids building a tool-defaults tree for each widget;
+  - `toolstack` is a `ToolStack` of the context's own;
+  - `screen` is a getter that returns the host ctx's screen. It serves tooltips, copy and paste,
+    and a modal op's pointer capture (ui_base_tooltips.ts:132,157, ui_base_modal.ts:203,
+    toolop.ts:1009);
+  - `toLocked()` returns the context itself;
+  - `state` is an empty object.
+- **No history.** An unbound widget's `toolUndo` is false, so its controls'
+  `useDataPathUndo` is false and its gesture ops run `NO_UNDO`. Its toolstack therefore never
+  holds an op (toolstack.ts:498-511). A local undo history would be unreachable, since Ctrl+Z
+  goes to the app's toolstack.
+- **The ctx cascade.**
+  - `setCtx` overwrites the ctx of every child widget (ui_base_props.ts:129-135).
+  - The screen's walk sets a widget's ctx only where it is the old ctx or undefined
+    (FrameManager.ts:283-291). That walk skips the editor's subtree, but it reaches the curve
+    widget itself, whose `setCtx` would then overwrite the subtree.
+  - So `Curve1DWidget` overrides `set ctx`. It passes the host ctx to its own rows and the local
+    context to the editor's container.
+- **Path watchers.** pathwatch keys its watchers by path string across all apis
+  (pathwatch.ts:62), so a write to `curve.active.deg` in one local context also wakes the
+  watchers of every other unbound widget. Each one re-reads its own curve, finds no change and
+  does nothing. The cost is a wake, not a wrong value. A test holds that two unbound widgets do
+  not disturb each other.
+- `widget.value = curve` loads into the local curve. `on_change` fires as D5 says.
+
+**Investigation (2026-12-13).** The local context costs about as much as the alternative, and is
+more robust:
+
+- **The proxy over the host ctx that this plan first proposed is fragile.**
+  - The toolstack runs every op with `ctx.toLocked()` (toolstack.ts:513).
+  - A host's `toLocked` may build a new locked ctx from the host's own class or overlays
+    (context.ts:220, contextProxy.ts), which drops a proxy's `api`.
+  - The curve ops would then resolve `dataPath` against the app's api, and fail.
+- **A local context has no such dependency.** Its `toLocked` is its own, and it borrows only
+  `screen` from the host.
+- **The context is small.** tests/curveToolUndo.test.ts already builds an equivalent one
+  (`Ctx`, `buildAPI`) in about 30 lines.
+- **Each of the two options must fix the ctx cascade.** The override of `set ctx` is the same
+  work in both.
+- **Direct writes with no path, the other alternative, would give every editor two modes.**
+  That is the duplication this plan removes.
 
 ### 8. The uxmodel adapter
 
@@ -307,8 +350,9 @@ A curve widget with no `datapath` has no path in the app's api. It gives itself 
   - the curve structs are registered once per api, and two apis do not share one;
   - a Degree drag does not rebuild the editor;
   - hover does not change the curve or its `equals`;
-  - an unbound widget's controls write its private curve, leave nothing on the host toolstack,
-    and keep the proxy ctx after its host ctx is set again;
+  - an unbound widget's controls and gestures write its local curve, and leave nothing on either
+    toolstack. Its editor keeps the local context after the host ctx is set again, through the
+    widget and through the screen's walk. Two unbound widgets do not disturb each other;
   - pointercancel and Escape end the drag with `fastmode` off. X and Delete delete the hovered
     point;
   - the barrel's sorted `Object.keys()` of dist/pathux.js, diffed against a baseline taken before
@@ -377,7 +421,8 @@ Fifteen findings, each checked against the code and folded in:
 - **Blockers:**
   - the adapter change above;
   - the private root, whose ctx the cascade would overwrite, and which assumed a toolstack mode
-    that does not exist. Section 7 is now a ctx proxy with direct writes.
+    that does not exist. Section 7 first became a ctx proxy. After the owner's D4 note, it became
+    a local context, because a host's `toLocked` can drop a proxy's `api`.
 - **Resolver and notification:**
   - `active` cannot be a dynamicStruct onto a dotted path;
   - the resolve result has no enclosing-curve fields;
@@ -406,7 +451,8 @@ Fifteen findings, each checked against the code and folded in:
 ## Status
 
 - [x] 1. Plan written, reviewed by pathux-uxmodel-designer, and pressure-tested by a fresh agent.
-- [ ] 2. The owner approves D1 to D7.
+- [x] 2. The owner approves D1 to D7 (2026-12-13). D4 changed to a local context after
+      investigation.
 - [ ] 3. Curve structs, the resolver rule, flag carry-down, change callbacks and the enum undo
       notification, with tests (submodule commit, then the gitlink).
 - [ ] 4. The bspline split and the ops module (submodule).
