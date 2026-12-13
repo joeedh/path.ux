@@ -161,6 +161,7 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
 
     const mdown = (_e: Event) => {
       this._highlight = false;
+      this.beginUndoStep();
       this.checked = !this.checked;
     };
 
@@ -214,6 +215,7 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
           break;
         case keymap["Enter"]:
         case keymap["Space"]:
+          this.beginUndoStep();
           this.checked = !this.checked;
           e.preventDefault();
           e.stopPropagation();
@@ -888,6 +890,7 @@ export class IconCheck<CTX extends IContextBase = IContextBase> extends IconButt
   }
 
   _on_press(_e?: Event) {
+    this.beginUndoStep();
     this.checked = !this.checked;
 
     if (this.hasAttribute("datapath")) {

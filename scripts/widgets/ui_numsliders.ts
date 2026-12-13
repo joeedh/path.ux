@@ -15,6 +15,7 @@ import { color2css, css2color } from "../core/ui_theme";
 import type { ToolProperty } from "../path-controller/toolsys/toolprop";
 import { IContextBase } from "../core/context_base";
 import { TextBox } from "./ui_textbox";
+import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
 import { ToolPropertyTypes } from "../path-controller/toolsys";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
 
@@ -308,6 +309,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     const val = units.parseValue(data!, this.baseUnit, displayUnit);
 
     if (typeof val === "number" && !isNaN(val)) {
+      this.beginUndoStep();
       this.setValue(val);
     }
   }
@@ -374,6 +376,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
           );
           this.flash(ui_base.ErrorColors.ERROR);
         } else {
+          this.beginUndoStep();
           this.setValue(val as number);
         }
       }
@@ -394,10 +397,12 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       switch (e.keyCode) {
         case keymap["Left"]:
         case keymap["Down"]:
+          this.beginUndoStep();
           this.setValue((this.value as number) - dir * 5 * (this.step ?? 0.1));
           break;
         case keymap["Up"]:
         case keymap["Right"]:
+          this.beginUndoStep();
           this.setValue((this.value as number) + dir * 5 * (this.step ?? 0.1));
           break;
       }
@@ -447,6 +452,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
           step *= 0.1;
         }
 
+        this.beginUndoStep();
         this.setValue(this.value + step);
       }
     };
@@ -455,7 +461,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       this.setMpos(e);
 
       if (this.mdown && !this._modaldata && this.mpos.vectorDistance(this.start_mpos) > 13) {
-        this.dragStart(e);
+        // the press on the arrow already started this gesture's step
+        this.dragStart(e, false);
       }
     });
 
@@ -630,7 +637,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     }
   }
 
-  dragStart(e: PointerEvent) {
+  /** Starts a drag. `newStep` is false when the drag continues a press that already wrote. */
+  dragStart(e: PointerEvent, newStep = true) {
     this.mdown = false;
     this._pressed = true;
 
@@ -641,7 +649,11 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       return;
     }
 
-    // before the drag's first write, so the model can make the drag one step
+    // before the drag's first write, so the drag is a step of its own and the model can
+    // make it one step
+    if (newStep) {
+      this.beginUndoStep();
+    }
     this.beginPathInteractive();
 
     this.last_time = util.time_ms();
@@ -761,8 +773,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       on_pointerup: (e: PointerEvent) => {
         this.setMpos(e);
 
-        this.undoBreakPoint();
+        // after the last write, which cancel() makes and its on_change may repeat (VectorPanel)
         cancel(false);
+        this.undoBreakPoint();
 
         e.preventDefault();
         e.stopPropagation();
@@ -785,8 +798,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       on_pointerdown: (e: PointerEvent) => {
         // a second press ends the drag the way a release does; cancel() fires
         // on_change itself when it writes the final value
-        this.undoBreakPoint();
         cancel(false);
+        this.undoBreakPoint();
       },
     };
 
@@ -1334,8 +1347,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     const startValue = this._value;
 
     if (!this.modal) {
-      // before the drag's first write (the press sets the value), so the model can
-      // make the drag one step
+      // before the drag's first write (the press sets the value), so the drag is a step of
+      // its own and the model can make it one step
+      this.beginUndoStep();
       this.beginPathInteractive();
     }
 
@@ -1382,8 +1396,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       focus       : (e: Event) => {},
 
       pointerup: (e: PointerEvent) => {
-        this.undoBreakPoint();
+        // after end(), which makes a non-realtime drag's one write
         end();
+        this.undoBreakPoint();
       },
 
       keydown: (e: KeyboardEvent) => {
@@ -1452,6 +1467,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
             fac = Math.max(fac, 1);
           }
 
+          this.beginUndoStep();
           this.value += e.keyCode === keymap["Left"] ? -dt * fac : dt * fac;
 
           break;
@@ -1771,6 +1787,13 @@ export class SliderWithTextbox<
     this._textbox.setAttribute("class", "numslider_simple_textbox");
     this._textbox.revertOnAbort = true;
     this._textbox.startSelected = true;
+    // the text box commits through the slider, its sibling, which its own break never reaches
+    const dom = this._textbox.dom;
+    const resetKeyRun = continueKeyRunOnPress(dom, () => this._numslider);
+    dom.addEventListener("focus", () => {
+      this._numslider?.beginUndoStep();
+      resetKeyRun();
+    });
 
     this._last_value = undefined;
   }
@@ -2026,11 +2049,18 @@ export class SliderWithTextbox<
       }
     };
 
-    if (this.realTimeTextBox) {
-      textbox.on_change = apply_textbox;
-    }
+    // read at each key, so realtime set after the build still applies
+    textbox.on_change = () => {
+      if (this.realtime) {
+        apply_textbox();
+      }
+    };
 
     textbox.onend = (ok: boolean) => {
+      if (ok && !this.realtime) {
+        // the commit can follow a press on the slider that has already written
+        this.numslider.beginUndoStep();
+      }
       // on abort the textbox has restored its start value, which only needs
       // applying back if realtime already wrote each keystroke
       if (ok || this.realtime) {
@@ -2082,8 +2112,9 @@ export class SliderWithTextbox<
 
     if (this._lock_textbox || this._textbox.editing) return;
 
-    if (this._textbox.realtime !== this.realtime) {
-      this._textbox.realtime = this.realtime;
+    // the text box writes through the slider alone; written by both, each key left two steps
+    if (this._textbox.realtime) {
+      this._textbox.realtime = false;
     }
     this._textbox.text = this.formatNumber(this._value);
     this._textbox.update();

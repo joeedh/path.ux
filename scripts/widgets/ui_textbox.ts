@@ -9,6 +9,7 @@ import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
 const keymap = events.keymap;
 
 import { UIBase } from "../core/ui_base";
+import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
 import { _setTextboxClass, ErrorColors } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
@@ -99,7 +100,13 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
     this.shadow.appendChild(this.dom);
 
+    // a press on another control can leave the focus here, so a press back in may start a step
+    const resetKeyRun = continueKeyRunOnPress(this.dom, () => this);
+
     this.dom.addEventListener("focus", (e: Event) => {
+      // an editing session is one step, whether it writes at commit or on each key
+      this.beginUndoStep();
+      resetKeyRun();
       this._focus = 1;
       this._abortMode = "ok";
 

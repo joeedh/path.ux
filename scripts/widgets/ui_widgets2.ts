@@ -60,6 +60,8 @@ export class VectorPopupButton<CTX extends IContextBase = IContextBase> extends 
     const screen = this.ctx.screen;
 
     const popup = screen.popup(this, this) as unknown as PopupContainer;
+    // a popup's parent is the screen, so the undo setting is copied rather than inherited
+    popup.mergeConsecutiveEdits = this.mergeConsecutiveEdits;
 
     popup.add(panel);
     panel.checkInit();

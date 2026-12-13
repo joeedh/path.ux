@@ -10,13 +10,13 @@ let value = 1;
 /** A model with the interactive hooks; `hooks: false` leaves them out. */
 function makeModel(hooks = true) {
   const model: Record<string, unknown> = {
-    getValue: () => value,
+    getValue      : () => value,
     setValue: (_ctx: unknown, path: string, v: number) => {
       value = v;
       log.push(`set ${path} ${v}`);
     },
-    resolvePath: () => undefined,
-    getMeta: () => undefined,
+    resolvePath   : () => undefined,
+    getMeta       : () => undefined,
     getDescription: () => "",
   };
   if (hooks) {
@@ -165,7 +165,8 @@ test("beginning a drag ends one the widget never ended, as committed", () => {
 test("a second press ends a NumSlider drag the way a release does", async () => {
   const slider = await dragNumSlider(makeModel(), (h) => h.on_pointerdown(ev()));
   expect(log.at(-1)).toBe("end 1 committed");
-  expect(slider.pathUndoGen).toBe(1);
+  // one break as the drag starts (beginUndoStep) and one as the second press ends it
+  expect(slider.pathUndoGen).toBe(2);
 });
 
 /** Starts a simple slider drag with one move, without ending it. */
@@ -227,7 +228,9 @@ test("a second press fires on_change as often as Enter does", () => {
     expect(log.at(-1)).toMatch(/^end \d+ committed$/);
     return fired;
   };
-  expect(firesOnExit((h) => h.on_pointerdown(ev()))).toBe(firesOnExit((h) => h.on_keydown(ev({ keyCode: 13 }))));
+  expect(firesOnExit((h) => h.on_pointerdown(ev()))).toBe(
+    firesOnExit((h) => h.on_keydown(ev({ keyCode: 13 })))
+  );
 });
 
 test("a drag whose modal fails to start is ended", () => {

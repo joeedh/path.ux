@@ -432,6 +432,7 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
       }
 
       if (this.hasAttribute("datapath") && this.ctx) {
+        this.beginUndoStep();
         this.setPathValue(this.ctx, this.getAttribute("datapath")!, id);
       }
     };

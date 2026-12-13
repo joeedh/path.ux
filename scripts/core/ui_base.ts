@@ -182,6 +182,13 @@ export class UIBase<
    */
   static dataPathPolling = true;
 
+  /**
+   * Whether consecutive edits through one widget merge into one undo step. Off by default, so
+   * each discrete user action is its own step and a drag is one. On restores the folding of
+   * earlier releases. A widget's own {@link mergeConsecutiveEdits} overrides it.
+   */
+  static mergeConsecutiveEdits = false;
+
   declare ["constructor"]: IUIBaseConstructor<this>;
 
   /* -- instance properties -- */
@@ -197,6 +204,7 @@ export class UIBase<
   _tooltip_timer: number | undefined;
   pathUndoGen!: number;
   _useDataPathUndo: boolean | undefined;
+  _mergeConsecutiveEdits: boolean | undefined;
   /** The drag this widget has told its model about (beginPathInteractive), until it ends. */
   _pathInteractive: datapath.PathInteractiveState<CTX> | undefined;
   _active_animations!: Animator[];
@@ -407,6 +415,19 @@ export class UIBase<
    */
   set useDataPathUndo(val: boolean) {
     this._useDataPathUndo = val;
+  }
+
+  /**
+   * Whether consecutive edits through this widget merge into one undo step. Reads this
+   * widget's setting, then the nearest parent's, then {@link UIBase.mergeConsecutiveEdits}.
+   * A setting reaches every widget inside this one; `undefined` clears it.
+   */
+  get mergeConsecutiveEdits(): boolean {
+    return props.getMergeConsecutiveEdits(this, UIBase.mergeConsecutiveEdits);
+  }
+
+  set mergeConsecutiveEdits(val: boolean | undefined) {
+    this._mergeConsecutiveEdits = val;
   }
 
   get description(): string | undefined {
@@ -905,6 +926,16 @@ export class UIBase<
     // triggering datapath updates in a root element up the hierarchy
     this.pathUndoGen++;
     this.parentWidget?.undoBreakPoint();
+  }
+
+  /**
+   * Starts a discrete user action, so its first write begins a new undo step. Call it before
+   * that write. Does nothing while consecutive edits merge ({@link mergeConsecutiveEdits}).
+   */
+  beginUndoStep(): void {
+    if (!this.mergeConsecutiveEdits) {
+      this.undoBreakPoint();
+    }
   }
 
   setPathValueUndo(ctx: CTX, path: string, val: unknown): Promise<void> {

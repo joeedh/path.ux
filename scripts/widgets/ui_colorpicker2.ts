@@ -58,6 +58,7 @@ export function sample(u: number, v: number): number[] {
 //*/
 
 interface ColorWidget {
+  beginUndoStep(): void;
   getRGBA(): Vector4;
   setRGBA(color: number[] | Vector4): void;
 }
@@ -101,6 +102,7 @@ function colorClipboardPaste<CTX extends IContextBase = IContextBase>(
   }
 
   if (color) {
+    this.beginUndoStep();
     this.setRGBA(Array.from(color));
   }
 }
@@ -297,6 +299,7 @@ export class HueField<CTX extends IContextBase = IContextBase> extends UIBase<
         case keymap["Right"]: {
           const sign = e.keyCode === keymap["Left"] ? -1 : 1;
 
+          this.beginUndoStep();
           this.hsva[0] = Math.min(Math.max(this.hsva[0] + 0.05 * sign, 0.0), 1.0);
           this._redraw();
 
@@ -312,6 +315,9 @@ export class HueField<CTX extends IContextBase = IContextBase> extends UIBase<
       if (this.modalRunning) {
         return;
       }
+
+      // a drag starts here, so it is a step of its own
+      this.beginUndoStep();
 
       /* ensure browser doesn't spawn its own (incompatible)
          touch->mouse emulation events}; */
@@ -501,6 +507,7 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
         case keymap["Right"]: {
           const sign = e.keyCode === keymap["Left"] ? -1 : 1;
 
+          this.beginUndoStep();
           this.hsva[1] = Math.min(Math.max(this.hsva[1] + 0.05 * sign, 0.0), 1.0);
           this._redraw();
 
@@ -515,6 +522,7 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
         case keymap["Down"]: {
           const sign = e.keyCode === keymap["Down"] ? -1 : 1;
 
+          this.beginUndoStep();
           this.hsva[2] = Math.min(Math.max(this.hsva[2] + 0.05 * sign, 0.0), 1.0);
           this._redraw();
 
@@ -1544,6 +1552,7 @@ export class ColorPickerButton<CTX extends IContextBase = IContextBase> extends 
 
     colorpicker.ctx = ctx;
     colorpicker.useDataPathUndo = this.useDataPathUndo;
+    colorpicker.mergeConsecutiveEdits = this.mergeConsecutiveEdits;
 
     const path = this.hasAttribute("datapath")
       ? (this.getAttribute("datapath") ?? undefined)

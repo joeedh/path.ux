@@ -26,6 +26,23 @@ export function getUseDataPathUndo(elem: AnyUIBase): boolean {
   return true;
 }
 
+/**
+ * Whether consecutive edits through `elem` merge into one undo step. The nearest setting on
+ * the widget or a parent wins, and `appDefault` answers when none is set.
+ */
+export function getMergeConsecutiveEdits(elem: AnyUIBase, appDefault: boolean): boolean {
+  let p: AnyUIBase | undefined = elem;
+
+  while (p) {
+    if (p._mergeConsecutiveEdits !== undefined) {
+      return p._mergeConsecutiveEdits;
+    }
+    p = p.parentWidget;
+  }
+
+  return appDefault;
+}
+
 export function setDescription(elem: AnyUIBase, val: string | undefined | null): void {
   if (val === null) {
     elem._description = undefined;

@@ -34,6 +34,7 @@ export function initUIBase(elem: AnyUIBase): void {
 
   elem.pathUndoGen = 0;
   elem._useDataPathUndo = undefined;
+  elem._mergeConsecutiveEdits = undefined;
   elem._pathInteractive = undefined;
 
   elem._active_animations = [];

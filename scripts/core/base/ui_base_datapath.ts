@@ -27,6 +27,61 @@ function isReadOnlyPath<CTX extends ContextLike>(ctx: CTX, path: string): boolea
   return prop !== undefined && (prop.flag & PropFlags.READ_ONLY) !== 0;
 }
 
+/** The id of `elem`'s current undo run, which its next undoable write carries and folds by. */
+function runId<CTX extends ContextLike>(elem: AnyUIBase<CTX>): string {
+  return `${elem._id}:${elem.pathUndoGen}`;
+}
+
+/**
+ * The run id of the datapath write at the head of `elem`'s undo stack, or undefined when the
+ * head is another kind of step or has a redo branch after it.
+ */
+export function headRunId<CTX extends ContextLike>(elem: AnyUIBase<CTX>): string | undefined {
+  const stack = elem.ctx?.toolstack as unknown as
+    (ArrayLike<unknown> & { cur: number }) | undefined;
+  if (stack === undefined) {
+    return undefined;
+  }
+  if (stack.cur !== stack.length - 1) {
+    return undefined;
+  }
+
+  const head = stack[stack.cur];
+  return head instanceof getDataPathToolOp() ? String((head as { id: unknown }).id) : undefined;
+}
+
+/**
+ * Keeps a press back into a text field's `dom` from splitting a realtime typed value in two.
+ * The press starts a step for `owner()` unless the head is still the run of the last key, held
+ * by the owner or by any parent widget that writes for it (a vector panel, a colour picker).
+ * Returns a reset for the field's focus, after which the next press starts a step.
+ */
+export function continueKeyRunOnPress<CTX extends ContextLike>(
+  dom: HTMLElement,
+  owner: () => AnyUIBase<CTX> | undefined
+): () => void {
+  let keyRuns: string[] = [];
+  dom.addEventListener("input", () => {
+    keyRuns = [];
+    for (let w = owner(); w; w = w.parentWidget) {
+      keyRuns.push(runId(w));
+    }
+  });
+  dom.addEventListener("pointerdown", () => {
+    const elem = owner();
+    if (elem === undefined) {
+      return;
+    }
+    const head = headRunId(elem);
+    if (head === undefined || !keyRuns.includes(head)) {
+      elem.beginUndoStep();
+    }
+  });
+  return () => {
+    keyRuns = [];
+  };
+}
+
 export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
   ctx: CTX,
@@ -43,7 +98,7 @@ export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
 
   // The generation rides in the op's id, so undoBreakPoint ends a run by changing
   // the fold key, rather than by the widget remembering the last one it saw
-  const id = `${elem._id}:${elem.pathUndoGen}`;
+  const id = runId(elem);
   const toolop = getDataPathToolOp().create(ctx, path, val, id, mass_set_path ?? undefined);
 
   /* getDataPathToolOp.create can return false in case of no-op paths. */

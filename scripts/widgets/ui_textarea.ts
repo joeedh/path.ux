@@ -63,6 +63,8 @@ export class TextArea<CTX extends IContextBase = IContextBase> extends UIBase<CT
     };
 
     this.dom.addEventListener("focus", () => {
+      // a focus session is one step, however many times it writes
+      this.beginUndoStep();
       this.setCSS();
 
       if (!this.realtime) {
