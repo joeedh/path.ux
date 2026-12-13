@@ -535,7 +535,7 @@ Fifteen findings, each checked against the code and folded in:
       record updated.
   - The stage 4 record is the task list's own entries; the brush undo plan's two mentions of the
     J87 pin say it is fixed. Acceptance row 11's record says the falloff drag now settles.
-- [ ] 9. Checks on every commit, review by a fresh agent, and landing.
+- [x] 9. Checks on every commit, review by a fresh agent, and landing.
   - **Review (fresh agent).** Four findings were fixed, each with a test that fails without the
     fix:
     - A bound widget whose path stopped resolving reported its own default curve to `on_change`.
@@ -555,3 +555,8 @@ Fifteen findings, each checked against the code and folded in:
       bounded, and the listener checks it is dead before it runs.
   - controller.ts was 54 KB on master and grows by the resolver's step. The struct cache moved to
     property_structs.ts, and splitting the file is a todo.
+  - The review fixes were folded into the commits they repair, in both repos. Each of the five
+    parent commits passes typecheck, eslint and vitest, and prose lint fails only on the four
+    files that fail on master. Landed by fast-forward on 2026-12-13, the submodule first.
+  - Still open: the test of one step per arrow click on Degree, once the `uxmodel-undo-runs`
+    branch lands.
