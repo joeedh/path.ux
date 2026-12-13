@@ -400,10 +400,11 @@ const UNDO_OR_REDO = "other tool an undo or redo";
  * brush changes" was on. An edit is an input with the inputs after it on the same control and the
  * tools that ran outside any input, and it is judged by the state it changed, so an edit that
  * commits on a later input than its press is judged where it commits. Edits that fold into one
- * step (J85, J86) read as one edit with one step, so the rule cannot see a fold. A step counts
- * the steps the memory limit dropped, so a step taken past it is not read as none. A step that changes no
- * setting is outside it, such as the one opening the colour picker leaves (J91). A change in the
- * gap between inputs, or in a run that ends in such a tool, is undecided.
+ * step (as they did before J85 and J86 were fixed, and do where an app sets
+ * `UIBase.mergeConsecutiveEdits`) read as one edit with one step, so the rule cannot see a fold.
+ * A step counts the steps the memory limit dropped, so a step taken past it is not read as none.
+ * A step that changes no setting is outside it, such as the one opening the colour picker leaves
+ * (J91). A change in the gap between inputs, or in a run that ends in such a tool, is undecided.
  */
 export function brushSettingsUndoAlike(model: Model): CustomRule {
   const cur = termOf(model, "toolstack.cur");

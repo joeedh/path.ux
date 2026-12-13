@@ -425,10 +425,8 @@ async function dragFrom(page: Page, x: number, y: number) {
   await screenPasses(page);
 }
 
-test("FAULT J85: two clicks on a number field's arrow fold into one undo step", async ({
-  page,
-}) => {
-  // the library breaks a slider's undo run at the end of a drag, and not at an arrow's click
+test("J85: two clicks on a number field's arrow are two undo steps", async ({ page }) => {
+  // each click on an arrow starts a new undo step in the library (UIBase.beginUndoStep)
   const id = await withSwitch(page, true);
   const path = `tools.brushes[${id}].radius`;
   const before = await stackTop(page);
@@ -444,13 +442,15 @@ test("FAULT J85: two clicks on a number field's arrow fold into one undo step", 
     await screenPasses(page);
   }
   expect(await modelValue(page, path)).toBe(start + 2);
-  expect((await stackTop(page)) - before).toBe(1);
+  expect((await stackTop(page)) - before).toBe(2);
+  await undo(page);
+  expect(await modelValue(page, path)).toBe(start + 1);
+  await undo(page);
+  expect(await modelValue(page, path)).toBe(start);
 });
 
-test("FAULT J86: a hue drag after another colour drag folds into the same undo step", async ({
-  page,
-}) => {
-  // the colour picker's saturation field breaks the run at a press, and its hue field does not
+test("J86: a hue drag after another colour drag is an undo step of its own", async ({ page }) => {
+  // the colour picker's hue field starts a new undo step at a press, as its saturation field does
   const id = await withSwitch(page, true);
   const path = `tools.brushes[${id}].colorText`;
   const before = await stackTop(page);
@@ -467,7 +467,9 @@ test("FAULT J86: a hue drag after another colour drag folds into the same undo s
   const hue = (await rectOf(page, "huefield-x"))!;
   await dragFrom(page, hue.x + hue.width / 4, hue.y + hue.height / 2);
   expect(await get(page, path)).not.toBe(afterSatVal);
-  expect((await stackTop(page)) - before).toBe(1);
+  expect((await stackTop(page)) - before).toBe(2);
+  await undo(page);
+  expect(await get(page, path)).toBe(afterSatVal);
 });
 
 for (const on of [false, true]) {
@@ -490,11 +492,11 @@ for (const on of [false, true]) {
   });
 }
 
-test("FAULT J98: a colour typed into the picker's text box folds into the drag before it", async ({
+test("J98: a colour typed into the picker's text box is an undo step of its own", async ({
   page,
 }) => {
-  // the picker's text box writes through the same undoable set as its fields, with no break
-  // between them (ui_colorpicker2.ts:1069-1080), and the popup offers the app no hook for one
+  // the picker's text box starts a new undo step when it takes the focus, and the break reaches
+  // the picker, which writes the colour
   const id = await withSwitch(page, true);
   const path = `tools.brushes[${id}].colorText`;
   const before = await stackTop(page);
@@ -502,6 +504,7 @@ test("FAULT J98: a colour typed into the picker's text box folds into the drag b
   const sv = (await rectOf(page, "satvalfield-x"))!;
   await dragFrom(page, sv.x + sv.width / 3, sv.y + sv.height / 3);
   expect((await stackTop(page)) - before).toBe(1);
+  const afterDrag = await get(page, path);
 
   const box = await page.evaluate(() => {
     const all = (root: ParentNode): Element[] =>
@@ -523,7 +526,9 @@ test("FAULT J98: a colour typed into the picker's text box folds into the drag b
   await page.keyboard.press("Enter");
   await screenPasses(page);
   expect(await get(page, path)).toContain("1,0,0");
-  expect((await stackTop(page)) - before).toBe(1);
+  expect((await stackTop(page)) - before).toBe(2);
+  await undo(page);
+  expect(await get(page, path)).toBe(afterDrag);
 });
 
 test("J99: with the switch on, each falloff gesture is one step, and a still click on a point is none", async ({

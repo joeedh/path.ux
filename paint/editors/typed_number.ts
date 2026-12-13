@@ -2,9 +2,8 @@ import { SliderWithTextbox, TextBox, type UIBase } from "path.ux";
 
 import { PaintToolStack } from "../core/toolstack";
 
-// Library fault: a built number field ignores `realtime` set after Container.prop (handler chosen
-// in init(), ui_numsliders.ts:2029; inner textbox updated later). This helper goes when the
-// library reads `realtime` at call time and passes it to the inner textbox as it is set
+// The library now reads a number field's `realtime` at each key and keeps its inner textbox from
+// writing (J85). The helper stays for the commit at Enter and the replaced-document check (F19)
 
 /** How many times the document behind `widget` has been replaced, or 0 outside the app. */
 function replacements(widget: UIBase): number {
@@ -54,8 +53,8 @@ export function typedOnEnter(widget: Element): void {
   if (!numslider || !end) {
     throw new Error(`typedOnEnter: ${widget.tagName.toLowerCase()} has no slider or end handler`);
   }
-  // two writers send each key to the model: the composite's handler, chosen in init(), and the
-  // inner textbox itself (ui_textbox.ts:72-74) until updateTextBox copies the outer realtime in
+  // the field writes each key only while realtime, through its own handler; the inner textbox
+  // is never realtime, so the two textbox lines are defensive
   widget.realtime = false;
   textbox.realtime = false;
   textbox.on_change = null;

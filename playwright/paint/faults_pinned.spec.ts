@@ -675,9 +675,9 @@ test("FAULT: an icon enum's button shows its item's name, not the description it
   ]);
 });
 
-// two writers send each key: the composite's handler, chosen in init() (ui_numsliders.ts:2029),
-// and the inner textbox until it is updated; a flip need not mean both are fixed
-test("FAULT: a built number field still writes each typed key after realtime = false, through two writers (check typedOnEnter against the library before removing it)", async ({
+// the library reads the field's realtime at each key and keeps the inner textbox from writing
+// (documentation/plans/2026-12-13-widget-undo-runs.md), so the field writes at Enter alone
+test("a built number field set to realtime = false writes a typed value at Enter and not before", async ({
   page,
 }) => {
   await openApp(page);
@@ -716,9 +716,16 @@ test("FAULT: a built number field still writes each typed key after realtime = f
     const C = (window as unknown as { C: { api: { getValue(c: unknown, p: string): unknown } } }).C;
     return C.api.getValue(C, path);
   }, path);
-  // written before Enter
+  // nothing is written before Enter
   expect(start).not.toBe(0.5);
-  expect(value).toBe(0.5);
+  expect(value).toBe(start);
+  await page.keyboard.press("Enter");
+  await screenPasses(page);
+  const committed = await page.evaluate((path) => {
+    const C = (window as unknown as { C: { api: { getValue(c: unknown, p: string): unknown } } }).C;
+    return C.api.getValue(C, path);
+  }, path);
+  expect(committed).toBe(0.5);
 });
 
 // a click on the canvas takes no focus, so a field with a typed value keeps it uncommitted; the
