@@ -166,6 +166,14 @@ describe("a write below a curve", () => {
     expect(curveChanges).toBe(2);
   });
 
+  test("by a curve tool fires them too, and again at its undo", async () => {
+    await ctx.api.execTool(ctx as never, "curve1d.reset_bspline", { dataPath: "curve" });
+    expect(curveChanges).toBe(1);
+
+    await ctx.toolstack.undo();
+    expect(curveChanges).toBe(2);
+  });
+
   test("fires the curve's update event", () => {
     let updates = 0;
     ctx.curve.on("update", () => updates++);

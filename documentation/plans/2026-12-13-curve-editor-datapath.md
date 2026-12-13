@@ -479,8 +479,36 @@ Fifteen findings, each checked against the code and folded in:
   - The ops import the curve classes as types only, so the two modules have no runtime cycle.
   - curve1d_bspline.ts is 48 KB after this stage. It falls under 35 KB when stage 5 moves the
     GUI code out.
-- [ ] 5. Editors in path.ux, the widget rewrite, the unbound widget, and the deprecated fallbacks.
-- [ ] 6. Gestures, hover, keys, J92 and J93.
+- [x] 5. Editors in path.ux, the widget rewrite, the unbound widget, and the deprecated fallbacks.
+  - scripts/widgets/curve1d/ holds curve_editor.ts (`CurveEditor`, `CurveEditorBinding`, the
+    registry), bspline_editor.ts, param_editors.ts and local_context.ts. The barrel gains the
+    seven names the tests section lists, and the types `CurveEditorBinding` and
+    `CurveEditorClass`. `LocalCurveContext` and the fallback editor for `makeGUI` stay out of it.
+  - The widget's new members are `bound`, `curveCtx`, `curvePath`, `writesUndo`, `editor` and
+    `zoomBy`. It loses `dropbox`, `_value`, `checkCurve1dEvents`, `updateGenUI`, `_lastGen`,
+    `_gen_type`, `_on_change` and `_on_draw`. Its path watch no longer waits 200 ms, because a
+    write rebuilds nothing unless the type changed.
+  - `on_change` fires when the curve's JSON differs from the last one reported. The curve's
+    `transform` and `update` events and the path watch all report, so no change is reported
+    twice.
+  - The editor draws the points, so `BSplineCurve.draw` draws nothing of its own.
+    `addFromMouse` no longer sets `points.highlight`.
+  - The deprecated base `hasGUI` returns whether `uidata` is set. Before, it threw.
+  - Only the two imports that section 9 names still leave the submodule. curve1d_bspline.ts is
+    33 KB.
+  - tests/curveToolUndo.test.ts drives a `BSplineCurveEditor` in place of the curve, and keeps
+    every claim. tests/curveWidget.test.ts holds the widget's cases, 27 of them.
+- [x] 6. Gestures, hover, keys, J92 and J93 (done with stage 5).
+  - `startDrag` returns the drag tool, which the tests drive.
+  - The drag's scale now includes the dpi. Before, a drag on a screen with a dpi of 2 moved a
+    point half as far as the pointer.
+  - A shift press on a point now toggles its selection. Before, the editor toggled the flag
+    before it read it, so the select tool undid the toggle.
+  - X and Delete never reached the old editor, because its canvas could not take focus. A press
+    now focuses the canvas, which is kept out of the tab order. A key with no point under the
+    pointer is left to the app.
+  - The curve tools notify the curve's path after a change: at `execPost`, at undo, at the
+    commit's first run and at a cancel. Before, a watcher saw their changes only by polling.
 - [ ] 7. Paint: the J87 pins become regression tests, inner writes are checked to be charged to
       the falloff control, and the views are regenerated.
 - [ ] 8. J87, J92, J93 and J94 marked done in the task list, J48 marked narrowed, and the stage 4

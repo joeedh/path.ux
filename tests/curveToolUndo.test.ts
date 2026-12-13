@@ -1,11 +1,11 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DataAPI } from "../scripts/path-controller/controller/controller";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 import { Curve1D } from "../scripts/path-controller/curve/curve1d";
-import { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
+import type { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
 import {
   BSplineTransformOp,
   Curve1dBSplineResetOp,
@@ -13,8 +13,10 @@ import {
 import { UndoFlags } from "../scripts/path-controller/toolsys/toolop";
 import { CurveFlags } from "../scripts/path-controller/curve/curve1d_base";
 import { iconmanager, UIBase } from "../scripts/core/ui_base";
-import { Vector2 } from "../scripts/pathux";
+// registers the widgets the tests build
+import "../scripts/pathux";
 import type { Curve1DWidget } from "../scripts/widgets/ui_curvewidget";
+import { BSplineCurveEditor } from "../scripts/widgets/curve1d/bspline_editor";
 import type { Container } from "../scripts/core/ui";
 
 // The B-spline editor's tools leave an undo step only when the widget's `toolUndo` says so, and
@@ -51,11 +53,23 @@ const points = () => Array.from(spline().points).map((p) => [p.co[0], p.co[1]]);
 // lets the toolstack's lock and the queued tool run
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** The editor as `makeGUI` leaves it, with no DOM: only what `runTool` reads. */
-function editor(toolUndo: boolean) {
-  const bspline = spline();
-  (bspline as unknown as { uidata: unknown }).uidata = { toolUndo: () => toolUndo };
-  return bspline;
+/**
+ * The B-spline editor on `ctx.curve` without its controls: enough for its tools and its press. Its
+ * canvas sits at the origin and draws `scale` pixels to a curve unit.
+ */
+function editor(toolUndo: boolean, scale = UIBase.getDPI()) {
+  const ed = new BSplineCurveEditor();
+  ed.binding = {
+    path         : "curve",
+    ctx          : () => ctx as never,
+    toolUndo     : () => toolUndo,
+    massPath     : () => undefined,
+    canvas       : { getBoundingClientRect: () => ({ left: 0, top: 0 }), focus() {} } as never,
+    // a scale of the dpi makes the drag tool's unit one client pixel
+    drawTransform: [scale, [0, 0]],
+    redraw() {},
+  };
+  return ed;
 }
 
 beforeAll(() => {
@@ -82,7 +96,7 @@ describe("the curve editor's tools follow the widget's toolUndo", () => {
     for (const toolUndo of [true, false]) {
       test(`${path} ${toolUndo ? "leaves" : "leaves no"} step`, async () => {
         spline().points[0].flag |= CurveFlags.SELECT;
-        editor(toolUndo).runTool(ctx, path, { dataPath: "curve", ...inputs });
+        void editor(toolUndo).runTool(path, inputs);
         await settle();
         expect(ctx.toolstack.length).toBe(toolUndo ? 1 : 0);
         expect(ctx.toolstack.cur).toBe(toolUndo ? 0 : -1);
@@ -93,9 +107,8 @@ describe("the curve editor's tools follow the widget's toolUndo", () => {
   // selection is view state, so it is no step in either position (J99)
   for (const toolUndo of [true, false]) {
     test(`curve1d.bspline_select_point leaves no step, toolUndo ${toolUndo}`, async () => {
-      editor(toolUndo).runTool(ctx, "curve1d.bspline_select_point", {
-        dataPath: "curve",
-        point   : spline().points[0].eid,
+      void editor(toolUndo).runTool("curve1d.bspline_select_point", {
+        point: spline().points[0].eid,
       });
       await settle();
       expect(spline().points[0].flag & CurveFlags.SELECT).toBeTruthy();
@@ -103,8 +116,8 @@ describe("the curve editor's tools follow the widget's toolUndo", () => {
     });
   }
 
-  test("with no editor built, a tool leaves its step as before", async () => {
-    spline().runTool(ctx, "curve1d.reset_bspline", { dataPath: "curve" });
+  test("run through the api with no editor, a tool leaves its step", async () => {
+    await ctx.api.execTool(ctx as never, "curve1d.reset_bspline", { dataPath: "curve" });
     await settle();
     expect(ctx.toolstack.length).toBe(1);
   });
@@ -122,7 +135,7 @@ describe("the flags a tool runs with", () => {
     test(`are the tooldef's${toolUndo ? "" : " with NO_UNDO added"} when toolUndo is ${toolUndo}`, async () => {
       const op = new FlaggedResetOp();
       op.inputs.dataPath.setValue("curve");
-      editor(toolUndo).runTool(ctx, op);
+      void editor(toolUndo).runTool(op);
       const added = toolUndo ? 0 : UndoFlags.NO_UNDO;
       expect(op.undoflag).toBe(UndoFlags.HAS_UNDO_DATA | added);
       await settle();
@@ -132,10 +145,7 @@ describe("the flags a tool runs with", () => {
 
 /** Starts a drag of the selected points, as the editor's press does once it has selected. */
 async function startDrag(toolUndo: boolean, gestureStart?: Curve1D) {
-  const op = new BSplineTransformOp<ContextLike>();
-  op.inputs.dataPath.setValue("curve");
-  op.gestureStart = gestureStart as unknown as typeof op.gestureStart;
-  editor(toolUndo).runTool(ctx, op);
+  const op = editor(toolUndo).startDrag(gestureStart);
   await settle();
   // the first move only sets where the drag starts
   op.on_pointermove({ x: 0, y: 0 });
@@ -185,12 +195,7 @@ describe("a curve gesture is one undo step (J99)", () => {
     const before = points();
     const start = ctx.curve.copy();
     // the editor's press: the add runs as part of the gesture, then the drag of the new point
-    editor(true).runTool(
-      ctx,
-      "curve1d.bspline_add_point",
-      { dataPath: "curve", x: 0.5, y: 0.5 },
-      false
-    );
+    void editor(true).runTool("curve1d.bspline_add_point", { x: 0.5, y: 0.5 }, false);
     await settle();
     expect(points().length).toBe(before.length + 1);
     const op = await startDrag(true, start);
@@ -206,12 +211,7 @@ describe("a curve gesture is one undo step (J99)", () => {
   test("a click that adds a point and does not move is one step", async () => {
     const before = points();
     const start = ctx.curve.copy();
-    editor(true).runTool(
-      ctx,
-      "curve1d.bspline_add_point",
-      { dataPath: "curve", x: 0.5, y: 0.5 },
-      false
-    );
+    void editor(true).runTool("curve1d.bspline_add_point", { x: 0.5, y: 0.5 }, false);
     await settle();
     const op = await startDrag(true, start);
     op.on_pointerup({} as PointerEvent);
@@ -224,12 +224,7 @@ describe("a curve gesture is one undo step (J99)", () => {
   test("Escape after a point added at the press removes the point and leaves no step", async () => {
     const before = points();
     const start = ctx.curve.copy();
-    editor(true).runTool(
-      ctx,
-      "curve1d.bspline_add_point",
-      { dataPath: "curve", x: 0.5, y: 0.5 },
-      false
-    );
+    void editor(true).runTool("curve1d.bspline_add_point", { x: 0.5, y: 0.5 }, false);
     await settle();
     const op = await startDrag(true, start);
     op.on_pointermove({ x: 0.1, y: 0.1 });
@@ -240,35 +235,30 @@ describe("a curve gesture is one undo step (J99)", () => {
   });
 });
 
-/**
- * The editor as `makeGUI` leaves it, enough for a press: a canvas at the origin drawn at 100 pixels
- * a unit, so a press at (x, y) lands at curve (x / 100, -y / 100). Returns the press and the drag
- * it starts.
- */
-function pressable(toolUndo: boolean) {
-  const bspline = spline();
-  const ui = {
-    start_mpos : new Vector2(),
-    transpoints: [],
-    dom        : { ctx },
-    toolUndo   : () => toolUndo,
-    canvas     : { getClientRects: () => [{ left: 0, top: 0 }] },
-    draw_trans : [100, [0, 0]],
-    datapath   : "curve",
-  };
-  (bspline as unknown as { uidata: unknown }).uidata = ui;
-  bspline.redraw = () => {};
-  let drag: BSplineTransformOp<ContextLike> | undefined;
-  const runTool = bspline.runTool.bind(bspline);
-  bspline.runTool = (runCtx, tool, inputs, step) => {
-    if (tool instanceof BSplineTransformOp) {
-      drag = tool;
-    }
-    runTool(runCtx, tool, inputs, step);
-  };
+/** The pointer event of a press at `co`, in curve units, on an editor drawn at `scale`. */
+function pressAt(co: number[], scale: number, shiftKey = false) {
+  const dpi = UIBase.getDPI();
   return {
+    x     : (co[0] * scale) / dpi,
+    y     : (-co[1] * scale) / dpi,
+    button: 0,
+    shiftKey,
+    preventDefault : () => {},
+    stopPropagation: () => {},
+  } as unknown as PointerEvent;
+}
+
+/** An editor drawn at 100 pixels a unit, whose press returns the drag it starts. */
+function pressable(toolUndo: boolean) {
+  const ed = editor(toolUndo, 100);
+  let drag: BSplineTransformOp<ContextLike> | undefined;
+  const startDrag = ed.startDrag.bind(ed);
+  ed.startDrag = (gestureStart, e) => (drag = startDrag(gestureStart, e));
+
+  return {
+    ed,
     async press(co: number[]) {
-      bspline._on_mousedown({ x: co[0] * 100, y: -co[1] * 100, shiftKey: false } as MouseEvent);
+      ed.onPointerDown(pressAt(co, 100));
       await settle();
       expect(drag?.modalRunning).toBe(true);
       // the first move only sets where the drag starts
@@ -280,13 +270,6 @@ function pressable(toolUndo: boolean) {
 
 // The press itself: what it selects or adds belongs to the gesture's one step, not a step of its own
 describe("a press in the editor", () => {
-  // the press's drag saves its dpi as the tool's default, which a drag built by hand then reads
-  afterEach(() => {
-    const op = new BSplineTransformOp();
-    op.inputs.dpi.setValue(1);
-    op.saveDefaultInputs();
-  });
-
   test("on empty space adds a point as one step, which one undo removes", async () => {
     const before = points();
     const op = await pressable(true).press([0.5, 0.5]);
@@ -302,12 +285,21 @@ describe("a press in the editor", () => {
     const before = points();
     const op = await pressable(true).press(before[1]);
     expect(spline().points[1].flag & CurveFlags.SELECT).toBeTruthy();
-    op.on_pointermove({ x: 0.1, y: 0.1 });
+    op.on_pointermove({ x: 10, y: 10 });
     op.on_pointerup({} as PointerEvent);
     await settle();
     expect(ctx.toolstack.length).toBe(1);
     await ctx.toolstack.undo();
     expect(points()).toEqual(before);
+  });
+
+  test("with shift on an unselected point selects it, and keeps the others", async () => {
+    spline().points[0].flag |= CurveFlags.SELECT;
+    const { ed } = pressable(true);
+    ed.onPointerDown(pressAt(points()[1], 100, true));
+    await settle();
+    expect(spline().points[0].flag & CurveFlags.SELECT).toBeTruthy();
+    expect(spline().points[1].flag & CurveFlags.SELECT).toBeTruthy();
   });
 });
 
@@ -356,17 +348,11 @@ describe("a drag whose datapath comes to name another curve", () => {
 describe("Escape during a point drag", () => {
   for (const toolUndo of [true, false]) {
     test(`puts the points back ${toolUndo ? "with" : "without"} a step, and leaves none`, async () => {
-      const bspline = spline();
-      bspline.points[1].flag |= CurveFlags.SELECT;
+      spline().points[1].flag |= CurveFlags.SELECT;
       const before = points();
 
-      const op = new BSplineTransformOp<ContextLike>();
-      op.inputs.dataPath.setValue("curve");
-      editor(toolUndo).runTool(ctx, op);
-      await settle();
+      const op = await startDrag(toolUndo, ctx.curve.copy());
       expect(op.modalRunning).toBe(true);
-
-      op.on_pointermove({ x: 0, y: 0 });
       op.on_pointermove({ x: 0.2, y: 0.3 });
       expect(points()).not.toEqual(before);
 
@@ -380,22 +366,107 @@ describe("Escape during a point drag", () => {
 
   test("a drag that ends normally keeps its move, as a step only when toolUndo is true", async () => {
     for (const toolUndo of [true, false]) {
-      const bspline = spline();
-      bspline.points[1].flag |= CurveFlags.SELECT;
+      spline().points[1].flag |= CurveFlags.SELECT;
       const before = points();
-
-      const op = new BSplineTransformOp<ContextLike>();
-      op.inputs.dataPath.setValue("curve");
       const length = ctx.toolstack.length;
-      editor(toolUndo).runTool(ctx, op);
-      await settle();
-      op.on_pointermove({ x: 0, y: 0 });
+
+      const op = await startDrag(toolUndo);
       op.on_pointermove({ x: 0.2, y: 0.3 });
       op.on_pointerup({} as PointerEvent);
       await settle();
       expect(points()).not.toEqual(before);
       expect(ctx.toolstack.length - length).toBe(toolUndo ? 1 : 0);
     }
+  });
+});
+
+// A drag ends with its fast preview off however it ends (J93), and a pointercancel ends it as
+// Escape does (J92)
+describe("the end of a drag", () => {
+  for (const end of ["release", "Escape", "pointercancel"] as const) {
+    test(`at ${end} leaves fastmode off`, async () => {
+      spline().points[1].flag |= CurveFlags.SELECT;
+      const op = await startDrag(true, ctx.curve.copy());
+      op.on_pointermove({ x: 0.2, y: 0.1 });
+      expect(spline().fastmode).toBe(true);
+
+      if (end === "release") {
+        op.on_pointerup({} as PointerEvent);
+      } else if (end === "Escape") {
+        op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+      } else {
+        op.on_pointercancel({} as PointerEvent);
+      }
+      await settle();
+      expect(spline().fastmode).toBe(false);
+    });
+  }
+
+  test("at pointercancel puts the points back and leaves no step", async () => {
+    spline().points[1].flag |= CurveFlags.SELECT;
+    const before = points();
+    const op = await startDrag(true, ctx.curve.copy());
+    op.on_pointermove({ x: 0.2, y: 0.1 });
+    op.on_pointercancel({} as PointerEvent);
+    await settle();
+    expect(points()).toEqual(before);
+    expect(ctx.toolstack.length).toBe(0);
+  });
+});
+
+/** A key press the editor can tell was taken, by `defaultPrevented`. */
+function keydown(keyCode: number) {
+  const e = new KeyboardEvent("keydown", { cancelable: true });
+  Object.defineProperty(e, "keyCode", { value: keyCode });
+  return e;
+}
+
+describe("hover and the delete keys (D7)", () => {
+  /** Moves the pointer over the editor at `co`, in curve units. */
+  function hover(ed: BSplineCurveEditor, co: number[]) {
+    ed.onPointerMove(pressAt(co, 100));
+  }
+
+  test("hover marks the point under the pointer, and leaves the curve as it was", () => {
+    const ed = editor(true, 100);
+    const json = JSON.stringify(ctx.curve);
+    const copy = ctx.curve.copy();
+    hover(ed, points()[1]);
+    expect(ed.hover).toBe(spline().points[1].eid);
+    expect(JSON.stringify(ctx.curve)).toBe(json);
+    expect(ctx.curve.equals(copy)).toBe(true);
+    expect(spline().points.highlight).toBeUndefined();
+  });
+
+  for (const key of ["X", "Delete"] as const) {
+    test(`${key} deletes the hovered point as one step, and leaves the selected ones`, async () => {
+      const ed = editor(true, 100);
+      spline().points[0].flag |= CurveFlags.SELECT;
+      const kept = spline().points[0].eid;
+      const gone = spline().points[1].eid;
+      hover(ed, points()[1]);
+
+      const e = keydown(key === "X" ? 88 : 46);
+      ed.onKeyDown(e);
+      await settle();
+
+      const eids = Array.from(spline().points).map((p) => p.eid);
+      expect(eids).toContain(kept);
+      expect(eids).not.toContain(gone);
+      expect(e.defaultPrevented).toBe(true);
+      expect(ctx.toolstack.length).toBe(1);
+    });
+  }
+
+  test("X with no point under the pointer does nothing, and is left to the app", async () => {
+    const ed = editor(true, 100);
+    hover(ed, [0.5, 0.25]);
+    expect(ed.hover).toBeUndefined();
+    const e = keydown(88);
+    ed.onKeyDown(e);
+    await settle();
+    expect(points().length).toBe(2);
+    expect(e.defaultPrevented).toBe(false);
   });
 });
 
@@ -440,19 +511,17 @@ describe("the widget's toolUndo", () => {
     }
   });
 
-  test("init() leaves it alone, and the editor reads it at each run", () => {
+  test("init() leaves it alone, and a change of it rebuilds the editor to follow", () => {
     const widget = column(false).prop("curve" as never) as unknown as Curve1DWidget;
     widget.checkInit();
-    widget.rebuild();
     expect(widget.useDataPathUndo).toBe(false);
     expect(widget.toolUndo).toBe(false);
 
-    const gen = widget.value.generators.active as unknown as {
-      uidata: { toolUndo(): boolean } | undefined;
-    };
-    expect(gen.uidata?.toolUndo()).toBe(false);
+    const first = widget.editor;
+    expect(first?.binding.toolUndo()).toBe(false);
     widget.toolUndo = true;
-    expect(gen.uidata?.toolUndo()).toBe(true);
+    expect(widget.editor).not.toBe(first);
+    expect(widget.editor?.binding.toolUndo()).toBe(true);
   });
 });
 
@@ -465,13 +534,11 @@ describe("a point drag with the widget bound to the curve", () => {
     con.setUndo(undo);
     const widget = con.prop("curve" as never) as unknown as Curve1DWidget;
     widget.checkInit();
-    widget.rebuild();
-    widget.checkCurve1dEvents();
     return widget;
   }
 
-  // the widget copies the curve's moves into its own curve, and wrote that copy back into the
-  // bound curve with start positions of zero, so every other point went to (0, 0) (F19)
+  // the widget once copied the curve's moves into a curve of its own, and wrote that copy back into
+  // the bound curve with start positions of zero, so every other point went to (0, 0) (F19)
   for (const undo of [true, false]) {
     test(`moves the dragged point by the drag and leaves the others, ${undo ? "with" : "without"} a step`, async () => {
       const bspline = spline();
@@ -486,11 +553,7 @@ describe("a point drag with the widget bound to the curve", () => {
       spline().points[dragged].flag |= CurveFlags.SELECT;
       const before = points();
 
-      const op = new BSplineTransformOp<ContextLike>();
-      op.inputs.dataPath.setValue("curve");
-      editor(undo).runTool(ctx, op);
-      await settle();
-      op.on_pointermove({ x: 0, y: 0 });
+      const op = await startDrag(undo);
       op.on_pointermove({ x: 0.1, y: 0.1 });
       op.on_pointermove({ x: 0.2, y: 0.1 });
       op.on_pointerup({} as PointerEvent);
@@ -516,9 +579,7 @@ describe("a point drag with the widget bound to the curve", () => {
     const calls: unknown[] = [];
     widget.on_change = (value) => calls.push(value);
 
-    const op = new BSplineTransformOp<ContextLike>();
-    op.inputs.dataPath.setValue("curve");
-    editor(true).runTool(ctx, op);
+    const op = editor(true).startDrag(undefined);
     await settle();
     const counts: number[] = [];
     for (const at of [
@@ -532,8 +593,8 @@ describe("a point drag with the widget bound to the curve", () => {
     op.on_pointerup({} as PointerEvent);
     await settle();
     counts.push(calls.length);
-    // as before the fix: once at each move after the first, which only sets where the drag starts,
-    // and the release adds none
+    // once at each move after the first, which only sets where the drag starts, and the release
+    // adds none
     expect(counts).toEqual([0, 1, 2, 2]);
     expect(calls.every((value) => value === widget.value)).toBe(true);
   });

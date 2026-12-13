@@ -1,228 +1,194 @@
 import { UIBase, Icons, saveUIData, loadUIData } from "../core/ui_base";
-import { Container } from "../core/ui";
+import type { Container } from "../core/ui";
 import { ColumnFrame } from "../core/ui_containers";
 import { Curve1D } from "../path-controller/curve/curve1d";
-import { makeGenEnum } from "../path-controller/curve/curve1d_utils";
-import type { CurveTypeData } from "../path-controller/curve/curve1d";
+import { PropFlags } from "../path-controller/toolsys/toolprop_abstract";
+import type { CurveTypeData } from "../path-controller/curve/curve1d_base";
 import { IContextBase } from "../core/context_base";
-import type { DropBox } from "../menu/dropbox";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
+import { CurveEditor, getCurveEditor, type CurveEditorBinding } from "./curve1d/curve_editor";
+import "./curve1d/bspline_editor";
+import "./curve1d/param_editors";
+import { LocalCurveContext } from "./curve1d/local_context";
 
-/** Slider-like widget interface — slider() returns UIBase but these members exist at runtime. */
-interface SliderWidget {
-  setValue(val: number): void;
-  displayUnit: string | undefined;
-  baseUnit: string | undefined;
+/** Builds a curve type's deprecated `makeGUI`, for a type that has registered no editor. */
+class LegacyCurveEditor extends CurveEditor {
+  #gen: CurveTypeData | undefined;
+  #container: Container | undefined;
+
+  build(container: Container, binding: CurveEditorBinding) {
+    super.build(container, binding);
+
+    this.#gen = this.curve()?.generators.active;
+    this.#container = container;
+    this.#gen?.makeGUI(
+      container,
+      binding.canvas,
+      binding.drawTransform,
+      binding.path,
+      undefined,
+      binding.toolUndo
+    );
+  }
+
+  destroy() {
+    this.#gen?.killGUI(this.#container, this.binding?.canvas);
+  }
 }
 
+/** The JSON text of a curve, by which the widget tells whether it changed. */
+function snapshot(curve: Curve1D) {
+  return JSON.stringify(curve.toJSON());
+}
+
+/**
+ * Edits a `Curve1D`. Bound to a datapath, it edits the curve there and writes it through paths
+ * below that one (`<path>.active.deg` and so on); unbound, it edits a curve of its own through a
+ * local context. The active curve type's controls come from its registered `CurveEditor`.
+ */
 export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends ColumnFrame<
   CTX,
   "Curve1DWidget"
 > {
-  #in_onchange: number = 0;
-  /** Set while the widget copies a move of the bound curve, which is not written back. */
-  #syncing = 0;
-
-  _value: Curve1D;
-  drawTransform: [number, [number, number]];
-  _gen_type: string | undefined;
-  _lastGen: CurveTypeData | undefined;
-  _last_dpi: number | undefined;
-  canvas: HTMLCanvasElement;
-  g: CanvasRenderingContext2D;
+  declare canvas: HTMLCanvasElement;
+  declare g: CanvasRenderingContext2D;
+  declare drawTransform: [number, [number, number]];
+  /** The column the curve type's editor is built in. */
   container: ColumnFrame<CTX> | undefined;
-  dropbox!: DropBox<CTX>;
-  /**
-   * Whether the curve editor's own tools leave undo steps. `Container.prop` sets it from the
-   * container's undo flag and the property's `noUndo`; `useDataPathUndo` is always false here.
-   */
-  toolUndo = true;
+  _last_dpi: number | undefined;
+
+  // assigned in the constructor rather than as fields, since `set ctx` may run inside super()
+  declare _local: LocalCurveContext;
+  declare _curveBody: ColumnFrame<CTX> | undefined;
+
+  #toolUndo = true;
+  #builtKey: string | undefined;
+  #editor: CurveEditor | undefined;
+  #editorType: string | undefined;
+  #curve: Curve1D | undefined;
+  #zoom: number | undefined;
+  #reported: string | undefined;
 
   constructor() {
     super();
 
     this.useDataPathUndo = false;
-
-    this._on_draw = this._on_draw.bind(this);
     this.drawTransform = [1.0, [0, 0]];
+    this._local = new LocalCurveContext(new Curve1D(), () => this.ctx);
 
-    this._value = new Curve1D();
-    this.checkCurve1dEvents();
-
-    this._value._on_change = () => {
-      if (this.#in_onchange) {
-        return;
-      }
-
-      /* Prevent infinite recursion. */
-      this.#in_onchange++;
-
-      try {
-        if (this.hasAttribute("datapath") && !this.#syncing) {
-          const path = this.getAttribute("datapath")!;
-          if (this._value !== undefined) {
-            const val = this.getPathValue(this.ctx, path);
-
-            if (val instanceof Curve1D) {
-              val.load(this._value);
-              this.setPathValue(this.ctx, path, val);
-            } else {
-              const copy = this._value.copy();
-              this.setPathValue(this.ctx, path, copy);
-            }
-          }
-        }
-
-        if (this.on_change) {
-          this.on_change(this._value);
-        }
-      } catch (error) {
-        if (window.DEBUG?.datapath) {
-          console.error((error as Error).stack);
-          console.error((error as Error).message);
-        }
-      }
-
-      this.#in_onchange--;
-
-      if (this.#in_onchange < 0) {
-        console.warn("this.#in_onchange was negative");
-        this.#in_onchange = 0;
-      }
-    };
-
-    this._gen_type = undefined;
-    this._lastGen = undefined;
-
-    this._last_dpi = undefined;
     this.canvas = document.createElement("canvas");
-
     this.g = this.canvas.getContext("2d")!;
-
-    (window as Window & { cw?: unknown }).cw = this;
     this.shadow.appendChild(this.canvas);
   }
 
+  override get ctx(): CTX {
+    return this._ctx;
+  }
+
+  // an unbound widget's controls keep the local context when the app's is set again
+  override set ctx(c: CTX) {
+    this._ctx = c;
+    this._forEachChildWidget((n) => {
+      n.ctx = n === this._curveBody && !this.bound ? (this._local as unknown as CTX) : c;
+    });
+  }
+
+  /** Whether the widget edits the curve at its `datapath`, rather than a curve of its own. */
+  get bound(): boolean {
+    return this.hasAttribute("datapath");
+  }
+
+  /** The context the widget's controls write through. */
+  get curveCtx(): IContextBase {
+    return this.bound ? this.ctx : (this._local as unknown as IContextBase);
+  }
+
+  /** The curve's datapath in `curveCtx`. */
+  get curvePath(): string {
+    return this.bound ? this.getAttribute("datapath")! : "curve";
+  }
+
   /**
-   * Checks if a curve1d instance exists at dom attribute "datapath"
-   * and if it does adds curve1d event handlers to it.
-   *
-   * Note: it's impossible to know for sure that a widget is truly dead,
-   * e.g. it could be hidden in a panel or something.  Curve1d's event
-   * handling system takes a callback that checks if a callback should
-   * be removed, which we provide by testing this.isConnected.
-   *
-   * Since this is not robust we have to check regularly if we need to add
-   * Curve1D event handlers, which is why this function exists.
+   * Whether the curve editor's writes leave undo steps. `Container.prop` sets it from the
+   * container's undo flag and the property's `noUndo`; `useDataPathUndo` is always false here.
    */
-  checkCurve1dEvents() {
-    if (!this._value.subscribed("draw", this)) {
-      this._value.on("draw", this._on_draw, this, () => !this.isConnected);
-    }
+  get toolUndo(): boolean {
+    return this.#toolUndo;
+  }
 
-    if (this.ctx && this.hasAttribute("datapath")) {
-      let curve1d: unknown;
-
-      try {
-        curve1d = this.ctx.api.getValue(this.ctx, this.getAttribute("datapath")!);
-      } catch (error) {
-        if (window.DEBUG?.datapath) {
-          console.error((error as Error).stack);
-          console.error((error as Error).message);
-        }
-      }
-
-      if (!(curve1d instanceof Curve1D)) {
-        this.disabled = true;
-        return;
-      }
-
-      if (this.disabled) {
-        this.disabled = false;
-      }
-
-      if (!curve1d.subscribed(undefined, this)) {
-        curve1d.on("select", (data) => {
-          const bspline1 = data as { points: { flag: number }[] };
-          const bspline2 = this._value.getGenerator("BSplineCurve") as unknown as {
-            points: { flag: number; co: { load(v: unknown): void } }[];
-            length: number;
-            redraw(): void;
-            update(): void;
-            updateKnots(): void;
-          };
-
-          for (let i = 0; i < bspline1.points.length; i++) {
-            if (i >= bspline2.length) {
-              break;
-            }
-            bspline2.points[i].flag = bspline1.points[i].flag;
-          }
-
-          bspline2.redraw();
-        });
-
-        curve1d.on("transform", (data) => {
-          const bspline1 = data as { points: { co: { load(v: unknown): void } }[] };
-          const bspline2 = this._value.getGenerator("BSplineCurve") as unknown as {
-            points: { co: { load(v: unknown): void } }[];
-            length: number;
-            update(): void;
-            updateKnots(): void;
-            redraw(): void;
-          };
-
-          for (let i = 0; i < bspline1.points.length; i++) {
-            if (i >= bspline2.length) {
-              break;
-            }
-            bspline2.points[i].co.load(bspline1.points[i].co);
-          }
-
-          // a copy of the bound curve, so it is not written back: that would replace the curve's
-          // points during the drag, and lose the start positions the transform moves them from
-          this.#syncing++;
-          try {
-            bspline2.update();
-            bspline2.updateKnots();
-            bspline2.redraw();
-          } finally {
-            this.#syncing--;
-          }
-        });
-
-        curve1d.on(
-          "update",
-          () => {
-            console.log("datapath curve1d update!");
-            this._value.load(curve1d as Curve1D);
-            this.rebuild();
-          },
-          this,
-          () => !this.isConnected
-        );
-      }
+  set toolUndo(value: boolean) {
+    this.#toolUndo = value;
+    if (this.#builtKey !== undefined) {
+      this.rebuild();
     }
   }
 
-  get value() {
-    return this._value;
+  /**
+   * `toolUndo` for a bound widget whose curve property is not `noUndo`. An unbound widget's writes
+   * leave no step.
+   */
+  get writesUndo(): boolean {
+    return this.bound && this.#toolUndo && !this.#noUndoProp();
   }
 
-  _on_draw(_e: unknown) {
-    //console.log("draw");
-    this._redraw();
+  // Container.prop folds noUndo into toolUndo, but Container.curve1d does not
+  #noUndoProp(): boolean {
+    const ctx = this.ctx;
+    if (!ctx) {
+      return false;
+    }
+    try {
+      const prop = ctx.api.resolvePath(ctx, this.curvePath)?.prop;
+      return prop !== undefined && (prop.flag & PropFlags.NO_UNDO) !== 0;
+    } catch {
+      return false;
+    }
   }
 
-  set value(val: Curve1D) {
-    this._value.load(val);
-    this.update();
-    this._redraw();
+  /** The curve the widget edits. */
+  get value(): Curve1D {
+    return this.#resolve() ?? this._local.curve;
   }
 
-  _on_change() {
-    if (this.on_change) {
-      this.on_change(this);
+  /** Writes the whole curve, through the datapath for a bound widget, as one undoable write (D6). */
+  set value(curve: Curve1D) {
+    if (!this.bound) {
+      this._local.curve.load(curve);
+      this.#refresh();
+      return;
+    }
+
+    const ctx = this.ctx;
+    if (!ctx) {
+      return;
+    }
+
+    const copy = curve.copy();
+    if (this.writesUndo) {
+      this.setPathValueUndo(ctx, this.curvePath, copy).catch((error: unknown) => {
+        console.error(error);
+      });
+    } else {
+      this.setPathValue(ctx, this.curvePath, copy);
+      this.#refresh();
+    }
+  }
+
+  #resolve(): Curve1D | undefined {
+    if (!this.bound) {
+      return this._local.curve;
+    }
+
+    const ctx = this.ctx;
+    if (!ctx) {
+      return undefined;
+    }
+
+    try {
+      const curve = ctx.api.getValue(ctx, this.curvePath);
+      return curve instanceof Curve1D ? curve : undefined;
+    } catch {
+      return undefined;
     }
   }
 
@@ -230,166 +196,199 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
     super.init();
 
     this.useDataPathUndo = false;
-    const row = this.row();
+    // the datapath attribute already carries the prefix, so the controls must not add it again
+    this.dataPrefix = "";
+    this.massSetPrefix = "";
+    this.#sync();
+  }
 
-    const prop = makeGenEnum();
+  /** Builds the widget's controls again, and the editor with them. */
+  rebuild() {
+    this.#builtKey = undefined;
+    this.#sync();
+  }
 
-    prop.setValue(this.value.generatorType);
+  #buildKey() {
+    return `${this.bound ? this.curvePath : ""}|${this.writesUndo}`;
+  }
 
-    this.dropbox = row.listenum(
-      undefined,
-      "Type",
-      prop,
-      this.value.generatorType,
-      (id: string | number) => {
-        console.warn("SELECT", id, prop.keys[id]);
+  /** Follows the curve: rebinds to a new curve object, and rebuilds what is out of date. */
+  #sync() {
+    if (!this.ctx) {
+      return;
+    }
 
-        this.value.setGenerator(String(id));
-        this.value._on_change();
+    const curve = this.#resolve();
+    if (curve === undefined) {
+      if (!this.internalDisabled) {
+        this.internalDisabled = true;
       }
-    );
-    this.dropbox.checkInit();
+      return;
+    }
+    if (this.internalDisabled) {
+      this.internalDisabled = false;
+    }
 
-    row.iconbutton(Icons.ZOOM_OUT, "Zoom Out", () => {
-      const curve = this._value;
-      if (!curve) return;
-      //if (isNaN(curve.uiZoom))
-      //  curve.uiZoom = 1.0;
+    if (this.#builtKey !== this.#buildKey()) {
+      this.#build();
+    }
+    this.#listen(curve);
+    this.#syncEditor(curve);
+  }
 
-      curve.uiZoom *= 0.9;
-      const dp = this.getAttribute("datapath");
-      if (dp) {
-        this.setPathValue(this.ctx, dp, curve);
+  #build() {
+    this.#editor?.destroy();
+    this.#editor = undefined;
+    this.#editorType = undefined;
+    this._curveBody?.remove();
+
+    const body = this.col();
+    this._curveBody = body;
+    if (!this.bound) {
+      body.ctx = this._local as unknown as CTX;
+    }
+    // the controls built below take it from the body
+    body.useDataPathUndo = this.writesUndo;
+
+    const path = this.curvePath;
+    const massPath = this.#massPath;
+
+    const row = body.row();
+    row.prop(`${path}.generatorType`, 0, massPath("generatorType"));
+    row.iconbutton(Icons.ZOOM_OUT, "Zoom Out", () => this.zoomBy(0.9)).iconsheet = 0;
+    row.iconbutton(Icons.ZOOM_IN, "Zoom In", () => this.zoomBy(1.1)).iconsheet = 0;
+
+    this.container = body.col();
+
+    const panel = body.panel("Range");
+    panel.prop(`${path}.clipToRange`, 0, massPath("clipToRange"));
+    const ranges = [
+      ["xRange[0]", "X Min"],
+      ["xRange[1]", "X Max"],
+      ["yRange[0]", "Y Min"],
+      ["yRange[1]", "Y Max"],
+    ] as const;
+    for (const [sub, name] of ranges) {
+      const slider = panel.slider(`${path}.${sub}`, name);
+      const mass = massPath(sub);
+      if (mass) {
+        slider.setAttribute("mass_set_path", mass);
       }
+    }
+    panel.closed = false;
 
-      this._redraw();
-    }).iconsheet = 0;
-    row.iconbutton(Icons.ZOOM_IN, "Zoom In", () => {
-      const curve = this._value;
-      if (!curve) return;
-      //if (isNaN(curve.uiZoom))
-      //  curve.uiZoom = 1.0;
+    this.#builtKey = this.#buildKey();
+  }
 
-      curve.uiZoom *= 1.1;
-      const dp = this.getAttribute("datapath");
-      if (dp) {
-        this.setPathValue(this.ctx, dp, curve);
-      }
+  #massPath = (sub: string): string | undefined => {
+    const mass = this.getAttribute("mass_set_path");
+    return mass ? `${mass}.${sub}` : undefined;
+  };
 
-      this._redraw();
-    }).iconsheet = 0;
+  /** Builds the active curve type's editor, if the type changed since the last one was built. */
+  #syncEditor(curve: Curve1D) {
+    const type = curve.generators.active.type;
+    const container = this.container;
+    if (container === undefined || this.#editorType === type) {
+      return;
+    }
 
-    this.container = this.col();
+    this.#editor?.destroy();
+    const uidata = saveUIData(container, "curve1d");
+    container.clear();
 
-    const panel = this.panel("Range");
-
-    const clipCheck = panel.check(undefined, "Clip To Range");
-    clipCheck.on_change = (val) => {
-      this._value.clipToRange = val as boolean;
-      this._on_change();
-      this._redraw();
-    };
-    clipCheck.checked = this._value.clipToRange;
-
-    const xmin = panel.slider(
-      undefined,
-      "X Min",
-      this._value.xRange[0],
-      -10,
-      10,
-      0.1,
-      false,
-      undefined,
-      (val: unknown) => {
-        this._value.xRange[0] = (val as { value: number }).value;
-        this._on_change();
-        this._redraw();
-      }
-    ) as UIBase<CTX> & SliderWidget;
-
-    const xmax = panel.slider(
-      undefined,
-      "X Max",
-      this._value.xRange[1],
-      -10,
-      10,
-      0.1,
-      false,
-      undefined,
-      (val: unknown) => {
-        this._value.xRange[1] = (val as { value: number }).value;
-        this._on_change();
-        this._redraw();
-      }
-    ) as UIBase<CTX> & SliderWidget;
-
-    const ymin = panel.slider(
-      undefined,
-      "Y Min",
-      this._value.yRange[0],
-      -10,
-      10,
-      0.1,
-      false,
-      undefined,
-      (val: unknown) => {
-        this._value.yRange[0] = (val as { value: number }).value;
-        this._on_change();
-        this._redraw();
-      }
-    ) as UIBase<CTX> & SliderWidget;
-
-    const ymax = panel.slider(
-      undefined,
-      "Y Max",
-      this._value.yRange[1],
-      -10,
-      10,
-      0.1,
-      false,
-      undefined,
-      (val: unknown) => {
-        this._value.yRange[1] = (val as { value: number }).value;
-        this._on_change();
-        this._redraw();
-      }
-    ) as UIBase<CTX> & SliderWidget;
-
-    let last_update_key = "";
-    this.container.updateAfter(() => {
-      const xRange = this._value.xRange;
-      const yRange = this._value.yRange;
-      const key =
-        "" +
-        xRange[0] +
-        ":" +
-        xRange[1] +
-        ":" +
-        yRange[0] +
-        ":" +
-        yRange[1] +
-        ":" +
-        this._value.clipToRange;
-
-      clipCheck.checked = this._value.clipToRange;
-
-      if (key !== last_update_key) {
-        last_update_key = key;
-
-        xmin.setValue(xRange[0]);
-        xmax.setValue(xRange[1]);
-
-        ymin.setValue(yRange[0]);
-        ymax.setValue(yRange[1]);
-      }
+    const Editor = getCurveEditor(type) ?? LegacyCurveEditor;
+    const editor = new Editor();
+    editor.build(container as unknown as Container, {
+      path         : this.curvePath,
+      ctx          : () => this.curveCtx,
+      toolUndo     : () => this.writesUndo,
+      massPath     : this.#massPath,
+      canvas       : this.canvas,
+      drawTransform: this.drawTransform,
+      redraw       : () => this._redraw(),
     });
 
-    xmin.displayUnit = xmin.baseUnit = "none";
-    ymin.displayUnit = ymin.baseUnit = "none";
-    xmax.displayUnit = xmax.baseUnit = "none";
-    ymax.displayUnit = ymax.baseUnit = "none";
+    loadUIData(container, uidata);
+    container.flushUpdate();
 
-    panel.closed = false;
+    this.#editor = editor;
+    this.#editorType = type;
+    this._redraw();
+  }
+
+  /** The editor of the active curve type. */
+  get editor(): CurveEditor | undefined {
+    return this.#editor;
+  }
+
+  // the curve's own events, which come synchronously: a drag's moves, and every write below it
+  #onTransform = () => {
+    this._redraw();
+    this.#report();
+  };
+
+  #onUpdate = () => {
+    this.#refresh();
+  };
+
+  #onDraw = () => {
+    this._redraw();
+  };
+
+  /** Listens to `curve`, the one the widget's path names now. */
+  #listen(curve: Curve1D) {
+    if (curve === this.#curve && curve.subscribed("update", this)) {
+      return;
+    }
+
+    for (const cb of [this.#onTransform, this.#onUpdate, this.#onDraw]) {
+      this.#curve?.off("", cb);
+      curve.off("", cb);
+    }
+
+    this.#curve = curve;
+    this.#zoom ??= curve.uiZoom;
+    this.#reported ??= snapshot(curve);
+
+    // a callback goes at the curve's next event once the widget has left the document
+    const dead = () => this.#curve !== curve || !this.isConnected;
+    curve.on("transform", this.#onTransform, this, dead);
+    curve.on("update", this.#onUpdate, this, dead);
+    curve.on("draw", this.#onDraw, this, dead);
+    curve.on("select", this.#onDraw, this, dead);
+  }
+
+  #refresh() {
+    this.#sync();
+    this._redraw();
+    this.#report();
+  }
+
+  /**
+   * Calls `on_change` with the curve, if it changed since the widget last did (D5). A bound
+   * widget whose path does not resolve reports nothing, rather than its local curve.
+   */
+  #report() {
+    const curve = this.#resolve();
+    if (curve === undefined) {
+      return;
+    }
+    const snap = snapshot(curve);
+    if (snap === this.#reported) {
+      return;
+    }
+
+    this.#reported = snap;
+    if (this.on_change) {
+      this.on_change(curve);
+    }
+  }
+
+  /** Zooms the canvas by `factor`. Zoom is the widget's own, and is never written (D1). */
+  zoomBy(factor: number) {
+    this.#zoom = (this.#zoom ?? this.value.uiZoom) * factor;
+    this._redraw();
   }
 
   setCSS() {
@@ -432,7 +431,6 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
     const canvas = this.canvas;
     const g = this.g;
 
-    //g.clearRect(0, 0, canvas.width, canvas.height);
     g.beginPath();
     g.rect(0, 0, canvas.width, canvas.height);
     g.fillStyle = this.getDefault("CanvasBG") as string;
@@ -440,7 +438,8 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
 
     g.save();
 
-    const zoom = this._value.uiZoom;
+    const curve = this.value;
+    const zoom = this.#zoom ?? curve.uiZoom;
     const scale = Math.max(canvas.width, canvas.height);
 
     g.lineWidth /= scale;
@@ -452,112 +451,31 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
     this.drawTransform[1][0] -= 0.5 - 0.5 / zoom;
     this.drawTransform[1][1] += 0.5 - 0.5 / zoom;
 
-    //g.scale(scale, scale);
-
     g.scale(this.drawTransform[0], -this.drawTransform[0]);
     g.translate(this.drawTransform[1][0], this.drawTransform[1][1]);
 
     g.lineWidth /= zoom;
 
-    this._value.draw(this.canvas, this.g, this.drawTransform);
+    curve.draw(this.canvas, this.g, this.drawTransform);
+    this.#editor?.draw(g);
     g.restore();
   }
 
-  rebuild() {
-    const ctx = this.ctx;
-    if (ctx === undefined || this.container === undefined) {
-      return;
-    }
-
-    this.checkCurve1dEvents();
-
-    const uidata = saveUIData(this.container, "curve1d");
-
-    this._gen_type = this.value.generatorType;
-    const col = this.container;
-
-    if (this._lastGen !== undefined) {
-      this._lastGen.killGUI(col as unknown as Container, this.canvas);
-    }
-
-    const onchange = this.dropbox.on_change;
-    this.dropbox.on_change = null;
-    this.dropbox.setValue(this.value.generatorType);
-    this.dropbox.on_change = onchange;
-
-    col.clear();
-
-    const onSourceUpdate = () => {
-      if (!this.hasAttribute("datapath")) {
-        return;
-      }
-
-      const val = this.getPathValue(this.ctx, this.getAttribute("datapath")!);
-      this._value.load(val instanceof Curve1D ? val : undefined);
-      this.rebuild();
-    };
-
-    const dpath = this.hasAttribute("datapath") ? this.getAttribute("datapath")! : undefined;
-    const gen = this.value.generators.active;
-
-    /* Turn off data path callbacks. */
-    this.#in_onchange++;
-    try {
-      gen.makeGUI(
-        col as unknown as Container,
-        this.canvas,
-        this.drawTransform,
-        dpath,
-        onSourceUpdate,
-        () => this.toolUndo
-      );
-
-      loadUIData(this.container, uidata);
-      for (let i = 0; i < 4; i++) {
-        col.flushUpdate();
-      }
-    } catch (error) {
-      console.warn((error as Error).stack);
-      console.warn((error as Error).message);
-    }
-
-    this.#in_onchange--;
-
-    this._lastGen = gen;
-    this._redraw();
-  }
-
   watchPath() {
-    if (this.hasAttribute("datapath")) {
-      /* heavy rebuild+redraw reaction: trailing debounce replaces the old
-       * 200ms manual throttle */
-      this.addPathWatch("datapath", { debounce: { trailing: 200 } });
+    if (this.bound) {
+      this.addPathWatch("datapath");
     }
   }
 
-  updateFromPath(val: unknown, info: PathWatchInfo) {
-    if (val instanceof Curve1D && !val.equals(this._value)) {
-      this._value.load(val);
-      this.update();
-      this._redraw();
-    }
-  }
-
-  updateGenUI() {
-    const bad = this._lastGen !== this.value.generators.active;
-
-    if (bad) {
-      this.rebuild();
-      this._redraw();
-    }
+  updateFromPath(_val: unknown, _info: PathWatchInfo) {
+    this.#refresh();
   }
 
   update() {
     super.update();
 
-    this.checkCurve1dEvents();
     this.updateSize();
-    this.updateGenUI();
+    this.#sync();
   }
 
   static define() {
