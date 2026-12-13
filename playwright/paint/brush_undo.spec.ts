@@ -246,13 +246,11 @@ for (const on of [false, true]) {
     const first = await dragNewPoint(page, id, { x: at.x - 30, y: at.y }, start);
     const second = await dragNewPoint(page, id, { x: at.x + 40, y: at.y - 40 }, first);
     expect(Object.keys(second).length).toBe(Object.keys(start).length + 2);
-    // with the switch on each drag leaves two steps (J49)
-    await expect.poll(() => stackTop(page)).toBe(before + (on ? 4 : 0));
+    // with the switch on each drag, its add included, is one step (J99)
+    await expect.poll(() => stackTop(page)).toBe(before + (on ? 2 : 0));
     if (on) {
       await undo(page);
-      await undo(page);
       expect(await curvePoints(page, id)).toEqual(first);
-      await redo(page);
       await redo(page);
       expect(await curvePoints(page, id)).toEqual(second);
     }
@@ -263,12 +261,14 @@ for (const on of [false, true]) {
     const path = `tools.brushes[${id}].falloffText`;
 
     const at = await boundAt(page, `tools.brushes[${id}].falloff`);
+    const start = await get(page, path);
+    const before = await stackTop(page);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await nextFrames(page);
     // the press adds a point, and the drag moves it
     const added = await get(page, path);
-    const before = await stackTop(page);
+    expect(added).not.toBe(start);
 
     await page.mouse.move(at.x + 10, at.y + 15, { steps: 4 });
     await nextFrames(page);
@@ -276,9 +276,9 @@ for (const on of [false, true]) {
     await page.keyboard.press("Escape");
     await page.mouse.up();
     await screenPasses(page);
-    expect(await get(page, path)).toBe(added);
-    // the cancelled move is no step, and the add stays one when the switch is on
-    expect(await stackTop(page)).toBe(before - (on ? 1 : 0));
+    // the add is part of the gesture, so Escape takes it back too, and leaves no step (J99)
+    expect(await get(page, path)).toBe(start);
+    expect(await stackTop(page)).toBe(before);
   });
 }
 
@@ -526,26 +526,46 @@ test("FAULT J98: a colour typed into the picker's text box folds into the drag b
   expect((await stackTop(page)) - before).toBe(1);
 });
 
-test("FAULT J99: with the switch on, a click on the falloff leaves two steps, and the first Ctrl+Z shows no change", async ({
+test("J99: with the switch on, each falloff gesture is one step, and a still click on a point is none", async ({
   page,
 }) => {
-  // the library's curve editor runs a tool to add or select the point under the press, then a
-  // transform for the drag, even one that does not move (curve1d_bspline.ts)
+  // the curve editor's press selects or adds, then drags; the select and the drag are no steps,
+  // and the release commits one step for a curve it changed (curve1d_bspline.ts)
   const id = await withSwitch(page, true);
   const path = `tools.brushes[${id}].falloffText`;
   const at = await boundAt(page, `tools.brushes[${id}].falloff`);
+  const point = { x: at.x - 30, y: at.y };
   const before = await stackTop(page);
   const start = await get(page, path);
-  await page.mouse.click(at.x - 30, at.y);
+
+  // a click on empty space adds a point: one step, which one Ctrl+Z takes back
+  await page.mouse.click(point.x, point.y);
   await screenPasses(page);
   const added = await get(page, path);
   expect(added).not.toBe(start);
-  expect((await stackTop(page)) - before).toBe(2);
-  // the first undo takes back the transform that moved nothing
-  await undo(page);
-  expect(await get(page, path)).toBe(added);
+  expect((await stackTop(page)) - before).toBe(1);
   await undo(page);
   expect(await get(page, path)).toBe(start);
+  await redo(page);
+  await screenPasses(page);
+  expect(await get(page, path)).toBe(added);
+
+  // a click on that point selects it and moves nothing, which leaves no step
+  await page.mouse.click(point.x, point.y);
+  await screenPasses(page);
+  expect(await get(page, path)).toBe(added);
+  expect((await stackTop(page)) - before).toBe(1);
+
+  // a drag of it is one step, which one Ctrl+Z takes back
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x + 10, point.y - 10, { steps: 4 });
+  await page.mouse.up();
+  await screenPasses(page);
+  expect(await get(page, path)).not.toBe(added);
+  expect((await stackTop(page)) - before).toBe(2);
+  await undo(page);
+  expect(await get(page, path)).toBe(added);
 });
 
 test("FAULT J87: with the switch on, the curve's Interpolating check changes the falloff and leaves no step", async ({

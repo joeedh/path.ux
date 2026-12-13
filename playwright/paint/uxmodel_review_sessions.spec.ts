@@ -538,23 +538,32 @@ test("FAULT U32: the Blur brush shows a Color control", async ({ page }) => {
   await finishSession(page, app, "U32");
 });
 
-test("FAULT: one drag of a falloff curve point leaves two undo steps", async ({ page }) => {
-  // not a review finding (J49): the library's curve widget runs a tool to add the point and
-  // another to move it, and Ctrl+Z takes back only the move; with the switch off neither is a step
+test("one drag of a falloff curve point leaves one undo step (J99)", async ({ page }) => {
+  // the curve widget's press adds the point and the drag moves it; the release commits both as
+  // one step, which one Ctrl+Z takes back; with the switch off it is no step
   await startSession(page, app, () => brushUndoOn(page));
   const before = await stackTop(page);
+  const falloff = () =>
+    page.evaluate(() => {
+      const C = (window as unknown as { C: { tools: { brush: { falloffText: string } } } }).C;
+      return C.tools.brush.falloffText;
+    });
+  const start = await falloff();
   const at = await brushFieldAt(page, "falloff");
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });
   await page.mouse.up();
-  await expect.poll(() => stackTop(page)).toBe(before + 2);
-  const paths = await page.evaluate(() => {
+  await expect.poll(() => stackTop(page)).toBe(before + 1);
+  const path = await page.evaluate(() => {
     type Op = { constructor: { tooldef(): { toolpath: string } } };
     const stack = (window as unknown as { C: { toolstack: Op[] & { cur: number } } }).C.toolstack;
-    return [stack[stack.cur - 1], stack[stack.cur]].map((op) => op.constructor.tooldef().toolpath);
+    return stack[stack.cur].constructor.tooldef().toolpath;
   });
-  expect(paths).toEqual(["curve1d.bspline_add_point", "curve1d.transform_bspline"]);
+  expect(path).toBe("curve1d.bspline_commit");
+  expect(await falloff()).not.toBe(start);
+  await page.keyboard.press("Control+z");
+  await expect.poll(falloff).toBe(start);
 });
 
 test("U38: New asks before throwing away a stroke (F23)", async ({ page }) => {
