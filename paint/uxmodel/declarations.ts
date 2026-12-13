@@ -436,15 +436,19 @@ const toolSorts: Declarations["toolSorts"] = [
   },
   ...[
     "curve1d.bspline_add_point",
+    "curve1d.bspline_commit",
     "curve1d.bspline_delete_point",
     "curve1d.bspline_load_template",
-    "curve1d.bspline_select_point",
     "curve1d.reset_bspline",
-    "curve1d.transform_bspline",
   ].map((tool) => ({
     tool,
     sort: "run by bound widgets" as const,
     why: "the curve widget bound to the active brush's falloff runs it (curve1d_bspline.ts runTool), as an undo step only with Undo brush changes on",
+  })),
+  ...["curve1d.bspline_select_point", "curve1d.transform_bspline"].map((tool) => ({
+    tool,
+    sort: "run by bound widgets" as const,
+    why: "the curve widget bound to the active brush's falloff runs it within a gesture, as no undo step; the gesture's change is one curve1d.bspline_commit (curve1d_bspline.ts)",
   })),
   ...[
     "graph.add_group_socket",

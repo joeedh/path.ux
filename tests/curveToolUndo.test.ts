@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DataAPI } from "../scripts/path-controller/controller/controller";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
@@ -13,7 +13,7 @@ import {
 import { UndoFlags } from "../scripts/path-controller/toolsys/toolop";
 import { CurveFlags } from "../scripts/path-controller/curve/curve1d_base";
 import { iconmanager, UIBase } from "../scripts/core/ui_base";
-import "../scripts/pathux";
+import { Vector2 } from "../scripts/pathux";
 import type { Curve1DWidget } from "../scripts/widgets/ui_curvewidget";
 import type { Container } from "../scripts/core/ui";
 
@@ -72,7 +72,6 @@ beforeEach(() => {
 
 const TOOLS: [string, Record<string, unknown>][] = [
   ["curve1d.bspline_add_point", { x: 0.5, y: 0.25 }],
-  ["curve1d.bspline_select_point", { point: 0 }],
   ["curve1d.bspline_delete_point", {}],
   ["curve1d.bspline_load_template", { template: 2 }],
   ["curve1d.reset_bspline", {}],
@@ -89,6 +88,19 @@ describe("the curve editor's tools follow the widget's toolUndo", () => {
         expect(ctx.toolstack.cur).toBe(toolUndo ? 0 : -1);
       });
     }
+  }
+
+  // selection is view state, so it is no step in either position (J99)
+  for (const toolUndo of [true, false]) {
+    test(`curve1d.bspline_select_point leaves no step, toolUndo ${toolUndo}`, async () => {
+      editor(toolUndo).runTool(ctx, "curve1d.bspline_select_point", {
+        dataPath: "curve",
+        point   : spline().points[0].eid,
+      });
+      await settle();
+      expect(spline().points[0].flag & CurveFlags.SELECT).toBeTruthy();
+      expect(ctx.toolstack.length).toBe(0);
+    });
   }
 
   test("with no editor built, a tool leaves its step as before", async () => {
@@ -116,6 +128,229 @@ describe("the flags a tool runs with", () => {
       await settle();
     });
   }
+});
+
+/** Starts a drag of the selected points, as the editor's press does once it has selected. */
+async function startDrag(toolUndo: boolean, gestureStart?: Curve1D) {
+  const op = new BSplineTransformOp<ContextLike>();
+  op.inputs.dataPath.setValue("curve");
+  op.gestureStart = gestureStart as unknown as typeof op.gestureStart;
+  editor(toolUndo).runTool(ctx, op);
+  await settle();
+  // the first move only sets where the drag starts
+  op.on_pointermove({ x: 0, y: 0 });
+  return op;
+}
+
+describe("a curve gesture is one undo step (J99)", () => {
+  for (const toolUndo of [true, false]) {
+    test(`a press and release with no move leaves no step, toolUndo ${toolUndo}`, async () => {
+      spline().points[1].flag |= CurveFlags.SELECT;
+      const before = points();
+      const op = await startDrag(toolUndo);
+      op.on_pointerup({} as PointerEvent);
+      await settle();
+      expect(points()).toEqual(before);
+      expect(ctx.toolstack.length).toBe(0);
+    });
+
+    test(`a drag leaves ${toolUndo ? "exactly one step" : "no step"}, toolUndo ${toolUndo}`, async () => {
+      spline().points[1].flag |= CurveFlags.SELECT;
+      const op = await startDrag(toolUndo);
+      op.on_pointermove({ x: 0.1, y: 0.1 });
+      op.on_pointermove({ x: 0.2, y: 0.1 });
+      op.on_pointerup({} as PointerEvent);
+      await settle();
+      expect(ctx.toolstack.length).toBe(toolUndo ? 1 : 0);
+    });
+  }
+
+  test("one undo puts the dragged curve back, and a redo moves it again", async () => {
+    spline().points[1].flag |= CurveFlags.SELECT;
+    const before = points();
+    const op = await startDrag(true);
+    op.on_pointermove({ x: 0.2, y: 0.1 });
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    const moved = points();
+    expect(moved).not.toEqual(before);
+
+    await ctx.toolstack.undo();
+    expect(points()).toEqual(before);
+    await ctx.toolstack.redo();
+    expect(points()).toEqual(moved);
+  });
+
+  test("a point added at the press and dragged is one step, and one undo removes it", async () => {
+    const before = points();
+    const start = ctx.curve.copy();
+    // the editor's press: the add runs as part of the gesture, then the drag of the new point
+    editor(true).runTool(
+      ctx,
+      "curve1d.bspline_add_point",
+      { dataPath: "curve", x: 0.5, y: 0.5 },
+      false
+    );
+    await settle();
+    expect(points().length).toBe(before.length + 1);
+    const op = await startDrag(true, start);
+    op.on_pointermove({ x: 0.1, y: 0.1 });
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    expect(ctx.toolstack.length).toBe(1);
+
+    await ctx.toolstack.undo();
+    expect(points()).toEqual(before);
+  });
+
+  test("a click that adds a point and does not move is one step", async () => {
+    const before = points();
+    const start = ctx.curve.copy();
+    editor(true).runTool(
+      ctx,
+      "curve1d.bspline_add_point",
+      { dataPath: "curve", x: 0.5, y: 0.5 },
+      false
+    );
+    await settle();
+    const op = await startDrag(true, start);
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    expect(ctx.toolstack.length).toBe(1);
+    await ctx.toolstack.undo();
+    expect(points()).toEqual(before);
+  });
+
+  test("Escape after a point added at the press removes the point and leaves no step", async () => {
+    const before = points();
+    const start = ctx.curve.copy();
+    editor(true).runTool(
+      ctx,
+      "curve1d.bspline_add_point",
+      { dataPath: "curve", x: 0.5, y: 0.5 },
+      false
+    );
+    await settle();
+    const op = await startDrag(true, start);
+    op.on_pointermove({ x: 0.1, y: 0.1 });
+    op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+    await settle();
+    expect(points()).toEqual(before);
+    expect(ctx.toolstack.length).toBe(0);
+  });
+});
+
+/**
+ * The editor as `makeGUI` leaves it, enough for a press: a canvas at the origin drawn at 100 pixels
+ * a unit, so a press at (x, y) lands at curve (x / 100, -y / 100). Returns the press and the drag
+ * it starts.
+ */
+function pressable(toolUndo: boolean) {
+  const bspline = spline();
+  const ui = {
+    start_mpos : new Vector2(),
+    transpoints: [],
+    dom        : { ctx },
+    toolUndo   : () => toolUndo,
+    canvas     : { getClientRects: () => [{ left: 0, top: 0 }] },
+    draw_trans : [100, [0, 0]],
+    datapath   : "curve",
+  };
+  (bspline as unknown as { uidata: unknown }).uidata = ui;
+  bspline.redraw = () => {};
+  let drag: BSplineTransformOp<ContextLike> | undefined;
+  const runTool = bspline.runTool.bind(bspline);
+  bspline.runTool = (runCtx, tool, inputs, step) => {
+    if (tool instanceof BSplineTransformOp) {
+      drag = tool;
+    }
+    runTool(runCtx, tool, inputs, step);
+  };
+  return {
+    async press(co: number[]) {
+      bspline._on_mousedown({ x: co[0] * 100, y: -co[1] * 100, shiftKey: false } as MouseEvent);
+      await settle();
+      expect(drag?.modalRunning).toBe(true);
+      // the first move only sets where the drag starts
+      drag!.on_pointermove({ x: 0, y: 0 });
+      return drag!;
+    },
+  };
+}
+
+// The press itself: what it selects or adds belongs to the gesture's one step, not a step of its own
+describe("a press in the editor", () => {
+  // the press's drag saves its dpi as the tool's default, which a drag built by hand then reads
+  afterEach(() => {
+    const op = new BSplineTransformOp();
+    op.inputs.dpi.setValue(1);
+    op.saveDefaultInputs();
+  });
+
+  test("on empty space adds a point as one step, which one undo removes", async () => {
+    const before = points();
+    const op = await pressable(true).press([0.5, 0.5]);
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    expect(points().length).toBe(before.length + 1);
+    expect(ctx.toolstack.length).toBe(1);
+    await ctx.toolstack.undo();
+    expect(points()).toEqual(before);
+  });
+
+  test("on a point and dragged is one step, which one undo takes back", async () => {
+    const before = points();
+    const op = await pressable(true).press(before[1]);
+    expect(spline().points[1].flag & CurveFlags.SELECT).toBeTruthy();
+    op.on_pointermove({ x: 0.1, y: 0.1 });
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    expect(ctx.toolstack.length).toBe(1);
+    await ctx.toolstack.undo();
+    expect(points()).toEqual(before);
+  });
+});
+
+/** A curve unlike the default one, to stand in for another brush's falloff. */
+function otherCurve() {
+  const curve = new Curve1D();
+  curve.setGenerator("bspline");
+  const other = curve.generators.active as unknown as BSplineCurve;
+  other.points[1].co[1] = 0.125;
+  return curve;
+}
+
+// New, Open or another brush can rebind the datapath mid-drag; the gesture must not reach the new curve
+describe("a drag whose datapath comes to name another curve", () => {
+  test("commits nothing at the release, and leaves the new curve alone", async () => {
+    spline().points[1].flag |= CurveFlags.SELECT;
+    const op = await startDrag(true);
+    op.on_pointermove({ x: 0.2, y: 0.1 });
+    ctx.curve = otherCurve();
+    const json = JSON.stringify(ctx.curve);
+    op.on_pointermove({ x: 0.3, y: 0.1 });
+    op.on_pointerup({} as PointerEvent);
+    await settle();
+    expect(ctx.toolstack.length).toBe(0);
+    expect(JSON.stringify(ctx.curve)).toBe(json);
+  });
+
+  test("at Escape puts back the curve it edited, and leaves the new one alone", async () => {
+    const edited = ctx.curve;
+    const before = points();
+    spline().points[1].flag |= CurveFlags.SELECT;
+    const op = await startDrag(true, edited.copy());
+    op.on_pointermove({ x: 0.2, y: 0.1 });
+    expect(points()).not.toEqual(before);
+    ctx.curve = otherCurve();
+    const json = JSON.stringify(ctx.curve);
+    op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+    await settle();
+    expect(JSON.stringify(ctx.curve)).toBe(json);
+    expect(ctx.toolstack.length).toBe(0);
+    ctx.curve = edited;
+    expect(points()).toEqual(before);
+  });
 });
 
 describe("Escape during a point drag", () => {
