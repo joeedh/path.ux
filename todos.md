@@ -111,10 +111,13 @@ generator, as `Area` did with `_area_id` before 2026-12-05. A screen area made
 after a file is opened can get an id a loaded one holds. Found by the review of
 stage 4 of the paint app.
 [ ]: scripts/screen/ScreenArea.ts is 49 KB, over the 35 KB rule. Split it.
+[ ]: scripts/path-controller/controller/controller.ts is 56 KB, over the 35 KB rule, and was
+54 KB before the curve editor plan added the resolver's step into a property's struct.
+Split it.
 [ ]: `UXToolMeta.identity()` reads `toolPath`, which on a `container.tool` button
 is the class's path. Two buttons that differ only in their arguments (Move Up and
 Move Down) share a `widgetSegment`. Reading `fullPath` would change existing
 `widgetPath`s, so it needs a migration. See documentation/meta_tags.md.
-[ ]: create an archiver sytem to archive old plans, it should extract 
-     relevent info into documentation files (creating new ones if necassary);
-     the idea is to avoid context rot.
+[ ]: create an archiver sytem to archive old plans, it should extract
+relevent info into documentation files (creating new ones if necassary);
+the idea is to avoid context rot.

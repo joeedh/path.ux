@@ -536,3 +536,22 @@ Fifteen findings, each checked against the code and folded in:
   - The stage 4 record is the task list's own entries; the brush undo plan's two mentions of the
     J87 pin say it is fixed. Acceptance row 11's record says the falloff drag now settles.
 - [ ] 9. Checks on every commit, review by a fresh agent, and landing.
+  - **Review (fresh agent).** Four findings were fixed, each with a test that fails without the
+    fix:
+    - A bound widget whose path stopped resolving reported its own default curve to `on_change`.
+      It now reports nothing until the path resolves again.
+    - The resolver stepped into the curve struct when the curve property held nothing, and every
+      control's getter then threw. It now steps in only when there is a value.
+    - A widget built with `Container.curve1d` on a `noUndo` curve left steps for its sliders and
+      tools, because only `Container.prop` folded `noUndo` into `toolUndo`. `writesUndo` now reads
+      the property's flag itself.
+    - The curve tools woke the curve's watchers but never fired the property's `change`
+      callbacks, which a datapath write does. `notifyPropertyChanged` (property_structs.ts) now
+      does both, at each tool's exec and undo.
+  - Two findings were not acted on:
+    - `widget.value = curve` on an unbound widget calls `on_change` once. Master did the same,
+      through `Curve1D.load`'s `_on_change`, so this is not a change.
+    - A removed widget stays in its curve's listener list until the curve's next event. That is
+      bounded, and the listener checks it is dead before it runs.
+  - controller.ts was 54 KB on master and grows by the resolver's step. The struct cache moved to
+    property_structs.ts, and splitting the file is a todo.
