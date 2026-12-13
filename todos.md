@@ -115,3 +115,6 @@ stage 4 of the paint app.
 is the class's path. Two buttons that differ only in their arguments (Move Up and
 Move Down) share a `widgetSegment`. Reading `fullPath` would change existing
 `widgetPath`s, so it needs a migration. See documentation/meta_tags.md.
+[ ]: create an archiver sytem to archive old plans, it should extract 
+     relevent info into documentation files (creating new ones if necassary);
+     the idea is to avoid context rot.
