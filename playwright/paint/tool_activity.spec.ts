@@ -39,10 +39,22 @@ async function settledEvents(page: Page) {
 
 /**
  * Clicks the centre of the first shown element whose meta tag names `toolpath`: a menu row
- * (an `LI`) or a button (anything else).
+ * (an `LI`) or a button (anything else). Waits until a button is enabled, as a user would.
  */
 async function clickTool(page: Page, toolpath: string, kind: "row" | "button") {
-  const box = await page.evaluate(
+  // a tool button asks its command's canRun at the screen's next update pass, up to 150 ms after
+  // the stack moved, and settling does not wait for that pass (J84)
+  await expect
+    .poll(() => findTool(page, toolpath, kind), { message: `an enabled ${kind} for ${toolpath}` })
+    .toMatchObject({ disabled: false });
+  const box = await findTool(page, toolpath, kind);
+  expect(box, `a shown ${kind} for ${toolpath}`).toBeDefined();
+  await page.mouse.click(box!.x, box!.y);
+}
+
+/** The centre of the element `clickTool` clicks, and whether it is disabled. */
+function findTool(page: Page, toolpath: string, kind: "row" | "button") {
+  return page.evaluate(
     ([path, want]) => {
       const visit = (root: Document | ShadowRoot): Element | undefined => {
         for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -65,13 +77,18 @@ async function clickTool(page: Page, toolpath: string, kind: "row" | "button") {
         }
         return undefined;
       };
-      const rect = visit(document)?.getBoundingClientRect();
-      return rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      const el = visit(document);
+      const rect = el?.getBoundingClientRect();
+      return (
+        rect && {
+          x       : rect.x + rect.width / 2,
+          y       : rect.y + rect.height / 2,
+          disabled: (el as { disabled?: boolean }).disabled === true,
+        }
+      );
     },
     [toolpath, kind] as const
   );
-  expect(box, `a shown ${kind} for ${toolpath}`).toBeDefined();
-  await page.mouse.click(box!.x, box!.y);
 }
 
 test("each route names itself, and each input settles", async ({ page }) => {
