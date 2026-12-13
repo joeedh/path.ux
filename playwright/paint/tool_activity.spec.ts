@@ -42,8 +42,8 @@ async function settledEvents(page: Page) {
  * (an `LI`) or a button (anything else). Waits until a button is enabled, as a user would.
  */
 async function clickTool(page: Page, toolpath: string, kind: "row" | "button") {
-  // a tool button asks its command's canRun at the screen's next update pass, up to 150 ms after
-  // the stack moved, and settling does not wait for that pass (J84)
+  // since J84 a settled state includes each tool button's canRun answer; the wait stays as the
+  // check a user makes before a click
   await expect
     .poll(() => findTool(page, toolpath, kind), { message: `an enabled ${kind} for ${toolpath}` })
     .toMatchObject({ disabled: false });

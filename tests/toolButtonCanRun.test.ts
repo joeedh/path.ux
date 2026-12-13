@@ -5,7 +5,17 @@ import { UIBase } from "../scripts/core/ui_base";
 import "../scripts/core/ui_containers";
 import "../scripts/widgets/ui_widgets";
 import { DataAPI } from "../scripts/path-controller/controller/controller";
-import { notifyPathChange } from "../scripts/path-controller/controller/pathwatch";
+import {
+  flushPathNotifications,
+  notifyPathChange,
+} from "../scripts/path-controller/controller/pathwatch";
+import { setActivityTracking, whenSettled } from "../scripts/path-controller/toolsys/activity";
+import {
+  _setModalAreaClass,
+  popModalLight,
+  pushModalLight,
+} from "../scripts/path-controller/util/simple_events";
+import { followerCount } from "../scripts/core/utils/tool_can_run";
 import { ToolOp, type CanRunResult } from "../scripts/path-controller/toolsys/toolop";
 import { IntProperty } from "../scripts/path-controller/toolsys/toolprop";
 import { ToolRegistry } from "../scripts/path-controller/toolsys/toolregistry";
@@ -82,9 +92,98 @@ class PlainTool extends ToolOp<{}> {
   }
 }
 
+/** May run only with a step to redo, read from the toolstack alone. */
+class NeedsRedoTool extends ToolOp<{}> {
+  static tooldef() {
+    return { uiname: "Needs Redo", toolpath: "can_run_test.needs_redo", inputs: {} };
+  }
+  static canRun(ctx: { toolstack: ToolStack }) {
+    return ctx.toolstack.cur < ctx.toolstack.length - 1;
+  }
+}
+
+/** The same question as NeedsRedoTool, answered a few milliseconds later. */
+class LateRedoTool extends ToolOp<{}> {
+  static tooldef() {
+    return { uiname: "Late Redo", toolpath: "can_run_test.late_redo", inputs: {} };
+  }
+  static async canRun(ctx: { toolstack: ToolStack }) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return ctx.toolstack.cur < ctx.toolstack.length - 1;
+  }
+}
+
+/** Reads the toolstack's head, which goes through its lock. */
+class HeadReadingTool extends ToolOp<{}> {
+  static tooldef() {
+    return { uiname: "Head Reading", toolpath: "can_run_test.head_reading", inputs: {} };
+  }
+  static async canRun(ctx: { toolstack: ToolStack }) {
+    state.asked++;
+    return (await ctx.toolstack.head) === undefined;
+  }
+}
+
+/** Notifies a path each time it is asked. */
+class NotifyingTool extends ToolOp<{}> {
+  static tooldef() {
+    return { uiname: "Notifying", toolpath: "can_run_test.notifying", inputs: {} };
+  }
+  static canRun() {
+    state.asked++;
+    notifyPathChange("can_run_test.side_effect");
+    return true;
+  }
+}
+
+/** Notifies a path after an await, so the notification lands after the flush has returned. */
+class LateNotifyingTool extends ToolOp<{}> {
+  static tooldef() {
+    return { uiname: "Late Notifying", toolpath: "can_run_test.late_notifying", inputs: {} };
+  }
+  static async canRun() {
+    state.asked++;
+    await Promise.resolve();
+    notifyPathChange("can_run_test.side_effect");
+    return true;
+  }
+}
+
+let endModal: ((ok: boolean) => void) | undefined;
+
+/** A modal step that ends when the test calls `endModal`, by resolving or by rejecting. */
+class ModalStepTool extends ToolOp<{}> {
+  static tooldef() {
+    return {
+      uiname  : "Modal Step",
+      toolpath: "can_run_test.modal_step",
+      inputs  : {},
+      is_modal: true,
+    };
+  }
+  modalStart(): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      endModal = (ok) => (ok ? resolve(undefined) : reject(new Error("the modal tool threw")));
+    });
+  }
+  undoPre() {}
+  undo() {}
+}
+
 function makeCtx(): IContextBase & { toolstack: ToolStack } {
   const registry = new ToolRegistry(undefined, "can_run_test_registry");
-  for (const cls of [GatedTool, StepTool, NeedsHistoryTool, PlainTool]) {
+  for (const cls of [
+    GatedTool,
+    StepTool,
+    NeedsHistoryTool,
+    PlainTool,
+    NeedsRedoTool,
+    LateRedoTool,
+    HeadReadingTool,
+    NotifyingTool,
+    LateNotifyingTool,
+    ModalStepTool,
+  ]) {
     registry.register(cls as never);
   }
   const api = new DataAPI();
@@ -345,5 +444,370 @@ describe("a tool() button follows its command's canRun", () => {
     const optedOut = con.tool("can_run_test.gated()", { followCanRun: false })!;
     optedOut.update();
     expect(optedOut.disabled).toBe(false);
+  });
+});
+
+/** Lets late answers land. */
+async function whenAnswered() {
+  for (let i = 0; i < 5; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+/** A container in the document, so that its buttons are connected. */
+function mounted(ctx: IContextBase): Container {
+  const con = container(ctx);
+  document.body.appendChild(con);
+  return con;
+}
+
+describe("a connected tool() button is asked again at the notification flush", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    // the flush drops the buttons that left the document
+    notifyPathChange();
+    flushPathNotifications();
+    setActivityTracking(false);
+  });
+
+  test("after an undo, Redo is enabled by the flush alone, with no update()", async () => {
+    const ctx = makeCtx();
+    const stack = ctx.toolstack;
+    const button = mounted(ctx).tool("can_run_test.needs_redo()")!;
+    button.update();
+    expect(button.disabled).toBe(true);
+
+    await stack.execTool(ctx, new StepTool());
+    flushPathNotifications();
+    await stack.undo();
+    expect(button.disabled).toBe(true);
+    flushPathNotifications();
+    expect(button.disabled).toBe(false);
+
+    await stack.redo();
+    flushPathNotifications();
+    expect(button.disabled).toBe(true);
+  });
+
+  test("a notification that no watcher hears still reaches the button at the flush", () => {
+    const button = mounted(makeCtx()).tool("can_run_test.gated()")!;
+    button.update();
+    const asked = state.asked;
+
+    state.answer = { reason: "Not now." };
+    notifyPathChange("nobody.watches.this");
+    expect(state.asked).toBe(asked);
+    flushPathNotifications();
+    expect(state.asked).toBe(asked + 1);
+    expect(button.disabled).toBe(true);
+  });
+
+  test("a flush asks no button whose inputs did not move, a disabled one included", () => {
+    state.answer = false;
+    const ctx = makeCtx();
+    const button = mounted(ctx).tool("can_run_test.gated()")!;
+    button.update();
+    expect(button.disabled).toBe(true);
+    const asked = state.asked;
+
+    flushPathNotifications();
+    // another toolstack moves; this button's stack and the notification gen do not
+    new ToolStack().touch();
+    flushPathNotifications();
+    expect(state.asked).toBe(asked);
+  });
+
+  test("one flush after many moves asks each button once", () => {
+    const ctx = makeCtx();
+    const button = mounted(ctx).tool("can_run_test.gated()")!;
+    button.update();
+    const asked = state.asked;
+
+    for (let i = 0; i < 10; i++) {
+      notifyPathChange(`some.path${i}`);
+      ctx.toolstack.touch();
+    }
+    flushPathNotifications();
+    expect(state.asked).toBe(asked + 1);
+  });
+
+  test("a settled state includes a late canRun answer the flush asked for", async () => {
+    setActivityTracking(true);
+    const ctx = makeCtx();
+    const stack = ctx.toolstack;
+    const button = mounted(ctx).tool("can_run_test.late_redo()")!;
+    button.update();
+    await stack.execTool(ctx, new StepTool());
+    expect((await whenSettled(1000)).settled).toBe(true);
+    expect(button.disabled).toBe(true);
+
+    await stack.undo();
+    expect((await whenSettled(1000)).settled).toBe(true);
+    expect(button.disabled).toBe(false);
+  });
+
+  test("a canRun that reads the toolstack's head still lets the state settle", async () => {
+    setActivityTracking(true);
+    const button = mounted(makeCtx()).tool("can_run_test.head_reading()")!;
+    button.update();
+    const asked = state.asked;
+
+    notifyPathChange("some.path");
+    expect((await whenSettled(500)).settled).toBe(true);
+    expect(state.asked).toBe(asked + 1);
+    expect(button.disabled).toBe(false);
+  });
+
+  test("a canRun that notifies is asked once per flush and lets the state settle", async () => {
+    setActivityTracking(true);
+    const button = mounted(makeCtx()).tool("can_run_test.notifying()")!;
+    button.update();
+    expect((await whenSettled(500)).settled).toBe(true);
+    const asked = state.asked;
+
+    notifyPathChange("some.path");
+    flushPathNotifications();
+    expect(state.asked).toBe(asked + 1);
+    expect((await whenSettled(500)).settled).toBe(true);
+    expect(state.asked).toBe(asked + 1);
+  });
+
+  // its answer lands after its own notification, so it is asked once more, and no more
+  test("a canRun that notifies after an await is asked twice, not at every flush", async () => {
+    const button = mounted(makeCtx()).tool("can_run_test.late_notifying()")!;
+    button.update();
+    await whenAnswered();
+    flushPathNotifications();
+    await whenAnswered();
+    const asked = state.asked;
+
+    notifyPathChange("some.path");
+    for (let i = 0; i < 20; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      flushPathNotifications();
+    }
+    expect(state.asked).toBe(asked + 2);
+  });
+
+  test("the same canRun asked from update() is asked twice, not at every update()", async () => {
+    const button = mounted(makeCtx()).tool("can_run_test.late_notifying()")!;
+    const asked = state.asked;
+    button.update();
+    for (let i = 0; i < 10; i++) {
+      await whenAnswered();
+      flushPathNotifications();
+      button.update();
+    }
+    expect(state.asked).toBe(asked + 2);
+  });
+
+  test("a canRun that never answers on one button does not stop another at the flush", async () => {
+    const ctx = makeCtx();
+    const con = mounted(ctx);
+    const stuck = con.tool("can_run_test.gated()")!;
+    const redo = con.tool("can_run_test.needs_redo()")!;
+    stuck.update();
+    redo.update();
+
+    // the flush asks the stuck button, whose answer never comes
+    state.answer = new Promise(() => {});
+    await ctx.toolstack.execTool(ctx, new StepTool());
+    flushPathNotifications();
+    await ctx.toolstack.undo();
+    flushPathNotifications();
+    expect(redo.disabled).toBe(false);
+  });
+
+  test("a slow canRun is skipped while out and asked once more when it lands after a move", async () => {
+    const ctx = makeCtx();
+    const con = mounted(ctx);
+    const slow = con.tool("can_run_test.gated()")!;
+    const redo = con.tool("can_run_test.needs_redo()")!;
+    slow.update();
+    redo.update();
+
+    let answer!: (value: CanRunResult) => void;
+    state.answer = new Promise((resolve) => (answer = resolve));
+    await ctx.toolstack.execTool(ctx, new StepTool());
+    flushPathNotifications();
+    const asked = state.asked;
+
+    await ctx.toolstack.undo();
+    flushPathNotifications();
+    expect(redo.disabled).toBe(false);
+    expect(state.asked).toBe(asked);
+
+    state.answer = true;
+    answer(true);
+    await whenAnswered();
+    flushPathNotifications();
+    await whenAnswered();
+    flushPathNotifications();
+    expect(state.asked).toBe(asked + 1);
+  });
+
+  test("a watcher that throws during a flush does not stop later wakes", () => {
+    const ctx = makeCtx();
+    const button = mounted(ctx).tool("can_run_test.gated()")!;
+    button.update();
+    // its first delivery throws
+    const watcher = ctx.api.watch(ctx as never, "no.such.path", () => {
+      throw new Error("a watcher threw");
+    });
+
+    state.answer = false;
+    notifyPathChange("some.path");
+    expect(() => flushPathNotifications()).toThrow("a watcher threw");
+    expect(button.disabled).toBe(true);
+
+    state.answer = true;
+    notifyPathChange("some.path");
+    flushPathNotifications();
+    expect(button.disabled).toBe(false);
+    watcher.remove();
+  });
+
+  for (const ends of ["resolves", "rejects"]) {
+    test(`a real modal tool that ${ends} keeps the flush off until its end, which asks once`, async () => {
+      const ctx = makeCtx();
+      const button = mounted(ctx).tool("can_run_test.gated()")!;
+      button.update();
+      void ctx.toolstack.execTool(ctx, new ModalStepTool()).catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      flushPathNotifications();
+      expect(ctx.toolstack.modal_running).toBe(true);
+      const asked = state.asked;
+
+      state.answer = false;
+      notifyPathChange("stroke.dab");
+      flushPathNotifications();
+      expect(state.asked).toBe(asked);
+
+      endModal!(ends === "resolves");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(ctx.toolstack.modal_running).toBe(false);
+      flushPathNotifications();
+      expect(state.asked).toBe(asked + 1);
+      expect(button.disabled).toBe(true);
+    });
+  }
+
+  test("while a widget's modal holds the input, the flush asks nothing; its end asks", () => {
+    _setModalAreaClass({ lock() {}, unlock() {} });
+    const button = mounted(makeCtx()).tool("can_run_test.gated()")!;
+    button.update();
+    const asked = state.asked;
+
+    const modal = pushModalLight({});
+    state.answer = false;
+    notifyPathChange("slider.value");
+    flushPathNotifications();
+    expect(state.asked).toBe(asked);
+
+    popModalLight(modal);
+    flushPathNotifications();
+    expect(state.asked).toBe(asked + 1);
+    expect(button.disabled).toBe(true);
+  });
+
+  test("a button put back in the document follows again without an update()", async () => {
+    const ctx = makeCtx();
+    const con = mounted(ctx);
+    const button = con.tool("can_run_test.needs_redo()")!;
+    button.update();
+    await ctx.toolstack.execTool(ctx, new StepTool());
+    flushPathNotifications();
+
+    con.remove();
+    notifyPathChange("some.path");
+    flushPathNotifications();
+    expect(followerCount()).toBe(0);
+
+    document.body.appendChild(con);
+    expect(followerCount()).toBe(1);
+    await ctx.toolstack.undo();
+    flushPathNotifications();
+    expect(button.disabled).toBe(false);
+  });
+
+  test("a hidden window flushes on a timer, since it runs no animation frames", async () => {
+    setActivityTracking(true);
+    const button = mounted(makeCtx()).tool("can_run_test.gated()")!;
+    button.update();
+    // a frame asked for before the window was hidden would flush; wait it out first
+    expect((await whenSettled(500)).settled).toBe(true);
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+
+    state.answer = false;
+    notifyPathChange("some.path");
+    const settled = await whenSettled(500);
+    vi.unstubAllGlobals();
+    expect(settled.settled).toBe(true);
+    expect(button.disabled).toBe(true);
+  });
+
+  test("a window hidden while a frame is awaited flushes from a timer", async () => {
+    setActivityTracking(true);
+    const button = mounted(makeCtx()).tool("can_run_test.gated()")!;
+    button.update();
+    expect((await whenSettled(500)).settled).toBe(true);
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+
+    // visible: the flush waits on a frame that will not come
+    state.answer = false;
+    notifyPathChange("some.path");
+    expect((await whenSettled(50)).settled).toBe(false);
+
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    const settled = await whenSettled(500);
+    vi.unstubAllGlobals();
+    expect(settled.settled).toBe(true);
+    expect(button.disabled).toBe(true);
+  });
+
+  test("while its toolstack runs a modal tool, the flush leaves the button to update()", () => {
+    const ctx = makeCtx();
+    const button = mounted(ctx).tool("can_run_test.gated()")!;
+    button.update();
+    const asked = state.asked;
+
+    ctx.toolstack.modal_running = true;
+    notifyPathChange("stroke.dab");
+    flushPathNotifications();
+    expect(state.asked).toBe(asked);
+
+    ctx.toolstack.modal_running = false;
+    ctx.toolstack.touch();
+    flushPathNotifications();
+    expect(state.asked).toBe(asked + 1);
+  });
+
+  test("a button taken out of the document is dropped at the next flush and not asked", () => {
+    const con = mounted(makeCtx());
+    const button = con.tool("can_run_test.gated()")!;
+    button.update();
+    expect(followerCount()).toBe(1);
+    const asked = state.asked;
+
+    con.remove();
+    notifyPathChange("some.path");
+    flushPathNotifications();
+    expect(followerCount()).toBe(0);
+    expect(state.asked).toBe(asked);
+  });
+
+  test("a button never connected still follows through update()", () => {
+    const button = container(makeCtx()).tool("can_run_test.gated()")!;
+    button.update();
+    expect(followerCount()).toBe(0);
+
+    state.answer = false;
+    notifyPathChange("some.path");
+    flushPathNotifications();
+    expect(button.disabled).toBe(false);
+    button.update();
+    expect(button.disabled).toBe(true);
   });
 });

@@ -241,6 +241,21 @@ tooltip states the refusal, as a menu row does.
     load, and when a modal tool starts or ends;
   - the toolstack on the context, when a different one is put there.
 
+  A button in the document is also asked at the next notification flush after the first two
+  change, without waiting for an `update()`. A settled state (`whenSettled`) therefore
+  includes its answer, a late one included.
+  - The flush skips a button while its toolstack runs a modal tool, and the tool's end asks
+    it. It skips every button while a modal holds the input (`haveModal()`), such as a slider
+    drag, and the modal's end asks them.
+  - A button that has left the document is dropped from the flush, and enlists again when it
+    is put back.
+  - The flush does not ask a button while its late answer is out. If the button's inputs moved
+    before the answer landed, it is asked once more. A move made while that second answer is out
+    is taken as the `canRun`'s own write and does not count for the button, so a `canRun` that
+    notifies is asked twice per real change, not again and again.
+  - In a hidden window the flush runs from a timer, since the window runs no animation frames.
+    Path watchers therefore also deliver changes while the window is hidden.
+
   A button that this holds disabled asks at every `update()`, so it cannot stay disabled
   while its command may run. A `canRun` that answers later is not asked again while an answer
   is still out.

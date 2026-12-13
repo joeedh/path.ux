@@ -406,6 +406,10 @@ Not seen by the events:
 - `whenSettled(timeout)` resolves with the state once it has settled on two reads a macrotask
   apart. After `timeout` milliseconds it resolves with the unsettled state. It only reads, and
   holds no input back.
+- A `tool()` button in the document asks its command's `canRun` at the notification flush that
+  follows a notification or a toolstack change, so a settled state includes its answer. A
+  `canRun` that answers with a promise is counted as pending until it lands. See
+  [container.md](container.md) § Tool buttons follow `canRun`.
 
 Two cases are why the lock alone does not say a tool has finished. A `canRun` that answers with
 a promise is awaited before the lock is taken, and a modal tool gives the lock back as soon as

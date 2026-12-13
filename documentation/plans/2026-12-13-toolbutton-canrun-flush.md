@@ -181,8 +181,15 @@ the plan does with each:
 ## Stages
 
 1. [x] Plan, pressure-tested, committed.
-2. [ ] Library change and vitest tests, one commit (submodule first on its own branch, then the
+2. [x] Library change and vitest tests, one commit (submodule first on its own branch, then the
        gitlink). Mutation check run.
+   - Eleven new tests in tests/toolButtonCanRun.test.ts, all 27 passing. `StepTool` notifies
+     nothing, so the Redo test also covers an undo heard through the revision alone.
+   - Reverting the whole fix fails 9 of the 11 new tests. The two that pass are the
+     never-connected fallback and the "nothing moved" test, which hold with or without it.
+   - Each guard was also reverted on its own, and each fails its own test: no wake in the flush
+     (10 fail), `head` touching again, no guard while the wake runs, no modal skip, no `finally`,
+     no pruning of disconnected buttons, and a flush that asks a held-disabled button.
 3. [ ] Paint Playwright suite at the tip; views regenerated if a kept view changes.
 4. [ ] J84 and this plan's status updated.
 5. [ ] Per-commit checks: typecheck, test, lint:eslint:check, lint:prose.

@@ -73,6 +73,7 @@ import { Icons } from "../icon_enum";
 export { setIconMap } from "../icon_enum";
 
 import * as aspect from "./aspect";
+import { followerConnected } from "./utils/tool_can_run";
 
 window.__theme = theme;
 
@@ -659,7 +660,10 @@ export class UIBase<
     dom.removeEventListener(this, type as string, cb as EventListener, options);
   }
 
-  connectedCallback(): void {}
+  connectedCallback(): void {
+    // a tool button that follows canRun and was taken out of the document re-enlists here
+    followerConnected(this as UIBase<IContextBase>);
+  }
 
   disconnectedCallback(): void {}
 
