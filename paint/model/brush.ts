@@ -93,12 +93,18 @@ paint.Brush {
     return Array.from(this._color).join(",");
   }
 
-  /** The falloff as text, so the UX model can hold it as a term. */
+  /**
+   * The falloff as text, so the UX model can hold it as a term. Numbers are given at the 32-bit
+   * precision a file keeps for the curve's generators, so a save and an Open change nothing in it.
+   */
   get falloffText() {
     // a point's startco is the curve editor's scratch, written by a press that moves nothing
-    return JSON.stringify(this._falloff.toJSON(), (key, value: unknown) =>
-      key === "startco" ? undefined : value
-    );
+    return JSON.stringify(this._falloff.toJSON(), (key, value: unknown) => {
+      if (key === "startco") {
+        return undefined;
+      }
+      return typeof value === "number" ? Math.fround(value) : value;
+    });
   }
 
   copyTo(b: Brush) {

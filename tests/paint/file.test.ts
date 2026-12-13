@@ -148,6 +148,16 @@ describe("paint file", () => {
     expect(() => new PaintAppState().loadFileSync(data, NO_SCREEN)).toThrow(/later version/);
   });
 
+  // a file keeps the falloff's generators at 32 bits and their checks as numbers, which once
+  // changed the term at every Open with no change to the falloff
+  test("a save and a load leave every brush's falloffText as it was", () => {
+    const state = new PaintAppState();
+    const before = state.tools.brushes.map((b) => b.falloffText);
+    const loaded = new PaintAppState();
+    loaded.loadFileSync(state.saveFileSync(undefined, NO_SCREEN), NO_SCREEN);
+    expect(loaded.tools.brushes.map((b) => b.falloffText)).toEqual(before);
+  });
+
   test("a file carries the app's version", () => {
     const state = makeEditedState();
     const data = state.saveFileSync(undefined, NO_SCREEN);
