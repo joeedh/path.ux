@@ -376,8 +376,8 @@ more robust:
     `violated` line in tests/uxadapter/views/paint.review_findings.txt:13-14 goes when the views
     are regenerated;
   - the J99 tests and the falloff drag tests pass unchanged;
-  - one step per arrow click on Degree is tested only once the widget undo runs branch has
-    landed. Whichever of the two branches lands second rebases and adds that test;
+  - one step per arrow click on Degree is tested once the widget undo runs branch has landed
+    (done: tests/curveWidget.test.ts, two arrow keys on Degree);
   - no test expects a value typed past `deg`'s range to be cleared at Enter (J102);
   - the type list is a popup row, which J90 reports as a change outside any input. It stays out
     of the recorded sessions, as uxmodel_schema.spec.ts already does for one driver, until J90
@@ -558,5 +558,8 @@ Fifteen findings, each checked against the code and folded in:
   - The review fixes were folded into the commits they repair, in both repos. Each of the five
     parent commits passes typecheck, eslint and vitest, and prose lint fails only on the four
     files that fail on master. Landed by fast-forward on 2026-12-13, the submodule first.
-  - Still open: the test of one step per arrow click on Degree, once the `uxmodel-undo-runs`
-    branch lands.
+  - The Degree arrow-key test was added after `uxmodel-undo-runs` landed. It fails with
+    `mergeConsecutiveEdits` on.
+  - The curve widget's 200 ms path debounce had been holding `whenSettled` past the screen's next
+    update pass. Without it, tool_activity.spec.ts clicked Redo before its button re-enabled,
+    every run (J84). The test now waits for the button to be enabled.

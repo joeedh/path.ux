@@ -4,6 +4,7 @@ import { flushPathNotifications } from "../scripts/path-controller/controller/pa
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
+import { keymap } from "../scripts/path-controller/util/events";
 import { Curve1D } from "../scripts/path-controller/curve/curve1d";
 import type { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
 import { CurveFlags } from "../scripts/path-controller/curve/curve1d_base";
@@ -190,6 +191,32 @@ describe("the bound widget's controls", () => {
     await (widget.editor as CurveEditor).runTool("curve1d.reset_bspline");
     expect(JSON.stringify(ctx.quiet)).not.toBe(before);
     expect(ctx.toolstack.length).toBe(0);
+  });
+
+  // each discrete action is its own step (widget undo runs, J85), Degree's arrow keys included
+  test("two arrow keys on Degree are two steps, which undo takes back one at a time", async () => {
+    const widget = bound();
+    // the arrow keys belong to the slider inside the bound control's text box row
+    const outer = control(widget, "curve.active.deg");
+    const degree = all(outer.shadowRoot ?? outer).find(
+      (el) => el.tagName === "NUMSLIDER-SIMPLE-BASE-X"
+    )!;
+    expect(degree).toBeDefined();
+    expect(spline(ctx.curve).deg).toBe(6);
+
+    for (let i = 0; i < 2; i++) {
+      const e = new KeyboardEvent("keydown");
+      Object.defineProperty(e, "keyCode", { value: keymap["Left"] });
+      degree.dispatchEvent(e);
+      await settle();
+    }
+    expect(spline(ctx.curve).deg).toBe(4);
+    expect(ctx.toolstack.length).toBe(2);
+
+    await ctx.toolstack.undo();
+    expect(spline(ctx.curve).deg).toBe(5);
+    await ctx.toolstack.undo();
+    expect(spline(ctx.curve).deg).toBe(6);
   });
 
   test("a Degree drag does not rebuild the editor, and calls on_change at each write", () => {
