@@ -1,0 +1,419 @@
+# Curve editors: datapath writes, modal gestures, and no upward imports
+
+## Why
+
+- **Upward imports.** path-controller's curve modules import path.ux UI types. The submodule is
+  meant to sit below path.ux and not know about it.
+  - `curve1d_base.ts` imports `Container` as a value. `curve1d_bspline.ts` imports it from the
+    whole `../../pathux` barrel.
+  - `curve1d_basic.ts` imports `Container` and `TextBox`.
+  - `curve1d_anim.ts` imports `Container`, `Check` and `IconCheck`.
+  - All of them are used only by `makeGUI`/`killGUI` and the canvas handlers.
+- **J87.** Six routes of the curve editor write the curve in place, so none of them can be an undo
+  step. They are the Degree slider, the Interpolating check, the curve type list and the other
+  types' parameters, the X and Delete keys, and the zoom, range and clip controls.
+  - The widget loads its private copy into the model's own curve and hands that object back
+    (ui_curvewidget.ts:61-68).
+  - The widget also forces `useDataPathUndo = false` (ui_curvewidget.ts:44, :232), so that
+    write-back is a direct `setValue` and never a step.
+- **J92.** A pointercancel during a point drag is handled by nothing, so the drag stays modal
+  until the next release.
+- **J93.** Escape during a point drag never resets the curve's `fastmode`.
+- **J94.** curve1d_bspline.ts is 62 KB against the 35 KB rule.
+- **J48 is narrowed, not closed.** The six routes become datapath writes, so their undoability
+  comes from the property and the widget's `toolUndo`. The gesture commit is still a curve tool
+  the widget runs, and undoability that depends on a setting is J88, which stays open.
+
+## Owner's decisions to approve
+
+These are policy calls. The rest of the plan assumes the answer given here.
+
+- **D1. Zoom is view state.** The widget holds the zoom, seeded from the curve's `uiZoom` when
+  it first binds, and never writes it back. Zoom is no undo step and does not change the curve.
+  - The widget holds it rather than the editor, so it survives an editor rebuild.
+  - `uiZoom` stays in `Curve1D`'s STRUCT and in `toJSON`, for file compatibility. Since nothing
+    writes it any more, it cannot change paint's `falloffText`, which includes it
+    (paint/model/brush.ts:100, curve1d.ts:298-300). The `falloffText` replacer needs no change.
+  - Zoom is no longer saved with the curve. Zooming one widget no longer zooms another widget
+    bound to the same curve.
+- **D2. Range and clip are document data and are undoable.** `clipToRange` clamps the input in
+  `evaluate` (curve1d.ts:408, :422), so it changes the curve's output.
+- **D3. A step is made only if the enclosing curve property allows undo and the widget's
+  `toolUndo` is true.** A write below `st.curve1d("quiet").noUndo()` is never a step.
+- **D4. An unbound widget writes its own curve directly**, through a private api (section 7). Its
+  public contract is unchanged: `value` (get and set), `getValue`/`setValue`, and `on_change`.
+- **D5. `on_change` keeps today's counts.** It fires synchronously at each change the widget
+  sees in its curve: each move of a drag, and each datapath write. The drag test's counts stay
+  `[0, 1, 2, 2]`. Every call passes `widget.value`, which is now the bound curve itself, not a
+  copy.
+- **D6. `widget.value = curve` on a bound widget writes the whole curve through its datapath**,
+  as one write under D3. Today it loads only the widget's private copy, which then writes back.
+- **D7. X and Delete keep their meaning:** they delete the point under the pointer.
+  `curve1d.bspline_delete_point` gains an optional `point` input for this. Without it, the op
+  deletes the selected points, as its button does today.
+
+## Design
+
+### 1. Datapath structs for curves (path-controller)
+
+A new module, `curve/curve1d_api.ts`, maps the curve classes onto `DataStruct`s. It is data only
+and imports nothing from path.ux.
+
+- **`Curve1D`:**
+  - `generatorType` is the enum built by `makeGenEnum`, whose values are typeName strings
+    (curve1d_utils.ts:15). It is written through a custom get/set that calls `setGenerator`, which
+    accepts a name or a typeName.
+  - `xRange` and `yRange` are vec2, and `clipToRange` is a bool.
+  - `uiZoom` is not mapped (D1).
+  - `active` is a `dynamicStruct`. The resolver reads `obj[dpath.path]` literally
+    (controller.ts:1381), so a path of `"generators.active"` would read `undefined`. `Curve1D`
+    gains an `active` getter instead. Every generator struct is listed in `validStructs`, so the
+    walkers see them.
+- **`BSplineCurve`:** `interpolating` is a bool, and `deg` is an int from 1 to 7.
+- **`EquationCurve`:** `equation` is a string.
+- **`GuassianCurve`:** `height`, `offset` and `deviation` are floats.
+- **The `SimpleCurveBase` curves (ease, bounce, elastic, random):** one struct per class, built
+  from its `define().params`. A check param is a bool path over a value stored as 1 or 0, using a
+  custom get/set, since J99 made those params numbers.
+- **Recompute and rounding live on the datapath, not in class setters.** The target is ES2022, so
+  declared fields such as `deg: number` are own properties that would hide a prototype setter.
+  - Each path's custom set (or its `on("change")`) does what the old widget callback did:
+    `updateKnots`, `update`, `regen_basis` and `redraw` for the B-spline, and `update` and
+    `redraw` for the others.
+  - `deg`'s set rounds, because a slider drag writes unrounded values even with
+    `decimalPlaces(0)` (J101).
+  - A write through the api and an undo of it then have the same effect as the old callback.
+- **Points are not mapped.** The gesture ops write them, and no control edits a point by number.
+- **No curve path is read-only.** Since J97, `setPathValue` ignores an edit of a `READ_ONLY`
+  property, so marking one would silently drop the edit.
+
+### 2. Resolving a path through a curve property
+
+- `brush.falloff` stays a `CURVE` leaf, so `Curve1DProperty`, its `equals` and every existing
+  binding are unchanged.
+- **The resolver gains one rule.** When a path continues past a `CURVE` property with a dot, it
+  hops into the struct the api mapped for `Curve1D`, with the curve object as the base. So
+  `brush.falloff.active.deg` resolves to the B-spline's `deg` on the brush's curve.
+- **The resolve result gains fields for the enclosing curve:** its `DataPath`, the object that
+  holds it, and its path. Today the result records nothing about it (controller.ts:1651-1660).
+  Sections 3 and 5 read these fields.
+- **The enclosing property's `NO_UNDO` reaches the widget.** Today only `Container.prop` reads
+  `NO_UNDO`, at build time (container_prop.ts:54), and `DataPathSetOp` never does. So:
+  - the resolver reports the flag on a per-resolution copy of the sub-property. The structs are
+    shared across the api, and flagging the shared property would leak the flag to every curve.
+    The resolver already mutates `uiname` on shared properties (controller.ts:1231); this does
+    not copy that pattern.
+  - `Container.prop` reads it from the result as it reads it for any property.
+- **Each api registers the curve structs lazily**, the first time it resolves through a curve
+  property. That keeps the rule that a `DataAPI` owns every struct it maps, without asking every
+  app to call a define function. `defineCurve1DAPI(api)` is also exported.
+- **`gen:paths`.** The walker stops at a property (datapath-walker.mjs:124-133), so it learns the
+  curve hop too. The `example/` app calls `defineCurve1DAPI` to exercise it.
+- **Mass set.** A member whose active generator is of another type has no such sub-path, and is
+  skipped (controller.ts:1166-1175), as any mass set skips a member that does not resolve.
+- **A known limit.** An undo of `<curve>.active.deg` resolves the path at undo time. If the type
+  was changed by something that left no step (`toolUndo` off, a `noUndo` curve, or a brush
+  loaded over it), the path no longer resolves. `DataPathSetOp.undo` then logs an error and does
+  nothing (controller_ops.ts:318-323). A test holds that it does not throw.
+
+### 3. Change notification
+
+- **A write below a curve path fires the curve path's own `on("change")` callbacks** as well as
+  the sub-path's. Today `api.setValue` fires only the leaf's (controller_abstract.ts:433-435,
+  500-507), so this is new code, using the result fields of section 2.
+  - paint's `falloffText` alias hangs off `falloff`'s change callback (paint/model/brush.ts:150).
+  - paint makes a write by id (`tools.brushes[id].<field>`) notify `tools.brush.<field>` from the
+    same callback (e233fe39). So a write to `tools.brushes[id].falloff.active.deg` notifies
+    `tools.brush.falloff`, which pathwatch alone would not (compare J95).
+- **`DataPathSetOp.undo` notifies for every type.** Its ENUM/FLAG branch bypasses `setValue` and
+  never calls `notifyPathChange` (controller_ops.ts:285-316). `generatorType` is an enum, so its
+  undo would miss the alias, the `update` event and the watchers. That branch gains the same
+  notification and change callbacks the other branches get.
+- pathwatch already wakes the watchers of every ancestor path (pathwatch.ts:166-220), so a widget
+  watching `falloff` is woken by a write to `falloff.active.deg`.
+- Writes through the api fire the curve's `update` event, as the ops' `execPost` does today.
+  These events now fire at every frame of a slider drag (section 4 handles the cost).
+
+### 4. Editors move to path.ux
+
+- A new directory, `scripts/widgets/curve1d/`, holds:
+  - `CurveEditor`, the base class, with `build(container, binding)` and `destroy()`. `binding`
+    carries the curve's datapath, the ctx to write through and the widget's `toolUndo` getter.
+  - `BSplineCurveEditor`, which owns the canvas interaction and the template strip.
+  - `EquationCurveEditor`, `GuassianCurveEditor`, and `ParamCurveEditor`, which serves every
+    `SimpleCurveBase` curve from its `define().params`.
+  - `registerCurveEditor(typeName, cls)` and `getCurveEditor(typeName)`.
+- **The widget keys its editor on the active generator's `type`.** Today it compares generator
+  objects (ui_curvewidget.ts:547), and `Curve1D.load` replaces every generator that has no
+  `load()` method (only `BSplineCurve` has one), so it rebuilds after every load.
+- **The editor is rebuilt only when the type changes**, or when `toolUndo` changes. Today the
+  curve's `update` event rebuilds it (ui_curvewidget.ts:194-203), and section 3 makes every write
+  fire `update`, so a Degree drag would rebuild the slider under the pointer at each frame. The
+  bound controls follow the data through their own path watchers.
+- **UI state moves from the curve to the editor.** The curve's `uidata` held the canvas, the draw
+  transform, the datapath and the press position. Because it lived on a data object that
+  `Curve1D.load` replaces, `_on_mousedown` had to restore it after an `update` event rebuilt the
+  GUI. The editor owns that state now, and the workaround goes.
+- **Backwards compatibility.** `CurveTypeData.makeGUI` and `killGUI` stay, marked `@deprecated`,
+  with `container: unknown`. The widget uses a registered editor first. A consumer's curve type
+  with no registered editor still gets its own `makeGUI`. A subclass that declares
+  `container: Container` still compiles, because method parameters are checked bivariantly.
+- **Template icons stay where they are.** `SplineTemplateIcons`, `makeSplineTemplateIcons` and
+  `initSplineTemplates` draw on a plain canvas and import nothing from path.ux. If they moved to
+  path.ux, both export chains would `export *` the name, and the barrel would silently drop the
+  ambiguous export.
+
+### 5. Every control writes through a datapath
+
+- Each control is `container.prop(<curve path>.<member>)`:
+  - the type list is `.generatorType`;
+  - the Range panel's check and sliders are `.clipToRange`, `.xRange[0]` and so on;
+  - each editor binds `.active.<member>`.
+- Zoom in and zoom out change the widget's own zoom and redraw (D1).
+- **Undo.** Each write is a `DataPathSetOp`, a step only under D3.
+  - The widget's children inherit its `useDataPathUndo = false` (ui_base_dom.ts:316), so the
+    editor sets `useDataPathUndo` on its containers explicitly, from `toolUndo` and the curve
+    property's `NO_UNDO`.
+  - `Container.prop` decides at build time, so a bound control reads `toolUndo` when it is built.
+    J99's gesture ops still read it at each run. Since a change of `toolUndo` rebuilds the editor
+    (section 4), both agree. paint already rebuilds its fields when the switch changes
+    (paint_mode.ts:144-148).
+- **The widget writes the whole curve nowhere any more**, except for D6. Its private `_value`
+  copy, `#syncing`, the `select`/`transform` event mirroring, and the write-back in
+  `_value._on_change` all go. The editor reads and draws the bound curve.
+- **`on_change` (D5).** The widget listens to the bound curve's `transform` event, which fires
+  once per move (bspline:739), and to its own path watcher for writes. It does not assign the
+  curve's `_on_change`, which is one slot per curve (curve1d.ts:259), so two widgets on one curve
+  would overwrite each other. The release adds no call, because the commit op fires no event at
+  its first run (bspline:504-508).
+- A `mass_set_path` on the widget is joined with each sub-path, as `Container` does for its own
+  children.
+- **Layout.** The Interpolating check stays the first check box inside the widget. Both J87 pins
+  find it as the first `CHECK-X` (brush_undo.spec.ts:590, uxmodel_review_sessions.spec.ts:494).
+
+### 6. Gestures and keys
+
+- A pointerdown on the canvas decides what the press does and spawns the modal op with
+  `ctx.toolstack.execTool(ctx, op, event)`, as CLAUDE.md's modal drag rule asks.
+- **J99's commit design stays as it landed** (7c228f3e, submodule 60f6f94):
+  - the select is `NO_UNDO`, and an add at the press is `NO_UNDO` inside the gesture;
+  - a press with no move commits nothing;
+  - the release dispatches one `curve1d.bspline_commit` for a curve it changed;
+  - Escape puts back the curve as the press found it;
+  - the guard for a curve replaced mid-drag stays.
+- **Hover is editor state.** Today `do_highlight` sets `points.highlight` on the curve, and the
+  STRUCT saves it as `highlightPoint` (bspline:972). Without the private copy that would write
+  the model's curve on hover, change `Curve1DProperty.equals` and reach the file. The editor
+  keeps the hovered point's id itself, and draws it.
+- Hover stays a pointermove listener, marked `// raw-listener:` with its reason.
+- The mouse and touch listeners are replaced by pointer events. The `WrappedMouseEvent` shim goes.
+- X and Delete run `curve1d.bspline_delete_point` from the editor's keymap, with the hovered
+  point as its `point` input (D7). Today they call `points.remove` directly.
+- `BSplineTransformOp` gains `on_pointercancel`, which ends the drag as Escape does (J92). Its
+  `modalEnd` resets the curve's `fastmode` (J93).
+
+### 7. An unbound widget
+
+A curve widget with no `datapath` has no path in the app's api. It gives itself a private one
+(D4).
+
+- **A private api** maps one object holding the widget's own curve as `curve`. The curve structs
+  are registered on it, as on any api.
+- **A ctx proxy** over the widget's host ctx overrides only `api`. Everything else the editor's
+  widgets and ops need comes from the host ctx: `screen` for tooltips, copy and paste and pointer
+  capture (ui_base_tooltips.ts:132,157, ui_base_modal.ts:203, toolop.ts:1009), `toLocked`
+  (toolstack.ts:513), and the `toolstack`.
+- **No history.** An unbound widget's `toolUndo` is false and its controls'
+  `useDataPathUndo` is false. Its controls write with a direct `api.setValue`, and its gesture ops
+  run `NO_UNDO`, so the host toolstack keeps none of them (toolstack.ts:498-511).
+- **The ctx cascade.** A ctx set on a `UIBase` overwrites the ctx of every descendant
+  (ui_base.ts:465, ui_base_props.ts:129-135), and the screen sets it on every frame
+  (FrameManager.ts:283-291). So the widget puts the proxy back on its editor's container whenever
+  its own ctx is set.
+- `widget.value = curve` loads into the private curve. `on_change` fires as D5 says.
+
+### 8. The uxmodel adapter
+
+- **The editor's inner controls are not controls of the model.** The adapter treats every part of
+  a bound widget as part of that widget (controls.ts:118-152), and records a press inside it as
+  the falloff control (recorder_target.ts:47-60). So the paint model still sees one control,
+  `prop:tools.brushes[n].falloff`.
+- **Its writes are already declared.** `text("falloff")` (paint/uxmodel/declarations.ts:166-178)
+  says the control writes nothing that has a term, moves `tools.brush.falloffText`, and moves
+  the undo stack. It is looked up by the node's id (build_controls.ts:89), so the sub-paths need
+  no adapter change and `presenceConditions` keeps its list. A presence condition naming a node
+  the app does not build would fail the build (build_state.ts:78-82).
+- **Check in the recording that each inner write is charged to the falloff control.** If a test
+  shows one is not, the fix goes into the recorder's targeting, not into new nodes.
+- The schema and review views are regenerated by their procedure, never by hand.
+
+### 9. File layout
+
+- path-controller's `curve/`:
+  - `curve1d_bspline.ts` keeps the data, the math and the template icons;
+  - `curve1d_bspline_ops.ts` gets the tool ops. `curve1d_all.ts` re-exports it, so the ops'
+    names stay in the barrel (`Curve1dBSplineOpBase`, the reset, template, delete, select and
+    add ops, and `BSplineTransformOp`);
+  - `curve1d_api.ts` gets the structs of section 1.
+- path.ux's `scripts/widgets/curve1d/` gets the editors of section 4.
+- After the move, two imports under `scripts/path-controller/` still leave the submodule, and both
+  are outside this plan: `controller/controller_abstract.ts`'s type import of `Screen`, and
+  `toolsys/toolprop.ts`'s re-export of `isNumber` from `../../core/units`.
+
+## What other apps see
+
+- Each of J87's routes, except zoom, becomes one undo step when the curve property allows undo
+  and the widget's `toolUndo` is true. Otherwise it is none. On the stack these steps are
+  datapath sets, as for any bound control, not curve tools.
+- Zoom is no undo step, is no longer saved with the curve, and is per widget (D1).
+- The editor's controls follow the library's undo policy for widgets, because they are built
+  with `container.prop`. The owner decided that policy on 2026-12-13
+  ([widget undo runs](2026-12-13-widget-undo-runs.md), branch `uxmodel-undo-runs`). Each discrete
+  action is its own step, so each arrow click on Degree is one step. A continuous drag is one
+  step. An app can opt into merging. Until that branch lands, two arrow clicks fold into one step
+  (J85).
+- Curve paths below a curve property now resolve, for example `brush.falloff.active.deg`.
+- A curve property's `on("change")` and the curve's `update` event now fire on every sub-path
+  write, so at every frame of a slider drag.
+- `on_change` passes the live bound curve, not a copy (D5).
+- `widget.value = curve` on a bound widget writes through the datapath (D6).
+- X and Delete still delete the point under the pointer, now through the delete op (D7).
+- `CurveTypeData.makeGUI`/`killGUI` are deprecated. A custom curve type keeps working through
+  them until it registers an editor.
+- **The built-in curve types lose their GUI members.** Their `makeGUI`/`killGUI` become the base
+  class's empty methods, so a consumer that calls them directly gets nothing. `BSplineCurve` loses
+  `uidata`, `runTool`, `boundCurve`, `hasGUI`, the `_on_mouse*` and `on_touch*` handlers.
+  `CurveTypeData`'s `UIDATA` type parameter and `BaseUiData` are deprecated. These names are
+  public through the barrel.
+- A pointercancel ends a point drag. Escape and pointercancel leave `fastmode` off.
+- Hover no longer marks a point on the curve itself, so the saved `highlightPoint` is always -1
+  from a widget.
+
+## Tests
+
+- **Library (vitest):**
+  - every sub-path resolves, reads and writes, and a write recomputes the curve the way the old
+    callback did. `deg` is rounded after a slider drag, not only after a typed value (J101);
+  - `generatorType` reads and writes as a string enum, through the dropdown and through
+    `DataPathSetOp`;
+  - each J87 route but zoom leaves one step with undo allowed and `toolUndo` true, and none with
+    either off. One undo puts the curve back and a redo repeats the write. Both halves of D3 are
+    held, with `quiet` in tests/curveToolUndo.test.ts;
+  - an undo and a redo of a type change bring back the previous generator with its parameters,
+    and notify the curve path and its change callbacks;
+  - an undo whose sub-path no longer resolves does not throw;
+  - a sub-path write fires the curve path's change callback and wakes a watcher of the curve
+    path. The `NO_UNDO` copy does not leak to another curve in the same api;
+  - the curve structs are registered once per api, and two apis do not share one;
+  - a Degree drag does not rebuild the editor;
+  - hover does not change the curve or its `equals`;
+  - an unbound widget's controls write its private curve, leave nothing on the host toolstack,
+    and keep the proxy ctx after its host ctx is set again;
+  - pointercancel and Escape end the drag with `fastmode` off. X and Delete delete the hovered
+    point;
+  - the barrel's sorted `Object.keys()` of dist/pathux.js, diffed against a baseline taken before
+    the work, gains only `CurveEditor`, the editor classes, `registerCurveEditor`,
+    `getCurveEditor` and `defineCurve1DAPI`, and loses none.
+- **tests/curveToolUndo.test.ts is mostly rewritten.** Most of it drives `BSplineCurve.runTool`,
+  `_on_mousedown` and `uidata` directly (lines 55-59, 85-138, 248-279), and those move to the
+  editor. Every case keeps its claim: the press-path cases, the mid-drag replacement guard, the
+  Escape restore, and the `[0, 1, 2, 2]` counts (D5).
+- **Paint (vitest):** tests/paint/held_value.test.ts, replaced_commit.test.ts and unsaved.test.ts
+  pass. `PaintToolStack`'s `sameValue`, `refuseIfReplaced` and `markEdits` do not depend on the
+  path, so a sub-path write goes through them as any field write does. A write to
+  `tools.brushes[id].falloff.active.deg` notifies `tools.brush.falloff`.
+- **Paint (Playwright):**
+  - the FAULT J87 pins in playwright/paint/brush_undo.spec.ts:571 and
+    playwright/paint/uxmodel_review_sessions.spec.ts:482 become regression tests. The J87
+    `violated` line in tests/uxadapter/views/paint.review_findings.txt:13-14 goes when the views
+    are regenerated;
+  - the J99 tests and the falloff drag tests pass unchanged;
+  - one step per arrow click on Degree is tested only once the widget undo runs branch has
+    landed. Whichever of the two branches lands second rebases and adds that test;
+  - no test expects a value typed past `deg`'s range to be cleared at Enter (J102);
+  - the type list is a popup row, which J90 reports as a change outside any input. It stays out
+    of the recorded sessions, as uxmodel_schema.spec.ts already does for one driver, until J90
+    is fixed. The rule is not weakened for it.
+- **Views:** regenerated from a full recording from empty trace folders, with 4 workers and with
+  1. `git diff tests/uxadapter/views` shows only the expected changes. A stale kept view hid a
+     real fault last time.
+
+## Out of scope
+
+Noticed while reading the B-spline code on master, and not run or tested:
+
+- `basis()` clamps the spline parameter to [0, 1], and `regen_hermite` samples only [0, 1], so
+  points outside that x range may evaluate wrongly although the Range panel allows -10 to 10.
+- `BSplineCache.get()` calls `regen_hermite()` without `solve_interpolating()`, so a cached table
+  for an interpolating curve may be unsolved.
+
+Also outside it: J85 and J86 (on branch `uxmodel-undo-runs`), J88, J90, J101's general fix in
+the slider, J102, and the two upward imports named in section 9.
+
+## Reviews
+
+### pathux-uxmodel-designer (2026-12-13)
+
+Folded in above:
+
+- zoom split from range and clip, and how `falloffText` is protected (D1, D2);
+- the enclosing property's `noUndo` carried down (D3, section 2);
+- the alias notification for writes by id (section 3);
+- an unbound widget's unchanged public contract (D4, D5);
+- the traps: J90, J97, J101, J102, the type change's undo, PaintToolStack's checks, J99's
+  guards, views from empty folders, and the barrel diff;
+- the owner's J85/J86 policy, decided later the same day, which makes each arrow click one step.
+  That work is on branch `uxmodel-undo-runs` (C:\dev\path.ux-uxmodel-paint-b). It stays out of
+  `curve/` and ui_curvewidget.ts, so the two branches touch different files.
+
+The review's adapter proposal (a walk from a sub-path up to its term, and new presence nodes)
+was taken out after the pressure test. The adapter never sees the inner controls, and the
+existing declaration already covers them (section 8).
+
+### Pressure test by a fresh agent (2026-12-13)
+
+Fifteen findings, each checked against the code and folded in:
+
+- **Blockers:**
+  - the adapter change above;
+  - the private root, whose ctx the cascade would overwrite, and which assumed a toolstack mode
+    that does not exist. Section 7 is now a ctx proxy with direct writes.
+- **Resolver and notification:**
+  - `active` cannot be a dynamicStruct onto a dotted path;
+  - the resolve result has no enclosing-curve fields;
+  - `DataPathSetOp` never reads `NO_UNDO`;
+  - the enum branch of its undo skips notification;
+  - `gen:paths` stops at a property.
+- **Data:**
+  - class-field setters are hidden under ES2022;
+  - hover wrote a saved field.
+- **Widget:**
+  - the `on_change` source;
+  - the shared `_on_change` slot;
+  - the editor rebuilding at each `update`;
+  - the editor keyed on generator objects;
+  - `useDataPathUndo` inherited as false.
+- **Barrel:**
+  - the ops module must be re-exported;
+  - the template icons must not move.
+- **The undo of a sub-path** after an unrecorded type change.
+- **Missing from "What other apps see":** the GUI members lost, the events at every frame, the
+  live curve in `on_change`, zoom not saved, `value =` on a bound widget, and the meaning of X
+  and Delete.
+- **Tests:** the size of the rewrite of tests/curveToolUndo.test.ts, and the pins' `CHECK-X`
+  selector.
+
+## Status
+
+- [x] 1. Plan written, reviewed by pathux-uxmodel-designer, and pressure-tested by a fresh agent.
+- [ ] 2. The owner approves D1 to D7.
+- [ ] 3. Curve structs, the resolver rule, flag carry-down, change callbacks and the enum undo
+      notification, with tests (submodule commit, then the gitlink).
+- [ ] 4. The bspline split and the ops module (submodule).
+- [ ] 5. Editors in path.ux, the widget rewrite, the unbound widget, and the deprecated fallbacks.
+- [ ] 6. Gestures, hover, keys, J92 and J93.
+- [ ] 7. Paint: the J87 pins become regression tests, inner writes are checked to be charged to
+      the falloff control, and the views are regenerated.
+- [ ] 8. J87, J92, J93 and J94 marked done in the task list, J48 marked narrowed, and the stage 4
+      record updated.
+- [ ] 9. Checks on every commit, review by a fresh agent, and landing.
