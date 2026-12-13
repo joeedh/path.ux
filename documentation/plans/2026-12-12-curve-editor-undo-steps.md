@@ -96,6 +96,8 @@ The change is in the library, so every app that uses `curve-widget-x` (`Curve1DW
 
 ## Status
 
+Landed on `master` on 2026-12-12 (`7c228f3e`, submodule `60f6f94`).
+
 - [x] 1. Plan.
 - [x] 2. Library change and its tests (submodule commit, then the gitlink).
   - The commit op is not exported, so the pathux barrel keeps its names.
@@ -129,3 +131,4 @@ The change is in the library, so every app that uses `curve-widget-x` (`Curve1DW
   - The plan did not state the `equals` tolerance, the generator params change, or how J92 interacts;
     it does now.
   - Acceptance row 11 merged two timer wordings into one; each is now checked whole.
+- [x] 8. Landed after checks on every commit, each against its own submodule commit.
