@@ -660,46 +660,27 @@ test("row 11, planted: an x1 drag that also writes the brush radius", async ({ p
   ]);
 });
 
-test("row 11: a drag of the falloff curve still does not settle", async ({ page }) => {
+test("row 11: a drag of the falloff curve is one input that settles, and changes what it declares", async ({
+  page,
+}) => {
   await startSession(page, app);
   await settleFirst(page);
   const falloff = await brushField(page, "falloff");
   await dragBound(page, falloff, undefined);
   const { trace, findings } = await finishSession(page, app, "acceptance-row11-falloff", /./);
-  // the curve widget adds its point with a tool of the library's that the model does not
-  // declare, started by code after the press, and commits the gesture with another after the
-  // release (J99); the change is the debounced write's
+  // the curve editor starts its tools inside the press's own dispatch, so they belong to the
+  // press; they once ran from code after it, and no record of the drag settled
   expect(trace.map((e) => [e.input, e.settled !== false])).toEqual([
     ["pointer move paint_canvas/surface:view", true],
-    ["edit paint_properties/prop:tools.brushes[n].falloff", false],
-    ["other tool curve1d.bspline_add_point", false],
-    ["other tool curve1d.bspline_commit", false],
     ["edit paint_properties/prop:tools.brushes[n].falloff", true],
   ]);
-  const held = "the timer the tool curve1d.bspline_add_point, which the model does not declare";
-  const commit = "the timer the tool curve1d.bspline_commit, which the model does not declare";
-  // the second timer input 2 waits on is the debounced write, or the update pass when the
-  // write has gone out first, which a loaded machine reaches
-  const last = `the timer the debounce of ${falloff}`;
-  const results = resultsOf(findings, DECLARED).map((line) =>
-    line.replace(/the timer the screen's update pass$/, last)
-  );
-  // the commit can be asked for before the debounced write has started, which input 2 then also
-  // waits on, or after it: each wording is checked whole
-  const beforeCommit = (waits: string) =>
-    `unverified state: before input 3 (other tool curve1d.bspline_commit): not compared, because the input before it, input 2 (other tool curve1d.bspline_add_point), had not settled when the state after it was recorded: it was waiting on ${waits}`;
-  expect([
-    beforeCommit(`${commit} and ${held}`),
-    beforeCommit(`${commit}, ${held} and ${last}`),
-  ]).toContain(results[3]);
-  // the field's node declares its writes (F19), so each of its inputs is compared or in doubt
-  expect(results).toEqual([
-    `unverified state: input 1 (edit paint_properties/prop:tools.brushes[n].falloff): not compared, because input 1 (edit paint_properties/prop:tools.brushes[n].falloff) had not settled when the state after it was recorded: it was waiting on ${held} and the timer the release of the press, still held`,
-    `unverified state: before input 2 (other tool curve1d.bspline_add_point): not compared, because the input before it, input 1 (edit paint_properties/prop:tools.brushes[n].falloff), had not settled when the state after it was recorded: it was waiting on ${held} and the timer the release of the press, still held`,
-    // with Undo brush changes off the curve's tools leave no step, and its text term moves (F19)
-    "unverified state: input 2 (other tool curve1d.bspline_add_point): doc.unsaved, tools.brush.falloffText changed in an input the language has no word for, so no declaration of the model could have covered it",
-    results[3],
-    `unverified state: before input 4 (edit paint_properties/prop:tools.brushes[n].falloff): not compared, because the input before it, input 3 (other tool curve1d.bspline_commit), had not settled when the state after it was recorded: it was waiting on ${commit} and ${last}`,
-    `unverified state: input 4 (edit paint_properties/prop:tools.brushes[n].falloff): not compared, because the input before it, input 3 (other tool curve1d.bspline_commit), had not settled when the state after it was recorded: it was waiting on ${commit} and ${last}`,
+  // with Undo brush changes off the curve's tools leave no step, and its text term moves (F19)
+  expect(dragRecord(trace)).toEqual({
+    input  : "edit paint_properties/prop:tools.brushes[n].falloff",
+    takenBy: "control paint_properties/prop:tools.brushes[n].falloff",
+    changed: ["doc.unsaved", "tools.brush.falloffText"],
+  });
+  expect(resultsOf(findings, DECLARED)).toEqual([
+    "observed state: no state changed undeclared in each of 1 recorded input(s)",
   ]);
 });

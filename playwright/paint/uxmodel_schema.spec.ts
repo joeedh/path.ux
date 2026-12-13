@@ -178,8 +178,10 @@ const WRITES: Record<string, string[]> = {
     ...UNDO_STACK,
   ],
   "paint_properties/prop:tools.brushes[n].color": [...own("tools.brush.colorText"), ...UNDO_STACK],
+  // its press runs the library's curve tools, and each attempt clears the status line's refusal
   "paint_properties/prop:tools.brushes[n].falloff": [
     ...own("tools.brush.falloffText"),
+    "lastRefusal",
     ...UNDO_STACK,
   ],
   "paint_properties/prop:settings.brushUndo"      : own("settings.brushUndo"),

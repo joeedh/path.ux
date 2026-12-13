@@ -98,8 +98,10 @@
   - Planted x1 drag that also writes the radius: `unverified`, with `tools.brush.radius` among the paths named. It is not `violated`, because the node says nothing that the change contradicts.
   - Planted radius drag that also writes the strength: `violated`, naming `tools.brush.strength` against the control's declared writes.
   - Each session moves the pointer once before the drag. A drag that is the session's first input has no earlier state, and `declared-change` then says it compared nothing.
-- **The falloff curve's drag: recorded again, and still not settled.**
-  - Test: "row 11: a drag of the falloff curve still does not settle".
+- **The falloff curve's drag: settled since [the curve editor plan](2026-12-13-curve-editor-datapath.md).**
+  - Test: "row 11: a drag of the falloff curve is one input that settles, and changes what it declares".
+  - The curve editor now starts its tools inside the press's dispatch, so the drag is one `edit` input taken by the falloff control. It changes `doc.unsaved` and `tools.brush.falloffText`, and `conformance.declared-change` is `observed`.
+  - What follows is the record from before that plan.
   - The press is held, then the curve widget runs the library's `curve1d.bspline_add_point`, which the model does not declare. That tool is started by code outside any input, and the write comes through the falloff's debounce. The first two records do not settle.
   - `conformance.declared-change` is `unverified` three times, each asserted in full. Before input 2 and before input 3: "not compared, because the input before it … had not settled", waiting on the undeclared tool's timer and on the held press or the falloff's debounce. At input 2: `doc.unsaved` and three toolstack paths "changed in an input the language has no word for".
 

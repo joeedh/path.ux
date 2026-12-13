@@ -10,8 +10,6 @@ violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixe
 violated | paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush
   in snapshot requires: one brush
   in snapshot requires: paint mode, the save done
-violated | paint.brush-settings-undo-alike | input n (edit paint_properties/prop:tools.brushes[n].falloff) | falloffText changed with Undo brush changes on, and no undo step was left
-  in session review-J87
 violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 24
@@ -170,6 +168,7 @@ house.unique-keys
 house.valid-state
 paint.bound-keys-held
 paint.brush-kept-by-paint-mode
+paint.brush-settings-undo-alike
 paint.canvas-keys-over-layers
 paint.distinct-names
 paint.hotkey-text

@@ -179,7 +179,7 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - paint/toolmodes/paint_mode.ts builds the fields again when the key `<brush id>:<switch>` changes. `textOnEnter` in paint/editors/typed_number.ts is the name field's helper.
   - **The plan was wrong about the type list.** Two picks do not fold, because a press on the list breaks the run itself (ui_button.ts:58). A break added for it was taken out, since the tests passed without it.
   - Two renames do fold without a break; `textOnEnter` breaks after each commit. The library's text box also writes at Escape unless `revertOnAbort` is set, so the helper sets it.
-  - Pinned as library faults: two arrow clicks fold (J85), a hue drag folds into the colour drag before it (J86), and the Interpolating check changes the falloff with no step (J87).
+  - Pinned as library faults: two arrow clicks fold (J85), a hue drag folds into the colour drag before it (J86), and the Interpolating check changes the falloff with no step (J87, since fixed by [the curve editor plan](2026-12-13-curve-editor-datapath.md)).
   - **A typed value not yet committed is written to the brush it was typed for**, in each case tried: a click on another brush, a click on the switch, and a choice of brush made with the focus still in the field. playwright/paint/brush_undo.spec.ts holds all three.
   - `falloffText` leaves out each point's `startco`, which a press writes without changing the curve.
   - **`localStorage` under Electron:** the switch survived a reload and a restart. NW.js was not checked.
@@ -199,7 +199,7 @@ Each step is one or more commits that pass typecheck, the unit tests and lint. A
   - **A hand-declared write for a node that is not built already fails the build,** as section 4 says, so no test was added for it.
   - `brush.step_radius` has its `undoable` left out by paint/uxmodel/read.ts, since the adapter has no declaration for it (J88).
   - The rule is restated in playwright/paint/uxmodel_rules_custom.ts. An edit runs on through the next inputs on the same control and through tools started outside any input. It is judged by the state before its first input and after its last, and only the last input has to have settled, so a held press is judged at its release. tests/paint/brush_undo_rule.test.ts covers it, and each part was removed in turn and a test failed.
-  - U27 is now two sessions, one for each position, and each reports both edits `observed`. The J49 pin turns the switch on first. A session "FAULT J87" pins the rule's `violated` result for the Interpolating check.
+  - U27 is now two sessions, one for each position, and each reports both edits `observed`. The J49 pin turns the switch on first. A session "FAULT J87" pinned the rule's `violated` result for the Interpolating check. With J87 fixed it is a regression test named "J87".
   - A write by id did not notify watchers of `tools.brush.<field>`, which the notification table showed. Each field's change callback in paint/model/brush.ts now notifies the alias, and the colour and falloff notify their text.
   - The kept views were regenerated from empty trace folders, so no stale trace adds a line. The pathux barrel still has the same 619 names.
   - The check box is 22 pixels high, and `paint.target-size` reports it as it reports the other check boxes.

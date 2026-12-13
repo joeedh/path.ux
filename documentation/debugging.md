@@ -566,3 +566,22 @@ Expected ID, not COMMA`.
 - **Fix.** A tool with the route `code` belongs to the input only while the event's
   `eventPhase` is not `NONE` (scripts/uxadapter/recorder.ts, `inDispatchOf`). A posted message in
   place of the timer did not help: the evaluate came first as well.
+
+## A paint spec presses a field and gets the wrong part of it after a widget change
+
+- **Symptom.** After the curve widget was rebuilt from bound controls, U27 in
+  playwright/paint/uxmodel_review_sessions.spec.ts recorded the radius drag as a typed value, and
+  then missed the falloff press altogether. Nothing about the radius field had changed.
+- **Cause.** Paint's panels pass `PackFlags.FORCE_PROP_LABELS` down to every container built
+  inside them, the curve widget's included. The old widget's controls had no datapath and named
+  themselves. The bound ones each gained a label wrapper, and the Degree row grew from 261 to 335
+  pixels. The panel's column widened to match, so the middle of the radius field fell on its text
+  box. Moving Degree to a row of its own made the widget taller, and its middle fell below the
+  canvas, which the old layout had held by 1.5 pixels.
+- **Fix.** The widget's body sets `PackFlags.NO_PROP_LABELS` (scripts/widgets/ui_curvewidget.ts),
+  and the controls keep the old rows, so every control has the old size and position.
+  tests/curveWidget.test.ts holds that no label wrapper appears inside the widget.
+- **How it was found.** The stage 4 commit was checked out detached, with
+  `git submodule update`, and built. A scratch spec then listed the tag, datapath and rectangle of
+  every control inside `CURVE-WIDGET-X` on both builds. Restore `dist/` and `example/dist/` before
+  checking the branch out again, because a build changes them.

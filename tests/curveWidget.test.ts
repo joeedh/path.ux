@@ -7,7 +7,7 @@ import { _setModalAreaClass } from "../scripts/path-controller/util/simple_event
 import { Curve1D } from "../scripts/path-controller/curve/curve1d";
 import type { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
 import { CurveFlags } from "../scripts/path-controller/curve/curve1d_base";
-import { iconmanager, UIBase } from "../scripts/core/ui_base";
+import { iconmanager, PackFlags, UIBase } from "../scripts/core/ui_base";
 import type { Curve1DWidget } from "../scripts/widgets/ui_curvewidget";
 import { BSplineCurveEditor, EquationCurveEditor, type CurveEditor } from "../scripts/pathux";
 import type { Container } from "../scripts/core/ui";
@@ -126,6 +126,20 @@ describe("the bound widget's controls", () => {
     }
     const checks = all(widget.shadowRoot!).filter((el) => el.tagName === "CHECK-X");
     expect(checks[0].getAttribute("datapath")).toBe("curve.active.interpolating");
+  });
+
+  // paint's panels label their fields; labels inside the widget widened the whole panel, which
+  // moved the press of every test that aims at a field's middle
+  test("take no labels from a panel that labels its fields", () => {
+    const con = column();
+    con.inherit_packflag |= PackFlags.FORCE_PROP_LABELS;
+    const widget = con.prop("curve" as never) as unknown as Curve1DWidget;
+    widget.checkInit();
+
+    control(widget, "curve.active.deg");
+    expect(all(widget.shadowRoot!).filter((el) => el.tagName === "WIDGET-WITH-LABEL-X")).toEqual(
+      []
+    );
   });
 
   for (const [sub, value] of ROUTES) {

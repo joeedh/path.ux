@@ -162,11 +162,11 @@ function brushFieldWrites(): NonNullable<Declarations["controlWrites"]> {
     consequences: [...consequences, ...UNDO_STACK],
     note: `the field writes tools.brushes[id].${field} of the active brush, which is tools.brush.${field}; the switch makes it a step`,
   });
-  const text = (field: string) => ({
+  const text = (field: string, consequences: string[] = [], why = "") => ({
     node        : node(field),
     writes      : [],
-    consequences: [`tools.brush.${field}Text`, ...UNDO_STACK],
-    note: `the widget writes tools.brushes[id].${field}, which has no term; tools.brush.${field}Text shows it, and the switch makes the write a step`,
+    consequences: [`tools.brush.${field}Text`, ...consequences, ...UNDO_STACK],
+    note: `the widget writes tools.brushes[id].${field}, which has no term; tools.brush.${field}Text shows it, and the switch makes the write a step${why}`,
   });
   return [
     own("name"),
@@ -175,7 +175,9 @@ function brushFieldWrites(): NonNullable<Declarations["controlWrites"]> {
     own("spacing"),
     own("strength"),
     text("color"),
-    text("falloff"),
+    // the curve editor runs the library's curve tools within the press, and every attempt clears
+    // the refusal the status line shows
+    text("falloff", ["lastRefusal"], "; its press runs curve tools, which clear lastRefusal"),
   ];
 }
 

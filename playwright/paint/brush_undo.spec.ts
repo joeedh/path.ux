@@ -568,11 +568,11 @@ test("J99: with the switch on, each falloff gesture is one step, and a still cli
   expect(await get(page, path)).toBe(added);
 });
 
-test("FAULT J87: with the switch on, the curve's Interpolating check changes the falloff and leaves no step", async ({
+test("J87: with the switch on, the curve's Interpolating check is one step, which one undo takes back", async ({
   page,
 }) => {
-  // the curve widget writes the curve in place and hands the model its own object back, so the
-  // undoable write sees no change (ui_curvewidget.ts:57-61); six routes of the editor do this
+  // the check is bound to falloff.active.interpolating, a path below the curve, so its write is an
+  // ordinary datapath set; it once wrote the curve in place, which the undoable write saw as no change
   const id = await withSwitch(page, true);
   const path = `tools.brushes[${id}].falloffText`;
   const before = await stackTop(page);
@@ -597,7 +597,12 @@ test("FAULT J87: with the switch on, the curve's Interpolating check changes the
   await page.mouse.up();
   await screenPasses(page);
 
-  expect(await get(page, path)).not.toBe(start);
-  expect(JSON.parse((await get(page, path)) as string).generators[1].interpolating).toBe(true);
-  expect(await stackTop(page)).toBe(before);
+  const checked = await get(page, path);
+  expect(checked).not.toBe(start);
+  expect(JSON.parse(checked as string).generators[1].interpolating).toBe(true);
+  expect((await stackTop(page)) - before).toBe(1);
+  await undo(page);
+  expect(await get(page, path)).toBe(start);
+  await redo(page);
+  expect(await get(page, path)).toBe(checked);
 });

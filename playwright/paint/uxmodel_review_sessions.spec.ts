@@ -479,7 +479,7 @@ for (const on of [false, true]) {
   });
 }
 
-test("FAULT J87: with the switch on, the curve's Interpolating check is a falloff change with no step", async ({
+test("J87: with the switch on, the curve's Interpolating check is a falloff change with one step", async ({
   page,
 }) => {
   await startSession(page, app, () => brushUndoOn(page));
@@ -499,12 +499,18 @@ test("FAULT J87: with the switch on, the curve's Interpolating check is a fallof
   await clickAt(page, at);
   const done = await finishSession(page, app, "J87");
   log("J87", done.findings);
-  // the library's curve editor writes the curve in place, so the undoable write sees no change
+  // the check writes a path below the curve, and the model charges it to the falloff control
+  expect(subjects(done.findings, "paint.brush-settings-undo-alike")).toEqual([]);
   expect(
     done.findings
-      .filter((f) => f.rule === "paint.brush-settings-undo-alike" && f.status === "violated")
-      .map((f) => f.message)
-  ).toEqual(["falloffText changed with Undo brush changes on, and no undo step was left"]);
+      .filter((f) => f.rule === "paint.brush-settings-undo-alike" && f.status === "observed")
+      .map((f) => [f.subject.replace(/^input \d+ /, ""), f.message])
+  ).toEqual([
+    [
+      "(edit paint_properties/prop:tools.brushes[n].falloff)",
+      "falloffText changed with Undo brush changes on, and 1 undo step was left",
+    ],
+  ]);
 });
 
 test("U28: a deleted brush is got back by Ctrl+Z (F20)", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { UIBase, Icons, saveUIData, loadUIData } from "../core/ui_base";
+import { UIBase, Icons, PackFlags, saveUIData, loadUIData } from "../core/ui_base";
 import type { Container } from "../core/ui";
 import { ColumnFrame } from "../core/ui_containers";
 import { Curve1D } from "../path-controller/curve/curve1d";
@@ -247,8 +247,10 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
     if (!this.bound) {
       body.ctx = this._local as unknown as CTX;
     }
-    // the controls built below take it from the body
+    // the controls built below take both from the body; each names itself, as the old ones did,
+    // so a panel that labels its fields does not widen the widget with labels of its own
     body.useDataPathUndo = this.writesUndo;
+    body.inherit_packflag |= PackFlags.NO_PROP_LABELS;
 
     const path = this.curvePath;
     const massPath = this.#massPath;

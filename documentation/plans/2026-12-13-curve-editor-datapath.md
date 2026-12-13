@@ -509,8 +509,30 @@ Fifteen findings, each checked against the code and folded in:
     pointer is left to the app.
   - The curve tools notify the curve's path after a change: at `execPost`, at undo, at the
     commit's first run and at a cancel. Before, a watcher saw their changes only by polling.
-- [ ] 7. Paint: the J87 pins become regression tests, inner writes are checked to be charged to
+- [x] 7. Paint: the J87 pins become regression tests, inner writes are checked to be charged to
       the falloff control, and the views are regenerated.
-- [ ] 8. J87, J92, J93 and J94 marked done in the task list, J48 marked narrowed, and the stage 4
+  - Both FAULT J87 pins are regression tests. The session pin holds that the Interpolating check
+    is charged to `prop:tools.brushes[n].falloff`, with one undo step and no violation.
+  - **A layout regression, fixed.** Paint's panels pass `FORCE_PROP_LABELS` down, and each bound
+    control inside the widget gained a label. The panel widened by 81 pixels, which moved U27's
+    press on the radius field onto its text box. The widget's body now sets `NO_PROP_LABELS`,
+    and every control has the size and position it had before (documentation/debugging.md).
+  - **Acceptance row 11 now settles.** The editor starts the curve tools inside the press's
+    dispatch, so the falloff drag is one input taken by the falloff control, and
+    `declared-change` is `observed`. The pin that held "still does not settle" now holds that.
+  - **The falloff control declares `lastRefusal`.** Its press runs curve tools, and every tool
+    attempt clears the status line's refusal (paint/uxmodel/declarations.ts). Undeclared, U27-off
+    reported it as a `violated` `declared-change`.
+  - Nine Playwright tests fail at the stage 4 commit as well, so they are not this plan's: one in
+    tool_activity.spec.ts, six in richtext/forms.spec.ts, one in richtext/markdown.spec.ts and one
+    in theme_vars.spec.ts. The tool_activity test passes with 1 worker, so it fails only under
+    load.
+  - **Views.** Regenerated from a full recording into empty trace folders with 4 workers, then
+    checked by a second recording with 1 worker. Two views changed: paint.review_findings.txt lost
+    the J87 session's `violated` line, and paint.schema.txt lists `lastRefusal` among the falloff
+    control's writes.
+- [x] 8. J87, J92, J93 and J94 marked done in the task list, J48 marked narrowed, and the stage 4
       record updated.
+  - The stage 4 record is the task list's own entries; the brush undo plan's two mentions of the
+    J87 pin say it is fixed. Acceptance row 11's record says the falloff drag now settles.
 - [ ] 9. Checks on every commit, review by a fresh agent, and landing.
