@@ -120,9 +120,11 @@ an enum render as a labeled dropdown or an icon strip.
 `.uiRange(min, max)` is the span a slider's bar maps across, falling back to `.range` when
 unset, so dragging can cover a useful sub-range while typing still reaches the full one.
 `.step(s)` sets the increment and `.relativeStep(s)` makes it proportional to the current
-value. `.decimalPlaces(n)` and `.radix(r)` control display. `.expRate(e)` and
-`.sliderDisplayExp(f)` apply non-linear response in roll mode, `.slideSpeed(f)` scales drag
-sensitivity, and `.uniformSlider()` adds a component-linking slider to a vector property.
+value. `.decimalPlaces(n)` and `.radix(r)` control display. The model never rounds, but a
+slider bound to a property that set `.decimalPlaces(n)` rounds what it writes to the value it
+shows. A range bound off that grid gives way to the nearest shown value inside the range. `.expRate(e)` and `.sliderDisplayExp(f)` apply non-linear response in roll mode,
+`.slideSpeed(f)` scales drag sensitivity, and `.uniformSlider()` adds a component-linking
+slider to a vector property.
 
 **Units.** `.baseUnit(u)` declares the unit values are stored in and `.displayUnit(u)` the
 unit they are shown in; `.unit(u)` sets both. Registered names are `meter`, `centimeter`,

@@ -18,6 +18,7 @@ import { TextBox } from "./ui_textbox";
 import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
 import { ToolPropertyTypes } from "../path-controller/toolsys";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
+import { roundInRange, shownStep, writePlaces } from "./slider_round";
 
 export const sliderDomAttributes = new Set([
   "min",
@@ -398,12 +399,16 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         case keymap["Left"]:
         case keymap["Down"]:
           this.beginUndoStep();
-          this.setValue((this.value as number) - dir * 5 * (this.step ?? 0.1));
+          this.setValue(
+            this.value - shownStep(dir * 5 * (this.step ?? 0.1), writePlaces(this), this)
+          );
           break;
         case keymap["Up"]:
         case keymap["Right"]:
           this.beginUndoStep();
-          this.setValue((this.value as number) + dir * 5 * (this.step ?? 0.1));
+          this.setValue(
+            this.value + shownStep(dir * 5 * (this.step ?? 0.1), writePlaces(this), this)
+          );
           break;
       }
     });
@@ -453,7 +458,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         }
 
         this.beginUndoStep();
-        this.setValue(this.value + step);
+        this.setValue(this.value + shownStep(step, writePlaces(this), this));
       }
     };
 
@@ -592,7 +597,13 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     this.loadNumConstraints();
   }
 
-  setValue(value: number, fire_onchange = true, setDataPath = true, checkConstraints = true) {
+  setValue(
+    value: number,
+    fire_onchange = true,
+    setDataPath = true,
+    checkConstraints = true,
+    round = true
+  ) {
     value = Math.min(Math.max(value, this.range![0]), this.range![1]);
 
     this._value = value;
@@ -610,6 +621,16 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     }
 
     if (setDataPath && this.ctx && this.hasAttribute("datapath")) {
+      // a slider writes the value it shows (J101), except the start value Escape puts back
+      if (round) {
+        this._value = roundInRange(
+          this._value,
+          writePlaces(this),
+          this,
+          this.range![0],
+          this.range![1]
+        );
+      }
       this.setPathValue(this.ctx, this.getAttribute("datapath")!, this._value);
     }
 
@@ -680,8 +701,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       // every exit fires on_change once below, realtime sliders included, so a realtime
       // Enter now fires once with the last move's value; a realtime release already did
       if (restore_value) {
-        this.setValue(startvalue, false, true, true);
-      } else if (!this.realtime) {
+        this.setValue(startvalue, false, true, true, false);
+      } else if (!this.realtime && this.value !== startvalue) {
+        // a press that moved nothing leaves the model, and the undo stack, as they were
         this.setValue(this.value, false, true, true);
       }
 
@@ -1272,11 +1294,16 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     };
   }
 
-  setValue(val: number, fire_onchange = true, setDataPath = true, force = false) {
+  setValue(val: number, fire_onchange = true, setDataPath = true, force = false, round = true) {
     val = Math.min(Math.max(val, this.range![0]), this.range![1]);
 
     if (this.isInt) {
       val = Math.floor(val);
+    }
+
+    if (round && setDataPath && this.getAttribute("datapath")) {
+      // a slider writes the value it shows (J101), except the start value Escape puts back
+      val = roundInRange(val, writePlaces(this), this, this.range![0], this.range![1]);
     }
 
     if (force || this._value !== val) {
@@ -1375,8 +1402,8 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
 
       if (cancelled) {
         // inside the drag, like NumSlider's Escape
-        this.setValue(startValue, true, true, true);
-      } else if (!this.realtime) {
+        this.setValue(startValue, true, true, true, false);
+      } else if (!this.realtime && this._value !== startValue) {
         this.setValue(this._value, true, true, true);
       }
 
@@ -1466,6 +1493,8 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
           if (this.isInt) {
             fac = Math.max(fac, 1);
           }
+
+          fac = shownStep(fac, writePlaces(this), this);
 
           this.beginUndoStep();
           this.value += e.keyCode === keymap["Left"] ? -dt * fac : dt * fac;
