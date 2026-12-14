@@ -7,6 +7,11 @@ import { EnumDef, IconMap } from "../../path-controller/toolsys/toolprop";
 import type { DropBox } from "../../menu/dropbox";
 import type { Container } from "../ui";
 
+/** The tooltip of `key`'s button: the description the app gave, or else the item's UI name. */
+function itemDescription(prop: FlagProperty | EnumProperty, key: string): string {
+  return prop.hasDescription(key) ? prop.descriptions[key] : "" + prop.ui_value_names[key];
+}
+
 /* Style coercion: CSSStyleDeclaration doesn't allow arbitrary string indexing. */
 function styl(el: { style: CSSStyleDeclaration }) {
   return el.style;
@@ -202,10 +207,7 @@ export function checkenumImpl<CTX extends IContextBase, SELF extends string>(
         check.setAttribute("mass_set_path", mass_set_path);
       }
 
-      check.description = prop.descriptions[prop.keys[parseInt("" + key)]];
-      if (!check.description) {
-        check.description = "" + prop.ui_value_names[key];
-      }
+      check.description = itemDescription(prop, key);
       check.on_change = makecb(key);
     }
   }
@@ -264,7 +266,7 @@ export function checkenumPanelImpl<CTX extends IContextBase, SELF extends string
         styl(check.dom)["padding"] = "0px";
         styl(check.dom)["margin"] = "0px";
 
-        check.description = prop.descriptions[key];
+        check.description = itemDescription(prop, key);
       }
     } else {
       if (name === undefined) {
@@ -303,10 +305,7 @@ export function checkenumPanelImpl<CTX extends IContextBase, SELF extends string
           check.setAttribute("mass_set_path", mass_set_path);
         }
 
-        check.description = prop.descriptions[prop.keys[parseInt("" + key)]];
-        if (!check.description) {
-          check.description = "" + prop.ui_value_names[key];
-        }
+        check.description = itemDescription(prop, key);
         check.on_change = makecb(key);
       }
     }
