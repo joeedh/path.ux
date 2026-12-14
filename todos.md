@@ -121,3 +121,7 @@ Move Down) share a `widgetSegment`. Reading `fullPath` would change existing
 [ ]: create an archiver sytem to archive old plans, it should extract
 relevent info into documentation files (creating new ones if necassary);
 the idea is to avoid context rot.
+[ ]: review the paint app's `typedOnEnter` workaround (paint/editors/typed_number.ts) now
+that number fields read `realtime` when called and the inner text box no longer writes each
+key (J63, documentation/plans/2026-12-13-widget-undo-runs.md). Remove what the library now
+covers.
