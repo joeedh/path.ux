@@ -40,6 +40,10 @@ class FakeWidget {
     return key in this.attrs;
   }
   pathSocketUpdate() {}
+  refreshes = 0;
+  refreshPathWatches() {
+    this.refreshes++;
+  }
   pushReportContext() {}
   popReportContext() {}
   setPathValueUndo(ctx: ContextLike, path: string, val: unknown) {
@@ -90,6 +94,8 @@ describe("a widget's edit of a read-only property", () => {
     expect(set).not.toHaveBeenCalled();
     expect(mass).not.toHaveBeenCalled();
     expect(ctx.width).toBe(1024);
+    // the refused write puts the model's value back into the widget (J102)
+    expect(widget.refreshes).toBe(1);
   });
 
   test("leaves an edit of a writable property alone", async () => {

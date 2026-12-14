@@ -2095,6 +2095,9 @@ export class SliderWithTextbox<
       if (ok || this.realtime) {
         apply_textbox();
       }
+      // the box shows the slider's value once the edit ends, not text the model clamped or
+      // refused (J102)
+      this.updateTextBox();
     };
 
     textbox.ctx = this.ctx;

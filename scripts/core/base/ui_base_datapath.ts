@@ -323,6 +323,22 @@ export function popReportContext<CTX extends ContextLike = ContextLike>(
   if (api.popReportContext) api.popReportContext();
 }
 
+/** The widgets refreshing after a refused write, so a refresh that writes again stops there. */
+const refreshingRefused = new WeakSet<object>();
+
+/** Puts the model's value back into `elem` after the model refused its write (J97, J102). */
+function refreshRefused<CTX extends ContextLike>(elem: AnyUIBase<CTX>): void {
+  if (refreshingRefused.has(elem)) {
+    return;
+  }
+  refreshingRefused.add(elem);
+  try {
+    elem.refreshPathWatches();
+  } finally {
+    refreshingRefused.delete(elem);
+  }
+}
+
 export function setPathValue<T = unknown, CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
   ctx: CTX,
@@ -332,6 +348,7 @@ export function setPathValue<T = unknown, CTX extends ContextLike = ContextLike>
   elem.pathSocketUpdate(ctx, path);
 
   if (isReadOnlyPath(ctx, path)) {
+    refreshRefused(elem);
     return;
   }
 

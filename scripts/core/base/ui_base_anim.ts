@@ -60,6 +60,9 @@ export function flash(
 
       div.remove();
 
+      // a widget that ignored its path during the flash shows the model's value again (J102)
+      elem.refreshPathWatches();
+
       if (autoFocus) {
         elem._flash_focus();
       }
