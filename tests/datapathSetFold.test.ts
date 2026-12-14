@@ -122,8 +122,8 @@ beforeEach(() => {
     ctx.points.push(new Point());
   }
 
-  // An op's input property is a copy, and copyTo hands the copy this very
-  // callback list, so filter on the receiver to count model writes alone
+  // An op's input copy leaves the change callbacks behind (J64); the receiver check
+  // still makes sure that only the model's own writes count
   const modelProp = ctx.api.resolvePath(ctx as never, "points[0].x")!.prop!;
   modelProp.on("change", function (this: unknown, value: number) {
     if (this === modelProp) {
