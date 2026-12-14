@@ -120,8 +120,7 @@ paint.Shape {
   }
 
   static defineAPI(_api: DataAPI, st: DataStruct) {
-    // a copy of the property made as a tool's input fires this too, with no shape; the write
-    // that follows goes through the api, and the real property's callback reaches the shape (F27)
+    // the write goes through the api, which gives the callback its shape as dataref
     const changed = function (this: { dataref?: Shape }) {
       this.dataref?.changed();
     };

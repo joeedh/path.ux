@@ -44,16 +44,16 @@ export const sliderValue = (page: Page, path: string) =>
   }, path);
 
 /**
- * Drags the slider of the field bound to `path` over `moves` moves, one a frame, and reads the
- * model and the slider at the middle move and after the release.
+ * Drags the slider of the field bound to `path` over `moves` moves of `stride` pixels, one a
+ * frame, and reads the model and the slider at the middle move and after the release.
  */
-export async function dragField(page: Page, path: string, moves = 6) {
+export async function dragField(page: Page, path: string, moves = 6, stride = 12) {
   const at = await boundAt(page, path, "numslider-x");
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   let middle = { model: NaN, slider: NaN };
   for (let i = 1; i <= moves; i++) {
-    await page.mouse.move(at.x + i * 12, at.y);
+    await page.mouse.move(at.x + i * stride, at.y);
     await nextFrames(page);
     if (i === Math.ceil(moves / 2)) {
       middle = { model: await modelValue(page, path), slider: await sliderValue(page, path) };

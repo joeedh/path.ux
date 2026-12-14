@@ -276,12 +276,12 @@ async function click(page: Page, at: { x: number; y: number }) {
   await page.mouse.up();
 }
 
-async function drag(page: Page, datapath: string) {
+async function drag(page: Page, datapath: string, distance = 40) {
   const at = await boundAt(page, datapath, "numslider-x");
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   // to the left, since a strength of 1 is already the most there is
-  await page.mouse.move(at.x - 40, at.y, { steps: 8 });
+  await page.mouse.move(at.x - distance, at.y, { steps: 8 });
   await page.mouse.up();
 }
 
@@ -313,7 +313,9 @@ const BRUSH_DRIVERS: Driver[] = [
   ],
   ...["radius", "spacing", "strength"].map((field): Driver => [
     BRUSH(field),
-    async (page) => drag(page, await brushField(page, field)),
+    // the slider writes values rounded to two places for spacing (J101), which a 40 pixel
+    // drag does not change
+    async (page) => drag(page, await brushField(page, field), field === "spacing" ? 120 : 40),
   ]),
   [
     BRUSH("color"),

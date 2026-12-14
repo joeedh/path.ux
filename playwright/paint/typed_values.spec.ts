@@ -169,7 +169,9 @@ for (const { name, open, scale, steps } of CASES) {
     const path = await open(page);
     const before = await stackTop(page);
     const start = await valueOf(page, path);
-    const { middle, end } = await dragField(page, path);
+    // a slider writes values rounded to the field's places (J101), so a spacing of two places
+    // needs a longer drag than 36 pixels to move at the middle
+    const { middle, end } = await dragField(page, path, 6, 30);
     expect(middle.slider).not.toBe(start);
     expect(middle.model).toBeCloseTo(middle.slider, 5);
     expect(end.model).toBeCloseTo(end.slider, 5);

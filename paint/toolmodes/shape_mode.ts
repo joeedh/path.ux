@@ -13,7 +13,7 @@ import {
 } from "../core/gestures";
 import { PaintIcons } from "../core/icon_ids";
 import { ToolPaths } from "../core/toolpaths";
-import { describeIconEnum, setButtonText } from "../editors/button_text";
+import { setButtonText } from "../editors/button_text";
 import { typedOnEnter } from "../editors/typed_number";
 import { ShapeTypes } from "../model/shape";
 import { ShapeTools, ToolModes } from "../model/toolsettings";
@@ -263,7 +263,7 @@ export class ShapeMode extends ToolMode {
   }
 
   buildHeader(row: Container<ContextLike>) {
-    describeIconEnum(row.prop("tools.shapeTool", PackFlags.USE_ICONS), "tools.shapeTool");
+    row.prop("tools.shapeTool", PackFlags.USE_ICONS);
   }
 
   /**

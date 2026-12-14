@@ -636,12 +636,9 @@ test("F8: after an update pass a View menu command acts on the canvas used last"
   expect(after.map((z, i) => z !== before[i])).toEqual([false, true]);
 });
 
-// A fault of the library, pinned in the app that meets it: checkenumImpl (container_enum.ts)
-// looks an icon button's description up by its key read as a number, finds none, and falls back
-// to the item's name. The app sets the text itself (describeIconEnum in button_text.ts)
-test("FAULT: an icon enum's button shows its item's name, not the description it was given", async ({
-  page,
-}) => {
+// Was a FAULT of the library until checkenum read the description the app gave (J54); the app's
+// own copy of the descriptions (describeIconEnum) is gone, so the library alone sets them
+test("an icon enum's button shows the description its item was given", async ({ page }) => {
   await openApp(page);
   const shown = await page.evaluate(() => {
     type Built = Element & { shadow: ShadowRoot; description?: string; remove(): void };
@@ -668,11 +665,45 @@ test("FAULT: an icon enum's button shows its item's name, not the description it
     strip.remove();
     return text;
   });
-  // tools.mode's items are described as "Paint with brushes (B)" and "Draw and edit shapes (V)"
   expect(shown).toEqual([
-    ["tools.mode[PAINT]", "Paint"],
-    ["tools.mode[SHAPE]", "Shape"],
+    ["tools.mode[PAINT]", "Paint with brushes (B)"],
+    ["tools.mode[SHAPE]", "Draw and edit shapes (V)"],
   ]);
+});
+
+// the app's own headers build their icon strips with prop() and set no text of their own
+test("the mode and shape tool strips the app builds show their items' descriptions", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.evaluate(async () => {
+    const C = (window as unknown as FaultWindow).C;
+    await C.api.execTool(C, "toolmode.set(mode='SHAPE')");
+  });
+  await screenPasses(page);
+  const shown = await page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    const text: Record<string, string | undefined> = {};
+    for (const el of all(document)) {
+      const path = el.getAttribute("datapath") ?? "";
+      if (/^tools\.(mode|shapeTool)\[\w+\]$/.test(path) && (el as HTMLElement).checkVisibility()) {
+        text[path] = (el as Element & { description?: string }).description;
+      }
+    }
+    return text;
+  });
+  expect(shown).toEqual({
+    "tools.mode[PAINT]"       : "Paint with brushes (B)",
+    "tools.mode[SHAPE]"       : "Draw and edit shapes (V)",
+    "tools.shapeTool[SELECT]" : "Select and move shapes (S)",
+    "tools.shapeTool[RECT]"   : "Draw rectangles (R)",
+    "tools.shapeTool[ELLIPSE]": "Draw ellipses (E)",
+    "tools.shapeTool[LINE]"   : "Draw lines (L)",
+  });
 });
 
 // the library reads the field's realtime at each key and keeps the inner textbox from writing
