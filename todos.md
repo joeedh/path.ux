@@ -125,3 +125,11 @@ the idea is to avoid context rot.
 that number fields read `realtime` when called and the inner text box no longer writes each
 key (J63, documentation/plans/2026-12-13-widget-undo-runs.md). Remove what the library now
 covers.
+[ ]: arrow keys scroll the editor under the pointer through the keymap: an `editor.scroll` ToolOp
+(no undo) that an editor binds to Up and Down, like the wheel scrolling what is under the
+pointer. A focused text box keeps the keys, as `checkForTextBox` already ensures. The paint
+app holds the arrows back over Properties until then (J60). Before building:
+
+- fix J65 (focus stays in a number field after a canvas press), or the keys stay swallowed;
+- check which focusable widgets in Properties handle arrows themselves;
+- decide whether the op lives in the library or in paint.

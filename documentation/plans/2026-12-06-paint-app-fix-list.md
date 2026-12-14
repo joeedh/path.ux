@@ -111,7 +111,7 @@ Sizes: S is under 20 lines, M under 100, L more. "Pins" are the `FAULT` tests th
 - **Status: done** on `uxmodel-fix-keys`. Beyond the list:
   - The inert entries are the same in every mode: one for each chord that the canvas keymap, a mode keymap or a mode's tool keys bind, less the screen's keys for every mode. In paint mode the inert `[` sits behind the real one and is never reached. Leaving it out there would make the inert entries differ by mode, and they would need conditions of their own.
   - The browser's own keys that no app keymap binds (Tab, F5, Ctrl+R, F12, Ctrl+Shift+I) still reach the browser. This is pinned in screen_keys.spec.ts.
-- **What F7 leaves:** the inert arrow keys are prevented over Properties and the menu bar, so the arrow keys no longer scroll those panels (review 58). No fix.
+- **What F7 leaves:** the inert arrow keys are prevented over Properties, so the arrow keys no longer scroll it (review 58, which also named the menu bar, though the bar does not scroll). The owner kept this on 2026-12-14 (J60); keymap scrolling is in `todos.md`.
 - **How each rule reads an inert binding** (tests/uxmodel/inertKeys.test.ts):
   - It is never a route: the adapter adds routes only for bindings that name a command. So `every-command-is-visible`, the hotkey `route` rules and `paint.bound-keys-held` never count it.
   - Every static rule reads it exactly as a binding that runs code of its own (review 28). A first version left it out of consistent chords and of borrowed keys, and gave a wrong `proved` for Select All on the diagram app.
