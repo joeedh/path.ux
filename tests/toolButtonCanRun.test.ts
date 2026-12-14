@@ -230,7 +230,8 @@ describe("a tool() button follows its command's canRun", () => {
     const exec = vi.spyOn(ctx.api, "execTool");
     const button = container(ctx).tool("can_run_test.gated()")!;
     button.update();
-    button.onclick?.(new MouseEvent("click") as PointerEvent);
+    // the button drops the click itself, so the click goes through the button (J51)
+    button.dispatchEvent(new MouseEvent("click"));
     expect(exec).not.toHaveBeenCalled();
   });
 

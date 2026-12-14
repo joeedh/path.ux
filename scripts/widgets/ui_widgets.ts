@@ -20,6 +20,7 @@ import { eventWasTouch } from "../path-controller/util/simple_events";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
 import type { EnumPropertyBase } from "../path-controller/toolsys/toolprop";
+import { dropClicksWhileDisabled } from "./button_click";
 
 export { Button } from "./ui_button";
 
@@ -493,6 +494,9 @@ export class IconButton<
 
     this._last_iconsheet = undefined;
 
+    // in the constructor, so the guard is the first click listener whatever the DOM's order
+    dropClicksWhileDisabled(this);
+
     this.addEventListener("keydown", (e) => {
       switch (e.keyCode) {
         case keymap["Enter"]:
@@ -504,6 +508,9 @@ export class IconButton<
   }
 
   click() {
+    if (this.disabled) {
+      return;
+    }
     if (this._onpress) {
       const rects = this.getClientRects();
       const rect = rects[0];
@@ -685,7 +692,7 @@ export class IconButton<
           on_mouseup(ev: Event) {
             //touch events aren't fireing onclick automatically the way mouse ones are
 
-            if (this2.onclick && eventWasTouch(ev as MouseEvent)) {
+            if (this2.onclick && eventWasTouch(ev as MouseEvent) && !this2.disabled) {
               (this2.onclick as unknown as () => void)();
             }
             (this as { end(): void }).end();
@@ -822,6 +829,10 @@ export class IconCheck<CTX extends IContextBase = IContextBase> extends IconButt
   }
 
   click() {
+    // the keyboard reaches here through IconButton's Enter and Space
+    if (this.disabled) {
+      return;
+    }
     super.click();
     this.checked = !this.checked;
   }

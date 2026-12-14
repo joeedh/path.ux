@@ -189,11 +189,8 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
     };
   }
 
+  // a disabled button drops the click itself, a button that follows canRun included
   const cb = () => {
-    // a button-x runs its onclick even while disabled, so a button that follows canRun checks
-    if (follow && ret.disabled) {
-      return;
-    }
     const ctx = self.ctx;
     const toolob = createCb!(cls);
 

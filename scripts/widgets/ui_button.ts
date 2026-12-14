@@ -8,6 +8,7 @@ import { _themeUpdateKey } from "../core/ui_base";
 import { widgetContext2D } from "../core/base/ui_canvas";
 import { t } from "../core/theme_schema";
 import type { CSSFont } from "../core/cssfont";
+import { dropClicksWhileDisabled } from "./button_click";
 
 cconst.DEBUG.buttonEvents = true;
 
@@ -27,6 +28,9 @@ export class ButtonEventBase<
     this._auto_depress = true;
     this._highlight = false;
     this._pressed = false;
+
+    // in the constructor, so the guard is the first click listener whatever the DOM's order
+    dropClicksWhileDisabled(this);
   }
 
   bindEvents() {
@@ -51,7 +55,7 @@ export class ButtonEventBase<
 
       this._redraw();
 
-      if (this.onclick && e && (e as PointerEvent).pointerType !== "mouse") {
+      if (this.onclick && e && (e as PointerEvent).pointerType !== "mouse" && !this.disabled) {
         this.onclick(e as unknown as PointerEvent);
       }
 
@@ -165,6 +169,13 @@ export class ButtonEventBase<
     });
   }
 
+  /** Clears the hover and press look: a button disabled under the pointer gets no pointerout. */
+  on_disabled() {
+    this._pressed = false;
+    this._highlight = false;
+    this._redraw();
+  }
+
   _redraw() {}
 }
 
@@ -255,9 +266,6 @@ export class Button<
   on_enabled() {
     this.setCSS();
   }
-  on_disabled() {
-    this.setCSS();
-  }
 
   setCSS() {
     super.setCSS();
@@ -302,6 +310,9 @@ export class Button<
   }
 
   click() {
+    if (this.disabled) {
+      return;
+    }
     if (this._onpress) {
       const rect = this.getClientRects()[0];
       if (rect) {
@@ -404,6 +415,9 @@ export class OldButton<
   }
 
   click() {
+    if (this.disabled) {
+      return;
+    }
     if (this._onpress) {
       const rect = this.getClientRects()[0];
       if (rect) {
