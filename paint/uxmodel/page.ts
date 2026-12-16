@@ -33,6 +33,9 @@ import { appFingerprint } from "./unchanged";
 // the test calls through the window
 
 const state = start();
+// the model cannot describe a write made by a timer (J103), so the refusal stays until the next
+// attempt, as it did before J55
+state.refusalTimeout = Infinity;
 // the app's context, as the adapter reads it
 const adapterCtx = state.ctx as unknown as AdapterContext;
 

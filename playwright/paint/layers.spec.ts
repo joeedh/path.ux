@@ -189,3 +189,35 @@ test("a refused tool button is drawn disabled, names its reason and runs nothing
     .poll(() => button.evaluate((el) => (el as unknown as { disabled: boolean }).disabled))
     .toBe(false);
 });
+
+// J55: the refusal leaves the status line after the app state's delay, here shortened from 4 s;
+// page.clock is not used, since it would stall the path-watch flush and the screen's updates
+test("J55: a refusal clears from the status line after the delay", async ({ page }) => {
+  await openApp(page);
+  type StatusWindow = {
+    C: {
+      state: { refusalTimeout: number; lastRefusal: string; showRefusal(reason: string): void };
+      canvas: { status?: { refusal?: Element } };
+    };
+  };
+  const shown = () =>
+    page.evaluate(() => {
+      const label = (window as unknown as StatusWindow).C.canvas.status?.refusal;
+      return label?.shadowRoot?.textContent ?? label?.textContent ?? "";
+    });
+  const show = (timeout: number) =>
+    page.evaluate((timeout) => {
+      const { state } = (window as unknown as StatusWindow).C;
+      state.refusalTimeout = timeout;
+      state.showRefusal("The last layer cannot be deleted.");
+    }, timeout);
+  // shown with no timeout first, so a slow page cannot clear it before the label is read
+  await show(Infinity);
+  await expect.poll(shown).toContain("The last layer cannot be deleted.");
+  // a second refusal starts the timer again, now with the short delay
+  await show(200);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as StatusWindow).C.state.lastRefusal))
+    .toBe("");
+  await expect.poll(shown).not.toContain("The last layer cannot be deleted.");
+});

@@ -302,7 +302,18 @@ Status: done.
 
 ## Stage 5. J55: the refusal clears after 4 seconds
 
-Status: not started.
+Status: done.
+
+- `PaintAppState.refusalTimeout` (4000 by default) is the delay. `showRefusal` starts the timer,
+  a second refusal restarts it, and `clearRefusal` cancels it.
+- New (`createNewFile`) and a load (`loadFileSync`, once the file has been checked) call
+  `clearRefusal`, which also clears the text. A refusal about the old picture should not stay on
+  the status line of the new one, and both normally come through a command attempt that clears
+  it anyway.
+- `paint/uxmodel/page.ts` sets the delay to `Infinity`. J103 is on the task list.
+- Tests: `tests/paint/refusal_timeout.test.ts` (fake timers: shown at 3.9 s, gone at 4 s,
+  restarted, cancelled by an attempt, a load and New, off at `Infinity`), and a Playwright check in
+  `layers.spec.ts` that sets 200 ms and sees the status line clear.
 
 - `showRefusal` (`paint/core/appstate.ts:162`) sets `lastRefusal`. `clearRefusal` clears it, and
   only `toolstack.onAttempt` calls that. A control edit that runs no command leaves a stale reason

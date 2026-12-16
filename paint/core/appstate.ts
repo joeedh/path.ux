@@ -80,6 +80,12 @@ export class PaintAppState extends simple.AppState {
   /** The reason the last refused command gave, shown in each canvas's status line. */
   lastRefusal = "";
   /**
+   * How long a refusal stays on the status line, in milliseconds (J55). `Infinity` keeps it until
+   * the next command attempt, as the UX model's page does while it records (J103).
+   */
+  refusalTimeout = 4000;
+  private refusalTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
    * The canvas last pressed, wheeled or keyed over, or acted on by a view command. The context's
    * `canvas` names it while it is open. A hover does not change it.
    */
@@ -149,6 +155,7 @@ export class PaintAppState extends simple.AppState {
 
   /** Clears the refusal the status line shows, as every command attempt starts. */
   clearRefusal() {
+    this.stopRefusalTimer();
     if (this.lastRefusal !== "") {
       this.lastRefusal = "";
       this.api.notifyChange("lastRefusal");
@@ -162,6 +169,22 @@ export class PaintAppState extends simple.AppState {
   showRefusal(reason: string) {
     this.lastRefusal = /[.!?]$/.test(reason) ? reason : reason + ".";
     this.api.notifyChange("lastRefusal");
+
+    // a second refusal starts the time again
+    this.stopRefusalTimer();
+    if (Number.isFinite(this.refusalTimeout)) {
+      this.refusalTimer = setTimeout(() => {
+        this.refusalTimer = undefined;
+        this.clearRefusal();
+      }, this.refusalTimeout);
+    }
+  }
+
+  private stopRefusalTimer() {
+    if (this.refusalTimer !== undefined) {
+      clearTimeout(this.refusalTimer);
+      this.refusalTimer = undefined;
+    }
   }
 
   /**
@@ -169,6 +192,8 @@ export class PaintAppState extends simple.AppState {
    * the remembered file forgotten.
    */
   override createNewFile() {
+    // no refusal, and no timer, outlives the picture it was about
+    this.clearRefusal();
     this.paintStack.replacements++;
     this.doc = PaintDocument.create();
     this.tools = ToolSettings.create();
@@ -245,6 +270,7 @@ export class PaintAppState extends simple.AppState {
       throw new Error("The picture changed after Open was chosen, so nothing was opened.");
     }
     readObjects(super.loadFileSync(data, { ...args, doScreen: false, resetOnLoad: false }));
+    this.clearRefusal();
     // counted before the screen is loaded, since loading it can end a field's edit
     this.paintStack.replacements++;
 
