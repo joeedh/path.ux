@@ -318,6 +318,19 @@ test("a slider's swapped-in box doesn't ask the model to read text it drops", as
   expect(model.writes).toEqual([]);
 });
 
+test("a press back into a slider's swapped-in box leaves its edit one write", async () => {
+  const slider = await mount<NumSlider<never>>(ctx, "numslider-x", "doc.x");
+  slider.swapWithTextbox();
+  const box = slider.previousSibling as unknown as TextBox<never>;
+  await type(box.dom, "2");
+  box.dom.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await type(box.dom, "2 c", "2 cm");
+  expect(model.writes).toEqual([]);
+  key(box.dom, keymap.Enter);
+  await settle();
+  expect(model.writes).toEqual(["x 0.02"]);
+});
+
 describe("labels", () => {
   test("ask the model once for a number that stays", async () => {
     const slider = await mount<NumSlider<never>>(ctx, "numslider-x", "doc.x");
