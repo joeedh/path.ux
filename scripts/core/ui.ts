@@ -4,11 +4,11 @@
 //module refs, in such cases do not use these vars.
 import type { PanelContents } from "../widgets/ui_panel";
 import * as util from "../path-controller/util/util";
-import * as units from "../core/units";
-import { FlagProperty, EnumProperty } from "../path-controller/toolsys";
+import { FlagProperty, EnumProperty, isVecProperty } from "../path-controller/toolsys";
 import "../path-controller/util/html5_fileapi";
 import { CSSFont } from "./cssfont";
 import { theme, UIBase, PackFlags } from "./ui_base";
+import { modelNumberText, pathNumberText } from "./base/ui_base_number_text";
 import type { UIBaseDefinition } from "./ui_base";
 import { t } from "./theme_schema";
 import type { PathsUnderPrefix } from "./datapath_registry";
@@ -219,7 +219,9 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
     let val: unknown = value;
 
     if (prop && prop.type & (PropTypes.INT | PropTypes.FLOAT)) {
-      val = units.buildString(val as number, prop.baseUnit, prop.decimalPlaces, prop.displayUnit);
+      val = pathNumberText(this, val as number, prop);
+    } else if (typeof val === "number" && isVecProperty(prop)) {
+      val = modelNumberText(this, val) ?? val;
     }
 
     const valStr = "" + this._label + " " + val;

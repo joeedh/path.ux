@@ -16,6 +16,12 @@ import type { ToolProperty } from "../path-controller/toolsys/toolprop";
 import { IContextBase } from "../core/context_base";
 import { TextBox } from "./ui_textbox";
 import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
+import {
+  exactNumberText,
+  modelNumberText,
+  parsePathNumber,
+  pathNumberText,
+} from "../core/base/ui_base_number_text";
 import { ToolPropertyTypes } from "../path-controller/toolsys";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
 import { roundInRange, shownStep, writePlaces } from "./slider_round";
@@ -306,8 +312,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   }
 
   clipboardCopy() {
-    console.log("Copy", "" + this.value);
-    cconst.setClipboardData("value", "text/plain", "" + this.value);
+    const text = exactNumberText(this, this.value) ?? "" + this.value;
+    console.log("Copy", text);
+    cconst.setClipboardData("value", "text/plain", text);
   }
 
   clipboardPaste() {
@@ -317,7 +324,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     const data: string | undefined = typeof clipEntry === "object" ? clipEntry?.data : clipEntry;
 
     const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
-    const val = units.parseValue(data!, this.baseUnit, displayUnit);
+    const val = parsePathNumber(this, data!, { baseUnit: this.baseUnit, displayUnit });
 
     if (typeof val === "number" && !isNaN(val)) {
       this.beginUndoStep();
@@ -337,6 +344,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     this._pressed = false;
 
     tbox.ctx = this.ctx;
+    tbox.pathOwner = { widget: this };
     tbox.checkInit();
 
     tbox.decimalPlaces = this.decimalPlaces;
@@ -350,12 +358,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
       (tbox as unknown as { text: string }).text = text;
     } else {
-      (tbox as unknown as { text: string }).text = units.buildString(
-        this.value as number,
-        this.baseUnit,
-        this.decimalPlaces,
-        this.displayUnit
-      ) as string;
+      (tbox as unknown as { text: string }).text = pathNumberText(this, this.value);
+      tbox._shownNumber = this.value;
     }
 
     this.parentNode!.insertBefore(tbox, this);
@@ -364,10 +368,14 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     //this.dom.hidden = true;
 
     const finish = (ok: boolean) => {
+      // removing the box ends its edit
+      const unedited = tbox.showsUneditedNumber;
+      const typed = tbox.modelNumber(tbox.text.trim());
+
       tbox.remove();
       this.hidden = false;
 
-      if (ok) {
+      if (ok && !unedited) {
         let val: number | string = (tbox as unknown as { text: string }).text.trim();
 
         if (this.isInt && this.radix !== 10) {
@@ -375,7 +383,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         } else {
           const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
 
-          val = units.parseValue(val as string, this.baseUnit, displayUnit) as number;
+          val = typed ?? (units.parseValue(val as string, this.baseUnit, displayUnit) as number);
         }
 
         if (isNaN(val as number)) {
@@ -983,7 +991,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         numVal = Math.floor(numVal);
       }
 
-      const valStr = units.buildString(numVal, this.baseUnit, this.decimalPlaces, this.displayUnit);
+      const valStr = pathNumberText(this, numVal);
 
       text = valStr;
       if (!this.havePropLabel) {
@@ -2097,9 +2105,14 @@ export class SliderWithTextbox<
     textbox.packflag = this.packflag & ~ui_base.PackFlags.NO_UPDATE;
 
     const apply_textbox = () => {
-      const text = textbox.text as unknown as string;
+      if (textbox.showsUneditedNumber) {
+        return;
+      }
 
-      if (!units.isNumber(text)) {
+      const text = textbox.text as unknown as string;
+      const typed = this._showsRadix ? undefined : textbox.modelNumber(text);
+
+      if (typed === undefined ? !units.isNumber(text) : isNaN(typed)) {
         textbox.flash?.("red");
         return;
       } else {
@@ -2107,7 +2120,7 @@ export class SliderWithTextbox<
 
         const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
 
-        let f = units.parseValue(text as string, this.baseUnit, displayUnit);
+        let f = typed ?? units.parseValue(text as string, this.baseUnit, displayUnit);
 
         if (isNaN(f as unknown as number)) {
           this.flash("red");
@@ -2183,6 +2196,11 @@ export class SliderWithTextbox<
     };
   }
 
+  /** An integer in another radix, whose text is path.ux's own on a mounted path too. */
+  get _showsRadix() {
+    return !!this.isInt && (this.radix ?? 10) !== 10;
+  }
+
   updateTextBox() {
     if (!this._init_done) {
       return;
@@ -2194,7 +2212,9 @@ export class SliderWithTextbox<
     if (this._textbox.realtime) {
       this._textbox.realtime = false;
     }
-    this._textbox.text = this.formatNumber(this._value);
+    const modelText = this._showsRadix ? undefined : modelNumberText(this, this._value);
+    this._textbox.text = modelText ?? this.formatNumber(this._value);
+    this._textbox._shownNumber = this._value;
     this._textbox.update();
 
     updateSliderFromDom(this, this.numslider);
