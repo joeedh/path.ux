@@ -74,6 +74,9 @@ import * as controller from "./path-controller/controller";
 
 export { controller };
 
+// the tool-activity readers, for a recorder or a scripted test
+export * as toolActivity from "./core/tool_activity";
+
 import * as ui_noteframe from "./widgets/ui_noteframe";
 
 controller.setNotifier(ui_noteframe);

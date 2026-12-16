@@ -603,6 +603,7 @@
     "themeItemKind",
     "toLivePath",
     "toLockedImpl",
+    "toolActivity",
     "toolopCanRunAsync",
     "toolopRefusal",
     "toolprop_abstract",

@@ -310,8 +310,9 @@ writes protects application-level history even when another editor has focus.
 
 `scripts/path-controller/toolsys/activity.ts` holds debug hooks for a recorder or a scripted
 test: an event when each tool starts and ends, counts of what is still pending, and a test of
-whether all of it has settled. Neither module here is in the `pathux` barrel, so an app imports
-them by path (`path.ux/scripts/path-controller/toolsys/activity.js`).
+whether all of it has settled. The barrel exports the readers as one namespace, `toolActivity`
+(`import { toolActivity } from "path.ux"`, then `toolActivity.isSettled()`), and their types the
+same way (`toolActivity.SettleState`). The writers the toolstack calls stay private.
 
 - **The flag.** `setActivityTracking(true)` turns the hooks on. While tracking is off, each
   hook tests one boolean, `activityOn`, and then runs the code it ran before the hooks existed:
@@ -321,10 +322,12 @@ them by path (`path.ux/scripts/path-controller/toolsys/activity.js`).
 - **One cost stays when tracking is off.** The path watcher keeps its set of running
   `{ trailing: ms }` debounces up to date at all times, one add and one delete per timer, so
   that turning tracking on finds it current. It measured within noise.
-- **The hooks need the library built from source.** `dist/pathux.js` carries its own copy of
-  `activity.ts` and does not export it. An app that runs the prebuilt bundle and imports
-  `activity.js` by path turns on a second copy that no tool reports to, and `isSettled()` is
-  always true. The hooks work for an app that builds path.ux from source, as the paint app does.
+- **Import the readers from the barrel, not by path.** `dist/pathux.js` holds one copy of
+  `activity.ts`, and `toolActivity` reaches that copy. An app that imports `activity.js` by path
+  while running the prebuilt bundle turns on a second copy that no tool reports to, and
+  `isSettled()` is then always true. The `path.ux/uxadapter` entry maps to source and re-exports
+  `onToolEvent` and `setActivityTracking`, so an app that runs the bundle and also imports the
+  uxadapter has the same second copy.
 - **Tools that started before tracking was turned on are not seen.** Turn it on before the
   first input the recorder cares about.
 - **Check a change with tracking on.** Each toolstack entry point and each macro loop has a
