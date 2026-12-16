@@ -132,6 +132,14 @@ function hasProvenLayout(): boolean {
   return layoutProven;
 }
 
+/** Ends a removed slider's drag. One the model was told of takes its modal down with it. */
+function endRemovedDrag<CTX extends IContextBase>(slider: UIBase<CTX>): void {
+  if (slider._pathInteractive && slider.modalRunning) {
+    slider.popModal();
+  }
+  slider.endPathInteractive(false);
+}
+
 //use .setAttribute("linear") to disable nonlinear sliding
 export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueButtonBase<
   CTX,
@@ -162,6 +170,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   _last_disabled: boolean;
   _last_width: number;
   last_time: number;
+  /** The value before a press on an arrow wrote, until the press ends or becomes a drag. */
+  _arrowPressValue: number | undefined;
   _on_click: ((e: PointerEvent) => void) | undefined;
   __pressed: boolean;
   declare g: CanvasRenderingContext2D;
@@ -458,6 +468,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         }
 
         this.beginUndoStep();
+        this._beginArrowPress();
         this.setValue(this.value + shownStep(step, writePlaces(this), this));
       }
     };
@@ -658,6 +669,30 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     }
   }
 
+  /**
+   * Tells the model a drag starts at a press on an arrow, before the arrow's write, since the
+   * press may become a drag. The release ends it, wherever the pointer is by then.
+   */
+  _beginArrowPress() {
+    this.beginPathInteractive();
+    if (!this._pathInteractive) {
+      return;
+    }
+    this._arrowPressValue = this.value;
+
+    const release = () => {
+      window.removeEventListener("pointerup", release, { capture: true });
+      window.removeEventListener("pointercancel", release, { capture: true });
+      // a press that became a drag ends with the drag
+      if (this._arrowPressValue !== undefined) {
+        this._arrowPressValue = undefined;
+        this.endPathInteractive(false);
+      }
+    };
+    window.addEventListener("pointerup", release, { capture: true });
+    window.addEventListener("pointercancel", release, { capture: true });
+  }
+
   /** Starts a drag. `newStep` is false when the drag continues a press that already wrote. */
   dragStart(e: PointerEvent, newStep = true) {
     this.mdown = false;
@@ -675,7 +710,12 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     if (newStep) {
       this.beginUndoStep();
     }
-    this.beginPathInteractive();
+    // Escape goes back to before the arrow's write when the model heard of that press
+    const pressValue = this._arrowPressValue;
+    this._arrowPressValue = undefined;
+    if (pressValue === undefined) {
+      this.beginPathInteractive();
+    }
 
     this.last_time = util.time_ms();
 
@@ -700,24 +740,26 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
       // every exit fires on_change once below, realtime sliders included, so a realtime
       // Enter now fires once with the last move's value; a realtime release already did
-      if (restore_value) {
-        this.setValue(startvalue, false, true, true, false);
-      } else if (!this.realtime && this.value !== startvalue) {
-        // a press that moved nothing leaves the model, and the undo stack, as they were
-        this.setValue(this.value, false, true, true);
+      try {
+        if (restore_value) {
+          this.setValue(pressValue ?? startvalue, false, true, true, false);
+        } else if (!this.realtime && this.value !== startvalue) {
+          // a press that moved nothing leaves the model, and the undo stack, as they were
+          this.setValue(this.value, false, true, true);
+        }
+
+        if (!this.realtime || restore_value) {
+          this.updateWidth();
+        }
+        fire();
+
+        this.dom._background = last_background; //ui_base.getDefault("background-color");
+        this._redraw(false);
+      } finally {
+        this.popModal();
+        // after the last write: a cancel has written startvalue back inside the drag
+        this.endPathInteractive(restore_value);
       }
-
-      if (!this.realtime || restore_value) {
-        this.updateWidth();
-      }
-      fire();
-
-      this.dom._background = last_background; //ui_base.getDefault("background-color");
-      this._redraw(false);
-
-      this.popModal();
-      // after the last write: a cancel has written startvalue back inside the drag
-      this.endPathInteractive(restore_value);
     };
 
     const handlers = {
@@ -975,7 +1017,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   disconnectedCallback(): void {
     this._laidOut = false;
     // removed mid-drag: the writes so far stand, so the model's step is committed
-    this.endPathInteractive(false);
+    endRemovedDrag(this);
 
     if (this._watchingLayout) {
       this._watchingLayout = false;
@@ -1362,7 +1404,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   disconnectedCallback(): void {
     super.disconnectedCallback();
     // removed mid-drag: the writes so far stand, so the model's step is committed
-    this.endPathInteractive(false);
+    endRemovedDrag(this);
   }
 
   _startModal(e: PointerEvent | undefined) {
@@ -1400,14 +1442,16 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       this.popModal();
       handlers = undefined;
 
-      if (cancelled) {
-        // inside the drag, like NumSlider's Escape
-        this.setValue(startValue, true, true, true, false);
-      } else if (!this.realtime && this._value !== startValue) {
-        this.setValue(this._value, true, true, true);
+      try {
+        if (cancelled) {
+          // inside the drag, like NumSlider's Escape
+          this.setValue(startValue, true, true, true, false);
+        } else if (!this.realtime && this._value !== startValue) {
+          this.setValue(this._value, true, true, true);
+        }
+      } finally {
+        this.endPathInteractive(cancelled);
       }
-
-      this.endPathInteractive(cancelled);
     };
 
     handlers = {
@@ -1816,6 +1860,7 @@ export class SliderWithTextbox<
     this._textbox.setAttribute("class", "numslider_simple_textbox");
     this._textbox.revertOnAbort = true;
     this._textbox.startSelected = true;
+    this._textbox.pathOwner = { widget: this };
     // the text box commits through the slider, its sibling, which its own break never reaches
     const dom = this._textbox.dom;
     const resetKeyRun = continueKeyRunOnPress(dom, () => this._numslider);
@@ -1892,6 +1937,7 @@ export class SliderWithTextbox<
   //child classes set this in their constructors
   set numslider(v: this["_numslider"]) {
     this._numslider = v;
+    this._numslider.pathOwner = { widget: this };
     this._textbox.range = this._numslider.range;
   }
 

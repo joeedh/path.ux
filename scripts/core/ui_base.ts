@@ -53,6 +53,7 @@ import * as modal from "./base/ui_base_modal";
 import * as anims from "./base/ui_base_anim";
 import * as css from "./base/ui_base_css";
 import * as datapath from "./base/ui_base_datapath";
+import type { PathOwner } from "./base/ui_base_model";
 import * as pick from "./base/ui_base_pick";
 import * as dom from "./base/ui_base_dom";
 import * as graph from "./base/ui_base_graph";
@@ -206,6 +207,8 @@ export class UIBase<
   pathUndoGen!: number;
   _useDataPathUndo: boolean | undefined;
   _mergeConsecutiveEdits: boolean | undefined;
+  /** The widget that writes for this one, when this one has no datapath. */
+  pathOwner?: PathOwner<CTX>;
   /** The drag this widget has told its model about (beginPathInteractive), until it ends. */
   _pathInteractive: datapath.PathInteractiveState<CTX> | undefined;
   _active_animations!: Animator[];
@@ -247,7 +250,8 @@ export class UIBase<
   /**
    * Per-widget override for the datapath poll safety net: `false` never polls,
    * `true` always polls (even when {@link UIBase.dataPathPolling} is off),
-   * `"auto"` (default) follows the global flag. Push notifications are
+   * `"auto"` (default) follows the global flag, except that the paths of a
+   * mounted model aren't polled. Push notifications are
    * unaffected — polling only covers writes that bypass `api.setValue`.
    */
   pollDataPath: boolean | "auto" = "auto";
@@ -947,9 +951,9 @@ export class UIBase<
   }
 
   /**
-   * Tells the model (`ctx.api`) that a drag on this widget's datapath starts, when the
-   * model has `beginInteractive` (see InteractiveModel). Call it at press, before the
-   * drag's first write.
+   * Tells the model (the one mounted at the path, or `ctx.api`) that a drag on this widget's
+   * datapath starts, when the model has `beginInteractive` (see InteractiveModel). Call it at
+   * press, before the drag's first write.
    */
   beginPathInteractive(ctx: CTX | undefined = this.ctx): void {
     datapath.beginPathInteractive(this, ctx);

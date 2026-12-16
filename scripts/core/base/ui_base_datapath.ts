@@ -15,6 +15,7 @@ import * as util from "../../path-controller/util/util";
 import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import type { IContextBase } from "../context_base";
 import type { UIBase } from "../ui_base";
+import { lastModelRun, mountedAt, ownedPath, writeModelPath, writtenModel } from "./ui_base_model";
 
 type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
 
@@ -35,9 +36,15 @@ function runId<CTX extends ContextLike>(elem: AnyUIBase<CTX>): string {
 
 /**
  * The run id of the datapath write at the head of `elem`'s undo stack, or undefined when the
- * head is another kind of step or has a redo branch after it.
+ * head is another kind of step or has a redo branch after it. A mounted model keeps its own
+ * history, so for one it is the run of the last write the model took.
  */
 export function headRunId<CTX extends ContextLike>(elem: AnyUIBase<CTX>): string | undefined {
+  const model = writtenModel(elem);
+  if (model !== undefined) {
+    return lastModelRun(model);
+  }
+
   const stack = elem.ctx?.toolstack as unknown as
     (ArrayLike<unknown> & { cur: number }) | undefined;
   if (stack === undefined) {
@@ -89,6 +96,10 @@ export async function setPathValueUndo<CTX extends ContextLike = ContextLike>(
   path: string,
   val: unknown
 ): Promise<void> {
+  if (setModelPathValue(elem, ctx, path, val)) {
+    return;
+  }
+
   elem.pathSocketUpdate(ctx, path);
 
   const mass_set_path = elem.getAttribute("mass_set_path");
@@ -144,11 +155,14 @@ export interface PathInteractiveState<CTX extends ContextLike = ContextLike> {
   api: InteractiveModel<CTX>;
   ctx: CTX;
   token: unknown;
+  /** The widget that writes the path, when a mounted model answers it. */
+  owner?: AnyUIBase<CTX>;
 }
 
 /**
- * Tells the model a drag on the widget's datapath starts, if the model has the hook.
- * A drag the widget never ended is ended first, as committed.
+ * Tells the model a drag on the widget's datapath starts, if the model has the hook. The model is
+ * the one mounted at the path, or `ctx.api`. A widget with no datapath of its own drags the path
+ * of its `pathOwner`. A drag the widget never ended is ended first, as committed.
  */
 export function beginPathInteractive<CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
@@ -158,16 +172,22 @@ export function beginPathInteractive<CTX extends ContextLike = ContextLike>(
     endPathInteractive(elem, false);
   }
 
-  const path = elem.getAttribute("datapath");
-  const api = ctx?.api as InteractiveModel<CTX> | undefined;
+  const owned = ownedPath(elem);
+  if (!ctx || !owned) {
+    return;
+  }
 
-  if (!ctx || !path || typeof api?.beginInteractive !== "function") {
+  const mounted = mountedAt(ctx, owned.path);
+  const api = (mounted?.model ?? ctx.api) as InteractiveModel<CTX> | undefined;
+  const path = mounted ? mounted.path : owned.path;
+
+  if (typeof api?.beginInteractive !== "function") {
     return;
   }
 
   try {
     const token = api.beginInteractive(ctx, path);
-    elem._pathInteractive = { api, ctx, token };
+    elem._pathInteractive = { api, ctx, token, owner: mounted && owned.widget };
   } catch (error) {
     util.print_stack(error as Error);
     console.error(`beginInteractive failed for datapath "${path}"`);
@@ -191,6 +211,11 @@ export function endPathInteractive<CTX extends ContextLike = ContextLike>(
   } catch (error) {
     util.print_stack(error as Error);
     console.error("endInteractive failed");
+  }
+
+  if (cancelled) {
+    // the model took the drag back, which may not have woken the owner's watcher
+    state.owner?.refreshPathWatches();
   }
 }
 
@@ -340,12 +365,47 @@ function refreshRefused<CTX extends ContextLike>(elem: AnyUIBase<CTX>): void {
   }
 }
 
+/**
+ * Writes to `path` if a mounted model answers it, and returns whether one does. The model keeps
+ * its own history, so no DataPathSetOp is made; it hears the widget's undo run instead. A mass set
+ * path is ignored.
+ */
+function setModelPathValue<CTX extends ContextLike>(
+  elem: AnyUIBase<CTX>,
+  ctx: CTX,
+  path: string,
+  val: unknown
+): boolean {
+  const mounted = mountedAt(ctx, path);
+  if (mounted === undefined) {
+    return false;
+  }
+
+  elem.pathSocketUpdate(ctx, path);
+  elem.pushReportContext(elem._reportCtxName);
+  try {
+    writeModelPath(ctx, path, mounted.model, val, runId(elem));
+  } catch (error) {
+    if (!(error instanceof DataPathError)) {
+      throw error;
+    }
+    refreshRefused(elem);
+  } finally {
+    elem.popReportContext();
+  }
+  return true;
+}
+
 export function setPathValue<T = unknown, CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
   ctx: CTX,
   path: string,
   val: T
 ): void {
+  if (setModelPathValue(elem, ctx, path, val)) {
+    return;
+  }
+
   elem.pathSocketUpdate(ctx, path);
 
   if (isReadOnlyPath(ctx, path)) {
@@ -503,7 +563,10 @@ export function updatePathWatchers<CTX extends ContextLike = ContextLike>(
 
   if (poll) {
     for (const w of elem._pathWatchers) {
-      w.tick();
+      // a mounted model's host notifies every change
+      if (elem.pollDataPath === true || !mountedAt(elem._ctx, w.path)) {
+        w.tick();
+      }
     }
   }
 }
