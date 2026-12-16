@@ -115,6 +115,10 @@ Status: done.
   - `DropBox` did undo this stage: it wrote the client `disabled` on each resolve, so a read-only
     enum's dropdown came back enabled. It now writes `internalDisabled`, and a test pins it.
   - `ColorPickerButton` opened its picker on a press while disabled. It no longer does.
+  - A disabled `ColorPickerButton` drew a grey hatched box in place of its colour. It now draws the
+    colour and lays a veil and a hatch over it, from two new `colorpickerbutton` theme keys,
+    `DisabledVeil` and `DisabledHatch`. A test records the canvas fills and checks that the
+    colour is drawn under the veil.
 - **Which widgets honour `disabled` in their input handlers.**
   - Honour it: `NumSlider` (press and drag), `NumSliderSimpleBase` (press and focus),
     `Button` and `OldButton` (so `DropBox`), `IconButton.click`, `IconCheck.click`,
@@ -207,6 +211,12 @@ Status: done.
   box's owner. The owner is the outermost widget in the box's `parentWidget` chain bound to the
   same path (the `SliderWithTextbox`, for a number field). The blur handler then commits through
   `onend(true)` as Enter does, and an invalid value resets to the model's value.
+  - A plain bound `TextBox` has no `onend`. Its blur handler parses the text itself, and for an
+    invalid number it used to call `focus()` again, so the box kept the focus and took the next
+    tool key. While the press-outside listener blurs a box it sets `_endingEdit`, and an invalid
+    value then flashes red without taking the focus back. The box shows the model's value once
+    the flash ends, because the flash re-delivers the path's value when it finishes (J102). An
+    ordinary blur, such as Tab, still flashes and takes the focus back, as before.
 - **Ordering choice: option 1.** The probe blurred the box in a window capture listener and read
   the toolstack in the next listener. At the blur `_lockQueue` was 1. In the next listener it was
   0, the opacity read 0.25, and the `DataPathSetOp` was on the stack. The commit runs only in
@@ -214,11 +224,15 @@ Status: done.
   `_lockTail`. The browser drains the microtask queue after each listener of a native event, so
   the commit has finished before the canvas's own handler runs, and `pressBlocked` finds the
   toolstack free. The box select then ran (the selection was cleared) with no refusal.
-  - This holds only while the commit stays in microtasks. A commit that awaits a timer, or a
-    `canRun` that does, would still be queued when the press arrives, and paint would drop the
-    press as F25. Nothing in paint commits that way today.
+  - This holds only while the commit stays in microtasks, and only while nothing else holds the
+    toolstack. If an earlier tool is still running, or an earlier commit is waiting on an async
+    `canRun`, the commit queues behind it, and paint drops the press as F25. The same happens to
+    a commit that awaits a timer itself. Nothing in paint commits that way today.
   - A press dispatched from script (`dispatchEvent`) gets no microtask checkpoint between
-    listeners. The vitest test awaits a tick for that reason.
+    listeners, so the commit has not finished when the next listener runs. A synthetic
+    `PointerEvent` made without `isPrimary: true` is skipped by the rule altogether.
+  - Only the Playwright test checks the ordering, with a real press. The vitest test awaits a
+    tick after its synthetic press, so it does not test the ordering.
 - **Exemptions as built.** A press on the box, or on its owner, keeps the edit. A press inside a
   colour picker popup is exempt only when the box's owner chain reaches the picker. No other
   popup is recognised as the box's own, because path.ux popups record no owner (`makePopup` sets
@@ -234,6 +248,8 @@ Status: done.
     value ("x") resets the field and adds no step.
   - `tests/textboxPressOutside.test.ts` checks that a valid value commits and an invalid one
     resets. A press on the owning field keeps the edit, and so does a press with another button.
+    A plain `container.textbox` on a number path, holding an invalid number, loses the focus at
+    the press and shows the model's value after the flash.
   - The refused case uses an invalid value rather than a value a setter refuses, since paint has
     no bound field whose setter refuses a number.
 
@@ -379,7 +395,29 @@ Status: done.
 
 ## Stage 7. Records, checks, review
 
-Status: not started.
+Status: in part. The task list, section 9 of the implementation plan, the kept views and the
+paint suite at the tip are done. Typecheck, the unit tests, `test:tracked` and lint were run as
+each stage was committed. The per-commit checks, the fresh-agent review and the landing are the
+owner's.
+
+- **Kept views.** They were regenerated once, on port 5071, after moving
+  `paint/artifacts/uxmodel/traces` aside (no `playwright/paint/spec-traces` existed). The steps:
+  - `pnpm run build`;
+  - `UXMODEL_RECORD_SPECS=1` over `playwright/paint`;
+  - `UPDATE_VIEWS=1` over `playwright/paint/uxmodel_`;
+  - `UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1` over `uxmodel_trace_run.spec.ts`;
+  - `UPDATE_VIEWS=1` over `tests/paint/notification.test.ts`.
+- **The view diff.** Only `tests/uxadapter/views/paint.sizes.txt` changed, in two lines.
+  - `paint_properties/prop:doc.width` and `prop:doc.height` measure 28 px on their shorter side
+    where they measured 25. Stage 3 disabled the two fields. `updateDisable` copies the base
+    theme's `disabled` record onto the disabled `numslider-x` as inline style, and that record
+    carries a border, so the slider grows from 25 to 28 px high. The text box beside it stays
+    25 px. No other kept view changed: the notification, writes-unseen, findings and trace views
+    are the same, which is what stage 5 expected with the uxmodel page's delay at `Infinity`, and
+    the J65 commit leaves no mark in them.
+- **Other kept-view files.** Git lists the other `tests/uxadapter/views/paint.*.txt` files as
+  modified after regeneration, but only their line endings differ (the regeneration writes LF),
+  and they were not committed.
 
 - Check off J23, J24, J55, J65 and J70, and the read-only item, in
   [the task list](ux-model-lint-tasklist-stage4.md). Each line names its commit or this plan.
@@ -409,3 +447,30 @@ Status: not started.
   gets the input. Each is a one-line guard; they were left for a separate change.
 - **Read-only widgets.** A widget built directly (`container.slider(path)` and the like) on a
   read-only property is not disabled. Its write is still refused.
+- **Read-only widgets.** The label `FORCE_PROP_LABELS` adds beside the widget, and the `con.label`
+  that `PUT_FLAG_CHECKS_IN_COLUMNS` adds for a flags property, are not disabled.
+- **Read-only widgets.** A direct `api.setValue` on `curve.active.deg` is not refused. Only
+  `setPathValue` checks the enclosing property; the api itself does not.
+- **Read-only widgets.** `UXMeta.enabled`, applied when a widget's meta tag is deserialised,
+  could set a read-only widget enabled again.
+- **J65.** The rule covers `TextBox` widgets bound to a datapath. An unbound `TextBox` and raw
+  `<input>`s keep the old behaviour, so paint's F26 workaround for the layer rename box stays.
+- **J65.** The press keeps its effect only because the commit finishes in microtasks. A commit
+  whose `canRun` or `exec` awaits a timer would still hold the lock when the press arrives, and
+  paint would drop the press as F25. Option 2 (the press waits for a commit it caused) would be
+  needed then.
+- **J65.** The press keeps its effect only while no earlier tool, and no earlier commit
+  waiting on an async `canRun`, holds the toolstack. Otherwise the commit queues and paint drops
+  the press as F25.
+- **J65.** A touch or pen contact counts as a primary press. One that starts a scroll or a pinch
+  now blurs the box, which also dismisses a soft keyboard.
+- **J65.** A press on a panel's scrollbar is a press outside the box, so it commits the value and
+  blurs the box.
+- **J65.** An ordinary blur (Tab, or a press on an element that takes the focus) of a plain bound
+  `TextBox` holding an invalid number still flashes and takes the focus back. Only the
+  press-outside path lets it go.
+- **J65.** A popup is exempt only when the focused box's owner chain reaches it, since path.ux
+  popups record no owner.
+- **Read-only widgets, for the owner.** A disabled `numslider-x` takes a border from the base
+  theme's `disabled` record and grows 3 px taller, which moved paint's width and height fields in
+  the sizes view. Whether a disabled slider should keep its size is a design question.

@@ -61,7 +61,7 @@ paint_properties/cmd:shape.order(dir=-1) | 28 | 28 in 14
 paint_properties/cmd:shape.order(dir=1) | 28 | 28 in 14
 paint_properties/list:tools.brushes | 24 | 24 in 21
 paint_properties/prop:doc.background | 32 | 32 in 2
-paint_properties/prop:doc.height | 25 | 25 in 2
+paint_properties/prop:doc.height | 28 | 28 in 2
 paint_properties/prop:doc.shapes[n].fill | 32 | 32 in 14
 paint_properties/prop:doc.shapes[n].stroke | 32 | 32 in 14
 paint_properties/prop:doc.shapes[n].strokeWidth | 25 | 25 in 14
@@ -71,7 +71,7 @@ paint_properties/prop:doc.shapes[n].x1 | 25 | 25 in 14
 paint_properties/prop:doc.shapes[n].x2 | 25 | 25 in 14
 paint_properties/prop:doc.shapes[n].y1 | 25 | 25 in 14
 paint_properties/prop:doc.shapes[n].y2 | 25 | 25 in 14
-paint_properties/prop:doc.width | 25 | 25 in 2
+paint_properties/prop:doc.width | 28 | 28 in 2
 paint_properties/prop:settings.brushUndo | 22 | 22 in 21
 paint_properties/prop:tools.brushes[n].color | 32 | 32 in 21
 paint_properties/prop:tools.brushes[n].falloff | 260.92 | 260.92 in 21
