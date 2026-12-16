@@ -283,16 +283,12 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
       return;
     }
 
+    // the internal flag, so that a consumer's own disabled (a read-only property's) stands
+    this.internalDisabled = !info.resolved;
+    this.setCSS();
+    this._redraw();
     if (!info.resolved) {
-      this.disabled = true;
-      this.setCSS();
-      this._redraw();
-
       return;
-    } else {
-      this.disabled = false;
-      this.setCSS();
-      this._redraw();
     }
 
     let prop = ((await this.resolveUIProp()) ?? info.prop) as toolprop.EnumProperty | undefined;

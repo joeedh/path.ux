@@ -10,6 +10,7 @@ import {
 } from "../../path-controller/toolsys";
 import { PropTypes } from "../../path-controller/toolsys/toolprop";
 import { DataPathError } from "../../path-controller/controller/controller_base";
+import type { ResolvePathResult } from "../../path-controller/controller/controller_abstract";
 import type { NumSliderTypes } from "../../widgets/ui_numsliders";
 import type { Curve1DWidget } from "../../widgets/ui_curvewidget";
 import cconst from "../../config/const";
@@ -62,6 +63,30 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
   packflag |=
     PackFlags.FORCE_PROP_LABELS |
     (packflag & (PackFlags.LABEL_ON_TOP | PackFlags.LABEL_ON_LEFT | PackFlags.LABEL_ON_RIGHT));
+
+  // every type but a string keeps its own widget when read-only, disabled; a string gets a label
+  const readOnly =
+    ((prop.flag | (rdef.enclosing?.prop.flag ?? 0)) & PropFlags.READ_ONLY) !== 0 &&
+    prop.type !== PropTypes.STRING &&
+    prop.type !== PropTypes.REPORT;
+  const ret = buildPropWidget(self, inpath, packflag, mass_set_path, rdef, uiName, useDataPathUndo);
+  if (readOnly) {
+    ret.disabled = true;
+  }
+  return ret;
+}
+
+/** Builds the widget `propImpl` picks for the property `rdef` resolved to. */
+function buildPropWidget<CTX extends IContextBase, SELF extends string>(
+  self: Container<CTX, SELF, string>,
+  inpath: KnownDataPath,
+  packflag: number,
+  mass_set_path: string | undefined,
+  rdef: ResolvePathResult,
+  uiName: string,
+  useDataPathUndo: boolean
+): UIBase<CTX> {
+  const prop = rdef.prop as ToolPropertyTypes;
 
   if (prop.type === PropTypes.REPORT) {
     return self.pathlabel(inpath, uiName, packflag);

@@ -128,7 +128,7 @@ export class BSplineCurveEditor extends CurveEditor {
   }
 
   onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0) {
+    if (e.button !== 0 || this.binding.disabled()) {
       return;
     }
 
@@ -202,6 +202,9 @@ export class BSplineCurveEditor extends CurveEditor {
   };
 
   onKeyDown = (e: KeyboardEvent) => {
+    if (this.binding.disabled()) {
+      return;
+    }
     if (this.hover !== undefined && this.keymap.handle(this.binding.ctx(), e)) {
       e.preventDefault();
       e.stopPropagation();

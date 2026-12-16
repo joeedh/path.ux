@@ -20,6 +20,8 @@ export interface CurveEditorBinding {
   readonly drawTransform: [number, [number, number]];
   /** Redraws the canvas. */
   redraw(): void;
+  /** Whether the widget is disabled, as for a read-only curve; the editor then starts nothing. */
+  disabled(): boolean;
 }
 
 /**

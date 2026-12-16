@@ -19,12 +19,13 @@ import type { UIBase } from "../ui_base";
 type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
 
 /**
- * Whether `path` resolves to a property flagged `READ_ONLY`. A widget's edit of one builds no
- * step and writes nothing, since the data API would only refuse it.
+ * Whether `path` resolves to a property flagged `READ_ONLY`, or walks through one (a read-only
+ * curve's `active.deg`). A widget's edit of one builds no step and writes nothing.
  */
 function isReadOnlyPath<CTX extends ContextLike>(ctx: CTX, path: string): boolean {
-  const prop = ctx.api.resolvePath(ctx, path)?.prop;
-  return prop !== undefined && (prop.flag & PropFlags.READ_ONLY) !== 0;
+  const rdef = ctx.api.resolvePath(ctx, path);
+  const flag = (rdef?.prop?.flag ?? 0) | (rdef?.enclosing?.prop.flag ?? 0);
+  return (flag & PropFlags.READ_ONLY) !== 0;
 }
 
 /** The id of `elem`'s current undo run, which its next undoable write carries and folds by. */

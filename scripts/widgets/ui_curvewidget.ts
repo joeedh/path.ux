@@ -309,6 +309,7 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
       canvas       : this.canvas,
       drawTransform: this.drawTransform,
       redraw       : () => this._redraw(),
+      disabled     : () => this.disabled,
     });
 
     loadUIData(container, uidata);

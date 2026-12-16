@@ -68,6 +68,7 @@ function editor(toolUndo: boolean, scale = UIBase.getDPI()) {
     // a scale of the dpi makes the drag tool's unit one client pixel
     drawTransform: [scale, [0, 0]],
     redraw() {},
+    disabled: () => false,
   };
   return ed;
 }

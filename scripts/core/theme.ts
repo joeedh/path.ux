@@ -155,8 +155,11 @@ const theme = {
   },
 
   colorpickerbutton: {
-    height: 32,
-    width : 95,
+    // laid over the swatch of a disabled button, which still shows its colour
+    DisabledHatch: "rgba(0, 0, 0, 0.55)",
+    DisabledVeil : "rgba(55, 55, 55, 0.45)",
+    height       : 32,
+    width        : 95,
   },
 
   curvewidget: {

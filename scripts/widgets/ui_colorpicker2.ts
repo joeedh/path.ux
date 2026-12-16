@@ -1540,6 +1540,10 @@ export class ColorPickerButton<CTX extends IContextBase = IContextBase> extends 
   }
 
   _onClickButton(e: MouseEvent): void {
+    // a disabled button (a read-only colour's) opens no picker
+    if (this.disabled) {
+      return;
+    }
     this.abortToolTips(4000);
     this.blur();
 
@@ -1615,33 +1619,6 @@ export class ColorPickerButton<CTX extends IContextBase = IContextBase> extends 
 
     g.clearRect(0, 0, canvas.width, canvas.height);
 
-    if (this.disabled) {
-      const color = "rgb(55, 55, 55)";
-
-      g.save();
-
-      drawRoundBox(this, canvas, g, canvas.width, canvas.height, undefined, "fill", color);
-      drawRoundBox(this, canvas, g, canvas.width, canvas.height, undefined, "clip");
-      const steps = 5;
-      const dt = canvas.width / steps;
-      let t = 0;
-
-      g.beginPath();
-      g.lineWidth = 2;
-      g.strokeStyle = "black";
-
-      for (let i = 0; i < steps; i++, t += dt) {
-        g.moveTo(t, 0);
-        g.lineTo(t + dt, canvas.height);
-        g.moveTo(t + dt, 0);
-        g.lineTo(t, canvas.height);
-      }
-
-      g.stroke();
-      g.restore();
-      return;
-    }
-
     //do checker pattern for alpha
     g.save();
 
@@ -1703,13 +1680,49 @@ export class ColorPickerButton<CTX extends IContextBase = IContextBase> extends 
     );
     //drawRoundBox(elem, canvas, g, width, height, r=undefined, op="fill", color=undefined, pad=undefined) {
 
-    if (this._highlight) {
+    if (this.disabled) {
+      this._drawDisabledVeil(canvas, g);
+    } else if (this._highlight) {
       //let color = "rgba(200, 200, 255, 0.5)";
       const color = this.getDefault("BoxHighlight");
       drawRoundBox(this, canvas, g, canvas.width, canvas.height, undefined, "fill", color);
     }
 
     g.restore();
+  }
+
+  /** Dims and hatches the swatch so a disabled button still shows its colour. */
+  _drawDisabledVeil(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D): void {
+    const veil = this.getDefault("DisabledVeil") as string;
+    drawRoundBox(
+      this,
+      canvas,
+      g,
+      canvas.width,
+      canvas.height,
+      undefined,
+      "fill",
+      veil,
+      undefined,
+      true
+    );
+
+    const steps = 5;
+    const dt = canvas.width / steps;
+    let t = 0;
+
+    g.beginPath();
+    g.lineWidth = 2;
+    g.strokeStyle = this.getDefault("DisabledHatch") as string;
+
+    for (let i = 0; i < steps; i++, t += dt) {
+      g.moveTo(t, 0);
+      g.lineTo(t + dt, canvas.height);
+      g.moveTo(t + dt, 0);
+      g.lineTo(t, canvas.height);
+    }
+
+    g.stroke();
   }
 
   setCSS(): void {
