@@ -211,6 +211,16 @@ describe("a press on an arrow", () => {
     slider.endPathInteractive(false);
   });
 
+  test("ends when the window loses the focus, but not when a widget does", async () => {
+    const { slider } = await pressArrow();
+    slider.dispatchEvent(new FocusEvent("blur"));
+    expect(model.log.at(-1)).not.toBe("end committed");
+    window.dispatchEvent(new FocusEvent("blur"));
+    expect(model.log.at(-1)).toBe("end committed");
+    pointer(document.body, "pointerup", 400);
+    expect(model.log.filter((l) => l.startsWith("end")).length).toBe(1);
+  });
+
   test("pressed again before its release ends each press once", async () => {
     const { slider } = await pressArrow();
     pointer(slider, "pointerdown", 198);
