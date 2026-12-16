@@ -323,6 +323,13 @@ describe("labels", () => {
     expect(slider._genLabel()).toContain(`${START} in`);
   });
 
+  test("ask again after a change to another path, which the text may depend on", async () => {
+    const slider = await mount<NumSlider<never>>(ctx, "numslider-x", "doc.x");
+    model.formatNumber = (_ctx, _path, value) => `${value} in`;
+    ctx.api.notifyChange("doc.title");
+    expect(slider._genLabel()).toContain(`${START} in`);
+  });
+
   test("a path label formats a number and a vector's component", async () => {
     for (const [path, text] of [
       ["doc.x", SHOWN],

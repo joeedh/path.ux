@@ -15,9 +15,8 @@ import * as util from "../../path-controller/util/util";
 import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import type { IContextBase } from "../context_base";
 import type { UIBase } from "../ui_base";
+import type { AnyUIBase } from "./ui_base_model";
 import { lastModelRun, mountedAt, ownedPath, writeModelPath, writtenModel } from "./ui_base_model";
-
-type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
 
 /**
  * Whether `path` resolves to a property flagged `READ_ONLY`, or walks through one (a read-only

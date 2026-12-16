@@ -326,7 +326,8 @@ container.prop("doc.scene.objects[0].transform.location");
 ```
 
 - The prefix is one identifier. `mountModel` throws if it is mounted already or is a member of the
-  root struct.
+  root struct, and so does setting a root struct with such a member. A member added to the root
+  struct later under that name is hidden by the model.
 - The model gets paths without the prefix, and the path `""` for the bare prefix.
 - `api.modelOf(path)` returns the model that answers a path, and the path as that model knows it.
 - A read or write that passes a `rootStruct` is relative to that object and skips the mounts.
@@ -370,8 +371,8 @@ read the model's text. path.ux then doesn't round what it writes to the property
 
 - A field that is visited but not edited writes nothing, since its text has fewer digits than the value.
 - `exact` asks for every digit, for the clipboard.
-- The text is cached until the value or the path changes, or until `api.notifyChange()` is called with no
-  path. Call that when the model's units change.
+- The text is cached until the value or the path changes, or until any `api.notifyChange` call. When the
+  model's units change, call it with no path, so that every widget updates.
 - Integers shown in another radix keep path.ux's own text.
 
 **Not supported yet** on a mounted path: rich text fields, list boxes and the [uxadapter](uxadapter.md).

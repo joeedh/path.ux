@@ -18,6 +18,7 @@ import {
   moveTo,
   open,
   pointer,
+  refresh,
   settle,
   stubDom,
   type Root,
@@ -194,6 +195,29 @@ describe("a press on an arrow", () => {
     expect(model.log.at(-1)).toBe("end committed");
     pointer(document.body, "pointerup", 400);
     expect(model.log.filter((l) => l.startsWith("end")).length).toBe(1);
+  });
+
+  test("ends once when the slider is removed, and the release does nothing", async () => {
+    const { panel, slider } = await pressArrow();
+    panel.remove();
+    expect(model.log.at(-1)).toBe("end committed");
+    document.body.appendChild(panel);
+    await refresh(panel);
+    // a drag the model hears of now must not be ended by the old press
+    model.clear();
+    slider.beginPathInteractive();
+    pointer(document.body, "pointerup", 400);
+    expect(model.log).toEqual(["begin loc"]);
+    slider.endPathInteractive(false);
+  });
+
+  test("pressed again before its release ends each press once", async () => {
+    const { slider } = await pressArrow();
+    pointer(slider, "pointerdown", 198);
+    pointer(document.body, "pointerup", 400);
+    pointer(document.body, "pointerup", 400);
+    const ends = model.log.filter((l) => !l.startsWith("set "));
+    expect(ends).toEqual(["begin loc", "end committed", "begin loc", "end committed"]);
   });
 
   test("that becomes a drag is one drag, and Escape takes the arrow's write back", async () => {
