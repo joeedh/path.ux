@@ -1,6 +1,6 @@
 // first, so that the recorder hears each input ahead of every listener path.ux and the app add
 import "path.ux/scripts/uxadapter/input_tap.js";
-import type { CanRunResult, ContextLike } from "path.ux";
+import { toolActivity, type CanRunResult, type ContextLike } from "path.ux";
 import {
   InUseTracker,
   readLive,
@@ -13,13 +13,6 @@ import {
   type SchemaJSON,
 } from "path.ux/uxadapter";
 
-import {
-  isSettled,
-  onToolEvent,
-  setActivityTracking,
-  whenSettled,
-  type ToolEvent,
-} from "path.ux/scripts/path-controller/toolsys/activity.js";
 import {
   ReadRecorder,
   canRunReads,
@@ -242,14 +235,14 @@ async function readsNow(ids: string[], terms: string[]) {
 }
 
 /** The tool events since `startActivity`, for a test of the routes. */
-let toolEvents: ToolEvent[] = [];
+let toolEvents: toolActivity.ToolEvent[] = [];
 let stopEvents = () => {};
 
 function startActivity() {
   stopEvents();
-  setActivityTracking(true);
+  toolActivity.setActivityTracking(true);
   toolEvents = [];
-  stopEvents = onToolEvent((event) => toolEvents.push(event));
+  stopEvents = toolActivity.onToolEvent((event) => toolEvents.push(event));
 }
 
 Object.assign(window, {
@@ -257,8 +250,8 @@ Object.assign(window, {
   toolActivity: {
     start      : startActivity,
     events     : () => toolEvents,
-    settled    : () => isSettled(),
-    whenSettled: async (timeout?: number) => (await whenSettled(timeout)).settled,
+    settled    : () => toolActivity.isSettled(),
+    whenSettled: async (timeout?: number) => (await toolActivity.whenSettled(timeout)).settled,
   },
   readSnapshot   : snapshot,
   readPaintModel : () => readPaintModel(state.ctx),

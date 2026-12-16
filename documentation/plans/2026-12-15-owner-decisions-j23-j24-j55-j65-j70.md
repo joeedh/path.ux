@@ -51,7 +51,13 @@ Status: done.
 
 ## Stage 2. J23: one barrel name for the activity readers
 
-Status: not started.
+Status: done.
+
+- Verified:
+  - the sorted export names of the built `dist/pathux.js`, against the same build at master,
+    differ by one addition, `toolActivity`;
+  - the esbuild metafile and `dist/pathux.js` hold one copy of `activity.ts`;
+  - `tests/fixtures/barrel-surface.json` gains `toolActivity` and nothing else.
 
 - The readers live in `scripts/path-controller/toolsys/activity.ts`. Paint reaches them by a deep
   import (`paint/uxmodel/page.ts:22`). Rule 10 of `paint/CLAUDE.md` calls that a library fault.
@@ -287,4 +293,9 @@ Status: not started.
 
 ## Left open
 
-(filled in as the work goes)
+- **J23, for the owner.** `paint/uxmodel/page.ts` keeps two deep imports,
+  `scripts/uxadapter/input_tap.js` and `toolsys/read_recorder.js`. Whether the read recorder
+  joins `toolActivity` is the owner's question.
+- **J23.** The `path.ux/uxadapter` entry still re-exports `onToolEvent`, `setActivityTracking`
+  and `ToolEvent` from source, so an app that runs the prebuilt bundle and imports the uxadapter
+  still gets a second copy of `activity.ts`.
