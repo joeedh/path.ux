@@ -182,7 +182,60 @@ Status: done.
 
 ## Stage 4. J65: a press outside a focused text box ends its edit
 
-Status: not started.
+Status: done.
+
+- **The cause, from the probe.** A temporary spec logged `defaultPrevented`, the caller of each
+  `preventDefault`, and the deep `document.activeElement` for three presses made with the
+  opacity field focused.
+  - Box select on empty canvas: the `pointerdown` is prevented by the pointer handler that
+    `pushModalLight` adds to the screen (`ret.pointer.pointerdown`, `simple_events.ts:676-690`,
+    with `autoStopPropagation`). `modalStart` calls `pushPointerModal(ctx.screen, pointerId)`
+    while the press is still being dispatched, so the handler is added to the screen before the
+    press bubbles up to it, and the press that started the tool is the first one it prevents. A
+    prevented `pointerdown` suppresses the compatibility `mousedown`, and focus moves at
+    `mousedown`, so the input keeps the focus. `setPointerCapture` did not throw; the fallback
+    path was not involved.
+  - Middle press (pan): the app's own `preventDefault` (`canvas_editor.ts`) and then the same
+    pointer handler.
+  - The label under the layer list: nothing prevented the press, and the focus left the box
+    (`focusout`, then `document.activeElement` was `body`). F26's counter-evidence holds only for
+    the raw rename `<input>`, which this probe did not cover. The cause is particular to presses
+    that start a pointer-modal tool, not general.
+- **The fix.** `ui_textbox.ts` adds one window capture `pointerdown` listener at load. At a
+  primary press (button 0, `isPrimary`), when the deep focus is a `TextBox`'s input and the box
+  is bound to a datapath, it blurs the box unless the press's `composedPath()` includes the
+  box's owner. The owner is the outermost widget in the box's `parentWidget` chain bound to the
+  same path (the `SliderWithTextbox`, for a number field). The blur handler then commits through
+  `onend(true)` as Enter does, and an invalid value resets to the model's value.
+- **Ordering choice: option 1.** The probe blurred the box in a window capture listener and read
+  the toolstack in the next listener. At the blur `_lockQueue` was 1. In the next listener it was
+  0, the opacity read 0.25, and the `DataPathSetOp` was on the stack. The commit runs only in
+  microtasks: `DataPathSetOp` has no `canRun`, and `protect` awaits an already-settled
+  `_lockTail`. The browser drains the microtask queue after each listener of a native event, so
+  the commit has finished before the canvas's own handler runs, and `pressBlocked` finds the
+  toolstack free. The box select then ran (the selection was cleared) with no refusal.
+  - This holds only while the commit stays in microtasks. A commit that awaits a timer, or a
+    `canRun` that does, would still be queued when the press arrives, and paint would drop the
+    press as F25. Nothing in paint commits that way today.
+  - A press dispatched from script (`dispatchEvent`) gets no microtask checkpoint between
+    listeners. The vitest test awaits a tick for that reason.
+- **Exemptions as built.** A press on the box, or on its owner, keeps the edit. A press inside a
+  colour picker popup is exempt only when the box's owner chain reaches the picker. No other
+  popup is recognised as the box's own, because path.ux popups record no owner (`makePopup` sets
+  the popup's `parentWidget` to the screen).
+- **Scope.** The rule covers `TextBox` widgets bound to a datapath. An unbound `TextBox` (a menu's
+  search box) and raw `<input>`s are left as they were.
+- **F26: kept.** The layer rename box is a raw `<input>` (`layer_list.ts:302-347`), which the
+  rule does not cover, so its window capture listener stays.
+- **Tests.**
+  - `faults_pinned.spec.ts`: the FAULT test is now two J65 tests. After a click on the canvas
+    the opacity is 0.25, the focus has gone, the field shows the model's value, the selection
+    was cleared by the press, B switches the mode, and one undo puts the opacity back. An invalid
+    value ("x") resets the field and adds no step.
+  - `tests/textboxPressOutside.test.ts` checks that a valid value commits and an invalid one
+    resets. A press on the owning field keeps the edit, and so does a press with another button.
+  - The refused case uses an invalid value rather than a value a setter refuses, since paint has
+    no bound field whose setter refuses a number.
 
 - The fault: type into a number field and press on the canvas. The focus stays, nothing is
   written, and the next tool key is typed into the field, because `checkForTextBox` gives every

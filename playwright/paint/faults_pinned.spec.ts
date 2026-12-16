@@ -759,12 +759,11 @@ test("a built number field set to realtime = false writes a typed value at Enter
   expect(committed).toBe(0.5);
 });
 
-// a click on the canvas takes no focus, so a field with a typed value keeps it uncommitted; the
-// shape's x1 to y2 and stroke width do the same when the click leaves the panel built (on the
-// selected shape), and tools.strokeWidth on any click. Owner's decision, on the task list
-test("FAULT: a click on the canvas leaves a typed opacity in its field: the focus stays, nothing is written, and B is typed into it", async ({
-  page,
-}) => {
+// J65: a press outside a focused text box ends its edit. A valid value is committed as Enter
+// would commit it, an invalid one resets to the model's value, and the press still does its work
+
+/** Opens the app in shape mode with one shape, and returns the vector layer's opacity path. */
+async function opacityField(page: Page) {
   await openApp(page);
   const path = await page.evaluate(async () => {
     const C = (window as unknown as FaultWindow).C;
@@ -777,7 +776,12 @@ test("FAULT: a click on the canvas leaves a typed opacity in its field: the focu
   const read = () =>
     page.evaluate((path) => {
       type Read = {
-        C: { api: { getValue(c: unknown, p: string): unknown }; tools: { mode: unknown } };
+        C: {
+          api: { getValue(c: unknown, p: string): unknown };
+          tools: { mode: unknown };
+          doc: { selection: number[] };
+          toolstack: { cur: number; length: number };
+        };
       };
       const C = (window as unknown as Read).C;
       const all = (root: ParentNode): Element[] =>
@@ -792,22 +796,60 @@ test("FAULT: a click on the canvas leaves a typed opacity in its field: the focu
           (el as HTMLElement).checkVisibility()
       ) as (Element & { dom: HTMLInputElement }) | undefined;
       return {
-        focused: box?.shadowRoot?.activeElement === box?.dom,
-        text   : box?.dom.value,
-        value  : C.api.getValue(C, path),
-        mode   : C.tools.mode,
+        focused  : box?.shadowRoot?.activeElement === box?.dom,
+        text     : box?.dom.value,
+        value    : C.api.getValue(C, path),
+        mode     : C.tools.mode,
+        selection: [...C.doc.selection],
+        cur      : C.toolstack.cur,
       };
     }, path);
+  return { path, read };
+}
+
+test("J65: a click on the canvas commits a typed opacity, ends the edit, and still deselects", async ({
+  page,
+}) => {
+  const { path, read } = await opacityField(page);
   const before = await read();
+  expect(before.selection.length).toBe(1);
   await typeInto(page, path, "0.25");
   const at = await docToPage(page, 600, 500);
   await page.mouse.click(at.x, at.y);
   await screenPasses(page);
-  expect(await read()).toEqual({ ...before, focused: true, text: "0.25" });
-  // B is the paint mode's key, and it goes into the field instead
+  const after = await read();
+  expect(after).toEqual({
+    ...before,
+    focused  : false,
+    text     : after.text,
+    value    : 0.25,
+    selection: [],
+    cur      : before.cur + 1,
+  });
+  // the field shows the model's value, as it does once Enter ends an edit
+  expect(Number(after.text)).toBe(0.25);
+  // B is the paint mode's key, and it now reaches the keymaps
   await page.keyboard.press("b");
   await screenPasses(page);
-  expect(await read()).toEqual({ ...before, focused: true, text: "0.25b" });
+  const painting = await read();
+  expect(painting.mode).not.toBe(before.mode);
+  expect(painting.text).toBe(after.text);
+  // one undo step puts the opacity back
+  await page.keyboard.press("Control+z");
+  await screenPasses(page);
+  expect((await read()).value).toBe(before.value);
+});
+
+test("J65: a click on the canvas after an invalid value resets the field and writes nothing", async ({
+  page,
+}) => {
+  const { path, read } = await opacityField(page);
+  const before = await read();
+  await typeInto(page, path, "x");
+  const at = await docToPage(page, 600, 500);
+  await page.mouse.click(at.x, at.y);
+  await screenPasses(page);
+  expect(await read()).toEqual({ ...before, selection: [] });
 });
 
 type QuestionWindow = {

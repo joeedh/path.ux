@@ -130,6 +130,7 @@ covers.
 pointer. A focused text box keeps the keys, as `checkForTextBox` already ensures. The paint
 app holds the arrows back over Properties until then (J60). Before building:
 
-- fix J65 (focus stays in a number field after a canvas press), or the keys stay swallowed;
+- fix J65 (focus stays in a number field after a canvas press), or the keys stay swallowed.
+  Done on branch `owner-decisions`: a press outside a bound text box now ends its edit;
 - check which focusable widgets in Properties handle arrows themselves;
 - decide whether the op lives in the library or in paint.
