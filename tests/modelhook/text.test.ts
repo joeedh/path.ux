@@ -90,6 +90,12 @@ const fields: Record<string, () => Promise<Field>> = {
   },
 };
 
+function pressOutside() {
+  document.body.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0, isPrimary: true })
+  );
+}
+
 for (const name in fields) {
   describe(name, () => {
     let field: Field;
@@ -132,6 +138,37 @@ for (const name in fields) {
       await settle();
       expect(model.writes).toEqual([]);
       expect(field.get()).toBe(START);
+    });
+
+    // a press outside only ends the edit of a box with a datapath (J65), which these two lack
+    const bound = name !== "a slider that swaps in a text box" && name !== "a vector's text box";
+
+    test.runIf(bound)("a press outside ends an edit with one undo run", async () => {
+      await type(dom, "2 cm");
+      pressOutside();
+      await settle();
+      expect(field.get()).toBeCloseTo(0.02, 12);
+      expect(model.runs.length).toBe(1);
+      expect(field.box.shadow.activeElement).toBeNull();
+    });
+
+    test.runIf(bound)("a press outside after a visit writes nothing", async () => {
+      pressOutside();
+      await settle();
+      expect(model.writes).toEqual([]);
+      expect(field.get()).toBe(START);
+    });
+
+    test.runIf(bound)("a press outside drops text the model can't read", async () => {
+      await type(dom, "2 furlongs");
+      pressOutside();
+      await settle();
+      expect(field.box.shadow.activeElement).toBeNull();
+      // the error flash runs for about 355 ms
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await refresh(field.box);
+      expect(model.writes).toEqual([]);
+      expect(field.shows()).toBe(SHOWN);
     });
 
     test("a visit doesn't write over a change made meanwhile", async () => {
