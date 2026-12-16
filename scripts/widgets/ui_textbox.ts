@@ -35,6 +35,8 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
   _had_error = false;
   _modal: unknown = undefined;
   _focus = 0;
+  /** Set while a press outside ends the edit, so an invalid value lets the focus go. */
+  _endingEdit = false;
   _startValue = "";
   onend?: (ok: boolean) => void;
   accessor radix = 16;
@@ -476,9 +478,14 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
       if (!units.isNumber(text.trim())) {
         this.flash(ErrorColors.ERROR, this.dom, undefined, false);
-        this.focus();
-        this.dom.focus();
-        this._had_error = true;
+        if (this._endingEdit) {
+          // the box shows the model's value again when the flash ends
+          this._had_error = false;
+        } else {
+          this.focus();
+          this.dom.focus();
+          this._had_error = true;
+        }
       } else {
         const val = units.parseValue(text, baseUnit, displayUnit);
 
@@ -495,7 +502,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
         if (this._had_error) {
           this.flash(ErrorColors.OK, this.dom, undefined, false);
-          this.dom.focus();
+          if (!this._endingEdit) {
+            this.dom.focus();
+          }
         }
 
         this._had_error = false;
@@ -506,7 +515,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
         //this._had_error = true;
 
         this.flash(ErrorColors.ERROR, this.dom, undefined, false);
-        this.dom.focus();
+        if (!this._endingEdit) {
+          this.dom.focus();
+        }
       }
     }
   }
@@ -533,6 +544,61 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 }
 
 UIBase.internalRegister(TextBox as unknown as typeof UIBase);
+
+/** Returns the bound text box whose input holds the focus, if there is one. */
+function focusedTextBox(): TextBox | undefined {
+  let el: Element | null = document.activeElement;
+  while (el) {
+    if (el instanceof TextBox && el.shadow.activeElement === el.dom) {
+      return el.hasAttribute("datapath") ? el : undefined;
+    }
+    el = el.shadowRoot?.activeElement ?? null;
+  }
+  return undefined;
+}
+
+/**
+ * Returns the widget a press may land on without ending `box`'s edit. This is the outermost
+ * widget holding the box that is bound to the same path, such as a `SliderWithTextbox`.
+ */
+function editOwner(box: TextBox): UIBase {
+  const path = box.getAttribute("datapath");
+  let owner: UIBase = box;
+  for (let w = box.parentWidget; w; w = w.parentWidget) {
+    if (w.getAttribute("datapath") === path) {
+      owner = w;
+    }
+  }
+  return owner;
+}
+
+/**
+ * Ends the edit of the focused bound text box at a primary press outside the widget that owns it
+ * (J65). The box blurs, and its blur handler commits a valid value as Enter would. An invalid
+ * value flashes red, the focus still leaves, and the box shows the model's value after the flash.
+ * This runs at window capture, ahead of the press's own handlers. The commit is a run of
+ * microtasks, which the browser drains before the next listener, so the press finds the toolstack
+ * free.
+ */
+function endEditOnPressOutside(e: PointerEvent): void {
+  if (e.button !== 0 || !e.isPrimary) {
+    return;
+  }
+  const box = focusedTextBox();
+  if (box !== undefined && !e.composedPath().includes(editOwner(box))) {
+    box._endingEdit = true;
+    try {
+      box.blur();
+    } finally {
+      box._endingEdit = false;
+    }
+  }
+}
+
+if (typeof window !== "undefined") {
+  // raw-listener: a press on an element that keeps the focus would otherwise leave the edit open
+  window.addEventListener("pointerdown", endEditOnPressOutside, { capture: true });
+}
 
 /**
 
