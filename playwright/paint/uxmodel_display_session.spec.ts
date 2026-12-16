@@ -76,6 +76,31 @@ const leftArrowAt = (page: Page, path: string) =>
     return { x: rect.left + 6, y: rect.top + rect.height / 2 };
   }, path);
 
+test("the width and height fields are disabled and show 1024 and 768", async ({ page }) => {
+  await startSession(page, app, () => documentTab(page));
+  const fields = await page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    type Field = Element & { disabled: boolean; text?: string };
+    return ["doc.width", "doc.height"].map((path) =>
+      all(document)
+        .filter((e) => e.getAttribute("datapath") === path && e.checkVisibility())
+        .map((e) => {
+          const field = e as Field;
+          return { tag: e.tagName.toLowerCase(), disabled: field.disabled, text: field.text };
+        })
+    );
+  });
+  for (const [i, shown] of ["1024", "768"].entries()) {
+    expect(fields[i].length).toBeGreaterThan(0);
+    expect(fields[i].every((f) => f.disabled)).toBe(true);
+    expect(fields[i].find((f) => f.tag === "textbox-x")?.text).toBe(shown);
+  }
+});
+
 test("drags, an end arrow, digits typed and a value pasted into the width and height displays change nothing", async ({
   page,
 }) => {
@@ -88,8 +113,8 @@ test("drags, an end arrow, digits typed and a value pasted into the width and he
     await step(page, run);
     expect.soft((await docState(page)).marks, `${name} marked the document`).toBe(marks);
   };
-  // a read-only number still gets a live slider; a leftward drag tries a write, where a rightward
-  // one of the same length does not
+  // a read-only number gets its slider disabled; a leftward drag would try a write, where a
+  // rightward one of the same length would not
   for (const path of ["doc.width", "doc.height"]) {
     const at = await boundAt(page, path);
     await page.mouse.move(at.x, at.y);

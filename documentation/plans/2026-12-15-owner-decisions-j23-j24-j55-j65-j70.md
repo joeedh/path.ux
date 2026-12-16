@@ -100,7 +100,40 @@ Status: done.
 
 ## Stage 3. Read-only properties get a disabled widget
 
-Status: not started.
+Status: done.
+
+- **What was built.**
+  - `propImpl` builds the usual widget and sets `disabled` when the property, or the property its
+    path walks through, is read-only. Strings and REPORT props keep their label.
+  - `isReadOnlyPath` also checks `rdef.enclosing`. It lives in the parent repo
+    (`scripts/core/base/ui_base_datapath.ts`), not in the submodule as this plan first said.
+  - The curve tools (`Curve1dBSplineOpBase` and its subclasses, `BSplineTransformOp`) refuse in
+    `canRun` with "The curve is read-only" and write nothing in `exec` when the curve, or a
+    property it lies under, is read-only. These are the only submodule change of the stage.
+  - `CurveEditorBinding` gained `disabled()`. `BSplineCurveEditor` starts nothing on a press or a
+    key while it is true.
+  - `DropBox` did undo this stage: it wrote the client `disabled` on each resolve, so a read-only
+    enum's dropdown came back enabled. It now writes `internalDisabled`, and a test pins it.
+  - `ColorPickerButton` opened its picker on a press while disabled. It no longer does.
+- **Which widgets honour `disabled` in their input handlers.**
+  - Honour it: `NumSlider` (press and drag), `NumSliderSimpleBase` (press and focus),
+    `Button` and `OldButton` (so `DropBox`), `IconButton.click`, `IconCheck.click`,
+    `ColorPickerButton` (from this stage), `BSplineCurveEditor` (from this stage).
+  - Do not: `Check` (press, Enter and Space), the arrow keys of `NumSlider` and
+    `NumSliderSimpleBase`, `IconCheck`'s mouse press, and `TextBox`, which still takes typing and
+    commits it.
+  - The param editors have no handlers of their own. They are built from the widgets above, which
+    read `disabled` through `parentWidget`, so they inherit the curve widget's state.
+  - For a read-only property this is safe without more fixes: every write the widgets above make
+    goes through `setPathValue`, which refuses it and puts the model's value back (J102).
+    `tests/readOnlyWidgets.test.ts` sends presses and keys to every element of each widget and
+    checks that the model and the shown value are unchanged. Fixing the handlers themselves was
+    left out of this stage; see Left open.
+- **Tests.** `tests/readOnlyWidgets.test.ts` covers number, simple slider, check, enum, flags,
+  vector, colour and curve, the string label, the dropdown after a resolve, a write below a
+  read-only curve, and the curve tools. `uxmodel_display_session.spec.ts` checks that paint's
+  width and height fields are disabled and show 1024 and 768 (the plan said 1024 for both; the
+  default height is 768).
 
 - Today `scripts/core/utils/container_prop.ts` honours `PropFlags.READ_ONLY` only for strings,
   which get a label. Every other type gets a live widget, and `setPathValue` refuses its write
@@ -299,3 +332,9 @@ Status: not started.
 - **J23.** The `path.ux/uxadapter` entry still re-exports `onToolEvent`, `setActivityTracking`
   and `ToolEvent` from source, so an app that runs the prebuilt bundle and imports the uxadapter
   still gets a second copy of `activity.ts`.
+- **Read-only widgets.** `Check`, `IconCheck`'s mouse press, the arrow keys of the two slider
+  classes, and `TextBox` act on input while disabled. For a read-only property the refusal in
+  `setPathValue` undoes it, but a consumer who disables one of these for another reason still
+  gets the input. Each is a one-line guard; they were left for a separate change.
+- **Read-only widgets.** A widget built directly (`container.slider(path)` and the like) on a
+  read-only property is not disabled. Its write is still refused.
