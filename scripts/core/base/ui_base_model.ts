@@ -3,7 +3,7 @@ import type { MountedPath, PathModel } from "../../path-controller/controller/pa
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
 import type { UIBase } from "../ui_base";
 
-export type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
+export type AnyUIBase<CTX extends ContextLike> = UIBase<CTX>;
 
 /**
  * Names the widget that writes for another one. `sub` is a path selector for the part of its value

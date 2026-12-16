@@ -160,6 +160,14 @@ describe("mounting", () => {
     expect(late.rootContextStruct).toBeUndefined();
   });
 
+  test("a plain error from describe makes the path unresolved, with the model's reason", () => {
+    model.describe = () => {
+      throw new Error("ScriptError: Busy");
+    };
+    expect(api.resolvePath(ctx, "doc.x")).toBeUndefined();
+    expect(api.lastResolveError).toContain("ScriptError: Busy");
+  });
+
   test("a read without a context says so", () => {
     expect(() => api.getValue("doc.x" as never, "doc.x")).toThrow(/forgot to pass context/);
   });

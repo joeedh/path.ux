@@ -368,17 +368,18 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     //this.dom.hidden = true;
 
     const finish = (ok: boolean) => {
-      // removing the box ends its edit
-      const unedited = tbox.showsUneditedNumber;
-      const typed = tbox.modelNumber(tbox.text.trim());
+      const ownRadix = this.isInt && this.radix !== 10;
+      // removing the box ends its edit, so the model reads the text first
+      const apply = ok && !tbox.showsUneditedNumber;
+      const typed = apply && !ownRadix ? tbox.modelNumber(tbox.text.trim()) : undefined;
 
       tbox.remove();
       this.hidden = false;
 
-      if (ok && !unedited) {
+      if (apply) {
         let val: number | string = (tbox as unknown as { text: string }).text.trim();
 
-        if (this.isInt && this.radix !== 10) {
+        if (ownRadix) {
           val = parseInt(val as string);
         } else {
           const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
