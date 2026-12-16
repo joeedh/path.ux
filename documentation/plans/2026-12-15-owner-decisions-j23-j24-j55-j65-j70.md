@@ -35,7 +35,7 @@ folded in. The largest:
 
 ## Stage 1. J24: name `test:tracked` in CLAUDE.md
 
-Status: not started.
+Status: done.
 
 - `pnpm run test:tracked` runs the whole vitest suite with tracking on
   (`vitest.tracked.config.ts`). It proves that tracking changes nothing a tool does. No one runs
@@ -177,7 +177,7 @@ Status: not started.
   - a popup or menu that the focused widget opened, such as a color picker's.
   - Test this with `composedPath()` against the owning widget, not only the `<input>`.
 - A press on another text box moves the edit there. The first box commits, as a blur does today.
-- **The press must still do what it would have done, and that is the hard part.**
+- **The press must still do what it would have done.** A commit at the press can stop it.
   - A commit from a blur at `pointerdown` goes `setPathValueUndo` → `foldOrExec` → `protect`.
     That increments `_lockQueue` synchronously when `canRun` is synchronous
     (`toolstack.ts:222-231, 436-462`).

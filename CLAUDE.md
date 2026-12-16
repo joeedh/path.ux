@@ -81,6 +81,11 @@ That bare command is only the **first half** of `pnpm run typecheck`, which also
 consumer does, so it is the only thing that type-checks the public surface — run the
 full script before calling a change green.
 
+Run `pnpm run test:tracked` before committing a change to `scripts/path-controller/toolsys/`,
+to `scripts/path-controller/controller/pathwatch.ts`, or to widget code that runs tools. It runs
+the unit suite with tool-activity tracking on; see
+[documentation/toolsystem.md](documentation/toolsystem.md) § Watching the tool system.
+
 ## Running the example app (NW.js / Electron)
 
 `pnpm nwjs` and `pnpm electron` launch the `example/` app in NW.js (SDK

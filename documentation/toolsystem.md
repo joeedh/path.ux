@@ -331,8 +331,10 @@ them by path (`path.ux/scripts/path-controller/toolsys/activity.js`).
   tracked copy (`_tracked`, `_trackedHistory`, `_runTrackedChild`, `_startTrackedModalChild`),
   and the copies must do what the untracked code does. `tests/toolActivitySweep.test.ts` runs its
   table both ways and compares what the library does. `pnpm run test:tracked` runs the whole
-  unit suite with tracking on. Run it when `toolstack.ts`, `toolmacro.ts` or `toolop.ts`
-  changes. It leaves out the test files that turn tracking on and off themselves.
+  unit suite with tracking on. Run it before committing a change to
+  `scripts/path-controller/toolsys/` (`toolstack.ts`, `toolmacro.ts` and `toolop.ts` above all),
+  to `scripts/path-controller/controller/pathwatch.ts`, or to widget code that runs tools. It
+  leaves out the test files that turn tracking on and off themselves.
 
 ### Tool events
 
