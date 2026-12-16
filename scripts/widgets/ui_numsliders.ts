@@ -700,6 +700,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     window.addEventListener("pointerup", release, options);
     // raw-listener: a cancelled press ends like a released one
     window.addEventListener("pointercancel", release, options);
+    // a window that loses the focus may never hear the release. Capture would hear every widget's blur
+    window.addEventListener("blur", release, { signal: listeners.signal });
   }
 
   /** Stops waiting for an arrow's release. Returns the value from before the press, if one is held. */

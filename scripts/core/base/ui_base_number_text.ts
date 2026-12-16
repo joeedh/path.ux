@@ -114,8 +114,8 @@ export function parsePathNumber<CTX extends ContextLike>(
 }
 
 /**
- * Follows the edit of a model's number in a text field that has the focus. The text has fewer digits than the
- * number, so the field applies its text only once it was edited.
+ * Tracks one edit of a mounted model's number in a focused text field. The field's text is rounded,
+ * so the field applies it only after the user has edited it.
  */
 export class NumberEdit<CTX extends ContextLike> {
   /** Whether the user changed the text since the focus. */
