@@ -100,6 +100,8 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
 
   _label = "";
   _lastText = "";
+  /** The number a mounted model made the text of, with that text. */
+  _modelNumber: { value: number; text: string } | undefined;
   _font: CSSFont | undefined = undefined;
   _last_font: string | undefined = undefined;
   _enabled_font: CSSFont | string | undefined = undefined;
@@ -218,10 +220,12 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
     const prop = info.prop ?? this.getPathMeta(this.ctx, info.path);
     let val: unknown = value;
 
-    if (prop && prop.type & (PropTypes.INT | PropTypes.FLOAT)) {
-      val = pathNumberText(this, val as number, prop);
-    } else if (typeof val === "number" && isVecProperty(prop)) {
-      val = modelNumberText(this, val) ?? val;
+    this._modelNumber = undefined;
+    const isNumber = prop && prop.type & (PropTypes.INT | PropTypes.FLOAT);
+    if (isNumber || (typeof value === "number" && isVecProperty(prop))) {
+      const text = modelNumberText(this, value as number);
+      this._modelNumber = text === undefined ? undefined : { value: value as number, text };
+      val = text ?? (isNumber ? pathNumberText(this, value as number, prop) : value);
     }
 
     const valStr = "" + this._label + " " + val;
@@ -249,6 +253,13 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
     /* Label.update does not chain to super.update, so drive the
      * datapath watch lifecycle directly */
     this._updatePathWatchers();
+
+    // the model's text changes with the scene's units, and no watcher reports that
+    const shown = this._modelNumber;
+    const text = shown && modelNumberText(this, shown.value);
+    if (text !== undefined && text !== shown!.text) {
+      this.refreshPathWatches();
+    }
   }
 }
 

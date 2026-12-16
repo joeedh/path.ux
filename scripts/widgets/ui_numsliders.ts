@@ -2226,6 +2226,7 @@ export class SliderWithTextbox<
     const modelText = this._showsRadix ? undefined : modelNumberText(this, this._value);
     this._textbox.text = modelText ?? this.formatNumber(this._value);
     this._textbox._shownNumber = this._value;
+    this._textbox._modelText = modelText;
     this._textbox.update();
 
     updateSliderFromDom(this, this.numslider);
