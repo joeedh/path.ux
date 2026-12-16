@@ -131,6 +131,13 @@ pointer. A focused text box keeps the keys, as `checkForTextBox` already ensures
 app holds the arrows back over Properties until then (J60). Before building:
 
 - fix J65 (focus stays in a number field after a canvas press), or the keys stay swallowed.
-  Done on branch `owner-decisions`: a press outside a bound text box now ends its edit;
+  Done: a press outside a bound text box now ends its edit (J65,
+  documentation/plans/2026-12-15-owner-decisions-j23-j24-j55-j65-j70.md);
 - check which focusable widgets in Properties handle arrows themselves;
 - decide whether the op lives in the library or in paint.
+
+[ ]: scripts/widgets/ui_colorpicker2.ts is 46.5 KB, over the 35 KB rule. It was 44.4 KB before the
+read-only colour fix (documentation/plans/2026-12-15-owner-decisions-j23-j24-j55-j65-j70.md). Split
+it.
+[ ]: playwright/paint/canvas_in_use.spec.ts:62 ("a closed canvas in use…") is flaky: it failed 3 of
+8 runs on master on 2026-12-15, expecting area 1 and getting 11 at line 77. Find why.
