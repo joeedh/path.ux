@@ -140,10 +140,7 @@ for (const name in fields) {
       expect(field.get()).toBe(START);
     });
 
-    // a press outside only ends the edit of a box with a datapath (J65), which these two lack
-    const bound = name !== "a slider that swaps in a text box" && name !== "a vector's text box";
-
-    test.runIf(bound)("a press outside ends an edit with one undo run", async () => {
+    test("a press outside ends an edit with one undo run", async () => {
       await type(dom, "2 cm");
       pressOutside();
       await settle();
@@ -152,14 +149,14 @@ for (const name in fields) {
       expect(field.box.shadow.activeElement).toBeNull();
     });
 
-    test.runIf(bound)("a press outside after a visit writes nothing", async () => {
+    test("a press outside after a visit writes nothing", async () => {
       pressOutside();
       await settle();
       expect(model.writes).toEqual([]);
       expect(field.get()).toBe(START);
     });
 
-    test.runIf(bound)("a press outside drops text the model can't read", async () => {
+    test("a press outside drops text the model can't read", async () => {
       await type(dom, "2 furlongs");
       pressOutside();
       await settle();
@@ -168,7 +165,8 @@ for (const name in fields) {
       await vi.waitFor(
         async () => {
           await refresh(field.box);
-          expect(field.shows()).toBe(SHOWN);
+          // a slider's label puts its name before the number
+          expect(field.shows()).toContain(SHOWN);
         },
         { timeout: 4000 }
       );

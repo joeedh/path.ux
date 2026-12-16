@@ -11,6 +11,7 @@ const keymap = events.keymap;
 import { UIBase } from "../core/ui_base";
 import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
 import { NumberEdit, modelNumber, pathNumberText } from "../core/base/ui_base_number_text";
+import { ownedPath } from "../core/base/ui_base_model";
 import { _setTextboxClass, ErrorColors } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
@@ -583,12 +584,15 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
 UIBase.internalRegister(TextBox as unknown as typeof UIBase);
 
-/** Returns the bound text box whose input holds the focus, if there is one. */
+/**
+ * Returns the text box whose input holds the focus, if it edits a path: its own, or that of the
+ * widget that writes for it, such as a slider's swapped-in box or a vector panel's component.
+ */
 function focusedTextBox(): TextBox | undefined {
   let el: Element | null = document.activeElement;
   while (el) {
     if (el instanceof TextBox && el.shadow.activeElement === el.dom) {
-      return el.hasAttribute("datapath") ? el : undefined;
+      return ownedPath(el) !== undefined ? el : undefined;
     }
     el = el.shadowRoot?.activeElement ?? null;
   }
@@ -597,13 +601,14 @@ function focusedTextBox(): TextBox | undefined {
 
 /**
  * Returns the widget a press may land on without ending `box`'s edit. This is the outermost
- * widget holding the box that is bound to the same path, such as a `SliderWithTextbox`.
+ * widget holding the box that is bound to the path the box edits, such as a `SliderWithTextbox`
+ * or a vector panel.
  */
 function editOwner(box: TextBox): UIBase {
-  const path = box.getAttribute("datapath");
-  let owner: UIBase = box;
-  for (let w = box.parentWidget; w; w = w.parentWidget) {
-    if (w.getAttribute("datapath") === path) {
+  const owned = ownedPath(box)!;
+  let owner: UIBase = owned.widget;
+  for (let w = owner.parentWidget; w; w = w.parentWidget) {
+    if (w.getAttribute("datapath") === owned.path) {
       owner = w;
     }
   }
@@ -611,7 +616,7 @@ function editOwner(box: TextBox): UIBase {
 }
 
 /**
- * Ends the edit of the focused bound text box at a primary press outside the widget that owns it
+ * Ends the edit of the focused text box at a primary press outside the widget that owns it
  * (J65). The box blurs, and its blur handler commits a valid value as Enter would. An invalid
  * value flashes red, the focus still leaves, and the box shows the model's value after the flash.
  * This runs at window capture, ahead of the press's own handlers. The commit is a run of

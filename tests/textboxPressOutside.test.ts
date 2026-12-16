@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { DataAPI } from "../scripts/path-controller/controller/controller";
 import { flushPathNotifications } from "../scripts/path-controller/controller/pathwatch";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
@@ -6,8 +6,10 @@ import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 import { iconmanager, UIBase } from "../scripts/core/ui_base";
 import type { Container } from "../scripts/core/ui";
-import type { SliderWithTextbox } from "../scripts/widgets/ui_numsliders";
+import type { NumSlider, SliderWithTextbox } from "../scripts/widgets/ui_numsliders";
 import type { TextBox } from "../scripts/widgets/ui_textbox";
+import type { VectorPanel } from "../scripts/widgets/ui_widgets2";
+import { Vector3 } from "../scripts/path-controller/util/vectormath";
 // registers every widget the container builds
 import "../scripts/pathux";
 
@@ -17,6 +19,7 @@ import "../scripts/pathux";
 /** Doubles as the data-api root, since path resolution starts at the context. */
 class Ctx {
   num = 0.5;
+  loc = new Vector3([1, 2, 3]);
   state = {};
   api!: DataAPI;
   toolstack!: ToolStack;
@@ -70,6 +73,7 @@ beforeEach(async () => {
   const api = new DataAPI();
   const st = api.mapStruct(Ctx);
   st.float("num", "num", "Number").range(0, 1);
+  st.vec3("loc", "loc", "Location").range(-100, 100);
   api.rootContextStruct = st;
   buildToolSysAPI(api as DataAPI, false);
   ctx.api = api;
@@ -146,9 +150,58 @@ describe("a press outside a plain bound text box", () => {
     expect(ctx.num).toBe(0.5);
     expect(ctx.toolstack.length).toBe(0);
 
-    // the error flash runs for about 355ms
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    // the error flash runs for about 355ms, longer on a busy machine
+    await vi.waitFor(() => expect(parseFloat(box.text)).toBe(0.5), { timeout: 5000 });
+  });
+});
+
+describe("a press outside a text box that writes through another widget", () => {
+  test("ends the edit of a slider's swapped-in box", async () => {
+    const slider = UIBase.createElement("numslider-x") as unknown as NumSlider;
+    slider.setAttribute("datapath", "num");
+    con.add(slider as never);
+    slider.checkInit();
+    slider.flushUpdate();
+    flushPathNotifications();
     await settle();
-    expect(parseFloat(box.text)).toBe(0.5);
+
+    slider.swapWithTextbox();
+    const box = slider.previousSibling as unknown as TextBox;
+    expect(box.hasAttribute("datapath")).toBe(false);
+    await typeIn("0.25", box);
+    press(outside);
+    await settle();
+    expect(ctx.num).toBe(0.25);
+    expect(box.isConnected).toBe(false);
+    expect(ctx.toolstack.length).toBe(1);
+  });
+
+  test("ends the edit of a vector panel's component box", async () => {
+    const panel = con.prop("loc" as never) as unknown as VectorPanel;
+    panel.flushUpdate();
+    flushPathNotifications();
+    await settle();
+
+    const box = (panel.sliders[1] as unknown as SliderWithTextbox)._textbox;
+    expect(box.hasAttribute("datapath")).toBe(false);
+    await typeIn("7", box);
+    press(outside);
+    await settle();
+    expect(box.shadow.activeElement).toBeNull();
+    expect(Array.from(ctx.loc)).toEqual([1, 7, 3]);
+  });
+
+  test("leaves the edit open for a press on the vector panel that owns the box", async () => {
+    const panel = con.prop("loc" as never) as unknown as VectorPanel;
+    panel.flushUpdate();
+    flushPathNotifications();
+    await settle();
+
+    const box = (panel.sliders[1] as unknown as SliderWithTextbox)._textbox;
+    await typeIn("7", box);
+    press(panel);
+    await settle();
+    // a component writes as it is typed, so only the focus tells whether the edit ended
+    expect(box.shadow.activeElement).toBe(box.dom);
   });
 });

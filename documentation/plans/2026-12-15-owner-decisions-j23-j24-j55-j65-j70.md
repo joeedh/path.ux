@@ -239,6 +239,20 @@ Status: done.
   the popup's `parentWidget` to the screen).
 - **Scope.** The rule covers `TextBox` widgets bound to a datapath. An unbound `TextBox` (a menu's
   search box) and raw `<input>`s are left as they were.
+- **Follow-up, 2026-12-16: boxes that write through another widget.**
+  - The first version needed the box to carry its own `datapath`. A NumSlider's swapped-in box and
+    a vector panel's component box carry none, so the rule missed them, and the focus stayed.
+    forgedcc-2 found this while testing PR #29.
+  - The box and its owner are now found with `ownedPath` (`scripts/core/base/ui_base_model.ts`,
+    from #29). It follows `pathOwner` to the widget that holds the path.
+  - So a press on the vector panel that owns a component box keeps the edit, and a press elsewhere
+    ends it.
+  - Tests:
+    - `tests/textboxPressOutside.test.ts` covers both kinds of box;
+    - the press-outside tests in `tests/modelhook/text.test.ts` that #29 skipped for these boxes now
+      run.
+  - The same commit replaces the fixed 600 ms wait in `textboxPressOutside.test.ts` with
+    `vi.waitFor`. The fixed wait failed on a busy machine.
 - **F26: kept.** The layer rename box is a raw `<input>` (`layer_list.ts:302-347`), which the
   rule does not cover, so its window capture listener stays.
 - **Tests.**
@@ -453,8 +467,9 @@ owner's.
   `setPathValue` checks the enclosing property; the api itself does not.
 - **Read-only widgets.** `UXMeta.enabled`, applied when a widget's meta tag is deserialised,
   could set a read-only widget enabled again.
-- **J65.** The rule covers `TextBox` widgets bound to a datapath. An unbound `TextBox` and raw
-  `<input>`s keep the old behaviour, so paint's F26 workaround for the layer rename box stays.
+- **J65.** The rule covers `TextBox` widgets that edit a datapath, their own or their owner's
+  (since 2026-12-16). An unbound `TextBox` and raw `<input>`s keep the old behaviour, so paint's
+  F26 workaround for the layer rename box stays.
 - **J65.** The press keeps its effect only because the commit finishes in microtasks. A commit
   whose `canRun` or `exec` awaits a timer would still hold the lock when the press arrives, and
   paint would drop the press as F25. Option 2 (the press waits for a commit it caused) would be
