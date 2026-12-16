@@ -1,5 +1,7 @@
 import * as units from "../core/units";
 import type { ToolProperty } from "../path-controller/toolsys/toolprop";
+import type { UIBase } from "../core/ui_base";
+import { modelNumberText } from "../core/base/ui_base_number_text";
 
 /** The members of a slider that the rounding reads. */
 interface RoundingSlider {
@@ -15,7 +17,8 @@ interface RoundingSlider {
 /**
  * The decimal places a bound slider rounds its writes to, or undefined when it does not round.
  * A slider rounds only when its property set `decimalPlaces` itself, so a property left at the
- * default keeps every digit a drag gives it (J101).
+ * default keeps every digit a drag gives it (J101). Nor does it round when a mounted model makes
+ * the number's text, whose units path.ux doesn't know.
  */
 export function writePlaces(slider: RoundingSlider): number | undefined {
   const path = slider.getAttribute("datapath");
@@ -24,7 +27,11 @@ export function writePlaces(slider: RoundingSlider): number | undefined {
   }
   const prop = slider.getPathMeta(slider.ctx as never, path) as
     { decimalPlacesSet?: boolean } | undefined;
-  return prop?.decimalPlacesSet ? slider.decimalPlaces : undefined;
+  if (!prop?.decimalPlacesSet) {
+    return undefined;
+  }
+  const widget = slider as unknown as UIBase;
+  return modelNumberText(widget, widget.value) === undefined ? slider.decimalPlaces : undefined;
 }
 
 /**

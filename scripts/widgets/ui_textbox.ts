@@ -10,6 +10,7 @@ const keymap = events.keymap;
 
 import { UIBase } from "../core/ui_base";
 import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
+import { NumberEdit, modelNumber, pathNumberText } from "../core/base/ui_base_number_text";
 import { _setTextboxClass, ErrorColors } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
@@ -38,6 +39,10 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
   /** Set while a press outside ends the edit, so an invalid value lets the focus go. */
   _endingEdit = false;
   _startValue = "";
+  /** The number the text was last made from, by this widget or by the slider that owns it. */
+  _shownNumber: number | undefined;
+  /** While the field has the focus and shows a mounted model's number. */
+  _numberEdit: NumberEdit<CTX> | undefined;
   onend?: (ok: boolean) => void;
   accessor radix = 16;
 
@@ -67,12 +72,14 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
     this.dom.setAttribute("type", "textbox");
     this.dom.onchange = (e: Event) => {
+      this._markEdited();
       this._change(this.dom.value);
     };
 
     this.radix = 16;
 
     this.dom.oninput = (e: Event) => {
+      this._markEdited();
       this._change(this.dom.value);
     };
 
@@ -118,6 +125,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
       } else {
         this._startValue = this.dom.value;
       }
+      this._numberEdit = NumberEdit.begin(this, this.dom.value, this._shownNumber);
     });
 
     this.dom.addEventListener("blur", (e: Event) => {
@@ -136,9 +144,31 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
       /* re-deliver any path change that arrived (and was ignored) while
        * the textbox had focus */
+      this._numberEdit = undefined;
       this.refreshPathWatches();
       this._abortMode = "ok";
     });
+  }
+
+  _markEdited() {
+    if (this._numberEdit) {
+      this._numberEdit.edited = true;
+    }
+  }
+
+  /**
+   * Whether the field holds a mounted model's number that the user hasn't edited since the focus.
+   * Its text is rounded, so it isn't applied.
+   */
+  get showsUneditedNumber(): boolean {
+    return this._numberEdit?.edited === false;
+  }
+
+  /** The number a mounted model reads in `text`, or undefined when path.ux parses it. */
+  modelNumber(text: string): number | undefined {
+    return this._numberEdit
+      ? this._numberEdit.read(text, this._shownNumber)
+      : modelNumber(this, text);
   }
 
   /** Whether to revert to the original value on abort (escape key). */
@@ -397,8 +427,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
       } else if (is_int && this.radix === 16) {
         text += "h";
       } else {
-        text = units.buildString(val as number, baseUnit, decimalPlaces, displayUnit);
+        text = pathNumberText(this, val as number, { baseUnit, decimalPlaces, displayUnit });
       }
+      this._shownNumber = val as number;
     } else if (prop?.type === PropTypes.STRING) {
       text = val as string;
     }
@@ -464,6 +495,10 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     }
 
     if (is_num) {
+      if (this.showsUneditedNumber) {
+        return;
+      }
+
       this.radix = prop.radix;
 
       let baseUnit: string | undefined = this.baseUnit ?? prop.baseUnit;
@@ -476,7 +511,10 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
         displayUnit = this.getAttribute("displayUnit") ?? undefined;
       }
 
-      if (!units.isNumber(text.trim())) {
+      // text in another radix is path.ux's own
+      const ownRadix = prop.type === PropTypes.INT && (prop.radix === 2 || prop.radix === 16);
+      const typed = ownRadix ? undefined : this.modelNumber(text);
+      if (typed === undefined ? !units.isNumber(text.trim()) : isNaN(typed)) {
         this.flash(ErrorColors.ERROR, this.dom, undefined, false);
         if (this._endingEdit) {
           // the box shows the model's value again when the flash ends
@@ -487,7 +525,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
           this._had_error = true;
         }
       } else {
-        const val = units.parseValue(text, baseUnit, displayUnit);
+        const val = typed ?? units.parseValue(text, baseUnit, displayUnit);
 
         if (this._had_error) {
           this.flash(ErrorColors.OK, this.dom, undefined, false);
