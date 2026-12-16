@@ -10,7 +10,12 @@ const keymap = events.keymap;
 
 import { UIBase } from "../core/ui_base";
 import { continueKeyRunOnPress } from "../core/base/ui_base_datapath";
-import { NumberEdit, modelNumber, pathNumberText } from "../core/base/ui_base_number_text";
+import {
+  NumberEdit,
+  modelNumber,
+  modelNumberText,
+  pathNumberText,
+} from "../core/base/ui_base_number_text";
 import { ownedPath } from "../core/base/ui_base_model";
 import { _setTextboxClass, ErrorColors } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
@@ -42,6 +47,8 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
   _startValue = "";
   /** The number the text was last made from, by this widget or by the slider that owns it. */
   _shownNumber: number | undefined;
+  /** The model's text for `_shownNumber`, or undefined when path.ux made the text itself. */
+  _modelText: string | undefined;
   /** While the field has the focus and shows a mounted model's number. */
   _numberEdit: NumberEdit<CTX> | undefined;
   onend?: (ok: boolean) => void;
@@ -163,6 +170,20 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
    */
   get showsUneditedNumber(): boolean {
     return this._numberEdit?.edited === false;
+  }
+
+  /**
+   * Writes the number again when the model's text for it changed, as it does with the scene's
+   * units. No watcher reports that, since the number is the same.
+   */
+  _refreshModelText() {
+    if (this._modelText === undefined || this._focus || this.text !== this._modelText) {
+      return;
+    }
+    const text = modelNumberText(this, this._shownNumber!);
+    if (text !== undefined && text !== this._modelText) {
+      this.text = this._modelText = text;
+    }
   }
 
   /** The number a mounted model reads in `text`, or undefined when path.ux parses it. */
@@ -401,6 +422,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
       is_num = 1;
     }
 
+    this._modelText = undefined;
     if (is_num) {
       const is_int = prop.type === PropTypes.INT;
 
@@ -429,6 +451,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
         text += "h";
       } else {
         text = pathNumberText(this, val as number, { baseUnit, decimalPlaces, displayUnit });
+        this._modelText = modelNumberText(this, val as number);
       }
       this._shownNumber = val as number;
     } else if (prop?.type === PropTypes.STRING) {
@@ -442,6 +465,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
   update() {
     super.update();
+    this._refreshModelText();
 
     const styleWidth = this.style["width"];
     const styleHeight = this.style["height"];

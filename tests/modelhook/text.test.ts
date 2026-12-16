@@ -372,3 +372,53 @@ describe("labels", () => {
     }
   });
 });
+
+/** Shows the model's numbers in other units from here on, and says so as a host does. */
+function changeUnits() {
+  model.formatNumber = (_ctx, _path, value) => `${value.toFixed(4)} m`;
+  ctx.api.notifyChange();
+}
+
+describe("a change of the model's units", () => {
+  const inMeters = `${START.toFixed(4)} m`;
+
+  for (const name in fields) {
+    // this one is only there while it is typed into
+    test.skipIf(name === "a slider that swaps in a text box")(`reaches ${name}`, async () => {
+      const field = await fields[name]();
+      const root = (field.box.parentWidget?.parentWidget ?? field.box) as UIBase<never>;
+      changeUnits();
+      await refresh(field.box.parentWidget ?? field.box);
+      await refresh(root);
+      expect(field.box.text).toBe(inMeters);
+      expect(model.writes).toEqual([]);
+      expect(field.get()).toBe(START);
+    });
+  }
+
+  test("leaves a field alone while it has the focus, and reaches it afterwards", async () => {
+    const { box } = await fields["a text box"]();
+    box.dom.focus();
+    changeUnits();
+    await refresh(box);
+    expect(box.text).toBe(SHOWN);
+    box.dom.blur();
+    await refresh(box);
+    expect(box.text).toBe(inMeters);
+    expect(model.writes).toEqual([]);
+  });
+
+  test("reaches path labels, of a number and of a vector's component", async () => {
+    for (const [path, text] of [
+      ["doc.x", inMeters],
+      ["doc.loc[1]", "2.0000 m"],
+    ]) {
+      model.formatNumber = FakeModel.prototype.formatNumber;
+      const label = await mount<Label<never>>(ctx, "label-x", path);
+      await refresh(label as unknown as UIBase<never>);
+      changeUnits();
+      await refresh(label as unknown as UIBase<never>);
+      expect((label as unknown as { dom: HTMLElement }).dom.innerText).toContain(text);
+    }
+  });
+});
