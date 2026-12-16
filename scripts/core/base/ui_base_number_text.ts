@@ -1,21 +1,22 @@
-/** A number's text in a mounted model's own units, for the widgets that show a number or take one. */
+/** Formats and parses numbers in a mounted model's own units, for widgets that show or take one. */
 import * as units from "../units";
-import { getPathStructureGen } from "../../path-controller/controller/pathwatch";
+import { getPathNotifyGen } from "../../path-controller/controller/notify_gen";
 import type { MountedPath } from "../../path-controller/controller/path_model";
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
-import type { UIBase } from "../ui_base";
+import type { AnyUIBase } from "./ui_base_model";
 import { mountedAt, ownedPath } from "./ui_base_model";
 
-type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
-
-/** How path.ux writes a number that no model has text for. */
+/** Says how path.ux writes a number that no model has text for. */
 interface NumberUnits {
   baseUnit?: string;
   displayUnit?: string;
   decimalPlaces?: number;
 }
 
-/** The last text a widget got, since a slider asks for its label on each update and redraw. */
+/**
+ * Keeps the last text a widget got, since a slider asks for its label on each update and redraw.
+ * Any path notification outdates it, since the model's units may have changed.
+ */
 interface CachedText {
   path: string;
   gen: number;
@@ -24,13 +25,13 @@ interface CachedText {
 }
 const cachedTexts = new WeakMap<object, CachedText>();
 
-/** The model that knows the number `elem` shows: its datapath's, or a part of its owner's. */
+/** Finds the model that knows the number `elem` shows, on its own datapath or its owner's. */
 function numberModel<CTX extends ContextLike>(elem: AnyUIBase<CTX>): MountedPath<CTX> | undefined {
   const owned = ownedPath(elem);
   return owned && mountedAt(elem.ctx, owned.path + owned.sub);
 }
 
-/** The model's text for `value`, or undefined when path.ux formats it. */
+/** Returns the model's text for `value`, or undefined when path.ux formats it. */
 export function modelNumberText<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
   value: number
@@ -41,7 +42,7 @@ export function modelNumberText<CTX extends ContextLike>(
   }
 
   const { path } = mounted;
-  const gen = getPathStructureGen();
+  const gen = getPathNotifyGen();
   const last = cachedTexts.get(elem);
   if (last?.path === path && last.gen === gen && Object.is(last.value, value)) {
     return last.text;
@@ -52,7 +53,7 @@ export function modelNumberText<CTX extends ContextLike>(
   return text;
 }
 
-/** The model's text for `value` with every digit, which parses back to the same number. */
+/** Returns the model's text for `value` with every digit, which parses back to the same number. */
 export function exactNumberText<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
   value: number
@@ -75,7 +76,7 @@ function formatWith<CTX extends ContextLike>(
   }
 }
 
-/** `value` as a user sees it: the model's text, or path.ux's in `u`. */
+/** Returns `value` as a user sees it, in the model's text or else in path.ux's with `u`. */
 export function pathNumberText<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
   value: number,
@@ -88,8 +89,8 @@ export function pathNumberText<CTX extends ContextLike>(
 }
 
 /**
- * The number the model reads in typed text, NaN when it reads none, or undefined when path.ux
- * parses it.
+ * Returns the number the model reads in typed text, NaN when it reads none, or undefined when
+ * path.ux parses it.
  */
 export function modelNumber<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
@@ -103,7 +104,7 @@ export function modelNumber<CTX extends ContextLike>(
   }
 }
 
-/** The number typed text means, or NaN. A model's path reads its own units. */
+/** Returns the number typed text means, or NaN. A model's path reads its own units. */
 export function parsePathNumber<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
   text: string,
@@ -113,11 +114,11 @@ export function parsePathNumber<CTX extends ContextLike>(
 }
 
 /**
- * The model's number in a text field that has the focus. Its text has fewer digits than the
+ * Follows the edit of a model's number in a text field that has the focus. The text has fewer digits than the
  * number, so the field applies its text only once it was edited.
  */
 export class NumberEdit<CTX extends ContextLike> {
-  /** The user changed the text since the focus. */
+  /** Whether the user changed the text since the focus. */
   edited = false;
 
   private constructor(
@@ -126,7 +127,7 @@ export class NumberEdit<CTX extends ContextLike> {
     private readonly value: number
   ) {}
 
-  /** Undefined unless `text` is what the model shows for `value`. */
+  /** Returns undefined unless `text` is what the model shows for `value`. */
   static begin<CTX extends ContextLike>(
     box: AnyUIBase<CTX>,
     text: string,
@@ -139,7 +140,7 @@ export class NumberEdit<CTX extends ContextLike> {
   }
 
   /**
-   * The number the field's text stands for. The starting text is the starting number, which
+   * Returns the number the field's text stands for. The starting text is the starting number, which
    * Escape restores, and text the widget wrote during the edit is `shown`, the number it wrote.
    */
   read(text: string, shown: number | undefined): number | undefined {

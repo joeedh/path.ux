@@ -1,20 +1,20 @@
-/** What widgets do differently on a path that a mounted model answers (`DataAPI.mountModel`). */
+/** Holds what widgets do differently on a mounted model's path (`DataAPI.mountModel`). */
 import type { MountedPath, PathModel } from "../../path-controller/controller/path_model";
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
 import type { UIBase } from "../ui_base";
 
-type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
+export type AnyUIBase<CTX extends ContextLike> = UIBase<CTX, any, any>;
 
 /**
- * The widget that writes for another one. `sub` is the part of its value the other one shows, as
- * a path selector: `"[0]"` for the first slider of a vector panel.
+ * Names the widget that writes for another one. `sub` is a path selector for the part of its value
+ * that the other one shows, such as `"[0]"` for the first slider of a vector panel.
  */
 export interface PathOwner<CTX extends ContextLike = ContextLike> {
   widget: AnyUIBase<CTX>;
   sub?: string;
 }
 
-/** The mounted model that answers `path`. An app's own ModelInterface mounts none. */
+/** Finds the mounted model that answers `path`. An app's own ModelInterface mounts none. */
 export function mountedAt<CTX extends ContextLike>(
   ctx: CTX | undefined,
   path: string
@@ -23,8 +23,8 @@ export function mountedAt<CTX extends ContextLike>(
 }
 
 /**
- * The datapath `elem` edits: its own, or that of the widget that writes for it. `sub` names the
- * part of that path's value `elem` shows, and is empty for the whole value.
+ * Finds the datapath `elem` edits, which is its own or that of the widget that writes for it. `sub`
+ * names the part of that path's value `elem` shows, and is empty for the whole value.
  */
 export function ownedPath<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>
@@ -45,10 +45,10 @@ export function ownedPath<CTX extends ContextLike>(
   }
 }
 
-/** The run of the last write each model took from a widget. */
+/** Keeps the run of the last write each model took, whichever widget wrote it. */
 const lastRuns = new WeakMap<object, string>();
 
-/** The model that takes the writes of `elem` or of its nearest parent with a datapath. */
+/** Finds the model that takes the writes of `elem` or of its nearest parent with a datapath. */
 export function writtenModel<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>
 ): PathModel<CTX> | undefined {

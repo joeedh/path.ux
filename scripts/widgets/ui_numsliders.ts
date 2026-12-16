@@ -176,8 +176,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   _last_disabled: boolean;
   _last_width: number;
   last_time: number;
-  /** The value before a press on an arrow wrote, until the press ends or becomes a drag. */
-  _arrowPressValue: number | undefined;
+  /** Set while an arrow is held, until the press ends or becomes a drag. `value` is from before it. */
+  _arrowPress: { value: number; listeners: AbortController } | undefined;
   _on_click: ((e: PointerEvent) => void) | undefined;
   __pressed: boolean;
   declare g: CanvasRenderingContext2D;
@@ -682,23 +682,31 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
    * press may become a drag. The release ends it, wherever the pointer is by then.
    */
   _beginArrowPress() {
+    this._stopArrowPress();
     this.beginPathInteractive();
     if (!this._pathInteractive) {
       return;
     }
-    this._arrowPressValue = this.value;
+    const listeners = new AbortController();
+    this._arrowPress = { value: this.value, listeners };
 
     const release = () => {
-      window.removeEventListener("pointerup", release, { capture: true });
-      window.removeEventListener("pointercancel", release, { capture: true });
-      // a press that became a drag ends with the drag
-      if (this._arrowPressValue !== undefined) {
-        this._arrowPressValue = undefined;
-        this.endPathInteractive(false);
-      }
+      this._stopArrowPress();
+      this.endPathInteractive(false);
     };
-    window.addEventListener("pointerup", release, { capture: true });
-    window.addEventListener("pointercancel", release, { capture: true });
+    const options = { capture: true, signal: listeners.signal };
+    // raw-listener: the press has written already, and only its end is missing
+    window.addEventListener("pointerup", release, options);
+    // raw-listener: a cancelled press ends like a released one
+    window.addEventListener("pointercancel", release, options);
+  }
+
+  /** Stops waiting for an arrow's release. Returns the value from before the press, if one is held. */
+  _stopArrowPress(): number | undefined {
+    const press = this._arrowPress;
+    this._arrowPress = undefined;
+    press?.listeners.abort();
+    return press?.value;
   }
 
   /** Starts a drag. `newStep` is false when the drag continues a press that already wrote. */
@@ -719,8 +727,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       this.beginUndoStep();
     }
     // Escape goes back to before the arrow's write when the model heard of that press
-    const pressValue = this._arrowPressValue;
-    this._arrowPressValue = undefined;
+    const pressValue = this._stopArrowPress();
     if (pressValue === undefined) {
       this.beginPathInteractive();
     }
@@ -1024,6 +1031,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
   disconnectedCallback(): void {
     this._laidOut = false;
+    this._stopArrowPress();
     // removed mid-drag: the writes so far stand, so the model's step is committed
     endRemovedDrag(this);
 

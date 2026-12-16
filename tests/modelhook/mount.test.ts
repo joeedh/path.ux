@@ -1,8 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { DataPathError } from "../../scripts/path-controller/controller/controller";
-import type { DataAPI } from "../../scripts/path-controller/controller/controller";
+import { DataAPI, DataPathError } from "../../scripts/path-controller/controller/controller";
 import type { NumSlider } from "../../scripts/widgets/ui_numsliders";
-import { FakeModel, mount, open, refresh, settle, stubDom, type Root } from "./support";
+import { FakeModel, mount, open, refresh, settle, stubDom, Root } from "./support";
 
 let model: FakeModel;
 let ctx: never;
@@ -149,6 +148,20 @@ describe("mounting", () => {
     expect(() => api.mountModel("a.b", model)).toThrow(/identifier/);
     // names every object inherits aren't members
     api.mountModel("constructor", model)();
+  });
+
+  test("a root struct set later can't have a mounted model's prefix as a member", () => {
+    const late = new DataAPI<never>();
+    const def = late.mapStruct(Root);
+    def.float("x", "x");
+    late.mountModel("x", model);
+    expect(() => late.setRoot(def)).toThrow(/root struct/);
+    expect(() => (late.rootContextStruct = def)).toThrow(/root struct/);
+    expect(late.rootContextStruct).toBeUndefined();
+  });
+
+  test("a read without a context says so", () => {
+    expect(() => api.getValue("doc.x" as never, "doc.x")).toThrow(/forgot to pass context/);
   });
 
   test("unmounting twice leaves a model mounted in between", () => {
