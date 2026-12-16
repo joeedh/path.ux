@@ -8,6 +8,7 @@
   - [Looking Up Structs by Name](#looking-up-structs-by-name)
   - [Who Owns a DataStruct](#who-owns-a-datastruct)
   - [Update Notifications (subscribe / notify)](#update-notifications-subscribe--notify)
+  - [Mounting a Model](#mounting-a-model)
 
 <!-- regenerate with pnpm markdown-toc -->
 
@@ -313,3 +314,64 @@ flush falls back to a microtask, and `flushPathNotifications()` drains synchrono
 **Polling fallback.** `watcher.tick()` re-reads and diffs on demand; `UIBase` drives it from
 `update()` while `UIBase.dataPathPolling` is enabled (the default), catching writes that
 bypass `api.setValue` without any instrumentation.
+
+## Mounting a Model
+
+`api.mountModel(prefix, model)` puts a data model that isn't built from structs, such as a native
+document with its own history, under a path prefix. Widgets then bind to its paths like any other.
+
+```ts
+const unmount = api.mountModel("doc", model);
+container.prop("doc.scene.objects[0].transform.location");
+```
+
+- The prefix is one identifier. `mountModel` throws if it is mounted already or is a member of the
+  root struct.
+- The model gets paths without the prefix, and the path `""` for the bare prefix.
+- `api.modelOf(path)` returns the model that answers a path, and the path as that model knows it.
+- A read or write that passes a `rootStruct` is relative to that object and skips the mounts.
+
+The model implements `PathModel` (`scripts/path-controller/controller/path_model.ts`):
+
+| Method                                     | What it does                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `describe(ctx, path)`                      | returns the path's `ToolProperty` and last selector, or undefined |
+| `getValue(ctx, path)`                      | reads the value                                                   |
+| `setValue(ctx, path, value, run?)`         | makes one undoable write, and throws to refuse it                 |
+| `beginInteractive?(ctx, path)`             | hears that a drag starts, and returns a token for its end         |
+| `endInteractive?(ctx, token, cancelled)`   | hears that the drag ended, after its last write                   |
+| `formatNumber?(ctx, path, value, {exact})` | returns a number as text in the model's own units                 |
+| `parseNumber?(ctx, path, text)`            | returns the number that typed text means, or NaN                  |
+
+**Values.** A component's path ends in its number (`loc[0]`), and an enum's or flag's key ends the
+path in brackets (`flags[HIDDEN]`) and takes a boolean. `setValue` must copy the value, because the
+widget keeps and changes it. An error that the model throws reaches callers as a `DataPathError` with
+the original as its `cause`, and the widget goes back to the model's value.
+
+**Undo.** The model keeps its own history, so a widget pushes nothing onto the toolstack for a mounted
+path, whatever `useDataPathUndo` says.
+
+- Writes with the same `run` belong to one user action, such as typing into a realtime field, and a
+  model can keep them as one undo step.
+- Between `beginInteractive` and `endInteractive`, every write belongs to the drag. A vector's slider
+  drags the whole vector's path.
+- Escape writes the starting value, then ends the drag with `cancelled` true. The model then takes back
+  everything the drag wrote.
+- A value that the model already has isn't written.
+- `mass_set_path` is ignored on a mounted path.
+
+**Changes from outside.** Mounted paths aren't polled, so the host must call
+`api.notifyChange("doc." + path)` for every change that no widget made, undo included. A widget with
+`pollDataPath` set to true is still polled. When a path's range, items or units change, the host builds
+the widgets again.
+
+**Number text.** With `formatNumber` and `parseNumber`, sliders, text boxes and path labels show and
+read the model's text. path.ux then doesn't round what it writes to the property's `decimalPlaces`.
+
+- A field that is visited but not edited writes nothing, since its text has fewer digits than the value.
+- `exact` asks for every digit, for the clipboard.
+- The text is cached until the value or the path changes, or until `api.notifyChange()` is called with no
+  path. Call that when the model's units change.
+- Integers shown in another radix keep path.ux's own text.
+
+**Not supported yet** on a mounted path: rich text fields, list boxes and the [uxadapter](uxadapter.md).
