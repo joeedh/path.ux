@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import cconst from "../../scripts/config/const";
 import { UIBase } from "../../scripts/core/ui_base";
 import type { Label } from "../../scripts/core/ui";
@@ -164,11 +164,15 @@ for (const name in fields) {
       pressOutside();
       await settle();
       expect(field.box.shadow.activeElement).toBeNull();
-      // the error flash runs for about 355 ms
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      await refresh(field.box);
+      // the box shows the model's value again when the error flash ends
+      await vi.waitFor(
+        async () => {
+          await refresh(field.box);
+          expect(field.shows()).toBe(SHOWN);
+        },
+        { timeout: 4000 }
+      );
       expect(model.writes).toEqual([]);
-      expect(field.shows()).toBe(SHOWN);
     });
 
     test("a visit doesn't write over a change made meanwhile", async () => {
@@ -296,6 +300,22 @@ describe("the clipboard", () => {
     slider.clipboardPaste();
     expect(model.values.x).toBe(0.02);
   });
+});
+
+test("a slider's swapped-in box doesn't ask the model to read text it drops", async () => {
+  const slider = await mount<NumSlider<never>>(ctx, "numslider-x", "doc.x");
+  slider.swapWithTextbox();
+  const box = slider.previousSibling as unknown as TextBox<never>;
+  await type(box.dom, "2 cm");
+  let asked = 0;
+  model.parseNumber = () => {
+    asked++;
+    return 1;
+  };
+  box.onend!(false);
+  await settle();
+  expect(asked).toBe(0);
+  expect(model.writes).toEqual([]);
 });
 
 describe("labels", () => {
