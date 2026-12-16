@@ -273,3 +273,74 @@ test("Export PNG writes the visible layers at the document's size, in order and 
   await nextFrames(page);
   expect(await stackLength()).toBe(entries);
 });
+
+// J70: pan, zoom and the layout are not unsaved work, by the owner's decision, though a save
+// writes them
+test("J70: a pan, a zoom and a border drag leave the picture saved, and a save still writes the view", async ({
+  page,
+}) => {
+  const unsaved = () =>
+    page.evaluate(() => {
+      const C = (window as unknown as { C: { api: { getValue(c: unknown, p: string): unknown } } })
+        .C;
+      return C.api.getValue(C, "doc.unsaved");
+    });
+  expect(await unsaved()).toBe(false);
+
+  // a pan with the middle button, and a zoom with the wheel
+  const at = await docToPage(page, 300, 300);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(at.x + 40, at.y + 25, { steps: 4 });
+  await page.mouse.up({ button: "middle" });
+  await page.mouse.wheel(0, -100);
+  await nextFrames(page);
+
+  // a drag of the border between two areas, an AreaResizeTool that never reaches the toolstack
+  const sizes = () =>
+    page.evaluate(() =>
+      (window as unknown as { C: { screen: { sareas: { size: number[] }[] } } }).C.screen.sareas
+        .map((s) => `${Math.round(s.size[0])}x${Math.round(s.size[1])}`)
+        .join(" ")
+    );
+  const layout = await sizes();
+  const border = await page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    const inner = all(document)
+      .filter((el) => el.tagName.toLowerCase() === "screenborder-x")
+      .map((el) => el.getBoundingClientRect())
+      .find(
+        (r) =>
+          r.height > r.width && r.left > 20 && r.right < window.innerWidth - 20 && r.height > 100
+      );
+    return inner && { x: inner.left + inner.width / 2, y: inner.top + inner.height / 2 };
+  });
+  expect(border).toBeDefined();
+  await drag(page, border!, { x: border!.x - 30, y: border!.y });
+  await nextFrames(page);
+  expect(await sizes()).not.toBe(layout);
+
+  expect(await unsaved()).toBe(false);
+  const before = await record(page);
+  expect(before.views[0]).not.toEqual({ panX: 0, panY: 0, zoom: 1 });
+
+  await run(page, "app.save()");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as FileWindow).__files.size))
+    .toBe(1);
+  await run(page, "app.new()");
+  await page.evaluate(() => {
+    for (const s of (window as unknown as FileWindow).C.screen.sareas) {
+      if (s.area?.constructor.define().areaname === "paint_canvas") {
+        s.area.zoom = 1;
+        s.area.panX = s.area.panY = 0;
+      }
+    }
+  });
+  await run(page, "app.open()");
+  await expect.poll(async () => (await record(page)).views).toEqual(before.views);
+});

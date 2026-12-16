@@ -352,7 +352,14 @@ Status: done.
 
 ## Stage 6. J70: pan, zoom and layout stay out of `doc.unsaved`
 
-Status: not started.
+Status: done.
+
+- The comment on `unsaved` in `paint/model/document.ts` and the doc comment on
+  `withAttemptWrites` in `paint/uxmodel/declarations.ts` (where `changesOnlyTheView` is read)
+  record the decision. The `ViewOp` class's own doc comment already said the same.
+- `files.spec.ts` has a J70 test: a middle-button pan, a wheel zoom and a drag of an inner area
+  border leave `doc.unsaved` false, and a save, New and an open bring the views back. The border
+  drag was cheap, so it is covered.
 
 - `doc.unsaved` is `doc.edited || tools.changedSinceOpened()`. View ops and layout changes mark
   neither, but a save writes them. This is intended: looking at a picture is not work to be asked

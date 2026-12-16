@@ -339,7 +339,8 @@ function availability(): Record<string, Availability> {
  * Every command attempt clears the refusal the status line shows, so each entry that says what it
  * writes names `lastRefusal` too. Every tool that runs marks the document unsaved, except a view
  * command (`ViewOp.changesOnlyTheView`, PaintToolStack), so each entry that writes more than the
- * view names `doc.unsaved`. An entry that does not say is left alone.
+ * view names `doc.unsaved`. A view command leaves `doc.unsaved` alone by the owner's decision
+ * (J70): pan, zoom and the layout are not unsaved work. An entry that does not say is left alone.
  */
 function withAttemptWrites(table: Record<string, Availability>): Record<string, Availability> {
   return Object.fromEntries(

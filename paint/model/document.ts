@@ -208,8 +208,9 @@ paint.PaintDocument {
     st.color4("background", "background", "Background");
     st.int("activeLayer", "activeLayer", "Active Layer").readOnly();
     st.int("activeShape", "activeShape", "Active Shape").readOnly();
-    // what a save would write differs from the file: a tool changed the document, or the tool
-    // settings, which change with no tool, differ from those the file was made or opened with
+    // a save would write something the file lacks: a tool changed the document, or the settings
+    // differ from those the file was opened with. Pan, zoom and layout are left out on purpose,
+    // though a save writes them (J70): looking at a picture is not work to save, as in Blender
     st.bool("", "unsaved", "Unsaved Changes")
       .customGet<PaintDocument>(function () {
         const tools = (this.ctx as { tools?: ToolSettings }).tools;
