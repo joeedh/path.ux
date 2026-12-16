@@ -70,6 +70,9 @@ describe("a mounted model", () => {
   test("gives descriptions and fills in a missing UI name from the path", () => {
     expect(api.getDescription(ctx, "doc.x")).toBe("X");
     expect(api.resolvePath(ctx, "doc.loc[0]")!.prop!.uiname).toBe("Loc");
+    const { prop } = api.resolvePath(ctx, "doc.count")!;
+    prop!.uiname = undefined as never;
+    expect(api.resolvePath(ctx, "doc.count")!.prop!.uiname).toBe("Count");
     api.resolvePath(ctx, "doc.mode")!.prop!.description = "How it works";
     expect(api.getDescription(ctx, "doc.mode")).toBe("How it works");
   });

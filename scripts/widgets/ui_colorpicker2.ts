@@ -19,6 +19,7 @@ import {
   validateCSSColor,
 } from "../core/ui_base";
 import { widgetContext2D } from "../core/base/ui_canvas";
+import { mountedAt } from "../core/base/ui_base_model";
 import { IContextBase } from "../core/context_base";
 
 export { rgb_to_hsv, hsv_to_rgb } from "../path-controller/util/colorutils";
@@ -1567,7 +1568,13 @@ export class ColorPickerButton<CTX extends IContextBase = IContextBase> extends 
 
     widget.ctx = ctx;
     widget.checkInit();
-    widget.setRGBA(this.rgba[0], this.rgba[1], this.rgba[2], this.rgba[3]);
+    if (path !== undefined && mountedAt(this.ctx, path)) {
+      // setRGBA would write the color back, with the rounding of its trip through HSV
+      widget.field.setRGBA(this.rgba, undefined, undefined, undefined, false);
+      widget._setSliders();
+    } else {
+      widget.setRGBA(this.rgba[0], this.rgba[1], this.rgba[2], this.rgba[3]);
+    }
 
     widget.style["padding"] = "20px";
 

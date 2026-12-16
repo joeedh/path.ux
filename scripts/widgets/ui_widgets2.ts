@@ -260,6 +260,7 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
 
       slider["axis"] = i;
       const this2 = this;
+      slider.pathOwner = { widget: this, sub: `[${i}]` };
 
       slider["baseUnit"] = this.baseUnit;
       slider["slideSpeed"] = this.slideSpeed;
@@ -304,6 +305,8 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       const uslider = (this.uslider = UIBase.createElement("numslider-x") as AnySlider);
       row!._prepend(uslider as unknown as UIBase<CTX>);
       uslider.checkInit();
+      // it drags the whole vector, and shows its number the way the first component does
+      uslider.pathOwner = { widget: this, sub: "[0]" };
 
       uslider["range"] = this.range;
       uslider["baseUnit"] = this.baseUnit;
