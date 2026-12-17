@@ -188,8 +188,8 @@ export class PaintAppState extends simple.AppState {
   }
 
   /**
-   * A new document and new tool settings. The layout is kept, the undo stack emptied and
-   * the remembered file forgotten.
+   * A new document and new tool settings. The layout is kept, the undo stack emptied, and the
+   * remembered file and the other shell's layout forgotten.
    */
   override createNewFile() {
     // no refusal, and no timer, outlives the picture it was about
@@ -199,6 +199,8 @@ export class PaintAppState extends simple.AppState {
     this.tools = ToolSettings.create();
     this.tools.markOpened();
     this.reset();
+    // a new picture has no layout for the other shell
+    this.clearOtherScreen();
     this.documentReplaced();
     this.api.notifyChange();
   }
@@ -296,6 +298,11 @@ export class PaintAppState extends simple.AppState {
 
   override makeScreen() {
     super.makeScreen();
+    // the library leaves a fixed layout's menu to the app; until stage 6 the touch shell
+    // keeps the desktop's menu bar
+    if (this.fixedLayout) {
+      this.ensureMenuBar();
+    }
     buildDefaultLayout(this.screen!);
     this.rebuildKeys();
   }

@@ -21,13 +21,16 @@ export function start() {
   });
   // New and Open ask first when the picture has unsaved changes (F23)
   setDiscardQuestion(discardQuestion(() => state.screen));
+  const mobile = chooseMobile();
   state.start({
     registerSaveOpenOps: true,
     // the touch shell is fixed for the run; theme sizes and the help picker follow it
-    mobile             : chooseMobile(),
-    theme              : instancedTheme,
-    iconsheet          : loadIconSheet(),
-    icons              : { ...PaintIcons, ...LibraryIconOverrides },
+    mobile,
+    // nothing on a phone's screen rearranges the layout
+    fixedLayout: mobile,
+    theme      : instancedTheme,
+    iconsheet  : loadIconSheet(),
+    icons      : { ...PaintIcons, ...LibraryIconOverrides },
   });
   return state;
 }
