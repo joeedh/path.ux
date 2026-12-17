@@ -3,7 +3,7 @@
 Split out of [stage 5](2026-12-17-paint-app-stage-5.md) (its decision D3) at the owner's request,
 and pressure-tested on its own.
 
-Status: **pressure-tested 2026-12-17; waiting for the owner's answers to Q1 to Q4.** The pressure
+Status: **pressure-tested 2026-12-17. The owner answered Q1 to Q3 the same day; Q4 is open.** The pressure
 test rewrote the fault: it is mostly a modal left stuck, not a cancel treated as a release.
 
 ## The rule
@@ -108,18 +108,21 @@ behaviour this plan removes.
 
 ## Questions for the owner
 
-- **Q1.** A modal whose handler set has no cancel path: is popping it with nothing called the
-  default (recommended), rather than today's stuck modal or a release?
-- **Q2.** Should a cancelled real-time widget drag also remove its no-op undo step? `_on_cancel`
-  pops one for a ToolOp, so without this the two paths differ. Recommendation: yes, through the
-  model's revert.
-- **Q3.** Should a cancel revert Check's toggle? It toggles on press, so a touch that becomes a
-  scroll has toggled it. Recommendation: move the toggle to release on touch, so a cancel never
-  toggles it; a mouse keeps toggling on press.
+- **Q1. Decided: yes.** A modal whose handler set has no cancel path is popped with nothing
+  called, rather than left stuck or released.
+- **Q2. Decided: yes.** A cancelled real-time widget drag also removes its no-op undo step,
+  through the model's revert, so a widget's cancel and a ToolOp's leave the stack alike.
+- **Q3. Decided: a pressed state, and the toggle on release.** The owner rejected a splash
+  effect. On a press the check box draws its pressed (down) box, and the mark does not change.
+  A cancel, which is what a touch that becomes a scroll sends, returns the box to normal with
+  nothing written. Release over the box toggles it and writes the value.
+  - Open: whether a mouse press keeps toggling at once, as today, or follows the same pressed
+    state (part of Q4).
 - **Q4.** Every fix in Design changes what other path.ux apps see. The rule was approved; the
   pressure test found these specific changes: IconButton no longer clicks on a cancelled touch;
   the arrow press, tab moves, ListBox resize, dock drags and screen drags restore; Escape restores
-  where it did not; PanZoomPanOp gains Escape; Check (Q3). Approve them as a set?
+  where it did not; PanZoomPanOp gains Escape; Check's toggle moves to release (Q3). Approve them
+  as a set?
 
 ## Stages
 
