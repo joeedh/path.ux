@@ -486,6 +486,22 @@ owner's.
   press-outside path lets it go.
 - **J65.** A popup is exempt only when the focused box's owner chain reaches it, since path.ux
   popups record no owner.
-- **Read-only widgets, for the owner.** A disabled `numslider-x` takes a border from the base
-  theme's `disabled` record and grows 3 px taller, which moved paint's width and height fields in
-  the sizes view. Whether a disabled slider should keep its size is a design question.
+- **Read-only widgets: decided 2026-12-16.** A disabled `numslider-x` took a border from the
+  base theme's `disabled` record and grew 3 px on every side, which moved paint's width and
+  height fields in the sizes view.
+  - The owner's rule: a disabled widget keeps its layout size. A small difference in how it looks
+    is allowed when there is a UX reason for it.
+  - Cause: `updateDisable` wrote the record's `border-style: solid` into the element's css, but
+    its `border-width: 1` is a bare number, which css drops, so the border took the default
+    `medium` width of 3 px.
+  - Fixed in a7b76086 (library) and ff4dd849 (paint theme):
+    - `updateDisable` keeps a box-size key (border width and style, padding, margin, width,
+      height) out of the element's css. It still reaches `getDefault`, so a widget drawn on a
+      canvas can draw it.
+    - A disabled `Label` keeps its own font and takes only the disabled colour. It used to switch
+      to `DefaultText`.
+    - Paint's disabled text uses a dimmed body font, at the enabled text's 13 px. It was the
+      12 px `dimFont`, which narrowed a disabled button by 2 px and a slider by 1 px.
+  - Paint now has no widget whose layout size changes when it is disabled, measured on every
+    widget type in the default layout. The layer move-down button no longer shrinks to 19.31 px
+    when disabled, so the model's one violated finding (`house.min-target`) is gone.
