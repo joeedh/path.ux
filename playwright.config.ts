@@ -46,11 +46,13 @@ export default defineConfig({
       testMatch: /richtext[\\/](markdown|widgets|tables|plugins|forms|external|inline)\.spec\.ts/,
     },
 
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
+    // the specs written for touch, on a phone; paint starts its mobile shell (spec_traces.ts
+    // gotoApp adds ?mobile=1). Mobile Safari waits for D7 of the stage 5 plan
+    {
+      name     : "Mobile Chrome",
+      use      : { ...devices["Pixel 5"] },
+      testMatch: /paint[\\/](pinch|help_picker)\.spec\.ts/,
+    },
     // {
     //   name: 'Mobile Safari',
     //   use: { ...devices['iPhone 12'] },

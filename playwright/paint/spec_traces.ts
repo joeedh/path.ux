@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { type Page, type TestInfo } from "@playwright/test";
+import { test as playwrightTest, type Page, type TestInfo } from "@playwright/test";
 
 import { PAINT_PAGE, PLAYWRIGHT_HOST } from "../location";
 
@@ -116,10 +116,14 @@ async function loadReader(page: Page) {
  * that carries the recorder instead, and records from the moment the app is up. It refuses a page
  * the recorder's page does not stand in for.
  */
+/** The project that runs the touch specs on a phone, where paint starts its mobile shell. */
+export const MOBILE_PROJECT = "Mobile Chrome";
+
 export async function gotoApp(page: Page, url: string) {
   const rec = recording?.page === page ? recording : undefined;
   if (rec === undefined) {
-    await page.goto(url);
+    const phone = playwrightTest.info().project.name === MOBILE_PROJECT && !url.includes("mobile=");
+    await page.goto(phone ? `${url}${url.includes("?") ? "&" : "?"}mobile=1` : url);
     return;
   }
   if (!MAPPED.includes(url)) {
