@@ -1,0 +1,170 @@
+# A cancelled touch commits nothing
+
+Split out of [stage 5](2026-12-17-paint-app-stage-5.md) (its decision D3) at the owner's request,
+and pressure-tested on its own.
+
+Status: **pressure-tested 2026-12-17; waiting for the owner's answers to Q1 to Q4.** The pressure
+test rewrote the fault: it is mostly a modal left stuck, not a cancel treated as a release.
+
+## The rule
+
+A browser cancels a touch when it takes the gesture over: a scroll it decides to run, a system
+gesture, an incoming call. Chrome sends `pointercancel` for a takeover, and `touchcancel` far less
+often. Pointer capture can also be lost without either.
+
+**A cancelled pointer ends what it started at once, commits nothing, and puts back what the drag
+previewed.** The owner approved the rule on 2026-12-17.
+
+## What happens today
+
+### Class A: the modal stays up, and the next input commits
+
+- In non-pointer mode `pushModalLight` binds a pointer key only when the handler set handles it
+  (scripts/path-controller/util/simple_events.ts:637-639), so a native `pointercancel` is never
+  heard by a set without `on_pointercancel`. A `touchcancel` lands in a blocking `mouseup`
+  handler (:626-652) unless the set has `on_mouseup`.
+- Sets that drag through `on_pointerup` with neither handler therefore stay modal after a cancel.
+  The next press or release commits wherever it lands:
+  - NumSlider's drag (ui_numsliders.ts:783-886): its next `on_pointerdown` calls `cancel(false)`.
+  - NumSliderSimpleBase (:1476-1505)
+  - every screen tool (FrameManager_ops.ts). AreaResizeTool keeps a stale `start_mpos` and jumps.
+  - dock panels (dock_panels.ts:1354, 1406, 1803): a dock drop lands at the next tap.
+  - ui_dialog (:92)
+- Screen tools all run in non-pointer mode: SplitTool, RemoveAreaTool and AreaDragTool override
+  `toolModalStart(ctx?)` and drop `elem` and `pointerId` (FrameManager_ops.ts:348, 472, 1024).
+  AreaMoveAttachTool inherits that, losing AreaDocker's pointer id (AreaDocker.ts:202).
+  AreaResizeTool and ToolTipViewer are started with none. So the `on_pointercancel ??
+on_pointerup` fallback at :101-108 never runs.
+- `UIBase.pushModal` passes `undefined, undefined` to `pushPointerModal` (ui_base_modal.ts:57), so a
+  widget's pointer id (ui_button.ts:104) never reaches pointer mode.
+- When `setPointerCapture` fails, a pointer-mode op falls back to non-pointer mode
+  (simple_events.ts:711-748), and joins this class.
+- The dock panel header arm (dock_panels.ts:1435-1475) has no `pointercancel` handler, so its
+  listeners and capture stay on the title.
+
+### Class B: the cancel commits
+
+- **IconButton** (ui_widgets.ts:700-703): `on_touchcancel` calls `on_mouseup`, which runs
+  `onclick()`. A cancelled touch clicks the button.
+- **Colour picker hue and sat/val fields** (ui_colorpicker2.ts:333-356, 556-587, 608-652): the write
+  happens live, and `on_touchcancel` only pops the modal, so it keeps the value.
+- **DragBox** (dragbox.ts:68): the box stays where it was dragged.
+- **NumSlider arrow press** (ui_numsliders.ts:701-702): `pointercancel` is wired to release, with
+  the comment "a cancelled press ends like a released one".
+- **ModalTabMove** (ui_tabs.ts:525-527): tabs swap live, and `on_pointercancel` calls `finish()`.
+- **ListBox resize** (ui_listbox.ts:411): `on_pointercancel` keeps the size. Escape restores it.
+- **PanZoomPanOp** (ui_panzoom.ts:319): `on_pointercancel` finishes. It has no Escape at all.
+- A handler set with `on_mouseup` in non-pointer mode gets `touchcancel` as a mouse-up
+  (`make_default_touchhandler`, simple_events.ts:511-587).
+- `singleMouseEvent` (simple_events.ts:114-120), a public export, sends `touchcancel` as `mouseup`.
+- Outside a modal, UIBase re-sends `touchcancel` as a mouse-up with button 2 (ui_base_init.ts:172-178),
+  and every UIBase ancestor re-dispatches it. No listener acting on `button === 2` was found.
+- **Check** (ui_widgets.ts:163-167) toggles and writes on `pointerdown`, so a touch that becomes a
+  scroll has already toggled it.
+- `DomEventTypes.on_touchcancel` is spelled `"touchcanel"` (events.ts:119).
+
+### What already works
+
+An op started from a press runs in pointer mode (`ToolOp.modalStart` → `pushPointerModal`,
+toolop.ts:993-1019). A native `pointercancel` reaches `on_pointercancel`, and paint's ops restore.
+`playwright/paint/gesture_tables.spec.ts:247-269`, tests/curveToolUndo.test.ts:384-411,
+tests/paint/shapes.test.ts:607 and tests/paint/stroke.test.ts:136 pin this. No test pins any
+behaviour this plan removes.
+
+## Design
+
+1. **Every modal hears the cancel.** `pushModalLight`, in both modes, binds `pointercancel` and
+   `touchcancel` for every handler set, and treats lost capture as a cancel when the modal is
+   still live and its pointer had no `pointerup` or `pointercancel` first.
+   - The three are folded into one idempotent cancel per modal state, so a handler runs once for
+     `pointercancel` then `touchcancel`, or `pointercancel` then lost capture.
+   - The cancel goes to the head of the modal stack only. A lower modal hears it when it becomes
+     the head, so `popModalLight` is never called out of order (:768-775).
+2. **What a cancel calls.**
+   - A ToolOp: its `on_pointercancel` if it has one, otherwise `modalEnd(true)`.
+   - `modalEnd(true)` ends the modal with nothing committed. It restores only what `_on_cancel`
+     undoes: an undoable op whose preview is its own exec. A `NO_UNDO` op (every gesture op, the
+     screen tools, PanZoomPanOp) returns early (toolstack.ts:563), so **each op that previews must
+     restore in its own cancel path**, as paint's ViewPanOp does (view_ops.ts:305-313).
+   - A widget modal: the widget's new optional `on_cancel()`, which puts back the value or position
+     from the press and ends the modal. Where a widget has a restore path already, `on_cancel` calls
+     it: NumSlider's `cancel(true)`, NumSliderSimpleBase's `end(true)`, ListBox's Escape path.
+   - A handler set with neither: the modal is popped and nothing is called (Q1).
+   - Never `on_mouseup` or `on_pointerup`.
+3. **Pointer ids reach pointer mode.** `UIBase.pushModal` passes its pointer id, and the screen
+   tools' `toolModalStart` overrides keep `elem` and `pointerId`. The dead `??` fallback goes.
+4. **Snapshots where none exist.** The hue and sat/val fields keep the `hsva` from the press.
+   AreaResizeTool keeps the vertex positions, AreaMoveAttachTool `start_pos`, ModalTabMove the tab
+   order, the dock frame drag and DragBox their style positions. Escape uses the same restore, since
+   today it does not restore in most of these either.
+5. **Class B fixes.** IconButton's cancel no longer clicks. The arrow press cancels. PanZoomPanOp
+   restores on cancel and gains Escape. `singleMouseEvent` and UIBase's out-of-modal re-send stop
+   turning `touchcancel` into `mouseup`. `"touchcanel"` is fixed.
+6. **Real-time widgets and undo.** `InteractiveModel.endInteractive(cancelled)`
+   (ui_base_datapath.ts:143-149) already lets the widget write the start value back inside the
+   drag, and the model may revert the whole drag or keep it as a step that changes nothing. A
+   real-time Escape today leaves one such step (2026-12-13-widget-undo-runs.md:35). A cancel does
+   the same unless Q2 says otherwise.
+
+## Questions for the owner
+
+- **Q1.** A modal whose handler set has no cancel path: is popping it with nothing called the
+  default (recommended), rather than today's stuck modal or a release?
+- **Q2.** Should a cancelled real-time widget drag also remove its no-op undo step? `_on_cancel`
+  pops one for a ToolOp, so without this the two paths differ. Recommendation: yes, through the
+  model's revert.
+- **Q3.** Should a cancel revert Check's toggle? It toggles on press, so a touch that becomes a
+  scroll has toggled it. Recommendation: move the toggle to release on touch, so a cancel never
+  toggles it; a mouse keeps toggling on press.
+- **Q4.** Every fix in Design changes what other path.ux apps see. The rule was approved; the
+  pressure test found these specific changes: IconButton no longer clicks on a cancelled touch;
+  the arrow press, tab moves, ListBox resize, dock drags and screen drags restore; Escape restores
+  where it did not; PanZoomPanOp gains Escape; Check (Q3). Approve them as a set?
+
+## Stages
+
+On branch `touch-cancel`, with a branch of the same name in the path-controller submodule.
+
+### 1. Inventory — todo
+
+- Every caller of `pushModal`, `pushModalLight` and `pushPointerModal` in scripts/ and paint/: its
+  mode, what it previews, what it commits on release, whether it restores on Escape, and how it
+  will restore on a cancel. Classes A and B above are the starting list.
+- Written into this plan. It decides which sets need `on_pointercancel` and which `on_cancel`.
+
+### 2. The modal layer — todo
+
+- Design items 1, 2 and 3, and the `"touchcanel"` spelling, in the submodule and in
+  ui_base_modal.ts and FrameManager_ops.ts.
+- Unit tests (happy-dom):
+  - per class A set: a cancel ends the modal, and a following tap commits nothing
+  - a cancel handler runs once for `pointercancel` then `touchcancel`, and for `pointercancel`
+    then lost capture
+  - a widget modal stacked over a tool modal: the head cancels first, with no out-of-order pop
+
+### 3. Widgets — todo
+
+- Design items 4 and 5 for widgets, and 6.
+- Unit tests per widget: drag, cancel, and the value is back where it started, with at most the
+  drag's one step that changes nothing (none if Q2 is yes).
+- Re-run tests/widgetUndoRuns.test.ts and tests/numslider_interactive.test.ts.
+
+### 4. The screen, dock panels and the pan-zoom container — todo
+
+- Design items 4 and 5 for the screen tools, dock panels and PanZoomPanOp.
+- Unit tests: each screen tool and dock drag cancelled mid-drag leaves the layout as it was;
+  PanZoomPanOp restores on a cancel and on Escape.
+
+### 5. Record — todo
+
+- Correct the stale claims: the stage 4 record (2026-12-05-paint-app-stage-4-record.md:207),
+  2026-12-04-paint-app-library-notes.md:178 and the integration plan (:135).
+- List the faults in section 9 of the paint implementation plan, and add a debugging.md entry for
+  the stuck modal.
+
+## Done when
+
+- Typecheck, tests and lint pass at every commit, in path.ux and in the submodule.
+- The paint suite passes unchanged.
+- Every inventory entry ends on a cancel with nothing committed and its preview put back, or is
+  listed with a reason.
