@@ -117,7 +117,8 @@ const serv = http.createServer(
     ServerResponse,
   },
   (req, res) => {
-    let p = req.url.trim();
+    // a page's query string is for the page, not part of the file's path
+    let p = req.url.trim().replace(/[?#].*$/, "");
 
     if (!p.startsWith("/")) {
       p = "/" + p;
