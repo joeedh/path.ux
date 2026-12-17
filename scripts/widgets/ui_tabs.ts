@@ -460,6 +460,8 @@ export class ModalTabMove<CTX extends IContextBase = IContextBase> extends event
   dragtab: TabItem<CTX> | undefined;
   dragstate: boolean;
   finished: boolean;
+  /** The tab order the drag found, which Escape and a cancelled pointer put back. */
+  startOrder: TabItem<CTX>[];
   dragevent?: DragEvent;
   dragimg?: ImageData;
   dragcanvas?: HTMLCanvasElement & { visibleToPick?: boolean };
@@ -480,6 +482,21 @@ export class ModalTabMove<CTX extends IContextBase = IContextBase> extends event
     this.dragtab = undefined;
     this.dragstate = false;
     this.finished = false;
+    this.startOrder = tbar.tabs.slice();
+  }
+
+  /** Puts the tabs back in the order the drag found them, then ends the drag. */
+  cancel() {
+    const tabs = this.tbar.tabs;
+    const order = this.startOrder;
+
+    if (tabs.length === order.length && order.every((tab) => tabs.includes(tab))) {
+      for (let i = 0; i < order.length; i++) {
+        tabs[i] = order[i];
+      }
+    }
+
+    this.finish();
   }
 
   finish() {
@@ -523,7 +540,7 @@ export class ModalTabMove<CTX extends IContextBase = IContextBase> extends event
   }
 
   on_pointercancel(e: PointerEvent) {
-    this.finish();
+    this.cancel();
   }
 
   on_pointerup(e: PointerEvent) {
@@ -697,7 +714,9 @@ export class ModalTabMove<CTX extends IContextBase = IContextBase> extends event
     if (debug) console.log(e.keyCode);
 
     switch (e.keyCode) {
-      case keymap.Escape: //escape
+      case keymap.Escape:
+        this.cancel();
+        break;
       case keymap.Space: //space
       case keymap.Enter: //enter
       case keymap.Tab: //tab

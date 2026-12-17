@@ -395,6 +395,12 @@ export class ListBox<
 
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
+    const restore = () => {
+      if (axes.includes("x")) this.style.width = startW + "px";
+      if (axes.includes("y")) this.style.height = startH + "px";
+      this.popModal();
+    };
+
     this.pushModal({
       on_pointermove: (ev: PointerEvent) => {
         if (axes.includes("x")) {
@@ -407,15 +413,13 @@ export class ListBox<
         this._userSized = true;
         this._positionGrip();
       },
-      on_pointerup    : () => this._endResize(),
-      on_pointercancel: () => this._endResize(),
+      on_pointerup  : () => this._endResize(),
       on_keydown: (ev: KeyboardEvent) => {
         if (ev.keyCode === keymap["Escape"]) {
-          if (axes.includes("x")) this.style.width = startW + "px";
-          if (axes.includes("y")) this.style.height = startH + "px";
-          this.popModal();
+          restore();
         }
       },
+      on_cancel     : restore,
     });
   }
 

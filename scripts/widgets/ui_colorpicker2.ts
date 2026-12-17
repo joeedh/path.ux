@@ -243,6 +243,28 @@ export function getFieldImage(
 
 const _update_temp = new Vector4();
 
+/** The parts of a hue or sat/val field that a drag's restore touches. */
+interface HsvaField {
+  hsva: Vector4;
+  _onchange: ((hsva?: Vector4) => void) | undefined;
+  _redraw(): void;
+  popModal(): void;
+}
+
+/**
+ * Keeps `field`'s colour from the press. Returns the restore that Escape and a cancelled pointer
+ * call: it ends the drag and writes the kept colour back.
+ */
+function restoreOnCancel(field: HsvaField): () => void {
+  const start = new Vector4(field.hsva);
+  return () => {
+    field.popModal();
+    field.hsva.load(start);
+    field._onchange?.(field.hsva);
+    field._redraw();
+  };
+}
+
 export class SimpleBox {
   pos: Vector2;
   size: Vector2;
@@ -324,6 +346,8 @@ export class HueField<CTX extends IContextBase = IContextBase> extends UIBase<
          touch->mouse emulation events}; */
       e.preventDefault();
 
+      const restore = restoreOnCancel(this);
+
       const rect = this.canvas.getClientRects()[0];
       const x = e.clientX - rect.x;
       const y = e.clientY - rect.y;
@@ -345,14 +369,13 @@ export class HueField<CTX extends IContextBase = IContextBase> extends UIBase<
           this.popModal();
         },
         on_keydown: (e: KeyboardEvent) => {
-          if (
-            e.keyCode === keymap["Enter"] ||
-            e.keyCode === keymap["Escape"] ||
-            e.keyCode === keymap["Space"]
-          ) {
+          if (e.keyCode === keymap["Escape"]) {
+            restore();
+          } else if (e.keyCode === keymap["Enter"] || e.keyCode === keymap["Space"]) {
             this.popModal();
           }
         },
+        on_cancel   : restore,
       });
     });
   }
@@ -547,6 +570,8 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
          touch->mouse emulation events}; */
       e.preventDefault();
 
+      const restore = restoreOnCancel(this);
+
       const rect = this.canvas.getClientRects()[0];
       const x = e.clientX - rect.x;
       const y = e.clientY - rect.y;
@@ -575,14 +600,13 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
           this.popModal();
         },
         on_keydown: (e: KeyboardEvent) => {
-          if (
-            e.keyCode === keymap["Enter"] ||
-            e.keyCode === keymap["Escape"] ||
-            e.keyCode === keymap["Space"]
-          ) {
+          if (e.keyCode === keymap["Escape"]) {
+            restore();
+          } else if (e.keyCode === keymap["Enter"] || e.keyCode === keymap["Space"]) {
             this.popModal();
           }
         },
+        on_cancel   : restore,
       };
       this.pushModal(mouseHandlers);
     });
@@ -598,6 +622,8 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
       /* ensure browser doesn't spawn its own (incompatible)
          touch->mouse emulation events}; */
       e.preventDefault();
+
+      const restore = restoreOnCancel(this);
 
       const rect = this.canvas.getClientRects()[0];
       const x = e.touches[0].clientX - rect.x;
@@ -631,9 +657,6 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
         on_mousedown: (_e: MouseEvent) => {
           this.popModal();
         },
-        on_touchcancel: (_e: TouchEvent) => {
-          this.popModal();
-        },
         on_touchend: (_e: TouchEvent) => {
           this.popModal();
         },
@@ -641,14 +664,13 @@ export class SatValField<CTX extends IContextBase = IContextBase> extends UIBase
           this.popModal();
         },
         on_keydown: (e: KeyboardEvent) => {
-          if (
-            e.keyCode === keymap["Enter"] ||
-            e.keyCode === keymap["Escape"] ||
-            e.keyCode === keymap["Space"]
-          ) {
+          if (e.keyCode === keymap["Escape"]) {
+            restore();
+          } else if (e.keyCode === keymap["Enter"] || e.keyCode === keymap["Space"]) {
             this.popModal();
           }
         },
+        on_cancel   : restore,
       });
     });
   }

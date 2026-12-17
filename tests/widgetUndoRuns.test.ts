@@ -367,11 +367,16 @@ test("a simple slider's two arrow keys are two steps", async () => {
 test("a press, Space and a press on a check are three steps", async () => {
   const { widget } = mount<Check<never>>("check-x", "on");
   const span = widget.shadow.querySelector("span")!;
-  span.dispatchEvent(new PointerEvent("pointerdown"));
+  // a check toggles on the release over it
+  const press = () => {
+    span.dispatchEvent(new PointerEvent("pointerdown"));
+    span.dispatchEvent(new PointerEvent("pointerup"));
+  };
+  press();
   await settle();
   key(widget, keymap["Space"]);
   await settle();
-  span.dispatchEvent(new PointerEvent("pointerdown"));
+  press();
   await settle();
 
   expect(model.on).toBe(true);

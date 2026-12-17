@@ -214,12 +214,26 @@ Left for the owner:
   released off a button would then click it, which no decided item covers. Button hears a cancel
   in non-pointer mode anyway, so the cancel does not depend on this.
 
-### 3. Widgets — todo
+### 3. Widgets — done
 
 - Design items 4 and 5 for widgets, and 6.
 - Unit tests per widget: drag, cancel, and the value is back where it started, with at most the
   drag's one step that changes nothing (none if Q2 is yes).
 - Re-run tests/widgetUndoRuns.test.ts and tests/numslider_interactive.test.ts.
+
+What was done:
+
+- Each widget in the inventory got the cancel path its row names. The tests are in
+  tests/touchCancel/widgets.test.ts, and all fourteen fail without the change.
+- The arrow press now listens for its release and its cancel whether or not a model heard of the
+  press, since a cancel must take the arrow's write back either way.
+- Check toggles on the release over the widget for every pointer (Q3). The press captures the
+  pointer, so a release off the widget reaches it and does nothing. The widgetUndoRuns test that
+  pressed a check now presses and releases it.
+- Q2 needed no new code. A cancel ends the drag through `endPathInteractive(true)`, and a model
+  that reverts takes the step back, as the model tests show. On the plain data API there is no
+  model to revert, so a cancelled realtime drag leaves the one step that changes nothing, as
+  Escape does.
 
 ### 4. The screen, dock panels and the pan-zoom container — todo
 

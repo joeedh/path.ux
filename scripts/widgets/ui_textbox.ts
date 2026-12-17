@@ -272,6 +272,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
         on_mousedown: (e: PointerEvent) => {
           e.stopPropagation();
         },
+
+        // a finished click began the edit, so a later cancelled pointer leaves it open
+        on_cancel: () => {},
       },
       false
     );

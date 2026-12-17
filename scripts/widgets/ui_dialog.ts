@@ -101,6 +101,7 @@ function startTitleDrag<CTX extends IContextBase>(sarea: ScreenArea<CTX>, e: Poi
         finish(false);
       }
     },
+    on_cancel     : () => finish(false),
   } as unknown as Record<string, unknown>);
 }
 

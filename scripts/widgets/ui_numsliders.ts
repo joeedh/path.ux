@@ -176,8 +176,11 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   _last_disabled: boolean;
   _last_width: number;
   last_time: number;
-  /** Set while an arrow is held, until the press ends or becomes a drag. `value` is from before it. */
-  _arrowPress: { value: number; listeners: AbortController } | undefined;
+  /**
+   * Set while an arrow is held, until the press ends or becomes a drag. `value` is from before
+   * it, and `model` says whether a model heard of the press.
+   */
+  _arrowPress: { value: number; model: boolean; listeners: AbortController } | undefined;
   _on_click: ((e: PointerEvent) => void) | undefined;
   __pressed: boolean;
   declare g: CanvasRenderingContext2D;
@@ -477,7 +480,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         }
 
         this.beginUndoStep();
-        this._beginArrowPress();
+        this._beginArrowPress(e.pointerId);
         this.setValue(this.value + shownStep(step, writePlaces(this), this));
       }
     };
@@ -682,24 +685,36 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
    * Tells the model a drag starts at a press on an arrow, before the arrow's write, since the
    * press may become a drag. The release ends it, wherever the pointer is by then.
    */
-  _beginArrowPress() {
+  _beginArrowPress(pointerId: number) {
     this._stopArrowPress();
     this.beginPathInteractive();
-    if (!this._pathInteractive) {
-      return;
-    }
     const listeners = new AbortController();
-    this._arrowPress = { value: this.value, listeners };
+    this._arrowPress = { value: this.value, model: !!this._pathInteractive, listeners };
 
     const release = () => {
       this._stopArrowPress();
       this.endPathInteractive(false);
     };
+    // the browser took the press over, so the arrow's write is taken back
+    const cancel = (e: PointerEvent) => {
+      // another finger's cancel leaves this press alone
+      if (e.pointerId !== pointerId) {
+        return;
+      }
+      // no pointerup follows, so the press that would turn into a drag ends here too
+      this.mdown = false;
+      this._pressed = false;
+      const value = this._stopArrowPress();
+      if (value !== undefined) {
+        this.setValue(value, true, true, true, false);
+      }
+      this.endPathInteractive(true);
+    };
     const options = { capture: true, signal: listeners.signal };
     // raw-listener: the press has written already, and only its end is missing
     window.addEventListener("pointerup", release, options);
-    // raw-listener: a cancelled press ends like a released one
-    window.addEventListener("pointercancel", release, options);
+    // raw-listener: a cancelled press is taken back
+    window.addEventListener("pointercancel", cancel, options);
     // a window that loses the focus may never hear the release. Capture would hear every widget's blur
     window.addEventListener("blur", release, { signal: listeners.signal });
   }
@@ -729,8 +744,10 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     if (newStep) {
       this.beginUndoStep();
     }
-    // Escape goes back to before the arrow's write when the model heard of that press
-    const pressValue = this._stopArrowPress();
+    // Escape goes back to before the arrow's write only when a model heard of that press
+    const press = this._arrowPress;
+    this._stopArrowPress();
+    const pressValue = press?.model ? press.value : undefined;
     if (pressValue === undefined) {
       this.beginPathInteractive();
     }
@@ -883,6 +900,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         cancel(false);
         this.undoBreakPoint();
       },
+
+      // a cancelled pointer ends the drag as Escape does
+      on_cancel: () => cancel(true),
     };
 
     //events.pushModal(this.getScreen(), handlers);
@@ -1502,6 +1522,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
             break;
         }
       },
+
+      // a cancelled pointer ends the drag as Escape does
+      on_cancel: () => end(true),
     } as Record<string, (e: Event | KeyboardEvent | PointerEvent) => void>;
 
     function makefunc(

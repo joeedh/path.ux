@@ -129,6 +129,8 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
   _checked: boolean;
   _highlight: boolean | undefined;
   _focus: boolean;
+  /** Whether a pointer is pressed on the widget, which draws the box pressed. */
+  _down = false;
   canvas!: HTMLCanvasElement;
   g!: CanvasRenderingContext2D;
   checkbox!: HTMLCanvasElement;
@@ -160,15 +162,52 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
     check.setAttribute("id", String(check.id));
     check.setAttribute("name", String(check.id));
 
-    const mdown = (_e: Event) => {
+    // A press draws the box pressed and changes nothing. The release toggles it while the pointer
+    // is still over the widget, and a cancelled pointer (a touch that became a scroll) puts the
+    // box back with nothing written
+    let pressedPointer: number | undefined;
+
+    const mdown = (e: PointerEvent) => {
       this._highlight = false;
-      this.beginUndoStep();
-      this.checked = !this.checked;
+      this._down = true;
+      pressedPointer = e.pointerId;
+      try {
+        span.setPointerCapture(e.pointerId);
+      } catch {
+        // with no capture, a release off the widget leaves the box pressed until the next release
+      }
+      this._redraw();
     };
 
-    const mup = (_e: Event) => {
+    const mup = (e: PointerEvent) => {
+      // another pointer's release leaves the held press alone
+      if (pressedPointer !== undefined && e.pointerId !== pressedPointer) {
+        return;
+      }
+      const wasDown = this._down;
+      this._down = false;
+      pressedPointer = undefined;
       this._highlight = false;
+
+      const r = span.getBoundingClientRect();
+      const over =
+        e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+
+      if (wasDown && over) {
+        this.beginUndoStep();
+        this.checked = !this.checked;
+      }
+
       this.blur();
+      this._redraw();
+    };
+
+    const mcancel = (e: PointerEvent) => {
+      if (!this._down || e.pointerId !== pressedPointer) {
+        return;
+      }
+      this._down = false;
+      pressedPointer = undefined;
       this._redraw();
     };
 
@@ -202,7 +241,8 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
 
     span.addEventListener("pointerdown", mdown, { passive: true });
     span.addEventListener("pointerup", mup, { passive: true });
-    span.addEventListener("pointercancel", mup, { passive: true });
+    span.addEventListener("pointercancel", mcancel, { passive: true });
+    span.addEventListener("lostpointercapture", mcancel, { passive: true });
 
     this.addEventListener("keydown", (e) => {
       switch (e.keyCode) {
@@ -393,7 +433,9 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
 
     let color;
 
-    if (!this._checked && this._highlight) {
+    if (this._down) {
+      color = this.getDefault("BoxDepressed");
+    } else if (!this._checked && this._highlight) {
       color = this.getDefault("BoxHighlight");
     }
 
@@ -697,8 +739,8 @@ export class IconButton<
             }
             (this as { end(): void }).end();
           },
-          on_touchcancel(ev: Event) {
-            (this as { on_mouseup(e: Event): void }).on_mouseup(ev);
+          // a cancelled touch ends the press without the click a release makes
+          on_cancel() {
             (this as { end(): void }).end();
           },
           on_touchend(ev: Event) {

@@ -77,9 +77,11 @@ export class ButtonEventBase<
             this.end(e);
           },
 
+          // a cancelled press ends drawn released, and does not click
           on_pointercancel() {
-            console.warn("Pointer cancel in button");
             this2.popModal();
+            this2._pressed = false;
+            this2._redraw();
           },
 
           on_keydown(e: KeyboardEvent) {

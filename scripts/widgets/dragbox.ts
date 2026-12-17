@@ -14,6 +14,7 @@ interface DragHandlers {
   end(): void;
   on_mouseup(e: MouseEvent): void;
   on_keydown(e: KeyboardEvent): void;
+  on_cancel(): void;
 }
 
 function startDrag<CTX extends IContextBase>(box: DragBox<CTX>) {
@@ -26,6 +27,9 @@ function startDrag<CTX extends IContextBase>(box: DragBox<CTX>) {
   let first = true;
   let lastx = 0;
   let lasty = 0;
+  // what Escape and a cancelled pointer put back
+  const startLeft = box.style.left;
+  const startTop = box.style.top;
 
   const handlers: DragHandlers = {
     on_mousemove(e: MouseEvent) {
@@ -72,10 +76,18 @@ function startDrag<CTX extends IContextBase>(box: DragBox<CTX>) {
     on_keydown(e: KeyboardEvent) {
       switch (e.keyCode) {
         case keymap["Escape"]:
+          this.on_cancel();
+          break;
         case keymap["Return"]:
           this.end();
           break;
       }
+    },
+
+    on_cancel() {
+      box.style.left = startLeft;
+      box.style.top = startTop;
+      this.end();
     },
   };
 
