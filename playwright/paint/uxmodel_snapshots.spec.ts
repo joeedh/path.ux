@@ -19,6 +19,7 @@ import {
 } from "./uxmodel_canvases";
 import { brushField, brushFieldAt, drawnPaths, openRows } from "./uxmodel_dom";
 import { findingsText, runOnSnapshots, sizesText, type Taken } from "./uxmodel_run";
+import { tabBarRects, tabRectLines } from "./tab_geometry";
 import {
   BROKEN_BY_LOADING,
   openReader,
@@ -275,6 +276,8 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
 
   // the adapter's own four states, entered in order from a fresh page
   await openReader(page);
+  await nextFrames(page);
+  const tabs = tabRectLines(await tabBarRects(page));
   const ADAPTER = ["paint mode", "shape mode", "shape mode, active shape", "two canvases"];
   for (const [i, name] of ADAPTER.entries()) {
     await page.evaluate((i) => (window as unknown as SnapshotWindow).enterPaintState(i), i);
@@ -630,7 +633,7 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
   expect(minTarget.filter((f) => /shape/i.test(f.subject))).toEqual([]);
 
   // the committed views last, so a check above that can fail is not hidden behind a stale view
-  view(SIZES_VIEW, sizesText(sized, taken));
+  view(SIZES_VIEW, sizesText(sized, taken, tabs));
   view(FINDINGS_VIEW, findingsText(runs));
   console.log(
     JSON.stringify({

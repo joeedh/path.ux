@@ -108,3 +108,12 @@ paint_properties/prop:settings.brushUndo | in: s01 s05 s06 s07 s08 s21 s22 s26 s
 paint_properties/prop:tools.brushes[n].color | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
 paint_properties/prop:tools.brushes[n].falloff | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s37 s38 s39 s40 s41 s42
 paint_properties/prop:tools.brushes[n].strength | in: s01 s05 s06 s07 s08 s21 s22 s26 s27 s28 s29 s32 s34 s35 s36 s38 s39 s40 s41 s42
+# Each tab bar's tabs on a fresh page, read from the bar's layout in CSS pixels: bar | tab | x y w h
+Canvas, | Canvas | 8 0 76.38 20 | close 64.38 2 16 16
+Canvas, |  | 84.38 0 32 20
+Layers, | Layers | 8 0 71.86 20 | close 59.86 2 16 16
+Layers, |  | 79.86 0 32 20
+Properties, | Properties | 8 0 94.25 20 | close 82.25 2 16 16
+Properties, |  | 102.25 0 32 20
+Tool,Document | Tool | 8 0 39.92 20
+Tool,Document | Document | 47.92 0 75.85 20

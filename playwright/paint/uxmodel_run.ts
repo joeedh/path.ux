@@ -94,7 +94,11 @@ export function findingsText(runs: readonly { name: string; findings: Finding[] 
  * The measured sizes as text: each control's smallest size and each size it was seen at, then
  * the controls a press at their centre did not reach, with the snapshots.
  */
-export function sizesText(sized: MeasuredSizes, taken: readonly Taken[]): string {
+export function sizesText(
+  sized: MeasuredSizes,
+  taken: readonly Taken[],
+  tabs: readonly string[] = []
+): string {
   const lines = Object.keys(sized.table)
     .sort()
     .map((id) => {
@@ -120,5 +124,7 @@ export function sizesText(sized: MeasuredSizes, taken: readonly Taken[]): string
     ...lines,
     "# Drawn and not reached by a press at their centre at 1280x720, being scrolled, clipped or covered: id | in",
     ...[...missed].sort().map(([id, list]) => `${id} | in: ${list.map(label).join(" ")}`),
+    "# Each tab bar's tabs on a fresh page, read from the bar's layout in CSS pixels: bar | tab | x y w h",
+    ...tabs,
   ].join("\n")}\n`;
 }
