@@ -3,7 +3,7 @@
 Split out of [stage 5](2026-12-17-paint-app-stage-5.md) (its decision D3) at the owner's request,
 and pressure-tested on its own.
 
-Status: **pressure-tested 2026-12-17. The owner answered Q1 to Q3 the same day; Q4 is open.** The pressure
+Status: **pressure-tested and decided 2026-12-17.** The owner answered Q1 to Q4 the same day. The pressure
 test rewrote the fault: it is mostly a modal left stuck, not a cancel treated as a release.
 
 ## The rule
@@ -116,13 +116,11 @@ behaviour this plan removes.
   effect. On a press the check box draws its pressed (down) box, and the mark does not change.
   A cancel, which is what a touch that becomes a scroll sends, returns the box to normal with
   nothing written. Release over the box toggles it and writes the value.
-  - Open: whether a mouse press keeps toggling at once, as today, or follows the same pressed
-    state (part of Q4).
-- **Q4.** Every fix in Design changes what other path.ux apps see. The rule was approved; the
-  pressure test found these specific changes: IconButton no longer clicks on a cancelled touch;
-  the arrow press, tab moves, ListBox resize, dock drags and screen drags restore; Escape restores
-  where it did not; PanZoomPanOp gains Escape; Check's toggle moves to release (Q3). Approve them
-  as a set?
+  - Every pointer works this way, the mouse included, as a button does: the press shows the down
+    state, and the release confirms only while the pointer is still over the box.
+- **Q4. Decided: approved as a set.** IconButton no longer clicks on a cancelled touch; the arrow
+  press, tab moves, ListBox resize, dock drags and screen drags restore; Escape restores where it
+  did not; PanZoomPanOp gains Escape; Check's toggle moves to release for every pointer (Q3).
 
 ## Stages
 
