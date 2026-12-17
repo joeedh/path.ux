@@ -204,7 +204,7 @@ What that says about the work:
 
 - **A second pointer's press is dropped.** Since F24, a press while a gesture runs starts nothing. A pinch (or a second finger that ends a stroke) needs the machines to say what a second pointer does, and no event of the language names a gesture of two fingers.
 - **The recorder does not follow a held pointer.** Its moves and release read as inputs that nothing took, so they are `unverified` (J74). A touch session will hold many of them.
-- **The library maps touch onto mouse handlers during a modal.** A `touchcancel` arrives as a mouse-up and commits a stroke. Stage 5 has to make a system cancel a cancel before the cancel rule can hold on touch.
+- **The library maps touch onto mouse handlers during a modal.** A `touchcancel` used to arrive as a mouse-up. Corrected 2026-12-17: paint's ops run in pointer mode and always heard `pointercancel`, so a stroke was not committed. The fault was a modal without a cancel handler, which stayed up after a cancel so that the next input committed. The touch-cancel plan (2026-12-17-touch-cancel.md) fixed it: every modal now hears a cancel, and a `touchcancel` is never a mouse-up.
 - **Sizes.** The house rule asks 20 pixels and the app's rule 24. Eight targets fail one or both today. A shape's press target is 12 pixels and in no rule (J16). Sizes are bounding boxes measured at one window size, and one size is declared for each control.
 - **Hotkeys are no route on touch.** F14's 16 waivers excuse commands that have only a hotkey or a gesture. A waiver carried to touch excuses nothing until it is judged again.
 - **Twelve commands have no control** because a bound widget does their work (D10), and a rule about routes sees them as having a hotkey alone.

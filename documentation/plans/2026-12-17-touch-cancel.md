@@ -6,6 +6,9 @@ and pressure-tested on its own.
 Status: **pressure-tested and decided 2026-12-17.** The owner answered Q1 to Q4 the same day. The pressure
 test rewrote the fault: it is mostly a modal left stuck, not a cancel treated as a release.
 
+Implemented 2026-12-17 on branch `touch-cancel`. Stages 1 to 5 are done, and one part of item 3
+is left for the owner (stage 2).
+
 ## The rule
 
 A browser cancels a touch when it takes the gesture over: a scroll it decides to run, a system
@@ -254,7 +257,7 @@ What was done:
 - A cancelled AreaMoveAttachTool leaves the area floating, because the float happened before the
   tool started.
 
-### 5. Record — todo
+### 5. Record — done
 
 - Correct the stale claims: the stage 4 record (2026-12-05-paint-app-stage-4-record.md:207),
   2026-12-04-paint-app-library-notes.md:178 and the integration plan (:135).

@@ -585,3 +585,20 @@ Expected ID, not COMMA`.
   `git submodule update`, and built. A scratch spec then listed the tag, datapath and rectangle of
   every control inside `CURVE-WIDGET-X` on both builds. Restore `dist/` and `example/dist/` before
   checking the branch out again, because a build changes them.
+
+## A drag commits at the next tap after the browser cancels a touch
+
+- **Symptom.** A touch drag on a slider, a screen border or a dock panel is taken over by the
+  browser (a scroll, a system gesture). Nothing happens then, and the next tap anywhere commits
+  the drag, or drops a dock panel, where the tap lands.
+- **Cause.** In non-pointer mode `pushModalLight` bound a pointer event only when the handler set
+  handled it, so a set without `on_pointercancel` never heard the cancel, and its modal stayed
+  up. A `touchcancel` was mapped onto `mouseup`, so a set with `on_mouseup` treated the cancel as
+  a release.
+- **Fix.** `pushModalLight` binds `pointercancel` and `touchcancel` for every set in both modes,
+  and in pointer mode a lost capture before the release. One cancel runs per modal, at the head
+  of the stack first. It calls `on_pointercancel`, `on_touchcancel` or `on_cancel`, and pops a set
+  with none (documentation/plans/2026-12-17-touch-cancel.md).
+- **How to check.** `modalstack` from scripts/path-controller/util/simple_events.ts is empty once
+  a drag ends. Dispatch a `pointercancel` on `window` in the console during a drag: the modal
+  should end at once with the preview put back.

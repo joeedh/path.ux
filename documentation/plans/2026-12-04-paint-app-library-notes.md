@@ -175,7 +175,7 @@ Each is fixed in the library by the task named in section 5 of the implementatio
 | documentation/toolsystem.md describes a default undo that does not exist                                                                                                          | toolsystem.md:255                                  | L12   |
 | The tools are tied to `example/`: the esbuild script, both launchers, `typecheck`, the format globs, the datapath generator's default, the workspace file and the Playwright port | buildtools, package.json and the root config files | T1-T7 |
 | A `"meta"` hotkey never matches                                                                                                                                                   | `simple_events.ts:994`                             | left  |
-| Touch reaches a modal op as mouse events, and a system cancel of a touch arrives as a release                                                                                     | `simple_events.ts:506-574`                         | left  |
+| Touch reaches a modal op as mouse events. A system cancel of a touch arrived as a release until the touch-cancel plan; a modal now ends on a cancel and commits nothing | `simple_events.ts` | cancel fixed in 559defef; the mapping is left |
 
 The file names web_api.ts, electron_api.ts and nwjs_api.ts are under scripts/platforms, each in its platform's folder.
 
