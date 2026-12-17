@@ -3,7 +3,8 @@
 Stage 5 of [the integration plan](2026-12-04-paint-app-integration.md#stage-5-what-the-mobile-shell-needs-from-pathux--todo).
 It makes the library ready for a touch shell. The shell itself is stage 6, which gets its own plan.
 
-Status: **waiting for the owner's decisions** (D1 to D8).
+Status: **decided, not started.** The owner decided D1 to D8 on 2026-12-17: D5 as changed below,
+D3 moved to [its own plan](2026-12-17-touch-cancel.md), the rest as recommended.
 
 - Written 2026-12-17 from three read-only surveys: touch input; the mobile switch, help picker and
   keyboard; fixed layout and tabs.
@@ -169,17 +170,9 @@ what other path.ux apps see, so it needs the owner's go-ahead under paint/CLAUDE
      it ends the op as cancelled but keeps both pointer captures and their last positions, and
      starts the next op once the cancel's undo has run. A finger lifted during that gap ends the
      pinch with nothing changed.
-3. **D3. A cancelled touch, everywhere.**
-   - Recommendation: a cancel is never a release.
-     - A ToolOp in non-pointer mode ends with `modalEnd(true)`, or reaches its
-       `on_pointercancel`/`on_touchcancel` when it has one.
-     - A `UIBase.pushModal` widget gets a new `on_cancel()` that restores what the drag changed.
-       Sliders, colour pickers and the drag box implement it. A widget without one gets the
-       release, as today, and is listed.
-     - The screen tools' fallback to `on_pointerup`, UIBase's `touchcancel` as a mouse-up, and
-       `PanZoomPanOp`'s finish on cancel go.
-     - `lostpointercapture` in pointer mode is a cancel. The `"touchcanel"` typo is fixed.
-   - **Behaviour**: an old op or widget that committed on a cancelled touch now restores.
+3. **D3. A cancelled touch, everywhere.** Moved to [its own plan](2026-12-17-touch-cancel.md),
+   pressure-tested on its own, at the owner's request. The findings above under Touch are its
+   starting point.
 4. **D4. The keyboard.**
    - Recommendation: `interactive-widget=resizes-visual`, so the layout keeps its size.
    - While a text field has focus, a height change of the window is deferred and applied on blur.
@@ -187,12 +180,45 @@ what other path.ux apps see, so it needs the owner's go-ahead under paint/CLAUDE
    - The focused field is brought into the visual viewport by scrolling it inside its own area,
      not by moving the screen, so pointer mapping is untouched.
    - iOS ignores `interactive-widget`, so iOS waits for D7 and stage 6.
-5. **D5. A loaded file under a fixed layout.**
-   - Recommendation: a new file argument, `keepScreen`, distinct from `doScreen:false`. The
-     document loads with `documentReplaced`, `on_fileload` and the context reset as usual, and the
-     file's screen is discarded.
-   - The fixed-layout switch is a start argument, and `makeScreen` applies it to every new
-     Screen, so New keeps it.
+5. **D5. A file keeps a desktop layout and a mobile layout.** Decided by the owner:
+   - Loading uses the slot of the running shell. Saving writes the running shell's screen into its
+     own slot and carries the other slot through unchanged. It never makes a default layout for the
+     other shell: a file saved on the desktop carries a mobile layout only if it already had one,
+     and the other way round.
+   - The slot key is `isMobileUI()` from D1, not the fixed-layout switch.
+   - **How a slot is stored (PT, second pressure test).** Carrying the other slot as a live Screen
+     loses data: loading it drops editors the running shell does not register
+     (ScreenArea.ts:1707-1711), and saving it re-captures UI data from widgets that never started
+     (FrameManager.ts:114, ScreenArea.ts:674). Its raw bytes cannot be copied either, since every
+     file carries a fresh schema (file.ts:37) and a file may be saved in the other format.
+     - So `FileFull` gains `desktopScreen : string` and `mobileScreen : string`. Each holds a
+       self-describing blob: its own schema, version, format and payload. The empty string means
+       no layout.
+     - Only the running slot is decoded into a Screen. The other is held as its string and written
+       back as it was read.
+     - The `FileFull` constructor sets both to the empty string, so an old file, which lacks the
+       fields, reads as empty (binary keeps the constructor's value, struct_intern.ts:1169-1181;
+       JSON skips a missing field, :1691-1696).
+     - The old `screen : abstract(Object)` field stays for reading. An old file's screen loads as
+       the desktop layout. A new file writes it as an `EmptyStruct`.
+     - An older build that opens a new file finds an `EmptyStruct` screen. That is not supported,
+       and the release notes say so.
+   - **Loading with an empty running slot.** The current screen stays: no screen swap and no
+     `afterSTRUCT`. The context reset, `on_fileload` and `completeUpdate` run as usual. This also
+     fixes today's fault where a file saved with `doScreen:false` and opened with `doScreen:true`
+     leaves `appstate.screen` an `EmptyStruct`.
+   - **`doScreen:false`** (paint's checking pass, appstate.ts:272, and most file tests) writes both
+     slots empty, and on load neither sets nor clears the held slot. Only the `doScreen` pass
+     captures it.
+   - **New.** The library gains `clearOtherScreen()`, which empties the held slot. The base
+     `createNewFile` calls it, and so does paint's override (appstate.ts:194-204), which does not
+     call super.
+   - **One hook for every new Screen.** `makeScreen` and `loadFile` (file.ts:209-245, including the
+     `screenClass` swap at :218-228) both call one method, `setupScreen(screen)`, which applies the
+     fixed-layout switch. So Open keeps it as well as New.
+   - **The menu bar.** `ensureMenuBar` (app.ts:510-577) is skipped when the fixed-layout switch is
+     on. A fixed shell builds its own menu, and stage 6's mobile layout would otherwise gain a
+     desktop menu bar.
 6. **D6. A one-finger drag on a tab bar with touch.**
    - Recommendation: it scrolls a bar that overflows, written by hand. Reordering needs a long press
      (500 ms). In a fixed layout the area docker is not built, so tear-out cannot happen.
@@ -211,7 +237,7 @@ what other path.ux apps see, so it needs the owner's go-ahead under paint/CLAUDE
 ## Stages
 
 Work happens on branch `paint-stage-5`, and on a branch of the same name in the path-controller
-submodule, since D2 and D3 change simple_events.ts, toolop.ts and toolstack.ts. Each library fault
+submodule, since D2 changes simple_events.ts, toolop.ts and toolstack.ts. Each library fault
 or change is its own commit, listed in section 9 of the paint implementation plan.
 
 ### Stage 5.1. One mobile switch — todo
@@ -233,19 +259,31 @@ or change is its own commit, listed in section 9 of the paint implementation pla
     with a `Refusal` reason.
   - Dock panels behave as if `panelLayoutEditable` were false.
 - `splitArea` called by app code still works, so a shell builds its layout under the switch.
-- D5's `keepScreen`. The open ops pass it when the switch is on.
+- D5's two screen slots, `clearOtherScreen()`, `setupScreen()` and the skipped `ensureMenuBar`, in
+  the simple framework.
 - Paint: the mobile switch turns the fixed layout on over the current default layout. Stage 6
   replaces that layout. `rebuildKeys` after a load (appstate.ts:286-287) keeps working.
-- Tests: no border, menu or tool changes the layout; New and Open keep the layout and load the
-  document; paint's round-trip tests pass.
+- Tests:
+  - No border, menu or tool changes the layout.
+  - New and Open under the fixed layout keep it and load the document.
+  - A file saved on the desktop keeps a mobile layout it was opened with, byte for byte, even one
+    holding an editor the desktop does not register; it gains none it did not have. The same the
+    other way round.
+  - An old binary file and an old JSON file load their screen as the desktop layout.
+  - A desktop save opened on mobile gives the mobile shell's current layout.
+  - A binary file saved as JSON keeps the carried slot.
+  - New then Save writes the other slot empty.
+  - A `doScreen:false` save opened with `doScreen:true` keeps the current screen.
+  - Mobile-slot unit tests set `cconst.mobile = true` and restore it, since vitest resolves
+    `"auto"` to desktop.
+  - Paint's round-trip tests pass.
 - Docs: documentation/FrameManager.md gets the switch beside the AreaFlags table.
 
-### Stage 5.3. Cancel — todo
+### Stage 5.3. Cancel — moved
 
-- D3, in the library. Unit tests for each path: a pointer-mode op, a non-pointer op, a
-  `pushModal` widget with and without `on_cancel`, a screen tool, `lostpointercapture`.
-- Correct the stale claim in the stage 4 record (:207), library-notes.md:178 and the integration
-  plan (:135).
+- To [its own plan](2026-12-17-touch-cancel.md). Stage 5 does not wait for it: paint's gestures
+  run in pointer mode, where a cancel already restores, and the handover in 5.4 cancels through
+  that path.
 
 ### Stage 5.4. A second finger and the pinch — todo
 
@@ -326,7 +364,7 @@ or change is its own commit, listed in section 9 of the paint implementation pla
 ## Order
 
 - 5.1 first: every later stage reads the switch.
-- 5.3 before 5.4: the handover cancels through the paths 5.3 fixes.
+- The touch-cancel plan is separate and can run before, after or between these stages.
 - 5.2, 5.5, 5.6 and 5.7 depend only on 5.1.
 - 5.8 and 5.9 last.
 - Stage 4's status in the integration plan (:226) still reads todo. Stage 5 depends only on its
@@ -339,7 +377,6 @@ or change is its own commit, listed in section 9 of the paint implementation pla
   recorded reason.
 - With `?mobile=1` in the Pixel 5 project:
   - nothing on the screen changes the layout
-  - a cancelled touch commits nothing
   - a second finger turns a stroke into a pinch, with nothing committed
   - the help picker works by touch
   - the tab bars meet the theme's touch sizes
