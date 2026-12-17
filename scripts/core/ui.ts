@@ -194,7 +194,15 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
   on_disabled() {
     super.on_disabled();
     this._enabled_font = this.font;
-    this.font = "DefaultText";
+    // keeps its own face and size, so it keeps its layout size, and takes the disabled colour
+    const dimmed = this.getDefault("DefaultText") as CSSFont | undefined;
+    if (this._font instanceof CSSFont && dimmed) {
+      const font = this._font.copy();
+      font.color = dimmed.color;
+      this.font = font;
+    } else {
+      this.font = "DefaultText";
+    }
     this._updateFont();
   }
 

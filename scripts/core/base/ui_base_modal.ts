@@ -72,6 +72,10 @@ export function popModal(elem: AnyUIBase): void {
   elem._modaldata = undefined;
 }
 
+/** Matches the css keys that size an element's box, which a disabled widget keeps from its enabled state. */
+const boxSizeKey =
+  /^(border(-(top|right|bottom|left))?(-(width|style))?|padding.*|margin.*|width|height|min-.*|max-.*)$/;
+
 export function updateDisable(elem: AnyUIBase, val: boolean): void {
   if (!!val === !!elem.__disabledState) {
     return;
@@ -101,9 +105,10 @@ export function updateDisable(elem: AnyUIBase, val: boolean): void {
         elem.saneStyle[k] = style[k].genCSS();
       } else if (typeof v === "object") {
         continue;
-      } else {
+      } else if (!boxSizeKey.test(k)) {
         elem.saneStyle[k] = style[k];
       }
+      // a box-size key still reaches getDefault, so a widget drawn on a canvas can draw it
       elem.default_overrides[k] = style[k];
     }
 
