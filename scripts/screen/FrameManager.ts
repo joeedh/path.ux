@@ -13,6 +13,7 @@ import "../widgets/ui_curvewidget";
 import { Vector2, Number2 } from "../path-controller/util/vectormath";
 import { ScreenArea, Area, ScreenAreaAny, AreaAny } from "./ScreenArea";
 import * as FrameManager_ops from "./FrameManager_ops";
+import { ToolTipViewer } from "./tooltip_viewer";
 import * as math from "../path-controller/util/math";
 import type { Menu } from "../menu/menu";
 import { startMenuEventWrangling, setWranglerScreen } from "../menu/wrangler";
@@ -2592,7 +2593,7 @@ export class Screen<
   }
 
   hintPickerTool() {
-    new FrameManager_ops.ToolTipViewer(this).start();
+    new ToolTipViewer(this).start();
   }
 
   removeAreaTool(border?: ScreenBorder) {
