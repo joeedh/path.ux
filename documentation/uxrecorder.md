@@ -28,11 +28,12 @@ model problems to a table with a reason for each (playwright/paint/uxmodel_recor
 - `new Recorder(ctx, { model, families, surfaces, timeout, tracker }).start()` turns the tool
   system's tracking on, sets the input tap, and sets the screen's key probe and the note sink. `stop()` removes all of them, reads the state after an input still
   open, and turns tracking off again unless it was on before.
-- **The input tap** (scripts/uxadapter/input_tap.ts) adds capture listeners on `window` when it is
-  first evaluated. A window runs its capture listeners in the order they were added, and the menu
-  wrangler adds its own when FrameManager loads. A page that records therefore imports the tap
-  before anything else: paint/uxmodel/page.ts does so on its first line. Imported later, the menu
-  wrangler hears a key first, and an Escape that closes a menu is read with the menu already shut.
+- **The input tap** (scripts/uxadapter/input_tap.ts, imported as `path.ux/uxadapter/input_tap`)
+  adds capture listeners on `window` when it is first evaluated. A window runs its capture
+  listeners in the order they were added, and the menu wrangler adds its own when FrameManager
+  loads. A page that records therefore imports the tap before anything else: paint/uxmodel/page.ts
+  does so on its first line. Imported later, the menu wrangler hears a key first, and an Escape
+  that closes a menu is read with the menu already shut.
 - With no recorder running, the library carries three tests of an unset variable: the screen's
   key probe (scripts/screen/key_probe.ts), the path watcher's notification hook
   (`activityOn` in `notifyPathChange`), and the note sink (scripts/uxadapter/notes.ts).

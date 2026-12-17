@@ -29,3 +29,6 @@ export { and, not, or } from "../uxmodel/predicate";
 // the toolstack's activity record, which a page watches while a test drives the app
 export { onToolEvent, setActivityTracking } from "../path-controller/toolsys/activity";
 export type { ToolEvent } from "../path-controller/toolsys/activity";
+// what a canRun reads, which the data API cannot see
+export { ReadRecorder, canRunReads } from "../path-controller/toolsys/read_recorder";
+export type { CanRunReads, ReadRecord } from "../path-controller/toolsys/read_recorder";

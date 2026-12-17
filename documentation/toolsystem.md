@@ -448,7 +448,8 @@ both faults as they behave today.
 
 ### What a canRun reads
 
-`scripts/path-controller/toolsys/read_recorder.ts` records what a piece of code reads. The data
+`scripts/path-controller/toolsys/read_recorder.ts` records what a piece of code reads. An app
+imports it from `path.ux/uxadapter`; the `pathux` barrel does not export it. The data
 API sees only the reads that go through `api.getValue` and `resolvePath`, and a `canRun` reads
 the model directly, so the recorder reads through a proxy instead.
 

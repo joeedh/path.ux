@@ -1,9 +1,11 @@
 // first, so that the recorder hears each input ahead of every listener path.ux and the app add
-import "path.ux/scripts/uxadapter/input_tap.js";
+import "path.ux/uxadapter/input_tap";
 import { toolActivity, type CanRunResult, type ContextLike } from "path.ux";
 import {
+  canRunReads,
   InUseTracker,
   readLive,
+  ReadRecorder,
   readSnapshot,
   Recorder,
   schemaFromJSON,
@@ -12,11 +14,6 @@ import {
   type AdapterContext,
   type SchemaJSON,
 } from "path.ux/uxadapter";
-
-import {
-  ReadRecorder,
-  canRunReads,
-} from "path.ux/scripts/path-controller/toolsys/read_recorder.js";
 
 import { start } from "../app";
 import { setClipboardBackend } from "../core/clipboard";

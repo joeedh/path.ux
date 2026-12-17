@@ -11,6 +11,7 @@
     "./eslint/*": "./buildtools/eslint-rules/*.mjs",
     "./eslint/*.mjs": "./buildtools/eslint-rules/*.mjs",
     "./uxadapter": "./scripts/uxadapter/index.ts",
+    "./uxadapter/input_tap": "./scripts/uxadapter/input_tap.ts",
     "./*": "./*"
   },
   "directories": {
