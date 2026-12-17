@@ -414,6 +414,8 @@ export interface MachineDecl {
   readonly transitions: (p: PathPreds, fact: (name: string) => Term) => readonly TransitionDef[];
   /** The terms each handler writes, by path. */
   readonly writes?: Readonly<Record<string, readonly string[]>>;
+  /** What the machine's gestures do in code its rows cannot state, each with the reason. */
+  readonly unreadable?: readonly string[];
 }
 
 /** An element of a scope that takes pointer input, and the machines that run on it. */

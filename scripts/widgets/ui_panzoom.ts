@@ -6,6 +6,7 @@ import { t } from "../core/theme_schema";
 import { ToolOp, UndoFlags } from "../path-controller/toolsys/toolop";
 import type { ContextLike } from "../path-controller/controller/controller_abstract";
 import { Vector2 } from "../path-controller/util/vectormath";
+import { PinchViewOp, type HandedPointer, type PinchHost } from "./ui_pinch";
 
 export interface PanZoomRect {
   x: number;
@@ -93,6 +94,8 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
 > {
   content: Container<CTX>;
   transform = new PanZoomTransform();
+  // the touch pointers down on the container, at their latest positions
+  private _touches = new Map<number, HandedPointer>();
 
   private _suppressMenu = false;
   private _spaceDown = false;
@@ -125,6 +128,7 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
 
   init() {
     super.init();
+    this._touches.clear();
 
     this.style.overflow = "hidden";
     this.style.position = "relative";
@@ -151,6 +155,9 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
     );
 
     this.addEventListener("pointerdown", (e: PointerEvent) => {
+      if (this._pinchFrom(e)) {
+        return;
+      }
       if (e.button === 1 || e.button === 2 || (e.button === 0 && this._spaceDown)) {
         e.preventDefault();
         e.stopPropagation();
@@ -177,14 +184,22 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
     // The listeners are on window so a held space bar is seen without focus.
     window.addEventListener("keydown", this._onKey);
     window.addEventListener("keyup", this._onKey);
+    for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+      window.addEventListener(type, this._onTouch, { capture: true, passive: true });
+    }
 
     this._updateTransform();
     this.setCSS();
   }
 
   override remove() {
+    // the window listeners that would forget them go with the container
+    this._touches.clear();
     window.removeEventListener("keydown", this._onKey);
     window.removeEventListener("keyup", this._onKey);
+    for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+      window.removeEventListener(type, this._onTouch, { capture: true });
+    }
     super.remove();
   }
 
@@ -229,6 +244,59 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
     this.transform.zoomToRect(rect, r.width, r.height);
     this._updateTransform();
   }
+
+  /** The container as the view a pinch moves, in widget-local pixels. */
+  get pinchHost(): PinchHost {
+    return {
+      getView: () => ({
+        panX: this.transform.pan[0],
+        panY: this.transform.pan[1],
+        zoom: this.transform.scale,
+      }),
+      setView     : (panX, panY, zoom) => this.setTransform(zoom, [panX, panY]),
+      clientToView: (x, y) => {
+        const r = this.getBoundingClientRect();
+        return [x - r.x, y - r.y];
+      },
+    };
+  }
+
+  // a second touch on the container, while the first is down and no modal runs, starts a pinch
+  private _pinchFrom(e: PointerEvent): boolean {
+    if (e.pointerType !== "touch") {
+      return false;
+    }
+    const first = [...this._touches.values()][0];
+    this._touches.set(e.pointerId, {
+      pointerId  : e.pointerId,
+      pointerType: e.pointerType,
+      x          : e.clientX,
+      y          : e.clientY,
+    });
+    const ctx = this.ctx as ContextLike | undefined;
+    const busy = (ctx?.toolstack as { modal_running?: boolean } | undefined)?.modal_running;
+    if (first === undefined || ctx === undefined || busy) {
+      return false;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    void PinchViewOp.start(ctx, this.pinchHost, [first, this._touches.get(e.pointerId)!]);
+    return true;
+  }
+
+  private _onTouch = (event: Event) => {
+    const e = event as PointerEvent;
+    const touch = this._touches.get(e.pointerId);
+    if (touch === undefined) {
+      return;
+    }
+    if (e.type === "pointermove") {
+      touch.x = e.clientX;
+      touch.y = e.clientY;
+    } else {
+      this._touches.delete(e.pointerId);
+    }
+  };
 
   private _local(e: MouseEvent): [number, number] {
     const r = this.getBoundingClientRect();

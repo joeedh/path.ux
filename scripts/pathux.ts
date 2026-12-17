@@ -56,6 +56,7 @@ export * from "./widgets/ui_numsliders";
 export * from "./widgets/ui_lasttool";
 export * from "./widgets/ui_textbox";
 export * from "./widgets/ui_panzoom";
+export * from "./widgets/ui_pinch";
 export * from "./editors/nodeeditor/delegate";
 export * from "./editors/nodeeditor/nodeframe";
 export * from "./editors/nodeeditor/linkcanvas";

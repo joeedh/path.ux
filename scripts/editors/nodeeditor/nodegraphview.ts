@@ -841,7 +841,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       frame.onMoveStart = (f, e) =>
         this.ctx.toolstack.execTool(
           this.ctx,
-          new NodeMoveModalOp(this._dragSet(f, e.shiftKey), e),
+          new NodeMoveModalOp(this._dragSet(f, e.shiftKey), e, this),
           e
         );
       frame.onMoveClick = (f) => this._clickFrame(f);
@@ -1137,7 +1137,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     }
 
     this.linkDrag.update(this._localPoint(e));
-    this.ctx.toolstack.execTool(this.ctx, new LinkDragModalOp(this), e);
+    this.ctx.toolstack.execTool(this.ctx, new LinkDragModalOp(this, e), e);
   }
 
   /**

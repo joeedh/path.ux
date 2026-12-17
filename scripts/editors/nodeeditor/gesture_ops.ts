@@ -4,6 +4,14 @@ import { Vector2 } from "../../path-controller/util/vectormath";
 import { IContextBase } from "../../core/context_base";
 import type { FrameMove, NodeFrame } from "./nodeframe";
 import type { NodeGraphView } from "./nodegraphview";
+import { PinchViewOp } from "../../widgets/ui_pinch";
+
+// where a gesture's own pointer was last seen, for a hand-over to the pinch
+type Seen = { x: number; y: number };
+
+function seenAt(e: PointerEvent | undefined): Seen {
+  return { x: e?.clientX ?? 0, y: e?.clientY ?? 0 };
+}
 
 /** A press that moved less than this in both axes counts as a click. */
 export const CLICK_SLOP_PX = 3;
@@ -44,9 +52,13 @@ export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends To
   private _startX = 0;
   private _startY = 0;
   private _moved = false;
+  private _seen: Seen;
+  private _view: NodeGraphView<CTX> | undefined;
 
-  constructor(frames?: readonly NodeFrame<CTX>[], e?: PointerEvent) {
+  constructor(frames?: readonly NodeFrame<CTX>[], e?: PointerEvent, view?: NodeGraphView<CTX>) {
     super();
+    this._seen = seenAt(e);
+    this._view = view;
     this._frames = frames !== undefined ? [...frames] : [];
     this._bases = this._frames.map((f) => new Vector2(f.node.pos));
     if (e !== undefined) {
@@ -67,7 +79,13 @@ export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends To
     };
   }
 
+  /** A second touch puts the nodes back and pinches the view instead. */
+  on_extrapointerdown(e: PointerEvent) {
+    return PinchViewOp.claimSecondTouch(this, this._seen, e, this._view?.panzoom.pinchHost);
+  }
+
   on_pointermove(e: PointerEvent) {
+    this._seen = seenAt(e);
     const lead = this._frames[0];
     if (lead === undefined) {
       return;
@@ -169,10 +187,12 @@ export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends T
   private _view: NodeGraphView<CTX> | undefined;
   private _start: [number, number] | undefined;
   private _marquee: HTMLDivElement | undefined;
+  private _seen: Seen;
 
   constructor(view?: NodeGraphView<CTX>, e?: PointerEvent) {
     super();
     this._view = view;
+    this._seen = seenAt(e);
     if (view !== undefined && e !== undefined) {
       this._start = localPoint(view, e);
     }
@@ -190,7 +210,13 @@ export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends T
     };
   }
 
+  /** A second touch drops the marquee and pinches the view instead. */
+  on_extrapointerdown(e: PointerEvent) {
+    return PinchViewOp.claimSecondTouch(this, this._seen, e, this._view?.panzoom.pinchHost);
+  }
+
   on_pointermove(e: PointerEvent) {
+    this._seen = seenAt(e);
     const view = this._view;
     const start = this._start;
     if (view === undefined || start === undefined) {
@@ -270,10 +296,12 @@ export class LinkDragModalOp<CTX extends IContextBase = IContextBase> extends To
   ContextLike
 > {
   private _view: NodeGraphView<CTX> | undefined;
+  private _seen: Seen;
 
-  constructor(view?: NodeGraphView<CTX>) {
+  constructor(view?: NodeGraphView<CTX>, e?: PointerEvent) {
     super();
     this._view = view;
+    this._seen = seenAt(e);
   }
 
   static tooldef() {
@@ -288,7 +316,13 @@ export class LinkDragModalOp<CTX extends IContextBase = IContextBase> extends To
     };
   }
 
+  /** A second touch drops the link and pinches the view instead. */
+  on_extrapointerdown(e: PointerEvent) {
+    return PinchViewOp.claimSecondTouch(this, this._seen, e, this._view?.panzoom.pinchHost);
+  }
+
   on_pointermove(e: PointerEvent) {
+    this._seen = seenAt(e);
     const view = this._view;
     if (view !== undefined) {
       view.linkDrag.update(localPoint(view, e));

@@ -279,3 +279,16 @@ describe("keymaps returned in only some states", () => {
     ]);
   });
 });
+
+describe("a machine's unreadable notes", () => {
+  test("go to the side table, each named by its machine", () => {
+    const decl = {
+      ...goodDeclarations(),
+      machines: [
+        { id: "drag", initial: "idle", transitions: () => [], unreadable: ["a second finger"] },
+      ],
+    };
+    const { side } = buildModel(appRead(), decl, new DeclarationCheck());
+    expect(side.unreadable).toContainEqual({ where: "the machine drag", why: "a second finger" });
+  });
+});

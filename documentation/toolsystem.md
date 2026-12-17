@@ -8,6 +8,7 @@
   - [Context](#context)
   - [Undo](#undo)
   - [Modal tools](#modal-tools)
+    - [A second pointer](#a-second-pointer)
   - [tooldef()](#tooldef)
   - [Tool Properties](#tool-properties)
   - [History authorization](#history-authorization)
@@ -281,6 +282,29 @@ receives pointer and key events until it calls `modalEnd`.
   undo it under the ops pushed after it, which may depend on it, so there is no safe general
   fix. Keep a modal op from pushing anything until it ends, or commit through a separate op
   after `modalEnd`, as the gestures in the node editor do.
+
+### A second pointer
+
+A modal op started with a pointer event holds that pointer alone: only its own pointer's events
+reach `on_pointermove`, `on_pointerup` and `on_pointercancel`. Any other pointer is offered to
+the op before the page hears it:
+
+- `on_extrapointerdown(e)` hears another pointer's press first. A window listener in the
+  capture phase delivers it, so a widget that stops the event does not hide it. Returning true
+  claims the pointer: it is captured to the op, and the press goes no further. Returning false
+  (or leaving the method out) lets the press through to the page as before.
+- A claimed pointer's moves go to `on_extrapointermove`, and its release or cancel to
+  `on_extrapointerup`, with the event's own type.
+
+`ToolStack.handOver(ctx, from, next, pointers)` swaps one modal op for another without letting
+go of the pointers. `from` ends as cancelled, so its undo runs, and `next` starts once that
+undo is done, holding `pointers[0]` as its own and the rest as already claimed. If a finger
+lifts in the gap, nothing starts and both pointers are released. It answers whether `next` is
+running.
+
+`PinchViewOp` (`panzoom.pinch`, in `scripts/widgets/ui_pinch.ts`) is the reference: a host
+with `getView` and `setView` is panned by the two pointers' centroid and zoomed by their
+spread. `PanZoomContainer` starts it for a second touch.
 
 ## tooldef()
 

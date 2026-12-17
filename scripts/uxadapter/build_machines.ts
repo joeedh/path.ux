@@ -74,6 +74,9 @@ export function addMachines(
     );
     model.addMachine(machine(m.id, m.initial, transitions, m.live?.(p), writes));
     record(side, `machine:${m.id}`, "declared", owner);
+    for (const why of m.unreadable ?? []) {
+      side.unreadable.push({ where: owner, why });
+    }
     if (!placed.has(m.id)) {
       check.fail(`${owner} is declared, and no surface runs it`);
     }

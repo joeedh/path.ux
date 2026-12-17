@@ -86,7 +86,10 @@ export interface SideTables {
   readonly enumValues: Record<string, Record<string, number>>;
   /** Facts the language could not hold, each with an example from the app. */
   readonly unfit: { fact: string; example: string; why: string }[];
-  /** Menu entries and other data the adapter could not read without running code. */
+  /**
+   * Menu entries, machines' gestures and other things the adapter could not read without running
+   * code.
+   */
   readonly unreadable: { where: string; why: string }[];
   /** What the adapter found wrong or incomplete, apart from the model's own problems. */
   readonly issues: string[];
