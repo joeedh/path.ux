@@ -411,3 +411,7 @@ everywhere else; the defaults below draw the tabs exactly as before the touch ke
 
 The two flags take a boolean or a string, and a string counts as true only when it says `"true"`.
 Centring applies to horizontal bars only; a vertical bar keeps its labels where they were.
+
+On touch, one finger scrolls a bar whose tabs overflow, a tap opens a tab, and a long press
+(500 ms) starts dragging it to a new place. A mouse or pen still opens a tab and starts its drag on
+the press.

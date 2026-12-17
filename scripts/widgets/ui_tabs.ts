@@ -8,7 +8,8 @@ import { ColumnFrame } from "../core/ui_containers";
 import { keymap } from "../path-controller/util/events";
 import { IContextBase } from "../core/context_base";
 import { UIBase, iconmanager, loadUIData, saveUIData } from "../core/ui_base";
-import { themeFlag } from "./tab_theme";
+import { TOUCH_KEYS, closeHitAt, themeFlag } from "./tab_theme";
+import { TouchTabGesture, touchTabDown } from "./tab_touch";
 import { Icons } from "../icon_enum";
 import { CSSFont } from "../core/cssfont";
 import { Number2, Vector2 } from "../util/vectormath";
@@ -22,15 +23,6 @@ interface CloseRect {
 
 export let tab_idgen = 1;
 const debug = false;
-
-/** The tabs record's keys for touch sizes, which a change to lays the bar out again. */
-const TOUCH_KEYS = [
-  "TabMinHeight",
-  "TabSidePadding",
-  "TabStrokeWidth",
-  "TabCloseHitPadding",
-  "TabActiveText",
-];
 
 function getpx(css: string): number {
   return parseFloat(css.trim().replace("px", ""));
@@ -812,6 +804,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
   _tabToolTip?: string;
   /** Whether the last layout raised the tabs to `TabMinHeight`, so labels and icons centre. */
   _centred = false;
+  /** The finger on the bar, until it scrolls, taps or long-presses. */
+  _touchGesture?: TouchTabGesture;
 
   constructor() {
     super();
@@ -873,6 +867,10 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
 
     this.canvas.addEventListener("pointerup", (e: Event) => {
       this.on_pointerup(e as PointerEvent);
+    });
+
+    this.canvas.addEventListener("pointercancel", () => {
+      this._cancelTouch();
     });
 
     // Suppress browser's native context menu — we route right-click into a
@@ -1019,21 +1017,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
 
   /** Finds the tab whose close-X hit-test contains the given canvas-space coords. */
   _findCloseHit(mx: number, my: number): TabItem<CTX> | undefined {
-    const p = (this.getDefault("TabCloseHitPadding", undefined, 0) as number) * this.getDPI();
-
-    for (const tab of this.tabs) {
-      const c = tab.closeRect;
-      if (!c) continue;
-      //the padding stops at the tab's own edges, so a press on the next tab opens that tab
-      const left = Math.max(c.x - p, tab.pos[0]);
-      const right = Math.min(c.x + c.w + p, tab.pos[0] + tab.size[0]);
-      const top = Math.max(c.y - p, tab.pos[1]);
-      const bottom = Math.min(c.y + c.h + p, tab.pos[1] + tab.size[1]);
-      if (mx >= left && mx <= right && my >= top && my <= bottom) {
-        return tab;
-      }
-    }
-    return undefined;
+    const pad = (this.getDefault("TabCloseHitPadding", undefined, 0) as number) * this.getDPI();
+    return closeHitAt(this.tabs, mx, my, pad);
   }
 
   _doContextMenu(e: PointerEvent) {
@@ -1046,7 +1031,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     e.stopPropagation();
   }
 
-  _doclick(e: PointerEvent) {
+  /** Opens the tab under `e`, and with `allowMove` starts dragging it if tabs are movable. */
+  _doclick(e: PointerEvent, allowMove = true) {
     this._domouse(e);
 
     if (e.defaultPrevented) {
@@ -1095,7 +1081,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     if (ht !== undefined && this.tool === undefined) {
       this.setActive(ht, pointerActe);
 
-      if (this.movableTabs && !pointerActe.defaultPrevented) {
+      if (allowMove && this.movableTabs && !pointerActe.defaultPrevented) {
         this._startMove(ht, e);
       }
 
@@ -1105,6 +1091,10 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
   }
 
   on_pointerdown(e: PointerEvent) {
+    if (e.pointerType === "touch" && e.button === 0) {
+      this._touchDown(e);
+      return;
+    }
     if (e.button === 2) {
       if (!this._startPan(e)) {
         this._doContextMenu(e);
@@ -1114,7 +1104,30 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     this._doclick(e);
   }
 
+  /** A finger on the bar; see {@link touchTabDown}. */
+  _touchDown(e: PointerEvent) {
+    this._cancelTouch();
+    this._doelement(e, ...this._canvasCoords(e));
+    this._touchGesture = touchTabDown(this, e);
+  }
+
+  remove(trigger_on_destroy = true) {
+    this._cancelTouch();
+    super.remove(trigger_on_destroy);
+  }
+
+  /** Ends a finger's gesture with nothing coming of it. */
+  _cancelTouch() {
+    this._touchGesture?.cancel();
+    this._touchGesture = undefined;
+  }
+
   on_pointermove(e: PointerEvent) {
+    if (this._touchGesture?.move(e)) {
+      e.preventDefault();
+      return;
+    }
+
     if (this._panMove(e)) {
       return;
     }
@@ -1126,6 +1139,10 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
   }
 
   on_pointerup(e: PointerEvent) {
+    if (this._touchGesture?.up(e)) {
+      return;
+    }
+
     const pan = this._pan;
 
     if (e.pointerId !== pan?.pointerId) {
@@ -1241,6 +1258,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
 
     if (e.type === "touchstart" || this._swipe === undefined) {
       this._ensureNoModal();
+      this._cancelTouch();
       this._swipe = along;
 
       if (this.maxScroll > 0) {
