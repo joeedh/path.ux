@@ -678,6 +678,9 @@ const theme = {
       color  : "rgba(0,0,0, 1)",
     }),
     "background-color"  : "rgba(222,222,222, 1)",
+    iconPaddingRight    : 2,
+    overflow            : "unset",
+    overflowY           : "unset",
   },
 
   textbox: {

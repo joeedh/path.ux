@@ -7,7 +7,8 @@ import * as events from "../path-controller/util/events";
 import { ColumnFrame } from "../core/ui_containers";
 import { keymap } from "../path-controller/util/events";
 import { IContextBase } from "../core/context_base";
-import { UIBase, iconmanager, loadUIData, measureText, saveUIData } from "../core/ui_base";
+import { UIBase, iconmanager, loadUIData, saveUIData } from "../core/ui_base";
+import { themeFlag } from "./tab_theme";
 import { Icons } from "../icon_enum";
 import { CSSFont } from "../core/cssfont";
 import { Number2, Vector2 } from "../util/vectormath";
@@ -240,6 +241,8 @@ export class TabItem<CTX extends IContextBase = IContextBase> extends UIBase<
   dom: HTMLDivElement | undefined;
   extra: HTMLElement | undefined;
   extraSize: number | undefined;
+  /** The label's width in device pixels, as the last layout measured it for drawing too. */
+  textWidth = 0;
 
   size: Vector2;
   pos: Vector2;
@@ -1740,7 +1743,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
         makeTabWatcher(tab);
       }
 
-      let w = g.measureText(tab.name).width;
+      tab.textWidth = g.measureText(tab.name).width;
+      let w = tab.textWidth;
 
       if (tab.extra) {
         w += tab.extraSize || tab.extra.getClientRects()[0].width;
@@ -1861,7 +1865,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     this.tabs.active = tab;
 
     if (update) {
-      if (!isMobileUI() && this.getDefault("focus-on-tab-click")) {
+      if (!isMobileUI() && themeFlag(this.getDefault("focus-on-tab-click"), false)) {
         // @ts-ignore for focusVisible
         tab.focus({ preventScroll: true, focusVisible: false });
       }
@@ -1931,16 +1935,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       const y = tab.pos[1];
       const w = tab.size[0];
       const h = tab.size[1];
-      //let tw = g.measureText(tab.name).width;
-      // XXX fix me after fixing onchange
-      const tw = measureText<CTX>(
-        this as unknown as UIBase<CTX>,
-        tab.name,
-        this.canvas,
-        g,
-        tsize,
-        font
-      ).width;
+      const tw = tab.textWidth;
 
       //on a vertical bar the label is drawn rotated, in a frame whose origin is the row —
       //`x` is then the row offset and reaches the drawing through that frame, not through
@@ -1973,7 +1968,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       }
 
       if (tab.icon !== undefined) {
-        const paddingRight = tab.getDefault("iconPaddingRight", undefined, 2) as number;
+        const paddingRight = this.getDefault("iconPaddingRight", undefined, 2) as number;
 
         iconmanager.canvasDraw(
           this as unknown as UIBase,
@@ -2028,15 +2023,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       const y = tab.pos[1];
       let w = tab.size[0];
       let h = tab.size[1];
-      //let tw = g.measureText(tab.name).width;
-      const tw = measureText(
-        this as unknown as UIBase,
-        tab.name,
-        this.canvas,
-        g,
-        tsize,
-        font
-      ).width;
+      const tw = tab.textWidth;
 
       if (this.horiz) {
         h += 2;
@@ -2181,6 +2168,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     key += this.getDefault("TabStrokeStyle1");
     key += this.getDefault("TabStrokeStyle2");
     key += this.getDefault("TabHighlight");
+    key += this.getDefault("TabPadding");
+    key += this.getDefault("iconPaddingRight");
     key += JSON.stringify(this.getDefault("TabText"));
     key += this.tabFontScale;
 

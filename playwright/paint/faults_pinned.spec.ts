@@ -534,15 +534,21 @@ test("FAULT: a zoom key on a canvas not yet drawn zooms about its corner", async
             if (canvas !== undefined && view?.canvas.isConnected === true) {
               const rect = view.canvas.getBoundingClientRect();
               const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
-              // the screen sends keys to the area its last mouse move was over
-              document.elementFromPoint(x, y)?.dispatchEvent(
-                new MouseEvent("mousemove", {
-                  clientX : x,
-                  clientY : y,
-                  bubbles : true,
-                  composed: true,
-                })
-              );
+              // the screen sends keys to the area the mouse last went over; the point is
+              // looked up through shadow roots, since the screen's host hides the area
+              let target = document.elementFromPoint(x, y);
+              while (target?.shadowRoot) {
+                const inner = target.shadowRoot.elementFromPoint(x, y);
+                if (inner === null || inner === target) {
+                  break;
+                }
+                target = inner;
+              }
+              for (const type of ["mouseover", "mousemove"]) {
+                target?.dispatchEvent(
+                  new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, composed: true })
+                );
+              }
               if (screen.sareas.active?.area === canvas) {
                 const width = view.width;
                 const before = [canvas.panX, canvas.panY, canvas.zoom];

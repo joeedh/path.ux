@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 
 import { expect, nextFrames, openApp, screenPasses, test } from "./app";
-import { openRows } from "./uxmodel_dom";
+import { brushFieldAt, openRows } from "./uxmodel_dom";
 
 // F5: the tool keys sit on the screen keymap, which the library tries after the area's own keys.
 // A focused text field still takes every key, and an open menu still takes its own keys
@@ -43,6 +43,53 @@ test("a key typed in a layer's name field goes to the field", async ({ page }) =
   await expect
     .poll(() => page.evaluate(() => (window as unknown as KeysWindow).C.doc.layers[0].name))
     .toBe("v]sb");
+});
+
+// Tabs no longer take the focus on a click (stage 5.7), so the focus a field had must still go when
+// a tab switch takes its pane away; a field that kept it would leave the screen's keys dead
+test("a key after switching away from a tab with a focused field reaches the tools", async ({
+  page,
+}) => {
+  await openApp(page);
+  const field = await brushFieldAt(page, "name");
+  await page.mouse.click(field.x, field.y);
+  await nextFrames(page);
+  const focused = () =>
+    page.evaluate(() => {
+      let active = document.activeElement;
+      while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement;
+      }
+      return active?.tagName;
+    });
+  expect(await focused()).toBe("INPUT");
+  const documentTab = await page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    type Tab = { name: string; pos: number[]; size: number[] };
+    type Bar = Element & { tabs: Tab[]; canvas: HTMLCanvasElement; getDPI(): number };
+    const bar = all(document).find(
+      (el) => el.tagName === "TABBAR-X" && (el as Bar).tabs.some((t) => t.name === "Document")
+    ) as Bar;
+    const tab = bar.tabs.find((t) => t.name === "Document")!;
+    const r = bar.canvas.getBoundingClientRect();
+    const dpi = bar.getDPI();
+    return {
+      x: r.x + (tab.pos[0] + tab.size[0] / 2) / dpi,
+      y: r.y + (tab.pos[1] + tab.size[1] / 2) / dpi,
+    };
+  });
+  await page.mouse.click(documentTab.x, documentTab.y);
+  await screenPasses(page);
+  expect(await focused()).not.toBe("INPUT");
+
+  const before = await tools(page);
+  await page.keyboard.press("]");
+  await screenPasses(page);
+  expect((await tools(page)).radius).toBeGreaterThan(before.radius);
 });
 
 // With a menu open a screen key runs as it does with none: the library's Ctrl+Z always did, and

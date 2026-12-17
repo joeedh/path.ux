@@ -228,7 +228,7 @@ debugging.
 Programmatic:
 
 ```ts
-screen.splitArea(sarea, 0.5, true); //split at t, horiz=rows
+screen.splitArea(sarea, 0.5, true); //split at t, horiz=rows; a 4th arg of true activates the new area
 screen.collapseArea(sarea); //merge into a neighbor
 screen.removeArea(sarea); //remove outright
 screen.replaceArea(dst, src); //swap a tile in place

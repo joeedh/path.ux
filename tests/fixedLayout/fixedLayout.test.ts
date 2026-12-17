@@ -4,6 +4,7 @@ import { modalstack } from "../../scripts/path-controller/util/simple_events";
 import { setRefusalReporter } from "../../scripts/path-controller/toolsys/refusal";
 import { FIXED_LAYOUT_REASON } from "../../scripts/screen/fixed_layout";
 import type { Area } from "../../scripts/screen/ScreenArea";
+import { SplitTool } from "../../scripts/screen/FrameManager_ops";
 import type { AppState } from "../../scripts/simple/app";
 
 // Under the fixedLayout start argument nothing on the screen changes the layout, while code
@@ -99,5 +100,49 @@ describe("without it", () => {
     screen.splitTool();
     expect(modalstack).toHaveLength(1);
     expect(refusals).toEqual([]);
+  });
+});
+
+describe("a split", () => {
+  /** Counts the focus and blur calls each area of the screen hears. */
+  function watchFocus(state: AppState) {
+    const calls: string[] = [];
+    for (const sarea of state.screen!.sareas) {
+      const area = sarea.area!;
+      area.on_area_focus = () => calls.push("focus");
+      area.on_area_blur = () => calls.push("blur");
+    }
+    return calls;
+  }
+
+  test("made by the user makes the new area the active one, so it takes the keys at once", () => {
+    const state = startApp(false);
+    const screen = state.screen!;
+    const first = screen.sareas[0];
+    screen.sareas.active = first;
+    const calls = watchFocus(state);
+
+    const tool = new SplitTool(screen);
+    tool.start();
+    Object.assign(tool, { sarea: first, t: 0.5, horiz: false });
+    tool.finish();
+
+    const added = screen.sareas.find((sarea) => sarea !== first);
+    expect(added).toBeDefined();
+    expect(screen.sareas.active).toBe(added);
+    expect(calls).toContain("blur");
+  });
+
+  test("made by code leaves the active area alone", () => {
+    const state = startApp(false);
+    const screen = state.screen!;
+    const first = screen.sareas[0];
+    screen.sareas.active = first;
+    const calls = watchFocus(state);
+
+    const added = screen.splitArea(first, 0.5, false);
+    expect(added).not.toBe(first);
+    expect(screen.sareas.active).toBe(first);
+    expect(calls).toEqual([]);
   });
 });

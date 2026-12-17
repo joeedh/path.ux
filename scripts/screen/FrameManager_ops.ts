@@ -411,7 +411,7 @@ export class SplitTool<CTX extends IContextBase = IContextBase> extends ToolBase
     const screen = this.screen;
     const t = this.t;
 
-    screen.splitArea(sarea, t, this.horiz);
+    screen.splitArea(sarea, t, this.horiz, true);
     screen._internalRegenAll();
   }
 
@@ -695,7 +695,7 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
 
     const t = b.t;
 
-    screen.splitArea(dst, t, b.horiz as boolean);
+    screen.splitArea(dst, t, b.horiz as boolean, true);
 
     screen._internalRegenAll();
   }

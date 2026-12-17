@@ -1469,7 +1469,11 @@ export class Screen<
     return this;
   }
 
-  splitArea(sarea: ScreenAreaAny, t = 0.5, horiz = true) {
+  /**
+   * Splits `sarea` at `t` and returns the new area. A split the user makes passes `activate`, so
+   * the new area takes the keys at once; a split from code leaves the active area alone.
+   */
+  splitArea(sarea: ScreenAreaAny, t = 0.5, horiz = true, activate = false) {
     const w = sarea.size[0];
     const h = sarea.size[1];
     let s1;
@@ -1517,6 +1521,13 @@ export class Screen<
 
     //XXX not sure if this is right place to do this or really necassary
     if (s2.area !== undefined) s2.area.onadd();
+
+    const old = this.sareas.active;
+    if (activate && old !== s2) {
+      old?.area?.on_area_blur();
+      s2.area?.on_area_focus();
+      this.sareas.active = s2;
+    }
 
     return s2;
   }
