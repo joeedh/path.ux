@@ -191,6 +191,14 @@ Notes:
   geometry.
 - `startEvents(() => ctx.screen)` (called by `listen()`) installs the
   global `keydown` hotkey handler; see [Keymaps](#keymaps-and-key-events).
+- In a touch shell (`isMobileUI()`), while a text field has focus, a
+  full-window screen keeps its height when the window gets shorter,
+  which is what an on-screen keyboard does. The new height is applied
+  once the field loses the focus; a taller window is applied at once. A
+  change of width is applied at once. The focused field is scrolled
+  above the keyboard inside its own area (`keyboard_viewport.ts`). An
+  app pairs this with `interactive-widget=resizes-visual` in its viewport
+  meta tag.
 - `screen.mergeGlobalCSS(cssTextOrSheet)` merges rules into the style
   sheet that every widget shadow root copies.
 - With the `simple` framework all of this is `new AppState(...).start()`.

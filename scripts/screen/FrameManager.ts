@@ -14,6 +14,7 @@ import { Vector2, Number2 } from "../path-controller/util/vectormath";
 import { ScreenArea, Area, ScreenAreaAny, AreaAny } from "./ScreenArea";
 import * as FrameManager_ops from "./FrameManager_ops";
 import { ToolTipViewer } from "./tooltip_viewer";
+import { KeyboardViewport } from "./keyboard_viewport";
 import * as math from "../path-controller/util/math";
 import type { Menu } from "../menu/menu";
 import { startMenuEventWrangling, setWranglerScreen } from "../menu/wrangler";
@@ -167,6 +168,8 @@ export class Screen<
   _aabb: [Vector2, Vector2];
   listen_timer?: any;
   _last_ckey1?: string;
+  // holds the screen's height while an on-screen keyboard is up (D4)
+  private _keyboard = new KeyboardViewport();
   _update_gen?: Generator<void>;
   _last_scrollstyle_key?: string;
   _debug_overlay?: HTMLElement;
@@ -738,6 +741,7 @@ export class Screen<
   }
 
   unlisten() {
+    this._keyboard.unlisten();
     if (this.listen_timer !== undefined) {
       window.clearInterval(this.listen_timer);
       this.listen_timer = undefined;
@@ -797,6 +801,8 @@ export class Screen<
       const s = cconst.DEBUG.customWindowSize as unknown as any;
       width = s.width as number;
       height = s.height as number;
+    } else {
+      [width, height] = this._keyboard.sizeFor(width, height);
     }
 
     const key = this._calcSizeKey(width, height, 0 /*ox*/, 0 /*oy*/, devicePixelRatio, scale);
@@ -828,6 +834,11 @@ export class Screen<
     }
 
     this._do_updateSize = args.updateSize !== undefined ? args.updateSize : true;
+    this._keyboard.listen(() => {
+      if (this._do_updateSize) {
+        this.updateSize();
+      }
+    });
 
     this.listen_timer = window.setInterval(() => {
       if (this.isDead()) {

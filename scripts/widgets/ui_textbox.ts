@@ -79,6 +79,8 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     this.dom.style["margin"] = margin + "px";
 
     this.dom.setAttribute("type", "textbox");
+    // an on-screen keyboard's enter key ends the edit, as Enter does
+    this.dom.enterKeyHint = "done";
     this.dom.onchange = (e: Event) => {
       this._markEdited();
       this._change(this.dom.value);
@@ -426,6 +428,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     }
 
     this._modelText = undefined;
+    // a number field asks an on-screen keyboard for digits, unless it is written in hex or binary
+    const decimal = is_num && prop.radix !== 2 && prop.radix !== 16;
+    this.dom.inputMode = decimal ? "decimal" : "text";
     if (is_num) {
       const is_int = prop.type === PropTypes.INT;
 
