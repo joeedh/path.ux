@@ -240,7 +240,10 @@ Work happens on branch `paint-stage-5`, and on a branch of the same name in the 
 submodule, since D2 changes simple_events.ts, toolop.ts and toolstack.ts. Each library fault
 or change is its own commit, listed in section 9 of the paint implementation plan.
 
-### Stage 5.1. One mobile switch — todo
+### Stage 5.1. One mobile switch — done
+
+Commits dc922570 (the switch), 33e82f0f (a theme-lookup fault), 341e0fa3 (the dev server's query
+string) and 43d10389 (paint's shell choice).
 
 - D1: `cconst.mobile`, `isMobileUI()`, the callers, `addHelpPickers`, the theme before the icons,
   `mobileTextSizeMultiplier` deleted.
