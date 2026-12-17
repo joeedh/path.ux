@@ -147,5 +147,11 @@ it.
 tip shows a second box around its bordered text (desktop and touch alike).
 ToolTip.show sets the popup's background to transparent, and the next setCSS
 undoes it.
-[ ]: stage 5.7 of documentation/plans/2026-12-17-paint-app-stage-5.md, the tab
+[x]: stage 5.7 of documentation/plans/2026-12-17-paint-app-stage-5.md, the tab
 widget on touch, is not done.
+[ ]: the tab bar's stroke `lineWidth` (`TabStrokeWidth`) is in device pixels, unscaled by
+dpi. Scaling it changes the desktop at a ratio of 1.25, so it waits for an owner decision
+(stage 5.7 of documentation/plans/2026-12-17-paint-app-stage-5.md).
+[ ]: scripts/widgets/ui_tabs.ts is about 77 KB, past the 35 KB limit. Split it: TabBar,
+TabContainer, TabItem and ModalTabMove each into a module of their own, beside tab_theme.ts and
+tab_touch.ts.

@@ -3,7 +3,7 @@
 Stage 5 of [the integration plan](2026-12-04-paint-app-integration.md#stage-5-what-the-mobile-shell-needs-from-pathux--todo).
 It makes the library ready for a touch shell. The shell itself is stage 6, which gets its own plan.
 
-Status: **done except 5.7 (the tab widget), which is still todo.** The owner decided D1 to D8 on 2026-12-17: D5 as changed below,
+Status: **done.** The owner decided D1 to D8 on 2026-12-17: D5 as changed below,
 D3 moved to [its own plan](2026-12-17-touch-cancel.md), the rest as recommended.
 
 - Written 2026-12-17 from three read-only surveys: touch input; the mobile switch, help picker and
@@ -344,7 +344,8 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.6. The keyboard and the viewport — done
 
-- Commit: 6d60f046. The owner's check on an Android device is still to do.
+- Commit: 6d60f046. Pending: the owner checks the on-screen keyboard on an Android phone after
+  the merge.
 
 - D4 in `FrameManager`: a `visualViewport` listener, the deferred height change, the field
   scrolled into view inside its area.
@@ -353,7 +354,30 @@ string) and 43d10389 (paint's shell choice).
 - Tests: unit tests with a stubbed `visualViewport`, for a height change while focused, applied on
   blur, and a width change applied at once. The owner checks an Android device by hand.
 
-### Stage 5.7. The tab widget — todo
+### Stage 5.7. The tab widget — done
+
+- Commits (as of the 2026-12-17 squash; rewritten by any later squash):
+  - 88b4c8d0: the sizes view pins each tab bar's tab rectangles
+  - fae928f4: the four faults (`focus-on-tab-click` is the behaviour change)
+  - d9ad772a: the touch theme keys, the centring, and a close-X hit box that stops at its tab
+  - 2bbc2cbf: D6, in scripts/widgets/tab_touch.ts; any second finger ends a pending press
+  - 54d0321f: paint's `_mobile` tab values, and the tab spec in Mobile Chrome
+- The Properties editor now gives its tab bar the pane's width (`maxExtent`), so on a phone its
+  tabs scroll within the pane instead of running off its edge. This holds on the desktop too: a
+  Properties pane dragged narrower than its tabs scrolls them. At the default layout the desktop
+  sizes view is unchanged.
+- A consequence of the focus fix: a freshly split area stopped becoming the active area, since
+  the focus its tab took used to do that. The owner decided on 2026-12-17 that a split, by the
+  user or from code, makes the new area active, so `splitArea` now does it (with the focus fix's
+  commit). One fault pin relied on the old path and now sends its own `mouseover`
+  (documentation/debugging.md).
+- The owner also approved fixing the tooltip's second box (its own commit, "A tooltip draws one
+  box, on the desktop and on touch"), recorded in section 9 of the implementation plan.
+- The phone layout clips: the Properties pane is narrower than its tabs and some of its labels.
+  The owner accepted the clipping until stage 6, which builds the touch shell's own layout.
+- Centring applies to horizontal bars only. Vertical bars keep their labels where they were.
+- `TabActiveText` defaults to `""`, which means `TabText`'s colour, so an app that recolours
+  `TabText` keeps one colour for both.
 
 - First, pin today's geometry: tab rectangles go into the sizes view for every tab bar, read from
   the widget's layout rather than the canvas.
@@ -377,7 +401,7 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.8. Mobile Playwright projects — done
 
-- Commit: 4ff466a9. It matches pinch.spec.ts and help_picker.spec.ts; the tab specs join it with
+- Commit: 4ff466a9. It matches pinch.spec.ts and help_picker.spec.ts; tabs.spec.ts joined it in
   5.7.
 
 - Turn on `Mobile Chrome` (Pixel 5), with a `testMatch` for the specs written for touch in 5.2 to
@@ -411,7 +435,8 @@ string) and 43d10389 (paint's shell choice).
   - a second finger turns a stroke into a pinch, with nothing committed
   - the help picker works by touch
   - the tab bars meet the theme's touch sizes
-- The owner has checked the keyboard on an Android device.
+- The owner has checked the keyboard on an Android device. Pending: the owner does this after the
+  merge.
 
 ## Left out
 
