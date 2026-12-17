@@ -39,7 +39,12 @@ export function _doMobileDefault(
     }
   }
 
-  if (ok && ((theme.base as ThemeRecord).mobileSizeMultiplier as number)) {
+  // a missing key stays undefined, so the caller's fallback still applies
+  if (
+    ok &&
+    typeof val === "number" &&
+    ((theme.base as ThemeRecord).mobileSizeMultiplier as number)
+  ) {
     val = (val as number) * ((theme.base as ThemeRecord).mobileSizeMultiplier as number);
   }
 

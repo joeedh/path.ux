@@ -45,6 +45,13 @@ describe("the library reads the switch", () => {
     expect(_doMobileDefault(elem, "TabPadding", 0, record)).toBe(20);
   });
 
+  test("a missing key stays missing under the switch, so a fallback still applies", () => {
+    cconst.mobile = true;
+    (theme.base as ThemeRecord).mobileSizeMultiplier = 2;
+    expect(_doMobileDefault(elem, "border-width", undefined, {})).toBeUndefined();
+    expect(_doMobileDefault(elem, "border-width", 1, {})).toBe(2);
+  });
+
   test("an icon manager built under the switch scales its draw size by the theme", () => {
     (theme.base as ThemeRecord).mobileSizeMultiplier = 2;
     cconst.mobile = false;
