@@ -3,6 +3,8 @@
 - [FrameManager: Screens, Areas, and Dockable Panels](#framemanager-screens-areas-and-dockable-panels)
   - [Defining an editor](#defining-an-editor)
     - [AreaFlags](#areaflags)
+    - [A fixed layout](#a-fixed-layout)
+    - [Two layouts in one file](#two-layouts-in-one-file)
     - [Size constraints](#size-constraints)
     - [Lifecycle hooks](#lifecycle-hooks)
   - [Setting up a screen](#setting-up-a-screen)
@@ -102,6 +104,37 @@ which drives the switcher tab bar's `+` menu, serialization by
 | `NO_SWITCHER`            | `makeHeader` omits the editor tab bar                       |
 | `NO_HEADER_CONTEXT_MENU` | No right-click split/collapse menu on the header            |
 | `NO_COLLAPSE`            | The tile's borders refuse to collapse/merge it away         |
+
+### A fixed layout
+
+Every flag above is per area. `Screen.fixedLayout` locks the whole screen. A simple app turns
+it on with the `fixedLayout` start argument, and `AppState.setupScreen` applies it to every
+screen that `makeScreen` builds or a file loads. While it is on:
+
+- `isBorderMovable` answers false for every border, which also silences the border menu.
+- `makeHeader` builds no tab bar and binds no header menu, as `NO_SWITCHER` and
+  `NO_HEADER_CONTEXT_MENU` do. `Area.layoutFixed` reads the switch.
+- `collapseArea`, `floatArea`, `AreaDocker.detach` and the screen's split, remove, drag,
+  move-attach and resize tools refuse. Each reports the reason through the refusal reporter.
+- Dock panels act as if `panelLayoutEditable` were false.
+- `splitArea` called by code still splits, so an app builds its layout under the switch.
+- The simple app adds no menu bar, since a fixed shell builds its own.
+
+### Two layouts in one file
+
+A simple app's file keeps a desktop layout and a touch layout, chosen by `isMobileUI()`.
+
+- Loading takes the running shell's layout. A file with none for it keeps the current screen;
+  its areas still hear `on_fileload`.
+- Saving writes the running shell's screen into its own slot and writes the other slot back as
+  it was read, held as a string in `AppState.otherScreen`. A save never makes a layout for the
+  other shell. New empties the held slot through `clearOtherScreen()`.
+- Each slot is a self-describing string with its own schema, version and format, so it survives
+  being carried by a build that does not register its editors, or by a file saved in the other
+  format.
+- A file from before the slots has one screen. It loads as the desktop layout.
+- A file saved without `doScreen` writes both slots empty, and loading one without `doScreen`
+  leaves the held slot alone.
 
 ### Size constraints
 

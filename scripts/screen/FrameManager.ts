@@ -59,6 +59,7 @@ import { IContextBase } from "../core/context_base";
 import { StructReader } from "../util/nstructjs";
 import { IAreaConstructor } from "./area_base";
 import "./AreaDocker";
+import { refuseLayoutChange } from "./fixed_layout";
 
 const list = Array.from;
 
@@ -128,6 +129,12 @@ export class Screen<
   _do_updateSize: boolean;
   _resize_callbacks: ((size: Vector2) => void)[];
   allBordersMovable: boolean;
+  /**
+   * Locks the layout: no border moves, no header menu or area tab bar is built, and every tool
+   * that splits, joins, drags, floats or detaches an area is refused. `splitArea` called by code
+   * still works, so an app builds its layout under the lock. See documentation/FrameManager.md.
+   */
+  fixedLayout = false;
   needsBorderRegen: boolean;
   _popup_safe: number;
   testAllKeyMaps: boolean;
@@ -1404,6 +1411,10 @@ export class Screen<
 
   /** merges sarea into the screen area opposite to sarea*/
   collapseArea(sarea: ScreenAreaAny, border?: ScreenBorder) {
+    if (refuseLayoutChange(this)) {
+      return;
+    }
+
     let sarea2;
 
     if (!border) {
@@ -2382,6 +2393,7 @@ export class Screen<
   }
 
   isBorderMovable(b: ScreenBorder, limit = 5) {
+    if (this.fixedLayout) return false;
     if (this.allBordersMovable) return true;
 
     for (const he of b.halfedges) {
@@ -2692,7 +2704,7 @@ export class Screen<
     const sarea = area.parentWidget as ScreenArea;
 
     /* already floating? */
-    if (sarea.floating) {
+    if (sarea.floating || refuseLayoutChange(this)) {
       return sarea;
     }
 

@@ -79,6 +79,7 @@ function lingerTooltip(tip: { end(): void }): void {
 export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends ToolBase<CTX> {
   tooltip: ToolTip<CTX> | undefined;
   element: Element | undefined;
+  override changesLayout = false;
 
   /** Pointer ids currently down. */
   private down = new Set<number>();

@@ -26,6 +26,7 @@ import { pushModalLight, popModalLight, keymap, pushPointerModal } from "../util
 import { IContextBase } from "../core/context_base";
 import { ScreenArea, ScreenAreaAny } from "./ScreenArea";
 import { IAreaConstructor } from "./area_base";
+import { refuseLayoutChange } from "./fixed_layout";
 
 export class ToolBase<CTX extends IContextBase = IContextBase> extends ToolOp<{}, {}, CTX> {
   screen: Screen<CTX>;
@@ -33,6 +34,8 @@ export class ToolBase<CTX extends IContextBase = IContextBase> extends ToolOp<{}
   overdraw?: Overdraw<CTX>;
   modaldata: ReturnType<typeof pushModalLight> | ReturnType<typeof pushPointerModal> | undefined;
   ctx!: CTX;
+  /** Whether the tool changes the layout, so that a fixed layout refuses it. */
+  changesLayout = true;
 
   constructor(screen: Screen<CTX>) {
     super();
@@ -42,6 +45,9 @@ export class ToolBase<CTX extends IContextBase = IContextBase> extends ToolOp<{}
   }
 
   start(elem?: Element, pointerId?: number) {
+    if (this.changesLayout && refuseLayoutChange(this.screen)) {
+      return;
+    }
     this.toolModalStart(undefined, elem, pointerId);
   }
 

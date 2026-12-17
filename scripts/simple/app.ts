@@ -227,6 +227,11 @@ export class StartArgs {
   addHelpPickers: boolean;
   /** The touch shell: true, false, or "auto" to ask the user agent. See `isMobileUI`. */
   mobile: boolean | "auto";
+  /**
+   * Locks every screen's layout (see `Screen.fixedLayout`), and leaves the menu bar to the app.
+   * Fixed for the session.
+   */
+  fixedLayout: boolean;
   useNumSliderTextboxes: boolean;
   numSliderArrowLimit: number;
   simpleNumSliders: boolean;
@@ -249,6 +254,7 @@ export class StartArgs {
     this.enableThemeAutoUpdate = false;
     this.addHelpPickers = false;
     this.mobile = "auto";
+    this.fixedLayout = false;
     this.useNumSliderTextboxes = true;
     this.numSliderArrowLimit = (cconst as Record<string, unknown>).numSliderArrowLimit as number;
     this.simpleNumSliders = (cconst as Record<string, unknown>).simpleNumSliders as boolean;
@@ -309,6 +315,11 @@ export class AppState {
   _fileExt: string;
   _fileExtSet: boolean;
   saveFilesInJSON: boolean;
+  /**
+   * The other shell's screen layout as the file held it, a slot string written back unchanged
+   * by each save. The empty string means the file had none. See documentation/FrameManager.md.
+   */
+  otherScreen = "";
   /** The editor a new screen opens with. A generic subclass of Editor is accepted as it is. */
   defaultEditorClass: (new () => Editor) | undefined;
 
@@ -396,6 +407,7 @@ export class AppState {
 
     this.screen!.unlisten();
     this.screen!.remove();
+    this.clearOtherScreen();
 
     for (const k in state) {
       (this as unknown as Record<string, unknown>)[k] = (
@@ -405,6 +417,24 @@ export class AppState {
 
     this.makeScreen();
     this.documentReplaced();
+  }
+
+  /** Forgets the other shell's layout, so the next save writes no layout for it. New calls this. */
+  clearOtherScreen() {
+    this.otherScreen = "";
+  }
+
+  /** Whether the start arguments lock the layout. */
+  get fixedLayout(): boolean {
+    return this.startArgs?.fixedLayout === true;
+  }
+
+  /**
+   * Prepares each new screen, made by `makeScreen` or loaded from a file, before its areas are
+   * built. The base applies the fixed-layout switch. An override calls the base.
+   */
+  setupScreen(screen: Screen) {
+    screen.fixedLayout = this.fixedLayout;
   }
 
   /**
@@ -466,8 +496,11 @@ export class AppState {
     }
 
     if (fileArgs.doScreen) {
+      // a fixed layout's app builds its own menu
       try {
-        this.ensureMenuBar();
+        if (!this.fixedLayout) {
+          this.ensureMenuBar();
+        }
       } catch (error: unknown) {
         console.error((error as Error).stack);
         console.error((error as Error).message);
@@ -592,6 +625,7 @@ export class AppState {
 
     screen.ctx = this.ctx as unknown as typeof screen.ctx;
     sarea.ctx = this.ctx as unknown as typeof sarea.ctx;
+    this.setupScreen(screen);
 
     document.body.appendChild(screen);
 
@@ -616,7 +650,7 @@ export class AppState {
     screen.completeSetCSS();
     screen.completeUpdate();
 
-    if (Editor.makeMenuBar) {
+    if (Editor.makeMenuBar && !this.fixedLayout) {
       this.ensureMenuBar();
     }
   }

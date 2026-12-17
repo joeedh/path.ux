@@ -14,6 +14,7 @@ import { ToolProperty } from "../path-controller/toolsys/toolprop";
 import type { IContextBase } from "../core/context_base";
 import type { TabContainer, TabItem } from "../widgets/ui_tabs";
 import { areaclasses, getAreaConstructor, makeAreasEnum } from "./area_base";
+import { refuseLayoutChange } from "./fixed_layout";
 
 function dockerdebug(...args: any[]) {
   if (cconst.DEBUG.areadocker) {
@@ -186,6 +187,9 @@ Right-click the tab to close it.`;
   }
 
   detach(event: PointerEvent) {
+    if (refuseLayoutChange(this.ctx.screen)) {
+      return;
+    }
     this.tbar._ensureNoModal();
 
     const area = this.getArea();

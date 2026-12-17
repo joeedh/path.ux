@@ -111,9 +111,7 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
   panels?: PanelManager<CTX>;
   /** Deserialized panel layout awaiting makePanels() (see Area.STRUCT). */
   panelLayout?: PanelLayoutState;
-  /** When false, interactive panel-layout editing (drag/dock/float/close)
-   *  is disabled and the programmatic layout is authoritative. */
-  panelLayoutEditable = true;
+  private _panelLayoutEditable = true;
   dead = false;
   /** Soft-close flag. Closed editors are hidden from the AreaDocker tab bar
    *  but stay in `ScreenArea.editors` / `editormap`, so their UI state is
@@ -449,6 +447,24 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
     return this;
   }
 
+  /** Whether the screen holding this editor has a fixed layout (see `Screen.fixedLayout`). */
+  get layoutFixed(): boolean {
+    const screen = this.owning_sarea?.screen ?? this.ctx?.screen;
+    return screen?.fixedLayout ?? false;
+  }
+
+  /**
+   * When false, interactive panel-layout editing (drag, dock, float, close) is disabled and the
+   * programmatic layout is authoritative. A fixed layout turns it off as well.
+   */
+  get panelLayoutEditable(): boolean {
+    return this._panelLayoutEditable && !this.layoutFixed;
+  }
+
+  set panelLayoutEditable(editable: boolean) {
+    this._panelLayoutEditable = editable;
+  }
+
   getBarHeight() {
     return this.header!.getClientRects()[0].height;
   }
@@ -476,7 +492,11 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
       this.header = undefined;
     }
 
-    if (!(this.flag & AreaFlags.NO_SWITCHER)) {
+    // a fixed layout builds neither the tab bar nor the header menu
+    const fixed = this.layoutFixed;
+    const noSwitcher = fixed || Boolean(this.flag & AreaFlags.NO_SWITCHER);
+
+    if (!noSwitcher) {
       const col = (this.header = container.col());
 
       switcherRow = helpRow = col.row();
@@ -485,7 +505,7 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
       row = helpRow = this.header = container.row();
     }
 
-    if (!(this.flag & AreaFlags.NO_HEADER_CONTEXT_MENU)) {
+    if (!fixed && !(this.flag & AreaFlags.NO_HEADER_CONTEXT_MENU)) {
       const callmenu = ScreenBorder.bindBorderMenu(this.header!, true);
 
       this.addEventListener("mousedown", (e: MouseEvent) => {
@@ -509,7 +529,7 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
     row.style["margin"] = "0px";
     row.style["padding"] = "0px";
 
-    if (!(this.flag & AreaFlags.NO_SWITCHER)) {
+    if (!noSwitcher) {
       this._switcherRow = switcherRow!;
       this.owning_sarea?._attachSwitcher(this);
     }
@@ -1442,7 +1462,7 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
   _attachSwitcher(area: Area<CTX>) {
     const row = area._switcherRow;
 
-    if (!row || area.flag & AreaFlags.NO_SWITCHER) {
+    if (!row || area.flag & AreaFlags.NO_SWITCHER || area.layoutFixed) {
       return;
     }
 
