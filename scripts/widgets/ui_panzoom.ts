@@ -252,10 +252,10 @@ UIBase.internalRegister(PanZoomContainer);
 
 /**
  * The modal pan gesture: moves translate the container's transform, release
- * ends it. Navigation is not document state, so the op carries
- * UndoFlags.NO_UNDO and commits nothing. A right-drag that moved past
- * PAN_MENU_SLOP_PX asks the container to swallow the contextmenu event its
- * release fires.
+ * ends it, and Escape or a cancelled pointer puts the view back. Navigation is
+ * not document state, so the op carries UndoFlags.NO_UNDO and commits nothing.
+ * A right-drag that moved past PAN_MENU_SLOP_PX asks the container to swallow
+ * the contextmenu event its release fires.
  */
 export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolOp<
   {},
@@ -269,10 +269,17 @@ export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolO
   private _startY = 0;
   private _lastX = 0;
   private _lastY = 0;
+  /** The view the gesture found, which Escape and a cancelled pointer put back. */
+  private _startScale = 1;
+  private _startPan: [number, number] = [0, 0];
 
   constructor(pz?: PanZoomContainer<CTX>, e?: PointerEvent) {
     super();
     this._pz = pz;
+    if (pz !== undefined) {
+      this._startScale = pz.transform.scale;
+      this._startPan = [pz.transform.pan[0], pz.transform.pan[1]];
+    }
     if (e !== undefined) {
       this._button = e.button;
       this._lastX = this._startX = e.clientX;
@@ -317,7 +324,21 @@ export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolO
   }
 
   on_pointercancel(_e: PointerEvent) {
-    this._finish();
+    this._cancel();
+  }
+
+  override on_keydown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      this._cancel();
+    } else if (e.key === "Enter" || e.key === " ") {
+      this._finish();
+    }
+  }
+
+  /** Puts the view back where the gesture found it, then ends it. */
+  private _cancel() {
+    this._pz?.setTransform(this._startScale, this._startPan);
+    this.modalEnd(true);
   }
 
   private _finish() {

@@ -1363,6 +1363,9 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
           finish(false);
         }
       },
+      on_cancel() {
+        finish(false);
+      },
     } as unknown as Record<string, unknown>);
   }
 
@@ -1377,6 +1380,9 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
     let lastx = e.x;
     let lasty = e.y;
     let modal: ModalState | undefined;
+    // where Escape and a cancelled pointer put the frame back
+    const startLeft = frame.style.left;
+    const startTop = frame.style.top;
 
     const hitZone = (x: number, y: number) =>
       zones.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
@@ -1391,7 +1397,12 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
         z.el.remove();
       }
 
-      if (!commit || !e2) {
+      if (!commit) {
+        frame.style.left = startLeft;
+        frame.style.top = startTop;
+        return;
+      }
+      if (!e2) {
         return;
       }
 
@@ -1427,6 +1438,7 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
           finish(false);
         }
       },
+      on_cancel     : () => finish(false),
     } as unknown as Record<string, unknown>);
   }
 
@@ -1463,6 +1475,8 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
       const cleanup = (e2?: PointerEvent) => {
         title.removeEventListener("pointermove", onmove as EventListener);
         title.removeEventListener("pointerup", cleanup as EventListener);
+        title.removeEventListener("pointercancel", cleanup as EventListener);
+        title.removeEventListener("lostpointercapture", cleanup as EventListener);
         try {
           title.releasePointerCapture((e2 ?? e).pointerId);
         } catch {
@@ -1472,6 +1486,9 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
 
       title.addEventListener("pointermove", onmove as EventListener);
       title.addEventListener("pointerup", cleanup as EventListener);
+      // a cancelled press disarms the title, as a release does
+      title.addEventListener("pointercancel", cleanup as EventListener);
+      title.addEventListener("lostpointercapture", cleanup as EventListener);
     });
   }
 
@@ -1830,6 +1847,7 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
           finish(false);
         }
       },
+      on_cancel     : () => finish(false),
     } as unknown as Record<string, unknown>);
   }
 

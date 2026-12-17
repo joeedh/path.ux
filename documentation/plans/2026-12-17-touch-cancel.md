@@ -235,11 +235,24 @@ What was done:
   model to revert, so a cancelled realtime drag leaves the one step that changes nothing, as
   Escape does.
 
-### 4. The screen, dock panels and the pan-zoom container — todo
+### 4. The screen, dock panels and the pan-zoom container — done
 
 - Design items 4 and 5 for the screen tools, dock panels and PanZoomPanOp.
 - Unit tests: each screen tool and dock drag cancelled mid-drag leaves the layout as it was;
   PanZoomPanOp restores on a cancel and on Escape.
+
+What was done:
+
+- AreaResizeTool keeps the screen's verts, size and position from the press. AreaMoveAttachTool
+  puts `start_pos` back. Both restore on Escape as well, where Escape used to keep the drag.
+- AreaMoveAttachTool started from a tab detach now runs in pointer mode, on document.body.
+- The dock frame drag keeps the frame's position. The panel drag and the grip drag call their
+  existing `finish(false)`. The header arm disarms on `pointercancel` and on lost capture.
+- PanZoomPanOp keeps the view from the press and gains Escape. Enter and Space still end the pan.
+- The tests are in tests/touchCancel/screen.test.ts. Seven of the eight fail without the change.
+  The split test passes on stage 2 alone, since SplitTool's `cancel()` already split nothing.
+- A cancelled AreaMoveAttachTool leaves the area floating, because the float happened before the
+  tool started.
 
 ### 5. Record — todo
 

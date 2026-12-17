@@ -146,6 +146,10 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX
   sarea: ScreenAreaAny;
   start_mpos: Vector2;
   side: number;
+  /** The layout the drag found, which Escape and a cancelled pointer put back. */
+  startVerts: [ScreenVert<CTX>, number, number][];
+  startSize: Vector2;
+  startPos: Vector2;
 
   constructor(screen: Screen<CTX>, border: ScreenBorderAny, mpos: Vector2 | number[]) {
     super(screen);
@@ -160,6 +164,22 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX
 
     this.screen = screen;
     this.side = this.sarea._side(border);
+
+    this.startVerts = screen.screenverts.map((v) => [v, v[0], v[1]]);
+    this.startSize = new Vector2(screen.size);
+    this.startPos = new Vector2(screen.pos);
+  }
+
+  /** Puts the borders back where the drag found them, then ends it. */
+  override cancel() {
+    for (const [v, x, y] of this.startVerts) {
+      v[0] = x;
+      v[1] = y;
+    }
+    this.screen.size.load(this.startSize);
+    this.screen.pos.load(this.startPos);
+
+    this.finish();
   }
 
   get border() {
@@ -225,6 +245,8 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX
   override on_keydown(e: KeyboardEvent) {
     switch (e.keyCode) {
       case keymap["Escape"]:
+        this.cancel();
+        break;
       case keymap["Enter"]:
       case keymap["Space"]:
         this.finish();
@@ -1112,7 +1134,21 @@ export class AreaMoveAttachTool<CTX extends IContextBase = IContextBase> extends
     // Presses during a drag are swallowed; the drag ends on pointerup.
   }
 
+  /** Puts the area back where the drag found it, then ends the drag with no drop. */
+  override cancel() {
+    const sarea = this.sarea!;
+    sarea.pos[0] = this.start_pos[0];
+    sarea.pos[1] = this.start_pos[1];
+    sarea.loadFromPosSize();
+
+    this.finish();
+  }
+
   override on_keydown(e: KeyboardEvent) {
-    super.on_keydown(e);
+    if (e.keyCode === keymap["Escape"]) {
+      this.cancel();
+    } else {
+      super.on_keydown(e);
+    }
   }
 }
