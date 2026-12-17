@@ -38,6 +38,8 @@ export const themeVars = {
   labelFont      : new CSSFont({ font: FONT, size: 12, color: "rgba(28, 28, 28, 1)" }),
   titleFont: new CSSFont({ font: FONT, size: 12, weight: "600", color: "rgba(28, 28, 28, 1)" }),
   dimFont        : new CSSFont({ font: FONT, size: 12, color: "rgba(102, 102, 102, 1)" }),
+  // the body font, dimmed: disabled text stays the size it was, so the control keeps its size
+  disabledFont   : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
   darkFont       : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
   // a label on the selected item's dark fill
   labelOnDarkFont: new CSSFont({ font: FONT, size: 12, color: "rgba(240, 240, 240, 1)" }),
@@ -98,7 +100,7 @@ export const theme = {
       "border-width"    : 1,
     },
     disabled: {
-      DefaultText       : vars.dimFont,
+      DefaultText       : vars.disabledFont,
       "background-color": vars.chrome,
       "border-color"    : vars.edge,
       "border-style"    : "solid",

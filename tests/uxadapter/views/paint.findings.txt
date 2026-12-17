@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 127, proved 46, unverified 37, violated 1, waived 24
+# distinct findings by status: observed 127, proved 47, unverified 37, waived 24
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -212,6 +212,7 @@ proved | house.every-command-is-visible | view.fit() | reachable by hotkey, menu
 proved | house.every-command-is-visible | view.zoom(dir=-1) | reachable by hotkey, menu | given:  | in: all
 proved | house.every-command-is-visible | view.zoom(dir=1) | reachable by hotkey, menu | given:  | in: all
 proved | house.machines-sound | canvas.paint | 12 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events | given: handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: all
+proved | house.min-target | nodes | each of 82 control(s) declares at least 20 pixels | given:  | in: all
 proved | house.no-borrowed-keys | paint_canvas | no key pressed in paint_canvas reaches another editor's keymap | given:  | in: all
 proved | house.no-borrowed-keys | paint_layers | no key pressed in paint_layers reaches another editor's keymap | given:  | in: all
 proved | house.press-covered | paint_canvas/surface:view | every press has a declared row | given:  | in: all
@@ -261,7 +262,6 @@ unverified | house.machines-sound | canvas.shape: moving --release--> idle | the
 unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.select, whose availability is decided in opaque code | given:  | in: all
 unverified | house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | given:  | in: all
 unverified | house.surfaces-declared | paint_canvas/surface:view | 4 pointer handler(s) here are code the model cannot read | given:  | in: all
-violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20 | given:  | in: all
 waived | house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has hotkey; waived: The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas. | given:  | in: all
 waived | house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has hotkey; waived: The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas. | given:  | in: all
 waived | house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say. | given:  | in: all
