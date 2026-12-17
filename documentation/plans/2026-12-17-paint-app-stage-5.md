@@ -3,7 +3,7 @@
 Stage 5 of [the integration plan](2026-12-04-paint-app-integration.md#stage-5-what-the-mobile-shell-needs-from-pathux--todo).
 It makes the library ready for a touch shell. The shell itself is stage 6, which gets its own plan.
 
-Status: **decided, not started.** The owner decided D1 to D8 on 2026-12-17: D5 as changed below,
+Status: **done except 5.7 (the tab widget), which is still todo.** The owner decided D1 to D8 on 2026-12-17: D5 as changed below,
 D3 moved to [its own plan](2026-12-17-touch-cancel.md), the rest as recommended.
 
 - Written 2026-12-17 from three read-only surveys: touch input; the mobile switch, help picker and
@@ -253,7 +253,14 @@ string) and 43d10389 (paint's shell choice).
 - Tests: the switch overrides the user agent both ways and reaches every former caller; an app
   theme's icon size reaches the simple app's icons.
 
-### Stage 5.2. A fixed layout — todo
+### Stage 5.2. A fixed layout — done
+
+- Commits: 89b0f31f (library), 6afc1f7e (paint).
+- Paint keeps the desktop menu bar under the fixed layout until stage 6 builds the mobile chrome.
+- Limits found:
+  - A legacy screen re-encoded on mobile loses UI data not yet applied to its areas.
+  - The simple framework's own default `createNewFile` throws without `ctx._ctxClass`; the tests
+    override it, as apps do.
 
 - A `fixedLayout` start argument, applied by `makeScreen` to each Screen. While it is on:
   - `isBorderMovable` answers false, which also silences the border menu.
@@ -288,7 +295,17 @@ string) and 43d10389 (paint's shell choice).
   run in pointer mode, where a cancel already restores, and the handover in 5.4 cancels through
   that path.
 
-### Stage 5.4. A second finger and the pinch — todo
+### Stage 5.4. A second finger and the pinch — done
+
+- Commits: submodule 8d78581, parent 9c697573 (library), 504a43cf (paint).
+
+- Built as planned. Choices made while building:
+  - Only a touch pointer is claimed, and only when the op's own pointer is touch too. A pen with
+    a palm beside it keeps F24.
+  - The D8 notes are `GestureTable.unreadable`, passed to a new optional `MachineDecl.unreadable`
+    that the adapter adds to its `unreadable` side table. No kept view prints that table, so the
+    kept views did not change.
+  - The barrel gains `PinchViewOp`, `PinchHost`, `HandedPointer` and `keepModalPointers`.
 
 - D2 in the library: the window capture listener, routing by id, `on_extrapointer*`, and
   `toolstack.handOver`.
@@ -310,7 +327,11 @@ string) and 43d10389 (paint's shell choice).
     zooms about the centroid; a pen with a touch beside it keeps F24. The desktop F24 specs pass
     unchanged.
 
-### Stage 5.5. The help picker — todo
+### Stage 5.5. The help picker — done
+
+- Commits: 70eaed5b (library), 44d5a27c (paint).
+- The touch tip is one box only in its text: the popup around it still draws its own theme fill,
+  as every tooltip does on the desktop. That is listed in todos.md, not fixed here.
 
 - It stays in non-pointer mode and keeps its own finger set, which routing by id does not touch.
   It gains `on_pointercancel`, which clears that set.
@@ -321,7 +342,9 @@ string) and 43d10389 (paint's shell choice).
   keys read with `getDefault`.
 - Tests: Playwright on the mobile switch drives the picker by touch, including a cancel.
 
-### Stage 5.6. The keyboard and the viewport — todo
+### Stage 5.6. The keyboard and the viewport — done
+
+- Commit: 6d60f046. The owner's check on an Android device is still to do.
 
 - D4 in `FrameManager`: a `visualViewport` listener, the deferred height change, the field
   scrolled into view inside its area.
@@ -352,13 +375,18 @@ string) and 43d10389 (paint's shell choice).
   theme's touch sizes.
 - Docs: documentation/theming.md gets the `tabs` keys.
 
-### Stage 5.8. Mobile Playwright projects — todo
+### Stage 5.8. Mobile Playwright projects — done
+
+- Commit: 4ff466a9. It matches pinch.spec.ts and help_picker.spec.ts; the tab specs join it with
+  5.7.
 
 - Turn on `Mobile Chrome` (Pixel 5), with a `testMatch` for the specs written for touch in 5.2 to
   5.7 and a `?mobile=1` start.
 - `Mobile Safari` waits for D7. The desktop projects stay as they are.
 
-### Stage 5.9. Record — todo
+### Stage 5.9. Record — done
+
+- The commit that writes this line. Stage 5 stays open in the integration plan until 5.7 lands.
 
 - Mark stage 5 done in the integration plan, with what was left to stage 6.
 - Section 9 of the paint implementation plan lists each library fault and change.

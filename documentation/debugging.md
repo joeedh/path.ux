@@ -602,3 +602,24 @@ Expected ID, not COMMA`.
 - **How to check.** `modalstack` from scripts/path-controller/util/simple_events.ts is empty once
   a drag ends. Dispatch a `pointercancel` on `window` in the console during a drag: the modal
   should end at once with the preview put back.
+
+## `window.visualViewport.addEventListener is not a function` in a unit test
+
+- **Symptom.** Every test that starts a screen throws from `KeyboardViewport.listen`
+  (scripts/screen/keyboard_viewport.ts) under vitest.
+- **Cause.** happy-dom has no `visualViewport`, so path-controller's polyfill
+  (util/polyfill.ts) installs one. The polyfill has the sizes and no events.
+- **Fix.** Code that listens to `visualViewport` checks for `addEventListener` first and goes
+  without the event when it is missing.
+
+## A second finger reaches the wrong op, or an op hears another finger as its own
+
+- **Symptom.** During a one-finger gesture a second finger moves the gesture, or a pinch never
+  starts.
+- **Cause.** Before D2 of the stage 5 plan a pointer-mode modal passed every pointer's events
+  on the captured element to `on_pointer*`, whatever its id.
+- **Where to look.** Only the modal's own pointer reaches `on_pointer*` now. Another pointer's
+  press goes to `on_extrapointerdown` from a window listener in the capture phase
+  (scripts/path-controller/util/extra_pointers.ts). An op that returns true there owns that
+  pointer's moves and release through `on_extrapointer*`. Log `modalstack.at(-1)?.extra` to see
+  the pointers a modal has claimed.

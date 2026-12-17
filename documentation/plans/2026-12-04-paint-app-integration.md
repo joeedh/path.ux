@@ -237,7 +237,12 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
   - What did not fit the language.
 - It needs the owner's answers to A1, F1 and question 6 in the task list, and tasks B1, B4, B6 and B7 finished.
 
-### Stage 5: what the mobile shell needs from path.ux — todo
+### Stage 5: what the mobile shell needs from path.ux — in progress
+
+- Planned in [its own plan](2026-12-17-paint-app-stage-5.md). Done there: the mobile switch, a
+  fixed layout with a desktop and a mobile layout per file, cancel, the second finger and the
+  pinch, the help picker, the keyboard, and the mobile Playwright project. Left: 5.7, the tab
+  widget on touch.
 
 - Audit the tab widget's theming and fix what is found.
 - Add a fixed layout to the screen manager: no draggable borders, no area tab bar, no splitting or merging.

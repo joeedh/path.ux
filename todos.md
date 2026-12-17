@@ -143,3 +143,9 @@ it.
 8 runs on master on 2026-12-15, expecting area 1 and getting 11 at line 77. Find why.
 [ ]: scripts/widgets/ui_numsliders.ts is 64 KB, over the 35 KB rule. It was 58 KB before PR #29
 (mounted models) added to it. Split it.
+[ ]: a tooltip's popup redraws its theme fill in PopupContainer.setCSS, so the
+tip shows a second box around its bordered text (desktop and touch alike).
+ToolTip.show sets the popup's background to transparent, and the next setCSS
+undoes it.
+[ ]: stage 5.7 of documentation/plans/2026-12-17-paint-app-stage-5.md, the tab
+widget on touch, is not done.
