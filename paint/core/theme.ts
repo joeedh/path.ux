@@ -43,6 +43,8 @@ export const themeVars = {
   darkFont       : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
   // a label on the selected item's dark fill
   labelOnDarkFont: new CSSFont({ font: FONT, size: 12, color: "rgba(240, 240, 240, 1)" }),
+  // the help a finger raises on a phone, read at arm's length
+  touchHelpFont  : new CSSFont({ font: FONT, size: 15, color: "rgba(28, 28, 28, 1)" }),
 } as const;
 
 const vars = getVars(themeVars);
@@ -334,6 +336,8 @@ export const theme = {
   },
   tooltip: {
     ToolTipText       : vars.labelFont,
+    TouchText         : vars.touchHelpFont,
+    touchPadding      : 10,
     "background-color": vars.field,
     "border-color"    : vars.edge,
     "border-radius"   : vars.radius,
