@@ -449,9 +449,9 @@ owner's.
 
 ## Left open
 
-- **J23, for the owner.** `paint/uxmodel/page.ts` keeps two deep imports,
-  `scripts/uxadapter/input_tap.js` and `toolsys/read_recorder.js`. Whether the read recorder
-  joins `toolActivity` is the owner's question.
+- **J23: decided 2026-12-16.** The read recorder does not join `toolActivity`. `ReadRecorder`
+  and `canRunReads` are exported from `path.ux/uxadapter`, and the input tap has its own entry,
+  `path.ux/uxadapter/input_tap`, since it must load before path.ux. Paint has no deep import left.
 - **J23.** The `path.ux/uxadapter` entry still re-exports `onToolEvent`, `setActivityTracking`
   and `ToolEvent` from source, so an app that runs the prebuilt bundle and imports the uxadapter
   still gets a second copy of `activity.ts`.

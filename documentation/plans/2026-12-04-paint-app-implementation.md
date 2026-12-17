@@ -376,13 +376,14 @@ Filled in as the work goes.
 
 ### Library changes the owner asked for
 
-| Change                                                                                                                                                             | Where                                                                    | Commit                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------------------- |
-| `HotKey.ignoreRefusal`: a key that logs its tool's refusal to the console instead of handing it to the reporter                                                    | scripts/path-controller/util/simple_events.ts                            | submodule 6b2c9f7, parent 62765e8f |
-| C2: a file loads in either format whatever `saveFilesInJSON` says, the open op reads bytes, and `start()` warns when the start argument and the app state disagree | scripts/simple/file.ts, app_ops.ts, app.ts                               | 1548cae2                           |
-| J23: the tool-activity readers are exported from the barrel as one namespace, `toolActivity`                                                                       | scripts/core/tool_activity.ts, scripts/pathux.ts                         | 228dbef4                           |
-| Read-only properties get their type's usual widget, disabled; a read-only curve refuses its tools and writes below it                                              | scripts/core/utils/container_prop.ts, ui_base_datapath.ts, curve widgets | submodule 5a6a1a8, parent 024165bc |
-| J65: a primary press outside a focused bound text box ends its edit, committing as Enter does                                                                      | scripts/widgets/ui_textbox.ts                                            | 8da096db                           |
+| Change                                                                                                                                                                 | Where                                                                    | Commit                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------- |
+| `HotKey.ignoreRefusal`: a key that logs its tool's refusal to the console instead of handing it to the reporter                                                        | scripts/path-controller/util/simple_events.ts                            | submodule 6b2c9f7, parent 62765e8f |
+| C2: a file loads in either format whatever `saveFilesInJSON` says, the open op reads bytes, and `start()` warns when the start argument and the app state disagree     | scripts/simple/file.ts, app_ops.ts, app.ts                               | 1548cae2                           |
+| J23: the tool-activity readers are exported from the barrel as one namespace, `toolActivity`                                                                           | scripts/core/tool_activity.ts, scripts/pathux.ts                         | 228dbef4                           |
+| The UX model's read recorder (`ReadRecorder`, `canRunReads`) is exported from `path.ux/uxadapter`, and the input tap from its own entry, `path.ux/uxadapter/input_tap` | scripts/uxadapter/index.ts, package.json, package_dist.json              | 8b565028                           |
+| Read-only properties get their type's usual widget, disabled; a read-only curve refuses its tools and writes below it                                                  | scripts/core/utils/container_prop.ts, ui_base_datapath.ts, curve widgets | submodule 5a6a1a8, parent 024165bc |
+| J65: a primary press outside a focused bound text box ends its edit, committing as Enter does                                                                          | scripts/widgets/ui_textbox.ts                                            | 8da096db                           |
 
 ### Library faults seen and left
 
