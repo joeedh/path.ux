@@ -166,6 +166,59 @@ export class Touch {
   }
 }
 
+/**
+ * Several fingers on a touch screen, driven over CDP. Each call sends every finger still down, as
+ * CDP wants; a finger is named by its id.
+ */
+export class Fingers {
+  private readonly down = new Map<number, Point>();
+
+  constructor(private readonly cdp: CDPSession) {}
+
+  static async on(page: Page) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    return new Fingers(cdp);
+  }
+
+  private points() {
+    return [...this.down].map(([id, at]) => ({ x: at.x, y: at.y, id }));
+  }
+
+  async press(id: number, at: Point) {
+    this.down.set(id, at);
+    await this.cdp.send("Input.dispatchTouchEvent", {
+      type       : "touchStart",
+      touchPoints: this.points(),
+    });
+  }
+
+  /** Moves the fingers named in `to`, together. */
+  async move(to: Record<number, Point>) {
+    for (const [id, at] of Object.entries(to)) {
+      this.down.set(Number(id), at);
+    }
+    await this.cdp.send("Input.dispatchTouchEvent", {
+      type       : "touchMove",
+      touchPoints: this.points(),
+    });
+  }
+
+  /** Cancels every finger, as the browser does when it takes the touches for itself. */
+  async cancel() {
+    this.down.clear();
+    await this.cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  }
+
+  async lift(id: number) {
+    this.down.delete(id);
+    await this.cdp.send("Input.dispatchTouchEvent", {
+      type       : "touchEnd",
+      touchPoints: this.points(),
+    });
+  }
+}
+
 /** Probe windows taken one after the other, as one; a command run between them is in neither. */
 export function merge(...parts: Finished[]): Finished {
   return {

@@ -5,6 +5,7 @@ import {
   fact,
   IDLE,
   IGNORED_PRESS,
+  SECOND_TOUCH_UNREADABLE,
   notFact,
   REFUSAL_WRITES,
   unlessBlocked,
@@ -170,6 +171,7 @@ export const SHAPE_GESTURES: GestureTable = {
       outside: "the shapes' corners, which no term holds",
     },
   },
+  unreadable   : SECOND_TOUCH_UNREADABLE,
 };
 
 /**

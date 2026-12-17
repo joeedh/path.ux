@@ -18,6 +18,7 @@ import type { ShapePreview } from "../render/shape_render";
 import { AddShapeOp, SelectModes, SelectShapesOp, TranslateShapesOp } from "./shape_ops";
 import { docOf, layerOfShapes, needsVectorLayer } from "./shape_common";
 import { checkAgain } from "./op_base";
+import { claimSecondTouch, OwnPointer, type PinchSource } from "./pinch";
 
 /** A drag shorter than this, in CSS pixels, is a click. */
 export const CLICK_DISTANCE = 4;
@@ -158,7 +159,7 @@ interface AfterPress {
 }
 
 /** What a shape gesture needs from the canvas editor it started in. */
-export interface ShapeGestureHost {
+export interface ShapeGestureHost extends PinchSource {
   eventToDoc(e: PointerEvent): [number, number];
   shapePreview: ShapePreview | undefined;
 }
@@ -182,6 +183,7 @@ abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
   // the press in client pixels, to tell a click from a drag
   protected _pressX = 0;
   protected _pressY = 0;
+  protected readonly _own = new OwnPointer();
 
   protected begin(host: ShapeGestureHost, e: PointerEvent | undefined, x: number, y: number) {
     this.host = host;
@@ -189,6 +191,15 @@ abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
     this._startY = y;
     this._pressX = e?.clientX ?? 0;
     this._pressY = e?.clientY ?? 0;
+    this._own.follow(e);
+  }
+
+  /** Records the gesture's cancel row for `e`, a second touch that withdraws the gesture. */
+  protected abstract withdrawRow(e: PointerEvent): void;
+
+  /** A second touch withdraws the gesture, with nothing run, and pinches the view. */
+  on_extrapointerdown(e: PointerEvent) {
+    return claimSecondTouch(this, this._own, e, this.host, () => this.withdrawRow(e));
   }
 
   /**
@@ -271,11 +282,16 @@ abstract class CodedGesture extends ShapeGesture {
     return { "drag.past": this._dragged, "pointer.shift": e.shiftKey };
   }
 
+  protected withdrawRow(e: PointerEvent) {
+    this.gesture?.take(this.rows.cancel, noFacts, e);
+  }
+
   on_pointermove(e: PointerEvent) {
     const host = this.host;
     if (!host || !this.ownPointer(e)) {
       return;
     }
+    this._own.follow(e);
     this._track(e, host);
     const dragged = this._dragged;
     this.gesture?.take(
@@ -471,8 +487,13 @@ export class PickDragOp extends ShapeGesture {
     return row;
   }
 
+  protected withdrawRow(e: PointerEvent) {
+    this._step("cancel", e, {});
+  }
+
   on_pointermove(e: PointerEvent) {
     if (this.host && this.ownPointer(e)) {
+      this._own.follow(e);
       this._step("move", e, this._facts(e));
     }
   }

@@ -63,6 +63,8 @@ const NOT_EDITS = new Set([
   "paint.open",
   "paint.discard_and_open",
   "paint.keep_unsaved",
+  // the library's two-finger pinch, which changes only the view
+  "panzoom.pinch",
 ]);
 
 /** The document's edited flag, read and written through whichever document is current. */

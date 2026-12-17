@@ -23,9 +23,10 @@ import {
 } from "../core/gestures";
 import { checkAgain, paintCtx } from "./op_base";
 import { VIEW } from "./written";
+import { claimSecondTouch, OwnPointer, type PinchSource } from "./pinch";
 
 /** What the view commands need from a canvas editor. */
-export interface ViewHost {
+export interface ViewHost extends PinchSource {
   /** The view's pan in CSS pixels and its zoom. */
   getView(): { panX: number; panY: number; zoom: number };
   setView(panX: number, panY: number, zoom: number): void;
@@ -228,6 +229,7 @@ export class ViewPanOp extends ViewOp {
   private _start: { panX: number; panY: number; zoom: number } | undefined;
   private _lastX = 0;
   private _lastY = 0;
+  private readonly _own = new OwnPointer();
 
   static tooldef() {
     return {
@@ -257,6 +259,7 @@ export class ViewPanOp extends ViewOp {
     op._start = host.getView();
     op._lastX = e.clientX;
     op._lastY = e.clientY;
+    op._own.follow(e);
     return op;
   }
 
@@ -266,6 +269,7 @@ export class ViewPanOp extends ViewOp {
       return;
     }
 
+    this._own.follow(e);
     this.gesture?.take("pan.move", noFacts, e);
     const view = host.getView();
     host.setView(
@@ -289,6 +293,13 @@ export class ViewPanOp extends ViewOp {
       this.gesture?.take("pan.cancel", noFacts, e);
       this.modalEnd(true);
     }
+  }
+
+  /** A second touch ends the pan with the view put back, and pinches it instead. */
+  on_extrapointerdown(e: PointerEvent) {
+    return claimSecondTouch(this, this._own, e, this.host, () =>
+      this.gesture?.take("pan.cancel", noFacts, e)
+    );
   }
 
   on_keydown(e: KeyboardEvent) {

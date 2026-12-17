@@ -559,6 +559,7 @@ test("the paint app's UX model holds what the app shows and its source says", as
     ).toBe(true);
   }
   expect(sorts.get("shape.pick_drag")).toBe("gesture");
+  expect(sorts.get("panzoom.pinch")).toBe("gesture");
   expect(sorts.get("layer.set_active")).toBe("raw handler");
   expect(sorts.get("app.prop_set")).toBe("run by bound widgets");
   expect(sorts.get("graph.add_node")).toBe("library only");

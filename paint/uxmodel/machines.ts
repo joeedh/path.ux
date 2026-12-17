@@ -81,6 +81,7 @@ export const gestureDeclarations: Required<Pick<Declarations, "facts" | "machine
           ...(row.restores ? { restores: true } : {}),
         })),
       writes     : table.writes,
+      ...(table.unreadable === undefined ? {} : { unreadable: table.unreadable }),
     })),
     surfaces: [
       {

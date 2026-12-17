@@ -5,6 +5,7 @@ import {
   fact,
   IDLE,
   IGNORED_PRESS,
+  SECOND_TOUCH_UNREADABLE,
   notFact,
   REFUSAL_WRITES,
   unlessBlocked,
@@ -83,6 +84,7 @@ export const PAINT_GESTURES: GestureTable = {
       outside : "the pixels of the active layer",
     },
   },
+  unreadable   : SECOND_TOUCH_UNREADABLE,
 };
 
 /** Paint mode: a press starts a stroke with the active brush. */

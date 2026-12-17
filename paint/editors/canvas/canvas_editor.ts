@@ -2,8 +2,10 @@ import {
   simple,
   KeyMap,
   PackFlags,
+  PinchViewOp,
   UIBase,
   reportIfRefused,
+  type PinchHost,
   type Container,
   type ContextLike,
   type DataAPI,
@@ -16,6 +18,7 @@ import {
 
 import type { CanvasView, CanvasViewHost } from "./canvas_view";
 import "./canvas_view";
+import { CanvasTouches } from "./canvas_touches";
 import { canvasKeymap, canvasKeys } from "./canvas_keys";
 import { GestureRun, IGNORED_PRESS, refuseGesture, type GesturePress } from "../../core/gestures";
 import { ToolPaths } from "../../core/toolpaths";
@@ -58,7 +61,7 @@ type PaintEditorCtx = IContextBase & {
  */
 export class CanvasEditor<CTX extends IContextBase = IContextBase>
   extends simple.Editor<CTX>
-  implements CanvasViewHost, ViewHost, StrokeHost
+  implements CanvasViewHost, ViewHost, StrokeHost, PinchHost
 {
   static STRUCT = `
 paint.CanvasEditor {
@@ -107,6 +110,7 @@ paint.CanvasEditor {
   private readonly _modeKeys = new Map<KeyMap, KeyMap>();
   // the run of the gesture this canvas last started, which holds a press it drops while open
   private _run: GestureRun | undefined;
+  private readonly _touches = new CanvasTouches();
 
   constructor() {
     super();
@@ -382,6 +386,21 @@ paint.CanvasEditor {
       }
       return;
     }
+    // a second touch while the first is down and nothing runs pinches the view
+    const first = this._touches.press(e);
+    if (first !== undefined) {
+      e.preventDefault();
+      const ctx = this.ctx as unknown as ContextLike;
+      PinchViewOp.start(ctx, this, [first, this._touches.get(e.pointerId)!]).catch(
+        (err: unknown) => {
+          if (!reportIfRefused(err, ctx)) {
+            console.error(err);
+          }
+        }
+      );
+      return;
+    }
+
     const run = new GestureRun(mode.gestures, this._area_id);
 
     if (e.button === 1 || (e.button === 0 && this._spaceDown)) {
@@ -465,6 +484,16 @@ paint.CanvasEditor {
 
   getView() {
     return { panX: this.panX, panY: this.panY, zoom: this.zoom };
+  }
+
+  /** The canvas as the view a two-finger pinch moves. */
+  pinchHost(): PinchHost {
+    return this;
+  }
+
+  /** A client point in the view's CSS pixels. */
+  clientToView(x: number, y: number): [number, number] {
+    return this.view ? this.view.eventToView({ clientX: x, clientY: y }) : [x, y];
   }
 
   setView(panX: number, panY: number, zoom: number) {
@@ -559,6 +588,7 @@ paint.CanvasEditor {
     }
 
     watch.on = on;
+    this._touches.listen(on);
     if (on) {
       window.addEventListener("keyup", watch.keyup, { capture: true });
       window.addEventListener("blur", watch.blur);

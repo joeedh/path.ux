@@ -83,7 +83,19 @@ export interface GestureTable {
    * A `canRun` guard needs a `requires`.
    */
   readonly preconditions: Readonly<Record<string, Availability>>;
+  /** What the machine's gestures do in code the rows cannot state, each with the reason. */
+  readonly unreadable?: readonly string[];
 }
+
+/**
+ * The second finger (stage 5, D2), which no row can state, since a row's event has no second
+ * pointer.
+ */
+export const SECOND_TOUCH_UNREADABLE: readonly string[] = [
+  "a second touch during a touch gesture withdraws it, with nothing committed, and hands both " +
+    "fingers to panzoom.pinch (ops/pinch.ts); the language has no second pointer",
+  "two touches on an idle canvas start panzoom.pinch (canvas_touches.ts), for the same reason",
+];
 
 /** The start state of every machine of the canvas. */
 export const IDLE = "idle";

@@ -28,9 +28,10 @@ import { dabRect, drawDab, type PixelBuffer } from "../brush/draw";
 import { blurDab } from "../brush/blur";
 import { TileStore } from "../brush/tiles";
 import { checkAgain, DocOp, paintCtx } from "./op_base";
+import { claimSecondTouch, OwnPointer, type PinchSource } from "./pinch";
 
 /** What the stroke needs from the editor it was started in, while it is modal. */
-export interface StrokeHost {
+export interface StrokeHost extends PinchSource {
   /** The point under a pointer event, in document pixels. */
   eventToDoc(e: PointerEvent): [number, number];
 }
@@ -119,6 +120,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
   private _falloff: Float32Array | undefined;
   // index into points of the first pair not yet placed
   private _placed = 0;
+  private readonly _own = new OwnPointer();
 
   static tooldef() {
     return {
@@ -181,6 +183,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
 
   modalStart(ctx: ContextLike) {
     this._begin(ctx);
+    this._own.follow(this.press?.cause as PointerEvent | undefined);
     this.gesture = startGesture(this.press);
     const promise = super.modalStart(ctx);
 
@@ -196,6 +199,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
       return;
     }
 
+    this._own.follow(e);
     this.gesture?.take("stroke.move", noFacts, e);
     const events = e.getCoalescedEvents?.() ?? [];
     for (const ev of events.length > 0 ? events : [e]) {
@@ -219,6 +223,13 @@ export class StrokeOp extends DocOp<StrokeInputs> {
       this.gesture?.take("stroke.cancel", noFacts, e);
       this.modalEnd(true);
     }
+  }
+
+  /** A second touch withdraws the stroke, with nothing painted, and pinches the view. */
+  on_extrapointerdown(e: PointerEvent) {
+    return claimSecondTouch(this, this._own, e, this.host, () =>
+      this.gesture?.take("stroke.cancel", noFacts, e)
+    );
   }
 
   on_keydown(e: KeyboardEvent) {

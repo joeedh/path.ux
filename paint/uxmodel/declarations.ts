@@ -428,6 +428,11 @@ const toolSorts: Declarations["toolSorts"] = [
     why : "a press on the canvas starts it (canvas_editor.ts onViewPointerDown, runTool)",
   })),
   {
+    tool: "panzoom.pinch",
+    sort: "gesture",
+    why: "a second touch on the canvas starts it, during a gesture (ops/pinch.ts) or on its own (canvas_editor.ts onViewPointerDown); no row states it, since a row has no second pointer (D8)",
+  },
+  {
     tool: "layer.set_active",
     sort: "raw handler",
     why: "a click on the row of a layer that is not active runs it (layer_list.ts:355-359); the row family has no command in the model, since a click on the active row runs nothing",
