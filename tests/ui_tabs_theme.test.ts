@@ -101,3 +101,70 @@ test("an icon tab is drawn iconPaddingRight from its left, read from the tabs re
   const call = draw.mock.calls.find((args) => args[3] === 1);
   expect(call?.[4]).toBe(icon.pos[0] + 9);
 });
+
+test("the touch keys' defaults lay the tabs out as before, with nothing centred", () => {
+  const bar = makeBar();
+  const [one] = bar.tabs;
+  // 4 px of side padding plus a quarter of the text size, on each side of a 10 px label
+  const tsize = bar._getFont().size * bar.getDPI();
+  expect(one.size[0]).toBe(10 + 2 * (4 * bar.getDPI() + Math.ceil(tsize * 0.25)));
+  expect(bar._centred).toBe(false);
+});
+
+test("TabMinHeight raises a tab above its text, and centres its label", () => {
+  setTabKey("TabMinHeight", 44);
+  const bar = makeBar();
+  expect(bar.tabs[0].size[1]).toBe(44 * bar.getDPI());
+  expect(bar._centred).toBe(true);
+});
+
+test("a TabMinHeight below the text's own height changes nothing", () => {
+  const natural = makeBar().tabs[0].size[1];
+  setTabKey("TabMinHeight", 1);
+  const bar = makeBar();
+  expect(bar.tabs[0].size[1]).toBe(natural);
+  expect(bar._centred).toBe(false);
+});
+
+test("TabSidePadding widens each side of a tab", () => {
+  const narrow = makeBar().tabs[0].size[0];
+  setTabKey("TabSidePadding", 14);
+  const bar = makeBar();
+  expect(bar.tabs[0].size[0]).toBe(narrow + 2 * 10 * bar.getDPI());
+});
+
+test("TabCloseHitPadding grows the close-X hit box past the icon, within its tab", () => {
+  const bar = makeBar();
+  const tab = bar.tabs[0];
+  tab.closable = true;
+  bar._layout();
+  const c = tab.closeRect!;
+  // above the X, and still inside its own tab
+  const outside = [c.x + c.w / 2, c.y - 2] as const;
+  expect(outside[1]).toBeGreaterThan(tab.pos[1]);
+  expect(bar._findCloseHit(...outside)).toBeUndefined();
+
+  setTabKey("TabCloseHitPadding", 8);
+  expect(bar._findCloseHit(...outside)).toBe(tab);
+});
+
+test("a press on the left edge of the tab after a closable one opens it", () => {
+  const bar = makeBar();
+  vi.spyOn(bar, "_startMove").mockImplementation(() => undefined);
+  const [one, two] = bar.tabs;
+  one.closable = true;
+  setTabKey("TabCloseHitPadding", 14);
+  bar._layout();
+  const closed = vi.fn();
+  one.addEventListener("tabclose", closed);
+
+  const dpi = bar.getDPI();
+  const at = { x: (two.pos[0] + 2) / dpi, y: (two.pos[1] + two.size[1] / 2) / dpi };
+  expect(bar._findCloseHit(at.x * dpi, at.y * dpi)).toBeUndefined();
+  bar.canvas.dispatchEvent(
+    new PointerEvent("pointerdown", { pointerId: 1, clientX: at.x, clientY: at.y, button: 0 })
+  );
+
+  expect(closed).not.toHaveBeenCalled();
+  expect(bar.tabs.active).toBe(two);
+});

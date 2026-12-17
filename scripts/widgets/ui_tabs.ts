@@ -23,6 +23,15 @@ interface CloseRect {
 export let tab_idgen = 1;
 const debug = false;
 
+/** The tabs record's keys for touch sizes, which a change to lays the bar out again. */
+const TOUCH_KEYS = [
+  "TabMinHeight",
+  "TabSidePadding",
+  "TabStrokeWidth",
+  "TabCloseHitPadding",
+  "TabActiveText",
+];
+
 function getpx(css: string): number {
   return parseFloat(css.trim().replace("px", ""));
 }
@@ -801,6 +810,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
   _size_cb?: () => void;
   /** The tooltip currently on the bar, so a pointer moving inside one tab is not re-setting it. */
   _tabToolTip?: string;
+  /** Whether the last layout raised the tabs to `TabMinHeight`, so labels and icons centre. */
+  _centred = false;
 
   constructor() {
     super();
@@ -1008,10 +1019,17 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
 
   /** Finds the tab whose close-X hit-test contains the given canvas-space coords. */
   _findCloseHit(mx: number, my: number): TabItem<CTX> | undefined {
+    const p = (this.getDefault("TabCloseHitPadding", undefined, 0) as number) * this.getDPI();
+
     for (const tab of this.tabs) {
       const c = tab.closeRect;
       if (!c) continue;
-      if (mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h) {
+      //the padding stops at the tab's own edges, so a press on the next tab opens that tab
+      const left = Math.max(c.x - p, tab.pos[0]);
+      const right = Math.min(c.x + c.w + p, tab.pos[0] + tab.size[0]);
+      const top = Math.max(c.y - p, tab.pos[1]);
+      const bottom = Math.min(c.y + c.h + p, tab.pos[1] + tab.size[1]);
+      if (mx >= left && mx <= right && my >= top && my <= bottom) {
         return tab;
       }
     }
@@ -1635,7 +1653,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
 
     const axis = this.horiz ? 0 : 1;
 
-    const pad = 4 * dpi + Math.ceil(tsize * 0.25);
+    const sidePad = this.getDefault("TabSidePadding", undefined, 4) as number;
+    const pad = sidePad * dpi + Math.ceil(tsize * 0.25);
     const hpad = this.getDefault("TabPadding", undefined, 0.0) as number;
 
     let x = pad;
@@ -1650,6 +1669,11 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
         break;
       }
     }
+
+    //only a bar raised above its text's own height centres, so the desktop does not move
+    const minHeight = (this.getDefault("TabMinHeight", undefined, 0) as number) * dpi;
+    this._centred = this.horiz && minHeight > h;
+    h = Math.max(h, minHeight);
 
     const r2 = this.canvas.getClientRects()[0];
 
@@ -1894,16 +1918,26 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     tsize = tsize * dpi;
     g.font = font.genCSS(tsize);
 
-    g.lineWidth = 2;
+    g.lineWidth = this.getDefault("TabStrokeWidth", undefined, 2) as number;
     g.strokeStyle = this.getDefault("TabStrokeStyle1") as string;
 
     const r = this.r * dpi;
     this._layout();
     let tab: TabItem<CTX> | undefined;
 
+    const centred = this._centred;
+    g.textBaseline = centred ? "middle" : "alphabetic";
+
+    //the label's baseline: under the text's top, or the middle of a tab raised to its minimum
+    const labelY = (t: TabItem<CTX>) => (centred ? t.pos[1] + t.size[1] * 0.5 : t.pos[1] + tsize);
+    const iconY = (t: TabItem<CTX>) =>
+      centred ? t.pos[1] + (t.size[1] - iconsize) * 0.5 : t.pos[1];
+
     const draw_text = (name: string, x2: number, y2: number) => {
       const hpad = this.getDefault("TabPadding", undefined, 0.0) as number;
-      if (this.horiz) {
+      if (centred) {
+        //centring already accounts for the padding
+      } else if (this.horiz) {
         y2 += hpad * 0.5;
       } else {
         y2 -= hpad * 0.5;
@@ -1943,7 +1977,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       const along = this.horiz ? x : 0;
 
       let x2 = along + (tab.size[(Number(this.horiz) ^ 1) as Number2] - tw) * 0.5;
-      const y2 = y + tsize;
+      const y2 = labelY(tab);
 
       if (tab === this.tabs.highlight) {
         const p = 2;
@@ -1976,7 +2010,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
           g,
           tab.icon,
           along + paddingRight,
-          y,
+          iconY(tab),
           this.iconsheet
         );
         x2 += iconsize + 4;
@@ -2035,7 +2069,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
       const along = this.horiz ? x : 0;
 
       const x2 = along + (tab.size[(Number(this.horiz) ^ 1) as Number2] - tw) * 0.5;
-      const y2 = y + tsize;
+      const y2 = labelY(tab);
 
       if (tab === this.tabs.active) {
         /*
@@ -2115,7 +2149,8 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
           g.translate(-x3 - tsize, -y3 - tsize * 0.5);
         }
 
-        g.fillStyle = this.getDefault<CSSFont>("TabText").color;
+        const activeText = this.getDefault("TabActiveText") as string | undefined;
+        g.fillStyle = activeText || this.getDefault<CSSFont>("TabText").color;
 
         draw_text(tab.name, x2, y2);
 
@@ -2170,6 +2205,9 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     key += this.getDefault("TabHighlight");
     key += this.getDefault("TabPadding");
     key += this.getDefault("iconPaddingRight");
+    for (const k of TOUCH_KEYS) {
+      key += ":" + this.getDefault(k);
+    }
     key += JSON.stringify(this.getDefault("TabText"));
     key += this.tabFontScale;
 

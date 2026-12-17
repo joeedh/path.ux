@@ -659,16 +659,16 @@ const theme = {
   },
 
   tabs: {
-    "focus-on-tab-click": "false",
-    "movable-tabs"      : "true",
-    TabPadding_mobile   : 20, //padding perpindicular to the label text
-    TabPadding          : 0,
-    TabActive           : "rgba(212,212,212, 1)",
-    TabBarRadius        : 6,
-    TabHighlight        : "rgba(50, 50, 50, 0.2)",
-    TabInactive         : "rgba(183,183,183, 1)",
-    TabStrokeStyle1     : "rgba(0,0,0, 1)",
-    TabStrokeStyle2     : "rgba(0,0,0, 1)",
+    "focus-on-tab-click" : "false",
+    "movable-tabs"       : "true",
+    TabPadding_mobile    : 20, //padding perpindicular to the label text
+    TabPadding           : 0,
+    TabActive            : "rgba(212,212,212, 1)",
+    TabBarRadius         : 6,
+    TabHighlight         : "rgba(50, 50, 50, 0.2)",
+    TabInactive          : "rgba(183,183,183, 1)",
+    TabStrokeStyle1      : "rgba(0,0,0, 1)",
+    TabStrokeStyle2      : "rgba(0,0,0, 1)",
     TabText: new CSSFont({
       font   : "sans-serif",
       weight : "normal",
@@ -677,10 +677,18 @@ const theme = {
       size   : 15,
       color  : "rgba(0,0,0, 1)",
     }),
-    "background-color"  : "rgba(222,222,222, 1)",
-    iconPaddingRight    : 2,
-    overflow            : "unset",
-    overflowY           : "unset",
+    "background-color"   : "rgba(222,222,222, 1)",
+    iconPaddingRight     : 2,
+    overflow             : "unset",
+    overflowY            : "unset",
+    //touch sizes, whose defaults draw the tabs as before: 0 is no minimum, "" is TabText's colour
+    TabMinHeight         : 0,
+    TabSidePadding       : 4,
+    TabSidePadding_mobile: 4,
+    TabStrokeWidth       : 2,
+    TabStrokeWidth_mobile: 2,
+    TabCloseHitPadding   : 0,
+    TabActiveText        : "",
   },
 
   textbox: {

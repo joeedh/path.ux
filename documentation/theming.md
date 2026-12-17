@@ -11,6 +11,7 @@
 - [A theme editor area with an export button](#a-theme-editor-area-with-an-export-button)
   - [The export handler](#the-export-handler)
 - [Typed theme lookups](#typed-theme-lookups)
+- [The tabs record](#the-tabs-record)
 
 <!-- regenerate with pnpm markdown-toc -->
 
@@ -381,3 +382,32 @@ regenerates the per-class key catalog that `pnpm run typecheck:themes` checks
 `getDefault` calls against. See the "Theme typing (`getDefault`)" section of
 CLAUDE.md for that workflow; adding a key to a theme file does not require a catalog
 change unless a widget's `define().theme` declares it.
+
+# The tabs record
+
+The tab bar (`tabbar-x` and `tabcontainer-x`, style `tabs`) draws its tabs on a canvas and reads
+these keys. A key ending in `_mobile` replaces its plain form while `isMobileUI()` is true, as
+everywhere else; the defaults below draw the tabs exactly as before the touch keys existed.
+
+| Key                     | Default               | What it does                                                                                    |
+| ----------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
+| `TabText`               | 15 px bold sans-serif | The label's font and colour                                                                     |
+| `TabActiveText`         | `""`                  | The open tab's label colour; empty uses `TabText`'s colour                                      |
+| `TabActive`             | light grey            | The open tab's fill                                                                             |
+| `TabInactive`           | darker grey           | The bar's own background                                                                        |
+| `TabHighlight`          | translucent grey      | The hovered tab's fill                                                                          |
+| `TabStrokeStyle1`       | black                 | The dividers between closed tabs                                                                |
+| `TabStrokeStyle2`       | black                 | The open tab's outline                                                                          |
+| `TabStrokeWidth`        | 2                     | The width of both strokes, in device pixels                                                     |
+| `TabBarRadius`          | 6                     | The corner radius of the bar and the open tab                                                   |
+| `TabPadding`            | 0 (20 on mobile)      | Extra height across the bar, in CSS pixels                                                      |
+| `TabMinHeight`          | 0                     | The least height of a tab, in CSS pixels; above the text's own height the label and icon centre |
+| `TabSidePadding`        | 4                     | Padding at each end of a tab, in CSS pixels, before a quarter of the text size                  |
+| `TabCloseHitPadding`    | 0                     | How far past the close X a press still closes the tab, in CSS pixels                            |
+| `iconPaddingRight`      | 2                     | The gap before an icon tab's icon                                                               |
+| `focus-on-tab-click`    | `"false"`             | Whether a click on a desktop tab moves the focus to it                                          |
+| `movable-tabs`          | `"true"`              | Whether tabs can be dragged to a new place                                                      |
+| `overflow`, `overflowY` | `"unset"`             | The tab container's overflow, unless its attributes say otherwise                               |
+
+The two flags take a boolean or a string, and a string counts as true only when it says `"true"`.
+Centring applies to horizontal bars only; a vertical bar keeps its labels where they were.
