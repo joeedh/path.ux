@@ -714,6 +714,20 @@ const theme = {
     // How long a tooltip stays up, in milliseconds. Without a number here every tooltip ended on
     // the update tick after it was shown, because `timeout ?? 0` is zero and zero has passed.
     timeout           : 4000,
+    // a tip raised by a finger: its type, widest line and padding, and the space kept between it
+    // and the finger and between it and the screen's edge, in CSS pixels
+    TouchText: new CSSFont({
+      font   : "sans-serif",
+      weight : "normal",
+      variant: "normal",
+      style  : "normal",
+      size   : 15,
+      color  : "rgba(35, 35, 35, 1.0)",
+    }),
+    touchMaxWidth     : 280,
+    touchPadding      : 10,
+    touchGap          : 56,
+    touchEdge         : 8,
   },
 
   treeview: {

@@ -17,6 +17,7 @@ import { Button } from "./ui_button";
 import { IContextBase } from "../core/context_base";
 import type { PopupContainer } from "../screen/FrameManager_popup";
 import type { Screen } from "../screen/FrameManager";
+import type { CSSFont } from "../core/cssfont";
 
 type AnySlider = UIBase & Record<string, unknown>;
 
@@ -607,6 +608,8 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
   _start_time: number | undefined;
   timeout: number | undefined;
   _popup: PopupContainer | undefined;
+  /** Whether a finger raised the tip, which sets it in the theme's touch type and width. */
+  touch = false;
 
   constructor() {
     super();
@@ -623,21 +626,30 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
    * Pop a tooltip at `x, y`. `timeout` is how long it stays, in milliseconds; pass `Infinity` for
    * one that stays until {@link end} is called, which is what the help picker wants — there the
    * pointer is the timer.
+   *
+   * With `touch`, the tip is for a finger at `x, y`: it is set in `TouchText`, centred above the
+   * finger by `touchGap` and kept `touchEdge` inside the screen. Only when there is no room above
+   * does it go below, by the same gap, so the finger never covers it.
    */
   static show<CTX extends IContextBase = IContextBase>(
     message: string,
     screen: UIBase<CTX>,
     x: number,
     y: number,
-    timeout?: number
+    timeout?: number,
+    touch = false
   ) {
     const ret = UIBase.createElement<ToolTip<CTX>>(this.define().tagname);
 
     ret._start_time = util.time_ms();
     ret.timeout = timeout ?? (ret.getDefault("timeout") as number);
+    ret.touch = touch;
 
     ret.text = message;
     const size = ret._estimateSize();
+    if (touch) {
+      return ret._showAbove(screen as unknown as Screen, x, y, size);
+    }
 
     const pad = 5;
     const size2 = [size[0] + pad, size[1] + pad];
@@ -661,6 +673,22 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
     return ret;
   }
 
+  // the touch placement: centred on the finger, above it unless the screen's top is in the way
+  private _showAbove(screen: Screen, x: number, y: number, size: number[]) {
+    const gap = this.getDefault("touchGap", undefined, 56) as number;
+    const edge = this.getDefault("touchEdge", undefined, 8) as number;
+    const [width, height] = size;
+    const left = Math.min(Math.max(x - width / 2, edge), screen.size[0] - width - edge);
+    const above = y - gap - height;
+    const top = above >= edge ? above : Math.min(y + gap, screen.size[1] - height - edge);
+
+    this._popup = screen.popup(this, Math.max(left, 0), Math.max(top, 0));
+    this._popup.background = "rgba(0,0,0,0)";
+    this._popup.style["border"] = "none";
+    this._popup.add(this);
+    return this;
+  }
+
   end() {
     const popup = this._popup;
     this._popup = undefined;
@@ -682,16 +710,24 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
 
   _estimateSize() {
     const text = this.div.textContent ?? "";
-    const block = ui_base.measureTextBlock(
-      this,
-      text,
-      undefined,
-      undefined,
-      undefined,
-      this.getDefault("ToolTipText")
-    );
+    const font = this.getDefault(this.touch ? "TouchText" : "ToolTipText") as CSSFont;
+    const measure = (s: string) =>
+      ui_base.measureTextBlock(this, s, undefined, undefined, undefined, font);
+    const block = measure(text);
+    if (!this.touch) {
+      return [block.width + 50, block.height + 30];
+    }
 
-    return [block.width + 50, block.height + 30];
+    // a touch tip wraps at touchMaxWidth, so each line may take several rows
+    const maxWidth = this.getDefault("touchMaxWidth", undefined, 280) as number;
+    const lines = text.split("\n");
+    const rows = lines.reduce(
+      (n, line) => n + Math.max(1, Math.ceil(measure(line).width / maxWidth)),
+      0
+    );
+    const rowHeight = (font.size ?? 15) * 1.35;
+    const padding = this.getDefault("touchPadding", undefined, 10) as number;
+    return [Math.min(block.width, maxWidth) + padding * 2 + 2, rows * rowHeight + padding * 2 + 2];
   }
 
   update() {
@@ -728,9 +764,21 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
     divStyle["border-radius"] = radius + "px";
     selfStyle["border-radius"] = radius + "px";
 
-    const font = this.getDefault("ToolTipText") as { color: string; genCSS(): string };
+    const font = this.getDefault(this.touch ? "TouchText" : "ToolTipText") as {
+      color: string;
+      genCSS(): string;
+    };
     this.div.style["color"] = font.color;
     this.div.style["font"] = font.genCSS();
+    if (this.touch) {
+      // one box, not the host's fill around the bordered text
+      this.background = "rgba(0,0,0,0)";
+      divStyle["background-color"] = color;
+      divStyle["padding"] = `${this.getDefault("touchPadding", undefined, 10) as number}px`;
+      this.div.style["maxWidth"] =
+        `${this.getDefault("touchMaxWidth", undefined, 280) as number}px`;
+      this.div.style["lineHeight"] = "1.35";
+    }
   }
 
   static define() {

@@ -5,6 +5,7 @@ import { ToolTip } from "../widgets/ui_widgets2";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "./FrameManager";
 import { ToolBase } from "./FrameManager_ops";
+import { getMeta, PathToolMeta, StdUXMeta, type MetaOwner } from "../core/base/ui_meta_tags";
 
 /**
  * Returns the innermost element under the pointer that carries a `title`, descending through
@@ -15,7 +16,7 @@ import { ToolBase } from "./FrameManager_ops";
  * result never reaches. Keeping the last titled node found on the way down also means a widget
  * with untitled innards falls back to the widget's own title.
  */
-function pickDescribed(x: number, y: number): Element | undefined {
+export function pickDescribed(x: number, y: number): Element | undefined {
   let node: Element | null = document.elementFromPoint(x, y);
   let found: Element | undefined;
   const seen = new Set<Element>();
@@ -23,7 +24,8 @@ function pickDescribed(x: number, y: number): Element | undefined {
   while (node && !seen.has(node)) {
     seen.add(node);
 
-    if (typeof (node as HTMLElement).title === "string" && (node as HTMLElement).title) {
+    // a tag with nothing to show is passed over: an enabled control with only a refusal
+    if (describes(node)) {
       found = node;
     }
 
@@ -32,6 +34,63 @@ function pickDescribed(x: number, y: number): Element | undefined {
   }
 
   return found;
+}
+
+// the meta tag of a control that describes itself, or undefined
+function metaOf(node: Element): StdUXMeta | undefined {
+  const tag = getMeta(node as MetaOwner, StdUXMeta);
+  return tag?.description || tag?.refusal ? tag : undefined;
+}
+
+// what the picker can say about an element: its meta tag, or else its title
+function helpOf(node: Element): StdUXMeta | string | undefined {
+  const title = (node as HTMLElement).title;
+  return metaOf(node) ?? (typeof title === "string" && title ? title : undefined);
+}
+
+// a tag's lines that need no hotkey lookup: the description, and a disabled control's refusal
+function tagLines(help: StdUXMeta): string[] {
+  const lines: string[] = [];
+  if (help.description) {
+    lines.push(help.description);
+  }
+  const refusal = help.enabled ? undefined : help.refusal;
+  if (refusal?.reason) {
+    lines.push(`Unavailable: ${refusal.reason}`);
+  }
+  return lines;
+}
+
+// whether `node` has help to show, short of a hotkey, which is looked up only for the node picked
+function describes(node: Element): boolean {
+  const help = helpOf(node);
+  if (help === undefined || typeof help === "string") {
+    return help !== undefined;
+  }
+  return tagLines(help).length > 0 || !!(node as HTMLElement).title;
+}
+
+/**
+ * The help for `node`: from its meta tag, the description, why it refuses while it is disabled,
+ * and the hotkey of its tool; from its `title` when it has no tag.
+ */
+export function helpText(node: Element, ctx: IContextBase | undefined): string {
+  const help = helpOf(node);
+  if (help === undefined || typeof help === "string") {
+    return help ?? "";
+  }
+
+  const lines = tagLines(help);
+  const tool = help.tools.find((t): t is PathToolMeta => t instanceof PathToolMeta);
+  const path = tool?.fullPath ?? tool?.classPath;
+  const api = (ctx as { api?: { getToolPathHotkey(ctx: unknown, path: string): unknown } })?.api;
+  const hotkey = path === undefined ? undefined : api?.getToolPathHotkey(ctx, path);
+  if (typeof hotkey === "string" && hotkey) {
+    lines.push(`Shortcut: ${hotkey}`);
+  }
+  // an enabled control whose tag holds only a refusal shows its title instead
+  const title = (node as HTMLElement).title;
+  return lines.length > 0 ? lines.join("\n") : typeof title === "string" ? title : "";
 }
 
 /** How long a tooltip stays up once nothing is holding it, in milliseconds. */
@@ -125,6 +184,18 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
   }
 
   /**
+   * A cancelled finger (the browser took it for a scroll, say) is forgotten, and its tooltip
+   * closed. The tool stays up for the next press.
+   */
+  on_pointercancel(e: PointerEvent) {
+    this.down.delete(e.pointerId);
+    if (this.down.size === 0) {
+      this.multitouch = false;
+    }
+    this.clear();
+  }
+
+  /**
    * Lifting off a titled element closes that tooltip and leaves the tool running, so a touch user
    * can press one control after another without re-arming. Lifting off empty space ends the tool,
    * which is how a touch user leaves it — a phone has no Escape key.
@@ -203,7 +274,9 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
 
       if (ele) {
         this.element = ele;
-        this.tooltip = ToolTip.show((ele as HTMLElement).title, this.screen, x, y, Infinity);
+        const touch = e.pointerType === "touch";
+        const text = helpText(ele, this.screen.ctx);
+        this.tooltip = ToolTip.show(text, this.screen, x, y, Infinity, touch);
       }
     }
 
