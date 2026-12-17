@@ -117,9 +117,9 @@ export * from "./screen/ScreenArea";
 export * from "./screen/dock_panels";
 export * from "./util/ScreenOverdraw";
 
-import cconst from "./config/const";
+import cconst, { isMobileUI } from "./config/const";
 
-export { cconst };
+export { cconst, isMobileUI };
 
 import * as simple from "./simple/simple";
 

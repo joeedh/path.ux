@@ -1,3 +1,4 @@
+import { isMobileUI } from "../../config/const";
 import * as util from "../../path-controller/util/util";
 import { theme, ThemeRecord } from "../ui_theme";
 import { ClassIdSymbol } from "../ui_consts";
@@ -153,10 +154,10 @@ export function getDefault(key: string, elem?: UIBase): unknown {
   }
 }
 
-//XXX implement me!
+/** @deprecated use `isMobileUI`, which honours the app's `cconst.mobile`. */
 export function IsMobile(): boolean {
-  console.warn("ui_base.IsMobile is deprecated; use util.isMobile instead");
-  return util.isMobile();
+  console.warn("ui_base.IsMobile is deprecated; use isMobileUI instead");
+  return isMobileUI();
 }
 
 let keys = ["margin", "padding", "margin-block-start", "margin-block-end"];

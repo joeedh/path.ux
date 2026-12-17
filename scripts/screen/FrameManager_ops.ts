@@ -1,8 +1,7 @@
 "use strict";
 
-import cconst from "../config/const";
+import cconst, { isMobileUI } from "../config/const";
 
-import * as util from "../path-controller/util/util";
 import { Vector2 } from "../path-controller/util/vectormath";
 import * as ui_base from "../core/ui_base";
 import { ToolOp, UndoFlags } from "../path-controller/toolsys/toolop";
@@ -853,7 +852,7 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
   }
 
   makeBoxes(sa: ScreenArea<CTX>) {
-    const sz = util.isMobile() ? 100 : 40;
+    const sz = isMobileUI() ? 100 : 40;
     const cx = sa.pos[0] + sa.size[0] * 0.5;
     const cy = sa.pos[1] + sa.size[1] * 0.5;
 

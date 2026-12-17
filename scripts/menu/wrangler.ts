@@ -1,5 +1,5 @@
 import * as util from "../path-controller/util/util";
-import cconst from "../config/const";
+import cconst, { isMobileUI } from "../config/const";
 import { keymap } from "../path-controller/util/simple_events";
 import { DomEventTypes } from "../path-controller/util/events";
 import type { UIBase } from "../core/ui_base";
@@ -207,7 +207,7 @@ export class MenuWrangler {
 
     const element = screen.pickElement(x, y);
 
-    if (element !== undefined && (element instanceof DropBox || util.isMobile())) {
+    if (element !== undefined && (element instanceof DropBox || isMobileUI())) {
       this.endMenus();
       e.preventDefault();
       e.stopPropagation();

@@ -1,5 +1,6 @@
 "use strict";
 
+import { isMobileUI } from "../config/const";
 import { JSONAny } from "../path-controller/util/jsonUtils";
 import * as util from "../path-controller/util/util";
 import * as events from "../path-controller/util/events";
@@ -1860,7 +1861,7 @@ export class TabBar<CTX extends IContextBase = IContextBase> extends UIBase<
     this.tabs.active = tab;
 
     if (update) {
-      if (!util.isMobile() && this.getDefault("focus-on-tab-click")) {
+      if (!isMobileUI() && this.getDefault("focus-on-tab-click")) {
         // @ts-ignore for focusVisible
         tab.focus({ preventScroll: true, focusVisible: false });
       }

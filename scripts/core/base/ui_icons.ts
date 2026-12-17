@@ -1,3 +1,4 @@
+import { isMobileUI } from "../../config/const";
 import * as util from "../../path-controller/util/util";
 import { Icons } from "../../icon_enum";
 import { theme, ThemeRecord } from "../ui_theme";
@@ -270,7 +271,7 @@ export class IconManager {
         size = drawsize = sizes[i] as number;
       }
 
-      if (util.isMobile()) {
+      if (isMobileUI()) {
         drawsize = ~~(drawsize * ((theme.base as ThemeRecord).mobileSizeMultiplier as number));
       }
 

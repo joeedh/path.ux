@@ -72,15 +72,6 @@ export class CSSFont extends TypedThemeObject<CSSFont, typeof CSSFontProps> {
   }
 
   get size(): number {
-    if (util.isMobile()) {
-      // XXX fix me! circular module dependency!
-      const mul = 1.0;
-      //let mul = theme.base.mobileTextSizeMultiplier / visualViewport!.scale;
-      if (mul) {
-        return this._size * mul;
-      }
-    }
-
     return this._size;
   }
 

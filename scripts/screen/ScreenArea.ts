@@ -5,7 +5,7 @@ import { Container } from "../core/ui";
 
 import * as util from "../path-controller/util/util";
 import { haveModal } from "../path-controller/util/simple_events";
-import cconst from "../config/const";
+import cconst, { isMobileUI } from "../config/const";
 import nstructjs from "../path-controller/util/struct";
 import { BORDER_ZINDEX_BASE, ScreenBorder, ScreenBorderAny, snap } from "./FrameManager_mesh";
 import { contextWrangler } from "./area_wrangler";
@@ -514,7 +514,7 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
       this.owning_sarea?._attachSwitcher(this);
     }
 
-    if (util.isMobile() || cconst.addHelpPickers) {
+    if (isMobileUI() || cconst.addHelpPickers) {
       if (this.helppicker) {
         this.helppicker.remove();
       }

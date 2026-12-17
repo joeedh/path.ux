@@ -225,6 +225,8 @@ export class StartArgs {
   showPathsInToolTips: boolean;
   enableThemeAutoUpdate: boolean;
   addHelpPickers: boolean;
+  /** The touch shell: true, false, or "auto" to ask the user agent. See `isMobileUI`. */
+  mobile: boolean | "auto";
   useNumSliderTextboxes: boolean;
   numSliderArrowLimit: number;
   simpleNumSliders: boolean;
@@ -246,6 +248,7 @@ export class StartArgs {
     this.showPathsInToolTips = true;
     this.enableThemeAutoUpdate = false;
     this.addHelpPickers = false;
+    this.mobile = "auto";
     this.useNumSliderTextboxes = true;
     this.numSliderArrowLimit = (cconst as Record<string, unknown>).numSliderArrowLimit as number;
     this.simpleNumSliders = (cconst as Record<string, unknown>).simpleNumSliders as boolean;
@@ -702,13 +705,14 @@ export class AppState {
 
     window.iconsheet = startArgs.iconsheet!;
 
-    const iconManager = new IconManager(images, sizes, startArgs.iconsPerRow);
-    setIconManager(iconManager);
-    setIconMap(startArgs.icons);
-
+    // before the icon manager, which reads the theme's mobileSizeMultiplier as it is built
     if (startArgs.theme) {
       setTheme(startArgs.theme);
     }
+
+    const iconManager = new IconManager(images, sizes, startArgs.iconsPerRow);
+    setIconManager(iconManager);
+    setIconMap(startArgs.icons);
 
     document.body.style["margin"] = "0px";
     document.body.style["padding"] = "0px";

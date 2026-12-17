@@ -10,7 +10,7 @@ import type { Refusal } from "../path-controller/toolsys/toolop";
 import { menuWrangler } from "./wrangler";
 import type { DropBox } from "./dropbox";
 import { aimTriangle, drawAimTriangle, insideAimTriangle, type AimPoint } from "./menu_aim";
-import cconst from "../config/const";
+import cconst, { isMobileUI } from "../config/const";
 
 /** Widens the terse string form callers pass to `setItemDisabled`. */
 function asRefusal(reason: string | Refusal | undefined): Refusal | undefined {
@@ -881,7 +881,7 @@ export class Menu<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
 
   buildStyle() {
     // pad1 is only applied to items if the 'item' them subkey does not exist
-    let pad1 = util.isMobile() ? 2 : 0;
+    let pad1 = isMobileUI() ? 2 : 0;
     pad1 += this.getDefault("MenuSpacing") as number;
 
     let boxShadow = "";

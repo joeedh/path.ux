@@ -1,4 +1,4 @@
-import * as util from "../../path-controller/util/util";
+import { isMobileUI } from "../../config/const";
 import { theme, ThemeRecord } from "../ui_theme";
 import { UIBase } from "../ui_base";
 import type { DefaultTypes } from "./ui_base_types";
@@ -20,7 +20,7 @@ export function _doMobileDefault(
   val: unknown,
   obj?: Record<string, unknown>
 ): unknown {
-  if (!util.isMobile()) {
+  if (!isMobileUI()) {
     return val;
   }
 

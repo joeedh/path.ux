@@ -1,6 +1,5 @@
 import type { TextBox } from "../../widgets/ui_textbox";
 import { Button, IconButton } from "../../widgets/ui_widgets";
-import * as util from "../../path-controller/util/util";
 import { UIBase, iconSheetFromPackFlag, PackFlags, Icons } from "../ui_base";
 import type { IContextBase } from "../context_base";
 import type { KnownDataPath } from "../datapath_registry";
@@ -112,11 +111,6 @@ export function helppickerImpl<CTX extends IContextBase, SELF extends string>(
       self.getScreen()?.hintPickerTool();
     }
   );
-
-  if (util.isMobile()) {
-    //ret.iconsheet = 2;
-    //XXX look up in mobile theme properly
-  }
 
   if (ret.ctx) {
     ret.checkInit();

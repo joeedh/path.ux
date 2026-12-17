@@ -1,4 +1,5 @@
 import * as ctrlconfig from "../path-controller/config/config";
+import * as util from "../path-controller/util/util";
 
 export interface ClipboardEntry {
   name: string;
@@ -179,7 +180,12 @@ export interface IPathUXConstants {
   doubleClickTime?: number;
   doubleClickHoldTime?: number;
   autoLoadSplineTemplates?: boolean;
-  /** Add tooltip picker tools to screen area headers for mobile devices. */
+  /**
+   * Whether the UI runs as a touch shell. `"auto"` asks the user agent. An app sets it once, as a
+   * start argument, before anything is built; read it through `isMobileUI()`.
+   */
+  mobile?: boolean | "auto";
+  /** Add tooltip picker tools to screen area headers; on whenever `isMobileUI()` is. */
   addHelpPickers?: boolean;
   /**
    * Whether an editor tab in a screen area's tab bar carries an inline close-X.
@@ -278,6 +284,7 @@ const cconst: PathUXConfigProvider = {
   },
 
   autoLoadSplineTemplates: true,
+  mobile                 : "auto",
   addHelpPickers         : true,
   closableAreaTabs       : true,
   autoSizeUpdate         : true,
@@ -296,6 +303,11 @@ const cconst: PathUXConfigProvider = {
 };
 
 export default cconst;
+
+/** Whether the UI runs as a touch shell: `cconst.mobile`, or the user agent when that is "auto". */
+export function isMobileUI(): boolean {
+  return cconst.mobile === "auto" ? util.isMobile() : cconst.mobile;
+}
 window.DEBUG = cconst.DEBUG;
 
 if (typeof document !== "undefined") {

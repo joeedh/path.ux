@@ -3,7 +3,7 @@ import { UIBase, parsepx, measureText, drawRoundBox, drawText } from "../core/ui
 import type { UIBaseDefinition } from "../core/ui_base";
 import { keymap } from "../path-controller/util/events";
 import { IContextBase } from "../core/context_base";
-import cconst from "../config/const";
+import cconst, { isMobileUI } from "../config/const";
 import { _themeUpdateKey } from "../core/ui_base";
 import { widgetContext2D } from "../core/base/ui_canvas";
 import { t } from "../core/theme_schema";
@@ -48,7 +48,7 @@ export class ButtonEventBase<
         e.stopPropagation();
 
         // make sure we're left-clicking on mice
-        if (util.isMobile() || (e.type === "pointerup" && (e as PointerEvent).button)) {
+        if (isMobileUI() || (e.type === "pointerup" && (e as PointerEvent).button)) {
           return;
         }
       }
