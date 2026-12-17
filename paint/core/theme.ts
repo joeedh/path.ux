@@ -45,6 +45,13 @@ export const themeVars = {
   labelOnDarkFont: new CSSFont({ font: FONT, size: 12, color: "rgba(240, 240, 240, 1)" }),
   // the help a finger raises on a phone, read at arm's length
   touchHelpFont  : new CSSFont({ font: FONT, size: 15, color: "rgba(28, 28, 28, 1)" }),
+  // a closed tab's label on a phone: dimmed, so the open tab reads by its darker label alone
+  touchTabFont: new CSSFont({
+    font: FONT,
+    size: 15,
+    weight: "600",
+    color: "rgba(102, 102, 102, 1)",
+  }),
 } as const;
 
 const vars = getVars(themeVars);
@@ -317,14 +324,21 @@ export const theme = {
     margin            : 2,
   },
   tabs: {
-    TabActive         : vars.chrome,
-    TabInactive       : vars.chromeDark,
-    TabHighlight      : "rgba(0, 0, 0, 0.08)",
-    TabStrokeStyle1   : vars.edge,
-    TabStrokeStyle2   : vars.edge,
-    TabText           : vars.bodyFont,
-    TabBarRadius      : vars.radius,
-    "background-color": vars.chromeDark,
+    TabActive                : vars.chrome,
+    TabInactive              : vars.chromeDark,
+    TabHighlight             : "rgba(0, 0, 0, 0.08)",
+    TabStrokeStyle1          : vars.edge,
+    TabStrokeStyle2          : vars.edge,
+    TabText                  : vars.bodyFont,
+    TabBarRadius             : vars.radius,
+    "background-color"       : vars.chromeDark,
+    // a phone's tabs are a finger tall, with an X that takes a press from the tab's whole height
+    TabMinHeight_mobile      : 44,
+    TabSidePadding_mobile    : 12,
+    TabStrokeWidth_mobile    : 3,
+    TabCloseHitPadding_mobile: 14,
+    TabText_mobile           : vars.touchTabFont,
+    TabActiveText_mobile     : vars.ink,
   },
   textbox: {
     DefaultText       : vars.bodyFont,

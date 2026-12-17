@@ -51,7 +51,7 @@ export default defineConfig({
     {
       name     : "Mobile Chrome",
       use      : { ...devices["Pixel 5"] },
-      testMatch: /paint[\\/](pinch|help_picker)\.spec\.ts/,
+      testMatch: /paint[\\/](pinch|help_picker|tabs)\.spec\.ts/,
     },
     // {
     //   name: 'Mobile Safari',

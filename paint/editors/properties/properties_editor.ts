@@ -25,6 +25,7 @@ paint.PropertiesEditor {
 `;
 
   private _toolTab: Container<CTX> | undefined;
+  private _tabs: { maxExtent: number | undefined } | undefined;
   private _mode: number | undefined;
 
   static define() {
@@ -50,6 +51,7 @@ paint.PropertiesEditor {
     super.init();
 
     const tabs = makeEditorBody(this, this.container).tabs("top");
+    this._tabs = tabs;
 
     this._toolTab = tabs.tab("Tool");
 
@@ -61,6 +63,12 @@ paint.PropertiesEditor {
 
   update() {
     super.update();
+
+    // the bar scrolls its tabs within the pane rather than running them off its edge
+    const width = this.size?.[0];
+    if (this._tabs && width !== undefined && this._tabs.maxExtent !== width) {
+      this._tabs.maxExtent = width;
+    }
 
     const mode = this.tools?.mode;
     if (mode !== this._mode) {
