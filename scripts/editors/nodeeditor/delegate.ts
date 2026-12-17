@@ -191,6 +191,10 @@ export class AsyncGateOp<CTX extends GraphContext = GraphContext> extends ToolOp
     // Escape must not release the lock while the async step is still pending
   }
 
+  override on_cancel(_e?: Event): void {
+    // nor may a cancelled pointer
+  }
+
   override modalStart(ctx: CTX): Promise<unknown> {
     const gate = super.modalStart(ctx);
     void this.run(ctx);

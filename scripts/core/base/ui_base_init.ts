@@ -169,13 +169,7 @@ export function initUIBase(elem: AnyUIBase): void {
     },
     { passive: false }
   );
-  elem.addEventListener(
-    "touchcancel",
-    (e) => {
-      do_touch(e as TouchEvent, "mouseup", 2);
-    },
-    { passive: false }
-  );
+  // a touchcancel is not re-sent: a cancelled touch must not read as a release
   elem.addEventListener(
     "touchend",
     (e) => {

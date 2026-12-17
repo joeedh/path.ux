@@ -53,6 +53,16 @@ export function pushModal(
     handlers2[k] = bindFunc(func);
   }
 
+  const cancelKeys = ["pointercancel", "touchcancel"].flatMap((k) => [k, "on" + k, "on_" + k]);
+  if (!cancelKeys.some((k) => k in handlers2) && !("on_cancel" in handlers2)) {
+    // ends the modal through the widget, which would otherwise keep its _modaldata
+    handlers2.on_cancel = () => {
+      if (elem._modaldata !== undefined) {
+        elem.popModal();
+      }
+    };
+  }
+
   if (pointerId !== undefined && pointerElem) {
     elem._modaldata = pushPointerModal(handlers2, undefined, undefined, autoStopPropagation);
   } else {

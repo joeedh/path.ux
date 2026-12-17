@@ -97,12 +97,13 @@ export class ToolBase<CTX extends IContextBase = IContextBase> extends ToolOp<{}
       }
     }
 
+    // set by hand, since the loop above reads only the nearest prototype
+    handlers.on_cancel = () => this.on_cancel();
+
     if (pointerId !== undefined) {
       handlers.on_pointerdown = handlers.on_pointerdown ?? handlers.on_mousedown;
       handlers.on_pointermove = handlers.on_pointermove ?? handlers.on_mousemove;
       handlers.on_pointerup = handlers.on_pointerup ?? handlers.on_mouseup;
-      handlers.on_pointercancel =
-        handlers.on_pointercancel ?? handlers.on_pointerup ?? handlers.on_mouseup;
 
       this.modaldata = pushPointerModal(handlers, elem, pointerId);
     } else {
@@ -114,6 +115,11 @@ export class ToolBase<CTX extends IContextBase = IContextBase> extends ToolOp<{}
 
   on_pointerup(e: PointerEvent) {
     this.finish();
+  }
+
+  /** Ends the tool as `cancel()` does, when the browser cancels the pointer. */
+  override on_cancel(_e?: Event) {
+    this.cancel();
   }
 
   on_keydown(e: KeyboardEvent) {
@@ -344,7 +350,7 @@ export class SplitTool<CTX extends IContextBase = IContextBase> extends ToolBase
     };
   }
 
-  override toolModalStart(ctx?: CTX) {
+  override toolModalStart(ctx?: CTX, elem?: Element, pointerId?: number) {
     if (this.started) {
       console.trace("double call to modalStart()");
       return;
@@ -353,7 +359,7 @@ export class SplitTool<CTX extends IContextBase = IContextBase> extends ToolBase
     this.overdraw = ui_base.UIBase.createElement("overdraw-x");
     this.overdraw.start(this.screen);
 
-    super.toolModalStart(ctx);
+    super.toolModalStart(ctx, elem, pointerId);
   }
 
   override cancel() {
@@ -468,7 +474,7 @@ export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends Too
     };
   }
 
-  override toolModalStart(ctx?: CTX) {
+  override toolModalStart(ctx?: CTX, elem?: Element, pointerId?: number) {
     if (this.started) {
       console.trace("double call to modalStart()");
       return;
@@ -477,7 +483,7 @@ export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends Too
     this.overdraw = ui_base.UIBase.createElement("overdraw-x");
     this.overdraw.start(this.screen);
 
-    super.toolModalStart(ctx);
+    super.toolModalStart(ctx, elem, pointerId);
   }
 
   override cancel() {
@@ -1020,8 +1026,8 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
     this.finish();
   }
 
-  override toolModalStart(ctx?: CTX) {
-    super.toolModalStart(ctx);
+  override toolModalStart(ctx?: CTX, elem?: Element, pointerId?: number) {
+    super.toolModalStart(ctx, elem, pointerId);
 
     const screen = this.screen;
 

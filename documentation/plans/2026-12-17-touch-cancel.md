@@ -185,7 +185,7 @@ Outside the modal stack:
   DoubleClickHandler listens to it, so a cancelled touch cannot fire its hold-to-double-click.
 - The menu wrangler has its own `pointercancel` handler and needs nothing.
 
-### 2. The modal layer — todo
+### 2. The modal layer — done, except one part of item 3
 
 - Design items 1, 2 and 3, and the `"touchcanel"` spelling, in the submodule and in
   ui_base_modal.ts and FrameManager_ops.ts.
@@ -194,6 +194,25 @@ Outside the modal stack:
   - a cancel handler runs once for `pointercancel` then `touchcancel`, and for `pointercancel`
     then lost capture
   - a widget modal stacked over a tool modal: the head cancels first, with no out-of-order pop
+
+What was done:
+
+- The tests are in tests/touchCancel/modal.test.ts. Eight of the twelve fail without the change.
+  The other four pin guards the change adds: another pointer's cancel, a pen's modal against a
+  palm's `touchcancel`, and the lost capture that follows a release.
+- In pointer mode a `pointercancel` counts only for the modal's own pointer. A `touchcancel` is
+  ignored once the modal's pointer is known not to be a touch, so a palm cannot end a pen stroke.
+- The cancel events are left to propagate, since other listeners may hold state for the pointer.
+- singleMouseEvent's `touchcancel` and UIBase's out-of-modal re-send went in this stage too.
+- ToolTipViewer moved to scripts/screen/tooltip_viewer.ts, in a commit of its own, to keep
+  FrameManager_ops.ts under 35 KB.
+
+Left for the owner:
+
+- `UIBase.pushModal` still does not pass the pointer id. Passing it puts Button's press in
+  pointer mode, and a captured pointer's `click` fires on the capturing element. A mouse
+  released off a button would then click it, which no decided item covers. Button hears a cancel
+  in non-pointer mode anyway, so the cancel does not depend on this.
 
 ### 3. Widgets — todo
 
