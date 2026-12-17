@@ -1,5 +1,6 @@
 import { PaintAppState } from "./core/appstate";
 import { storeOrNone } from "./core/settings";
+import { chooseMobile } from "./core/shell";
 import { instancedTheme } from "./core/theme";
 import { LibraryIconOverrides, loadIconSheet, PaintIcons } from "./core/icons";
 import { registerMainMenu } from "./editors/menu";
@@ -22,6 +23,8 @@ export function start() {
   setDiscardQuestion(discardQuestion(() => state.screen));
   state.start({
     registerSaveOpenOps: true,
+    // the touch shell is fixed for the run; theme sizes and the help picker follow it
+    mobile             : chooseMobile(),
     theme              : instancedTheme,
     iconsheet          : loadIconSheet(),
     icons              : { ...PaintIcons, ...LibraryIconOverrides },

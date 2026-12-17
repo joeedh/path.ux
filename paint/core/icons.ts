@@ -61,6 +61,10 @@ const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
     <path ${STROKE} d="M19 8 L24 13 L19 18"/>`,
   CHECK_NEUTRAL: `
     <path ${HEAVY} d="M8 16.5 L13.5 22 L24 10"/>`,
+  HELP_NEUTRAL: `
+    <circle ${STROKE} cx="16" cy="16" r="11"/>
+    <path ${STROKE} d="M12.5 13 A3.5 3.5 0 1 1 17.5 16.2 C16.5 16.8 16 17.6 16 19"/>
+    <circle ${SOLID} cx="16" cy="22.5" r="1.6"/>`,
 };
 
 /** The app's tiles as one SVG group, each placed at its number's spot on the sheet. */
