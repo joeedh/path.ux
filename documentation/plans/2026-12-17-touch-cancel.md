@@ -126,12 +126,64 @@ behaviour this plan removes.
 
 On branch `touch-cancel`, with a branch of the same name in the path-controller submodule.
 
-### 1. Inventory — todo
+### 1. Inventory — done
 
 - Every caller of `pushModal`, `pushModalLight` and `pushPointerModal` in scripts/ and paint/: its
   mode, what it previews, what it commits on release, whether it restores on Escape, and how it
   will restore on a cancel. Classes A and B above are the starting list.
 - Written into this plan. It decides which sets need `on_pointercancel` and which `on_cancel`.
+
+#### The inventory
+
+P is pointer mode and N is non-pointer mode. "Escape" says what Escape does today.
+
+The modal owners:
+
+- A ToolOp started from a press runs in P, and otherwise in N. ToolOp gains a default `on_cancel`
+  that calls `modalEnd(true)`, so an op with its own `on_pointercancel` keeps it.
+- The screen tools build their handler set by hand in `ToolBase.toolModalStart`. ToolBase gains
+  `on_cancel`, which calls the tool's `cancel()`.
+- `UIBase.pushModal` gives a set with no cancel handler one that calls the widget's `popModal`. A
+  pop done by simple_events alone would leave `_modaldata` set, and `modalRunning` true.
+
+The entries:
+
+| Entry                                   | Mode                        | Preview          | Release              | Escape                | Cancel                                       |
+| --------------------------------------- | --------------------------- | ---------------- | -------------------- | --------------------- | -------------------------------------------- |
+| NumSlider drag                          | N                           | value            | commits              | restores              | `cancel(true)`                               |
+| NumSlider arrow press                   | no modal                    | the press writes | ends the drag        | none                  | restores the press value                     |
+| NumSliderSimpleBase                     | N                           | value            | commits              | restores              | `end(true)`                                  |
+| HueField, SatValField (mouse and touch) | N                           | value            | keeps                | keeps                 | Escape and cancel restore the press's `hsva` |
+| Check                                   | no modal                    | toggles on press | nothing              | blurs                 | Q3: toggles on release instead               |
+| IconButton                              | N                           | pressed look     | touch release clicks | ends                  | ends with no click                           |
+| Button                                  | N                           | pressed look     | touch release clicks | ends                  | ends and draws the button released           |
+| TextBox editing                         | N                           | none             | none                 | commits or reverts    | ignored, since a finished click started it   |
+| ListBox resize                          | N                           | size             | keeps                | restores              | the Escape path                              |
+| DragBox                                 | N                           | position         | keeps                | keeps                 | Escape and cancel restore                    |
+| Popup title drag (ui_dialog)            | N                           | position         | keeps                | restores              | `finish(false)`                              |
+| ModalTabMove                            | P from a press              | tab order        | keeps                | keeps                 | Escape and cancel restore the order          |
+| Dock panel drag                         | N                           | ghost and zones  | docks or floats      | cleans up             | `finish(false)`                              |
+| Dock frame drag                         | N                           | frame position   | drops on a zone      | keeps the move        | Escape and cancel restore                    |
+| Dock grip drag                          | N                           | region size      | keeps                | restores              | `finish(false)`                              |
+| Dock header arm                         | no modal                    | none             | releases             | none                  | `pointercancel` and lost capture release     |
+| AreaResizeTool                          | N                           | borders          | commits              | commits               | Escape and cancel restore the verts          |
+| SplitTool, RemoveAreaTool               | N                           | overlay          | commit on a press    | cancels               | `cancel()`                                   |
+| AreaDragTool                            | N                           | boxes            | drops on a box       | ends                  | `cancel()` ends with no drop                 |
+| AreaMoveAttachTool                      | P once it keeps its pointer | area position    | drops                | keeps the move        | Escape and cancel restore `start_pos`        |
+| ToolTipViewer                           | N                           | tooltip          | per its rules        | ends                  | ends                                         |
+| PanZoomPanOp                            | P                           | pan              | keeps                | ends, keeping the pan | Escape and cancel restore the transform      |
+| Node editor gesture ops                 | P                           | yes              | commit               | restore               | already restore on `on_pointercancel`        |
+| BSplineTransformOp                      | P                           | curve            | commits              | restores              | already restores                             |
+| ImageResizeOp, ImageMoveOp              | P                           | yes              | commit               | restore               | already restore                              |
+| AsyncGateOp                             | N                           | none             | none                 | ignored               | ignored, since it is an input lock           |
+| DataPathSetOp                           | ends inside `modalStart`    | none             | none                 | none                  | cannot be cancelled                          |
+| paint's stroke, shape and view ops      | P                           | yes              | commit               | restore               | already restore on `on_pointercancel`        |
+
+Outside the modal stack:
+
+- `singleMouseEvent` gets a `cancel` type fed by `pointercancel` and `touchcancel`.
+  DoubleClickHandler listens to it, so a cancelled touch cannot fire its hold-to-double-click.
+- The menu wrangler has its own `pointercancel` handler and needs nothing.
 
 ### 2. The modal layer — todo
 
