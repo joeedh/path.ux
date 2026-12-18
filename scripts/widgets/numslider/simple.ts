@@ -120,8 +120,20 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   updateFromPath(value: unknown, info: PathWatchInfo) {
     const path = info.path;
 
-    if (!path || path === "null" || path === "undefined" || !info.resolved) {
+    if (!path || path === "null" || path === "undefined") {
       return;
+    }
+    // a path that stops resolving disables the bar, as it does a roller (ValueButtonBase)
+    if (!info.resolved) {
+      if (!this.internalDisabled) {
+        this.internalDisabled = true;
+        this._redraw();
+      }
+      return;
+    }
+    if (this.internalDisabled) {
+      this.internalDisabled = false;
+      this._redraw();
     }
 
     let val = value as number;
