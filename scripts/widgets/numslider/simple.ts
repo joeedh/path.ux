@@ -10,6 +10,7 @@ import { ToolPropertyTypes } from "../../path-controller/toolsys";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { roundInRange, shownStep, writePlaces } from "../slider_round";
 import { endRemovedDrag, loadNumConstraints, updateSliderFromDom } from "./shared";
+import { sliderEvent } from "./touch_mode";
 
 export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   CTX,
@@ -115,6 +116,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
         this.setPathValue(this.ctx, path, this._value);
       }
     }
+    sliderEvent(this, "changed");
   }
 
   updateFromPath(value: unknown, info: PathWatchInfo) {
@@ -129,6 +131,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
         this.internalDisabled = true;
         this._redraw();
       }
+      sliderEvent(this, "unresolved");
       return;
     }
     if (this.internalDisabled) {
@@ -171,6 +174,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     super.disconnectedCallback();
     // removed mid-drag: the writes so far stand, so the model's step is committed
     endRemovedDrag(this);
+    sliderEvent(this, "removed");
   }
 
   _startModal(e: PointerEvent | undefined) {

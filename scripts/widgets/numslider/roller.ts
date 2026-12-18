@@ -28,6 +28,7 @@ import {
   watchSliderCanvas,
 } from "./shared";
 import { drawRoller } from "./roller_draw";
+import { sliderEvent } from "./touch_mode";
 
 //use .setAttribute("linear") to disable nonlinear sliding
 export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueButtonBase<
@@ -180,6 +181,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
     /* super.updateFromPath updates .value for us */
     super.updateFromPath(value, info);
+    sliderEvent(this, info.resolved ? "changed" : "unresolved");
   }
 
   private _last_packflag = 0;
@@ -545,6 +547,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     }
 
     this._redraw(false);
+    sliderEvent(this, "changed");
   }
 
   setMpos(e: PointerEvent) {
@@ -940,6 +943,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     this._stopArrowPress();
     // removed mid-drag: the writes so far stand, so the model's step is committed
     endRemovedDrag(this);
+    sliderEvent(this, "removed");
 
     if (this._watchingLayout) {
       this._watchingLayout = false;
