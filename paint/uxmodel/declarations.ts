@@ -432,6 +432,11 @@ const toolSorts: Declarations["toolSorts"] = [
     sort: "gesture",
     why: "a second touch on the canvas starts it, during a gesture (ops/pinch.ts) or on its own (canvas_editor.ts onViewPointerDown); no row states it, since a row has no second pointer (D8)",
   },
+  ...["numslider.ruler", "numslider.track"].map((tool) => ({
+    tool,
+    sort: "run by bound widgets" as const,
+    why: "a drag in a number slider's floating panel on a phone runs it; its writes go through the slider",
+  })),
   {
     tool: "layer.set_active",
     sort: "raw handler",

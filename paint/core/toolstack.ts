@@ -65,6 +65,9 @@ const NOT_EDITS = new Set([
   "paint.keep_unsaved",
   // the library's two-finger pinch, which changes only the view
   "panzoom.pinch",
+  // the drags of a number slider's floating panel, whose writes are steps of their own
+  "numslider.ruler",
+  "numslider.track",
 ]);
 
 /** The document's edited flag, read and written through whichever document is current. */

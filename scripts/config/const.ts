@@ -185,6 +185,11 @@ export interface IPathUXConstants {
    * start argument, before anything is built; read it through `isMobileUI()`.
    */
   mobile?: boolean | "auto";
+  /**
+   * Whether number sliders draw as buttons that open a floating panel, for a finger. `"auto"`
+   * follows `isMobileUI()`. A widget's `sliderPopup` overrides it for the sliders inside it.
+   */
+  sliderPopups?: boolean | "auto";
   /** Add tooltip picker tools to screen area headers; on whenever `isMobileUI()` is. */
   addHelpPickers?: boolean;
   /**
@@ -285,6 +290,7 @@ const cconst: PathUXConfigProvider = {
 
   autoLoadSplineTemplates: true,
   mobile                 : "auto",
+  sliderPopups           : "auto",
   addHelpPickers         : true,
   closableAreaTabs       : true,
   autoSizeUpdate         : true,
