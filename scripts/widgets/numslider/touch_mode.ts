@@ -5,6 +5,7 @@ import cconst, { isMobileUI } from "../../config/const";
 import type { UIBase } from "../../core/ui_base";
 import type { IContextBase } from "../../core/context_base";
 import { isReadOnlyPath } from "../../core/base/ui_base_datapath";
+import { getSliderPopup } from "../../core/base/ui_base_props";
 import { modelNumber, pathNumberText } from "../../core/base/ui_base_number_text";
 import * as units from "../../core/units";
 import { ToolProperty } from "../../path-controller/toolsys/toolprop";
@@ -16,41 +17,18 @@ import { shownStep, writePlaces } from "../slider_round";
  */
 export type SliderPresentation = "inline" | "trigger" | "body";
 
-/** The members of a `UIBase` the presentation walk reads. */
-interface PresentationNode {
-  _sliderPopup?: boolean;
-  parentWidget?: PresentationNode;
-  constructor: { define?(): { tagname?: string } };
-}
-
 /** Whether `cconst.sliderPopups` asks for triggers, `"auto"` following the touch shell. */
 export function sliderPopupsOn(): boolean {
   const setting = cconst.sliderPopups ?? "auto";
   return setting === "auto" ? isMobileUI() : setting;
 }
 
-/**
- * The nearest `sliderPopup` setting on `widget` or a parent, or `undefined` when none is set.
- * `inPopup` reports whether a popup was passed on the way, which wins over any setting.
- */
-function walkSetting(widget: PresentationNode): { setting?: boolean; inPopup: boolean } {
-  let setting: boolean | undefined;
-  for (let p: PresentationNode | undefined = widget; p; p = p.parentWidget) {
-    if (p.constructor.define?.().tagname === "screen-popup-x") {
-      return { setting, inPopup: true };
-    }
-    if (setting === undefined && p._sliderPopup !== undefined) {
-      setting = p._sliderPopup;
-    }
-  }
-  return { setting, inPopup: false };
-}
-
 /** How `widget`, a slider, draws now. */
 export function sliderPresentation(widget: UIBase): SliderPresentation {
-  const { setting, inPopup } = walkSetting(widget as unknown as PresentationNode);
-  const on = setting ?? sliderPopupsOn();
-  if (!on) {
+  // with popups off app-wide, only a widget's own setting can turn a slider on
+  const appOn = sliderPopupsOn();
+  const { setting, inPopup } = getSliderPopup(widget, appOn);
+  if (!(setting ?? appOn)) {
     return "inline";
   }
   return inPopup ? "body" : "trigger";

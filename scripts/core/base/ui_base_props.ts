@@ -43,6 +43,42 @@ export function getMergeConsecutiveEdits(elem: AnyUIBase, appDefault: boolean): 
   return appDefault;
 }
 
+// how many widgets have ever set sliderPopup, so a slider with none set skips the walk
+let sliderPopupSettings = 0;
+
+/** Records a widget's `sliderPopup` setting. */
+export function setSliderPopup(elem: AnyUIBase, val: boolean | undefined): void {
+  if (val !== undefined && elem._sliderPopup === undefined) {
+    sliderPopupSettings++;
+  }
+  elem._sliderPopup = val;
+}
+
+/**
+ * The nearest `sliderPopup` setting on `elem` or a parent, and whether a popup was passed on the
+ * way. The walk stops at the popup, whose setting does not reach the sliders in it.
+ */
+export function getSliderPopup(
+  elem: AnyUIBase,
+  appOn: boolean
+): { setting: boolean | undefined; inPopup: boolean } {
+  if (!appOn && sliderPopupSettings === 0) {
+    return { setting: undefined, inPopup: false };
+  }
+  let setting: boolean | undefined;
+  for (let p: AnyUIBase | undefined = elem; p; p = p.parentWidget) {
+    if (
+      (p.constructor as { define?(): { tagname?: string } }).define?.().tagname === "screen-popup-x"
+    ) {
+      return { setting, inPopup: true };
+    }
+    if (setting === undefined && p._sliderPopup !== undefined) {
+      setting = p._sliderPopup;
+    }
+  }
+  return { setting, inPopup: false };
+}
+
 export function setDescription(elem: AnyUIBase, val: string | undefined | null): void {
   if (val === null) {
     elem._description = undefined;

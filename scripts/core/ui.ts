@@ -64,6 +64,14 @@ import {
   colImpl,
   tabsImpl,
 } from "./utils/container_layout";
+import { sliderPresentation } from "../widgets/numslider/touch_mode";
+
+const TOUCH_SLIDERS = new Set([
+  "NUMSLIDER-X",
+  "NUMSLIDER-SIMPLE-BASE-X",
+  "NUMSLIDER-SIMPLE-X",
+  "NUMSLIDER-TEXTBOX-X",
+]);
 
 /* Style coercion: CSSStyleDeclaration doesn't allow arbitrary string indexing. */
 function styl(el: { style: CSSStyleDeclaration }) {
@@ -1192,7 +1200,13 @@ export class Container<
       throw new Error("invalid pack flag");
     }
 
-    if (!(packflag & PackFlags.FORCE_PROP_LABELS) || packflag & PackFlags.NO_PROP_LABELS) {
+    // a slider drawn as a trigger shows its own name (Q4 of the touch slider design)
+    const touchSlider = TOUCH_SLIDERS.has(widget.tagName) && sliderPresentation(this) === "trigger";
+    if (
+      !(packflag & PackFlags.FORCE_PROP_LABELS) ||
+      packflag & PackFlags.NO_PROP_LABELS ||
+      touchSlider
+    ) {
       this._add(widget);
       return { widget, container: this };
     }

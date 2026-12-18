@@ -132,7 +132,7 @@ The design left these to the plan.
 
 ## Stage 1: split `ui_numsliders.ts`
 
-Status: pending.
+Status: done.
 
 - Move the classes into `scripts/widgets/numslider/` as listed above, with no change of
   behaviour. `ui_numsliders.ts` keeps exactly today's exports.
@@ -142,7 +142,7 @@ Status: pending.
 
 ## Stage 2: `NO_NUMSLIDER_TEXTBOX` applies to simple sliders (Q8)
 
-Status: pending.
+Status: done.
 
 - `sliderImpl` (container_prop.ts:480-497) builds `numslider-simple-base-x` for a simple slider
   with the flag. `NumSliderTypes` gains `NumSliderSimpleBase`.
@@ -157,7 +157,7 @@ Status: pending.
 
 ## Stage 3: library hooks the panel needs
 
-Status: pending. Two commits: the submodule, then the parent.
+Status: done. Two commits: the submodule, then the parent.
 
 - **path-controller**: `ToolStack.addHistoryListener(fn): () => void`, called with `"undo"` or
   `"redo"` at the start of `undo()` and `redo()`, before `protect`. A listener that throws is
@@ -181,7 +181,7 @@ Status: pending. Two commits: the submodule, then the parent.
 
 ## Stage 4: the target, the bodies and the drag ops
 
-Status: pending.
+Status: done. The theme record gives `PressedBG`, `DisabledBG` and `DisabledText` keys in place of the design's `pressed` and `disabled` sub-records, since the trigger and panel draw with CSS, not `getDefault`'s sub-record lookup.
 
 - **`SliderTarget`** (touch_mode.ts) reads a value widget: value, range, `uiRange`, step (with
   `isInt` making it at least 1, and `stepIsRelative` working it out from the current value),
@@ -222,7 +222,7 @@ Status: pending.
 
 ## Stage 5: the panel
 
-Status: pending.
+Status: done.
 
 - **`SliderPanel`** (`slider-panel-x`) shows one `SliderTarget`, or several with a switcher:
   - header: name, Revert ("Revert to 12", shown once the value differs from the opening one), Done;
@@ -278,7 +278,7 @@ Status: pending.
 
 ## Stage 6: the trigger, and the sliders turn into it
 
-Status: pending.
+Status: done. The walk lives in ui_base_props.ts with a count of widgets that ever set `sliderPopup`: with popups off app-wide and the count at zero, a slider skips the walk.
 
 - **`cconst.sliderPopups`** (`"auto"` follows `isMobileUI()`), and **`UIBase.sliderPopup`**
   (`true`, `false`, `undefined`) with the parent walk `mergeConsecutiveEdits` uses

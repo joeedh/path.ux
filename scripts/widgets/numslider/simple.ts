@@ -9,7 +9,8 @@ import { IContextBase } from "../../core/context_base";
 import { ToolPropertyTypes } from "../../path-controller/toolsys";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { roundInRange, shownStep, writePlaces } from "../slider_round";
-import { endRemovedDrag, loadNumConstraints, updateSliderFromDom } from "./shared";
+import { endRemovedDrag, hostListen, loadNumConstraints, updateSliderFromDom } from "./shared";
+import { TouchPresenter } from "./touch_host";
 import { sliderEvent } from "./touch_mode";
 
 export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
@@ -18,6 +19,8 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   "NumSliderSimpleBase"
 > {
   canvas: HTMLCanvasElement;
+  /** How the slider draws for a finger: inline, as a trigger, or as a panel body. */
+  touch: TouchPresenter;
   g: CanvasRenderingContext2D | null;
   highlight: boolean;
   _value: number;
@@ -47,6 +50,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this.isInt = false;
 
     this.shadow.appendChild(this.canvas);
+    this.touch = new TouchPresenter(this as never, "simple", () => this.canvas);
     this.range = [0, 1];
 
     /** if not undefined defines subrange of visible slider */
@@ -295,7 +299,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
 
     this.updateSize();
 
-    this.addEventListener("keydown", (e: KeyboardEvent) => {
+    hostListen(this, "keydown", (e: KeyboardEvent) => {
       const dt = this.range![1] > this.range![0] ? 1 : -1;
 
       switch (e.keyCode) {
@@ -321,7 +325,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       }
     });
 
-    this.addEventListener("focusin", () => {
+    hostListen(this, "focusin", () => {
       if (this.disabled) return;
 
       this._focus = true;
@@ -329,7 +333,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       this.focus();
     });
 
-    this.addEventListener("pointerdown", (e: PointerEvent) => {
+    hostListen(this, "pointerdown", (e: PointerEvent) => {
       if (this.disabled) {
         return;
       }
@@ -344,23 +348,23 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
       this.setHighlight(e as PointerEvent);
       this._redraw();
     });
-    this.addEventListener("pointerout", (e: PointerEvent) => {
+    hostListen(this, "pointerout", (e: PointerEvent) => {
       this.highlight = false;
       this._redraw();
     });
-    this.addEventListener("pointerover", (e: PointerEvent) => {
+    hostListen(this, "pointerover", (e: PointerEvent) => {
       this.setHighlight(e);
       this._redraw();
     });
-    this.addEventListener("pointermove", (e: PointerEvent) => {
+    hostListen(this, "pointermove", (e: PointerEvent) => {
       this.setHighlight(e);
       this._redraw();
     });
-    this.addEventListener("pointerleave", (e: PointerEvent) => {
+    hostListen(this, "pointerleave", (e: PointerEvent) => {
       this.highlight = false;
       this._redraw();
     });
-    this.addEventListener("blur", (e: Event) => {
+    hostListen(this, "blur", (e: Event) => {
       this._focus = false;
       this.highlight = false;
       this._redraw();
@@ -374,6 +378,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   _redraw() {
+    if (!this.touch.inline) {
+      return;
+    }
     const g = this.g;
     const canvas = this.canvas;
     const w = canvas.width;
@@ -516,6 +523,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   setCSS() {
+    if (!this.touch.inline) {
+      return;
+    }
     //UIBase.setCSS does annoying things with background-color
     //super.setCSS();
 
@@ -532,7 +542,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   updateSize() {
-    if (this.canvas === undefined) {
+    if (this.canvas === undefined || !this.touch.inline) {
       return;
     }
 
@@ -564,6 +574,14 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
 
   update() {
     super.update();
+    if (this.touch.check() && this.touch.inline) {
+      this._last_slider_key = "";
+    }
+    if (!this.touch.inline) {
+      updateSliderFromDom(this);
+      this.touch.tick();
+      return;
+    }
 
     /*
     if (this.checkThemeUpdate()) {

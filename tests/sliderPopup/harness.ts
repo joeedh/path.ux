@@ -11,6 +11,7 @@ import {
 } from "../../scripts/path-controller/util/simple_events";
 import { Vector3 } from "../../scripts/path-controller/util/vectormath";
 import type { Container } from "../../scripts/core/ui";
+import cconst from "../../scripts/config/const";
 
 // Shared set-up for the slider-popup tests: a real DataAPI and ToolStack over a small model
 
@@ -115,6 +116,7 @@ export function setupSliderTests() {
     model.toolstack = new ToolStack(model as never);
     model.toolstack.ctx = model as never;
     env.model = model;
+    cconst.sliderPopups = false;
   });
 
   afterEach(() => {

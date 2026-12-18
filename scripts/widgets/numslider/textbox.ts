@@ -10,6 +10,7 @@ import { continueKeyRunOnPress } from "../../core/base/ui_base_datapath";
 import { modelNumberText } from "../../core/base/ui_base_number_text";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { updateSliderFromDom } from "./shared";
+import { sliderPresentation } from "./touch_mode";
 import { NumSlider } from "./roller";
 import type { NumSliderSimpleBase } from "./simple";
 // registers numslider-simple-base-x, which NumSliderSimple builds
@@ -347,7 +348,11 @@ export class SliderWithTextbox<
     textbox.style["height"] = this.getDefault<number>("height") - 2 + "px";
     textbox.checkInit();
 
-    strip.add(textbox);
+    // drawn for a finger, the slider's trigger shows the value and its panel types it
+    this._builtTouch = sliderPresentation(this as never) !== "inline";
+    if (!this._builtTouch) {
+      strip.add(textbox);
+    }
 
     textbox.setCSS();
     this.linkTextBox();
@@ -442,8 +447,12 @@ export class SliderWithTextbox<
     }
   }
 
+  /** Whether the last rebuild packed the slider alone, for a finger. */
+  _builtTouch = false;
+
   updateLabelOnTop() {
-    if (this.labelOnTop !== this._last_label_on_top) {
+    const touch = sliderPresentation(this as never) !== "inline";
+    if (this.labelOnTop !== this._last_label_on_top || touch !== this._builtTouch) {
       this._last_label_on_top = this.labelOnTop;
       this.rebuild();
     }

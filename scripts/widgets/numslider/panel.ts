@@ -127,8 +127,9 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
 
   static define(): UIBaseDefinition {
     return {
-      tagname: "slider-panel-x",
-      style  : "numslider_touch",
+      tagname    : "slider-panel-x",
+      style      : "numslider_touch",
+      parentStyle: "button",
       theme: {
         PanelBG         : t.color,
         PanelBorder     : t.boxborder,
@@ -210,6 +211,32 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     return panel;
   }
 
+  /**
+   * The panel's controls drawn in place, for a slider that already sits in a popup. Each drag,
+   * step and typed value there is its own undo step, as on the desktop.
+   */
+  static inline(target: SliderTarget): SliderPanel {
+    const panel = UIBase.createElement("slider-panel-x") as unknown as SliderPanel;
+    panel.mode = "body";
+    panel.targets = [target];
+    panel.index = 0;
+    panel.opening = [target.value];
+    panel.ctx = target.slider.ctx as never;
+    panel.checkInit();
+    panel._watch();
+    panel.sync();
+    return panel;
+  }
+
+  /** Stops an inline panel hearing its slider, once the slider stops drawing it. */
+  dispose() {
+    this._finishDrag();
+    for (const stop of this.stops.splice(0)) {
+      stop();
+    }
+    this.closed = true;
+  }
+
   init() {
     super.init();
     this.setCSS();
@@ -261,8 +288,11 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
       pinned  : this.editing,
     });
     this.style.width = p.width + "px";
-    this.popup.style.left = p.left + "px";
-    this.popup.style.top = p.top + "px";
+    // the popup pads its contents; the place is the panel's, not the popup's
+    const inner = this.getBoundingClientRect();
+    const outer = this.popup.getBoundingClientRect();
+    this.popup.style.left = p.left - (inner.left - outer.left) + "px";
+    this.popup.style.top = p.top - (inner.top - outer.top) + "px";
   }
 
   setCSS() {
@@ -295,9 +325,9 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     const row = { display: "flex", alignItems: "center", gap: gap + "px" };
     css(this.head, { ...row, minHeight: "44px", display: floating ? "flex" : "none" });
     css(this.titleText, {
-      font: fontCSS(this, "TitleText"),
+      font      : fontCSS(this, "TitleText"),
       whiteSpace: "nowrap",
-      overflow: "hidden",
+      overflow  : "hidden",
     });
     const button = {
       height        : "44px",

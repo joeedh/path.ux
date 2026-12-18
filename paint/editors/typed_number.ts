@@ -71,6 +71,17 @@ export function typedOnEnter(widget: Element): void {
     end(ok);
     numslider.undoBreakPoint();
   };
+  // on a phone the slider's panel takes the typing, and asks before it writes (F19)
+  let panelBegan = replacements(widget);
+  widget.addEventListener("slidertypedbegin", () => {
+    panelBegan = replacements(widget);
+  });
+  widget.addEventListener("slidertypedcommit", (e) => {
+    if (replacements(widget) !== panelBegan) {
+      e.preventDefault();
+    }
+    panelBegan = replacements(widget);
+  });
 }
 
 /**

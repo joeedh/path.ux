@@ -102,3 +102,22 @@ export function endRemovedDrag<CTX extends IContextBase>(slider: UIBase<CTX>): v
   }
   slider.endPathInteractive(false);
 }
+
+/** Adds a listener to a slider's host that stands aside while the slider draws for a finger. */
+export function hostListen<K extends keyof HTMLElementEventMap>(
+  host: HTMLElement & { touch?: { inline: boolean } },
+  type: K,
+  fn: (e: HTMLElementEventMap[K]) => void,
+  opts?: boolean | AddEventListenerOptions
+) {
+  // raw-listener: the slider's own desktop input, unchanged
+  host.addEventListener(
+    type,
+    (e) => {
+      if (host.touch === undefined || host.touch.inline) {
+        fn(e);
+      }
+    },
+    opts
+  );
+}

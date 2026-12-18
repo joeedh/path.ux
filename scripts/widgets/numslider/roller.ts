@@ -22,12 +22,14 @@ import { SliderDefaults } from "./defaults";
 import {
   endRemovedDrag,
   hasProvenLayout,
+  hostListen,
   loadNumConstraints,
   unwatchSliderCanvas,
   updateSliderFromDom,
   watchSliderCanvas,
 } from "./shared";
 import { drawRoller } from "./roller_draw";
+import { TouchPresenter } from "./touch_host";
 import { sliderEvent } from "./touch_mode";
 
 //use .setAttribute("linear") to disable nonlinear sliding
@@ -99,7 +101,11 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     this.range = [-1e17, 1e17];
     this.isInt = false;
     this.editAsBaseUnit = undefined;
+    this.touch = new TouchPresenter(this as never, "roller", () => this.dom);
   }
+
+  /** How the slider draws for a finger: inline, as a trigger, or as a panel body. */
+  touch: TouchPresenter;
 
   loadNumConstraints(
     prop?: ToolPropertyTypes | undefined,
@@ -148,6 +154,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   }
 
   updateWidth(w_add = 0) {
+    if (!this.touch.inline) {
+      return;
+    }
     const dpi = UIBase.getDPI();
     const wid = ~~((this.getDefault("width") as number) * dpi);
 
@@ -186,6 +195,15 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
   private _last_packflag = 0;
   update() {
+    if (this.touch.check() && this.touch.inline) {
+      this.setCSS(undefined, false);
+    }
+    if (!this.touch.inline) {
+      super.update();
+      updateSliderFromDom(this);
+      this.touch.tick();
+      return;
+    }
     if (!!this._last_disabled !== !!this.disabled || this._last_packflag !== this.packflag) {
       this._last_disabled = !!this.disabled;
       this._last_packflag = this.packflag;
@@ -301,7 +319,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   bindEvents() {
     const dir = this.range && this.range[0] > this.range[1] ? -1 : 1;
 
-    this.addEventListener("keydown", (e) => {
+    hostListen(this, "keydown", (e) => {
       switch (e.keyCode) {
         case keymap["Left"]:
         case keymap["Down"]:
@@ -370,7 +388,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       }
     };
 
-    this.addEventListener("pointermove", (e) => {
+    hostListen(this, "pointermove", (e) => {
       this.setMpos(e);
 
       if (this.mdown && !this._modaldata && this.mpos.vectorDistance(this.start_mpos) > 13) {
@@ -379,7 +397,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       }
     });
 
-    this.addEventListener("dblclick", (e: MouseEvent) => {
+    hostListen(this, "dblclick", (e: MouseEvent) => {
       this.setMpos(e as unknown as PointerEvent);
 
       this.mdown = false;
@@ -398,7 +416,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       this.swapWithTextbox();
     });
 
-    this.addEventListener(
+    hostListen(
+      this,
       "pointerdown",
       (e) => {
         this.setMpos(e);
@@ -409,13 +428,13 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       { capture: true }
     );
 
-    this.addEventListener("pointerup", (e) => {
+    hostListen(this, "pointerup", (e) => {
       this.mdown = false;
       this._pressed = false;
       this._redraw(false);
     });
     /*
-    this.addEventListener("touchstart", (e) => {
+    hostListen(this, "touchstart", (e) => {
       if (this.disabled) return;
 
       e.x = e.touches[0].screenX;
@@ -432,7 +451,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     //  return onmouseup(e);
     //});
 
-    this.addEventListener("pointerover", (e: PointerEvent) => {
+    hostListen(this, "pointerover", (e: PointerEvent) => {
       this.setMpos(e);
       if (this.disabled) return;
 
@@ -443,12 +462,12 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       }
     });
 
-    this.addEventListener("blur", (e) => {
+    hostListen(this, "blur", (e) => {
       this._highlight = false;
       this.mdown = false;
     });
 
-    this.addEventListener("pointerout", (e) => {
+    hostListen(this, "pointerout", (e) => {
       this.setMpos(e as unknown as PointerEvent);
       if (this.disabled) return;
 
@@ -825,6 +844,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
   setCSS(unused_setBG?: unknown, fromRedraw?: boolean) {
     /* Do not call parent class implementation. */
+    if (!this.touch.inline) {
+      return;
+    }
 
     const dpi = this.getDPI();
     const ts = (this.getDefault("DefaultText") as { size: number }).size * UIBase.getDPI();
@@ -952,6 +974,9 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   }
 
   _redraw(fromCSS?: boolean) {
+    if (!this.touch.inline) {
+      return;
+    }
     drawRoller(this, fromCSS);
   }
 

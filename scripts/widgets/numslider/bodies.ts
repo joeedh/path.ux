@@ -44,8 +44,9 @@ export class SliderRuler<CTX extends IContextBase = IContextBase> extends UIBase
 
   static define(): UIBaseDefinition {
     return {
-      tagname: "slider-ruler-x",
-      style  : "numslider_touch",
+      tagname    : "slider-ruler-x",
+      style      : "numslider_touch",
+      parentStyle: "button",
       theme: {
         RulerHeight        : t.number,
         RulerTickSpacing   : t.number,
@@ -189,8 +190,9 @@ export class SliderTrack<CTX extends IContextBase = IContextBase> extends UIBase
 
   static define(): UIBaseDefinition {
     return {
-      tagname: "slider-track-x",
-      style  : "numslider_touch",
+      tagname    : "slider-track-x",
+      style      : "numslider_touch",
+      parentStyle: "button",
       theme: {
         TrackHeight     : t.number,
         BarHeight       : t.number,

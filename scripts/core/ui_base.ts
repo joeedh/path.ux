@@ -207,6 +207,7 @@ export class UIBase<
   pathUndoGen!: number;
   _useDataPathUndo: boolean | undefined;
   _mergeConsecutiveEdits: boolean | undefined;
+  _sliderPopup: boolean | undefined;
   /** The widget that writes for this one, when this one has no datapath. */
   pathOwner?: PathOwner<CTX>;
   /** The drag this widget has told its model about (beginPathInteractive), until it ends. */
@@ -433,6 +434,18 @@ export class UIBase<
 
   set mergeConsecutiveEdits(val: boolean | undefined) {
     this._mergeConsecutiveEdits = val;
+  }
+
+  /**
+   * Whether the number sliders in this widget draw as buttons that open a floating panel. The
+   * nearest setting on the widget or a parent wins; `undefined` defers to `cconst.sliderPopups`.
+   */
+  get sliderPopup(): boolean | undefined {
+    return this._sliderPopup;
+  }
+
+  set sliderPopup(val: boolean | undefined) {
+    props.setSliderPopup(this, val);
   }
 
   get description(): string | undefined {
