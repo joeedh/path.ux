@@ -218,7 +218,7 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
 
       switch (e.keyCode) {
         case keymap["Escape"]:
-          if (this.isTopmostPopup()) {
+          if (this.isTopmostPopup() && this.escapeCloses?.() !== false) {
             this.end();
           }
           break;
@@ -246,7 +246,78 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
     return !popups?.length || popups[popups.length - 1] === (this as unknown as UIBase);
   }
 
+  /**
+   * Makes a press outside the popup close it and go no further: the press, and the same
+   * pointer's release and click, reach nothing below. `passThrough` may let a press through,
+   * given the event's composed path; the popup still closes. Listens on `window` in the capture
+   * phase, ahead of the page's own listeners. {@link ignoreOutsidePress} is read first.
+   */
+  swallowOutsidePress(passThrough?: (path: EventTarget[]) => boolean) {
+    this._stopSwallowing?.();
+    const listeners = new AbortController();
+    const options = { capture: true, signal: listeners.signal };
+    let swallowed: number | undefined;
+
+    const stop = (e: Event) => {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    const down = (e: PointerEvent) => {
+      if (!this.isConnected || this.done) {
+        listeners.abort();
+        return;
+      }
+      const path = e.composedPath();
+      if (path.includes(this) || this.ignoreOutsidePress?.()) {
+        return;
+      }
+      if (passThrough?.(path)) {
+        this.end();
+        return;
+      }
+      swallowed = e.pointerId;
+      stop(e);
+      this.end();
+    };
+    // the press that closed it owes its release and click, which are swallowed with it
+    const tail = (e: Event) => {
+      if (swallowed === undefined) {
+        return;
+      }
+      if (e.type === "click") {
+        swallowed = undefined;
+        stop(e);
+        listeners.abort();
+        return;
+      }
+      if ((e as PointerEvent).pointerId === swallowed) {
+        stop(e);
+        if (e.type !== "pointerup") {
+          return;
+        }
+        // a click follows a release only when the press and release share a target
+        setTimeout(() => listeners.abort(), 0);
+      }
+    };
+
+    window.addEventListener("pointerdown", down, options);
+    window.addEventListener("pointerup", tail, options);
+    window.addEventListener("pointercancel", tail, options);
+    window.addEventListener("click", tail, options);
+    this._stopSwallowing = () => {
+      // a release still owed after the popup ends is swallowed all the same
+      if (swallowed === undefined) {
+        listeners.abort();
+      }
+    };
+  }
+
   stopEvents() {
+    this._stopSwallowing?.();
+    this._stopSwallowing = undefined;
     if (this.mousepick) {
       this.closeEventSource?.removeEventListener("pointerdown", this.mousepick, true);
       if (this.mousepickWithTimout) {
@@ -266,6 +337,12 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
   }
 
   mouseOutCloseTimeout = 100;
+
+  /** Read before a press outside closes the popup; true keeps it, as during a drag inside. */
+  ignoreOutsidePress?: () => boolean;
+  /** Read before Escape closes the popup; false leaves Escape to whatever is running inside. */
+  escapeCloses?: () => boolean;
+  private _stopSwallowing?: () => void;
 
   done = false;
   onRemove?: () => void;

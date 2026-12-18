@@ -22,7 +22,7 @@ import { lastModelRun, mountedAt, ownedPath, writeModelPath, writtenModel } from
  * Whether `path` resolves to a property flagged `READ_ONLY`, or walks through one (a read-only
  * curve's `active.deg`). A widget's edit of one builds no step and writes nothing.
  */
-function isReadOnlyPath<CTX extends ContextLike>(ctx: CTX, path: string): boolean {
+export function isReadOnlyPath<CTX extends ContextLike>(ctx: CTX, path: string): boolean {
   const rdef = ctx.api.resolvePath(ctx, path);
   const flag = (rdef?.prop?.flag ?? 0) | (rdef?.enclosing?.prop.flag ?? 0);
   return (flag & PropFlags.READ_ONLY) !== 0;
