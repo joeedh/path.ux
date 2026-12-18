@@ -325,7 +325,7 @@ Status: done. The walk lives in ui_base_props.ts with a count of widgets that ev
 
 ## Stage 7: sliders inside popups draw as bodies (Q11)
 
-Status: pending.
+Status: done. Unit tests only: paint's colour picker has no number slider for the Mobile Chrome check.
 
 - A value widget in "body" mode holds an inline `SliderPanel` without header, footer or popup:
   value row, body and step buttons at touch sizes. Each drag, step and typed value is its own undo
@@ -336,7 +336,13 @@ Status: pending.
 
 ## Stage 8: vectors
 
-Status: pending.
+Status: done, unit tests only, since paint shows no vector. Two changes from the text above:
+
+- `VectorPopupButton` builds its hidden `vector-panel-x` at its first `update()` in trigger mode, not at
+  the first press. The hidden panel's first value schedules a rebuild, and a panel opened before it
+  landed was closed by its sliders leaving the document.
+- A panel of several values is titled with the vector's name, and its Revert reads "Revert", as
+  mockup 06 shows.
 
 - `VectorPanel` in trigger mode packs its component sliders three to a row as compact triggers
   ("X 0.0"). Any of them opens one panel for the vector, with a segmented switcher, on the
@@ -350,7 +356,18 @@ Status: pending.
 
 ## Stage 9: look, screenshots and docs
 
-Status: pending.
+Status: done. Screenshots at Pixel 5 are `built-01-triggers.png` to `built-07-disabled-tap.png`.
+Against the mockups:
+
+- Paint's phone shell at this commit puts the Tool tab in a narrow column at the right, not the
+  bottom sheet the mockups draw, so the triggers run past the screen's edge and their values are
+  cut off. The desktop sliders there were cut off the same way (`current-phone.png`).
+- The panels match the mockups' layout, sizes and greys. Radius has no unit in paint, so no "px".
+- Paint's Tool tab has no simple slider, so `built-04` shows Strength, a roller; the track is
+  checked by unit tests only.
+- Paint has no vector property; `built-06` is an unbound `vector-panel-x` put into the Tool tab.
+- A step label longer than three characters ("+0.05") is set at 15 px so it fits the 44 px button.
+- The disabled tip reads "Unavailable: it cannot be changed now" where the slider gives no reason.
 
 - Visual pass with the `frontend-design` skill against the mockups; Pixel 5 screenshots of the
   real panels into `paint/artifacts/slider-design/built-*.png` (git-ignored), compared with the

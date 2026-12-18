@@ -9,6 +9,7 @@
   - [Undo](#undo)
   - [Modal tools](#modal-tools)
     - [A second pointer](#a-second-pointer)
+    - [The touch slider drags](#the-touch-slider-drags)
   - [tooldef()](#tooldef)
   - [Tool Properties](#tool-properties)
   - [History authorization](#history-authorization)
@@ -17,6 +18,8 @@
     - [Settling](#settling)
     - [A macro that never ends](#a-macro-that-never-ends)
     - [What a canRun reads](#what-a-canrun-reads)
+
+<!-- regenerate with pnpm markdown-toc -->
 
 <!-- tocstop -->
 
@@ -305,6 +308,15 @@ running.
 `PinchViewOp` (`panzoom.pinch`, in `scripts/widgets/ui_pinch.ts`) is the reference: a host
 with `getView` and `setView` is panned by the two pointers' centroid and zoomed by their
 spread. `PanZoomContainer` starts it for a second touch.
+
+### The touch slider drags
+
+The floating panel a number slider opens on a phone drags its value through two modal tools in
+`scripts/widgets/numslider/ops.ts`: `SliderRulerOp` (`numslider.ruler`) for a roller and
+`SliderTrackOp` (`numslider.track`) for a simple slider. Both carry `UndoFlags.NO_UNDO`. They write
+through the slider, inside the panel's session, so the session is the one undo step. A cancelled
+pointer or Escape writes back the value from the press, and Enter or Space ends the drag as a release
+does. An app that sorts or counts tool runs should list both as runs of the widgets that start them.
 
 ## tooldef()
 

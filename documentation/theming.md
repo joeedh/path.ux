@@ -11,6 +11,7 @@
 - [A theme editor area with an export button](#a-theme-editor-area-with-an-export-button)
   - [The export handler](#the-export-handler)
 - [Typed theme lookups](#typed-theme-lookups)
+- [The touch slider record](#the-touch-slider-record)
 - [The tabs record](#the-tabs-record)
 
 <!-- regenerate with pnpm markdown-toc -->
@@ -382,6 +383,36 @@ regenerates the per-class key catalog that `pnpm run typecheck:themes` checks
 `getDefault` calls against. See the "Theme typing (`getDefault`)" section of
 CLAUDE.md for that workflow; adding a key to a theme file does not require a catalog
 change unless a widget's `define().theme` declares it.
+
+# The touch slider record
+
+`numslider_touch` styles the touch presentation of number sliders: the trigger, its floating panel,
+and the ruler and track inside it. Its parent style is `button`, so an app that sets nothing gets
+button colours for `background-color`, `border-color` and `border-radius`. The keys apply only where
+the touch presentation runs, so none of them needs a `_mobile` variant. Sizes are CSS pixels.
+
+| Key                                                    | What it does                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| `TriggerHeight`, `TriggerPadding`                      | The trigger's height, and its padding at each end               |
+| `TriggerNameText`, `TriggerValueText`                  | The fonts of the trigger's name and value                       |
+| `OpenBorderColor`, `OpenBorderWidth`                   | The trigger's border while its panel is open                    |
+| `ValueChipBG`, `ValueChipBorder`                       | The value's box, for a slider with a text box behind it         |
+| `FillHeight`, `FillColor`, `FillTrackColor`            | The bar along a simple slider's trigger                         |
+| `GlyphColor`                                           | The roller's tick mark, and a vector component's axis letter    |
+| `PressedBG`, `DisabledBG`, `DisabledText`              | The pressed and disabled states                                 |
+| `PanelBG`, `PanelBorder`, `PanelShadow`                | The floating panel's fill, border (a `BoxBorder`) and shadow    |
+| `PanelPadding`, `PanelRowGap`, `PanelMaxWidth`         | The panel's padding, the gap between its rows, its widest       |
+| `PanelAnchorGap`, `PanelEdge`                          | The gap to the trigger, and the least gap to the screen's edge  |
+| `TitleText`, `BigValueText`, `UnitText`, `CaptionText` | The panel's title, value, unit and caption fonts                |
+| `InsetBG`, `FocusBorderColor`                          | The field, ruler and thumb fill, and the typing field's border  |
+| `ToggleBG`, `ToggleOnBG`, `ToggleOnText`               | The Fine toggle and the vector switcher, off and on             |
+| `ToggleHeight`, `ToggleHitHeight`                      | The Fine toggle's drawn height, and the height a finger can hit |
+| `StepSize`, `StepText`                                 | The step buttons' width and label font                          |
+| `RulerHeight`, `RulerTickSpacing`, `RulerMajorEvery`   | The ruler's height, its tick spacing, and which ticks are long  |
+| `RulerTickColor`, `RulerMajorTickColor`                | The ruler's short and long ticks                                |
+| `NeedleColor`, `NeedleWidth`, `LimitHatchColor`        | The ruler's needle, and the hatching past a hard limit          |
+| `TrackHeight`, `BarHeight`, `BarBG`, `BarFill`         | The track's height, and its bar's height, fill and filled part  |
+| `ThumbSize`, `ThumbBorder`, `ThumbBorderWidth`         | The track's thumb                                               |
 
 # The tabs record
 

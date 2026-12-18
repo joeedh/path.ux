@@ -158,6 +158,15 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     };
   }
 
+  /** The name of the widget a panel of several values edits, such as a vector's. */
+  groupName(): string | undefined {
+    if (this.targets.length < 2) {
+      return undefined;
+    }
+    const name = (this.target.owner as unknown as { name?: unknown }).name;
+    return typeof name === "string" && name ? name : undefined;
+  }
+
   /** The value the panel edits now. */
   get target(): SliderTarget {
     return this.targets[this.index];
@@ -366,7 +375,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     css(this.valueRow, { ...row, minHeight: "52px" });
     css(this.field, {
       font              : fontCSS(this, "BigValueText"),
-      width             : "8ch",
+      width             : "138px",
       minWidth          : "0",
       flex              : "0 1 auto",
       padding           : "6px 10px",
@@ -416,7 +425,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     }
     const value = target.value;
     const disabled = target.disabled;
-    this.titleText.textContent = target.name;
+    this.titleText.textContent = this.groupName() ?? target.name;
     this.root.setAttribute("aria-label", target.name);
     this.root.title = target.slider.title ?? "";
 
@@ -438,13 +447,18 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
         : `1px solid ${edge ?? "grey"}`;
     this.field.style.background = typable ? String(this.getDefault("InsetBG")) : "transparent";
     this.field.inputMode = inputModeFor(target);
-    this.keyboardButton.style.display = target.hasTextBox || this.mode === "body" ? "none" : "";
+    this.keyboardButton.style.display =
+      target.hasTextBox || this.mode === "body" || this.editing ? "none" : "";
     const [lo] = target.range;
     this.signButton.style.display = this.editing && lo < 0 ? "" : "none";
 
     const changed = this.targets.some((t2, i) => t2.value !== this.opening[i]);
     this.revertButton.style.display = changed && this.mode === "floating" ? "" : "none";
-    this.revertButton.textContent = `Revert to ${splitUnit(target.text(this.opening[this.index] ?? value)).number}`;
+    // with several values the opening is no one number
+    this.revertButton.textContent =
+      this.targets.length > 1
+        ? "Revert"
+        : `Revert to ${splitUnit(target.text(this.opening[this.index] ?? value)).number}`;
 
     this._syncSwitcher();
     this._syncBody(value);
@@ -453,6 +467,10 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     const s = target.shownStep;
     this.minus.textContent = stepLabel(-s, target);
     this.plus.textContent = stepLabel(s, target);
+    // a long step ("+0.05") drops to the caption's size, so it fits the 44 px button
+    for (const button of [this.minus, this.plus]) {
+      button.style.fontSize = (button.textContent ?? "").length > 3 ? "15px" : "";
+    }
     this.minus.setAttribute("aria-label", `Decrease by ${stepLabel(s, target, true)}`);
     this.plus.setAttribute("aria-label", `Increase by ${stepLabel(s, target, true)}`);
     setDisabled(this.minus, disabled || value <= rlo);
@@ -497,11 +515,18 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     this.targets.forEach((target, i) => {
       const seg = this.switcher.children[i] as HTMLElement;
       const on = i === this.index;
-      seg.textContent = `${target.label} ${splitUnit(target.text()).number}`;
+      const label = el("span");
+      const shown = el("span");
+      label.textContent = target.label;
+      shown.textContent = splitUnit(target.text()).number;
+      seg.replaceChildren(label, shown);
       seg.setAttribute("aria-selected", String(on));
       css(seg, {
-        display           : "grid",
-        placeItems        : "center",
+        display           : "flex",
+        flexDirection     : "column",
+        alignItems        : "center",
+        justifyContent    : "center",
+        lineHeight        : "1.15",
         background        : String(this.getDefault(on ? "ToggleOnBG" : "ToggleBG")),
         color             : on ? String(this.getDefault("ToggleOnText")) : "",
         borderLeft        : i ? `1px solid ${edge}` : "none",

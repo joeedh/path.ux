@@ -5,6 +5,7 @@
     - [Property flags that steer `prop()`](#property-flags-that-steer-prop)
     - [Pack flags](#pack-flags)
   - [Sliders](#sliders)
+    - [Sliders on a phone](#sliders-on-a-phone)
   - [Other path-taking methods](#other-path-taking-methods)
     - [Tool buttons follow `canRun`](#tool-buttons-follow-canrun)
   - [Virtualized panels](#virtualized-panels)
@@ -196,6 +197,41 @@ typed values, keyboard and wheel steps, and `setValue()`. Older versions passed 
 from `setValue()`, so a handler written as `(v) => (model.x = v)` must now read `v.value`.
 A drag fires once when it ends, whichever way it ends, and a realtime slider also fires on
 every move.
+
+### Sliders on a phone
+
+On a touch screen a number slider is too small to drag and too easy to bump while scrolling. With
+the touch presentation on, each number slider draws as a **trigger** instead: one 44 px button with
+the slider's name on the left and its value on the right. A press draws it pressed and does nothing
+else. A release over it opens a **floating panel** by the trigger, holding the value, a ruler (for a
+roller) or a track (for a simple slider), two step buttons, a Fine toggle and Done.
+
+- **Turning it on.** `cconst.sliderPopups` is `"auto"` by default, which follows `isMobileUI()`, so a
+  desktop is unchanged. `true` or `false` sets it app-wide. `UIBase.sliderPopup` (`true`, `false` or
+  `undefined`) overrides it for a widget and everything under it, the nearest setting winning, as
+  `mergeConsecutiveEdits` does.
+- **One undo step per panel.** Everything done between opening and closing a panel (drags, steps and
+  typed values) is one undo step. Done, a press outside, Escape, an undo and another panel opening
+  all close it and keep the values. Revert writes back the values it opened with.
+- **A press outside** closes the panel and goes no further, so a press on the canvas does not paint.
+  A press on another slider's trigger is the exception: it closes the panel and opens that one.
+- **Typing.** A slider with a text box gets a typable field in its panel. One without gets a keyboard
+  button that makes the field typable. A typed value is written once, at Enter, Done or a blur.
+- **The label.** A slider packed with `FORCE_PROP_LABELS` draws its name inside the trigger rather
+  than in a label above it.
+- **Sliders already in a popup** (a colour picker, say) draw the panel's controls in place instead of
+  a trigger. There each drag, step and typed value is its own undo step, as on the desktop.
+- **Vectors.** A `VectorPanel`'s components draw as compact triggers, three to a row. Any of them
+  opens one panel for the whole vector, with a switcher between the components (and an "All" segment
+  when the vector has a uniform slider). `VectorPopupButton` opens that panel at a release.
+- **Two DOM events**, dispatched on the widget `prop()` returned, let an app vet a typed value:
+  `slidertypedbegin` when the panel's field takes the focus and again at its first key, and a
+  cancelable `slidertypedcommit` (`detail: { value }`) before the value is written. Cancelling it
+  drops the value.
+
+The drags in the panel run as the modal tools `SliderRulerOp` and `SliderTrackOp` (see
+[toolsystem.md](toolsystem.md)), and the panel's look comes from the `numslider_touch` theme record
+(see [theming.md](theming.md)).
 
 ## Other path-taking methods
 
