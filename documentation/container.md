@@ -133,12 +133,16 @@ built underneath, without touching the ancestor that turned them on.
 they create, and `simpleslider(path, args)` is `slider(path, args)` with
 `PackFlags.SIMPLE_NUMSLIDERS` added.
 
-Three elements can come out of the call:
+Four elements can come out of the call:
 
 - `numslider-x` — the roller: dragging spins a value that has no fixed travel, which suits
   an unbounded or wide-ranged number.
-- `numslider-simple-x` — a bar that fills between `min` and `max`.
 - `numslider-textbox-x` — the roller with a textbox beside it.
+- `numslider-simple-x` — a bar that fills between `min` and `max`, with a textbox beside it.
+- `numslider-simple-base-x` — the bar alone, built for a simple slider with
+  `NO_NUMSLIDER_TEXTBOX`. Before 2026-12-18 the flag changed only the roller, and a simple
+  slider always had its textbox. `cconst.useNumSliderTextboxes = false` still leaves a simple
+  slider its textbox.
 
 `slider()` decides, and the decision happens there rather than in `prop()`. Tracing
 `prop()` alone is misleading: its `INT`/`FLOAT` branch tests only

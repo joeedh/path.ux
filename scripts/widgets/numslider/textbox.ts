@@ -11,6 +11,7 @@ import { modelNumberText } from "../../core/base/ui_base_number_text";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { updateSliderFromDom } from "./shared";
 import { NumSlider } from "./roller";
+import type { NumSliderSimpleBase } from "./simple";
 // registers numslider-simple-base-x, which NumSliderSimple builds
 import "./simple";
 
@@ -583,4 +584,4 @@ export class NumSliderWithTextBox<
 UIBase.internalRegister(NumSliderWithTextBox);
 
 export type NumSliderTypes<CTX extends IContextBase = IContextBase> =
-  NumSlider<CTX> | NumSliderSimple<CTX> | NumSliderWithTextBox<CTX>;
+  NumSlider<CTX> | NumSliderSimple<CTX> | NumSliderWithTextBox<CTX> | NumSliderSimpleBase<CTX>;

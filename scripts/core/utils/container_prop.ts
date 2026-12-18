@@ -489,7 +489,10 @@ export function sliderImpl<CTX extends IContextBase, SELF extends string>(
       ret = UIBase.createElement<NumSliderTypes<CTX>>("numslider-textbox-x");
     }
   } else {
-    if (simple) {
+    if (simple && packflag & PackFlags.NO_NUMSLIDER_TEXTBOX) {
+      // the flag takes a simple slider's text box away too; the constant alone does not
+      ret = UIBase.createElement<NumSliderTypes<CTX>>("numslider-simple-base-x");
+    } else if (simple) {
       ret = UIBase.createElement<NumSliderTypes<CTX>>("numslider-simple-x");
     } else {
       ret = UIBase.createElement<NumSliderTypes<CTX>>("numslider-x");
