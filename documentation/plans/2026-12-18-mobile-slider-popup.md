@@ -378,7 +378,20 @@ Against the mockups:
 
 ## Stage 10: record
 
-Status: pending.
+Status: done.
+
+- Commits (submodule b2c7085, `addHistoryListener`): ea83d433 plan; 69f02cad split; ef20bbc5 the
+  bare simple slider's unresolved path, a library fault in its own commit; 74a9e24e Q8; 533180b5
+  hooks; b4d71fcb bodies and ops; 4abf5d19 panel; 892f9f15 trigger; cf281718 bodies in popups;
+  afb504af vectors; 4c49f952 look and docs.
+- Every commit passes typecheck, eslint and the unit suite. At the tip: 4188 unit tests pass (1
+  skipped), `test:tracked` 4025, `lint:prose` 5 findings; Playwright chromium and Mobile Chrome 638
+  pass, 3 skipped, and 8 fail that failed before this work (six in richtext/forms, one in
+  richtext/markdown, theme_vars).
+- Deviations: the theme's pressed and disabled keys (stage 4), the hidden vector panel's build time
+  and the vector title (stage 8), and the screenshot notes (stage 9).
+- Waiting: paint's phone shell clips the Tool tab, so trigger values sit off the screen; ui.ts and
+  ui_base.ts were over 35 KB before this work and are left to the owner to split.
 
 - What landed, commit hashes, test counts, deviations from the design, and what waits.
 
