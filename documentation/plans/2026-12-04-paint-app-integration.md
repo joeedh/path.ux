@@ -244,8 +244,8 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
   pinch, the help picker, the keyboard, the tab widget on touch, and the mobile Playwright
   project.
 - Left to stage 6, or to the owner: the iPhone project (D7), the phone layout's clipping
-  (accepted until stage 6), scaling the tab stroke by dpi (todos.md), and the owner's check of the
-  keyboard on an Android phone after the merge.
+  (accepted until stage 6), and scaling the tab stroke by dpi (todos.md). The owner checked the
+  keyboard on an Android phone on 2026-12-18; the stage 5 plan records the result.
 
 - Audit the tab widget's theming and fix what is found.
 - Add a fixed layout to the screen manager: no draggable borders, no area tab bar, no splitting or merging.

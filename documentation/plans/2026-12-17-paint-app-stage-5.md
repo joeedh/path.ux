@@ -360,8 +360,8 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.6. The keyboard and the viewport — done
 
-- Commit: f2ffa13f. Pending: the owner checks the on-screen keyboard on an Android phone after
-  the merge.
+- Commit: f2ffa13f. The owner checked the on-screen keyboard on an Android phone on 2026-12-18:
+  see the Android check below.
 
 - D4 in `FrameManager`: a `visualViewport` listener, the deferred height change, the field
   scrolled into view inside its area.
@@ -452,8 +452,23 @@ string) and 43d10389 (paint's shell choice).
   - a second finger turns a stroke into a pinch, with nothing committed
   - the help picker works by touch
   - the tab bars meet the theme's touch sizes
-- The owner has checked the keyboard on an Android device. Pending: the owner does this after the
-  merge.
+- The owner has checked the keyboard on an Android device. Done on 2026-12-18; see below.
+
+### The Android check (2026-12-18)
+
+- Device: a Samsung Galaxy phone, Chrome 159, Samsung Keyboard. Chrome was driven over USB
+  (`adb forward` to `chrome_devtools_remote`), with a trace of focus, key, resize and removal events.
+- Typing into Radius, Spacing, Opacity and Name kept the keyboard open, including invalid text and
+  a field backspaced empty. Nothing blurred the field or rebuilt it.
+- The field moved above the keyboard. The window kept its height (`innerHeight` 693) while only the
+  visual viewport shrank, as `interactive-widget=resizes-visual` intends.
+- Enter ends the edit, and so does a press outside the field (`endEditOnPressOutside`), as designed.
+- Rotation closes the keyboard. A plain page holding one input does the same on this phone, and the
+  trace shows paint neither blurs nor moves the field, so this is Chrome's behaviour.
+- `?mobile=0` runs the desktop shell on the phone. Chrome's "Desktop site" does not change the
+  shell, since paint chooses it from a coarse pointer, not the user agent.
+- The dev server listens on `::1`, while `adb reverse` connects to 127.0.0.1, so a phone needs a
+  relay from 127.0.0.1 to `[::1]:5050` (or `chrome://inspect` port forwarding).
 
 ## Left out
 
