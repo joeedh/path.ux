@@ -255,10 +255,11 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.2. A fixed layout — done
 
-- Commits: 89b0f31f (library), 6afc1f7e (paint).
+- Commits: 60813bb7 (library), 980b3e8f (paint).
 - Paint keeps the desktop menu bar under the fixed layout until stage 6 builds the mobile chrome.
 - Limits found:
-  - A legacy screen re-encoded on mobile loses UI data not yet applied to its areas.
+  - A legacy screen re-encoded on mobile loses UI data not yet applied to its areas. Fixed in
+    review: the touch shell now carries an old file's screen as its written bytes (below).
   - The simple framework's own default `createNewFile` throws without `ctx._ctxClass`; the tests
     override it, as apps do.
 
@@ -284,6 +285,21 @@ string) and 43d10389 (paint's shell choice).
   - A binary file saved as JSON keeps the carried slot.
   - New then Save writes the other slot empty.
   - A `doScreen:false` save opened with `doScreen:true` keeps the current screen.
+  - An old file in the touch shell reads each document object once, never builds its desktop
+    layout, opens when the touch build lacks a desktop editor, and keeps the layout's bytes cut
+    where the screen ends.
+  - A bad layout slot is warned about and left out; a file cut short is still refused.
+- Changed in review (the fourth pass):
+  - **An old file in the touch shell.** It is read without its `screen` field, so its document
+    objects are read once and its desktop Screen is never built. The field's bytes, which end the
+    file, become the desktop slot, cut where the screen ends.
+  - **Checking a slot.** A carried slot, and an old file's layout, are walked with every class
+    swapped for a plain object, which checks the bytes and builds nothing. One that will not read
+    is dropped with a `console.warn` (the simple framework has no load-warning path).
+  - **A bad running slot.** The file opens with the shell's current screen, and a warning, instead
+    of being refused. A check load (`doScreen:false`) no longer decodes either slot, except an old
+    file's layout in the touch shell: a read that runs off its end means the file was cut short,
+    which still refuses it, as does a file cut short anywhere else.
   - Mobile-slot unit tests set `cconst.mobile = true` and restore it, since vitest resolves
     `"auto"` to desktop.
   - Paint's round-trip tests pass.
@@ -297,7 +313,7 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.4. A second finger and the pinch — done
 
-- Commits: submodule 8d78581, parent 9c697573 (library), 504a43cf (paint).
+- Commits: submodule 484b67e, parent ba03dc36 (library), bcf0190d (paint).
 
 - Built as planned. Choices made while building:
   - Only a touch pointer is claimed, and only when the op's own pointer is touch too. A pen with
@@ -329,9 +345,9 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.5. The help picker — done
 
-- Commits: 70eaed5b (library), 44d5a27c (paint).
-- The touch tip is one box only in its text: the popup around it still draws its own theme fill,
-  as every tooltip does on the desktop. That is listed in todos.md, not fixed here.
+- Commits: b24d94b8 (library), 62f733f0 (paint).
+- The popup around a tip drew a second box, on the desktop too; 360712e9 fixed it at the owner's
+  request.
 
 - It stays in non-pointer mode and keeps its own finger set, which routing by id does not touch.
   It gains `on_pointercancel`, which clears that set.
@@ -344,7 +360,7 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.6. The keyboard and the viewport — done
 
-- Commit: 6d60f046. Pending: the owner checks the on-screen keyboard on an Android phone after
+- Commit: f2ffa13f. Pending: the owner checks the on-screen keyboard on an Android phone after
   the merge.
 
 - D4 in `FrameManager`: a `visualViewport` listener, the deferred height change, the field
@@ -357,22 +373,23 @@ string) and 43d10389 (paint's shell choice).
 ### Stage 5.7. The tab widget — done
 
 - Commits (as of the 2026-12-17 squash; rewritten by any later squash):
-  - 88b4c8d0: the sizes view pins each tab bar's tab rectangles
-  - fae928f4: the four faults (`focus-on-tab-click` is the behaviour change)
-  - d9ad772a: the touch theme keys, the centring, and a close-X hit box that stops at its tab
-  - 2bbc2cbf: D6, in scripts/widgets/tab_touch.ts; any second finger ends a pending press
-  - 54d0321f: paint's `_mobile` tab values, and the tab spec in Mobile Chrome
+  - 650e1aa0: the sizes view pins each tab bar's tab rectangles
+  - 346b255f: the four faults (`focus-on-tab-click` is the behaviour change)
+  - e2d6670f: the touch theme keys, the centring, and a close-X hit box that stops at its tab
+  - e27897a9: D6, in scripts/widgets/tab_touch.ts; any second finger ends a pending press
+  - 970ea9ae: paint's `_mobile` tab values, and the tab spec in Mobile Chrome
 - The Properties editor now gives its tab bar the pane's width (`maxExtent`), so on a phone its
   tabs scroll within the pane instead of running off its edge. This holds on the desktop too: a
   Properties pane dragged narrower than its tabs scrolls them. At the default layout the desktop
   sizes view is unchanged.
 - A consequence of the focus fix: a freshly split area stopped becoming the active area, since
-  the focus its tab took used to do that. The owner decided on 2026-12-17 that a split, by the
-  user or from code, makes the new area active, so `splitArea` now does it (with the focus fix's
-  commit). One fault pin relied on the old path and now sends its own `mouseover`
-  (documentation/debugging.md).
-- The owner also approved fixing the tooltip's second box (its own commit, "A tooltip draws one
-  box, on the desktop and on touch"), recorded in section 9 of the implementation plan.
+  the focus its tab took used to do that. The owner decided on 2026-12-17 that a split the user
+  makes activates the new area. `splitArea` takes an `activate` argument, which the split tool and
+  the area drag pass (with the focus fix's commit). A split from code (an app or a fixed shell
+  building its layout) leaves the active area alone. One fault pin relied on the old path
+  and now sends its own `mouseover` (documentation/debugging.md).
+- The owner also approved fixing the tooltip's second box (360712e9, "A tooltip draws one box,
+  on the desktop and on touch"), recorded in section 9 of the implementation plan.
 - The phone layout clips: the Properties pane is narrower than its tabs and some of its labels.
   The owner accepted the clipping until stage 6, which builds the touch shell's own layout.
 - Centring applies to horizontal bars only. Vertical bars keep their labels where they were.
@@ -401,7 +418,7 @@ string) and 43d10389 (paint's shell choice).
 
 ### Stage 5.8. Mobile Playwright projects — done
 
-- Commit: 4ff466a9. It matches pinch.spec.ts and help_picker.spec.ts; tabs.spec.ts joined it in
+- Commit: 66d9a009. It matches pinch.spec.ts and help_picker.spec.ts; tabs.spec.ts joined it in
   5.7.
 
 - Turn on `Mobile Chrome` (Pixel 5), with a `testMatch` for the specs written for touch in 5.2 to

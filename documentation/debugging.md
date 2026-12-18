@@ -628,10 +628,10 @@ Expected ID, not COMMA`.
 
 - **Symptom.** A test that holds animation frames waits forever for an area under the mouse to
   become the active one.
-- **Cause.** The active area is set by a `mouseover` on the `ScreenArea`, by `splitArea` for the
-  area it adds, or now and then by the screen's own `mousemove`. Before stage 5.7 a tab took the
-  focus whenever its bar opened it, because `focus-on-tab-click`'s default `"false"` was read as
-  true, and that focus made an area active as a side effect.
+- **Cause.** The active area is set by a `mouseover` on the `ScreenArea`, by a split the user
+  makes, for the area it adds, or now and then by the screen's own `mousemove`. Before stage 5.7
+  a tab took the focus whenever its bar opened it, because `focus-on-tab-click`'s default
+  `"false"` was read as true, and that focus made an area active as a side effect.
 - **Where to look.** A synthetic `mousemove` dispatched on `document.elementFromPoint` lands on
   the screen's shadow host and reaches nothing inside. Find the target through the shadow
   roots and send it a `mouseover`, as playwright/paint/faults_pinned.spec.ts does.
