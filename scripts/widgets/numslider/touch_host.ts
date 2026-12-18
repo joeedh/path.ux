@@ -56,13 +56,25 @@ export class TouchPresenter {
     });
   }
 
+  // the nearest widget up the write chain that groups its sliders under one panel
+  private group(): (UIBase<IContextBase> & OwnerLike) | undefined {
+    let w = this.owner();
+    for (let i = 0; w && i < 4; i++) {
+      if (w.touchTargets) {
+        return w;
+      }
+      w = w.pathOwner?.widget as (UIBase<IContextBase> & OwnerLike) | undefined;
+    }
+    return undefined;
+  }
+
   private source(): TriggerSource {
-    const owner = this.owner();
+    const group = this.group();
     return {
       slider : this.slider,
       style  : this.style,
-      compact: !!owner?.compactSliders,
-      targets: () => owner?.touchTargets?.(this.slider) ?? { targets: [this.target()], index: 0 },
+      compact: !!group?.compactSliders,
+      targets: () => group?.touchTargets?.(this.slider) ?? { targets: [this.target()], index: 0 },
     };
   }
 

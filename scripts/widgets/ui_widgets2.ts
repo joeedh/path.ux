@@ -18,6 +18,8 @@ import { IContextBase } from "../core/context_base";
 import type { PopupContainer } from "../screen/FrameManager_popup";
 import type { Screen } from "../screen/FrameManager";
 import type { CSSFont } from "../core/cssfont";
+import { SliderTarget, sliderPresentation, type ValueSlider } from "./numslider/touch_mode";
+import { SliderPanel } from "./numslider/panel";
 
 type AnySlider = UIBase & Record<string, unknown>;
 
@@ -57,6 +59,11 @@ export class VectorPopupButton<CTX extends IContextBase = IContextBase> extends 
       return;
     }
 
+    if (sliderPresentation(this) === "trigger") {
+      this._touchPress(e);
+      return;
+    }
+
     const panel = UIBase.createElement<UIBase>("vector-panel-x");
     const screen = this.ctx.screen;
 
@@ -80,6 +87,83 @@ export class VectorPopupButton<CTX extends IContextBase = IContextBase> extends 
 
     popup.flushUpdate();
   };
+
+  /** The vector panel a finger edits through, built hidden at the first press and kept. */
+  _touchPanel: VectorPanel<CTX> | undefined;
+
+  // for a finger a press only arms the button; the release over it opens the slider panel
+  _touchPress(e: unknown) {
+    if (e !== this) {
+      // the keyboard, through click()
+      this._openTouchPanel();
+      return;
+    }
+    const listen = new AbortController();
+    const options = { capture: true, signal: listen.signal };
+    // raw-listener: the release that ends a press the button took
+    window.addEventListener(
+      "pointerup",
+      (up: PointerEvent) => {
+        listen.abort();
+        const r = this.getBoundingClientRect();
+        if (
+          up.clientX >= r.left &&
+          up.clientX <= r.right &&
+          up.clientY >= r.top &&
+          up.clientY <= r.bottom
+        ) {
+          this._openTouchPanel();
+        }
+      },
+      options
+    );
+    // raw-listener: a cancelled press opens nothing
+    window.addEventListener("pointercancel", () => listen.abort(), options);
+  }
+
+  // built before the first press, so the rebuild its first value asks for lands first
+  _buildTouchPanel(): VectorPanel<CTX> {
+    let panel = this._touchPanel;
+    if (!panel) {
+      panel = UIBase.createElement("vector-panel-x") as unknown as VectorPanel<CTX>;
+      panel.style.display = "none";
+      for (const attr of ["datapath", "mass_set_path"]) {
+        if (this.hasAttribute(attr)) {
+          panel.setAttribute(attr, this.getAttribute(attr)!);
+        }
+      }
+      panel.ctx = this.ctx;
+      panel.parentWidget = this;
+      this.shadow.appendChild(panel);
+      panel.checkInit();
+      this._touchPanel = panel;
+    }
+    return panel;
+  }
+
+  _openTouchPanel() {
+    const panel = this._buildTouchPanel();
+    panel.flushUpdate(true);
+    const { targets } = panel.touchTargets();
+    if (targets.length === 0) {
+      return;
+    }
+    SliderPanel.open(targets, 0, {
+      ctx                  : this.ctx,
+      getBoundingClientRect: () => this.getBoundingClientRect(),
+      setOpen              : () => {},
+      focusTrigger         : () => this.focus(),
+    });
+  }
+
+  update() {
+    super.update();
+    if (this._touchPanel === undefined && this.ctx && sliderPresentation(this) === "trigger") {
+      this._buildTouchPanel();
+    }
+    // the hidden panel sits in this button's shadow root, which the screen's walk does not reach
+    this._touchPanel?.update();
+  }
 
   updateFromPath(rawValue: unknown, info: PathWatchInfo) {
     const value = rawValue as (Vector2 | Vector3 | Vector4 | Quat) | undefined;
@@ -234,8 +318,15 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
 
     let frame: UIBase;
     let row: RowFrame<CTX> | undefined;
+    // for a finger the components sit three to a row, and the panel's "All" segment drags them
+    this.compactSliders = sliderPresentation(this) === "trigger";
 
-    if (this.hasUniformSlider) {
+    if (this.compactSliders) {
+      row = this.row();
+      frame = row;
+      row.style.gap = "8px";
+      row.style.width = "100%";
+    } else if (this.hasUniformSlider) {
       row = this.row();
       frame = row.col();
     } else {
@@ -305,6 +396,10 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
     if (this.hasUniformSlider) {
       const uslider = (this.uslider = UIBase.createElement("numslider-x") as AnySlider);
       row!._prepend(uslider as unknown as UIBase<CTX>);
+      if (this.compactSliders) {
+        uslider.sliderPopup = false;
+        uslider.style.display = "none";
+      }
       uslider.checkInit();
       // it drags the whole vector, and shows its number the way the first component does
       uslider.pathOwner = { widget: this, sub: "[0]" };
@@ -336,6 +431,38 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
     }
 
     this.setCSS();
+  }
+
+  /** Whether the components draw as compact triggers that open one panel for the vector. */
+  compactSliders = false;
+
+  /** The panel targets for a touch slider of this vector: each component, then "All". */
+  touchTargets(slider?: ValueSlider): { targets: SliderTarget[]; index: number } {
+    const targets = this.sliders
+      .filter((s) => s !== this.uslider)
+      .map((s, i) => {
+        const wrapper = s as unknown as { numslider?: ValueSlider; _textbox?: unknown };
+        return new SliderTarget({
+          slider    : wrapper.numslider ?? (s as unknown as ValueSlider),
+          style     : "roller",
+          owner     : this,
+          outer     : s,
+          hasTextBox: wrapper._textbox !== undefined,
+          label     : this.axes[i],
+        });
+      });
+    if (this.uslider) {
+      targets.push(
+        new SliderTarget({
+          slider: this.uslider as unknown as ValueSlider,
+          style : "roller",
+          owner : this,
+          label : "All",
+        })
+      );
+    }
+    const index = targets.findIndex((target) => target.slider === slider);
+    return { targets, index: Math.max(index, 0) };
   }
 
   get uniformValue() {
@@ -573,6 +700,10 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
 
   update() {
     super.update();
+
+    if (this._built && (sliderPresentation(this) === "trigger") !== this.compactSliders) {
+      this.rebuild();
+    }
 
     if (this.stepIsRelative) {
       for (const slider of this.sliders) {
