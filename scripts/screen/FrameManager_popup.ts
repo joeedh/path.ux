@@ -97,9 +97,18 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
     };
   }
 
+  /** Draws no fill, border or shadow of its own, for content that draws its own box. */
+  frameless = false;
+
   setCSS() {
     this.setBoxCSS();
     this.noMargins();
+    if (this.frameless) {
+      this.background = "rgba(0,0,0,0)";
+      this.style["border"] = "none";
+      this.style["boxShadow"] = "none";
+      return this;
+    }
     this.background = this.getDefault("background-color");
     this.style["boxShadow"] = this.getDefault("box-shadow");
     return this;

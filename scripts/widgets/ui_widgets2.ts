@@ -664,8 +664,9 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
     y += 15 / dpi;
 
     ret._popup = sscreen.popup(ret, x, y);
-    ret._popup.background = "rgba(0,0,0,0)";
-    ret._popup.style["border"] = "none";
+    // the tip draws its own box, which the popup's theme fill would otherwise frame again
+    ret._popup.frameless = true;
+    ret._popup.setCSS();
     ret.div.style["padding"] = "15px";
 
     ret._popup.add(ret);
@@ -683,8 +684,8 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
     const top = above >= edge ? above : Math.min(y + gap, screen.size[1] - height - edge);
 
     this._popup = screen.popup(this, Math.max(left, 0), Math.max(top, 0));
-    this._popup.background = "rgba(0,0,0,0)";
-    this._popup.style["border"] = "none";
+    this._popup.frameless = true;
+    this._popup.setCSS();
     this._popup.add(this);
     return this;
   }
@@ -771,8 +772,9 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
     this.div.style["color"] = font.color;
     this.div.style["font"] = font.genCSS();
     if (this.touch) {
-      // one box, not the host's fill around the bordered text
-      this.background = "rgba(0,0,0,0)";
+      // one box, not the host's fill around the bordered text; set on the style, since the
+      // background setter overrides the theme's fill that the next setCSS reads above
+      selfStyle["background-color"] = "rgba(0,0,0,0)";
       divStyle["background-color"] = color;
       divStyle["padding"] = `${this.getDefault("touchPadding", undefined, 10) as number}px`;
       this.div.style["maxWidth"] =
