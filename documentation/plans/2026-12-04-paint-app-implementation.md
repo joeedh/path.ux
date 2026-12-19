@@ -397,7 +397,7 @@ Filled in as the work goes.
 | D2 (stage 5.4): a pointer modal routes a second pointer by id; `ToolStack.handOver`; `PinchViewOp`                                                                     | util/extra_pointers.ts, toolsys/toolstack.ts, widgets/ui_pinch.ts        | submodule 484b67e, parent ba03dc36 |
 | Stage 5.5: the help picker reads meta tags and places a touch tip above the finger                                                                                     | scripts/screen/tooltip_viewer.ts, widgets/ui_widgets2.ts                 | b24d94b8                           |
 | D4 (stage 5.6): the screen keeps its height while a keyboard is up; TextBox inputmode                                                                                  | scripts/screen/keyboard_viewport.ts, widgets/ui_textbox.ts               | f2ffa13f                           |
-| L7 (stage 6.1): a scroll that starts on a `Button` scrolls, and a tap on a `button-x` acts on a phone; a modal handler set may carry `letTouchScroll`                  | util/simple_events.ts, core/base/ui_base_modal.ts, widgets/ui_button.ts  | submodule 42b35fb, parent (below)  |
+| L7 (stage 6.1): a scroll that starts on a `Button` scrolls, and a tap on a `button-x` acts on a phone; a modal handler set may carry `letTouchScroll`                  | util/simple_events.ts, core/base/ui_base_modal.ts, widgets/ui_button.ts  | submodule 42b35fb, parent a1f72698 |
 
 ### Library faults seen and left
 

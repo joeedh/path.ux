@@ -1,0 +1,131 @@
+import type { Page } from "@playwright/test";
+
+import { PAINT_PAGE } from "../location";
+import { expect, nextFrames, screenPasses, test } from "./app";
+import { touchScreen } from "./gestures";
+import { gotoApp } from "./spec_traces";
+
+// Stage 1 of the touch shell plan: a scroll that a finger starts on a library button scrolls the
+// column it is in, and the button does not run. Run `pnpm run build` first
+
+test.use({ viewport: { width: 393, height: 727 }, hasTouch: true, isMobile: true });
+
+type ProbeWindow = {
+  C: {
+    screen: {
+      sareas: {
+        area?: {
+          container: ProbeContainer;
+          constructor: { define(): { areaname: string } };
+        };
+      }[];
+    };
+    api: { execTool(ctx: unknown, tool: unknown): Promise<unknown> };
+  };
+  __probeColumn?: HTMLElement;
+  __toolsRun?: number;
+};
+type ProbeContainer = {
+  col(): ProbeContainer & HTMLElement & { flushUpdate(): void };
+  tool(path: string): HTMLElement;
+};
+
+/** Builds a column of zoom buttons, too tall for its box, in the Layers editor. */
+async function buildColumn(page: Page) {
+  await gotoApp(page, `${PAINT_PAGE}?mobile=1`);
+  await page.waitForFunction(() => {
+    const C = (window as unknown as Partial<ProbeWindow>).C;
+    return C?.screen?.sareas.some((s) => s.area?.constructor.define().areaname === "paint_layers");
+  });
+  await nextFrames(page);
+  return page.evaluate(() => {
+    const win = window as unknown as ProbeWindow;
+    const layers = win.C.screen.sareas.find(
+      (s) => s.area?.constructor.define().areaname === "paint_layers"
+    )!.area!;
+    const col = layers.container.col();
+    // fixed over the page, so the probe is the same whatever the layout around it
+    Object.assign(col.style, {
+      position  : "fixed",
+      left      : "40px",
+      top       : "120px",
+      width     : "200px",
+      height    : "240px",
+      overflowY : "auto",
+      zIndex    : "100000",
+      background: "white",
+    });
+    for (let i = 0; i < 20; i++) {
+      col.tool("view.zoom(dir=1)");
+    }
+    // an area is a containing block (contain: layout), so the column leaves it for the page
+    document.body.appendChild(col);
+    // the screen's update pass no longer reaches it, and a tool button enables in its update
+    const tick = () => {
+      if (col.isConnected) {
+        col.flushUpdate();
+        requestAnimationFrame(tick);
+      }
+    };
+    tick();
+    win.__probeColumn = col;
+    win.__toolsRun = 0;
+    const api = win.C.api;
+    const exec = api.execTool.bind(api);
+    api.execTool = (ctx, tool) => {
+      win.__toolsRun!++;
+      return exec(ctx, tool);
+    };
+  });
+}
+
+/** The centre of the n-th button in the column, on the page. */
+function buttonCentre(page: Page, n: number) {
+  return page.evaluate((n) => {
+    const col = (window as unknown as ProbeWindow).__probeColumn!;
+    const buttons = [...col.shadowRoot!.querySelectorAll("*")].filter((el) =>
+      el.tagName.startsWith("BUTTON-X")
+    );
+    const r = buttons[n].getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  }, n);
+}
+
+function scrollTop(page: Page) {
+  return page.evaluate(() => (window as unknown as ProbeWindow).__probeColumn!.scrollTop);
+}
+
+/** How many tools the app's api has been asked to run since the column was built. */
+function toolsRun(page: Page) {
+  return page.evaluate(() => (window as unknown as ProbeWindow).__toolsRun ?? 0);
+}
+
+test("a finger dragged up from a button scrolls its column and runs nothing", async ({ page }) => {
+  await buildColumn(page);
+  await screenPasses(page);
+  expect(await scrollTop(page)).toBe(0);
+
+  const touch = await touchScreen(page);
+  const { x, y } = await buttonCentre(page, 7);
+  await touch.start({ x, y });
+  for (let i = 1; i <= 10; i++) {
+    await touch.move({ x, y: y - i * 15 });
+    await nextFrames(page);
+  }
+  await touch.end();
+  await screenPasses(page);
+
+  expect(await scrollTop(page)).toBeGreaterThan(40);
+  expect(await toolsRun(page)).toBe(0);
+});
+
+test("a tap on a button in the column still runs it", async ({ page }) => {
+  await buildColumn(page);
+  await screenPasses(page);
+
+  const { x, y } = await buttonCentre(page, 1);
+  await page.touchscreen.tap(x, y);
+  await screenPasses(page);
+
+  expect(await toolsRun(page)).toBe(1);
+});

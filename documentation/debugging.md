@@ -635,3 +635,20 @@ Expected ID, not COMMA`.
 - **Where to look.** A synthetic `mousemove` dispatched on `document.elementFromPoint` lands on
   the screen's shadow host and reaches nothing inside. Find the target through the shadow
   roots and send it a `mouseover`, as playwright/paint/faults_pinned.spec.ts does.
+
+## A finger on a library button neither scrolls nor taps
+
+- **Symptom.** On a phone (`isMobileUI()` on, touch input), a tap on a `button-x` does nothing, and
+  a scroll that starts on any `Button` does not scroll its column. A tap on an `iconbutton-x`
+  works.
+- **Cause.** The button's press pushes a modal, and the modal's default touch handlers prevent
+  the default of `touchstart` and `touchmove` on the window. A cancelled `touchstart` stops the
+  browser from scrolling and from sending the click after the release. The button's release
+  handler returned early under `isMobileUI()`, leaving the action to that click, which never came.
+- **Fix (L7 of the touch shell plan).** A handler set with `letTouchScroll: true` leaves the
+  browser its `touchstart` and `touchmove`, so a scroll starts and cancels the press through
+  `pointercancel`. The button sets it, acts on a touch release itself in either shell, and drops
+  the click the browser sends after that release.
+- **How to check.** playwright/paint/phone_probes.spec.ts drags a finger up from a button in a
+  scrolling column, and taps another. In the console, log `defaultPrevented` of a `touchmove`
+  from a window listener in the bubble phase while a finger is down on a button.

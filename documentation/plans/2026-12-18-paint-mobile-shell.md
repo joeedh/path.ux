@@ -148,7 +148,19 @@ shell needs what a desktop builder already builds, the builder is turned into a 
 
 ### Stage 1. Probe a scroll that starts on a button
 
-Status: todo.
+Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the commit after it).
+
+- Result: the probe found the fault, and a second one beside it. On a phone a scroll that
+  started on a `Button` did not scroll, and a tap on a `button-x` did nothing at all. Both came
+  from the button's modal: its default touch handlers cancelled `touchstart`, which stops the
+  browser both scrolling and clicking, and the button's release left the action to that click
+  under `isMobileUI()`. An `iconbutton-x` acts on its own release, so it tapped but did not scroll.
+- Fix (L7, approved): a modal handler set may carry `letTouchScroll`, which leaves the browser
+  its `touchstart` and `touchmove` (submodule). `Button` sets it, acts on a touch release in
+  either shell, and drops the click the browser sends after. The tap fix is the design's rule "a
+  press arms, a release acts", so it is listed under L7; the owner may want to look at it.
+- `IconButton` still takes a scroll that starts on it; it is left for a stage that needs it.
+- playwright/paint/phone_probes.spec.ts pins both, in the chromium and Mobile Chrome projects.
 
 - Why: the sheets and the context row are full of library buttons. `Button` takes a modal on
   `pointerdown` (ui_button.ts:106), and a modal adds window touch handlers that prevent the
