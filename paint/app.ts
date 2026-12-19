@@ -29,6 +29,8 @@ export function start() {
     mobile,
     // nothing on a phone's screen rearranges the layout
     fixedLayout: mobile,
+    // Android's Back closes what is open before it leaves the app
+    backCloses : mobile,
     theme      : instancedTheme,
     iconsheet  : loadIconSheet(),
     icons      : { ...PaintIcons, ...LibraryIconOverrides },

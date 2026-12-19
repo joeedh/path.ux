@@ -414,6 +414,7 @@ Filled in as the work goes.
 | `ListBox.decorateItems` (before stage 7, opt-in): an app adds to the rows of a data-bound list, and what it adds follows the row's element                                                                        | widgets/ui_listbox.ts                                                    | 716b5727                           |
 | L3 (before stage 7 of the touch shell): `readTemplateRow`, one reader for a menu template's toolpath rows, which `createMenu` and the UX model's adapter now both use; no change of behaviour                     | scripts/menu/template_row.ts, menu_ops.ts, scripts/uxadapter/menus.ts    | 0b932167                           |
 | L3: `CommandSheet`, an app's commands as a list for a finger, with notes, refusals, search, group chips and pins                                                                                                  | scripts/menu/command_sheet.ts, command_row.ts                            | 5d49f0c1, 4adda874                 |
+| L4: the back stack. With `cconst.backCloses` on, Back closes the topmost popup, slider panel or sheet; `pushBackEntry` adds anything else. Off by default                                                         | scripts/screen/back_stack.ts, FrameManager_popup.ts, sheet_area.ts       | 51d72a04                           |
 
 ### Library faults seen and left
 

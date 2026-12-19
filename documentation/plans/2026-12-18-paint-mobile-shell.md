@@ -234,7 +234,7 @@ Status: **done** (77061a50).
 ### Stage 8. The command sheet, and every command reachable
 
 Status: **done** (library 0b932167, 5d49f0c1 and 4adda874; paint in the commit after them,
-"Touch shell stage 8").
+cfe3237f).
 
 - L3 (two commits: the `readTemplateRow` refactor with no behaviour change, then `CommandSheet`).
   Docs: documentation/menus.md.
@@ -279,11 +279,21 @@ Status: **done** (library 0b932167, 5d49f0c1 and 4adda874; paint in the commit a
 
 ### Stage 9. Android's Back button (L4, design Q10)
 
-Status: todo. L4 approved.
+Status: **done** (library 51d72a04; paint in the commit after it, "Touch shell stage 9").
 
 - Slider panels, popups and sheets join the stack when `cconst.backCloses` is on; paint turns it
   on in the touch shell.
 - Tests: vitest for the stack; `history.back()` closes a slider panel, then its sheet.
+- Each open thing is one history entry, where a single entry for all of them would be less code.
+  Chrome skips an entry added without a press, and a single entry would have to be added again
+  after each Back.
+- Back answers the question before New and Open with Cancel, as Escape does.
+- Not covered: Back while the help picker is on leaves the page, since its overlay is no popup.
+  After a reload with something open, the first Back does nothing.
+- UX model, read: the `TOUCH` profile and the machine checks for states with no way back. They
+  shaped nothing here. A machine's way out is Escape or `cancel`, the profile has no Back event,
+  and the model has no fact for the order in which open things close. The order is held by
+  backStack.test.ts and phone_back.spec.ts.
 
 ### Stage 10. The marking menu (L5, design Q9)
 
