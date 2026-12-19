@@ -227,6 +227,8 @@ export class StartArgs {
   addHelpPickers: boolean;
   /** The touch shell: true, false, or "auto" to ask the user agent. See `isMobileUI`. */
   mobile: boolean | "auto";
+  /** Whether Back closes the topmost popup or sheet before it leaves the page. */
+  backCloses: boolean;
   /**
    * Locks every screen's layout (see `Screen.fixedLayout`), and leaves the menu bar to the app.
    * Fixed for the session.
@@ -254,6 +256,7 @@ export class StartArgs {
     this.enableThemeAutoUpdate = false;
     this.addHelpPickers = false;
     this.mobile = "auto";
+    this.backCloses = cconst.backCloses;
     this.fixedLayout = false;
     this.useNumSliderTextboxes = true;
     this.numSliderArrowLimit = (cconst as Record<string, unknown>).numSliderArrowLimit as number;

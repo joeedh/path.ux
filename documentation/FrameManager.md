@@ -501,6 +501,25 @@ a popup area that rises from the bottom of the screen, as a phone's sheets do. T
 - Under a fixed layout a sheet's borders cannot be moved, as no border can.
 - The frame reads `SheetBG`, `SheetRadius` (8) and `SheetShadow`. Only the top corners are
   rounded.
+
+### Closing with Back
+
+With `cconst.backCloses` on (a start argument of a simple app, off by default), the browser's
+Back closes the topmost open thing before it leaves the page. On Android that is the Back button
+or gesture. The code is in `scripts/screen/back_stack.ts`.
+
+- Every popup from `screen.popup` joins: slider panels, menus, pickers and an app's own. Back
+  calls its `end()`. A sheet joins while it shows, and Back hides it.
+- A tooltip does not join. Another popup that Back should leave alone calls `leaveBackStack()`.
+- `pushBackEntry(close)` adds anything else. It returns the function to call when the thing closes
+  another way.
+- Each open thing is one entry in the page's history, marked in `history.state` beside the app's
+  own data. Closing a thing some other way takes its entry out again.
+- A popup area with a titlebar and a `draggablePopup` do not join.
+- Back does nothing once after a reload with something open, since the entry outlives the page.
+
+### Finding elements
+
 - `screen.pickElement(x, y, args)` — hit-test the widget tree, popups
   first; used throughout for event routing.
 - `screen.calcTabOrder()` — recompute keyboard tab order (queued via

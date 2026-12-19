@@ -9,6 +9,7 @@ import { keymap } from "../path-controller/util/simple_events";
 import { UIBase } from "../core/ui_base";
 import type { IContextBase } from "../core/context_base";
 import { Container } from "../core/ui";
+import { pushBackEntry } from "./back_stack";
 import { ScreenArea } from "./ScreenArea";
 import { ScreenBorder } from "./FrameManager_mesh";
 import { ZIndexes } from "./constants";
@@ -189,9 +190,25 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
 
     if (this.done) return;
     this.stopEvents();
+    this.leaveBackStack();
 
     this.done = true;
     this.remove();
+  }
+
+  /**
+   * Takes the popup off the back stack (see `pushBackEntry`), for one that Back should not close,
+   * as a tooltip is. A popup that closes does this itself.
+   */
+  leaveBackStack() {
+    this._leaveBack?.();
+    this._leaveBack = undefined;
+  }
+
+  /** Puts the popup on the back stack, so Back closes it. `makePopup` does this. */
+  joinBackStack() {
+    this.leaveBackStack();
+    this._leaveBack = pushBackEntry(() => this.end());
   }
 
   startEvents() {
@@ -399,6 +416,7 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
   /** Read before Escape closes the popup; false leaves Escape to whatever is running inside. */
   escapeCloses?: () => boolean;
   private _stopSwallowing?: () => void;
+  private _leaveBack?: () => void;
 
   done = false;
   onRemove?: () => void;
@@ -478,6 +496,7 @@ export function makePopup(
   addPopup(screen, container);
   container.closeEventSource = closeEventSource;
   container.startEvents();
+  container.joinBackStack();
   screen.calcTabOrder();
 
   return container;

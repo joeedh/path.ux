@@ -5,7 +5,8 @@
  * is a real editor and a saved layout leaves it out. It differs from a popup in its frame: no
  * titlebar but a head container the app fills, the screen's full width, and a place above a strip
  * the app keeps free at the bottom (`bottomInset`), taken again whenever the screen resizes.
- * Escape and {@link SheetState.hide} hide it with its editor kept; `close()` removes it.
+ * Escape and {@link SheetState.hide} hide it with its editor kept; `close()` removes it. Where the
+ * back stack is on, Back hides it as Escape does.
  */
 import { UIBase } from "../core/ui_base";
 import type { Container } from "../core/ui";
@@ -14,6 +15,7 @@ import type { Area, ScreenArea } from "./ScreenArea";
 import { AreaFlags } from "./area_base";
 import type { Screen } from "./FrameManager";
 import { ZIndexes } from "./constants";
+import { pushBackEntry } from "./back_stack";
 import type { IContextBase } from "../core/context_base";
 import { keymap } from "../path-controller/util/simple_events";
 import type { PopupAreaClass } from "../widgets/ui_dialog";
@@ -52,6 +54,7 @@ export class SheetState<CTX extends IContextBase = IContextBase> {
   // the scroll offsets a hide recorded, which a hidden element's box loses
   private _scrolls: [Element, number, number][] = [];
   private readonly _onResize = () => this.place();
+  private _leaveBack = () => {};
 
   constructor(
     readonly sarea: ScreenArea<CTX>,
@@ -79,6 +82,18 @@ export class SheetState<CTX extends IContextBase = IContextBase> {
     this.head = head;
 
     screen.addEventListener("resize", this._onResize);
+
+    this._joinBackStack();
+    const destroy = sarea._ondestroy.bind(sarea);
+    sarea._ondestroy = () => {
+      this._leaveBack();
+      destroy();
+    };
+  }
+
+  private _joinBackStack() {
+    this._leaveBack();
+    this._leaveBack = pushBackEntry(() => this.hide());
   }
 
   /** The sheet's height in pixels, head included. Setting it places the sheet again. */
@@ -133,11 +148,13 @@ export class SheetState<CTX extends IContextBase = IContextBase> {
       this._scrolls = scrolledIn(this.sarea as unknown as Element);
     }
     this.sarea.hidden = true;
+    this._leaveBack();
   }
 
   /** Shows the sheet again, placed and in front of the other areas, scrolled as it was hidden. */
   show() {
     this.sarea.hidden = false;
+    this._joinBackStack();
     this.place();
     // after bringToFront, which moves the area in the DOM and so drops its offsets again
     this.sarea.bringToFront();

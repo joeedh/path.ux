@@ -538,6 +538,7 @@
     "project",
     "propEditRow",
     "purgeUpdateStack",
+    "pushBackEntry",
     "pushModalLight",
     "pushPointerModal",
     "pushReportName",

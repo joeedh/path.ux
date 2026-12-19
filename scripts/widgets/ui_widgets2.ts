@@ -797,6 +797,7 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
     ret._popup = sscreen.popup(ret, x, y);
     // the tip draws its own box, which the popup's theme fill would otherwise frame again
     ret._popup.frameless = true;
+    ret._popup.leaveBackStack();
     ret._popup.setCSS();
     ret.div.style["padding"] = "15px";
 
@@ -816,6 +817,7 @@ export class ToolTip<CTX extends IContextBase = IContextBase> extends UIBase<
 
     this._popup = screen.popup(this, Math.max(left, 0), Math.max(top, 0));
     this._popup.frameless = true;
+    this._popup.leaveBackStack();
     this._popup.setCSS();
     this._popup.add(this);
     return this;

@@ -119,6 +119,7 @@ export * from "./screen/FrameManager_popup";
 export * from "./screen/ScreenArea";
 export type { PopupAreaArgs } from "./widgets/ui_dialog";
 export * from "./screen/dock_panels";
+export { pushBackEntry } from "./screen/back_stack";
 export * from "./util/ScreenOverdraw";
 
 import cconst, { isMobileUI } from "./config/const";

@@ -190,6 +190,11 @@ export interface IPathUXConstants {
    * follows `isMobileUI()`. A widget's `sliderPopup` overrides it for the sliders inside it.
    */
   sliderPopups?: boolean | "auto";
+  /**
+   * Whether the browser's Back, Android's Back button included, closes the topmost popup, slider
+   * panel or sheet instead of leaving the page. See `pushBackEntry`.
+   */
+  backCloses?: boolean;
   /** Add tooltip picker tools to screen area headers; on whenever `isMobileUI()` is. */
   addHelpPickers?: boolean;
   /**
@@ -291,6 +296,7 @@ const cconst: PathUXConfigProvider = {
   autoLoadSplineTemplates: true,
   mobile                 : "auto",
   sliderPopups           : "auto",
+  backCloses             : false,
   addHelpPickers         : true,
   closableAreaTabs       : true,
   autoSizeUpdate         : true,
