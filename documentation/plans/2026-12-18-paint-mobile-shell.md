@@ -1,6 +1,6 @@
 # Plan: paint's touch shell (stage 6)
 
-Status: **in progress; the owner accepted every design recommendation on 2026-12-18.** Each stage has its own status line, written as the work goes.
+Status: **in progress; the owner accepted every design recommendation on 2026-12-18.** Stages 1 to 6 are done, and the owner checked them on their Android phone on 2026-12-19. Each stage has its own status line, written as the work goes.
 
 - Design and mockups: [2026-12-18-paint-mobile-shell-design.md](2026-12-18-paint-mobile-shell-design.md).
   The stages assume each of its questions goes the way it recommends. A question answered
@@ -8,7 +8,8 @@ Status: **in progress; the owner accepted every design recommendation on 2026-12
 - Parent: stage 6 of [the integration plan](2026-12-04-paint-app-integration.md).
 - Builds on [stage 5](2026-12-17-paint-app-stage-5.md) and
   [the touch slider plan](2026-12-18-mobile-slider-popup.md).
-- The pressure test's findings are folded in, and listed at the end (PT1 to PT20).
+- The pressure test's findings (PT1 to PT20) are folded in and listed in
+  [their own file](2026-12-18-paint-mobile-shell-pressure-test.md).
 
 ## Ground rules for every stage
 
@@ -27,6 +28,18 @@ Status: **in progress; the owner accepted every design recommendation on 2026-12
   `test.use({ viewport: { width: 393, height: 727 }, hasTouch: true, isMobile: true })` and an
   explicit `?mobile=1`, and is added to the `Mobile Chrome` project's `testMatch` in the commit
   that adds it.
+- **Design against the UX model** (owner, 2026-12-19; from stage 7 on). Before writing a stage's
+  controls, read the model and the app's rules: scripts/uxmodel/, scripts/uxadapter/,
+  paint/uxmodel/, tests/uxmodel/, playwright/paint/uxmodel_rules.ts and uxmodel_rules_custom.ts,
+  and documentation/uxadapter.md. Stages 1 to 6 did not, as
+  [the analysis](2026-12-19-paint-stage-6-ux-model-use.md) records.
+- **Run the rule checker at every commit.** It is the `uxmodel_*` specs in playwright/paint/, run
+  on the `chromium` project after `pnpm run build`. They are part of the gate.
+  - A view that a stage changes on purpose is regenerated with `UPDATE_VIEWS=1` in the same
+    commit, and its diff is read first.
+  - Each stage's status says what the checker reported, what changed because of it, and what the
+    model could not express.
+- A builder whose context is compacted carries the two rules above into its summary.
 - paint/CLAUDE.md applies: commands are ToolOps with toolpaths, drags are modal ToolOps, colours
   and sizes come from paint/core/theme.ts through `getDefault`, and the library is imported as
   `"path.ux"`.
@@ -148,7 +161,7 @@ shell needs what a desktop builder already builds, the builder is turned into a 
 
 ### Stage 1. Probe a scroll that starts on a button
 
-Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the commit after it).
+Status: **done** (library b871d0be with submodule 42b35fb; the probe in the commit after it).
 
 - Result: the probe found the fault, and a second one beside it. On a phone a scroll that
   started on a `Button` did not scroll, and a tap on a `button-x` did nothing at all. Both came
@@ -160,7 +173,7 @@ Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the comm
   either shell, and drops the click the browser sends after. The tap fix is the design's rule "a
   press arms, a release acts", so it is listed under L7; the owner may want to look at it.
 - `IconButton` still takes a scroll that starts on it; it is left for a stage that needs it.
-- Follow-up (L7, 74edc343), found on the owner's Android phone: a scroll that started on a
+- Follow-up (L7, a1023480), found on the owner's Android phone: a scroll that started on a
   `DropBox` scrolled, but its menu opened anyway. `ButtonEventBase` ran `_onpress` on
   `pointerdown`, and a `DropBox` opens its menu there, so the cancel came too late. A finger's
   press now only arms, `_onpress` runs at its release, and a cancelled press runs nothing; a
@@ -186,7 +199,7 @@ Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the comm
 
 ### Stage 2. Shared command data
 
-Status: **done** (ac0b8a77).
+Status: **done** (1ebda0b1).
 
 - As planned. `COMMAND_NOTES` waits for stage 8, which is the first to read it.
 - tests/paint/commands.test.ts also checks that no toolpath appears twice in the menu, and that
@@ -203,7 +216,7 @@ Status: **done** (ac0b8a77).
 
 ### Stage 3. Library: headerless areas and sheet areas (L1, L2)
 
-Status: **done** (L1 f2f989b4, L2 a8471cd4). Q17 decided: no split now; the new
+Status: **done** (L1 b1682418, L2 fa780b37). Q17 decided: no split now; the new
 code goes in `sheet_area.ts`.
 
 - L1 as planned. `getBarHeight` answers 0 for a headerless area, and a header built again keeps
@@ -232,7 +245,7 @@ code goes in `sheet_area.ts`.
 
 ### Stage 4. The phone layout and its bars
 
-Status: **done** (the commit after a8471cd4).
+Status: **done** (the commit after fa780b37).
 
 - As planned, with these differences:
   - The tiles are library icon buttons with a word under them, in a column that passes a press
@@ -277,16 +290,16 @@ Status: **done** (the commit after a8471cd4).
 
 ### Stage 5. The Properties and Layers sheets
 
-Status: **done** (9b9b205d; library commits 06ed46c8, 4560e075 and f4d52574).
+Status: **done** (f9972cb0; library commits da70ed12, 13686a88 and 4fab1509).
 
 - As planned, with these differences:
   - The sheets are made at their first use, by the main bar, rather than with every new or loaded
     screen. A sheet is an independent area, so no saved screen holds one either way.
   - The layer bar's Duplicate, Up and Down are `tool()` icon buttons, which needed a library
-    addition: `tool()`'s object form takes `icon` (06ed46c8), since the layer tools have none.
-  - Two library faults came up and are fixed in 4560e075: a tap on a menu row on a phone closed
+    addition: `tool()`'s object form takes `icon` (da70ed12), since the layer tools have none.
+  - Two library faults came up and are fixed in 13686a88: a tap on a menu row on a phone closed
     the menu without running the row, and a sheet lost its scroll when it showed again.
-  - A third fault, fixed in f4d52574: `clampPopup` measured a popup container that the menu inside
+  - A third fault, fixed in 4fab1509: `clampPopup` measured a popup container that the menu inside
     does not size, so a menu opened at the right edge ran off the screen.
   - The check box test does not undo: selection is `NO_UNDO` by design. It checks instead that a
     box adds to the selection as Shift+click does.
@@ -317,8 +330,8 @@ Status: **done** (9b9b205d; library commits 06ed46c8, 4560e075 and f4d52574).
 
 ### Stage 6. The tool picker and the context row
 
-Status: **done** (bba46c36; library commits f1f38c4b (L8), edb992e0, 65219df9,
-and ed2ec8c with its gitlink 1e24c19a, then ffa5370e).
+Status: **done** (12dff470; library commits c368a170 (L8), 619d6723, b4afaa09,
+and ed2ec8c with its gitlink 444eaeb4, then 5460c83b).
 
 - Where it differs from the text below:
   - L8 covers `IconButton` as well as `Button`: the main bar's Undo is an `IconButton`. It is
@@ -330,16 +343,16 @@ and ed2ec8c with its gitlink 1e24c19a, then ffa5370e).
     `brushField`: `prop()` sets a colour button beside a "Color" label. Shape mode's row is
     `newShapeFields(row, true)`, which makes the same swatches.
   - The brush rows show the brush's name only. The mockup's colour dot and size need a row
-    decorator that `ListBox` does not have. `ListItemText` (edb992e0) sizes the rows' text.
+    decorator that `ListBox` does not have. `ListItemText` (619d6723) sizes the rows' text.
   - At 393 px the row's slider names are cut to "Ra…" and "Stre…": the trigger's value chip
-    is at least 64 px and its gap 8 px, both fixed in the library. Asked of the owner.
+    is at least 64 px and its gap 8 px, both fixed in the library. The additions before stage 7 settle it.
   - Three library faults met on the way, each fixed in its own commit: `IconCheck.click()`
-    wrote nothing (65219df9), an undoable `path == value` write failed to parse (ed2ec8c), and
-    ListBox could not theme its other rows' font (edb992e0, an addition).
-  - The stage 5 clamp fix (f4d52574) moved the asset gallery's popup off the screen, since it
-    counted rows a clipping frame hides; ffa5370e stops the walk at a clipping element.
+    wrote nothing (b4afaa09), an undoable `path == value` write failed to parse (ed2ec8c), and
+    ListBox could not theme its other rows' font (619d6723, an addition).
+  - The stage 5 clamp fix (4fab1509) moved the asset gallery's popup off the screen, since it
+    counted rows a clipping frame hides; 5460c83b stops the walk at a clipping element.
   - Found on the owner's phone: a closed sheet left its screen borders drawn, a grey bar across
-    the screen at the sheet's top edge. 1e51141a hides an edge that only sheets own, open or
+    the screen at the sheet's top edge. ac0a532c hides an edge that only sheets own, open or
     closed; phone_sheets.spec.ts counts the drawn borders around each open and close.
   - The context row leaves the sheets 56 px less room, so `phone_sheets.spec.ts` scrolls the
     Properties sheet to its first slider before tapping it.
@@ -362,6 +375,19 @@ and ed2ec8c with its gitlink 1e24c19a, then ffa5370e).
   silent on press, as on the desktop, and its reason is reached through the help picker and the
   command sheet (PT19). A vitest case resolves each context-row path on a live
   `new PaintAppState().api`, not generated/ (PT8). `pnpm run test:tracked`.
+
+### Before stage 7: two additions from the phone check
+
+Status: todo. The owner chose both on 2026-12-19. Each is a library commit of its own, listed in
+section 9 of the implementation plan, and neither changes how another app looks by default.
+
+- **A compact slider trigger.** A standalone slider can ask for a compact look with a narrower
+  value box, and the context row's sliders use it, so "Radius" and "Strength" read in full at
+  393 px.
+- **Row decoration in `ListBox`.** An app can decorate a row, and the tool picker's brush rows
+  show the mockup's colour dot and size.
+- Tests: the two names are not clipped at 393 px; a brush row shows its colour and size and
+  follows a change to either.
 
 ### Stage 7. The selection's action bar and its full set
 
@@ -464,7 +490,9 @@ As stage 5 did (2026-12-17-paint-app-stage-5.md:457-471):
 
 ## The UX model
 
-- The desktop model and the `uxmodel_*` specs must not change.
+- The desktop model does not change by accident. State that the touch shell adds to a shared
+  struct, as stage 5's `phone.sheet` did, reaches the model's views; the stage that adds it
+  regenerates them in the same commit.
 - Every touch control carries a meta tag: tool buttons already do, command rows write the menu
   row's `PathToolMeta`, slider triggers carry the slider's `StdUXMeta`. Object rows in a menu
   template are unreadable to the model (uxadapter/menus.ts:51-53), which is why notes live in a
@@ -480,30 +508,5 @@ As stage 5 did (2026-12-17-paint-app-stage-5.md:457-471):
 
 ## Pressure test
 
-A fresh-context agent tested the plan against the code on 2026-12-18. Each finding was checked
-against the source before it was taken.
-
-| #   | Finding                                                             | Verdict  | Where it landed                                                                                                                            |
-| --- | ------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Headerless areas leave notices nowhere to show                      | changed  | Noteframe in `PhoneTopBar`; stage 4 test. Paint's refusals were never affected: its own reporter writes the status line                    |
-| 2   | `NO_HEADER` and `commandRow` must be set before init                | accepted | L1 `setNoHeader`; L2 `flag` and `configure`; stage 4 and 5                                                                                 |
-| 3   | L2's geometry and chrome do not fit the mockups                     | accepted | L2 `bottomInset`, head container, Escape hides                                                                                             |
-| 4   | lint:check cannot pass with 5 prose findings                        | changed  | Gate restated in the ground rules; the 5 are not fixed                                                                                     |
-| 5   | New phone specs also run in the chromium project                    | accepted | Ground rules: the slider spec's `test.use` pattern                                                                                         |
-| 6   | The route test cannot pass with no exceptions as written            | accepted | Stage 8: two route kinds, opening steps, `REPLACED` and closures skipped                                                                   |
-| 7   | Stage 4's unit test needs a whole paint screen                      | accepted | Stage 3 corrected; stage 4 round trips in the page                                                                                         |
-| 8   | Stage 6's test reads gitignored generated/                          | accepted | Live `PaintAppState().api`                                                                                                                 |
-| 9   | The keyboard stub is vitest only                                    | accepted | Stage 5: vitest on `scrollAboveKeyboard`, plus the phone                                                                                   |
-| 10  | Copies between shells                                               | accepted | Shared helpers table; mode_controls.ts; More from commands.ts; one route per kind of control; L3 serves the uxadapter                      |
-| 11  | "Shared, unchanged" was false; "Edit in Properties" needs a tab API | accepted | The edited-files table; `showTab` in the boundary and stage 7                                                                              |
-| 12  | Hidden behaviour changes in L2; L7 in the submodule                 | changed  | Only hidden sheets are skipped, so no existing area changes; theme keys fall back; L7 may be a submodule commit                            |
-| 13  | Stage order                                                         | accepted | Order section                                                                                                                              |
-| 14  | FrameManager.ts and ScreenArea.ts are over 35 KB                    | accepted | Library rules; sheet_area.ts; design Q17                                                                                                   |
-| 15  | Paint cannot import `makePopupArea`                                 | accepted | L2 through `screen.popupArea`; `PopupAreaArgs` exported as a type                                                                          |
-| 16  | The bars would build headers with help pickers                      | accepted | Bar flags and fixed heights                                                                                                                |
-| 17  | Notes cannot live in string rows                                    | accepted | `COMMAND_NOTES`; L3 takes the table                                                                                                        |
-| 18  | Rename is a closure                                                 | accepted | Stated exception in the boundary                                                                                                           |
-| 19  | L8's fallback was undesigned                                        | accepted | No fallback; stage 6's test depends on L8                                                                                                  |
-| 20  | Smaller points                                                      | accepted | Disabled-with-reason controls; `registerUndoRedo`; boundary terms; L6 `suggestedName`; the `untitled.pxpaint` name; Q14 on `doScreen` only |
-
-No finding was rejected.
+The findings PT1 to PT20, with each verdict, are in
+[2026-12-18-paint-mobile-shell-pressure-test.md](2026-12-18-paint-mobile-shell-pressure-test.md).
