@@ -339,7 +339,7 @@ and ed2ec8c with its gitlink 1e24c19a, then ffa5370e).
   - The stage 5 clamp fix (f4d52574) moved the asset gallery's popup off the screen, since it
     counted rows a clipping frame hides; ffa5370e stops the walk at a clipping element.
   - Found on the owner's phone: a closed sheet left its screen borders drawn, a grey bar across
-    the screen at the sheet's top edge. BORDERFIX hides an edge that only sheets own, open or
+    the screen at the sheet's top edge. 1e51141a hides an edge that only sheets own, open or
     closed; phone_sheets.spec.ts counts the drawn borders around each open and close.
   - The context row leaves the sheets 56 px less room, so `phone_sheets.spec.ts` scrolls the
     Properties sheet to its first slider before tapping it.
