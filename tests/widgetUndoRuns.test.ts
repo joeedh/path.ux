@@ -394,6 +394,15 @@ test("two presses on an icon check are two steps", async () => {
   expect(steps()).toBe(2);
 });
 
+test("Enter on an icon check writes its value, as a press does", async () => {
+  const { widget } = mount<IconCheck<never>>("iconcheck-x", "on");
+  // IconButton's Enter and Space call click()
+  widget.click();
+  await settle();
+  expect(model.on).toBe(true);
+  expect(steps()).toBe(1);
+});
+
 test("two picks in a drop box are two steps", async () => {
   const { widget } = mount<DropBox<never>>("dropbox-x", "mode");
   // the path watcher would deliver it on the next update

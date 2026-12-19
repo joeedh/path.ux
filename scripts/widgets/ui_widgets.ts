@@ -873,12 +873,12 @@ export class IconCheck<CTX extends IContextBase = IContextBase> extends IconButt
   }
 
   click() {
-    // the keyboard reaches here through IconButton's Enter and Space
+    // the keyboard reaches here through IconButton's Enter and Space, and writes as a press does
     if (this.disabled) {
       return;
     }
     super.click();
-    this.checked = !this.checked;
+    this._on_press();
   }
 
   get icon() {

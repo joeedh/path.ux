@@ -691,3 +691,12 @@ Expected ID, not COMMA`.
   does not size it. So the clamp saw nothing to move.
 - **Fix.** `clampPopup` measures the popup's contents, through shadow roots, and moves the popup
   by how far they run over.
+
+## A bound icon check that a key or `click()` toggles keeps its old value
+
+- **Symptom.** Enter on an `iconcheck-x`, or code calling its `click()`, draws it checked while
+  the datapath keeps the old value. The tool picker's tiles, which forward a tap on their word
+  to the check, showed this first.
+- **Cause.** The write was in `_on_press`, which only a pointer press reaches. `click()` flipped
+  `checked`, which only redraws.
+- **Fix.** `click()` calls `_on_press`, so every route writes and makes its own undo step.

@@ -406,6 +406,7 @@ Filled in as the work goes.
 | Popup clamp (stage 6.5, a fault): `clampPopup` measured the popup container, which a menu inside does not size, so a menu opened at the right edge ran off the screen                                             | scripts/screen/FrameManager_popup.ts                                     | f4d52574                           |
 | L8 (stage 6.6): a finger lifted from a disabled `Button` or `IconButton` shows its refusal and description above the finger                                                                                       | widgets/disabled_touch.ts, widgets/ui_button.ts, widgets/ui_widgets.ts   | the commit after 9b9b205d          |
 | List row font (stage 6.6, not one of the plan's L items): `ListItemText` themes the rows other than the active one, as `ListActiveText` themes that one                                                           | widgets/ui_listbox.ts                                                    | the commit after f1f38c4b          |
+| Icon check keys (stage 6.6, a fault): `IconCheck.click()`, which Enter and Space reach, toggled the check's look and wrote nothing, so a bound icon check changed its value only under a pointer                  | widgets/ui_widgets.ts                                                    | the commit after edb992e0          |
 
 ### Library faults seen and left
 
