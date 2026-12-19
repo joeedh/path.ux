@@ -5,7 +5,7 @@ decisions (Q1 to Q13) are final, and this plan does not reopen them. Branch `sli
 worktree `C:\dev\path.ux-slider-popup`, with `scripts/path-controller` on a branch of the same
 name.
 
-Status: **planned.**
+Status: **done on 2026-12-18.** All ten stages landed on `master` and were pushed.
 
 ## Ground rules for every stage
 

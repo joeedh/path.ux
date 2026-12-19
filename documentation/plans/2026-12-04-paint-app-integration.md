@@ -223,10 +223,10 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - **Where the stage stands.** The builder's six milestones and both rounds of review fixes are committed on `paint-app`, ending at `cbdc321a`. The owner tried the file dialogs by hand in Electron, NW.js and a browser on 2026-12-04, and marked the stage done. The branch landed on `master` on 2026-12-05 by rebase and fast-forward, 60 commits, not pushed.
 - Tasks B1, B4, B6 and B7 of the task list can run on the mock while this stage runs.
 
-### Stage 4: the UX model on the desktop app — todo
+### Stage 4: the UX model on the desktop app — done
 
 - **This stage gets its own detailed plan and pressure test** before work starts. That plan turns the table under "What it tests in the UX model" into acceptance checks.
-  - Written and pressure-tested on 2026-12-05: [the stage 4 plan](2026-12-05-paint-app-stage-4.md). The owner decided its section 4 the same day, and the stage is in progress.
+  - Written and pressure-tested on 2026-12-05: [the stage 4 plan](2026-12-05-paint-app-stage-4.md). The owner decided its section 4 the same day. The stage was done on 2026-12-09.
 - Carry out group C of the task list against the app: nodes from the builders, state bound to datapaths, an action id on `HotKey`, buttons that disable from `canRun`, a machine table on a modal ToolOp, a trace recorder with stated boundaries, emission.
 - Write the app's desktop rule set, starting from the UX review of stage 3 and the prototype's house rules, and run the checker.
 - Fix the UX until the rules pass, and record each change with the finding that asked for it.

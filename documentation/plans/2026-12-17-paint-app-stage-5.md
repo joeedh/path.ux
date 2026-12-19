@@ -1,6 +1,6 @@
 # Stage 5: what the mobile shell needs from path.ux
 
-Stage 5 of [the integration plan](2026-12-04-paint-app-integration.md#stage-5-what-the-mobile-shell-needs-from-pathux--todo).
+Stage 5 of [the integration plan](2026-12-04-paint-app-integration.md#stage-5-what-the-mobile-shell-needs-from-pathux--done).
 It makes the library ready for a touch shell. The shell itself is stage 6, which gets its own plan.
 
 Status: **done.** The owner decided D1 to D8 on 2026-12-17: D5 as changed below,
