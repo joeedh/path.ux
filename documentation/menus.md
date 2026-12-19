@@ -307,7 +307,8 @@ popup.add(sheet);
 - `pins` gives each row a star. The sheet shows the pinned commands at the top and leaves
   keeping them to the app. Without `pins` there are no stars.
 - The search field looks in the label, the note, the tool's name and its description. A chip
-  for each group scrolls the list to it. `searchable = false` leaves both out, for a short list.
+  for each group scrolls the list to it. `searchable = false` leaves out both, and the pinned
+  commands on top, for a short list; its rows keep their stars.
 - `commandrun` is a cancelable event sent just before a command runs, with
   `detail.toolpath`. An app closes its popup there.
 - No hotkeys are shown.

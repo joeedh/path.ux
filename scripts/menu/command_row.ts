@@ -213,22 +213,21 @@ export class CommandRow<CTX extends IContextBase = IContextBase> extends UIBase<
     const dim = String(this.getDefault("DisabledText"));
     const rest = pill ? String(this.getDefault("PillBG")) : "transparent";
     const height = themeNum(this, "RowHeight", 48);
+    const padding = themeNum(this, "RowPadding", 12);
     css(this.box, {
       display     : "flex",
       alignItems  : "center",
       boxSizing   : "border-box",
       gap         : themeNum(this, "RowGap", 12) + "px",
       minHeight   : (pill ? Math.min(height, 44) : height) + "px",
-      padding: pill
-        ? `0 ${themeNum(this, "RowPadding", 12)}px`
-        : `4px 0 4px ${themeNum(this, "RowPadding", 12)}px`,
+      padding     : `0 ${pill ? padding : 0}px 0 ${padding}px`,
       background  : pressed ? String(this.getDefault("PressedBG")) : rest,
       border      : pill ? `1px solid ${this.getDefault("PillBorder")}` : "none",
       borderRadius: pill ? height + "px" : "0",
       cursor      : disabled ? "default" : "pointer",
       userSelect  : "none",
     });
-    css(this.lines, { flex: "1 1 auto", minWidth: "0" });
+    css(this.lines, { flex: "1 1 auto", minWidth: "0", padding: "4px 0" });
     css(this.nameEl, {
       font      : fontCSS(this, "NameText"),
       color     : disabled ? dim : ink("NameText"),

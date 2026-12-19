@@ -241,6 +241,16 @@ describe("pins", () => {
     expect(pillsOf(sheet)).toEqual([]);
   });
 
+  test("a short list has stars and no pinned commands on top", () => {
+    const { sheet } = makeSheet((s) => {
+      s.searchable = false;
+      s.pins = pinned(["sheet.paste()"]);
+    });
+    expect(pillsOf(sheet)).toEqual([]);
+    const star = rowsOf(sheet)[2].shadow.querySelector("button")!;
+    expect(star.getAttribute("aria-pressed")).toBe("true");
+  });
+
   test("a pin with no command in the list is left out", () => {
     const { sheet } = makeSheet((s) => (s.pins = pinned(["sheet.gone()", "sheet.paste()"])));
     expect(pillsOf(sheet).map((pill) => pill.row!.toolpath)).toEqual(["sheet.paste()"]);

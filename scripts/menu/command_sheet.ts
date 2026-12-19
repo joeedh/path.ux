@@ -42,7 +42,7 @@ export class CommandSheet<CTX extends IContextBase = IContextBase> extends UIBas
   describe: ((toolpath: string) => CommandInfo | undefined) | undefined;
   /** The pinned commands. Without it the rows have no star. */
   pins: CommandPins | undefined;
-  /** Whether the search field and the group chips are shown. */
+  /** Whether the search field, the group chips and the pinned commands on top are shown. */
   searchable = true;
 
   private searchBox = el("div");
@@ -120,6 +120,10 @@ export class CommandSheet<CTX extends IContextBase = IContextBase> extends UIBas
     const field = (this.field = UIBase.createElement("textbox-x") as unknown as TextBox<CTX>);
     field.ctx = this.ctx;
     field.parentWidget = this as never;
+    // the box around it is the field's frame, so it draws none of its own
+    field.overrideDefault("background-color", "rgba(0,0,0,0)");
+    field.overrideDefault("border-width", 0);
+    field.overrideDefault("DefaultText", this.getDefault("ChipText"));
     this.searchBox.appendChild(field);
     field.checkInit();
     field.dom.placeholder = "Search commands";
@@ -250,7 +254,7 @@ export class CommandSheet<CTX extends IContextBase = IContextBase> extends UIBas
   }
 
   private _syncPinned() {
-    const paths = this.pins?.list() ?? [];
+    const paths = this.searchable ? (this.pins?.list() ?? []) : [];
     const key = paths.join("\n");
     if (key === this.pinnedKey) {
       return;
@@ -359,13 +363,10 @@ export class CommandSheet<CTX extends IContextBase = IContextBase> extends UIBas
     if (field) {
       field.style.flex = "1 1 auto";
       css(field.dom, {
-        width     : "100%",
-        height    : "100%",
-        margin    : "0",
-        border    : "none",
-        outline   : "none",
-        background: "transparent",
-        font      : fontCSS(this, "ChipText"),
+        width  : "100%",
+        height : themeNum(this, "FieldHeight", 44) - 2 + "px",
+        outline: "none",
+        font   : fontCSS(this, "ChipText"),
       });
     }
     css(this.chips, { flex: "0 0 auto", gap: "6px", overflowX: "auto", scrollbarWidth: "none" });
