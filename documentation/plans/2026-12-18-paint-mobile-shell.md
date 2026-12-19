@@ -305,8 +305,8 @@ Status: **done** (9b9b205d; library commits 06ed46c8, 4560e075 and f4d52574).
 
 ### Stage 6. The tool picker and the context row
 
-Status: **done** (the commit after 1e24c19a; library commits f1f38c4b (L8), edb992e0, 65219df9,
-and ed2ec8c with its gitlink 1e24c19a).
+Status: **done** (bba46c36; library commits f1f38c4b (L8), edb992e0, 65219df9,
+and ed2ec8c with its gitlink 1e24c19a, then ffa5370e).
 
 - Where it differs from the text below:
   - L8 covers `IconButton` as well as `Button`: the main bar's Undo is an `IconButton`. It is
