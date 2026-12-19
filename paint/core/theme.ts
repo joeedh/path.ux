@@ -90,6 +90,7 @@ export const themeVars = {
     weight: "600",
     color : "rgba(240, 240, 240, 1)",
   }),
+  touchNoteOnDarkFont : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
   touchDimOnDarkFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(160, 160, 160, 1)" }),
 } as const;
 
@@ -692,6 +693,34 @@ export const theme = {
     ChipText    : vars.touchHelpFont,
     ChipOnBG    : vars.selected,
     ChipOnText  : vars.touchOnDarkFont,
+  },
+  // the fan of tools a hold on the tool tile opens
+  markingmenu: {
+    HoldTime       : 250,
+    MoveDistance   : 12,
+    Radius         : 250,
+    CancelRadius   : 36,
+    SlotWidth      : 80,
+    SlotHeight     : 64,
+    SlotRadius     : vars.radius,
+    SlotBG         : vars.field,
+    SlotBorder     : vars.edge,
+    SlotShadow     : "0 4px 12px rgba(0, 0, 0, 0.35)",
+    SlotText       : vars.touchNoteFont,
+    SlotOnBG       : vars.selected,
+    SlotOnText     : vars.touchNoteOnDarkFont,
+    SlotOnIcon     : "invert(1)",
+    DisabledOpacity: 0.4,
+    IconSize       : 24,
+    CancelBG       : "rgba(240, 240, 240, 0.85)",
+    CancelText     : vars.touchNoteFont,
+    LineColor      : vars.selected,
+    CardTop        : 60,
+    CardMargin     : 12,
+    CardPadding    : 12,
+    CardText       : vars.touchHelpFont,
+    CardNote       : vars.touchDimFont,
+    PressedBG      : "rgba(0, 0, 0, 0.18)",
   },
   // the icon button inside a main bar tile; the tile around it is the target, so it has no padding
   // of its own to speak of

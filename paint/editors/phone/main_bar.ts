@@ -8,6 +8,7 @@ import {
   type DataStruct,
   type IconButton,
   type IContextBase,
+  type MarkingMenu,
 } from "path.ux";
 
 import { PaintIcons } from "../../core/icon_ids";
@@ -16,6 +17,7 @@ import { PHONE_BAR_FLAGS } from "./top_bar";
 import { phoneTile, syncTile, type PhoneTile } from "./tile";
 import { PhoneSheets, type SheetHost, type SheetName } from "./sheets";
 import { ShapeActions, type ActionsHost } from "./shape_actions";
+import { attachToolMarks } from "./tool_marks";
 import { SHAPE_TOOLS, ToolPicker, type PickerHost } from "./tool_picker";
 import { ModeControls } from "../../toolmodes/mode_controls";
 import { getToolMode } from "../../toolmodes/toolmode";
@@ -41,6 +43,7 @@ paint.PhoneMainBar {
   private _sheets: PhoneSheets | undefined;
   private _picker: ToolPicker | undefined;
   private _toolTile: PhoneTile<CTX> | undefined;
+  private _marks: MarkingMenu | undefined;
   private _actions: ShapeActions | undefined;
   private _actionRow: Container<CTX> | undefined;
   private _context = new ModeControls(
@@ -173,14 +176,17 @@ paint.PhoneMainBar {
       (con) =>
         con.iconbutton(
           PaintIcons.PAINT_MODE,
-          "The tool to paint or draw with. Opens the tool picker, or closes it.",
+          "The tool to paint or draw with. Opens the tool picker, or closes it. " +
+            "Hold it or drag from it to switch tools in one go.",
           () => this.picker.toggle()
         ),
       "Mode"
     );
     if (this._toolTile) {
-      this._toolTile.tile.setAttribute("data-tool-tile", "");
+      const tile = this._toolTile.tile;
+      tile.setAttribute("data-tool-tile", "");
       this.tiles.push(this._toolTile);
+      this._marks = attachToolMarks(this as unknown as UIBase, tile, () => this.picker.toggle());
     }
     this.addSheetTile(
       bar,
@@ -248,6 +254,7 @@ paint.PhoneMainBar {
     this._actions?.update();
     this._syncToolTile();
     this._picker?.update();
+    this._marks?.refresh();
     const open = this._sheets?.open;
     for (const tile of this.tiles) {
       const selected =
@@ -300,6 +307,11 @@ paint.PhoneMainBar {
     if (tile.button.icon !== icon) {
       tile.button.icon = icon;
     }
+  }
+
+  _ondestroy() {
+    this._marks?.detach();
+    super._ondestroy();
   }
 
   copy() {

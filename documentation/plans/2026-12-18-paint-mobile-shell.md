@@ -279,7 +279,7 @@ cfe3237f).
 
 ### Stage 9. Android's Back button (L4, design Q10)
 
-Status: **done** (library 51d72a04; paint in the commit after it, "Touch shell stage 9").
+Status: **done** (library 51d72a04; paint in the commit after it, 32c7ecf1).
 
 - Slider panels, popups and sheets join the stack when `cconst.backCloses` is on; paint turns it
   on in the touch shell.
@@ -297,7 +297,7 @@ Status: **done** (library 51d72a04; paint in the commit after it, "Touch shell s
 
 ### Stage 10. The marking menu (L5, design Q9)
 
-Status: todo. Q9 approved: built last, dropped if the stage runs long.
+Status: **done** (library bd147cd9; paint in the commit after it, "Touch shell stage 10").
 
 - Five fixed slots on the tool tile (Draw, Select, Rectangle, Ellipse, Line), opened by a 250 ms
   hold or a 12 px move; a tap opens the picker. The snapshot is rebuilt while closed, from
@@ -307,6 +307,30 @@ Status: todo. Q9 approved: built last, dropped if the stage runs long.
   commit check refuses with its reason. `marking_menu.spec.ts`: drag to Rectangle; back to the
   centre changes nothing; a `touchCancel` changes nothing; a tap opens the picker.
   `pnpm run test:tracked`.
+- The bar asks for the snapshot at each update, where the list above has watches. It is five
+  strings compared, and it sees a refusal change that no datapath reports.
+- The finger's direction from the tile marks a slot, so a short flick toward one is enough. The
+  release need not be on the slot itself.
+- Slots are 80 px wide, where the mockup has 84, and narrower on a phone under 360 px wide. At 84
+  Select and Rectangle overlap by 2 px.
+- The modal op runs from the press. The tile's button no longer sees a finger or a mouse press,
+  and still takes a key or a screen reader's click.
+- UX model, read: the machine module and its checks, the `TOUCH` profile, `QuietRefusal`,
+  `RestoringRows` and `touch.quiet-press`. This is the stage where the model helped most.
+  - Once the op was written, its press was written down as a machine of ten rows, with `hold` and `cancel` from the
+    `TOUCH` profile. `machineIssues` finds no fault in it, so each held state has a way out that
+    restores.
+  - markingMenu.test.ts drives the op through every row of that table, so the table and the code
+    cannot part unnoticed. It found no fault in the op.
+  - The checker reported one thing, in the gate after the commit: `ui.marking_menu` is a registered
+    tool that no route names and no sort explains. It is sorted as a gesture now, in
+    paint/uxmodel/declarations.ts. Sorting it led to a fault: each press on the tool tile marked the
+    picture as changed, so New and Open asked about a picture nobody had touched. The op is in
+    `NOT_EDITS` now, and marking_menu.spec.ts checks the flag. The commits from bd147cd9 to d59b6e33 fail that one spec.
+  - `QuietRefusal` asks a refusing command to say why, so a dim slot shows its reason in the card.
+  - `touch.quiet-press` asks that a press alone change nothing. The menu commits on the release.
+  - Not expressed: that the menu is frozen while open, and the geometry. Tests hold both. The
+    machine is in the test and not in paint's declarations, since the adapter reads the desktop.
 
 ### Stage 11. File names (L6, design Q11)
 
