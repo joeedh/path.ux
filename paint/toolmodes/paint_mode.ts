@@ -26,6 +26,7 @@ import {
   type PickTarget,
   type PressStart,
   contextSwatch,
+  narrowInRow,
 } from "./toolmode";
 
 const strokePress = all(fact("pointer.button", "left"), notFact("pointer.target", "none"));
@@ -176,7 +177,7 @@ export class PaintMode extends ToolMode {
     row.setUndo(undo);
     // the two sliders share the row and shrink to fit it
     for (const field of ["radius", "strength"]) {
-      Object.assign(brushField(row, id, field).style, { flexShrink: "1", minWidth: "0" });
+      narrowInRow(brushField(row, id, field));
     }
     contextSwatch(row, brushPath(id, "color"));
   }

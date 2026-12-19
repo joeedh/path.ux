@@ -41,6 +41,7 @@ import {
   type PickTarget,
   type PressStart,
   contextSwatch,
+  narrowInRow,
 } from "./toolmode";
 
 /** The fields of the active shape the Tool tab shows, in order. */
@@ -368,6 +369,6 @@ export function newShapeFields(con: Container<ContextLike>, compact = false) {
   const width = con.prop("tools.strokeWidth");
   typedOnEnter(width);
   if (compact) {
-    Object.assign(width.style, { flexShrink: "1", minWidth: "0" });
+    narrowInRow(width);
   }
 }

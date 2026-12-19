@@ -559,6 +559,14 @@ export const theme = {
     SegmentOnText      : vars.touchOnDarkFont,
     ShapeTileHeight    : 72,
     PickerCaption      : vars.touchDimFont,
+    // a brush row: a dot of the brush's colour before its name, and its radius at the far end; a
+    // blur brush lays no colour, so its dot is a soft grey
+    BrushRowPadding    : 12,
+    BrushRowGap        : 10,
+    BrushDotSize       : 22,
+    BrushBlurDot       : "radial-gradient(rgb(150, 150, 150), rgb(214, 214, 214))",
+    BrushSizeText      : vars.touchDimFont,
+    BrushSizeOnText    : vars.touchDimOnDarkFont,
   },
   // the icon button inside a main bar tile; the tile around it is the target, so it has no padding
   // of its own to speak of

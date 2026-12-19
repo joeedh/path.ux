@@ -1,15 +1,18 @@
 import {
+  color2css,
   PackFlags,
   type Container,
   type CSSFont,
   type IconCheck,
   type IContextBase,
   type Label,
+  type ListItem,
   type PopupContainer,
   type UIBase,
 } from "path.ux";
 
 import { PaintIcons } from "../../core/icon_ids";
+import { Brush, BrushTypes } from "../../model/brush";
 import { paintCtx } from "../../ops/op_base";
 import { ShapeTools, ToolModes } from "../../model/toolsettings";
 
@@ -191,7 +194,7 @@ export class ToolPicker {
         });
       }
     } else {
-      body.listbox("tools.brushes");
+      body.listbox("tools.brushes").decorateItems((item) => this.decorateBrush(item));
     }
 
     const caption = body.label(CAPTIONS[mode] ?? "");
@@ -199,6 +202,52 @@ export class ToolPicker {
     // a label's text is as wide as it runs (Label.init); the caption wraps at the picker's edge
     caption.checkInit();
     caption.dom.style.width = "100%";
+  }
+
+  // a dot of the brush's colour before its name and its radius at the row's end, both following it
+  private decorateBrush(item: ListItem<IContextBase>) {
+    const host = this.host;
+    const px = (key: string) => `${host.getDefault(key) as number}px`;
+    Object.assign(item.style, {
+      alignItems: "center",
+      gap       : px("BrushRowGap"),
+      padding   : `0px ${px("BrushRowPadding")}`,
+      boxSizing : "border-box",
+    });
+
+    const dot = document.createElement("span");
+    dot.setAttribute("data-brush-dot", "");
+    Object.assign(dot.style, {
+      width       : px("BrushDotSize"),
+      height      : px("BrushDotSize"),
+      flexShrink  : "0",
+      boxSizing   : "border-box",
+      borderRadius: "50%",
+      border      : `1px solid ${host.getDefault("border-color") as string}`,
+    });
+    const name = item.textLabel!;
+    name.before(dot);
+    name.style.flexGrow = "1";
+    const size = item.label("");
+    size.setAttribute("data-brush-size", "");
+
+    let drawn = "";
+    return (obj: unknown) => {
+      const brush = obj as Brush;
+      const fill =
+        brush.type === BrushTypes.BLUR
+          ? (host.getDefault("BrushBlurDot") as string)
+          : color2css(brush.color);
+      const text = `${Number(brush.radius.toFixed(1))} px`;
+      const now = `${fill}|${text}|${item.is_active}`;
+      if (now === drawn) {
+        return;
+      }
+      drawn = now;
+      dot.style.background = fill;
+      size.text = text;
+      size.font = host.getDefault(item.is_active ? "BrushSizeOnText" : "BrushSizeText") as CSSFont;
+    };
   }
 
   /** Adds a tile holding the check bound to `path`, its icon beside the word or over it. */

@@ -152,6 +152,54 @@ test("shape mode's context row holds the new shape's fill and stroke", async ({ 
   await expect(row.locator('[aria-label="Radius"]')).toHaveCount(0);
 });
 
+/** How many pixels of a trigger's name run past the room it has; 0 when it reads in full. */
+const nameCut = (trigger: Locator) =>
+  trigger.evaluate((box) => {
+    const name = box.querySelector("span")!;
+    return name.scrollWidth - name.clientWidth;
+  });
+
+test("Radius and Strength read in full beside their longest values", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const C = (window as unknown as ToolsWindow).C;
+    const brush = `tools.brushes[${C.tools.activeBrush}]`;
+    C.api.setValue(C, `${brush}.radius`, 123.45);
+    C.api.setValue(C, `${brush}.strength`, 0.12);
+  });
+  await screenPasses(page, 3);
+  for (const name of ["Radius", "Strength"]) {
+    await expect(trigger(page, name)).toContainText(name);
+    expect(await nameCut(trigger(page, name)), name).toBe(0);
+  }
+});
+
+test("a brush row shows the brush's colour and size, and follows both", async ({ page }) => {
+  await open(page);
+  await tap(page, toolTile(page));
+  const rows = picker(page).locator("listitem-x");
+  const dot = rows.nth(0).locator("[data-brush-dot]");
+  const size = rows.nth(0).locator("[data-brush-size]");
+  await expect(size).toContainText("12 px");
+  await expect(dot).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  // a blur brush lays no colour
+  await expect(rows.nth(1).locator("[data-brush-dot]")).toHaveCSS(
+    "background-image",
+    /radial-gradient/
+  );
+
+  await page.evaluate(() => {
+    const C = (window as unknown as ToolsWindow).C;
+    const brush = `tools.brushes[${C.tools.activeBrush}]`;
+    C.api.setValue(C, `${brush}.radius`, 30);
+    C.api.setValue(C, `${brush}.color`, [0, 0.2, 1, 1]);
+  });
+  await screenPasses(page, 3);
+  await expect(picker(page)).toBeVisible();
+  await expect(size).toContainText("30 px");
+  await expect(dot).toHaveCSS("background-color", "rgb(0, 51, 255)");
+});
+
 test("a tap on a disabled Undo says why above the finger", async ({ page }) => {
   await open(page);
   await tap(page, page.locator("[data-tile=Undo] iconbutton-x"));

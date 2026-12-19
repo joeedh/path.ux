@@ -133,6 +133,15 @@ export function getToolMode(value: number): ToolMode | undefined {
 }
 
 /**
+ * Lets a slider in the phone's context row shrink beside the others, with the compact trigger so
+ * that its name still reads in full.
+ */
+export function narrowInRow(slider: HTMLElement) {
+  slider.setAttribute("trigger-look", "compact");
+  Object.assign(slider.style, { flexShrink: "1", minWidth: "0" });
+}
+
+/**
  * Adds a bare colour swatch bound to `path` to the phone's context row. `prop()` would set the
  * button beside a label; the row's host supplies the swatch's size as overrides.
  */

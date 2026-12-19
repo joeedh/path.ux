@@ -410,6 +410,8 @@ Filled in as the work goes.
 | List row font (stage 6.6, not one of the plan's L items): `ListItemText` themes the rows other than the active one, as `ListActiveText` themes that one                                                           | widgets/ui_listbox.ts                                                    | 619d6723                           |
 | Icon check keys (stage 6.6, a fault): `IconCheck.click()`, which Enter and Space reach, toggled the check's look and wrote nothing, so a bound icon check changed its value only under a pointer                  | widgets/ui_widgets.ts                                                    | b4afaa09                           |
 | Enum selector write (stage 6.6, a fault): an undoable write to `path == value` resolved `path =` and failed to parse, since `DataPathSetOp.create` cut the selector at the second `=`                             | path-controller/controller/controller_ops.ts                             | submodule ed2ec8c, parent 444eaeb4 |
+| Compact slider trigger (before stage 7 of the touch shell, opt-in): `trigger-look="compact"` on a touch slider narrows its value box and drops the ruler mark, for a crowded row                                  | widgets/numslider/trigger.ts, touch_host.ts                              | c2851eb3                           |
+| `ListBox.decorateItems` (before stage 7, opt-in): an app adds to the rows of a data-bound list, and what it adds follows the row's element                                                                        | widgets/ui_listbox.ts                                                    | 716b5727                           |
 
 ### Library faults seen and left
 
