@@ -700,3 +700,12 @@ Expected ID, not COMMA`.
 - **Cause.** The write was in `_on_press`, which only a pointer press reaches. `click()` flipped
   `checked`, which only redraws.
 - **Fix.** `click()` calls `_on_press`, so every route writes and makes its own undo step.
+
+## An undoable write to `path == value` fails with "Expected NUM"
+
+- **Symptom.** A check bound to `tools.mode == 1` with undo on draws checked, and the value
+  stays. The console shows `Parse error at end of input: Expected NUM, not end of input`.
+- **Cause.** `DataPathSetOp.create` cut the enum selector at the last `=`, which in `==` is the
+  second one, and resolved `tools.mode =`. The desktop never met it: `prop()` turns undo off for
+  a `noUndo` path, and the icon strips it builds inherit that.
+- **Fix.** The cut steps back over a second `=` (path-controller, controller_ops.ts).
