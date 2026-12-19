@@ -128,6 +128,12 @@ function pickWithInput(accept: string, multiple: boolean): Promise<File[]> {
   });
 }
 
+/** The name a save offers: the last part of `defaultPath`, or "untitled" with the first filter's extension. */
+function saveName(args: FileDialogArgs): string {
+  const name = args.defaultPath?.split(/[\\/]/).pop();
+  return name || "untitled" + firstExtension(normalFilters(args.filters as FilterArg[]));
+}
+
 /** Writes data to a file handle, finishing only once the file is closed. */
 async function writeToHandle(handle: FileHandle, data: unknown) {
   const writable = await handle.createWritable();
@@ -178,7 +184,8 @@ export class platform extends PlatformAPI {
       return this.showSaveDialog_old(title, savedata_cb, args);
     }
 
-    return win.showSaveFilePicker({ types: getWebFilters(args.filters) }).then(async (handle) => {
+    const options = { types: getWebFilters(args.filters), suggestedName: saveName(args) };
+    return win.showSaveFilePicker(options).then(async (handle) => {
       await writeToHandle(handle, savedata_cb());
       return new FilePath(handle, handle.name);
     });
@@ -195,7 +202,7 @@ export class platform extends PlatformAPI {
   ): Promise<FilePath> {
     return new Promise<FilePath>((accept, reject) => {
       const filters = normalFilters(args.filters as FilterArg[]);
-      const name = "untitled" + firstExtension(filters);
+      const name = saveName(args);
       const mime = filters[0]?.mime ?? "application/x-octet-stream";
 
       try {

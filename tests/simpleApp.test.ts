@@ -13,7 +13,11 @@ import { setRefusalReporter } from "../scripts/path-controller/toolsys/refusal";
 import { ToolOp, type PropertySlots } from "../scripts/path-controller/toolsys/toolop";
 import { ToolRefusedError } from "../scripts/path-controller/toolsys/toolop";
 import { ToolRegistry } from "../scripts/path-controller/toolsys/toolregistry";
-import { FilePath, type PlatformAPI } from "../scripts/platforms/platform_base";
+import {
+  FilePath,
+  type FileDialogArgs,
+  type PlatformAPI,
+} from "../scripts/platforms/platform_base";
 import { getPlatformAsync } from "../scripts/platforms/platform";
 import { FileFull } from "../scripts/simple/file";
 import type { DataAPI } from "../scripts/path-controller/controller/controller";
@@ -201,6 +205,8 @@ class FileAppState extends AppState {
 /** A platform that records the calls the file ops make. */
 class FakePlatform {
   calls: string[] = [];
+  /** The `defaultPath` the last save dialog was given. */
+  offered: string | undefined;
   written = new Map<unknown, unknown>();
   nextSavePath: FilePath | "cancel" = new FilePath("/files/picture.data", "picture.data");
   nextOpenPath: FilePath | "cancel" = new FilePath("/files/opened.data", "opened.data");
@@ -213,8 +219,9 @@ class FakePlatform {
 
   api(): FilePlatform {
     return {
-      showSaveDialog: async (_title: string, getData: () => unknown) => {
+      showSaveDialog: async (_title: string, getData: () => unknown, args?: FileDialogArgs) => {
         this.calls.push("showSaveDialog");
+        this.offered = args?.defaultPath;
         await this.saveGate;
         const path = this.nextSavePath;
         if (path === "cancel") {
@@ -292,7 +299,15 @@ describe("app.save and app.save_as", () => {
     await saveAppFile(state, false, fake.api());
 
     expect(fake.calls).toEqual(["showSaveDialog"]);
+    expect(fake.offered).toBe("downloaded.data");
     expect(state.currentFileRef).toBe(fake.nextSavePath);
+  });
+
+  test("a first save offers no name", async () => {
+    const fake = new FakePlatform();
+    await saveAppFile(new FileAppState(TestContext), false, fake.api());
+    expect(fake.calls).toEqual(["showSaveDialog"]);
+    expect(fake.offered).toBeUndefined();
   });
 
   test("a JSON save hands the platform text, which loads back", async () => {

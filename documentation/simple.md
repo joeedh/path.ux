@@ -87,7 +87,9 @@ paint/, and each point below is one that app depended on.
 - **The remembered file.** `app.open` and `app.save_as` record the file in `currentFileRef`.
   `app.save` writes to it without a dialog when the platform can write there, and asks
   otherwise. `app.save_as` always asks. A save while another runs is refused, and a save whose
-  document is replaced while `saveFile` runs writes nothing and fails with a reason. An override
+  document is replaced while `saveFile` runs writes nothing and fails with a reason. The save
+  dialog is offered the remembered file's name, as `defaultPath`. In a browser that is the name
+  the picker suggests, or the download's name where there is no picker. An override
   that replaces the document without calling the base calls `documentReplaced(file?)` itself.
 - **Two hooks tell the app about file work.** Both do nothing in the base class.
   - `fileSaved(file)` runs after `app.save` or `app.save_as` writes the file. It does not run

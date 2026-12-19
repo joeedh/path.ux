@@ -1,5 +1,5 @@
 import vm from "node:vm";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { platform as NWJSPlatform } from "../scripts/platforms/nwjs/nwjs_api";
 import { platform as WebPlatform } from "../scripts/platforms/web/web_api";
@@ -22,6 +22,59 @@ describe("web: canWriteFile", () => {
     await expect(WebPlatform.writeFile("text", downloaded, "text/plain")).rejects.toThrow(
       "cannot be written"
     );
+  });
+});
+
+describe("web: the name a save offers", () => {
+  const picker = window as { showSaveFilePicker?: unknown };
+  const filters = [{ name: "File", mime: "application/x-octet-stream", extensions: [".pxpaint"] }];
+  const args = (defaultPath?: string) => ({
+    multi          : false,
+    addToRecentList: false,
+    defaultPath,
+    filters,
+  });
+  const names: [string | undefined, string][] = [
+    ["sketch.pxpaint", "sketch.pxpaint"],
+    ["/home/me/sketch.pxpaint", "sketch.pxpaint"],
+    ["C:\\pictures\\sketch.pxpaint", "sketch.pxpaint"],
+    [undefined, "untitled.pxpaint"],
+    ["", "untitled.pxpaint"],
+  ];
+
+  afterEach(() => {
+    delete picker.showSaveFilePicker;
+    vi.restoreAllMocks();
+  });
+
+  test.each(names)("a download of %s is named %s", async (from, name) => {
+    const downloads: string[] = [];
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      downloads.push(this.download);
+    });
+    const path = await WebPlatform.showSaveDialog("Save As", () => "data", args(from));
+    expect(downloads).toEqual([name]);
+    expect(path.filename).toBe(name);
+  });
+
+  test.each(names)("the save picker given %s suggests %s", async (from, name) => {
+    const written: unknown[] = [];
+    const handle = {
+      name          : "chosen.pxpaint",
+      createWritable: async () => ({
+        write: async (data: unknown) => written.push(data),
+        close: async () => {},
+      }),
+    };
+    const show = vi.fn(async (_options: unknown) => handle);
+    picker.showSaveFilePicker = show;
+    const path = await WebPlatform.showSaveDialog("Save As", () => "data", args(from));
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: name }));
+    expect(written).toEqual(["data"]);
+    expect(path.filename).toBe("chosen.pxpaint");
   });
 });
 

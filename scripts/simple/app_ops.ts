@@ -159,7 +159,11 @@ async function saveOnce(appstate: AppState, saveAs: boolean, platform: FilePlatf
 
   let path: FilePath;
   try {
-    path = await platform.showSaveDialog("Save As", () => data, dialogArgs(appstate));
+    path = await platform.showSaveDialog("Save As", () => data, {
+      ...dialogArgs(appstate),
+      // the file keeps its name, where the platform can't write to it again or a copy is asked for
+      defaultPath: remembered?.filename,
+    });
   } catch (err) {
     if (isCancel(err)) {
       return undefined;

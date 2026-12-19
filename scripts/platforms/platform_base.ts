@@ -157,6 +157,7 @@ export function toNodeFileData(data: unknown): unknown {
 export class FileDialogArgs {
   multi = false;
   addToRecentList = false;
+  /** Where a dialog starts. A browser, which has no paths, offers its last part as the file's name. */
   defaultPath?: string;
   filters: { name: string; mime: string; extensions: string[] }[] = [];
 }
