@@ -17,9 +17,13 @@ export class ListItem<
   highlight: boolean = false;
   is_active: boolean = false;
   declare listId: IDTYPE;
-  /** The item's text, which takes the `ListActiveText` font while the item is active. */
+  /**
+   * The item's text, which takes the `ListActiveText` font while the item is active and the
+   * `ListItemText` font otherwise, each where the theme has it.
+   */
   textLabel: Label<CTX> | undefined;
-  private _activeFont = false;
+  // the theme key the text's font was last taken from; "" is the label's own font
+  private _fontKey: string | undefined;
 
   constructor() {
     super();
@@ -82,16 +86,25 @@ export class ListItem<
     this._setTextFont();
   }
 
-  // a theme without ListActiveText leaves the label's own font alone
+  // a theme without ListActiveText or ListItemText leaves the label's own font alone
   private _setTextFont() {
     const label = this.textLabel;
-    const useActive = this.is_active && this.hasDefault("ListActiveText");
-    if (!label || useActive === this._activeFont) {
+    let key = "";
+    if (this.is_active && this.hasDefault("ListActiveText")) {
+      key = "ListActiveText";
+    } else if (this.hasDefault("ListItemText")) {
+      key = "ListItemText";
+    }
+    if (!label || key === this._fontKey) {
       return;
     }
-
-    this._activeFont = useActive;
-    label.font = useActive ? (this.getDefault("ListActiveText") as CSSFont) : "LabelText";
+    const first = this._fontKey === undefined;
+    this._fontKey = key;
+    if (key !== "") {
+      label.font = this.getDefault(key) as CSSFont;
+    } else if (!first) {
+      label.font = "LabelText";
+    }
   }
 
   setCSS() {

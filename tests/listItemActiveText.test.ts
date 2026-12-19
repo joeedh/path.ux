@@ -18,6 +18,7 @@ beforeAll(() => {
 
 afterEach(() => {
   delete listTheme.listbox.ListActiveText;
+  delete listTheme.listbox.ListItemText;
   delete listTheme.listbox.overflow;
   listTheme.listbox.width = 110;
 });
@@ -51,6 +52,19 @@ test("with ListActiveText the active item takes it, and gives it back when desel
   list.setActive(b);
   expect((b.textLabel!.font as CSSFont).color).toBe(red.color);
   expect((a.textLabel!.font as CSSFont).color).toBe((plain as CSSFont).color);
+});
+
+test("with ListItemText the other items take it, and the active one takes ListActiveText", () => {
+  const blue = new CSSFont({ size: 15, color: "rgba(0, 0, 255, 1)" });
+  listTheme.listbox.ListActiveText = red;
+  listTheme.listbox.ListItemText = blue;
+  const { list, a, b } = makeList();
+  list.setActive(a);
+  expect((a.textLabel!.font as CSSFont).color).toBe(red.color);
+  expect((b.textLabel!.font as CSSFont).color).toBe(blue.color);
+
+  list.setActive(b);
+  expect((a.textLabel!.font as CSSFont).color).toBe(blue.color);
 });
 
 test("the list scrolls on both axes unless the theme's overflow says otherwise", () => {

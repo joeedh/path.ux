@@ -23,6 +23,7 @@ navigation (Up/Down), and can be resized by the user via a corner grip.
   - [Undoable selection](#undoable-selection)
 - [XML pages](#xml-pages)
 - [Resizing](#resizing)
+- [Row fonts](#row-fonts)
 - [API reference](#api-reference)
 
 <!-- regenerate with pnpm markdown-toc -->
@@ -196,6 +197,13 @@ Each box has a draggable triangular grip in its bottom-right corner.
 The grip stays pinned to the visible corner while the list scrolls. A
 user-resized size is persisted through `saveData`/`loadData`, so it round-trips
 with `saveUIData` / `loadUIData`.
+
+## Row fonts
+
+A row's text takes the label font unless the theme's `listbox` record says otherwise:
+
+- `ListActiveText` — the active row's font, for a theme that darkens that row.
+- `ListItemText` — every other row's font, for a theme that sizes rows for a finger.
 
 ## API reference
 
