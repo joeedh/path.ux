@@ -151,3 +151,11 @@ dpi. Scaling it changes the desktop at a ratio of 1.25, so it waits for an owner
 [ ]: scripts/widgets/ui_tabs.ts is about 77 KB, past the 35 KB limit. Split it: TabBar,
 TabContainer, TabItem and ModalTabMove each into a module of their own, beside tab_theme.ts and
 tab_touch.ts.
+[ ]: paint: drag one corner of a vector shape, in both shells. Today the select tool only moves a
+whole shape, and the active shape's corner squares are drawn but cannot be grabbed. It needs:
+
+- an undoable modal ToolOp that moves one corner, with Escape putting the shape back, like
+  `PickDragOp` in paint/ops/shape_gestures.ts;
+- a hit test so that a press near a corner of the selected shape takes the corner before the
+  body, with a target sized for a finger on touch (the drawn handle, `HandleSize`, is 6 px);
+- a help picker hint and tests in both shells.
