@@ -1,6 +1,6 @@
 # Plan: paint's touch shell (stage 6)
 
-Status: **planned and pressure-tested; the owner accepted every design recommendation on 2026-12-18.** No stage has started. Each stage has its own status line, written as the work goes.
+Status: **in progress; the owner accepted every design recommendation on 2026-12-18.** Each stage has its own status line, written as the work goes.
 
 - Design and mockups: [2026-12-18-paint-mobile-shell-design.md](2026-12-18-paint-mobile-shell-design.md).
   The stages assume each of its questions goes the way it recommends. A question answered
@@ -174,7 +174,11 @@ Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the comm
 
 ### Stage 2. Shared command data
 
-Status: todo.
+Status: **done** (the commit after 36bd5e8d).
+
+- As planned. `COMMAND_NOTES` waits for stage 8, which is the first to read it.
+- tests/paint/commands.test.ts also checks that no toolpath appears twice in the menu, and that
+  each layer command is a row of the Layer group. menus.spec.ts and layers.spec.ts pass unchanged.
 
 - commands.ts holds the five groups with the labels and hotkey texts of editors/menu.ts:14-51;
   `registerMainMenu` maps them onto `con.menu`. layer_commands.ts holds the layer commands;

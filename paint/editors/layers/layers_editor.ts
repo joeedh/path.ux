@@ -11,7 +11,6 @@ import {
 import { makeEditorBody } from "../editor_body";
 import { setButtonText } from "../button_text";
 import { typedOnEnter } from "../typed_number";
-import { ToolPaths } from "../../core/toolpaths";
 import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import { getToolMode } from "../../toolmodes/toolmode";
@@ -19,6 +18,7 @@ import "../../toolmodes/paint_mode";
 import "../../toolmodes/shape_mode";
 import type { LayerList } from "./layer_list";
 import "./layer_list";
+import { LAYER_COMMANDS } from "./layer_commands";
 
 /** What the Layers editor reads of the context to choose its keymaps. */
 type LayersKeyCtx = {
@@ -26,22 +26,6 @@ type LayersKeyCtx = {
   canvas?: { keymap?: KeyMap; owning_sarea?: { area?: object } };
   canvases?: readonly object[];
 };
-
-/** The commands under the list, each with the short label its button shows. */
-// each button's label, and the tooltip of a button whose tool shares its description with another
-const COMMANDS: [string, string, [string, string?]?][] = [
-  [
-    ToolPaths.LAYER_NEW_RASTER,
-    "Raster",
-    ["Add a raster layer above the active one", "Ctrl+Shift+N"],
-  ],
-  [ToolPaths.LAYER_NEW_VECTOR, "Vector", ["Add a vector layer above the active one"]],
-  [ToolPaths.LAYER_DUPLICATE, "Duplicate"],
-  [ToolPaths.LAYER_DELETE, "Delete"],
-  [ToolPaths.LAYER_UP, "Up", ["Move the active layer up"]],
-  [ToolPaths.LAYER_DOWN, "Down", ["Move the active layer down"]],
-  [ToolPaths.LAYER_CLEAR, "Clear"],
-];
 
 /**
  * The Layers editor: the layer list, the active layer's opacity, and the layer commands.
@@ -55,6 +39,11 @@ paint.LayersEditor {
 `;
 
   list: LayerList<CTX> | undefined;
+  /**
+   * Whether the editor builds its row of layer commands under the list. The touch shell turns it
+   * off before init, since its layer bar holds the same commands.
+   */
+  commandRow = true;
   private _activeProps: Container<CTX> | undefined;
   private _activeId: number | undefined;
 
@@ -111,12 +100,14 @@ paint.LayersEditor {
 
     this._activeProps = body.col();
 
-    const buttons = body.row();
-    buttons.style.flexWrap = "wrap";
-    for (const [path, label, text] of COMMANDS) {
-      const button = buttons.tool(`${path}|${label}`);
-      if (text !== undefined) {
-        setButtonText(button, ...text);
+    if (this.commandRow) {
+      const buttons = body.row();
+      buttons.style.flexWrap = "wrap";
+      for (const { path, label, text } of LAYER_COMMANDS) {
+        const button = buttons.tool(`${path}|${label}`);
+        if (text !== undefined) {
+          setButtonText(button, ...text);
+        }
       }
     }
   }
