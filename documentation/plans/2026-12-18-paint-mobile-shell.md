@@ -160,7 +160,7 @@ Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the comm
   either shell, and drops the click the browser sends after. The tap fix is the design's rule "a
   press arms, a release acts", so it is listed under L7; the owner may want to look at it.
 - `IconButton` still takes a scroll that starts on it; it is left for a stage that needs it.
-- Follow-up (L7, L7FIX), found on the owner's Android phone: a scroll that started on a
+- Follow-up (L7, 74edc343), found on the owner's Android phone: a scroll that started on a
   `DropBox` scrolled, but its menu opened anyway. `ButtonEventBase` ran `_onpress` on
   `pointerdown`, and a `DropBox` opens its menu there, so the cancel came too late. A finger's
   press now only arms, `_onpress` runs at its release, and a cancelled press runs nothing; a
@@ -338,6 +338,9 @@ and ed2ec8c with its gitlink 1e24c19a, then ffa5370e).
     ListBox could not theme its other rows' font (edb992e0, an addition).
   - The stage 5 clamp fix (f4d52574) moved the asset gallery's popup off the screen, since it
     counted rows a clipping frame hides; ffa5370e stops the walk at a clipping element.
+  - Found on the owner's phone: a closed sheet left its screen borders drawn, a grey bar across
+    the screen at the sheet's top edge. BORDERFIX hides an edge that only sheets own, open or
+    closed; phone_sheets.spec.ts counts the drawn borders around each open and close.
   - The context row leaves the sheets 56 px less room, so `phone_sheets.spec.ts` scrolls the
     Properties sheet to its first slider before tapping it.
   - `phone.sheet` (stage 5) joins the UX model views and the notification table: it is polled,

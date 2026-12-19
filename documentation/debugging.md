@@ -723,3 +723,17 @@ Expected ID, not COMMA`.
 - **Fix.** A finger's press only arms the button. `_onpress` runs at the release, and a
   cancelled press clears the arm. A mouse still acts on the press. A subclass that waits for the
   release itself (`VectorPopupButton._touchPress`) reads `_pressOnRelease`.
+
+## A grey bar stays across the screen after a sheet closes
+
+- **Symptom.** On a phone, closing the Properties or Layers sheet leaves a horizontal grey bar
+  where the sheet's top edge was.
+- **Cause.** A sheet is a floating area, so it gets four screen borders of its own when it is
+  placed. `regenBorders` skips hidden areas, but hiding a sheet does not regenerate the borders,
+  so the ones made while it was open stay drawn.
+- **Fix.** `ScreenBorder.setCSS` hides a border whose areas are all sheets, open or closed. The
+  borders stay in the screen's mesh, since `checkAreaConstraint` and others read
+  `sarea._borders`.
+- **Unrelated flake.** "a closed sheet keeps its tab and its scroll" (phone_sheets.spec.ts) reads
+  a restored scroll of 56 for 60, or finds no scroller, about one run in twenty under
+  `--repeat-each`. It does so at HEAD without this fix, too.

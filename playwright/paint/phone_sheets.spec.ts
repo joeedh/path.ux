@@ -148,6 +148,41 @@ test("a tile opens its sheet, the other tile swaps it, and Close hides it", asyn
   await expect(sheet(page, "layers")).toBeHidden();
 });
 
+/** The rects of the screen borders that are drawn, rounded, sorted. */
+function shownBorders(page: Page) {
+  return page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    return all(document)
+      .filter(
+        (el) => el.tagName === "SCREENBORDER-X" && getComputedStyle(el).visibility !== "hidden"
+      )
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => [r.x, r.y, r.width, r.height].map(Math.round).join(","))
+      .sort();
+  });
+}
+
+test("a sheet draws no borders, open or after it closes", async ({ page }) => {
+  await open(page);
+  const before = await shownBorders(page);
+  // the canvas and the bars have borders of their own
+  expect(before.length).toBeGreaterThan(0);
+
+  for (const name of ["properties", "layers"]) {
+    await tap(page, sheetTile(page, name));
+    await screenPasses(page);
+    expect(await shownBorders(page)).toEqual(before);
+    await tap(page, sheetTile(page, name));
+    await screenPasses(page);
+    expect(await shownBorders(page)).toEqual(before);
+  }
+});
+
 test("the chevron raises a sheet to full height and lowers it again", async ({ page }) => {
   await open(page);
   await tap(page, sheetTile(page, "properties"));

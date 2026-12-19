@@ -367,8 +367,10 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
     let h: number;
     let cursor: string;
     let bstyle: string;
+    // a sheet slides over the fixed layout, so an edge that is only a sheet's is not drawn
+    const sheetOnly = this.sareas.length > 0 && this.sareas.every((sarea) => sarea.sheet);
     (this.style as unknown as Record<string, string>)["display"] = "flex";
-    (this.style as unknown as Record<string, string>)["display"] = this.horiz ? "row" : "column";
+    (this.style as unknown as Record<string, string>)["visibility"] = sheetOnly ? "hidden" : "";
     (this.style as unknown as Record<string, string>)["justify-content"] = "center";
     (this.style as unknown as Record<string, string>)["align-items"] = "center";
 
