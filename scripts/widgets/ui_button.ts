@@ -3,7 +3,7 @@ import { UIBase, parsepx, measureText, drawRoundBox, drawText } from "../core/ui
 import type { UIBaseDefinition } from "../core/ui_base";
 import { keymap } from "../path-controller/util/events";
 import { IContextBase } from "../core/context_base";
-import cconst, { isMobileUI } from "../config/const";
+import cconst from "../config/const";
 import { _themeUpdateKey } from "../core/ui_base";
 import { widgetContext2D } from "../core/base/ui_canvas";
 import { t } from "../core/theme_schema";
@@ -21,6 +21,8 @@ export class ButtonEventBase<
   accessor _pressed: boolean = false;
   _focus: number = 0;
   _onpress: ((self: unknown) => void) | undefined;
+  /** Set when a touch release ran `onclick`, so the click the browser sends after it is dropped. */
+  _releaseActed = false;
 
   constructor() {
     super();
@@ -31,6 +33,17 @@ export class ButtonEventBase<
 
     // in the constructor, so the guard is the first click listener whatever the DOM's order
     dropClicksWhileDisabled(this);
+    this.addEventListener(
+      "click",
+      (e) => {
+        if (this._releaseActed) {
+          this._releaseActed = false;
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      },
+      { capture: true }
+    );
   }
 
   bindEvents() {
@@ -48,14 +61,16 @@ export class ButtonEventBase<
         e.stopPropagation();
 
         // make sure we're left-clicking on mice
-        if (isMobileUI() || (e.type === "pointerup" && (e as PointerEvent).button)) {
+        if (e.type === "pointerup" && (e as PointerEvent).button) {
           return;
         }
       }
 
       this._redraw();
 
+      // a mouse clicks through the DOM; a finger's release acts here, and its click is dropped
       if (this.onclick && e && (e as PointerEvent).pointerType !== "mouse" && !this.disabled) {
+        this._releaseActed = true;
         this.onclick(e as unknown as PointerEvent);
       }
 
@@ -64,11 +79,15 @@ export class ButtonEventBase<
 
     const press = (e: PointerEvent) => {
       e.stopPropagation();
+      this._releaseActed = false;
 
       if (!this.modalRunning) {
         const this2 = this;
 
         const modalHandlers = {
+          // a finger that moves off to scroll cancels the press through on_pointercancel
+          letTouchScroll: true,
+
           on_pointerdown(e: PointerEvent) {
             this.end(e);
           },

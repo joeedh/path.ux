@@ -42,7 +42,11 @@ export function pushModal(
     };
   }
 
-  const handlers2: Record<string, Function> = {};
+  const handlers2: Record<string, Function | boolean> = {};
+  // the one flag pushModalLight reads off a handler set, passed through with the handlers
+  if (handlers.letTouchScroll === true) {
+    handlers2.letTouchScroll = true;
+  }
   for (const k in handlers) {
     const func = handlers[k];
 
