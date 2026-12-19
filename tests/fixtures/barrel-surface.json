@@ -544,6 +544,7 @@
     "quad_bilinear",
     "quad_uv_2d",
     "readMetaJSON",
+    "readTemplateRow",
     "registerCurveEditor",
     "registerTool",
     "registerToolStackGetter",

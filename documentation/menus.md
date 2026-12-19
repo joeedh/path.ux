@@ -1,11 +1,12 @@
 # Menus
 
 Menus, dropdown boxes and the popup menu bar live in `scripts/menu/`,
-re-exported from `pathux.js`. The folder has five files: `menu.ts` (the `Menu`
+re-exported from `pathux.js`. The folder's main files are `menu.ts` (the `Menu`
 widget, a popup list of items), `dropbox.ts` (the `DropBox` button that opens
 one), `wrangler.ts` (`MenuWrangler`, the singleton that routes keyboard and
 pointer events to whichever menu is open), `menu_ops.ts` (`createMenu`,
-`startMenu`, `openMenuPopup`) and `menu_types.ts` (the template types).
+`startMenu`, `openMenuPopup`), `template_row.ts` (`readTemplateRow`, which reads a
+tool path row) and `menu_types.ts` (the template types).
 `scripts/widgets/ui_menu.ts` remains as a deprecated re-export shim for old deep
 imports.
 
@@ -57,6 +58,12 @@ Two suffixes override what the tool definition says:
 ```
 
 The hotkey override is display text only; it does not create a key binding.
+
+`readTemplateRow(ctx, item, hotkeyLookup?)` reads such a string the way `createMenu` does,
+for code that shows the same commands in another form. It returns the bare `toolpath`, the
+`label`, the `hotkey` text and the tool's definition as `def`, and throws for a path no
+tool answers to. `hotkeyLookup(ctx, toolpath, def)` replaces the search for a hotkey the row
+does not write.
 
 ### Separators
 

@@ -1,10 +1,7 @@
-import * as util from "../path-controller/util/util";
 import { UIBase } from "../core/ui_base";
 import { HotKey } from "../path-controller/util/simple_events";
-import { toolopRefusal } from "../path-controller/toolsys/toolop";
 import { activityOn, clearToolRoute, setToolRoute } from "../path-controller/toolsys/activity";
-import { parsePathOverrides } from "../path-controller/controller/path_overrides";
-import type { IToolOpConstructor, Refusal, ToolOp } from "../path-controller/toolsys/toolop";
+import type { Refusal } from "../path-controller/toolsys/toolop";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "../screen/FrameManager";
 import type { PopupContainer } from "../screen/FrameManager_popup";
@@ -16,34 +13,8 @@ import type {
   MenuTemplateEntry,
   MenuTemplateItem,
 } from "./menu_types";
+import { readTemplateRow, toolpathRefusal } from "./template_row";
 import { menuWrangler } from "./wrangler";
-
-/**
- * The refusal for a toolpath row, or undefined when it may run. The instance is built because
- * `canRun` is handed one — several ops answer permissively without it — and an `invoke` override
- * that throws leaves the row enabled rather than killing the menu.
- */
-function toolpathRefusal<CTX extends IContextBase>(
-  ctx: CTX,
-  toolpath: string
-): Refusal | undefined | Promise<Refusal | undefined> {
-  let cls: IToolOpConstructor;
-  let toolop: ToolOp | undefined;
-
-  try {
-    cls = ctx.api.parseToolPath(toolpath) as unknown as IToolOpConstructor;
-    if (!cls) {
-      return undefined;
-    }
-    toolop = ctx.api.createTool(ctx, toolpath) as unknown as ToolOp;
-  } catch (error: unknown) {
-    util.print_stack(error as Error);
-    console.warn("could not build " + toolpath + " to ask whether it can run");
-    return undefined;
-  }
-
-  return toolopRefusal(ctx as never, cls, toolop as never);
-}
 
 export function createMenu<CTX extends IContextBase = IContextBase>(
   ctx: CTX,
@@ -94,40 +65,23 @@ export function createMenu<CTX extends IContextBase = IContextBase>(
     if (item !== undefined && item instanceof Menu) {
       menu.addItem(item);
     } else if (typeof item == "string") {
-      // the api's own parser, so a row reads its suffixes as getToolDef would
-      const entry = parsePathOverrides(item);
-      const toolpath = entry.path;
-      let def: { uiname: string; hotkey?: string; icon?: number; toolpath?: string };
-      let hotkey: string | undefined = entry.hotkey;
-
+      let row: ReturnType<typeof readTemplateRow>;
       try {
-        def = ctx.api.getToolDef(toolpath) as typeof def;
+        row = readTemplateRow(ctx, item);
       } catch (error: unknown) {
         menu.addItem("(tool path error)", id++);
         return;
       }
+      const { toolpath, def } = row;
 
-      // the entry's own hotkey text wins over the tool's
-      if (hotkey === undefined && !def.hotkey) {
-        try {
-          hotkey = ctx.api.getToolPathHotkey(ctx, toolpath) as string | undefined;
-        } catch (error: unknown) {
-          util.print_stack(error as Error);
-          console.warn("error getting hotkey for tool " + toolpath);
-          hotkey = undefined;
-        }
-      } else if (hotkey === undefined) {
-        hotkey = def.hotkey;
-      }
-
-      menu.addItemExtra(entry.uiname ?? def.uiname, id, hotkey, def.icon);
+      menu.addItemExtra(row.label, id, row.hotkey, def.icon);
       applyRefusal(id, toolpathRefusal(ctx, toolpath));
 
       // addItemExtra keeps only the id, so the row has to be fetched back to be tagged
-      const row = menu.itemById(id);
-      if (row) {
+      const built = menu.itemById(id);
+      if (built) {
         const paths = { fullPath: toolpath, classPath: def.toolpath };
-        ensureMeta(row, StdUXMeta).tools.push(new PathToolMeta(toolpath, undefined, paths));
+        ensureMeta(built, StdUXMeta).tools.push(new PathToolMeta(toolpath, undefined, paths));
       }
 
       cbs[id] = () => {

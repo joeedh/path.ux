@@ -6,6 +6,7 @@ import { ToolRegistry } from "../scripts/path-controller/toolsys/toolregistry";
 import { KeyMap } from "../scripts/path-controller/util/simple_events";
 import { ensureMeta, StdUXMeta } from "../scripts/core/base/ui_meta_tags";
 import { createMenu } from "../scripts/menu/menu_ops";
+import { readTemplateRow } from "../scripts/menu/template_row";
 import type { IContextBase } from "../scripts/core/context_base";
 
 // A menu row's `|Label` and `::Hotkey` suffixes, against a real DataAPI. Its getToolDef reads
@@ -91,5 +92,35 @@ describe("menu row suffixes with a real DataAPI", () => {
 
     expect(row._disabled).toBe(true);
     expect(row.title).toBe("nothing to act on");
+  });
+});
+
+describe("readTemplateRow", () => {
+  test("gives the toolpath without suffixes, with the texts the row writes", () => {
+    const { ctx } = makeCtx();
+    const row = readTemplateRow(ctx, "menu_suffix.run()|Run It::Ctrl-K");
+    expect(row).toMatchObject({ toolpath: "menu_suffix.run()", label: "Run It", hotkey: "Ctrl-K" });
+    expect(row.def.toolpath).toBe("menu_suffix.run");
+  });
+
+  test("a row that writes neither takes the tool's name and asks the lookup for a hotkey", () => {
+    const { ctx } = makeCtx();
+    const asked: string[] = [];
+    const row = readTemplateRow(ctx, "menu_suffix.run()", (_ctx, toolpath) => {
+      asked.push(toolpath);
+      return "F5";
+    });
+    expect(row).toMatchObject({ label: "Suffix Tool", hotkey: "F5" });
+    expect(asked).toEqual(["menu_suffix.run()"]);
+    readTemplateRow(ctx, "menu_suffix.run()::Ctrl-K", () => {
+      throw new Error("a written hotkey needs no lookup");
+    });
+  });
+
+  test("a toolpath with no tool throws, which createMenu draws as an error row", () => {
+    const { ctx } = makeCtx();
+    expect(() => readTemplateRow(ctx, "menu_suffix.missing()|Nothing")).toThrow();
+    const menu = createMenu(ctx, "", ["menu_suffix.missing()|Nothing"]);
+    expect(menu.items[0].textContent).toContain("(tool path error)");
   });
 });

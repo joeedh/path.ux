@@ -1,7 +1,6 @@
-import { parsePathOverrides } from "../path-controller/controller/path_overrides";
 import { Menu } from "../menu/menu";
 import { SEP, type MenuTemplate, type MenuTemplateItem } from "../menu/menu_types";
-import { commandId } from "./commands";
+import { readRowText } from "../menu/template_row";
 import { type MenuRead, type MenuRowRead } from "./types";
 
 /** Looks up what a menu row shows beside its own text: the tool's name and the hotkey text. */
@@ -53,10 +52,7 @@ export function menuRows(
       unreadable.push(`row ${i + 1}: ${entryText(item)}`);
       return;
     }
-    const parts = parsePathOverrides(item);
-    const command = commandId(item);
-    const label = parts.uiname ?? lookup.name(command);
-    const hotkey = parts.hotkey ?? lookup.hotkey?.(command);
+    const { toolpath: command, label, hotkey } = readRowText(item, lookup);
     rows.push({
       written: item,
       command,

@@ -49,6 +49,7 @@ export * from "./menu/menu";
 export * from "./menu/dropbox";
 export * from "./menu/wrangler";
 export * from "./menu/menu_ops";
+export { readTemplateRow } from "./menu/template_row";
 export * from "./widgets/ui_progress";
 export { TableRow, TableFrame } from "./widgets/ui_table";
 export * from "./widgets/ui_noteframe";
