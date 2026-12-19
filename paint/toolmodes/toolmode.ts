@@ -107,6 +107,12 @@ export abstract class ToolMode {
 
   /** Called on each update of a Tool tab this mode built, to follow a change such as a new active item. */
   updateProperties(_container: Container<ContextLike>) {}
+
+  /** Adds what the next press on the canvas will use to the phone's context row. */
+  buildContextRow(_row: Container<ContextLike>) {}
+
+  /** Called on each update of a context row this mode built, as `updateProperties` is. */
+  updateContextRow(_row: Container<ContextLike>) {}
 }
 
 const modes = new Map<number, ToolMode>();
@@ -124,4 +130,18 @@ export function toolModes(): ToolMode[] {
 /** The mode registered for a value of `ToolModes`, if any. */
 export function getToolMode(value: number): ToolMode | undefined {
   return modes.get(value);
+}
+
+/**
+ * Adds a bare colour swatch bound to `path` to the phone's context row. `prop()` would set the
+ * button beside a label; the row's host supplies the swatch's size as overrides.
+ */
+export function contextSwatch(row: Container<ContextLike>, path: string) {
+  const swatch = row.colorbutton(path);
+  swatch.overrideDefault("width", row.getDefault("ContextSwatchWidth"));
+  swatch.overrideDefault("height", row.getDefault("ContextSwatchHeight"));
+  swatch.noLabel = true;
+  swatch.style.flex = "0 0 auto";
+  swatch.setCSS();
+  return swatch;
 }

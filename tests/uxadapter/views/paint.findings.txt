@@ -1,6 +1,6 @@
 # The first run of slice A on the paint app: status | rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)
-# distinct findings by status: observed 127, proved 47, unverified 37, waived 24
+# distinct findings by status: observed 128, proved 47, unverified 37, waived 24
 # s01 adapter: paint mode
 # s02 adapter: shape mode
 # s03 adapter: shape mode, active shape
@@ -156,6 +156,7 @@ observed | house.valid-state | doc.shapes | fits ordered set<ref Shape> | given:
 observed | house.valid-state | doc.unsaved | fits bool | given:  | in: all
 observed | house.valid-state | doc.width | fits number | given:  | in: all
 observed | house.valid-state | lastRefusal | fits string | given:  | in: all
+observed | house.valid-state | phone.sheet | fits string | given:  | in: all
 observed | house.valid-state | saveRunning | fits bool | given:  | in: all
 observed | house.valid-state | settings.brushUndo | fits bool | given:  | in: all
 observed | house.valid-state | tools.activeBrush | fits ref Brush | given:  | in: all

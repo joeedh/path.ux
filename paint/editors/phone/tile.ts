@@ -5,6 +5,8 @@ export interface PhoneTile<CTX extends IContextBase = IContextBase> {
   readonly tile: Container<CTX>;
   readonly button: IconButton<CTX>;
   readonly word: Label<CTX>;
+  /** A second line under the word, beside the icon, as the tool tile's mode is. */
+  readonly sub?: Label<CTX>;
   /** The bar whose `phonebar` theme values the tile reads. */
   readonly owner: UIBase<CTX>;
 }
@@ -31,9 +33,11 @@ export function phoneTile<CTX extends IContextBase>(
   owner: UIBase<CTX>,
   bar: Container<CTX>,
   text: string,
-  make: (tile: Container<CTX>) => IconButton<CTX> | undefined
+  make: (tile: Container<CTX>) => IconButton<CTX> | undefined,
+  subText?: string
 ): PhoneTile<CTX> | undefined {
-  const tile = bar.col();
+  // a tile with a second line puts its two lines beside the icon
+  const tile = subText === undefined ? bar.col() : bar.row();
   tile.noMarginsOrPadding();
   const button = make(tile);
   if (!button) {
@@ -42,10 +46,22 @@ export function phoneTile<CTX extends IContextBase>(
   }
   barButton(button, "phonetile");
 
-  const word = tile.label(text);
-  word.style.pointerEvents = "none";
-  word.style.textAlign = "center";
-  word.style.whiteSpace = "nowrap";
+  const lines = subText === undefined ? tile : tile.col();
+  lines.noMarginsOrPadding();
+  const word = lines.label(text);
+  const sub = subText === undefined ? undefined : lines.label(subText);
+  for (const label of [word, sub]) {
+    if (label) {
+      label.style.pointerEvents = "none";
+      label.style.textAlign = subText === undefined ? "center" : "left";
+      label.style.whiteSpace = "nowrap";
+    }
+  }
+  if (sub) {
+    lines.style.pointerEvents = "none";
+    tile.style.gap = `${owner.getDefault("NameGap") as number}px`;
+    tile.style.border = `1px solid ${owner.getDefault("border-color") as string}`;
+  }
 
   const px = (key: string) => `${owner.getDefault(key) as number}px`;
   Object.assign(tile.style, {
@@ -66,7 +82,7 @@ export function phoneTile<CTX extends IContextBase>(
     }
   });
 
-  const out = { tile, button, word, owner };
+  const out = { tile, button, word, sub, owner };
   syncTile(out);
   return out;
 }
@@ -76,20 +92,30 @@ export function phoneTile<CTX extends IContextBase>(
  * tile dark while `selected`, as the tile of an open sheet is.
  */
 export function syncTile<CTX extends IContextBase>(tile: PhoneTile<CTX>, selected = false) {
-  const { owner, button, word } = tile;
+  const { owner, button, word, sub } = tile;
   let key = button.disabled ? "TileTextDisabled" : "TileText";
-  if (selected) {
+  if (sub) {
+    key = selected ? "ToolNameOnText" : "ToolNameText";
+  } else if (selected) {
     key = "TileSelectedText";
   }
-  const font = owner.getDefault(key) as CSSFont;
-  if (word.font !== font) {
-    word.font = font;
+  setFont(word, owner.getDefault(key) as CSSFont);
+  if (sub) {
+    setFont(sub, owner.getDefault(selected ? "ToolModeOnText" : "ToolModeText") as CSSFont);
   }
-  const background = selected ? (owner.getDefault("TileSelectedBG") as string) : "";
+  // a two-line tile is framed as a control while it is not chosen
+  const rest = sub ? (owner.getDefault("ToolTileBG") as string) : "";
+  const background = selected ? (owner.getDefault("TileSelectedBG") as string) : rest;
   if (tile.tile.style.background !== background) {
     tile.tile.style.background = background;
     tile.tile.setAttribute("aria-pressed", selected ? "true" : "false");
     // the glyph is drawn dark on a light sheet, so a dark tile turns it light
     button.style.filter = selected ? (owner.getDefault("TileSelectedFilter") as string) : "";
+  }
+}
+
+function setFont<CTX extends IContextBase>(label: Label<CTX>, font: CSSFont) {
+  if (label.font !== font) {
+    label.font = font;
   }
 }

@@ -25,6 +25,7 @@ doc.selection                  notified by: tool; has to be polled: raw
 doc.shapes                     notified by: tool, undo; has to be polled: raw
 doc.unsaved                    notified by: tool; has to be polled: raw
 lastRefusal                    notified by: raw; has to be polled: -
+phone.sheet                    notified by: -; has to be polled: raw
 saveRunning                    notified by: -; has to be polled: raw
 tools.activeBrush              notified by: widget, tool, undo; has to be polled: raw
 tools.brush.name               notified by: widget; has to be polled: raw
@@ -73,6 +74,7 @@ doc.selection                  doc.setSelection
 doc.shapes                     layer.insertShape
 doc.unsaved                    doc.edited =
 lastRefusal                    state.showRefusal
+phone.sheet                    a sheet opened (PhoneSheets)
 saveRunning                    state.saveRunning = (as app.save does)
 tools.activeBrush              tools.activeBrush =
 tools.brush.name               brush.name =

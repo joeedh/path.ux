@@ -25,6 +25,7 @@ import {
   type ModeEditor,
   type PickTarget,
   type PressStart,
+  contextSwatch,
 } from "./toolmode";
 
 const strokePress = all(fact("pointer.button", "left"), notFact("pointer.target", "none"));
@@ -151,6 +152,35 @@ export class PaintMode extends ToolMode {
     }
   }
 
+  /** The active brush's Radius, Strength and colour, the settings a stroke is made with. */
+  buildContextRow(row: Container<ContextLike>) {
+    contextRows.set(row, { built: undefined });
+    this.updateContextRow(row);
+  }
+
+  /** Builds the row again for a new active brush or a change of "Undo brush changes". */
+  updateContextRow(row: Container<ContextLike>) {
+    const state = contextRows.get(row);
+    if (!state) {
+      return;
+    }
+    const ctx = paintCtx(row.ctx);
+    const id = ctx.tools.brush.id;
+    const undo = ctx.settings.brushUndo;
+    const built = `${id}:${undo}`;
+    if (built === state.built) {
+      return;
+    }
+    state.built = built;
+    row.clear();
+    row.setUndo(undo);
+    // the two sliders share the row and shrink to fit it
+    for (const field of ["radius", "strength"]) {
+      Object.assign(brushField(row, id, field).style, { flexShrink: "1", minWidth: "0" });
+    }
+    contextSwatch(row, brushPath(id, "color"));
+  }
+
   /** The brush's outline at the pointer. */
   drawOverlay(g: CanvasRenderingContext2D, editor: ModeEditor) {
     const hover = editor.hoverView;
@@ -178,6 +208,9 @@ const brushPanels = new WeakMap<
   { fields: Container<ContextLike>; built: string | undefined }
 >();
 
+/** Each context row and the brush and switch it was built for. */
+const contextRows = new WeakMap<Container<ContextLike>, { built: string | undefined }>();
+
 /** The path of a setting of the brush `id`. */
 export function brushPath(id: number, field: string) {
   return `tools.brushes[${id}].${field}`;
@@ -192,14 +225,26 @@ function buildBrushFields(fields: Container<ContextLike>, id: number, undo: bool
   fields.clear();
   fields.setUndo(undo);
 
-  textOnEnter(fields.prop(brushPath(id, "name")));
   // a press on the type list breaks the undo run itself (ui_button.ts), so two picks are two steps
-  fields.prop(brushPath(id, "type"));
-  for (const field of ["radius", "spacing", "strength"]) {
-    typedOnEnter(fields.prop(brushPath(id, field)));
+  for (const field of ["name", "type", "radius", "spacing", "strength", "color", "falloff"]) {
+    brushField(fields, id, field);
   }
-  fields.prop(brushPath(id, "color"));
-  fields.prop(brushPath(id, "falloff"));
+}
+
+const TYPED = new Set(["radius", "spacing", "strength"]);
+
+/**
+ * Adds the widget for the brush `id`'s `field` to `con`, bound by the id. A typed name or number
+ * is written at Enter or blur, so each commit is its own step. Undo comes from `con`.
+ */
+export function brushField(con: Container<ContextLike>, id: number, field: string) {
+  const widget = con.prop(brushPath(id, field));
+  if (field === "name") {
+    textOnEnter(widget);
+  } else if (TYPED.has(field)) {
+    typedOnEnter(widget);
+  }
+  return widget;
 }
 
 registerToolMode(ToolModes.PAINT, new PaintMode());

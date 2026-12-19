@@ -232,6 +232,34 @@ function deep(page: Page, kind: "tab" | "trigger" | "panel" | "scroller", name =
   );
 }
 
+/** Scrolls the Properties sheet's first slider trigger into view, once there is one. */
+function scrollToTrigger(page: Page) {
+  return page.evaluate(() => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    const sheet = all(document).find((el) => el.getAttribute("data-sheet") === "properties");
+    const inSheet = sheet
+      ? [...all(sheet), ...(sheet.shadowRoot ? all(sheet.shadowRoot) : [])]
+      : [];
+    const trigger = inSheet.find(
+      (el) => el.tagName === "NUMSLIDER-TRIGGER-X" && el.getBoundingClientRect().width > 0
+    );
+    const scroller = inSheet.find((el) => {
+      const overflow = getComputedStyle(el).overflowY;
+      return (overflow === "auto" || overflow === "scroll") && el.scrollHeight > el.clientHeight;
+    });
+    if (!trigger || !scroller) {
+      return false;
+    }
+    const below = trigger.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+    scroller.scrollTop += Math.max(0, below + 8);
+    return true;
+  });
+}
+
 test("a closed sheet keeps its tab and its scroll", async ({ page }) => {
   await open(page);
   await tap(page, sheetTile(page, "properties"));
@@ -295,7 +323,9 @@ test("a slider in the Properties sheet is a trigger whose panel floats over the 
 }) => {
   await open(page);
   await tap(page, sheetTile(page, "properties"));
-  // the Tool tab is built a few frames after the sheet first opens
+  // the Tool tab is built a few frames after the sheet first opens, and its sliders can sit
+  // below the sheet's foot
+  await expect.poll(() => scrollToTrigger(page)).toBe(true);
   await expect.poll(() => deep(page, "trigger")).toBeDefined();
   await tapBox(page, (await deep(page, "trigger"))!);
   await expect.poll(() => deep(page, "panel")).toBeDefined();

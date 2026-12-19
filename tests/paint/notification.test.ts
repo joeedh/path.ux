@@ -14,6 +14,7 @@ import { setPathValueUndo } from "../../scripts/core/base/ui_base_datapath";
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
 import { CanvasEditor } from "../../paint/editors/canvas/canvas_editor";
+import { PhoneMainBar } from "../../paint/editors/phone/main_bar";
 import { RasterLayer, VectorLayer } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
@@ -114,6 +115,8 @@ interface Row {
 }
 
 const activeId = (fx: Fixture) => fx.doc.activeLayer;
+/** The stand-in sheets of each fixture the phone.sheet row builds. */
+const phoneSheets = new WeakMap<Fixture, { open: string | undefined }>();
 const BRUSH = "tools.brush.";
 
 const ROWS: Row[] = [
@@ -268,6 +271,22 @@ const ROWS: Row[] = [
   {
     term: "lastRefusal",
     raw : { how: "state.showRefusal", run: (fx) => fx.state.showRefusal("nothing is selected") },
+  },
+  {
+    term: "phone.sheet",
+    prep: (fx) => {
+      // a main bar never shown, whose sheets are only their open name
+      const sheets = { open: undefined as string | undefined };
+      phoneSheets.set(fx, sheets);
+      const bar = Object.assign(Object.create(PhoneMainBar.prototype) as PhoneMainBar, {
+        _sheets: sheets,
+      });
+      fx.state.screen = { sareas: [{ editors: [bar] }] } as unknown as typeof fx.state.screen;
+    },
+    raw: {
+      how: "a sheet opened (PhoneSheets)",
+      run: (fx) => void (phoneSheets.get(fx)!.open = "layers"),
+    },
   },
   {
     term: "saveRunning",

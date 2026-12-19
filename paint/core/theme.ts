@@ -7,44 +7,44 @@ const FONT = 'system-ui, "Segoe UI", "Helvetica Neue", sans-serif';
 
 export const themeVars = {
   // text
-  ink            : "rgba(28, 28, 28, 1)",
+  ink                 : "rgba(28, 28, 28, 1)",
   // secondary text: hotkeys, the status line, disabled controls
-  inkDim         : "rgba(102, 102, 102, 1)",
+  inkDim              : "rgba(102, 102, 102, 1)",
   // text on the dark fill that marks the selected item
-  inkOnDark      : "rgba(240, 240, 240, 1)",
+  inkOnDark           : "rgba(240, 240, 240, 1)",
   // the panels
-  chrome         : "rgba(214, 214, 214, 1)",
+  chrome              : "rgba(214, 214, 214, 1)",
   // area headers and the tab bar, one step darker than the panels
-  chromeDark     : "rgba(198, 198, 198, 1)",
+  chromeDark          : "rgba(198, 198, 198, 1)",
   // the gutter between areas
-  gutter         : "rgba(150, 150, 150, 1)",
+  gutter              : "rgba(150, 150, 150, 1)",
   // buttons
-  control        : "rgba(228, 228, 228, 1)",
+  control             : "rgba(228, 228, 228, 1)",
   // text fields, slider tracks and lists, the lightest surface
-  field          : "rgba(242, 242, 242, 1)",
+  field               : "rgba(242, 242, 242, 1)",
   // edges of controls
-  edge           : "rgba(160, 160, 160, 1)",
+  edge                : "rgba(160, 160, 160, 1)",
   // a control under the pointer
-  hover          : "rgba(246, 246, 246, 1)",
+  hover               : "rgba(246, 246, 246, 1)",
   // a control being pressed
-  pressed        : "rgba(176, 176, 176, 1)",
+  pressed             : "rgba(176, 176, 176, 1)",
   // the fill of the selected item: the active layer, the open tab's marker, a checked tool
-  selected       : "rgba(46, 46, 46, 1)",
+  selected            : "rgba(46, 46, 46, 1)",
   // the neutral grey the document lies on
-  well           : "rgba(128, 128, 128, 1)",
+  well                : "rgba(128, 128, 128, 1)",
   // corner rounding of controls, in pixels
-  radius         : 3,
-  bodyFont       : new CSSFont({ font: FONT, size: 13, color: "rgba(28, 28, 28, 1)" }),
-  labelFont      : new CSSFont({ font: FONT, size: 12, color: "rgba(28, 28, 28, 1)" }),
+  radius              : 3,
+  bodyFont            : new CSSFont({ font: FONT, size: 13, color: "rgba(28, 28, 28, 1)" }),
+  labelFont           : new CSSFont({ font: FONT, size: 12, color: "rgba(28, 28, 28, 1)" }),
   titleFont: new CSSFont({ font: FONT, size: 12, weight: "600", color: "rgba(28, 28, 28, 1)" }),
-  dimFont        : new CSSFont({ font: FONT, size: 12, color: "rgba(102, 102, 102, 1)" }),
+  dimFont             : new CSSFont({ font: FONT, size: 12, color: "rgba(102, 102, 102, 1)" }),
   // the body font, dimmed: disabled text stays the size it was, so the control keeps its size
-  disabledFont   : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
-  darkFont       : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
+  disabledFont        : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
+  darkFont            : new CSSFont({ font: FONT, size: 13, color: "rgba(240, 240, 240, 1)" }),
   // a label on the selected item's dark fill
-  labelOnDarkFont: new CSSFont({ font: FONT, size: 12, color: "rgba(240, 240, 240, 1)" }),
+  labelOnDarkFont     : new CSSFont({ font: FONT, size: 12, color: "rgba(240, 240, 240, 1)" }),
   // the help a finger raises on a phone, read at arm's length
-  touchHelpFont  : new CSSFont({ font: FONT, size: 15, color: "rgba(28, 28, 28, 1)" }),
+  touchHelpFont       : new CSSFont({ font: FONT, size: 15, color: "rgba(28, 28, 28, 1)" }),
   // a closed tab's label on a phone: dimmed, so the open tab reads by its darker label alone
   touchTabFont: new CSSFont({
     font  : FONT,
@@ -53,7 +53,7 @@ export const themeVars = {
     color : "rgba(102, 102, 102, 1)",
   }),
   // a field inside a floating panel, one step lighter than the panel's own field: the document's white
-  inset          : "rgba(255, 255, 255, 1)",
+  inset               : "rgba(255, 255, 255, 1)",
   // a touch slider's value and a slider panel's title, read at arm's length
   touchValueFont: new CSSFont({
     font  : FONT,
@@ -68,11 +68,20 @@ export const themeVars = {
     color : "rgba(28, 28, 28, 1)",
   }),
   // the phone's secondary text: whether the document is saved, a list row's second line
-  touchDimFont   : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
+  touchDimFont        : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
   // the word under a main bar tile's icon, and the same word while the tile cannot act
-  tileFont       : new CSSFont({ font: FONT, size: 11, color: "rgba(28, 28, 28, 1)" }),
-  tileOffFont    : new CSSFont({ font: FONT, size: 11, color: "rgba(160, 160, 160, 1)" }),
-  tileOnFont     : new CSSFont({ font: FONT, size: 11, color: "rgba(240, 240, 240, 1)" }),
+  tileFont            : new CSSFont({ font: FONT, size: 11, color: "rgba(28, 28, 28, 1)" }),
+  tileOffFont         : new CSSFont({ font: FONT, size: 11, color: "rgba(160, 160, 160, 1)" }),
+  tileOnFont          : new CSSFont({ font: FONT, size: 11, color: "rgba(240, 240, 240, 1)" }),
+  // the phone's text on the dark fill of a chosen item: a tool, a brush, the open tool tile
+  touchOnDarkFont     : new CSSFont({ font: FONT, size: 15, color: "rgba(240, 240, 240, 1)" }),
+  touchTitleOnDarkFont: new CSSFont({
+    font  : FONT,
+    size  : 15,
+    weight: "600",
+    color : "rgba(240, 240, 240, 1)",
+  }),
+  touchDimOnDarkFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(160, 160, 160, 1)" }),
 } as const;
 
 const vars = getVars(themeVars);
@@ -231,16 +240,22 @@ export const theme = {
     LabelText: vars.labelFont,
   },
   listbox: {
-    ListActive         : vars.selected,
-    ListActiveHighlight: vars.selected,
-    ListHighlight      : vars.hover,
-    ListActiveText     : vars.labelOnDarkFont,
-    ItemHeight         : 24,
+    ListActive           : vars.selected,
+    ListActiveHighlight  : vars.selected,
+    ListHighlight        : vars.hover,
+    ListActiveText       : vars.labelOnDarkFont,
+    ItemHeight           : 24,
+    // a finger's row on a phone, three of them before the list scrolls
+    ItemHeight_mobile    : 48,
+    ListActiveText_mobile: vars.touchOnDarkFont,
+    ListItemText         : vars.labelFont,
+    ListItemText_mobile  : vars.touchHelpFont,
     // four rows; the list scrolls past that
-    height             : 96,
+    height               : 96,
+    height_mobile        : 144,
     // fills the Properties editor's column
-    width              : "100%",
-    overflow           : "auto",
+    width                : "100%",
+    overflow             : "auto",
   },
   menu: {
     MenuBG          : vars.field,
@@ -453,19 +468,19 @@ export const theme = {
   // the phone's top bar and main bar, and the icon buttons in the top bar: a 24 px glyph in a
   // 44 px target
   phonebar: {
-    "background-color": "rgba(0, 0, 0, 0)",
-    "border-color"    : vars.edge,
-    "border-radius"   : vars.radius,
-    "border-style"    : "solid",
-    "border-width"    : 0,
-    color             : vars.ink,
-    iconSize          : 24,
-    margin            : 0,
-    "margin-bottom"   : 0,
-    "margin-left"     : 0,
-    "margin-right"    : 0,
-    "margin-top"      : 0,
-    padding           : 10,
+    "background-color" : "rgba(0, 0, 0, 0)",
+    "border-color"     : vars.edge,
+    "border-radius"    : vars.radius,
+    "border-style"     : "solid",
+    "border-width"     : 0,
+    color              : vars.ink,
+    iconSize           : 24,
+    margin             : 0,
+    "margin-bottom"    : 0,
+    "margin-left"      : 0,
+    "margin-right"     : 0,
+    "margin-top"       : 0,
+    padding            : 10,
     highlight: {
       "background-color": "rgba(0, 0, 0, 0)",
       "border-color"    : vars.edge,
@@ -486,37 +501,64 @@ export const theme = {
     disabled: {
       opacity: 0.4,
     },
-    BarBG             : vars.chromeDark,
-    TopBarHeight      : 48,
-    MainBarHeight     : 60,
-    BarPadding        : 4,
-    BarGap            : 2,
-    NameGap           : 6,
-    NameText          : vars.touchTitleFont,
-    StateText         : vars.touchDimFont,
+    BarBG              : vars.chromeDark,
+    TopBarHeight       : 48,
+    MainBarHeight      : 60,
+    BarPadding         : 4,
+    BarGap             : 2,
+    NameGap            : 6,
+    NameText           : vars.touchTitleFont,
+    StateText          : vars.touchDimFont,
     // a main bar tile: an icon over a word, the whole tile one target
-    TileHeight        : 52,
-    TileMinWidth      : 52,
-    TilePadding       : 6,
-    TileText          : vars.tileFont,
-    TileTextDisabled  : vars.tileOffFont,
+    TileHeight         : 52,
+    TileMinWidth       : 52,
+    TilePadding        : 6,
+    TileText           : vars.tileFont,
+    TileTextDisabled   : vars.tileOffFont,
     // the tile of the open sheet
-    TileSelectedBG    : vars.selected,
-    TileSelectedText  : vars.tileOnFont,
-    TileSelectedFilter: "invert(1)",
+    TileSelectedBG     : vars.selected,
+    TileSelectedText   : vars.tileOnFont,
+    TileSelectedFilter : "invert(1)",
     // a sheet: its head (a grip over the title and its buttons) and its share of the screen at
     // half height
-    SheetHalfShare    : 0.55,
-    SheetHeadHeight   : 56,
-    SheetBG           : vars.chrome,
-    SheetTitleInset   : 12,
-    GripWidth         : 36,
-    GripHeight        : 4,
-    GripMargin        : 6,
-    GripColor         : vars.edge,
+    SheetHalfShare     : 0.55,
+    SheetHeadHeight    : 56,
+    SheetBG            : vars.chrome,
+    SheetTitleInset    : 12,
+    GripWidth          : 36,
+    GripHeight         : 4,
+    GripMargin         : 6,
+    GripColor          : vars.edge,
     // the bar under the Layers sheet: the active layer and the layer commands
-    LayerBarHeight    : 58,
-    LayerBarBG        : vars.field,
+    LayerBarHeight     : 58,
+    LayerBarBG         : vars.field,
+    // the context row over the main bar: what the next press on the canvas uses, on the lighter
+    // field so it reads as the part that changes
+    ContextRowHeight   : 56,
+    ContextRowBG       : vars.field,
+    ContextRowPadding  : 6,
+    ContextRowGap      : 6,
+    ContextSwatchWidth : 44,
+    ContextSwatchHeight: 40,
+    // the tool tile: the tool's icon beside its name over its mode, framed as a control
+    ToolTileBG         : vars.control,
+    ToolNameText       : vars.touchTitleFont,
+    ToolModeText       : vars.touchDimFont,
+    ToolNameOnText     : vars.touchTitleOnDarkFont,
+    ToolModeOnText     : vars.touchDimOnDarkFont,
+    // the tool picker, floating over the bars: the Paint and Shape switch, then the brushes or the
+    // shape tools, then a caption
+    PickerMargin       : 8,
+    PickerPadding      : 12,
+    PickerGap          : 12,
+    PickerBG           : vars.field,
+    PickerShadow       : "0px -4px 14px rgba(0, 0, 0, 0.28)",
+    SegmentHeight      : 48,
+    SegmentBG          : vars.control,
+    SegmentText        : vars.touchHelpFont,
+    SegmentOnText      : vars.touchOnDarkFont,
+    ShapeTileHeight    : 72,
+    PickerCaption      : vars.touchDimFont,
   },
   // the icon button inside a main bar tile; the tile around it is the target, so it has no padding
   // of its own to speak of
@@ -544,6 +586,42 @@ export const theme = {
     },
     depressed: {
       "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 0,
+      padding           : 2,
+    },
+    // a control that cannot act is drawn faint, as the mockups' light grey glyphs are
+    disabled: {
+      opacity: 0.4,
+    },
+  }, // the icon of a choice in the tool picker: the tile around it draws the chosen state, so a
+  // checked icon draws no fill of its own
+  phonechoice: {
+    "background-color": "rgba(0, 0, 0, 0)",
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 0,
+    color             : vars.ink,
+    iconSize          : 24,
+    margin            : 0,
+    "margin-bottom"   : 0,
+    "margin-left"     : 0,
+    "margin-right"    : 0,
+    "margin-top"      : 0,
+    padding           : 2,
+    highlight: {
+      "background-color": "rgba(0, 0, 0, 0)",
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 0,
+      padding           : 2,
+    },
+    depressed: {
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-color"    : vars.edge,
       "border-radius"   : vars.radius,
       "border-style"    : "solid",

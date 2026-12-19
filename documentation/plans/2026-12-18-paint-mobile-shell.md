@@ -265,7 +265,7 @@ Status: **done** (the commit after a8471cd4).
 
 ### Stage 5. The Properties and Layers sheets
 
-Status: **done** (the commit after f4d52574; library commits 06ed46c8, 4560e075 and f4d52574).
+Status: **done** (9b9b205d; library commits 06ed46c8, 4560e075 and f4d52574).
 
 - As planned, with these differences:
   - The sheets are made at their first use, by the main bar, rather than with every new or loaded
@@ -305,7 +305,31 @@ Status: **done** (the commit after f4d52574; library commits 06ed46c8, 4560e075 
 
 ### Stage 6. The tool picker and the context row
 
-Status: todo. L8 approved.
+Status: **done** (the commit after 1e24c19a; library commits f1f38c4b (L8), edb992e0, 65219df9,
+and ed2ec8c with its gitlink 1e24c19a).
+
+- Where it differs from the text below:
+  - L8 covers `IconButton` as well as `Button`: the main bar's Undo is an `IconButton`. It is
+    left off the slider base, whose touch trigger already explains a disabled press.
+  - The picker's switch and shape tiles bind `tools.mode == <value>` and
+    `tools.shapeTool == <value>`, the form the desktop's icon strips bind, with undo off as
+    `prop()` turns it off for those `noUndo` paths.
+  - The context row's colours are bare swatches made by `contextSwatch` (toolmode.ts), not by
+    `brushField`: `prop()` sets a colour button beside a "Color" label. Shape mode's row is
+    `newShapeFields(row, true)`, which makes the same swatches.
+  - The brush rows show the brush's name only. The mockup's colour dot and size need a row
+    decorator that `ListBox` does not have. `ListItemText` (edb992e0) sizes the rows' text.
+  - At 393 px the row's slider names are cut to "Ra…" and "Stre…": the trigger's value chip
+    is at least 64 px and its gap 8 px, both fixed in the library. Asked of the owner.
+  - Three library faults met on the way, each fixed in its own commit: `IconCheck.click()`
+    wrote nothing (65219df9), an undoable `path == value` write failed to parse (ed2ec8c), and
+    ListBox could not theme its other rows' font (edb992e0, an addition).
+  - The stage 5 clamp fix (f4d52574) moved the asset gallery's popup off the screen, since it
+    counted rows a clipping frame hides; ffa5370e stops the walk at a clipping element.
+  - The context row leaves the sheets 56 px less room, so `phone_sheets.spec.ts` scrolls the
+    Properties sheet to its first slider before tapping it.
+  - `phone.sheet` (stage 5) joins the UX model views and the notification table: it is polled,
+    since opening a sheet notifies nothing.
 
 - `buildContextRow` and `updateContextRow` (PT10):
   - Paint: Radius, Strength and colour through `brushField`, the helper `buildBrushFields` now

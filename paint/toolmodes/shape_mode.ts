@@ -40,6 +40,7 @@ import {
   type ModeEditor,
   type PickTarget,
   type PressStart,
+  contextSwatch,
 } from "./toolmode";
 
 /** The fields of the active shape the Tool tab shows, in order. */
@@ -274,16 +275,16 @@ export class ShapeMode extends ToolMode {
    * `updateProperties` then points it at each new active shape.
    */
   buildProperties(con: Container<ContextLike>) {
-    const defaults = con.panel("New Shape");
-    defaults.prop("tools.useFill");
-    defaults.prop("tools.fill");
-    defaults.prop("tools.useStroke");
-    defaults.prop("tools.stroke");
-    typedOnEnter(defaults.prop("tools.strokeWidth"));
+    newShapeFields(con.panel("New Shape"));
 
     const hint = con.label("Select a shape to edit it here.");
     shapePanels.set(con, { hint, id: undefined });
     this.updateProperties(con);
+  }
+
+  /** With nothing selected, the defaults a new shape is drawn with. */
+  buildContextRow(row: Container<ContextLike>) {
+    newShapeFields(row, true);
   }
 
   updateProperties(con: Container<ContextLike>) {
@@ -347,3 +348,26 @@ function buildShapePanel(con: Container<ContextLike>, id: number): ShapePanel["s
 }
 
 registerToolMode(ToolModes.SHAPE, new ShapeMode());
+
+/**
+ * Adds the defaults for a new shape to `con`: fill and stroke, each with its switch, and width.
+ * `compact` is the phone's context row, where each colour is a bare swatch after its switch.
+ */
+export function newShapeFields(con: Container<ContextLike>, compact = false) {
+  for (const [use, color] of [
+    ["tools.useFill", "tools.fill"],
+    ["tools.useStroke", "tools.stroke"],
+  ]) {
+    con.prop(use);
+    if (compact) {
+      contextSwatch(con, color);
+    } else {
+      con.prop(color);
+    }
+  }
+  const width = con.prop("tools.strokeWidth");
+  typedOnEnter(width);
+  if (compact) {
+    Object.assign(width.style, { flexShrink: "1", minWidth: "0" });
+  }
+}

@@ -3,6 +3,7 @@ import {
   simple,
   UIBase,
   type Container,
+  type ContextLike,
   type DataAPI,
   type DataStruct,
   type IconButton,
@@ -14,9 +15,15 @@ import { ToolPaths } from "../../core/toolpaths";
 import { PHONE_BAR_FLAGS } from "./top_bar";
 import { phoneTile, syncTile, type PhoneTile } from "./tile";
 import { PhoneSheets, type SheetHost, type SheetName } from "./sheets";
+import { SHAPE_TOOLS, ToolPicker, type PickerHost } from "./tool_picker";
+import { ModeControls } from "../../toolmodes/mode_controls";
+import { getToolMode } from "../../toolmodes/toolmode";
+import { paintCtx } from "../../ops/op_base";
+import { ToolModes } from "../../model/toolsettings";
 
 /**
- * The phone's main bar, along the bottom edge: the tool, the Properties and Layers sheets, and
+ * The phone's main bar, along the bottom edge: the context row, which holds what the next press
+ * on the canvas will use, over the tiles for the tool, the Properties and Layers sheets, and
  * Undo and Redo.
  */
 export class PhoneMainBar<CTX extends IContextBase = IContextBase> extends simple.Editor<CTX> {
@@ -31,6 +38,12 @@ paint.PhoneMainBar {
   // the tile that opens each sheet, drawn selected while its sheet is open
   private _sheetTiles = new Map<SheetName, PhoneTile<CTX>>();
   private _sheets: PhoneSheets | undefined;
+  private _picker: ToolPicker | undefined;
+  private _toolTile: PhoneTile<CTX> | undefined;
+  private _context = new ModeControls(
+    (row, mode) => mode.buildContextRow(row),
+    (row, mode) => mode.updateContextRow(row)
+  );
 
   static define() {
     return {
@@ -59,9 +72,25 @@ paint.PhoneMainBar {
     return this.getDefault("MainBarHeight") as number;
   }
 
-  /** Pixels the sheets leave free at the foot of the screen: the bar's own height. */
+  /** The context row's height in pixels, from the theme. */
+  get contextHeight() {
+    return this.getDefault("ContextRowHeight") as number;
+  }
+
+  /** Pixels the sheets leave free at the foot of the screen: the context row and the tiles. */
   get sheetInset() {
-    return this.barHeight;
+    return this.barHeight + this.contextHeight;
+  }
+
+  /** The page y of the tiles' top: the tool picker covers the context row, as the mockups do. */
+  get pickerBottom() {
+    return (this.bar ?? this.container).getBoundingClientRect().top;
+  }
+
+  /** The tool picker, made at its first use. */
+  get picker(): ToolPicker {
+    this._picker ??= new ToolPicker(this as unknown as PickerHost);
+    return this._picker;
   }
 
   /** The Properties and Layers sheets, made on the screen at their first use. */
@@ -78,18 +107,39 @@ paint.PhoneMainBar {
   init() {
     super.init();
 
-    this.minSize[1] = this.maxSize[1] = this.barHeight;
+    this.minSize[1] = this.maxSize[1] = this.sheetInset;
 
     const con = this.container;
     con.noMarginsOrPadding();
     con.background = this.getDefault("BarBG") as string;
     Object.assign(con.style, { height: "100%", boxSizing: "border-box" });
 
+    const px = (key: string) => `${this.getDefault(key) as number}px`;
+    const context = con.row();
+    context.noMarginsOrPadding();
+    context.setAttribute("data-context-row", "");
+    Object.assign(context.style, {
+      width     : "100%",
+      height    : px("ContextRowHeight"),
+      flexShrink: "0",
+      alignItems: "center",
+      gap       : px("ContextRowGap"),
+      padding   : `0px ${px("ContextRowPadding")}`,
+      boxSizing : "border-box",
+      background: this.getDefault("ContextRowBG") as string,
+      overflow  : "hidden",
+    });
+    // the modes build into the row with no sight of the bar's style class, so it hands them these
+    for (const key of ["ContextSwatchWidth", "ContextSwatchHeight"]) {
+      context.overrideDefault(key, this.getDefault(key));
+    }
+    this._context.attach(context as unknown as Container<ContextLike>, this._paintTools()?.mode);
+
     const bar = (this.bar = con.row());
     bar.noMarginsOrPadding();
     Object.assign(bar.style, {
       width     : "100%",
-      height    : "100%",
+      height    : px("MainBarHeight"),
       alignItems: "center",
       gap       : `${this.getDefault("BarGap") as number}px`,
       padding   : `0px ${this.getDefault("BarPadding") as number}px`,
@@ -101,20 +151,22 @@ paint.PhoneMainBar {
 
   /** Builds the tiles: the tool and the two sheets, a gap, then Undo and Redo. */
   protected buildTiles(bar: Container<CTX>) {
-    // a tile whose sheet or picker is not built yet is drawn disabled, its reason in its help
-    const later = (icon: number, text: string, reason: string) => {
-      const tile = this.addTile(bar, text, (con) => con.iconbutton(icon, reason, () => {}));
-      // after the tile's style class is set, so the disabled look is the bar's
-      if (tile) {
-        tile.button.disabled = true;
-      }
-    };
-
-    later(
-      PaintIcons.PAINT_MODE,
+    this._toolTile = phoneTile(
+      this as unknown as UIBase<CTX>,
+      bar,
       "Tool",
-      "The tool to paint or draw with. The picker is not built yet."
+      (con) =>
+        con.iconbutton(
+          PaintIcons.PAINT_MODE,
+          "The tool to paint or draw with. Opens the tool picker, or closes it.",
+          () => this.picker.toggle()
+        ),
+      "Mode"
     );
+    if (this._toolTile) {
+      this._toolTile.tile.setAttribute("data-tool-tile", "");
+      this.tiles.push(this._toolTile);
+    }
     this.addSheetTile(
       bar,
       "properties",
@@ -167,6 +219,7 @@ paint.PhoneMainBar {
   ) {
     const tile = phoneTile(this as unknown as UIBase<CTX>, bar, text, make);
     if (tile) {
+      tile.tile.setAttribute("data-tile", text);
       this.tiles.push(tile);
     }
     return tile;
@@ -174,11 +227,51 @@ paint.PhoneMainBar {
 
   update() {
     super.update();
+    const tools = this._paintTools();
+    this._context.update(tools?.mode);
+    this._syncToolTile();
+    this._picker?.update();
     const open = this._sheets?.open;
     for (const tile of this.tiles) {
-      syncTile(tile, open !== undefined && this._sheetTiles.get(open) === tile);
+      const selected =
+        tile === this._toolTile
+          ? !!this._picker?.isOpen
+          : open !== undefined && this._sheetTiles.get(open) === tile;
+      syncTile(tile, selected);
     }
     this._sheets?.update();
+  }
+
+  // the tool settings, once the bar has a paint context
+  private _paintTools() {
+    return this.ctx ? paintCtx(this.ctx).tools : undefined;
+  }
+
+  // the tool tile names the brush in paint mode and the shape tool in shape mode, over the mode
+  private _syncToolTile() {
+    const tile = this._toolTile;
+    const tools = this._paintTools();
+    if (!tile || !tools) {
+      return;
+    }
+    const mode = getToolMode(tools.mode)?.def();
+    let name = tools.brush.name;
+    let icon: number = PaintIcons.PAINT_MODE;
+    if (tools.mode === ToolModes.SHAPE) {
+      const tool = SHAPE_TOOLS.find((t) => t.value === tools.shapeTool);
+      name = tool?.text ?? "";
+      icon = tool?.icon ?? PaintIcons.SHAPE_MODE;
+    }
+    if (tile.word.text !== name) {
+      tile.word.text = name;
+    }
+    const modeName = mode?.uiname ?? "";
+    if (tile.sub && tile.sub.text !== modeName) {
+      tile.sub.text = modeName;
+    }
+    if (tile.button.icon !== icon) {
+      tile.button.icon = icon;
+    }
   }
 
   copy() {
