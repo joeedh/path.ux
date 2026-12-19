@@ -334,7 +334,7 @@ Status: **done** (library bd147cd9; paint in the commit after it, 0ab4506e).
 
 ### Stage 11. File names (L6, design Q11)
 
-Status: **done** (library 377344c7; paint in the commit after it, "Touch shell stage 11").
+Status: **done** (library 377344c7; paint in the commit after it, 52d46d48).
 
 - Tests: vitest with a stubbed download and a stubbed `showSaveFilePicker`, each given the name.
   phone_files.spec.ts saves from the command sheet with no picker, as Android has none.
@@ -346,7 +346,19 @@ Status: **done** (library 377344c7; paint in the commit after it, "Touch shell s
 
 ### Stage 12. The Android check and the record
 
-Status: todo.
+Status: **documentation done; waiting for the owner's check on a phone.** This stage, and stage 6 of
+the integration plan, are marked done once the owner has checked.
+
+- Written: the phone section of paint/documentation/design.md, section 9's entries, and the debugging
+  entries. debugging.md was past 35 KB, so its touch entries moved to
+  [debugging_touch.md](../debugging_touch.md), where the new ones are.
+- Left for the owner: the `editors/phone/` line in paint/CLAUDE.md, since a builder does not change
+  the instructions it works under. The line would say that the folder holds the touch shell, and that
+  a command which gains a key or a menu row gains a route in `routes.ts`.
+- The owner's list is [2026-12-19-paint-mobile-shell-phone-check.md](2026-12-19-paint-mobile-shell-phone-check.md).
+- UX model: read to write the design section, which says in prose what `paint.target-size`,
+  `touch.quiet-press`, `paint.refusal-text` and `house.every-command-is-visible` say as rules.
+  Nothing was changed because of it.
 
 - The check below. Then: a phone section in paint/documentation/design.md, `editors/phone/` in
   paint/CLAUDE.md, section 9 entries, documentation/debugging.md entries, and stage 6 marked done

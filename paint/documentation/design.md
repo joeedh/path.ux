@@ -85,3 +85,41 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 
 - The canvas takes three quarters of the width. Properties sits above Layers in the right column.
 - `paint/core/layout.ts` is the only code that knows this arrangement.
+
+## The phone
+
+The touch shell (`paint/index.html?mobile=1`, or any page whose first pointer is a finger) keeps the
+same palette, type and marks. It differs in size and in where things stand. Its values are in the
+theme classes `phonebar`, `phonetile`, `phonebox`, `phoneboxdark`, `commandsheet` and `markingmenu`.
+
+```text
++-----------------------------+
+| ≡  Untitled  Not saved    ? |  top bar
+|                             |
+|            well             |
+|      +---------------+      |
+|      |   document    |      |
+|      +---------------+      |
+| 91%                         |  status
+| [Radius 12] [Strength 1] [■]|  context row, or the selection's actions
+| [Draw ]  Props  Layers  ↶ ↷ |  main bar
++-----------------------------+
+```
+
+- **Targets are at least 44 px** on their shorter side, and a command's row is 48 px high. Text a
+  person reads is 15 px, and notes under it 13 px.
+- **What is used most is under the thumb.** The tool, the sheets, Undo and Redo are along the bottom.
+  The file's name and the list of every command are at the top.
+- **One thing floats at a time,** except a slider's panel over the sheet it was opened from. Sheets
+  leave the context row and the main bar uncovered, so a brush can be changed and tried in one go.
+- **A thing that covers the canvas rises from the bottom edge** under a grip, with rounded top corners
+  and a soft shadow. Only the command sheet and a question dim what is behind them, since the press
+  that closes them goes no further.
+- **Selected is still the dark fill.** It marks the tile of the open sheet, the group chip in view, the
+  mode in the picker and the slot under the finger in the marking menu.
+- **A control that cannot act stays in its place and goes dim.** In a list its reason stands under its
+  name. Elsewhere a tap on it shows the reason above the finger, which covers less there.
+- **A command has its word** beside or under its icon, in the bars, the lists and the marking menu. A
+  finger has no tooltip to ask. An icon stands alone only for help, the list of commands, closing and
+  raising a sheet, and the toggles of a row.
+- **No hotkeys are shown,** since a phone has no keys.
