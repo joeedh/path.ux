@@ -404,6 +404,7 @@ Filled in as the work goes.
 | Menus on a phone (stage 6.5, a fault): a tap on a menu row closed the menu and ran nothing, since the wrangler ended the menus at any press whose `pickElement` found the screen under the popup                  | scripts/menu/wrangler.ts                                                 | 4560e075                           |
 | L2 follow-up (stage 6.5): a hidden sheet keeps its scroll offsets, which `display: none` drops                                                                                                                    | scripts/screen/sheet_area.ts                                             | 4560e075                           |
 | Popup clamp (stage 6.5, a fault): `clampPopup` measured the popup container, which a menu inside does not size, so a menu opened at the right edge ran off the screen                                             | scripts/screen/FrameManager_popup.ts                                     | f4d52574                           |
+| L8 (stage 6.6): a finger lifted from a disabled `Button` or `IconButton` shows its refusal and description above the finger                                                                                       | widgets/disabled_touch.ts, widgets/ui_button.ts, widgets/ui_widgets.ts   | the commit after 9b9b205d          |
 
 ### Library faults seen and left
 

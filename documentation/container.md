@@ -277,6 +277,10 @@ container.tool("layer.duplicate()", { packflag: PackFlags.USE_ICONS, icon: Icons
 A button built by `tool()` is disabled while its command's `canRun` refuses, and its
 tooltip states the refusal, as a menu row does.
 
+A phone has no hover, so a finger lifted from a disabled `Button` or `IconButton` shows the same
+tooltip text, refusal over description, above the finger
+(`scripts/widgets/disabled_touch.ts`). A mouse release shows nothing: its hover already did.
+
 - **Which buttons follow.** Every `tool()` button whose tool class declares a `canRun` of
   its own. A class that inherits `ToolOp.canRun` never refuses, so it is never asked and no op
   is built for it. A call that passes its own `createCb` does not follow unless it also passes

@@ -21,6 +21,7 @@ import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
 import type { EnumPropertyBase } from "../path-controller/toolsys/toolprop";
 import { dropClicksWhileDisabled } from "./button_click";
+import { explainDisabledTouch } from "./disabled_touch";
 
 export { Button } from "./ui_button";
 
@@ -538,6 +539,7 @@ export class IconButton<
 
     // in the constructor, so the guard is the first click listener whatever the DOM's order
     dropClicksWhileDisabled(this);
+    explainDisabledTouch(this);
 
     this.addEventListener("keydown", (e) => {
       switch (e.keyCode) {

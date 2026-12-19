@@ -9,6 +9,7 @@ import { widgetContext2D } from "../core/base/ui_canvas";
 import { t } from "../core/theme_schema";
 import type { CSSFont } from "../core/cssfont";
 import { dropClicksWhileDisabled } from "./button_click";
+import { explainDisabledTouch, releaseDisabledPress } from "./disabled_touch";
 
 cconst.DEBUG.buttonEvents = true;
 
@@ -51,7 +52,13 @@ export class ButtonEventBase<
       if (this._auto_depress) {
         this._pressed = false;
 
-        if (this.disabled) return;
+        if (this.disabled) {
+          // the press's modal handler may take the release before the button sees it
+          if (e instanceof PointerEvent) {
+            releaseDisabledPress(this, e);
+          }
+          return;
+        }
 
         this._redraw();
       }
@@ -213,6 +220,8 @@ export class Button<
 
   constructor() {
     super();
+    // here, not in the base: a slider shares the base, and its touch trigger explains itself
+    explainDisabledTouch(this);
 
     this.label = document.createElement("span");
     this.label.innerText = "button";
