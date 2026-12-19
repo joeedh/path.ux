@@ -4,14 +4,12 @@ import { PAINT_PAGE } from "../location";
 import { expect, nextFrames, test } from "./app";
 import { Fingers } from "./gestures";
 import { gotoApp } from "./spec_traces";
+import { openPhoneSheet } from "./phone_sheet_open";
 
 // stage 5.5: the help picker on a phone. A finger on a control raises its help above the finger,
 // inside the screen; a cancelled finger closes the tip and leaves the picker running
 
 test.use({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
-
-// the phone layout has no Properties editor until stage 5 of the touch shell brings its sheet
-test.fixme(true, "needs the touch shell's Properties sheet");
 
 type PickerWindow = {
   C: { screen: { hintPickerTool(): void; sareas: unknown[] } };
@@ -21,6 +19,8 @@ async function openMobile(page: Page) {
   await gotoApp(page, `${PAINT_PAGE}?mobile=1`);
   await page.waitForFunction(() => (window as unknown as Partial<PickerWindow>).C?.screen?.sareas);
   await nextFrames(page);
+  // the controls the picker is tried on are in the Properties sheet
+  await openPhoneSheet(page, "properties");
 }
 
 // the centre of the first control with a description, searched through shadow roots

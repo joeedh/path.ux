@@ -5,6 +5,7 @@ import { expect, nextFrames, screenPasses, test } from "./app";
 import { modelValue, stackTop } from "./field_drag";
 import { touchScreen } from "./gestures";
 import { gotoApp } from "./spec_traces";
+import { openPhoneSheet } from "./phone_sheet_open";
 
 // A number slider on a phone is a trigger that opens a floating panel: one undo step a session,
 // a press outside closes it and goes no further, and a scroll that starts on a trigger opens
@@ -12,9 +13,6 @@ import { gotoApp } from "./spec_traces";
 
 // a phone in either project, as the other touch specs do
 test.use({ viewport: { width: 393, height: 727 }, hasTouch: true, isMobile: true });
-
-// the phone layout has no Properties editor until stage 5 of the touch shell brings its sheet
-test.fixme(true, "needs the touch shell's Properties sheet");
 
 type Box = { x: number; y: number; width: number; height: number };
 type SliderWindow = {
@@ -33,6 +31,8 @@ async function setUp(page: Page) {
     return C?.screen?.sareas.some((s) => s.area);
   });
   await nextFrames(page);
+  // the brush's sliders are in the Properties sheet
+  await openPhoneSheet(page, "properties");
   const path = await page.evaluate(() => {
     const C = (window as unknown as SliderWindow).C;
     C.api.setValue(C, "settings.brushUndo", true);
@@ -142,8 +142,8 @@ test("a press on the canvas while a panel is open closes it and paints nothing",
   await setUp(page);
   await tap(page, await radiusTrigger(page));
   const before = await stackTop(page);
-  // the document, above the panel
-  await page.touchscreen.tap(120, 320);
+  // the canvas, above the Properties sheet the panel floats over
+  await page.touchscreen.tap(120, 120);
   await screenPasses(page);
   expect(await find(page, "panel", "")).toBeUndefined();
   expect(await stackTop(page)).toBe(before);

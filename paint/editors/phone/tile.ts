@@ -71,10 +71,25 @@ export function phoneTile<CTX extends IContextBase>(
   return out;
 }
 
-/** Dims a tile's word while its button is disabled, as the button dims its glyph. */
-export function syncTile<CTX extends IContextBase>({ owner, button, word }: PhoneTile<CTX>) {
-  const font = owner.getDefault(button.disabled ? "TileTextDisabled" : "TileText") as CSSFont;
+/**
+ * Dims a tile's word while its button is disabled, as the button dims its glyph, and draws the
+ * tile dark while `selected`, as the tile of an open sheet is.
+ */
+export function syncTile<CTX extends IContextBase>(tile: PhoneTile<CTX>, selected = false) {
+  const { owner, button, word } = tile;
+  let key = button.disabled ? "TileTextDisabled" : "TileText";
+  if (selected) {
+    key = "TileSelectedText";
+  }
+  const font = owner.getDefault(key) as CSSFont;
   if (word.font !== font) {
     word.font = font;
+  }
+  const background = selected ? (owner.getDefault("TileSelectedBG") as string) : "";
+  if (tile.tile.style.background !== background) {
+    tile.tile.style.background = background;
+    tile.tile.setAttribute("aria-pressed", selected ? "true" : "false");
+    // the glyph is drawn dark on a light sheet, so a dark tile turns it light
+    button.style.filter = selected ? (owner.getDefault("TileSelectedFilter") as string) : "";
   }
 }

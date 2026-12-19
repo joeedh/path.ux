@@ -78,6 +78,26 @@ const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
     <path ${STROKE} d="M16 5 L28 11 L16 17 L4 11 Z"/>
     <path ${STROKE} d="M4 16 L16 22 L28 16"/>
     <path ${STROKE} d="M4 21 L16 27 L28 21"/>`,
+  ADD: `
+    <path ${STROKE} d="M16 6 V26 M6 16 H26"/>`,
+  DUPLICATE: `
+    <path ${STROKE} d="M8 22 H6.5 A1.5 1.5 0 0 1 5 20.5 V6.5 A1.5 1.5 0 0 1 6.5 5 H20.5 A1.5 1.5 0 0 1 22 6.5 V8"/>
+    <rect ${STROKE} x="10" y="10" width="17" height="17" rx="1.5"/>
+    <path ${STROKE} d="M18.5 14 V23 M14 18.5 H23"/>`,
+  ARROW_UP: `
+    <path ${STROKE} d="M16 27 V6 M8 14 L16 6 L24 14"/>`,
+  ARROW_DOWN: `
+    <path ${STROKE} d="M16 5 V26 M8 18 L16 26 L24 18"/>`,
+  MORE: `
+    <circle ${SOLID} cx="7" cy="16" r="2.25"/>
+    <circle ${SOLID} cx="16" cy="16" r="2.25"/>
+    <circle ${SOLID} cx="25" cy="16" r="2.25"/>`,
+  CHEVRON_UP: `
+    <path ${STROKE} d="M7 20 L16 11 L25 20"/>`,
+  CHEVRON_DOWN: `
+    <path ${STROKE} d="M7 12 L16 21 L25 12"/>`,
+  CLOSE: `
+    <path ${STROKE} d="M8 8 L24 24 M24 8 L8 24"/>`,
 };
 
 /** The app's tiles as one SVG group, each placed at its number's spot on the sheet. */

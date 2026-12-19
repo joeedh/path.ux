@@ -13,6 +13,7 @@ import { PaintIcons } from "../../core/icon_ids";
 import { ToolPaths } from "../../core/toolpaths";
 import { PHONE_BAR_FLAGS } from "./top_bar";
 import { phoneTile, syncTile, type PhoneTile } from "./tile";
+import { PhoneSheets, type SheetHost, type SheetName } from "./sheets";
 
 /**
  * The phone's main bar, along the bottom edge: the tool, the Properties and Layers sheets, and
@@ -27,6 +28,9 @@ paint.PhoneMainBar {
   /** The row of tiles. */
   bar: Container<CTX> | undefined;
   protected tiles: PhoneTile<CTX>[] = [];
+  // the tile that opens each sheet, drawn selected while its sheet is open
+  private _sheetTiles = new Map<SheetName, PhoneTile<CTX>>();
+  private _sheets: PhoneSheets | undefined;
 
   static define() {
     return {
@@ -53,6 +57,22 @@ paint.PhoneMainBar {
   /** The bar's height in pixels, from the theme. */
   get barHeight() {
     return this.getDefault("MainBarHeight") as number;
+  }
+
+  /** Pixels the sheets leave free at the foot of the screen: the bar's own height. */
+  get sheetInset() {
+    return this.barHeight;
+  }
+
+  /** The Properties and Layers sheets, made on the screen at their first use. */
+  get sheets(): PhoneSheets {
+    this._sheets ??= new PhoneSheets(this as unknown as SheetHost);
+    return this._sheets;
+  }
+
+  /** The open sheet's name, or "" with none open; read by the `phone.sheet` datapath. */
+  get openSheet(): string {
+    return this._sheets?.open ?? "";
   }
 
   init() {
@@ -95,18 +115,39 @@ paint.PhoneMainBar {
       "Tool",
       "The tool to paint or draw with. The picker is not built yet."
     );
-    later(
+    this.addSheetTile(
+      bar,
+      "properties",
       PaintIcons.PROPERTIES,
       "Properties",
-      "The tool's settings and the document's. The sheet is not built yet."
+      "The tool's settings and the document's"
     );
-    later(PaintIcons.LAYERS, "Layers", "The layers and their shapes. The sheet is not built yet.");
+    this.addSheetTile(bar, "layers", PaintIcons.LAYERS, "Layers", "The layers and their shapes");
 
     const gap = bar.row();
     gap.style.flexGrow = "1";
 
     this.addToolTile(bar, ToolPaths.UNDO, "Undo");
     this.addToolTile(bar, ToolPaths.REDO, "Redo");
+  }
+
+  /** Adds a tile that opens the sheet `name`, or closes it when it is open. */
+  protected addSheetTile(
+    bar: Container<CTX>,
+    name: SheetName,
+    icon: number,
+    text: string,
+    description: string
+  ) {
+    const tile = this.addTile(bar, text, (con) =>
+      con.iconbutton(icon, `${description}. Opens the ${text} sheet, or closes it.`, () =>
+        this.sheets.toggle(name)
+      )
+    );
+    if (tile) {
+      tile.tile.setAttribute("data-sheet-tile", name);
+      this._sheetTiles.set(name, tile);
+    }
   }
 
   /** Adds a tile whose button runs `path`, disabled while the tool cannot run. */
@@ -133,9 +174,11 @@ paint.PhoneMainBar {
 
   update() {
     super.update();
+    const open = this._sheets?.open;
     for (const tile of this.tiles) {
-      syncTile(tile);
+      syncTile(tile, open !== undefined && this._sheetTiles.get(open) === tile);
     }
+    this._sheets?.update();
   }
 
   copy() {

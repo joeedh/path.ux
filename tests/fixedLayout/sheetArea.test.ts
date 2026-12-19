@@ -3,6 +3,7 @@ import { FirstEditor, startApp } from "./app";
 import { Editor } from "../../scripts/simple/editor";
 import { AreaFlags } from "../../scripts/screen/ScreenArea";
 import type { Screen } from "../../scripts/screen/FrameManager";
+import { scrollAboveKeyboard } from "../../scripts/screen/keyboard_viewport";
 
 // L2 of the touch shell plan: sheet areas, and popupArea's flag and configure
 
@@ -164,5 +165,34 @@ describe("findScreenArea", () => {
     mesh.hidden = true;
     expect(screen.findScreenArea(x, y)).toBe(mesh);
     mesh.hidden = false;
+  });
+});
+
+describe("a text field in a sheet", () => {
+  test("is scrolled above the keyboard inside the sheet's editor", () => {
+    const original = window.visualViewport;
+    // the keyboard leaves the top 300 px of the window
+    Object.defineProperty(window, "visualViewport", {
+      value       : { offsetTop: 0, height: 300 },
+      configurable: true,
+    });
+    try {
+      const state = startApp(true);
+      const sarea = openSheet(state.screen!);
+      // the editor's scrolling column, across the area's shadow root as a real editor's is
+      const column = document.createElement("div");
+      column.style.overflowY = "auto";
+      Object.defineProperty(column, "scrollHeight", { value: 1000 });
+      Object.defineProperty(column, "clientHeight", { value: 160 });
+      const field = document.createElement("input");
+      field.getBoundingClientRect = () => ({ top: 380, bottom: 400 }) as DOMRect;
+      column.appendChild(field);
+      sarea.shadow.appendChild(column);
+
+      scrollAboveKeyboard(field);
+      expect(column.scrollTop).toBe(108);
+    } finally {
+      Object.defineProperty(window, "visualViewport", { value: original, configurable: true });
+    }
   });
 });

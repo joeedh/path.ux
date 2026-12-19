@@ -72,6 +72,7 @@ export const themeVars = {
   // the word under a main bar tile's icon, and the same word while the tile cannot act
   tileFont       : new CSSFont({ font: FONT, size: 11, color: "rgba(28, 28, 28, 1)" }),
   tileOffFont    : new CSSFont({ font: FONT, size: 11, color: "rgba(160, 160, 160, 1)" }),
+  tileOnFont     : new CSSFont({ font: FONT, size: 11, color: "rgba(240, 240, 240, 1)" }),
 } as const;
 
 const vars = getVars(themeVars);
@@ -499,6 +500,23 @@ export const theme = {
     TilePadding       : 6,
     TileText          : vars.tileFont,
     TileTextDisabled  : vars.tileOffFont,
+    // the tile of the open sheet
+    TileSelectedBG    : vars.selected,
+    TileSelectedText  : vars.tileOnFont,
+    TileSelectedFilter: "invert(1)",
+    // a sheet: its head (a grip over the title and its buttons) and its share of the screen at
+    // half height
+    SheetHalfShare    : 0.55,
+    SheetHeadHeight   : 56,
+    SheetBG           : vars.chrome,
+    SheetTitleInset   : 12,
+    GripWidth         : 36,
+    GripHeight        : 4,
+    GripMargin        : 6,
+    GripColor         : vars.edge,
+    // the bar under the Layers sheet: the active layer and the layer commands
+    LayerBarHeight    : 58,
+    LayerBarBG        : vars.field,
   },
   // the icon button inside a main bar tile; the tile around it is the target, so it has no padding
   // of its own to speak of
@@ -543,30 +561,46 @@ export const theme = {
   // the Layers editor's list
   paintlayers: {
     // the gap between rows shows this, so rows are parted by a value step and not a line
-    ListBG           : vars.chrome,
-    RowBG            : vars.field,
-    RowHover         : vars.hover,
-    RowActiveBG      : vars.selected,
-    RowText          : vars.ink,
-    RowActiveText    : vars.inkOnDark,
-    RowDimText       : vars.inkDim,
-    RowFont          : vars.bodyFont,
-    RowHeight        : 28,
-    RowGap           : 1,
-    RowPadding       : 4,
-    ToggleSize       : 20,
-    TypeIconSize     : 16,
+    ListBG               : vars.chrome,
+    RowBG                : vars.field,
+    RowHover             : vars.hover,
+    RowActiveBG          : vars.selected,
+    RowText              : vars.ink,
+    RowActiveText        : vars.inkOnDark,
+    RowDimText           : vars.inkDim,
+    RowFont              : vars.bodyFont,
+    RowFont_mobile       : vars.touchHelpFont,
+    RowHeight            : 28,
+    // at a finger's size, as the touch shell's Layers sheet draws the list
+    RowHeight_mobile     : 48,
+    RowGap               : 1,
+    RowPadding           : 4,
+    ToggleSize           : 20,
+    // a toggle's target, at least its glyph; a finger gets 44 px round a 22 px glyph
+    ToggleHit            : 20,
+    ToggleHit_mobile     : 44,
+    ToggleSize_mobile    : 22,
+    TypeIconSize         : 16,
+    TypeIconSize_mobile  : 22,
     // a toggle in its common state is drawn faint, so the rarer state stands out down the column
-    ToggleOffOpacity : 0.35,
+    ToggleOffOpacity     : 0.35,
     // a shape's row sits under its layer, indented past the two toggles
-    ShapeRowHeight   : 22,
-    ShapeIndent      : 52,
-    ShapeRowFont     : vars.labelFont,
+    ShapeRowHeight       : 22,
+    ShapeRowHeight_mobile: 44,
+    ShapeIndent          : 52,
+    ShapeIndent_mobile   : 98,
+    // the check box a finger toggles a shape with, which Shift+click does with a mouse
+    CheckSize            : 24,
+    CheckBorder          : vars.inkDim,
+    CheckOnBG            : vars.selected,
+    CheckMark            : vars.inkOnDark,
+    ShapeRowFont         : vars.labelFont,
+    ShapeRowFont_mobile  : vars.touchHelpFont,
     // a selected shape is marked a step lighter than the active layer, so the two stay apart
-    ShapeSelectedBG  : vars.pressed,
-    ShapeSelectedText: vars.ink,
+    ShapeSelectedBG      : vars.pressed,
+    ShapeSelectedText    : vars.ink,
     // the icons are drawn in ink, so on the active row's dark fill they are turned light
-    ActiveIconFilter : "invert(1)",
+    ActiveIconFilter     : "invert(1)",
   },
   paintcanvas: {
     WellColor       : vars.well,

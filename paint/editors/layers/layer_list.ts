@@ -1,6 +1,7 @@
 import {
   UIBase,
   getIconManager,
+  isMobileUI,
   reportIfRefused,
   type CSSFont,
   type ContextLike,
@@ -55,6 +56,11 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
   /** The id of the layer whose name is being edited, or -1 when none is. */
   get renaming(): number {
     return this._renaming ?? -1;
+  }
+
+  /** Opens the name field of layer `id`, as a double-click on its row does. */
+  startRename(id: number) {
+    this._setRenaming(id);
   }
 
   private _setRenaming(id: number | undefined) {
@@ -150,12 +156,60 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     name.style.font = (this.getDefault("ShapeRowFont") as CSSFont).genCSS();
     name.style.color = this.getDefault(selected ? "ShapeSelectedText" : "RowText") as string;
     row.appendChild(name);
+    // a finger has no Shift, so on a phone each shape row has a box that toggles it (design Q8)
+    if (isMobileUI()) {
+      row.appendChild(this._makeCheck(shape, selected));
+    }
 
     row.addEventListener("click", (e) => {
       const mode = e.shiftKey ? SelectModes.TOGGLE : SelectModes.SET;
       this._run(SelectShapesOp.of([shape.id], mode));
     });
     return row;
+  }
+
+  // the touch shell's check box: adds a shape to the selection or takes it out, as Shift+click
+  private _makeCheck(shape: Shape, selected: boolean) {
+    const size = this.getDefault("CheckSize") as number;
+    const hit = this.getDefault("ToggleHit") as number;
+    const box = document.createElement("div");
+    box.setAttribute("data-toggle", "select");
+    box.setAttribute("role", "checkbox");
+    box.setAttribute("aria-checked", selected ? "true" : "false");
+    box.title = selected
+      ? "Take this shape out of the selection"
+      : "Add this shape to the selection";
+    Object.assign(box.style, {
+      width         : `${hit}px`,
+      height        : `${hit}px`,
+      minWidth      : `${hit}px`,
+      display       : "flex",
+      alignItems    : "center",
+      justifyContent: "center",
+    });
+
+    const mark = document.createElement("div");
+    const border = this.getDefault(selected ? "CheckOnBG" : "CheckBorder") as string;
+    Object.assign(mark.style, {
+      width       : `${size}px`,
+      height      : `${size}px`,
+      boxSizing   : "border-box",
+      border      : `2px solid ${border}`,
+      borderRadius: `${this.getDefault("border-radius") as number}px`,
+      background  : selected ? (this.getDefault("CheckOnBG") as string) : "transparent",
+      color       : this.getDefault("CheckMark") as string,
+      textAlign   : "center",
+      lineHeight  : `${size - 4}px`,
+      font        : (this.getDefault("ShapeRowFont") as CSSFont).genCSS(),
+    });
+    mark.textContent = selected ? "\u2713" : "";
+    box.appendChild(mark);
+
+    box.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._run(SelectShapesOp.of([shape.id], SelectModes.TOGGLE));
+    });
+    return box;
   }
 
   // the control that opens and closes a vector layer's shape rows
@@ -263,7 +317,15 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     name: string,
     onToggle: () => void
   ) {
-    const div = this._makeIcon(icon, this.getDefault("ToggleSize") as number, inverted);
+    const size = this.getDefault("ToggleSize") as number;
+    const div = this._makeIcon(icon, size, inverted);
+    // a finger's target is wider than the glyph; the padding round it is part of the toggle
+    const pad = Math.max(((this.getDefault("ToggleHit") as number) - size) / 2, 0);
+    if (pad > 0) {
+      div.style.padding = `${pad}px`;
+      div.style.backgroundOrigin = "content-box";
+      div.style.backgroundClip = "content-box";
+    }
     div.title = title;
     div.setAttribute("data-toggle", name);
     div.setAttribute("role", "button");

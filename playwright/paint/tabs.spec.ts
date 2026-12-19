@@ -4,15 +4,13 @@ import { PAINT_PAGE } from "../location";
 import { expect, nextFrames, test } from "./app";
 import { Fingers } from "./gestures";
 import { gotoApp } from "./spec_traces";
+import { openPhoneSheet } from "./phone_sheet_open";
 import { tabBarRects } from "./tab_geometry";
 
 // stage 5.7: paint's tab bars on a phone. They meet the theme's touch sizes; one finger scrolls a
 // bar, a tap opens a tab, and a long press starts dragging it
 
 test.use({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
-
-// the phone layout has no Properties editor until stage 5 of the touch shell brings its sheet
-test.fixme(true, "needs the touch shell's Properties sheet");
 
 type Tab = { name: string; pos: number[]; size: number[] };
 type Bar = Element & {
@@ -32,6 +30,8 @@ async function openMobile(page: Page) {
   await gotoApp(page, `${PAINT_PAGE}?mobile=1`);
   await page.waitForFunction(() => (window as unknown as BarWindow).C?.screen?.sareas);
   await nextFrames(page);
+  // the tab bars are in the Properties sheet
+  await openPhoneSheet(page, "properties");
 }
 
 /** Finds the Properties editor's bar (Tool, Document) and keeps it on `window.__tabBar`. */
@@ -136,9 +136,11 @@ test("a tap opens a tab, and a long press starts dragging it", async ({ page }) 
 });
 
 test("one finger scrolls the Properties tab bar, and opens nothing", async ({ page }) => {
+  // a screen narrower than the bar's tabs, since a sheet is the screen's width
+  await page.setViewportSize({ width: 160, height: 851 });
   await openMobile(page);
   await propertiesBar(page);
-  // the Properties pane is narrower than its tabs on a phone, and the editor gives the bar its width
+  // the editor gives the bar its width, which is less than its tabs need
   expect(
     await page.evaluate(() => (window as unknown as BarWindow).__tabBar!.maxScroll)
   ).toBeGreaterThan(0);

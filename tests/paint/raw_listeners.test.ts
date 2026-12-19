@@ -29,6 +29,8 @@ const LISTENERS: Record<string, string> = {
   "editors/layers/layer_list.ts _makeShapeRow pointerleave": "not covered: the hover colour's end",
   "editors/layers/layer_list.ts _makeShapeRow click":
     "not covered: the shape row is undescribed item:Shape/*, as a family cannot narrow to the shapes of open layers",
+  "editors/layers/layer_list.ts _makeCheck click":
+    "not covered: the touch shell's check box toggles an undescribed item:Shape/*, as the row's Shift+click does",
   "editors/layers/layer_list.ts _makeDisclosure click":
     "not covered: the disclosure is undescribed disclosure:Layer/*, as only a vector layer with shapes has one",
   "editors/layers/layer_list.ts _makeDisclosure dblclick":

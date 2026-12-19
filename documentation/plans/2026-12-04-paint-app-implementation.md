@@ -403,7 +403,7 @@ Filled in as the work goes.
 | Tool button icon (stage 6.5, not one of the plan's L items): `tool()`'s object form takes `icon`, so a tool with no icon of its own can draw an icon button that follows `canRun`                                 | scripts/core/utils/container_menu.ts                                     | 06ed46c8                           |
 | Menus on a phone (stage 6.5, a fault): a tap on a menu row closed the menu and ran nothing, since the wrangler ended the menus at any press whose `pickElement` found the screen under the popup                  | scripts/menu/wrangler.ts                                                 | 4560e075                           |
 | L2 follow-up (stage 6.5): a hidden sheet keeps its scroll offsets, which `display: none` drops                                                                                                                    | scripts/screen/sheet_area.ts                                             | 4560e075                           |
-| Popup clamp (stage 6.5, a fault): `clampPopup` measured the popup container, which a menu inside does not size, so a menu opened at the right edge ran off the screen                                             | scripts/screen/FrameManager_popup.ts                                     | the commit after 4560e075          |
+| Popup clamp (stage 6.5, a fault): `clampPopup` measured the popup container, which a menu inside does not size, so a menu opened at the right edge ran off the screen                                             | scripts/screen/FrameManager_popup.ts                                     | f4d52574                           |
 
 ### Library faults seen and left
 

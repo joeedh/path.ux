@@ -265,7 +265,23 @@ Status: **done** (the commit after a8471cd4).
 
 ### Stage 5. The Properties and Layers sheets
 
-Status: todo.
+Status: **done** (the commit after f4d52574; library commits 06ed46c8, 4560e075 and f4d52574).
+
+- As planned, with these differences:
+  - The sheets are made at their first use, by the main bar, rather than with every new or loaded
+    screen. A sheet is an independent area, so no saved screen holds one either way.
+  - The layer bar's Duplicate, Up and Down are `tool()` icon buttons, which needed a library
+    addition: `tool()`'s object form takes `icon` (06ed46c8), since the layer tools have none.
+  - Two library faults came up and are fixed in 4560e075: a tap on a menu row on a phone closed
+    the menu without running the row, and a sheet lost its scroll when it showed again.
+  - A third fault, fixed in f4d52574: `clampPopup` measured a popup container that the menu inside
+    does not size, so a menu opened at the right edge ran off the screen.
+  - The check box test does not undo: selection is `NO_UNDO` by design. It checks instead that a
+    box adds to the selection as Shift+click does.
+  - help_picker, tabs and slider_popup open the Properties sheet (`openPhoneSheet`). The tab bar
+    test narrows the screen to 160 px, since a sheet is the screen's width and its two tabs fit.
+- `phone.sheet` reads the open sheet, "" with none.
+- New icons: ADD, DUPLICATE, ARROW_UP, ARROW_DOWN, MORE, CHEVRON_UP, CHEVRON_DOWN, CLOSE.
 
 - sheets.ts makes two L2 sheets after every new or loaded screen, with `bottomInset` the main
   bar's height, `flag` `NO_HEADER`, and `configure` turning `commandRow` off on the Layers editor.

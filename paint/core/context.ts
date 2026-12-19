@@ -6,6 +6,7 @@ import { EllipseShape, LineShape, RectShape, Shape } from "../model/shape";
 import { ToolSettings } from "../model/toolsettings";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { LayersEditor } from "../editors/layers/layers_editor";
+import { PhoneMainBar } from "../editors/phone/main_bar";
 import { MAX_RADIUS, MIN_RADIUS } from "../ops/brush_ops";
 import { steppedOrder } from "../ops/shape_ops";
 import type { PaintAppState } from "./appstate";
@@ -73,6 +74,16 @@ export class ActiveLayerFacts {
   }
 }
 
+/** The touch shell's own state, for the datapaths that read it. */
+export class PhoneFacts {
+  constructor(private readonly state: PaintAppState) {}
+
+  /** The open sheet, "properties" or "layers", or "" with none open or no touch shell. */
+  get sheet(): string {
+    return editorsOf(this.state, PhoneMainBar)[0]?.openSheet ?? "";
+  }
+}
+
 /**
  * The app's context class. The simple framework wraps it and adds `screen`, `api`,
  * `toolstack`, `state` and the message functions.
@@ -137,6 +148,11 @@ export class PaintContext {
     return this.tools.brushes.length > 0 && this.tools.brush.radius <= MIN_RADIUS;
   }
 
+  /** The touch shell's state: which sheet is open. */
+  get phone(): PhoneFacts {
+    return new PhoneFacts(this.state);
+  }
+
   /** True while a save started earlier has not finished. */
   get saveRunning(): boolean {
     return this.state.saveRunning;
@@ -153,6 +169,9 @@ export class PaintContext {
     st.bool("brushAtSmallest", "brushAtSmallest", "Brush at Smallest").readOnly().noUndo();
     st.bool("saveRunning", "saveRunning", "Saving").readOnly().noUndo();
     st.struct("activeLayer", "activeLayer", "Active Layer", activeLayerStruct(api));
+    const phone = api.mapStruct(PhoneFacts, true);
+    phone.string("sheet", "sheet", "Open Sheet").readOnly().noUndo();
+    st.struct("phone", "phone", "Phone", phone);
 
     // cur is the index of the last step done, and -1 when there is none
     const toolstack = api.mapStruct(ToolStack, true);

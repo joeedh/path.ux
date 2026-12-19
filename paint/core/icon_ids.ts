@@ -22,6 +22,15 @@ export const PaintIcons = {
   MENU          : 48,
   PROPERTIES    : 49,
   LAYERS        : 50,
+  // the phone shell's sheets and layer bar
+  ADD           : 51,
+  DUPLICATE     : 52,
+  ARROW_UP      : 53,
+  ARROW_DOWN    : 54,
+  MORE          : 55,
+  CHEVRON_UP    : 56,
+  CHEVRON_DOWN  : 57,
+  CLOSE         : 58,
 } as const;
 
 /**
