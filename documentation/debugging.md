@@ -663,3 +663,31 @@ Expected ID, not COMMA`.
   css pass from `ensureMenuBar`, which hid the order.
 - **Fix.** `buildPhoneLayout` runs `completeUpdate` before `completeSetCSS`.
 - **How to check.** Read `getComputedStyle` of the status row's `rowframe-x` on a fresh page.
+
+## A tap on a menu row does nothing on a phone
+
+- **Symptom.** Under `isMobileUI()`, a menu opens, but a tap on one of its rows closes it and runs
+  nothing. A mouse click on the same row works.
+- **Cause.** The menu wrangler's window `pointerdown` handler ended every menu whenever
+  `screen.pickElement` found a widget under the press. `pickElement` sees the screen's areas,
+  not the popup over them, so a press on the menu's own row counted as outside it.
+- **Fix.** The handler leaves a press whose `composedPath()` holds a `Menu` to the row.
+- **How to check.** Log `pointerdown` from a window capture listener: a `defaultPrevented` of
+  true on the menu's own `SPAN` means the wrangler took it.
+
+## A sheet loses its scroll when it shows again
+
+- **Symptom.** A sheet scrolled down, closed and opened again is back at the top.
+- **Cause.** Two things drop an element's scroll offsets: `display: none`, which the `hidden`
+  attribute gives, and a move in the DOM, which `bringToFront` makes. Offsets set back between
+  the two are lost at the second.
+- **Fix.** `SheetState.hide()` records the offsets, and `show()` sets them back after
+  `bringToFront`.
+
+## A menu at the screen's right edge runs off it
+
+- **Symptom.** A menu opened from a button near the right edge is partly off the screen.
+- **Cause.** `clampPopup` measures the popup container, which stays 2 px wide: the menu inside it
+  does not size it. So the clamp saw nothing to move.
+- **Fix.** `clampPopup` measures the popup's contents, through shadow roots, and moves the popup
+  by how far they run over.

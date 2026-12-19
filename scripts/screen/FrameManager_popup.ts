@@ -49,13 +49,45 @@ export function removePopup(screen: Screen, popup: UIBase) {
  * the window if it hangs past an edge. The popup is parked at `ZIndexes.measuring`
  * until its rect can be read, so the unclamped frame is never shown.
  */
+/**
+ * The box `popup` draws over: its own and that of everything in it, through shadow roots. A
+ * popup container need not grow to what it holds, as with a menu inside one.
+ */
+function contentRect(popup: UIBase): DOMRect | undefined {
+  const own = popup.getClientRects()[0];
+  if (!own) {
+    return undefined;
+  }
+  let [left, top, right, bottom] = [own.left, own.top, own.right, own.bottom];
+  const visit = (node: Element | ShadowRoot) => {
+    for (const el of Array.from(node.children)) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        left = Math.min(left, r.left);
+        top = Math.min(top, r.top);
+        right = Math.max(right, r.right);
+        bottom = Math.max(bottom, r.bottom);
+      }
+      visit(el);
+      if (el.shadowRoot) {
+        visit(el.shadowRoot);
+      }
+    }
+  };
+  visit(popup);
+  if (popup.shadowRoot) {
+    visit(popup.shadowRoot);
+  }
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
 export function clampPopup(screen: Screen, popup: UIBase, popupDelay: number) {
   const z = popup.style["zIndex"];
 
   popup.style["zIndex"] = `${ZIndexes.measuring}`;
 
   const cb = () => {
-    const rect = popup.getClientRects()[0];
+    const rect = contentRect(popup);
     const size = screen.size;
 
     if (!rect) {
@@ -63,15 +95,25 @@ export function clampPopup(screen: Screen, popup: UIBase, popupDelay: number) {
       return;
     }
 
+    // moved by how far its contents overrun, which may sit off the container's own corner
+    const own = popup.getBoundingClientRect();
+    let dx = 0;
+    let dy = 0;
     if (rect.bottom > size[1]) {
-      popup.style["top"] = size[1] - rect.height - 10 + "px";
+      dy = size[1] - 10 - rect.bottom;
     } else if (rect.top < 0) {
-      popup.style["top"] = "10px";
+      dy = 10 - rect.top;
     }
     if (rect.right > size[0]) {
-      popup.style["left"] = size[0] - rect.width - 10 + "px";
+      dx = size[0] - 10 - rect.right;
     } else if (rect.left < 0) {
-      popup.style["left"] = "10px";
+      dx = 10 - rect.left;
+    }
+    if (dy !== 0) {
+      popup.style["top"] = own.top + dy + "px";
+    }
+    if (dx !== 0) {
+      popup.style["left"] = own.left + dx + "px";
     }
 
     popup.style["zIndex"] = z;
