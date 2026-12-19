@@ -99,6 +99,48 @@ describe("the trigger", () => {
   });
 });
 
+describe("the compact look", () => {
+  // a slider with its text box, whose widget is the one prop() gives an app
+  const boxed = () => {
+    const con = container();
+    con.sliderPopup = true;
+    const outer = con.slider("x" as never) as unknown as HTMLElement & {
+      numslider: NumSlider<never>;
+      update(): void;
+    };
+    outer.update();
+    outer.numslider.update();
+    return outer;
+  };
+  const parts = (slider: NumSlider<never>) => {
+    const trigger = slider.touch.trigger as SliderTrigger;
+    const [name, value] = trigger.shadow.querySelectorAll<HTMLElement>("[role=slider] > span");
+    return { name, value, glyph: trigger.shadow.querySelector("svg")! };
+  };
+
+  test("a slider that does not ask keeps its value box's width and its mark", () => {
+    const { value, glyph } = parts(boxed().numslider);
+    expect(value.style.minWidth).toBe("64px");
+    expect(glyph.style.display).toBe("");
+  });
+
+  test("asking on the widget prop() returned narrows the box and drops the mark", () => {
+    const slider = boxed();
+    slider.setAttribute("trigger-look", "compact");
+    slider.update();
+    slider.numslider.update();
+    const { name, value, glyph } = parts(slider.numslider);
+    expect(name.textContent).toBe("Radius");
+    expect(value.style.minWidth).toBe("");
+    expect(value.style.padding).toBe("4px 6px");
+    expect(glyph.style.display).toBe("none");
+
+    slider.removeAttribute("trigger-look");
+    slider.numslider.update();
+    expect(value.style.minWidth).toBe("64px");
+  });
+});
+
 describe("where the setting reaches", () => {
   test("off by default on the desktop", () => {
     const con = container();

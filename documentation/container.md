@@ -217,6 +217,10 @@ roller) or a track (for a simple slider), two step buttons, a Fine toggle and Do
   A press on another slider's trigger is the exception: it closes the panel and opens that one.
 - **Typing.** A slider with a text box gets a typable field in its panel. One without gets a keyboard
   button that makes the field typable. A typed value is written once, at Enter, Done or a blur.
+- **A compact trigger.** `slider.setAttribute("trigger-look", "compact")` on the widget `prop()`
+  returned narrows its trigger for a crowded row: less padding, a value box only as wide as its
+  text, and no ruler mark on a roller. The name gets the space. A vector's components keep their
+  own look.
 - **The label.** A slider packed with `FORCE_PROP_LABELS` draws its name inside the trigger rather
   than in a label above it.
 - **Sliders already in a popup** (a colour picker, say) draw the panel's controls in place instead of

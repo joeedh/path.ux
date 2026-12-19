@@ -17,6 +17,8 @@ export interface TriggerSource {
   targets(): { targets: SliderTarget[]; index: number };
   /** Compact: the axis letter and the value, three to a row in a vector. */
   compact?: boolean;
+  /** Whether the slider asks for the compact look; read at each draw. */
+  narrow?(): boolean;
 }
 
 /**
@@ -237,6 +239,7 @@ export class SliderTrigger<CTX extends IContextBase = IContextBase> extends UIBa
         ? String(this.getDefault("PressedBG"))
         : String(this.getDefault("background-color"));
     const compact = !!source.compact;
+    const narrow = !compact && !!source.narrow?.();
     const chip = target.hasTextBox && !compact;
     const simple = target.body === "track";
 
@@ -247,10 +250,10 @@ export class SliderTrigger<CTX extends IContextBase = IContextBase> extends UIBa
       position    : "relative",
       display     : "flex",
       alignItems  : "center",
-      gap         : "8px",
+      gap         : narrow ? "6px" : "8px",
       boxSizing   : "border-box",
       height      : themeNum(this, "TriggerHeight", 44) + "px",
-      padding     : `0 ${(compact ? 10 : pad) - (this.open ? openWidth - 1 : 0)}px`,
+      padding     : `0 ${(compact ? 10 : narrow ? 8 : pad) - (this.open ? openWidth - 1 : 0)}px`,
       background  : readOnly ? "transparent" : fill,
       border: readOnly
         ? "1px solid transparent"
@@ -284,11 +287,12 @@ export class SliderTrigger<CTX extends IContextBase = IContextBase> extends UIBa
       background: chip ? String(this.getDefault(disabled ? "DisabledBG" : "ValueChipBG")) : "",
       border            : chip ? `1px solid ${this.getDefault("ValueChipBorder")}` : "",
       borderRadius      : chip ? radius + "px" : "",
-      padding           : chip ? "4px 8px" : "",
-      minWidth          : chip ? "64px" : "",
+      padding           : chip ? (narrow ? "4px 6px" : "4px 8px") : "",
+      minWidth          : chip && !narrow ? "64px" : "",
       boxSizing         : "border-box",
     });
-    this.glyph.style.display = !simple && !compact && !disabled && !readOnly ? "" : "none";
+    const marked = !simple && !compact && !narrow && !disabled && !readOnly;
+    this.glyph.style.display = marked ? "" : "none";
     this.glyph.style.stroke = String(this.getDefault("GlyphColor"));
     this.glyph.style.flex = "0 0 auto";
 

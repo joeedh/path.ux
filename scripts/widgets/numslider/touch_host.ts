@@ -74,8 +74,16 @@ export class TouchPresenter {
       slider : this.slider,
       style  : this.style,
       compact: !!group?.compactSliders,
+      narrow : () => this.narrow(),
       targets: () => group?.touchTargets?.(this.slider) ?? { targets: [this.target()], index: 0 },
     };
+  }
+
+  // the widget an app gets from prop() is the textbox slider, so its attribute counts too
+  private narrow(): boolean {
+    const asks = (widget: Element | undefined) =>
+      widget?.getAttribute("trigger-look") === "compact";
+    return asks(this.slider) || asks(this.owner());
   }
 
   /** Works the presentation out again; returns true when it changed. */
@@ -153,6 +161,7 @@ export class TouchPresenter {
       slider.getAttribute("name"),
       (slider as unknown as { _name?: string })._name,
       this.owner()?.disabled,
+      this.narrow(),
     ].join("|");
     if (key !== this.key) {
       this.key = key;
