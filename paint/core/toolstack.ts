@@ -68,6 +68,8 @@ const NOT_EDITS = new Set([
   // the drags of a number slider's floating panel, whose writes are steps of their own
   "numslider.ruler",
   "numslider.track",
+  // the press on the tool tile, whose slot's command is a step of its own
+  "ui.marking_menu",
 ]);
 
 /** The document's edited flag, read and written through whichever document is current. */

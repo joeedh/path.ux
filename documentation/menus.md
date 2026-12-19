@@ -316,6 +316,39 @@ popup.add(sheet);
 - Each row carries the `StdUXMeta` tag a tool button carries. The stars and the chips run plain
   callbacks and carry none.
 
+## A marking menu
+
+`MarkingMenu` (`marking-menu-x`) puts a few commands in a fan around a button near the bottom
+left of the screen, for a finger. A tap on the button still does what the button does, so the fan
+is never the only way to a command.
+
+```js
+const menu = UIBase.createElement("marking-menu-x");
+menu.slots = () => [
+  { toolpath: "view.pan()", label: "Pan", icon: Icons.PAN, description: "Moves the picture." },
+  { toolpath: "view.fit()", label: "Fit", icon: Icons.FIT, description: "Shows all of it." },
+];
+menu.attach(bar, button, () => openPicker());
+// in bar.update()
+menu.refresh();
+```
+
+- A press held for `HoldTime` (250 ms) or moved `MoveDistance` (12 px) opens the fan. Moving
+  toward a slot marks it, and its description shows at the top of the screen. The release runs
+  the marked command.
+- A release on Cancel, around the button, or in no slot's direction runs nothing. Nor does
+  Escape, or a touch the system takes away.
+- `refresh` prepares the fan while it is closed, so opening it only makes it visible. While it is
+  open nothing changes but the marked slot.
+- The slots keep their places. One whose command refused at the last `refresh` is drawn dim and
+  shows the reason. The command is asked again at the release, and a refusal then goes to the
+  refusal reporter.
+- The press is a modal `ToolOp`, `MarkingMenuOp`, with no undo step. The command runs after it
+  has ended, as an operation of its own.
+- Call `detach()` when the button goes away.
+- Each slot carries the `StdUXMeta` tag a tool button carries. The look comes from the
+  `markingmenu` style class.
+
 ## Tooltips
 
 Every row should say what it does. Ordinary rows take their tooltip through the

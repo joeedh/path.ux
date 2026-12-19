@@ -438,6 +438,11 @@ const toolSorts: Declarations["toolSorts"] = [
     why: "a drag in a number slider's floating panel on a phone runs it; its writes go through the slider",
   })),
   {
+    tool: "ui.marking_menu",
+    sort: "gesture",
+    why: "a press on the touch shell's tool tile starts it (marking_menu.ts), and it runs a slot's command once it ends; the desktop shell, which the adapter reads, has no such tile",
+  },
+  {
     tool: "layer.set_active",
     sort: "raw handler",
     why: "a click on the row of a layer that is not active runs it (layer_list.ts:355-359); the row family has no command in the model, since a click on the active row runs nothing",
