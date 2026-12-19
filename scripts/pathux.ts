@@ -115,6 +115,7 @@ export { nodegraph };
 export * from "./screen/FrameManager";
 export * from "./screen/FrameManager_popup";
 export * from "./screen/ScreenArea";
+export type { PopupAreaArgs } from "./widgets/ui_dialog";
 export * from "./screen/dock_panels";
 export * from "./util/ScreenOverdraw";
 

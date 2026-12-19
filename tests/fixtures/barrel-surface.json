@@ -792,6 +792,7 @@
     "PlainBlock",
     "PlainDoc",
     "PlainMark",
+    "PopupAreaArgs",
     "PopupCloseMode",
     "PrepareSaveResult",
     "PropertyLoader",

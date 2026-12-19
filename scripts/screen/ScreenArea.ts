@@ -1,4 +1,5 @@
 import type { Screen } from "./FrameManager";
+import type { SheetState } from "./sheet_area";
 
 import { loadUIData, saveUIData, UIBase } from "../core/ui_base";
 import { Container } from "../core/ui";
@@ -45,6 +46,8 @@ export interface SwitchEditorOptions {
    *  left holding only the new editor. An existing instance of the target
    *  class is kept and reused, UI state intact. */
   deleteExisting?: boolean;
+  /** Runs on an editor this call makes, before its `init`, so it can set the editor up. */
+  configure?: (area: Area) => void;
 }
 
 /** Is obj an instance of Screen */
@@ -771,6 +774,8 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
    * box, down to the CSS: nothing below is even reached at zero.
    */
   chromeHeight: number;
+  /** Set on a sheet area, one made by `popupArea` with a `sheet` option. */
+  sheet?: SheetState<CTX>;
   area: Area<CTX> | undefined;
   editors: Area<CTX>[] & { remove(item: Area<CTX>, b?: boolean): void };
   editormap: Record<string, Area<CTX>>;
@@ -1588,6 +1593,7 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
       this.editormap[name].inactive = false;
 
       this.editors.push(this.editormap[name]);
+      opts.configure?.(this.editormap[name] as unknown as Area);
     }
 
     //var finish = () => {

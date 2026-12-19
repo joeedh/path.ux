@@ -472,7 +472,33 @@ is a thin delegate into that module.
   itself, or a press inside it reads as a press outside the popup.
 
 - `screen.draggablePopup(x, y)` — a `drag-box-x` the user can move.
-- `screen.popupArea(EditorClass)` — a whole editor in a popup frame.
+- `screen.popupArea(EditorClass, args?)` — a whole editor in a popup frame. It is a floating,
+  independent screen area, so a saved layout leaves it out. `args` is a `PopupAreaArgs`:
+  - `width`, `height`, `pos`, `title`, `titlebar` and `addEscapeKeyHandler` shape the frame.
+  - `flag` is ORed into the editor's area flags before its `init`, so `AreaFlags.NO_HEADER`
+    takes effect on the first build.
+  - `configure(area)` runs on the new editor before its `init`, after `flag`. It comes from
+    `SwitchEditorOptions.configure`, which `switchEditor` runs on any editor it makes.
+  - The frame reads the theme keys `PopupBorderWidth` and `PopupShadow`, falling back to 1 px
+    and `0 6px 24px rgba(0,0,0,0.45)`.
+
+### Sheet areas
+
+`screen.popupArea(EditorClass, { sheet: { height, bottomInset, headHeight } })` opens a sheet:
+a popup area that rises from the bottom of the screen, as a phone's sheets do. The code is in
+`scripts/screen/sheet_area.ts`.
+
+- It spans the screen's width and sits `bottomInset` pixels above the bottom, `height` pixels
+  high, head included. It is placed again on every screen resize.
+- There is no titlebar. `sarea.sheet.head` is a column `headHeight` pixels high above the editor,
+  which the app fills with its own grip, title and buttons.
+- Escape and `sarea.sheet.hide()` hide the sheet and keep its editor; `sheet.show()` brings it
+  back in front. `sarea.close()` removes it.
+- `sheet.height` and `sheet.bottomInset` can be set later; either places the sheet again.
+- `findScreenArea` skips a hidden sheet. Every other area, hidden or not, is found as before.
+- Under a fixed layout a sheet's borders cannot be moved, as no border can.
+- The frame reads `SheetBG`, `SheetRadius` (8) and `SheetShadow`. Only the top corners are
+  rounded.
 - `screen.pickElement(x, y, args)` — hit-test the widget tree, popups
   first; used throughout for event routing.
 - `screen.calcTabOrder()` — recompute keyboard tab order (queued via

@@ -36,7 +36,7 @@ import {
   ThemeScrollBars,
 } from "../core/ui_base";
 import * as FrameManager_mesh from "./FrameManager_mesh";
-import { makePopupArea, type PopupAreaArgs } from "../widgets/ui_dialog";
+import { makePopupArea, type PopupAreaArgs, type PopupAreaClass } from "../widgets/ui_dialog";
 
 import "../widgets/ui_widgets";
 import "../widgets/ui_tabs";
@@ -545,6 +545,10 @@ export class Screen<
   findScreenArea(x: number, y: number) {
     for (let i = this.sareas.length - 1; i >= 0; i--) {
       const sarea = this.sareas[i];
+      // a hidden sheet is out of the way; every other area is found as it always was
+      if (sarea.sheet && sarea.hidden) {
+        continue;
+      }
 
       let ok = x >= sarea.pos[0] && x <= sarea.pos[0] + sarea.size[0];
       ok = ok && y >= sarea.pos[1] && y <= sarea.pos[1] + sarea.size[1];
@@ -726,7 +730,7 @@ export class Screen<
    * structurally in several places that would otherwise have to agree on `CTX` all the way down
    * through the returned area's borders, and they do not.
    */
-  popupArea(area_class: typeof Area, args?: PopupAreaArgs): ScreenAreaAny {
+  popupArea(area_class: PopupAreaClass, args?: PopupAreaArgs): ScreenAreaAny {
     return makePopupArea(area_class, this as unknown as Screen, args);
   }
 

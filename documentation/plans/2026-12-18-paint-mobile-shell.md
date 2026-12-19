@@ -191,7 +191,17 @@ Status: **done** (the commit after 36bd5e8d).
 
 ### Stage 3. Library: headerless areas and sheet areas (L1, L2)
 
-Status: todo. Q17 decided: no split now; the new code goes in `sheet_area.ts`.
+Status: **done** (L1 f2f989b4; L2 in the commit after it). Q17 decided: no split now; the new
+code goes in `sheet_area.ts`.
+
+- L1 as planned. `getBarHeight` answers 0 for a headerless area, and a header built again keeps
+  the tile's tab bar aside rather than losing it with the old header.
+- L2 as planned. `headHeight` is a third `sheet` option, since the head's height has to be known
+  before the editor is laid out, as a popup titlebar's is. The popup frame's two inline values
+  became the theme keys `PopupBorderWidth` and `PopupShadow`; a sheet reads `SheetBG`,
+  `SheetRadius` and `SheetShadow`.
+- Escape on a sheet hides it and passes every other key to the editor.
+- Tests: tests/fixedLayout/noHeader.test.ts and sheetArea.test.ts.
 
 - L1 and L2, two commits, as in the table.
 - Under a fixed layout `popupArea` and `removeArea` are not refused (only `collapseArea` and

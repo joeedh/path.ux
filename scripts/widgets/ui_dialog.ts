@@ -15,10 +15,12 @@ import { UIBase, Icons } from "../core/ui_base";
 import type { Container } from "../core/ui";
 import type { RowFrame } from "../core/ui_containers";
 import type { Area, ScreenArea } from "../screen/ScreenArea";
+import type { IAreaDef } from "../screen/ScreenArea";
 import { AreaFlags } from "../screen/ScreenArea";
 import type { Screen } from "../screen/FrameManager";
 import { ZIndexes } from "../screen/constants";
 import type { IContextBase } from "../core/context_base";
+import { makeSheetArea, themed, type SheetArgs } from "../screen/sheet_area";
 import {
   keymap,
   pushModalLight,
@@ -34,6 +36,11 @@ import {
  */
 export const POPUP_TITLEBAR_HEIGHT = 24;
 
+/** An editor class a popup area can open: any registered `Area` subclass. */
+export interface PopupAreaClass {
+  define(): IAreaDef;
+}
+
 export interface PopupAreaArgs {
   width?: number;
   height?: number;
@@ -44,6 +51,12 @@ export interface PopupAreaArgs {
   /** Whether the titlebar is drawn at all. Without it a popup can be resized but not moved. */
   titlebar?: boolean;
   addEscapeKeyHandler?: boolean;
+  /** Makes the popup a sheet: full width, risen from the bottom, with a head in place of a titlebar. */
+  sheet?: SheetArgs;
+  /** Area flags ORed into the editor's own before its `init`, such as `AreaFlags.NO_HEADER`. */
+  flag?: number;
+  /** Runs on the new editor before its `init`, after `flag` is set. */
+  configure?: (area: Area) => void;
 }
 
 /** The `detail` of the cancelable `areaclose` event {@link ScreenArea.close} dispatches. */
@@ -177,10 +190,19 @@ function makeTitleBar<CTX extends IContextBase>(
  * needs to interrupt it listens for `areaclose` on the returned area.
  */
 export function makePopupArea<CTX extends IContextBase = IContextBase>(
-  area_class: typeof Area,
+  area_class: PopupAreaClass,
   screen: Screen<CTX>,
   args: PopupAreaArgs = {}
 ): ScreenArea<CTX> {
+  const configure = (area: Area) => {
+    area.flag |= args.flag ?? 0;
+    args.configure?.(area);
+  };
+
+  if (args.sheet) {
+    return makeSheetArea(area_class, screen, { ...args, sheet: args.sheet }, configure);
+  }
+
   const sarea = UIBase.createElement("screenarea-x") as unknown as ScreenArea<CTX>;
 
   const width = args.width || screen.size[0] * 0.7;
@@ -205,7 +227,7 @@ export function makePopupArea<CTX extends IContextBase = IContextBase>(
     sarea.chromeHeight = POPUP_TITLEBAR_HEIGHT;
   }
 
-  sarea.switchEditor(area_class as never);
+  sarea.switchEditor(area_class as never, { configure });
 
   //a frame and a shadow, so the popup reads as sitting *over* the mesh rather than as one more
   //pane in it. Themed where the theme has an opinion and hardcoded where it does not — a
@@ -214,8 +236,8 @@ export function makePopupArea<CTX extends IContextBase = IContextBase>(
   sarea.style.borderRadius = ((sarea.getDefault("border-radius") as number) || 4) + "px";
   sarea.style.borderColor = (sarea.getDefault("border-color") as string) || "rgba(0,0,0,0.5)";
   sarea.style.borderStyle = "solid";
-  sarea.style.borderWidth = "1px";
-  sarea.style.boxShadow = "0 6px 24px rgba(0,0,0,0.45)";
+  sarea.style.borderWidth = themed(sarea, "PopupBorderWidth", 1) + "px";
+  sarea.style.boxShadow = themed(sarea, "PopupShadow", "0 6px 24px rgba(0,0,0,0.45)");
   //the titlebar's corners are square; without this they paint over the rounded ones
   sarea.style.overflow = "hidden";
 
