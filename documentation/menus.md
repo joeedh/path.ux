@@ -6,7 +6,8 @@ widget, a popup list of items), `dropbox.ts` (the `DropBox` button that opens
 one), `wrangler.ts` (`MenuWrangler`, the singleton that routes keyboard and
 pointer events to whichever menu is open), `menu_ops.ts` (`createMenu`,
 `startMenu`, `openMenuPopup`), `template_row.ts` (`readTemplateRow`, which reads a
-tool path row) and `menu_types.ts` (the template types).
+tool path row), `command_sheet.ts` (`CommandSheet`, the commands as a list for a finger)
+and `menu_types.ts` (the template types).
 `scripts/widgets/ui_menu.ts` remains as a deprecated re-export shim for old deep
 imports.
 
@@ -26,6 +27,7 @@ imports.
 - [The application menu bar](#the-application-menu-bar)
 - [The menu wrangler](#the-menu-wrangler)
 - [Search mode](#search-mode)
+- [A command sheet for a finger](#a-command-sheet-for-a-finger)
 - [Tooltips](#tooltips)
 - [Theming](#theming)
 - [Which editors a menu offers](#which-editors-a-menu-offers)
@@ -275,6 +277,43 @@ argument-object form, `container.menu({ title, template, autoSearchMode: true })
 is the only way to turn it back on for one of them.
 `startFancy()` is a deprecated alias of `startSearch()`; the old `start_fancy()`
 shim is removed.
+
+## A command sheet for a finger
+
+`CommandSheet` (`command-sheet-x`) shows the groups of an app's menus as one scrolling list,
+for a phone, where a menu bar does not fit. It takes the same templates a menu takes, and it
+sits in whatever popup or panel the app puts it in:
+
+```js
+const sheet = UIBase.constructElement("command-sheet-x", ctx);
+sheet.describe = (toolpath) => ({ icon: Icons.SAVE, note: "Saves a copy to Downloads." });
+sheet.pins = { list: () => settings.pins, toggle: (toolpath) => settings.togglePin(toolpath) };
+sheet.setGroups([
+  { name: "File", rows: ["app.new()", "app.open()|Open…", Menu.SEP, "app.save()"] },
+  { name: "Edit", rows: ["app.undo()", "app.redo()"] },
+]);
+sheet.addEventListener("commandrun", () => popup.end());
+popup.add(sheet);
+```
+
+- A tool path row becomes a command with its icon and label, at least 48 px high.
+- Separators are left out. So is an entry that names no command, such as an object with a
+  callback, and the sheet logs a warning for that one.
+- A row follows its command's `canRun`. While that refuses, the reason stands under the name,
+  and a press on the row runs nothing and shows the reason above the finger.
+- `describe(toolpath)` adds an icon, a `note` shown under the name, and a `label` for the
+  places with no group title, such as "Select All" for a Select group's "All". It is asked at
+  every update, so a note may follow the model.
+- `pins` gives each row a star. The sheet shows the pinned commands at the top and leaves
+  keeping them to the app. Without `pins` there are no stars.
+- The search field looks in the label, the note, the tool's name and its description. A chip
+  for each group scrolls the list to it. `searchable = false` leaves both out, for a short list.
+- `commandrun` is a cancelable event sent just before a command runs, with
+  `detail.toolpath`. An app closes its popup there.
+- No hotkeys are shown.
+- The look comes from the `commandsheet` style class.
+- Each row carries the `StdUXMeta` tag a tool button carries. The stars and the chips run plain
+  callbacks and carry none.
 
 ## Tooltips
 
