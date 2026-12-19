@@ -49,6 +49,8 @@ export class SheetState<CTX extends IContextBase = IContextBase> {
   readonly head: ColumnFrame<CTX>;
   private _height: number;
   private _bottomInset: number;
+  // the scroll offsets a hide recorded, which a hidden element's box loses
+  private _scrolls: [Element, number, number][] = [];
   private readonly _onResize = () => this.place();
 
   constructor(
@@ -122,17 +124,50 @@ export class SheetState<CTX extends IContextBase = IContextBase> {
     sarea.on_resize([sarea.size[0], sarea.size[1]]);
   }
 
-  /** Hides the sheet. Its editor keeps its state, and the next `show` brings it back. */
+  /**
+   * Hides the sheet. Its editor keeps its state, its scroll offsets included, and the next
+   * `show` brings it back.
+   */
   hide() {
+    if (!this.sarea.hidden) {
+      this._scrolls = scrolledIn(this.sarea as unknown as Element);
+    }
     this.sarea.hidden = true;
   }
 
-  /** Shows the sheet again, placed and in front of the other areas. */
+  /** Shows the sheet again, placed and in front of the other areas, scrolled as it was hidden. */
   show() {
     this.sarea.hidden = false;
     this.place();
+    // after bringToFront, which moves the area in the DOM and so drops its offsets again
     this.sarea.bringToFront();
+    for (const [el, top, left] of this._scrolls) {
+      el.scrollTop = top;
+      el.scrollLeft = left;
+    }
+    this._scrolls = [];
   }
+}
+
+/** Every element under `root`, through shadow roots, that is scrolled, with its offsets. */
+function scrolledIn(root: Element): [Element, number, number][] {
+  const found: [Element, number, number][] = [];
+  const visit = (node: Element | ShadowRoot) => {
+    for (const el of Array.from(node.children)) {
+      if (el.scrollTop !== 0 || el.scrollLeft !== 0) {
+        found.push([el, el.scrollTop, el.scrollLeft]);
+      }
+      visit(el);
+      if (el.shadowRoot) {
+        visit(el.shadowRoot);
+      }
+    }
+  };
+  visit(root);
+  if (root.shadowRoot) {
+    visit(root.shadowRoot);
+  }
+  return found;
 }
 
 /** Draws a sheet's frame: rounded top corners and a shadow cast upward. */

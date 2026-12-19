@@ -115,6 +115,20 @@ describe("a sheet", () => {
     screen.on_resize(screen.size, [screen.size[0] - 10, screen.size[1]]);
   });
 
+  test("a hidden sheet is scrolled as it was when it shows again", () => {
+    const state = startApp(true);
+    const sarea = openSheet(state.screen!);
+    const scroller = document.createElement("div");
+    sarea.shadow.appendChild(scroller);
+    scroller.scrollTop = 60;
+
+    sarea.sheet!.hide();
+    // a browser drops the offset of an element with no box, as a hidden sheet's are
+    scroller.scrollTop = 0;
+    sarea.sheet!.show();
+    expect(scroller.scrollTop).toBe(60);
+  });
+
   test("is not saved with the layout", () => {
     const state = startApp(true);
     const screen = state.screen!;

@@ -205,6 +205,11 @@ export class MenuWrangler {
 
     const { screen, x, y } = pick;
 
+    // a press on a menu's own row is the row's to take; pickElement sees the screen under it
+    if (e.composedPath().some((node) => node instanceof Menu)) {
+      return;
+    }
+
     const element = screen.pickElement(x, y);
 
     if (element !== undefined && (element instanceof DropBox || isMobileUI())) {

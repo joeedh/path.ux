@@ -494,6 +494,8 @@ a popup area that rises from the bottom of the screen, as a phone's sheets do. T
   which the app fills with its own grip, title and buttons.
 - Escape and `sarea.sheet.hide()` hide the sheet and keep its editor; `sheet.show()` brings it
   back in front. `sarea.close()` removes it.
+- A hidden sheet has no box, and a browser drops the scroll offsets of what is in it. `hide()`
+  records them and `show()` puts them back.
 - `sheet.height` and `sheet.bottomInset` can be set later; either places the sheet again.
 - `findScreenArea` skips a hidden sheet. Every other area, hidden or not, is found as before.
 - Under a fixed layout a sheet's borders cannot be moved, as no border can.
