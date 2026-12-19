@@ -652,3 +652,14 @@ Expected ID, not COMMA`.
 - **How to check.** playwright/paint/phone_probes.spec.ts drags a finger up from a button in a
   scrolling column, and taps another. In the console, log `defaultPrevented` of a `touchmove`
   from a window listener in the bubble phase while a finger is down on a button.
+
+## A row's theme colour is missing until the next css pass
+
+- **Symptom.** On the phone layout the canvas's status line was white instead of `StatusBG`,
+  while the desktop's was right. A `screen.completeSetCSS()` from the console put it right.
+- **Cause.** `splitArea` copies the canvas, and the copy builds its rows in `init`, at its first
+  update. A colour set through `setCSSAfter` lands only at the row's next `setCSS`, and the
+  layout's one `completeSetCSS` ran before that first update. The desktop layout gets a later
+  css pass from `ensureMenuBar`, which hid the order.
+- **Fix.** `buildPhoneLayout` runs `completeUpdate` before `completeSetCSS`.
+- **How to check.** Read `getComputedStyle` of the status row's `rowframe-x` on a fresh page.

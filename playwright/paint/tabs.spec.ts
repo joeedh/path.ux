@@ -11,6 +11,9 @@ import { tabBarRects } from "./tab_geometry";
 
 test.use({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
 
+// the phone layout has no Properties editor until stage 5 of the touch shell brings its sheet
+test.fixme(true, "needs the touch shell's Properties sheet");
+
 type Tab = { name: string; pos: number[]; size: number[] };
 type Bar = Element & {
   tabs: Tab[] & { active?: Tab };

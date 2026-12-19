@@ -1,4 +1,5 @@
 import {
+  AreaFlags,
   simple,
   KeyMap,
   PackFlags,
@@ -37,6 +38,7 @@ import {
 } from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
 import "../../toolmodes/shape_mode";
+import { ModeControls } from "../../toolmodes/mode_controls";
 import { VectorLayer } from "../../model/layer";
 import type { ShapePreview } from "../../render/shape_render";
 
@@ -104,8 +106,9 @@ paint.CanvasEditor {
   // the document the view was last placed for; a new document is fitted again
   private _placedDoc: PaintDocument | undefined;
   // the part of the header holding the mode's controls, and the mode it was built for
-  private _modeControls: Container<CTX> | undefined;
-  private _headerMode: number | undefined;
+  // a mode's controls exist only in that mode; the rest of the header stays, so its height
+  // does not jump while the new controls are laid out
+  private readonly _modeControls = new ModeControls((con, mode) => mode.buildHeader(con));
   // each mode's keymap as this canvas's own, by the mode's keymap
   private readonly _modeKeys = new Map<KeyMap, KeyMap>();
   // the run of the gesture this canvas last started, which holds a press it drops while open
@@ -197,26 +200,21 @@ paint.CanvasEditor {
 
   makeHeader(container: Container<CTX>, addNoteArea = true) {
     const row = super.makeHeader(container, addNoteArea);
+    // a canvas with no header, as on a phone, leaves these to the shell's own bars
+    if (this.flag & AreaFlags.NO_HEADER) {
+      this._modeControls.detach();
+      return row;
+    }
 
     row.tool(ToolPaths.UNDO, PackFlags.USE_ICONS);
     setHotkeyText(row.tool(ToolPaths.REDO, PackFlags.USE_ICONS), "Ctrl+Shift+Z");
     row.prop("tools.mode", PackFlags.USE_ICONS);
-    this._modeControls = row.row();
-    this._buildModeControls();
+    this._modeControls.attach(
+      row.row() as unknown as Container<ContextLike>,
+      this.paintCtx?.tools?.mode
+    );
 
     return row;
-  }
-
-  // a mode's controls exist only in that mode; the rest of the header stays, so its height
-  // does not jump while the new controls are laid out
-  private _buildModeControls() {
-    const con = this._modeControls;
-    if (!con) {
-      return;
-    }
-    con.clear();
-    this._headerMode = this.paintCtx?.tools?.mode;
-    this.mode?.buildHeader(con as unknown as Container<ContextLike>);
   }
 
   init() {
@@ -247,8 +245,8 @@ paint.CanvasEditor {
   update() {
     super.update();
 
-    if (this.paintCtx?.tools?.mode !== this._headerMode && this.ctx) {
-      this._buildModeControls();
+    if (this.ctx) {
+      this._modeControls.update(this.paintCtx?.tools?.mode);
     }
 
     const doc = this.doc;

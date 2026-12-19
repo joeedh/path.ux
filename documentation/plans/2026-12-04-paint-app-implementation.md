@@ -399,7 +399,7 @@ Filled in as the work goes.
 | D4 (stage 5.6): the screen keeps its height while a keyboard is up; TextBox inputmode                                                                                                                             | scripts/screen/keyboard_viewport.ts, widgets/ui_textbox.ts               | f2ffa13f                           |
 | L7 (stage 6.1): a scroll that starts on a `Button` scrolls, and a tap on a `button-x` acts on a phone; a modal handler set may carry `letTouchScroll`                                                             | util/simple_events.ts, core/base/ui_base_modal.ts, widgets/ui_button.ts  | submodule 42b35fb, parent a1f72698 |
 | L1 (stage 6.3): `AreaFlags.NO_HEADER` and `Area.setNoHeader`                                                                                                                                                      | scripts/screen/area_base.ts, ScreenArea.ts                               | f2f989b4                           |
-| L2 (stage 6.3): sheet areas through `popupArea({ sheet })`; `popupArea` takes `flag` and `configure`; `SwitchEditorOptions.configure`; `popupArea` takes any editor class, where `typeof Area` refused a subclass | scripts/screen/sheet_area.ts, widgets/ui_dialog.ts, FrameManager.ts      | the commit after f2f989b4          |
+| L2 (stage 6.3): sheet areas through `popupArea({ sheet })`; `popupArea` takes `flag` and `configure`; `SwitchEditorOptions.configure`; `popupArea` takes any editor class, where `typeof Area` refused a subclass | scripts/screen/sheet_area.ts, widgets/ui_dialog.ts, FrameManager.ts      | a8471cd4                           |
 
 ### Library faults seen and left
 

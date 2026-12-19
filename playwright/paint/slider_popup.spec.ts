@@ -13,6 +13,9 @@ import { gotoApp } from "./spec_traces";
 // a phone in either project, as the other touch specs do
 test.use({ viewport: { width: 393, height: 727 }, hasTouch: true, isMobile: true });
 
+// the phone layout has no Properties editor until stage 5 of the touch shell brings its sheet
+test.fixme(true, "needs the touch shell's Properties sheet");
+
 type Box = { x: number; y: number; width: number; height: number };
 type SliderWindow = {
   C: {

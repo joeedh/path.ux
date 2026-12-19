@@ -30,20 +30,22 @@ type ProbeContainer = {
   tool(path: string): HTMLElement;
 };
 
-/** Builds a column of zoom buttons, too tall for its box, in the Layers editor. */
+/** Builds a column of zoom buttons, too tall for its box, in the phone's top bar. */
 async function buildColumn(page: Page) {
   await gotoApp(page, `${PAINT_PAGE}?mobile=1`);
   await page.waitForFunction(() => {
     const C = (window as unknown as Partial<ProbeWindow>).C;
-    return C?.screen?.sareas.some((s) => s.area?.constructor.define().areaname === "paint_layers");
+    return C?.screen?.sareas.some(
+      (s) => s.area?.constructor.define().areaname === "paint_phone_top_bar"
+    );
   });
   await nextFrames(page);
   return page.evaluate(() => {
     const win = window as unknown as ProbeWindow;
-    const layers = win.C.screen.sareas.find(
-      (s) => s.area?.constructor.define().areaname === "paint_layers"
+    const bar = win.C.screen.sareas.find(
+      (s) => s.area?.constructor.define().areaname === "paint_phone_top_bar"
     )!.area!;
-    const col = layers.container.col();
+    const col = bar.container.col();
     // fixed over the page, so the probe is the same whatever the layout around it
     Object.assign(col.style, {
       position  : "fixed",

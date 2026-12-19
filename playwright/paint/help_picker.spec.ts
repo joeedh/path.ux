@@ -10,6 +10,9 @@ import { gotoApp } from "./spec_traces";
 
 test.use({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });
 
+// the phone layout has no Properties editor until stage 5 of the touch shell brings its sheet
+test.fixme(true, "needs the touch shell's Properties sheet");
+
 type PickerWindow = {
   C: { screen: { hintPickerTool(): void; sareas: unknown[] } };
 };

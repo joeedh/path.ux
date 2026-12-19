@@ -174,7 +174,7 @@ Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the comm
 
 ### Stage 2. Shared command data
 
-Status: **done** (the commit after 36bd5e8d).
+Status: **done** (ac0b8a77).
 
 - As planned. `COMMAND_NOTES` waits for stage 8, which is the first to read it.
 - tests/paint/commands.test.ts also checks that no toolpath appears twice in the menu, and that
@@ -191,7 +191,7 @@ Status: **done** (the commit after 36bd5e8d).
 
 ### Stage 3. Library: headerless areas and sheet areas (L1, L2)
 
-Status: **done** (L1 f2f989b4; L2 in the commit after it). Q17 decided: no split now; the new
+Status: **done** (L1 f2f989b4, L2 a8471cd4). Q17 decided: no split now; the new
 code goes in `sheet_area.ts`.
 
 - L1 as planned. `getBarHeight` answers 0 for a headerless area, and a header built again keeps
@@ -220,7 +220,24 @@ code goes in `sheet_area.ts`.
 
 ### Stage 4. The phone layout and its bars
 
-Status: todo.
+Status: **done** (the commit after a8471cd4).
+
+- As planned, with these differences:
+  - The tiles are library icon buttons with a word under them, in a column that passes a press
+    on the word to its button (editors/phone/tile.ts). Undo and Redo are `tool(...)` buttons, so
+    they follow `canRun` as the desktop's do.
+  - Two style classes: `phonebar` (a 24 px glyph in a 44 px target, the bars' sizes and fonts)
+    and `phonetile` (the button inside a tile, which is itself the target).
+  - "File saved" is checked through a real Save with the memory pickers the other specs use.
+  - The desktop slot's round trip is not checked in the page: a page runs one shell, so it can
+    neither make a desktop slot nor read one. The phone slot's round trip and the old mobile slot
+    are checked.
+  - The shell boundary test (tests/paint/shell_boundary.test.ts) lands here, with the first
+    shell code outside app.ts.
+  - The phone layout has no Properties or Layers editor, so the phone specs that worked in them
+    change: phone_probes.spec.ts builds its column in the top bar; help_picker, tabs and
+    slider_popup are marked `fixme` here and open the Properties sheet from stage 5 on.
+- New icons: MENU, PROPERTIES, LAYERS.
 
 - phone_layout.ts builds the top bar, the canvas and the main bar under the fixed layout
   (`splitArea` from app code still works). The canvas `super.makeScreen()` made already has a

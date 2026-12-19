@@ -18,6 +18,10 @@ export const PaintIcons = {
   REDO_NEUTRAL  : 45,
   CHECK_NEUTRAL : 46,
   HELP_NEUTRAL  : 47,
+  // the phone shell's bars
+  MENU          : 48,
+  PROPERTIES    : 49,
+  LAYERS        : 50,
 } as const;
 
 /**

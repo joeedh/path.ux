@@ -1,10 +1,11 @@
-import { message, simple, type ContextLike, type DataPathWatcher } from "path.ux";
+import { isMobileUI, message, simple, type ContextLike, type DataPathWatcher } from "path.ux";
 import { rebuildScreenKeys } from "./screen_keys";
 
 import { PaintContext } from "./context";
 import { PaintToolStack } from "./toolstack";
 import { UserSettings, type SettingsStore } from "./settings";
 import { buildDefaultLayout } from "./layout";
+import { buildPhoneLayout, isPhoneLayout } from "./phone_layout";
 import { PaintDocument } from "../model/document";
 import { ToolSettings } from "../model/toolsettings";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
@@ -277,6 +278,9 @@ export class PaintAppState extends simple.AppState {
     this.paintStack.replacements++;
 
     const file = super.loadFileSync(data, args);
+    if (args.doScreen !== false) {
+      this.replaceOldPhoneScreen();
+    }
     const { doc, tools, repaired, hadTools } = readObjects(file);
     this.doc = doc;
     this.tools = tools;
@@ -298,12 +302,38 @@ export class PaintAppState extends simple.AppState {
 
   override makeScreen() {
     super.makeScreen();
-    // the library leaves a fixed layout's menu to the app; until stage 6 the touch shell
-    // keeps the desktop's menu bar
-    if (this.fixedLayout) {
-      this.ensureMenuBar();
+    if (isMobileUI()) {
+      // the touch shell's bars stand in for the menu bar
+      buildPhoneLayout(this.screen!);
+    } else {
+      // the library leaves a fixed layout's menu to the app
+      if (this.fixedLayout) {
+        this.ensureMenuBar();
+      }
+      buildDefaultLayout(this.screen!);
     }
-    buildDefaultLayout(this.screen!);
     this.rebuildKeys();
+  }
+
+  /**
+   * On a phone, replaces a loaded screen that is not the phone layout, such as one a file saved
+   * before the touch shell, keeping the canvas's view.
+   */
+  private replaceOldPhoneScreen() {
+    const screen = this.screen;
+    if (!isMobileUI() || !screen || isPhoneLayout(screen)) {
+      return;
+    }
+    const old = screen.sareas.find((sarea) => sarea.area instanceof CanvasEditor)?.area as
+      CanvasEditor | undefined;
+    const view = old?.viewSet ? { zoom: old.zoom, panX: old.panX, panY: old.panY } : undefined;
+
+    this.makeScreen();
+
+    const canvas = this.screen!.sareas.find((sarea) => sarea.area instanceof CanvasEditor)?.area as
+      CanvasEditor | undefined;
+    if (canvas && view) {
+      canvas.setView(view.panX, view.panY, view.zoom);
+    }
   }
 }

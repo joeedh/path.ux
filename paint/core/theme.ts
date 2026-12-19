@@ -56,17 +56,22 @@ export const themeVars = {
   inset          : "rgba(255, 255, 255, 1)",
   // a touch slider's value and a slider panel's title, read at arm's length
   touchValueFont: new CSSFont({
-    font: FONT,
-    size: 15,
+    font  : FONT,
+    size  : 15,
     weight: "600",
-    color: "rgba(28, 28, 28, 1)",
+    color : "rgba(28, 28, 28, 1)",
   }),
   touchTitleFont: new CSSFont({
-    font: FONT,
-    size: 15,
+    font  : FONT,
+    size  : 15,
     weight: "600",
-    color: "rgba(28, 28, 28, 1)",
+    color : "rgba(28, 28, 28, 1)",
   }),
+  // the phone's secondary text: whether the document is saved, a list row's second line
+  touchDimFont   : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
+  // the word under a main bar tile's icon, and the same word while the tile cannot act
+  tileFont       : new CSSFont({ font: FONT, size: 11, color: "rgba(28, 28, 28, 1)" }),
+  tileOffFont    : new CSSFont({ font: FONT, size: 11, color: "rgba(160, 160, 160, 1)" }),
 } as const;
 
 const vars = getVars(themeVars);
@@ -344,10 +349,10 @@ export const theme = {
     PanelEdge          : 8,
     TitleText          : vars.touchTitleFont,
     BigValueText: new CSSFont({
-      font: FONT,
-      size: 24,
+      font  : FONT,
+      size  : 24,
       weight: "600",
-      color: "rgba(28, 28, 28, 1)",
+      color : "rgba(28, 28, 28, 1)",
     }),
     UnitText           : new CSSFont({ font: FONT, size: 17, color: "rgba(102, 102, 102, 1)" }),
     CaptionText        : new CSSFont({ font: FONT, size: 13, color: "rgba(102, 102, 102, 1)" }),
@@ -444,6 +449,94 @@ export const theme = {
 
   // the app's own editors and widgets
 
+  // the phone's top bar and main bar, and the icon buttons in the top bar: a 24 px glyph in a
+  // 44 px target
+  phonebar: {
+    "background-color": "rgba(0, 0, 0, 0)",
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 0,
+    color             : vars.ink,
+    iconSize          : 24,
+    margin            : 0,
+    "margin-bottom"   : 0,
+    "margin-left"     : 0,
+    "margin-right"    : 0,
+    "margin-top"      : 0,
+    padding           : 10,
+    highlight: {
+      "background-color": "rgba(0, 0, 0, 0)",
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 0,
+      padding           : 10,
+    },
+    depressed: {
+      "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 0,
+      padding           : 10,
+    },
+    // a control that cannot act is drawn faint, as the mockups' light grey glyphs are
+    disabled: {
+      opacity: 0.4,
+    },
+    BarBG             : vars.chromeDark,
+    TopBarHeight      : 48,
+    MainBarHeight     : 60,
+    BarPadding        : 4,
+    BarGap            : 2,
+    NameGap           : 6,
+    NameText          : vars.touchTitleFont,
+    StateText         : vars.touchDimFont,
+    // a main bar tile: an icon over a word, the whole tile one target
+    TileHeight        : 52,
+    TileMinWidth      : 52,
+    TilePadding       : 6,
+    TileText          : vars.tileFont,
+    TileTextDisabled  : vars.tileOffFont,
+  },
+  // the icon button inside a main bar tile; the tile around it is the target, so it has no padding
+  // of its own to speak of
+  phonetile: {
+    "background-color": "rgba(0, 0, 0, 0)",
+    "border-color"    : vars.edge,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 0,
+    color             : vars.ink,
+    iconSize          : 24,
+    margin            : 0,
+    "margin-bottom"   : 0,
+    "margin-left"     : 0,
+    "margin-right"    : 0,
+    "margin-top"      : 0,
+    padding           : 2,
+    highlight: {
+      "background-color": "rgba(0, 0, 0, 0)",
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 0,
+      padding           : 2,
+    },
+    depressed: {
+      "background-color": vars.pressed,
+      "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 0,
+      padding           : 2,
+    },
+    // a control that cannot act is drawn faint, as the mockups' light grey glyphs are
+    disabled: {
+      opacity: 0.4,
+    },
+  },
   paintpanel: {
     BodyPadding: 8,
   },

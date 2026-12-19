@@ -14,6 +14,8 @@ const LINE = `fill="none" stroke="${INK}" stroke-linecap="round" stroke-linejoin
 const STROKE = `${LINE} stroke-width="2"`;
 const HEAVY = `${LINE} stroke-width="3"`;
 const SOLID = `fill="${INK}" stroke="none"`;
+// a ring filled with the bar's colour, so a line behind it stops at its edge
+const KNOB = `fill="${themeVars.chromeDark}" stroke="${INK}" stroke-width="2"`;
 
 /** Each icon's SVG body, drawn in a 32 × 32 tile. */
 const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
@@ -65,6 +67,17 @@ const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
     <circle ${STROKE} cx="16" cy="16" r="11"/>
     <path ${STROKE} d="M12.5 13 A3.5 3.5 0 1 1 17.5 16.2 C16.5 16.8 16 17.6 16 19"/>
     <circle ${SOLID} cx="16" cy="22.5" r="1.6"/>`,
+  MENU: `
+    <path ${STROKE} d="M6 9 H26 M6 16 H26 M6 23 H26"/>`,
+  PROPERTIES: `
+    <path ${STROKE} d="M5 9 H27 M5 16 H27 M5 23 H27"/>
+    <circle ${KNOB} cx="12" cy="9" r="2.5"/>
+    <circle ${KNOB} cx="21" cy="16" r="2.5"/>
+    <circle ${KNOB} cx="10" cy="23" r="2.5"/>`,
+  LAYERS: `
+    <path ${STROKE} d="M16 5 L28 11 L16 17 L4 11 Z"/>
+    <path ${STROKE} d="M4 16 L16 22 L28 16"/>
+    <path ${STROKE} d="M4 21 L16 27 L28 21"/>`,
 };
 
 /** The app's tiles as one SVG group, each placed at its number's spot on the sheet. */
