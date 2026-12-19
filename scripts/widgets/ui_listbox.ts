@@ -182,6 +182,14 @@ export class ListBoxChangeEvent<
   }
 }
 
+// decorates a data-bound row as it is built; what it returns runs at every sync with the row's
+// current element
+type ItemDecorator<CTX extends IContextBase, IDTYPE extends string | number> = (
+  item: ListItem<CTX, IDTYPE>,
+  obj: unknown,
+  key: IDTYPE
+) => ((obj: unknown) => void) | void;
+
 /** Which axes a {@link ListBox} may be resized along via its corner grip. */
 export type ResizeAxes = "x" | "y" | "xy";
 
@@ -228,6 +236,8 @@ export class ListBox<
   private _listKey?: string;
   private _dataMode = false;
   private _syncingFromData = false;
+  private _decorate?: ItemDecorator<CTX, IDTYPE>;
+  private _refreshers = new Map<IDTYPE, (obj: unknown) => void>();
 
   /**
    * @deprecated Listen for the `"change"` DOM event instead, e.g.
@@ -319,6 +329,18 @@ export class ListBox<
   /** Fluent setter for {@link getItemName} (data-path-backed mode). */
   itemNames(cb: (obj: unknown, key: IDTYPE) => string): this {
     this.getItemName = cb;
+    return this;
+  }
+
+  /**
+   * Lets the app add to each row of a data-bound list, such as a swatch before the name. `cb`
+   * runs once for each row built, after its label. It may return a function, which runs after
+   * the active row is set and at every update from then on, with the row's current element, so
+   * the additions can follow changes to it. Rows already built are built again.
+   */
+  decorateItems(cb: ItemDecorator<CTX, IDTYPE>): this {
+    this._decorate = cb;
+    this._listKey = undefined;
     return this;
   }
 
@@ -605,6 +627,7 @@ export class ListBox<
     // make sure list reference hasn't changed
     if (this.lastListRef?.deref() === list && key === this._listKey) {
       this._syncActiveOnly(api, list);
+      this._refreshDecorations(api, list);
       return;
     }
     this.lastListRef = new WeakRef(list as WeakKey);
@@ -613,11 +636,26 @@ export class ListBox<
     this.clear();
     for (const obj of dataList.getIter(api, list)) {
       const id = dataList.getKey(api, list, obj) as IDTYPE;
-      this.addItem(this._labelFor(obj, id), id);
+      const item = this.addItem(this._labelFor(obj, id), id);
+      const refresh = this._decorate?.(item, obj, id);
+      if (refresh) {
+        this._refreshers.set(id, refresh);
+      }
     }
     this._listKey = key;
 
     this._syncActiveOnly(api, list);
+    this._refreshDecorations(api, list);
+  }
+
+  // by key, since an undo may put a different object back under the same one
+  private _refreshDecorations(api: typeof this.ctx.api, list: unknown) {
+    if (this._refreshers.size === 0 || this._dataList === undefined) {
+      return;
+    }
+    for (const obj of this._dataList.getIter(api, list)) {
+      this._refreshers.get(this._dataList.getKey(api, list, obj) as IDTYPE)?.(obj);
+    }
   }
 
   private _labelFor(obj: unknown, key: IDTYPE): string {
@@ -724,6 +762,7 @@ export class ListBox<
 
     item.remove();
     this.idmap.delete(item.listId);
+    this._refreshers.delete(item.listId);
     (this.items as any).remove(item);
   }
 

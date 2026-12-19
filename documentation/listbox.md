@@ -19,6 +19,7 @@ navigation (Up/Down), and can be resized by the user via a corner grip.
   - [The DataList contract](#the-datalist-contract)
   - [Active element sync](#active-element-sync)
   - [Item labels](#item-labels)
+  - [Row decoration](#row-decoration)
   - [Change detection: getVersion vs key diff](#change-detection-getversion-vs-key-diff)
   - [Undoable selection](#undoable-selection)
 - [XML pages](#xml-pages)
@@ -140,6 +141,29 @@ box.itemNames((obj, key) => `Object #${obj.id}`);
 // or: box.getItemName = (obj, key) => ...
 ```
 
+### Row decoration
+
+`decorateItems(cb)` lets an app add to each row of a data-bound list. `cb(item, obj, key)` runs
+once for each row built, after its label, and adds to the `ListItem`, which is a `RowFrame`. What
+it returns, if anything, runs at every update with the row's current element:
+
+```ts
+container.listbox("tools.brushes").decorateItems((item, brush) => {
+  const size = item.label("");
+  return (obj) => {
+    const text = `${(obj as Brush).radius} px`;
+    if (size.text !== text) {
+      size.text = text;
+    }
+  };
+});
+```
+
+- The returned function also runs once as the rows are built, after the active row is set, so it can
+  read `item.is_active`.
+- It runs often, so it should write only what changed.
+- A list that calls nothing looks as it did before. Rows added with `addItem` are not decorated.
+
 ### Change detection: getVersion vs key diff
 
 To avoid rebuilding the DOM every frame, the widget detects whether the list
@@ -220,6 +244,9 @@ class ListBox<CTX, IDTYPE = string | number> extends Container<CTX> {
   // data-api binding
   getItemName?: (obj: unknown, key: IDTYPE) => string;
   itemNames(cb): this;
+  decorateItems(
+    cb: (item: ListItem, obj: unknown, key: IDTYPE) => ((obj: unknown) => void) | void
+  ): this;
   useActiveUndo: boolean; // default false
 
   // resize

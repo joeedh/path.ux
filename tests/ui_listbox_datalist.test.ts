@@ -238,6 +238,49 @@ test("clears items when the bound list ceases to exist", () => {
   expect(box.items.length).toBe(0);
 });
 
+test("decorateItems adds to each row and follows its element", () => {
+  const fx = buildFixture(true);
+  fx.setActiveId(1);
+  const box = makeBox(fx.ctx);
+  let built = 0;
+  const seen = new Map<unknown, string>();
+  box.decorateItems((item, obj, key) => {
+    built++;
+    expect((obj as Item).id).toBe(key);
+    expect(item.textLabel).toBeDefined();
+    return (now) => seen.set(key, `${(now as Item).name}${item.is_active ? "*" : ""}`);
+  });
+  box._syncFromDataList();
+  expect(built).toBe(3);
+  expect([...seen.values()]).toEqual(["a", "b*", "c"]);
+
+  // a change that leaves the rows alone reaches the returned function, and so does a new object
+  fx.arr[0].name = "renamed";
+  fx.arr[2] = new Item(2, "replaced");
+  box._syncFromDataList();
+  expect(built).toBe(3);
+  expect([...seen.values()]).toEqual(["renamed", "b*", "replaced"]);
+
+  // a removed row is heard from no more
+  fx.arr.splice(0, 1);
+  fx.bump();
+  seen.clear();
+  box._syncFromDataList();
+  expect([...seen.keys()]).toEqual([1, 2]);
+});
+
+test("decorateItems on a built list builds its rows again", () => {
+  const fx = buildFixture(true);
+  const box = makeBox(fx.ctx);
+  box._syncFromDataList();
+  let built = 0;
+  box.decorateItems(() => void built++);
+  box._syncFromDataList();
+  expect(built).toBe(3);
+  box._syncFromDataList();
+  expect(built).toBe(3);
+});
+
 test("repopulates when a vanished list reappears as the same object", () => {
   const fx = buildFixture(true);
   const box = makeBox(fx.ctx);
