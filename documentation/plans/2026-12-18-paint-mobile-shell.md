@@ -297,7 +297,7 @@ Status: **done** (library 51d72a04; paint in the commit after it, 32c7ecf1).
 
 ### Stage 10. The marking menu (L5, design Q9)
 
-Status: **done** (library bd147cd9; paint in the commit after it, "Touch shell stage 10").
+Status: **done** (library bd147cd9; paint in the commit after it, 0ab4506e).
 
 - Five fixed slots on the tool tile (Draw, Select, Rectangle, Ellipse, Line), opened by a 250 ms
   hold or a 12 px move; a tap opens the picker. The snapshot is rebuilt while closed, from
@@ -334,9 +334,15 @@ Status: **done** (library bd147cd9; paint in the commit after it, "Touch shell s
 
 ### Stage 11. File names (L6, design Q11)
 
-Status: todo. L6 approved.
+Status: **done** (library 377344c7; paint in the commit after it, "Touch shell stage 11").
 
 - Tests: vitest with a stubbed download and a stubbed `showSaveFilePicker`, each given the name.
+  phone_files.spec.ts saves from the command sheet with no picker, as Android has none.
+- NW.js and Electron already read `defaultPath`, so their save dialogs now start with the name
+  too. L6 names only the web.
+- Export PNG still offers "untitled.png". L6 covers the document's file and not the export.
+- UX model: nothing to read for it and nothing shaped. A file's name is outside the model, which
+  holds a save as an effect `outside` the document.
 
 ### Stage 12. The Android check and the record
 

@@ -416,6 +416,7 @@ Filled in as the work goes.
 | L3: `CommandSheet`, an app's commands as a list for a finger, with notes, refusals, search, group chips and pins                                                                                                  | scripts/menu/command_sheet.ts, command_row.ts                            | 5d49f0c1, 4adda874                 |
 | L4: the back stack. With `cconst.backCloses` on, Back closes the topmost popup, slider panel or sheet; `pushBackEntry` adds anything else. Off by default                                                         | scripts/screen/back_stack.ts, FrameManager_popup.ts, sheet_area.ts       | 51d72a04                           |
 | L5: `MarkingMenu` and `MarkingMenuOp`, a fan of commands around a button for a hold or a drag; a tap still does what the button does                                                                              | scripts/menu/marking_menu.ts, core/theme.ts                              | bd147cd9                           |
+| L6: a save offers the remembered file's name: the download's name, the save picker's `suggestedName`, and the dialog's default under NW.js and Electron                                                           | scripts/simple/app_ops.ts, scripts/platforms/web/web_api.ts              | 377344c7                           |
 
 ### Library faults seen and left
 
