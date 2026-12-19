@@ -47,4 +47,25 @@ describe("clampPopup", () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(popup.style.left).toBe("40px");
   });
+
+  test("does not count what a clipping element hides", async () => {
+    const popup = UIBase.createElement("container-x") as UIBase;
+    place(popup, 40, 40, 300, 300);
+    popup.style.left = "40px";
+    popup.style.top = "40px";
+    const frame = document.createElement("div");
+    frame.style.overflow = "hidden";
+    place(frame, 40, 40, 300, 300);
+    // a scrolled grid far taller than its frame
+    const rows = document.createElement("div");
+    place(rows, 40, 40, 300, 5000);
+    frame.appendChild(rows);
+    popup.shadow.appendChild(frame);
+    // computed style is read only for an attached element
+    document.body.appendChild(popup);
+    clampPopup(screen, popup, 1);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(popup.style.top).toBe("40px");
+    popup.remove();
+  });
 });

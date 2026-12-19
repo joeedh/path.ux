@@ -44,14 +44,18 @@ export function removePopup(screen: Screen, popup: UIBase) {
   }
 }
 
-/**
- * Waits `popupDelay` milliseconds for the popup to lay out, then moves it fully inside
- * the window if it hangs past an edge. The popup is parked at `ZIndexes.measuring`
- * until its rect can be read, so the unclamped frame is never shown.
- */
+const CLIPPING = new Set(["hidden", "clip", "auto", "scroll"]);
+
+/** Whether `el` cuts off what overflows it, so nothing inside draws past its box. */
+function clips(el: Element) {
+  const style = getComputedStyle(el);
+  return [style.overflow, style.overflowX, style.overflowY].some((v) => CLIPPING.has(v));
+}
+
 /**
  * The box `popup` draws over: its own and that of everything in it, through shadow roots. A
- * popup container need not grow to what it holds, as with a menu inside one.
+ * popup container need not grow to what it holds, as with a menu inside one. Content an element
+ * clips is not counted, as with a scrolled list taller than its frame.
  */
 function contentRect(popup: UIBase): DOMRect | undefined {
   const own = popup.getClientRects()[0];
@@ -68,19 +72,29 @@ function contentRect(popup: UIBase): DOMRect | undefined {
         right = Math.max(right, r.right);
         bottom = Math.max(bottom, r.bottom);
       }
+      if (clips(el)) {
+        continue;
+      }
       visit(el);
       if (el.shadowRoot) {
         visit(el.shadowRoot);
       }
     }
   };
-  visit(popup);
-  if (popup.shadowRoot) {
-    visit(popup.shadowRoot);
+  if (!clips(popup)) {
+    visit(popup);
+    if (popup.shadowRoot) {
+      visit(popup.shadowRoot);
+    }
   }
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
+/**
+ * Waits `popupDelay` milliseconds for the popup to lay out, then moves it fully inside
+ * the window if it hangs past an edge. The popup is parked at `ZIndexes.measuring`
+ * until its rect can be read, so the unclamped frame is never shown.
+ */
 export function clampPopup(screen: Screen, popup: UIBase, popupDelay: number) {
   const z = popup.style["zIndex"];
 

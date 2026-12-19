@@ -691,6 +691,9 @@ Expected ID, not COMMA`.
   does not size it. So the clamp saw nothing to move.
 - **Fix.** `clampPopup` measures the popup's contents, through shadow roots, and moves the popup
   by how far they run over.
+- **Follow-up.** Counting every descendant moved the asset gallery's popup thousands of pixels up:
+  its virtualized grid is far taller than the frame that clips it. The walk now stops at any
+  element whose overflow is not `visible`, and so counts only what can be seen.
 
 ## A bound icon check that a key or `click()` toggles keeps its old value
 
