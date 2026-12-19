@@ -265,6 +265,13 @@ name, tooltip and value type:
 `tool(toolpath, …)` and `menu()` bind a _tool_ path rather than a data path — see
 [toolsystem.md](toolsystem.md) and [menus.md](menus.md).
 
+`tool()` with `PackFlags.USE_ICONS` draws an icon button when the tool's definition has an
+icon. The object form's `icon` gives it one, or replaces the tool's own:
+
+```ts
+container.tool("layer.duplicate()", { packflag: PackFlags.USE_ICONS, icon: Icons.DUPLICATE });
+```
+
 ### Tool buttons follow `canRun`
 
 A button built by `tool()` is disabled while its command's `canRun` refuses, and its

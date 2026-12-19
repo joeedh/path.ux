@@ -126,6 +126,8 @@ export interface ToolButtonArgs {
    * which was written to run at a click rather than at every check.
    */
   followCanRun?: boolean;
+  /** The icon a `PackFlags.USE_ICONS` button draws, in place of the tool's own or where it has none. */
+  icon?: number;
 }
 
 export function toolImpl<CTX extends IContextBase, SELF extends string>(
@@ -138,6 +140,7 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
   let cls: typeof ToolOp | undefined;
   let packflag: number;
   let follow: boolean | undefined;
+  let icon: number | undefined;
 
   if (typeof packflag_or_args === "object") {
     const args = packflag_or_args;
@@ -146,6 +149,7 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
     createCb = args.createCb;
     label = args.label;
     follow = args.followCanRun;
+    icon = args.icon;
   } else {
     packflag = packflag_or_args ?? 0;
   }
@@ -236,10 +240,11 @@ export function toolImpl<CTX extends IContextBase, SELF extends string>(
 
   let ret: IconButton<CTX> | Button<CTX>;
 
-  if (def.icon !== undefined && packflag & PackFlags.USE_ICONS) {
+  icon ??= def.icon;
+  if (icon !== undefined && packflag & PackFlags.USE_ICONS) {
     label = label === undefined ? tooltip : label;
 
-    const check = self.iconbutton(def.icon ?? -1, label, cb);
+    const check = self.iconbutton(icon, label, cb);
 
     check.iconsheet = iconSheetFromPackFlag(packflag);
     check.packflag |= packflag;

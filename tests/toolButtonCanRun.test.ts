@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { Container } from "../scripts/core/ui";
+import { iconmanager, PackFlags } from "../scripts/core/ui_base";
 import { UIBase } from "../scripts/core/ui_base";
 import "../scripts/core/ui_containers";
 import "../scripts/widgets/ui_widgets";
@@ -810,5 +811,33 @@ describe("a connected tool() button is asked again at the notification flush", (
     expect(button.disabled).toBe(false);
     button.update();
     expect(button.disabled).toBe(true);
+  });
+});
+
+describe("a tool() button's icon", () => {
+  beforeAll(() => {
+    // no icon sheet loads in this environment, so each gets a stand-in image
+    const sheets = (iconmanager as unknown as { iconsheets: { image: unknown }[] }).iconsheets;
+    for (const sheet of sheets) {
+      sheet.image ||= { src: "" };
+    }
+  });
+
+  test("the object form's icon draws an icon button for a tool with none", () => {
+    const button = container(makeCtx()).tool("can_run_test.gated()", {
+      packflag: PackFlags.USE_ICONS,
+      icon    : 7,
+    })!;
+    expect(button.tagName.toLowerCase()).toMatch(/^iconbutton-x/);
+    expect((button as unknown as { icon: number }).icon).toBe(7);
+    // the button still follows canRun
+    state.answer = false;
+    button.update();
+    expect(button.disabled).toBe(true);
+  });
+
+  test("without an icon, a tool with none draws a text button", () => {
+    const button = container(makeCtx()).tool("can_run_test.gated()", PackFlags.USE_ICONS)!;
+    expect(button.tagName.toLowerCase()).toMatch(/^button-x/);
   });
 });
