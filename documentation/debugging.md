@@ -712,3 +712,14 @@ Expected ID, not COMMA`.
   second one, and resolved `tools.mode =`. The desktop never met it: `prop()` turns undo off for
   a `noUndo` path, and the icon strips it builds inherit that.
 - **Fix.** The cut steps back over a second `=` (path-controller, controller_ops.ts).
+
+## A scroll that starts on a menu button scrolls, and opens the menu too
+
+- **Symptom.** On a phone, a finger dragged up from a `DropBox` scrolls its column, and the menu
+  opens under it as well.
+- **Cause.** `ButtonEventBase` ran `_onpress` on `pointerdown`, and a `DropBox` opens its menu
+  in `_onpress`. The press's `on_pointercancel` (L7) arrives once the browser takes the scroll,
+  which is after the menu is open.
+- **Fix.** A finger's press only arms the button. `_onpress` runs at the release, and a
+  cancelled press clears the arm. A mouse still acts on the press. A subclass that waits for the
+  release itself (`VectorPopupButton._touchPress`) reads `_pressOnRelease`.

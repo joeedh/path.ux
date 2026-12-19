@@ -160,6 +160,18 @@ Status: **done** (library a1f72698 with submodule 42b35fb; the probe in the comm
   either shell, and drops the click the browser sends after. The tap fix is the design's rule "a
   press arms, a release acts", so it is listed under L7; the owner may want to look at it.
 - `IconButton` still takes a scroll that starts on it; it is left for a stage that needs it.
+- Follow-up (L7, L7FIX), found on the owner's Android phone: a scroll that started on a
+  `DropBox` scrolled, but its menu opened anyway. `ButtonEventBase` ran `_onpress` on
+  `pointerdown`, and a `DropBox` opens its menu there, so the cancel came too late. A finger's
+  press now only arms, `_onpress` runs at its release, and a cancelled press runs nothing; a
+  mouse still acts on the press.
+  - Covered with it: `VectorPopupButton`, which shares the path, opens its touch panel at that
+    release. The electron and nwjs `DropBox._onpress` overrides are called the same way.
+  - Not on this path: `IconButton._onpress` runs only from `click()` (the keyboard), and the
+    menu wrangler's two calls come from a key and from a pointer moving across a menu bar while
+    a menu is already open.
+  - Pinned in phone_probes.spec.ts (a drag from a menu button opens nothing, a tap opens it, a
+    mouse opens it at the press) and tests/buttonPressArms.test.ts.
 - playwright/paint/phone_probes.spec.ts pins both, in the chromium and Mobile Chrome projects.
 
 - Why: the sheets and the context row are full of library buttons. `Button` takes a modal on

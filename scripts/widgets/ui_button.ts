@@ -24,6 +24,10 @@ export class ButtonEventBase<
   _onpress: ((self: unknown) => void) | undefined;
   /** Set when a touch release ran `onclick`, so the click the browser sends after it is dropped. */
   _releaseActed = false;
+  /** Set by a finger's press: `_onpress` waits for its release, and a cancelled press runs nothing. */
+  _pressArmed = false;
+  /** True while a release runs `_onpress`, for a subclass that also waits for one itself. */
+  _pressOnRelease = false;
 
   constructor() {
     super();
@@ -49,6 +53,10 @@ export class ButtonEventBase<
 
   bindEvents() {
     const depress = (e?: Event) => {
+      // only a release acts on an armed press; anything else that ends it drops it
+      const armed = this._pressArmed && e?.type === "pointerup";
+      this._pressArmed = false;
+
       if (this._auto_depress) {
         this._pressed = false;
 
@@ -81,6 +89,15 @@ export class ButtonEventBase<
         this.onclick(e as unknown as PointerEvent);
       }
 
+      if (armed && this._onpress && !this.disabled) {
+        this._pressOnRelease = true;
+        try {
+          this._onpress(this);
+        } finally {
+          this._pressOnRelease = false;
+        }
+      }
+
       this.undoBreakPoint();
     };
 
@@ -105,6 +122,7 @@ export class ButtonEventBase<
 
           // a cancelled press ends drawn released, and does not click
           on_pointercancel() {
+            this2._pressArmed = false;
             this2.popModal();
             this2._pressed = false;
             this2._redraw();
@@ -136,7 +154,10 @@ export class ButtonEventBase<
 
       this._pressed = true;
 
-      if (this._onpress) {
+      // a mouse acts on the press; a finger arms it, so one that moves off to scroll does nothing
+      if (e.pointerType !== "mouse") {
+        this._pressArmed = true;
+      } else if (this._onpress) {
         this._onpress(this);
       }
 

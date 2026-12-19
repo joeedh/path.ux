@@ -93,8 +93,8 @@ export class VectorPopupButton<CTX extends IContextBase = IContextBase> extends 
 
   // for a finger a press only arms the button; the release over it opens the slider panel
   _touchPress(e: unknown) {
-    if (e !== this) {
-      // the keyboard, through click()
+    if (e !== this || this._pressOnRelease) {
+      // the keyboard through click(), or a finger's release
       this._openTouchPanel();
       return;
     }
