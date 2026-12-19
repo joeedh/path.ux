@@ -52,7 +52,7 @@ export default defineConfig({
       name     : "Mobile Chrome",
       use      : { ...devices["Pixel 5"] },
       testMatch:
-        /paint[\\/](pinch|help_picker|tabs|slider_popup|phone_probes|phone_shell|phone_sheets|phone_tools)\.spec\.ts/,
+        /paint[\\/](pinch|help_picker|tabs|slider_popup|phone_probes|phone_shell|phone_sheets|phone_tools|phone_actions)\.spec\.ts/,
     },
     // {
     //   name: 'Mobile Safari',

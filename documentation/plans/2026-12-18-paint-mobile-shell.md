@@ -197,7 +197,7 @@ section 9 of the implementation plan, and neither changes how another app looks 
 
 ### Stage 7. The selection's action bar and its full set
 
-Status: todo.
+Status: **done** (the commit after 5d49f0c1, "Touch shell stage 7").
 
 - With shapes selected, the context row shows the target and Duplicate, Raise, Lower, Delete,
   More, as tool buttons.
@@ -208,6 +208,28 @@ Status: todo.
 - Tests: `phone_actions.spec.ts`: a touch box selection shows the bar; each command runs, undoes
   and redoes; a nudge moves 1 px; a press outside More closes it and paints nothing.
   `pnpm run test:tracked`.
+- Order: L3 landed first (0b932167 and 5d49f0c1), since More shows the same rows as stage 8's
+  command sheet. Writing More's rows apart would have meant writing them twice.
+- Code: `ShapeActions` (editors/phone/shape_actions.ts) is the bar and its More popup, and
+  `openBottomPopup` (bottom_popup.ts) is the popup's frame, which stage 8 uses too.
+  `selectionRows` and `COMMAND_LOOKS` (core/commands.ts) give More its rows and icons.
+- A command in More closes the list, since Cut, Delete and Select None end the selection the list
+  is about. A nudge leaves it open, to be pressed again.
+- More shows no pin stars yet, where the mockup does; they arrive with the pins in stage 8.
+- More never gets less than 320 px. Under shapes lower than that it covers their foot.
+- `phone_sheets.spec.ts`, "a closed sheet keeps its tab and its scroll", failed 9 runs of 10 on
+  716b5727 as well: it scrolled before the tab's fields had settled. It waits for them now.
+- UX model, read: `paint.distinct-names`, `paint.tooltip-names-hotkey`,
+  `house.controls-follow-commands`, `house.min-target` and `paint.refusal-text`.
+  - `paint.distinct-names` shaped the design twice. The tools behind Raise and Lower, and behind
+    the four nudges, share one description each, so every button got its own. "All" and "None"
+    read as nothing without their group's title, so More says "Select All" and "Select None".
+  - `house.controls-follow-commands` and `house.min-target` ask for what the tiles already did:
+    dim tiles that follow `canRun`, and targets of 44 px or more.
+  - Not seen by the model: More and Edit in Properties run plain callbacks and carry no tool tag.
+    Every other control here carries its toolpath.
+  - No rule says that a popup should leave what it acts on in view. The spec measures it.
+  - The checker reads the desktop app, so it cannot check any of this.
 
 ### Stage 8. The command sheet, and every command reachable
 
@@ -270,7 +292,7 @@ Status: todo.
 ## Order
 
 - 1 first. 2 and 3 in either order; 4 needs both. 5, 6 and 7 follow 4 in that order.
-- 8 after 7, so the route test passes with no exceptions.
+- 8 after 7, so the route test passes with no exceptions. Its library half, L3, came before 7.
 - 9 after 5, since sheets join the stack; 10 after 6, since it uses the tool tile (PT13); 11 after 4. Each waits on the owner.
 - 12 last.
 

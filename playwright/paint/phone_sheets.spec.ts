@@ -321,8 +321,16 @@ test("a closed sheet keeps its tab and its scroll", async ({ page }) => {
   // the Tool tab is longer than the half-height sheet, so it scrolls
   await tapBox(page, (await deep(page, "tab", "Tool"))!);
   expect(await deep(page, "scroller")).toBeDefined();
-  await page.evaluate(() => {
-    (window as unknown as { __found: Element }).__found.scrollTop = 60;
+  // the tab's fields settle to their heights over a few frames, and the browser keeps what is in
+  // view in place by moving the scroll when they do
+  await page.evaluate(async () => {
+    const scroller = (window as unknown as { __found: Element }).__found;
+    for (let height = -1, same = 0; same < 10;) {
+      same = scroller.scrollHeight === height ? same + 1 : 0;
+      height = scroller.scrollHeight;
+      await new Promise((done) => requestAnimationFrame(done));
+    }
+    scroller.scrollTop = 60;
   });
   await tap(page, sheetTile(page, "properties"));
   await tap(page, sheetTile(page, "properties"));

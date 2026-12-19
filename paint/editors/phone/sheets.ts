@@ -18,6 +18,7 @@ import { LayersEditor } from "../layers/layers_editor";
 import { LAYER_COMMANDS } from "../layers/layer_commands";
 import { RasterLayer } from "../../model/layer";
 import type { PaintDocument } from "../../model/document";
+import { addGrip } from "./bottom_popup";
 import { barButton, phoneTile, syncTile, type PhoneTile } from "./tile";
 
 // the Properties and Layers sheets: the desktop's own editors, risen from the bottom edge
@@ -167,16 +168,7 @@ export class PhoneSheets {
     const px = (key: string) => `${host.getDefault(key) as number}px`;
     const head = sarea.sheet.head;
 
-    const grip = head.row();
-    grip.noMarginsOrPadding();
-    Object.assign(grip.style, {
-      width       : px("GripWidth"),
-      height      : px("GripHeight"),
-      minHeight   : px("GripHeight"),
-      margin      : `${px("GripMargin")} auto 0px auto`,
-      borderRadius: px("GripHeight"),
-      background  : host.getDefault("GripColor") as string,
-    });
+    addGrip(head, host);
 
     const row = head.row();
     row.noMarginsOrPadding();

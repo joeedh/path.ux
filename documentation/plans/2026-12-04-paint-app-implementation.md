@@ -412,9 +412,12 @@ Filled in as the work goes.
 | Enum selector write (stage 6.6, a fault): an undoable write to `path == value` resolved `path =` and failed to parse, since `DataPathSetOp.create` cut the selector at the second `=`                             | path-controller/controller/controller_ops.ts                             | submodule ed2ec8c, parent 444eaeb4 |
 | Compact slider trigger (before stage 7 of the touch shell, opt-in): `trigger-look="compact"` on a touch slider narrows its value box and drops the ruler mark, for a crowded row                                  | widgets/numslider/trigger.ts, touch_host.ts                              | c2851eb3                           |
 | `ListBox.decorateItems` (before stage 7, opt-in): an app adds to the rows of a data-bound list, and what it adds follows the row's element                                                                        | widgets/ui_listbox.ts                                                    | 716b5727                           |
+| L3 (before stage 7 of the touch shell): `readTemplateRow`, one reader for a menu template's toolpath rows, which `createMenu` and the UX model's adapter now both use; no change of behaviour                     | scripts/menu/template_row.ts, menu_ops.ts, scripts/uxadapter/menus.ts    | 0b932167                           |
+| L3: `CommandSheet`, an app's commands as a list for a finger, with notes, refusals, search, group chips and pins                                                                                                  | scripts/menu/command_sheet.ts, command_row.ts                            | 5d49f0c1                           |
 
 ### Library faults seen and left
 
+- `IconButton` writes its border width with no unit (scripts/widgets/ui_widgets.ts, `setCSS`), which CSS drops, so no theme value gives an icon button a border. A width written as `"1px"` is read back as the number 1. The fix would draw a border in every app whose theme sets a width. Left for the owner; the phone's nudge buttons are framed by the row around them.
 - A hotkey bound with `"meta"` never matches (scripts/path-controller/util/simple_events.ts:994). The app binds none.
 - The library's undoable set op reports no memory to the undo stack.
 - `AppState.saveFileSync` and `loadFileSync` ignore `saveFilesInJSON` unless the caller passes `useJSON`, because `_makeFileArgs` fills in `false`. Loading no longer depends on it. Saving through the file ops passes the flag, and a direct `saveFileSync` call still writes binary.

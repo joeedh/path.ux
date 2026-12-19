@@ -31,6 +31,15 @@ export const PaintIcons = {
   CHEVRON_UP    : 56,
   CHEVRON_DOWN  : 57,
   CLOSE         : 58,
+  // the commands of the phone's lists
+  CUT           : 59,
+  COPY          : 60,
+  PASTE         : 61,
+  DELETE        : 62,
+  SELECT_ALL    : 63,
+  SELECT_NONE   : 64,
+  ARROW_LEFT    : 65,
+  ARROW_RIGHT   : 66,
 } as const;
 
 /**

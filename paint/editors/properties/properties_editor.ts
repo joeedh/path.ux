@@ -14,6 +14,9 @@ import { getToolMode } from "../../toolmodes/toolmode";
 import "../../toolmodes/paint_mode";
 import "../../toolmodes/shape_mode";
 
+/** The editor's tabs, by the names they show. */
+export type PropertiesTab = "Tool" | "Document";
+
 /**
  * The Properties editor: a Tool tab built by the active tool mode, and a Document tab. The
  * Tool tab is rebuilt when the mode changes, so a mode's controls exist only in that mode.
@@ -26,6 +29,10 @@ paint.PropertiesEditor {
 
   private _toolTab: Container<CTX> | undefined;
   private _tabs: { maxExtent: number | undefined } | undefined;
+  // opens each tab, once the tabs are built
+  private _openTab: Record<PropertiesTab, () => void> | undefined;
+  // a tab asked for before the tabs were built
+  private _wantedTab: PropertiesTab | undefined;
   private _mode: number | undefined;
 
   static define() {
@@ -59,6 +66,21 @@ paint.PropertiesEditor {
     doc.prop("doc.width");
     doc.prop("doc.height");
     doc.prop("doc.background");
+
+    const tool = this._toolTab as typeof doc;
+    this._openTab = {
+      Tool    : () => tabs.setActive(tool),
+      Document: () => tabs.setActive(doc),
+    };
+    if (this._wantedTab) {
+      this.showTab(this._wantedTab);
+    }
+  }
+
+  /** Opens the tab `name`. */
+  showTab(name: PropertiesTab) {
+    this._wantedTab = this._openTab ? undefined : name;
+    this._openTab?.[name]();
   }
 
   update() {

@@ -15,6 +15,7 @@ import { ToolPaths } from "../../core/toolpaths";
 import { PHONE_BAR_FLAGS } from "./top_bar";
 import { phoneTile, syncTile, type PhoneTile } from "./tile";
 import { PhoneSheets, type SheetHost, type SheetName } from "./sheets";
+import { ShapeActions, type ActionsHost } from "./shape_actions";
 import { SHAPE_TOOLS, ToolPicker, type PickerHost } from "./tool_picker";
 import { ModeControls } from "../../toolmodes/mode_controls";
 import { getToolMode } from "../../toolmodes/toolmode";
@@ -23,7 +24,7 @@ import { ToolModes } from "../../model/toolsettings";
 
 /**
  * The phone's main bar, along the bottom edge: the context row, which holds what the next press
- * on the canvas will use, over the tiles for the tool, the Properties and Layers sheets, and
+ * on the canvas will use or what to do with the selected shapes, over the tiles for the tool, the Properties and Layers sheets, and
  * Undo and Redo.
  */
 export class PhoneMainBar<CTX extends IContextBase = IContextBase> extends simple.Editor<CTX> {
@@ -40,6 +41,8 @@ paint.PhoneMainBar {
   private _sheets: PhoneSheets | undefined;
   private _picker: ToolPicker | undefined;
   private _toolTile: PhoneTile<CTX> | undefined;
+  private _actions: ShapeActions | undefined;
+  private _actionRow: Container<CTX> | undefined;
   private _context = new ModeControls(
     (row, mode) => mode.buildContextRow(row),
     (row, mode) => mode.updateContextRow(row)
@@ -129,11 +132,23 @@ paint.PhoneMainBar {
       background: this.getDefault("ContextRowBG") as string,
       overflow  : "hidden",
     });
+    const fill = (row: Container<CTX>, gap: string) => {
+      row.noMarginsOrPadding();
+      Object.assign(row.style, { width: "100%", height: "100%", alignItems: "center", gap });
+      return row;
+    };
+    const controls = fill(context.row(), px("ContextRowGap"));
     // the modes build into the row with no sight of the bar's style class, so it hands them these
     for (const key of ["ContextSwatchWidth", "ContextSwatchHeight"]) {
-      context.overrideDefault(key, this.getDefault(key));
+      controls.overrideDefault(key, this.getDefault(key));
     }
-    this._context.attach(context as unknown as Container<ContextLike>, this._paintTools()?.mode);
+    this._context.attach(controls as unknown as Container<ContextLike>, this._paintTools()?.mode);
+    this._actionRow = fill(context.row(), "0px");
+    this._actions = new ShapeActions(
+      this as unknown as ActionsHost,
+      this._actionRow as unknown as Container
+    );
+    this._showActions();
 
     const bar = (this.bar = con.row());
     bar.noMarginsOrPadding();
@@ -229,6 +244,8 @@ paint.PhoneMainBar {
     super.update();
     const tools = this._paintTools();
     this._context.update(tools?.mode);
+    this._showActions();
+    this._actions?.update();
     this._syncToolTile();
     this._picker?.update();
     const open = this._sheets?.open;
@@ -240,6 +257,17 @@ paint.PhoneMainBar {
       syncTile(tile, selected);
     }
     this._sheets?.update();
+  }
+
+  // the action bar takes the context row's place while shapes are selected
+  private _showActions() {
+    const controls = this._context.container;
+    const actions = this._actionRow;
+    if (controls && actions) {
+      const active = !!this._actions?.active;
+      controls.style.display = active ? "none" : "flex";
+      actions.style.display = active ? "flex" : "none";
+    }
   }
 
   // the tool settings, once the bar has a paint context

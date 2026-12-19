@@ -1,5 +1,6 @@
 import { Menu, type MenuTemplate } from "path.ux";
 
+import { PaintIcons } from "./icon_ids";
 import { ToolPaths } from "./toolpaths";
 
 // the main menu as data, which the desktop menu bar and the touch shell's command lists both
@@ -66,3 +67,36 @@ export const COMMAND_GROUPS: readonly CommandGroup[] = [
     ],
   },
 ];
+
+/** What the phone's command lists show for a command beside its row. */
+export interface CommandLook {
+  readonly icon: number;
+  /** The name where no group title stands over the row. */
+  readonly label?: string;
+}
+
+/**
+ * The icon of each command, by toolpath. A side table, as the rows stay strings, which the menu
+ * bar and the UX model read.
+ */
+export const COMMAND_LOOKS: Readonly<Record<string, CommandLook | undefined>> = {
+  [ToolPaths.SHAPE_CUT]        : { icon: PaintIcons.CUT },
+  [ToolPaths.SHAPE_COPY]       : { icon: PaintIcons.COPY },
+  [ToolPaths.SHAPE_PASTE]      : { icon: PaintIcons.PASTE },
+  [ToolPaths.SHAPE_DUPLICATE]  : { icon: PaintIcons.DUPLICATE },
+  [ToolPaths.SHAPE_DELETE]     : { icon: PaintIcons.DELETE },
+  [ToolPaths.SHAPE_RAISE]      : { icon: PaintIcons.ARROW_UP },
+  [ToolPaths.SHAPE_LOWER]      : { icon: PaintIcons.ARROW_DOWN },
+  [ToolPaths.SHAPE_SELECT_ALL] : { icon: PaintIcons.SELECT_ALL, label: "Select All" },
+  [ToolPaths.SHAPE_SELECT_NONE]: { icon: PaintIcons.SELECT_NONE, label: "Select None" },
+};
+
+/** The menu rows that act on the shape selection: Edit after Undo and Redo, then Select. */
+export function selectionRows(): MenuTemplate {
+  const rowsOf = (name: string) => COMMAND_GROUPS.find((group) => group.name === name)!.rows;
+  const history = [ToolPaths.UNDO, ToolPaths.REDO];
+  const edit = rowsOf("Edit").filter(
+    (row) => !history.some((path) => typeof row === "string" && row.startsWith(path))
+  );
+  return [...edit, ...rowsOf("Select")];
+}

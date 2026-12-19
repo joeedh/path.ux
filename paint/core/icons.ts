@@ -98,6 +98,27 @@ const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
     <path ${STROKE} d="M7 12 L16 21 L25 12"/>`,
   CLOSE: `
     <path ${STROKE} d="M8 8 L24 24 M24 8 L8 24"/>`,
+  CUT: `
+    <circle ${STROKE} cx="9" cy="24" r="3.5"/>
+    <circle ${STROKE} cx="23" cy="24" r="3.5"/>
+    <path ${STROKE} d="M11 21 L22 5 M21 21 L10 5"/>`,
+  COPY: `
+    <path ${STROKE} d="M8 21 H6.5 A1.5 1.5 0 0 1 5 19.5 V6.5 A1.5 1.5 0 0 1 6.5 5 H20"/>
+    <rect ${STROKE} x="11" y="10" width="16" height="17" rx="1.5"/>`,
+  PASTE: `
+    <path ${STROKE} d="M12 7 H8.5 A1.5 1.5 0 0 0 7 8.5 V25.5 A1.5 1.5 0 0 0 8.5 27 H23.5 A1.5 1.5 0 0 0 25 25.5 V8.5 A1.5 1.5 0 0 0 23.5 7 H20"/>
+    <rect ${STROKE} x="12" y="4.5" width="8" height="5" rx="1"/>`,
+  DELETE: `
+    <path ${STROKE} d="M5 8 H27 M12 8 V5 H20 V8 M8 8 L9.5 27 H22.5 L24 8"/>`,
+  SELECT_ALL: `
+    <rect ${STROKE} x="5" y="5" width="22" height="22" rx="1.5" stroke-dasharray="4.5 4"/>
+    <rect ${SOLID} x="11" y="11" width="10" height="10"/>`,
+  SELECT_NONE: `
+    <rect ${STROKE} x="5" y="5" width="22" height="22" rx="1.5" stroke-dasharray="4.5 4"/>`,
+  ARROW_LEFT: `
+    <path ${STROKE} d="M27 16 H6 M14 8 L6 16 L14 24"/>`,
+  ARROW_RIGHT: `
+    <path ${STROKE} d="M5 16 H26 M18 8 L26 16 L18 24"/>`,
 };
 
 /** The app's tiles as one SVG group, each placed at its number's spot on the sheet. */
