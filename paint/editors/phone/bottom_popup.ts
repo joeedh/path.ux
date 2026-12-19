@@ -28,14 +28,16 @@ export function addGrip(head: Container, host: UIBase) {
 
 /**
  * Opens a popup across the bottom of the screen under a head with `title` and a close button. It
- * is as high as what it holds, up to the page y that `top` gives. A press outside closes it and
+ * is as high as what it holds, up to the page y that `top` gives; with `modal` it always reaches
+ * that high and dims what is behind it. The keyboard pushes it up. A press outside closes it and
  * goes no further, so it never paints. `host` is the bar that opens it, whose `phonebar` theme
  * values it is drawn with.
  */
 export function openBottomPopup(
   host: UIBase,
   title: string,
-  top: () => number
+  top: () => number,
+  modal = false
 ): BottomPopup | undefined {
   const screen = host.getScreen();
   if (!screen) {
@@ -50,13 +52,20 @@ export function openBottomPopup(
   popup.noMarginsOrPadding();
   popup.swallowOutsidePress();
 
+  const view = window.visualViewport;
   const place = () => {
-    popup.style.maxHeight = `${Math.max(window.innerHeight - top(), 0)}px`;
+    // the page keeps its height under the keyboard, which only the visual viewport leaves out
+    const foot = Math.min(window.innerHeight, view ? view.offsetTop + view.height : Infinity);
+    const room = `${Math.max(foot - top(), 0)}px`;
+    popup.style.bottom = `${window.innerHeight - foot}px`;
+    popup.style.maxHeight = room;
+    if (modal) {
+      popup.style.height = room;
+    }
   };
   Object.assign(popup.style, {
     top          : "",
     left         : "0px",
-    bottom       : "0px",
     width        : "100%",
     display      : "flex",
     flexDirection: "column",
@@ -64,6 +73,7 @@ export function openBottomPopup(
   place();
   // raw-listener: the keyboard and a rotation change the room, which no widget event reports
   window.addEventListener("resize", place);
+  view?.addEventListener("resize", place);
 
   const box = popup.col();
   box.noMarginsOrPadding();
@@ -71,10 +81,11 @@ export function openBottomPopup(
   Object.assign(box.style, {
     width       : "100%",
     minHeight   : "0px",
+    flex        : "1 1 auto",
     boxSizing   : "border-box",
     borderTop   : `1px solid ${host.getDefault("border-color") as string}`,
     borderRadius: `${px("PopupRadius")} ${px("PopupRadius")} 0px 0px`,
-    boxShadow   : host.getDefault("PickerShadow") as string,
+    boxShadow   : host.getDefault(modal ? "ModalShadow" : "PickerShadow") as string,
   });
 
   addGrip(box, host);
@@ -117,6 +128,7 @@ export function openBottomPopup(
   const onRemove = popup.onRemove;
   popup.onRemove = () => {
     window.removeEventListener("resize", place);
+    view?.removeEventListener("resize", place);
     onRemove?.();
   };
   return { popup, body, close };

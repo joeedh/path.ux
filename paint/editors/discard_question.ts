@@ -3,11 +3,17 @@ import type { Container, UIBase } from "path.ux";
 import type { DiscardKind, DiscardQuestion } from "../ops/unsaved_ops";
 
 /** The popup's container, with the method that closes it. */
-type Popup = Container & { end(): void };
+export type QuestionPopup = Container & { end(): void };
 
 /** The screen as far as the question needs it. */
-interface PopupScreen {
-  popup(owner: UIBase, x: number, y: number, closeOn: "click"): Popup;
+export interface PopupScreen {
+  popup(
+    owner: UIBase,
+    x: number,
+    y: number,
+    closeOn: "click",
+    delay?: number
+  ): QuestionPopup & { frameless: boolean };
 }
 
 // true whenever the flag is set, which it can be with nothing unsaved: after an undo back to the
@@ -17,19 +23,31 @@ const TEXT: Record<DiscardKind, string> = {
   open: "Open another file, and lose any changes to this picture that may not be saved?",
 };
 
-const DISCARD: Record<DiscardKind, string> = {
+/** The command each question's Discard runs. */
+export const DISCARD: Record<DiscardKind, string> = {
   new : "paint.discard_and_new()",
   open: "paint.discard_and_open()",
 };
 
+/** The desktop's question: one line of text over the two buttons. */
+function drawQuestion(screen: UIBase & PopupScreen, kind: DiscardKind): QuestionPopup {
+  const popup = screen.popup(screen, window.innerWidth / 2 - 160, window.innerHeight / 3, "click");
+  popup.label(TEXT[kind]);
+  const row = popup.row();
+  row.tool(DISCARD[kind]);
+  row.tool("paint.keep_unsaved()");
+  return popup;
+}
+
 /**
  * The question before New and Open, as a popup over the screen with Discard and Cancel. A press
- * outside it or Escape closes it as Cancel does, and keeps the picture.
+ * outside it or Escape closes it as Cancel does, and keeps the picture. `draw` builds the popup.
  */
 export function discardQuestion(
-  screenOf: () => (UIBase & PopupScreen) | undefined
+  screenOf: () => (UIBase & PopupScreen) | undefined,
+  draw: (screen: UIBase & PopupScreen, kind: DiscardKind) => QuestionPopup = drawQuestion
 ): DiscardQuestion {
-  let open: Popup | undefined;
+  let open: QuestionPopup | undefined;
   const close = () => {
     open?.end();
     open = undefined;
@@ -52,20 +70,9 @@ export function discardQuestion(
         window.addEventListener("pointerdown", note, { capture: true });
       }
       const screen = screenOf();
-      if (!screen) {
-        return;
+      if (screen) {
+        open = draw(screen, kind);
       }
-      const popup = screen.popup(
-        screen,
-        window.innerWidth / 2 - 160,
-        window.innerHeight / 3,
-        "click"
-      );
-      popup.label(TEXT[kind]);
-      const row = popup.row();
-      row.tool(DISCARD[kind]);
-      row.tool("paint.keep_unsaved()");
-      open = popup;
     },
     close,
     openAt: (e) => pressedWhileOpen.has(e),

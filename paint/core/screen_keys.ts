@@ -5,7 +5,7 @@ import { canvasKeys } from "../editors/canvas/canvas_keys";
 import { getToolMode, toolModes } from "../toolmodes/toolmode";
 
 /** The app's keys on the screen keymap in every mode. */
-function everyModeKeys() {
+export function everyModeKeys() {
   return [
     new HotKey("N", ["ctrl", "shift"], ToolPaths.LAYER_NEW_RASTER),
     new HotKey("B", [], ToolPaths.MODE_PAINT),
@@ -16,7 +16,7 @@ function everyModeKeys() {
 }
 
 /** The library's screen keys the app's own commands replace. */
-const REPLACED = new Set(["app.open()"]);
+export const REPLACED: ReadonlySet<string> = new Set(["app.open()"]);
 
 /**
  * A key the app binds somewhere, taken wherever no keymap before it binds the key, so that the

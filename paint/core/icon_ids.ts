@@ -40,6 +40,15 @@ export const PaintIcons = {
   SELECT_NONE   : 64,
   ARROW_LEFT    : 65,
   ARROW_RIGHT   : 66,
+  FILE_NEW      : 67,
+  FILE_OPEN     : 68,
+  SAVE          : 69,
+  EXPORT        : 70,
+  CLEAR         : 71,
+  ZOOM_IN       : 72,
+  ZOOM_OUT      : 73,
+  FIT           : 74,
+  ACTUAL_SIZE   : 75,
 } as const;
 
 /**

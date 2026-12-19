@@ -117,6 +117,28 @@ const ICON_SVG: Record<keyof typeof PaintIcons, string> = {
     <rect ${STROKE} x="5" y="5" width="22" height="22" rx="1.5" stroke-dasharray="4.5 4"/>`,
   ARROW_LEFT: `
     <path ${STROKE} d="M27 16 H6 M14 8 L6 16 L14 24"/>`,
+  FILE_NEW: `
+    <path ${STROKE} d="M19 5 H8 V27 H24 V10 Z M19 5 V10 H24"/>`,
+  FILE_OPEN: `
+    <path ${STROKE} d="M5 25 V7 H13 L16 10 H27 V25 Z"/>`,
+  SAVE: `
+    <path ${STROKE} d="M6 6 H22 L26 10 V26 H6 Z M11 6 V12 H20 V6 M10 26 V18 H22 V26"/>`,
+  EXPORT: `
+    <path ${STROKE} d="M6 18 V26 H26 V18 M16 20 V5 M10.5 10.5 L16 5 L21.5 10.5"/>`,
+  CLEAR: `
+    <path ${STROKE} d="M12 26 L5 19 L18 6 L27 15 L16 26 Z M11.5 12.5 L20.5 21.5 M12 26 H27"/>`,
+  ZOOM_IN: `
+    <circle ${STROKE} cx="14" cy="14" r="9"/>
+    <path ${STROKE} d="M21 21 L27 27 M14 10 V18 M10 14 H18"/>`,
+  ZOOM_OUT: `
+    <circle ${STROKE} cx="14" cy="14" r="9"/>
+    <path ${STROKE} d="M21 21 L27 27 M10 14 H18"/>`,
+  FIT: `
+    <path ${STROKE} d="M5 11 V6 H11 M21 6 H27 V11 M27 21 V26 H21 M11 26 H5 V21"/>`,
+  ACTUAL_SIZE: `
+    <path ${STROKE} d="M7 11 L10 9 V23 M22 11 L25 9 V23"/>
+    <circle ${SOLID} cx="16" cy="13" r="1.6"/>
+    <circle ${SOLID} cx="16" cy="20" r="1.6"/>`,
   ARROW_RIGHT: `
     <path ${STROKE} d="M5 16 H26 M18 8 L26 16 L18 24"/>`,
 };

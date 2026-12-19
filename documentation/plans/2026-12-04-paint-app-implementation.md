@@ -413,7 +413,7 @@ Filled in as the work goes.
 | Compact slider trigger (before stage 7 of the touch shell, opt-in): `trigger-look="compact"` on a touch slider narrows its value box and drops the ruler mark, for a crowded row                                  | widgets/numslider/trigger.ts, touch_host.ts                              | c2851eb3                           |
 | `ListBox.decorateItems` (before stage 7, opt-in): an app adds to the rows of a data-bound list, and what it adds follows the row's element                                                                        | widgets/ui_listbox.ts                                                    | 716b5727                           |
 | L3 (before stage 7 of the touch shell): `readTemplateRow`, one reader for a menu template's toolpath rows, which `createMenu` and the UX model's adapter now both use; no change of behaviour                     | scripts/menu/template_row.ts, menu_ops.ts, scripts/uxadapter/menus.ts    | 0b932167                           |
-| L3: `CommandSheet`, an app's commands as a list for a finger, with notes, refusals, search, group chips and pins                                                                                                  | scripts/menu/command_sheet.ts, command_row.ts                            | 5d49f0c1                           |
+| L3: `CommandSheet`, an app's commands as a list for a finger, with notes, refusals, search, group chips and pins                                                                                                  | scripts/menu/command_sheet.ts, command_row.ts                            | 5d49f0c1, 4adda874                 |
 
 ### Library faults seen and left
 

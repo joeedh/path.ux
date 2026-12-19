@@ -197,7 +197,7 @@ section 9 of the implementation plan, and neither changes how another app looks 
 
 ### Stage 7. The selection's action bar and its full set
 
-Status: **done** (the commit after 5d49f0c1, "Touch shell stage 7").
+Status: **done** (77061a50).
 
 - With shapes selected, the context row shows the target and Duplicate, Raise, Lower, Delete,
   More, as tool buttons.
@@ -233,7 +233,8 @@ Status: **done** (the commit after 5d49f0c1, "Touch shell stage 7").
 
 ### Stage 8. The command sheet, and every command reachable
 
-Status: todo.
+Status: **done** (library 0b932167, 5d49f0c1 and 4adda874; paint in the commit after them,
+"Touch shell stage 8").
 
 - L3 (two commits: the `readTemplateRow` refactor with no behaviour change, then `CommandSheet`).
   Docs: documentation/menus.md.
@@ -252,7 +253,29 @@ Status: todo.
 - `phone_commands.spec.ts` walks routes.ts, takes each entry's steps, and finds its control.
 - Also: search finds "Export PNG" from "png"; a refused row shows its reason and runs nothing; a
   pin survives a reload; New and Open ask first with unsaved changes.
-- Done when: the route test passes with no exception list.
+- Done when: the route test passes with no exception list. It does: 39 commands, each with a route
+  that the browser spec walks.
+- Code: `openCommands` and `makeCommandList` (editors/phone/command_list.ts), used by the Commands
+  button and by More, which has its stars now. The pins are `UserSettings.pinnedCommands`. A ninth
+  star shows a notice and pins nothing.
+- The question before New and Open has a touch form (touch_question.ts, mockup 11). It says the
+  picture "may have changes that are not saved", as the desktop's does, since the flag can be set
+  with nothing unsaved. The desktop's question is unchanged.
+- Open's note says that it asks first while there are unsaved changes, where the mockup always says
+  "Choose a .pxpaint file."
+- The route of a mode, a shape tool and the brush's radius is the bound value, as the table's
+  `datapath` kind. The desktop's commands for them run from keys alone.
+- UX model, read: `house.every-command-is-visible`, its waivers, the `toTouch` transform, where
+  hotkeys stop counting as routes, and `paint.refusal-text`.
+  - The rule and its waivers gave the route table its contents. The commands waived on the desktop
+    as keys alone (the nudges, `brush.step_radius`, `toolmode.set` and `set_shape_tool`) are the
+    ones that needed a route of their own here. The rest are rows of the sheet.
+  - `paint.refusal-text` asks for a final period. The library's "Nothing to undo" has none, so the
+    sheet adds one where it shows a reason.
+  - Rows write the same `StdUXMeta` as a menu's rows, and the walk finds them by it.
+  - Not seen by the model: the stars, the chips, the search and the Commands button, which run
+    plain callbacks. The pins have no datapath, since no command reads them.
+  - The checker reads the desktop app, so the routes are checked by these two tests and not by it.
 
 ### Stage 9. Android's Back button (L4, design Q10)
 

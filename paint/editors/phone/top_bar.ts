@@ -11,6 +11,7 @@ import {
 } from "path.ux";
 
 import { PaintIcons } from "../../core/icon_ids";
+import { openCommands } from "./command_list";
 import { barButton } from "./tile";
 
 /** The flags both phone bars carry: no header, no tab bar, never collapsed, not in a menu. */
@@ -100,10 +101,11 @@ paint.PhoneTopBar {
     });
 
     const commands = barButton(
-      row.iconbutton(PaintIcons.MENU, "Commands: every command, by group", () => {})
+      row.iconbutton(PaintIcons.MENU, "Commands: every command, by group", () =>
+        openCommands(this as unknown as UIBase)
+      )
     );
-    commands.disabled = true;
-    commands.description = "Commands: every command, by group. The command list is not built yet.";
+    commands.setAttribute("data-commands-button", "");
 
     const names = row.row();
     names.noMarginsOrPadding();

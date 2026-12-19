@@ -1,11 +1,10 @@
 import {
   PackFlags,
-  UIBase,
-  type CommandSheet,
   type Container,
   type CSSFont,
   type IconButton,
   type Label,
+  type UIBase,
 } from "path.ux";
 
 import { COMMAND_LOOKS, selectionRows } from "../../core/commands";
@@ -16,6 +15,7 @@ import { paintCtx } from "../../ops/op_base";
 import { setButtonText } from "../button_text";
 import { PropertiesEditor } from "../properties/properties_editor";
 import { openBottomPopup, type BottomPopup } from "./bottom_popup";
+import { makeCommandList } from "./command_list";
 import type { PhoneSheets } from "./sheets";
 import { barButton, phoneTile, syncTile, type PhoneTile } from "./tile";
 
@@ -154,9 +154,8 @@ export class ShapeActions {
     const { body } = more;
     const px = (key: string) => `${host.getDefault(key) as number}px`;
 
-    const sheet = UIBase.constructElement("command-sheet-x", host.ctx) as unknown as CommandSheet;
+    const sheet = makeCommandList(host);
     sheet.searchable = false;
-    sheet.describe = (path) => COMMAND_LOOKS[path];
     sheet.setGroups([{ name: "", rows: selectionRows() }]);
     // a command here often ends the selection the list is about
     sheet.addEventListener("commandrun", () => more.close());

@@ -569,6 +569,10 @@ export const theme = {
     PickerGap          : 12,
     PickerBG           : vars.field,
     PickerShadow       : "0px -4px 14px rgba(0, 0, 0, 0.28)",
+    // around a popup that has to be answered or closed first: its shadow, and a dim over the rest
+    ModalShadow: "0px 4px 14px rgba(0, 0, 0, 0.28), 0px 0px 0px 100vmax rgba(0, 0, 0, 0.18)",
+    // the command sheet's top, just under the top bar
+    CommandsTop        : 60,
     SegmentHeight      : 48,
     SegmentBG          : vars.control,
     SegmentText        : vars.touchHelpFont,
@@ -611,6 +615,42 @@ export const theme = {
     depressed: {
       "background-color": vars.pressed,
       "border-color"    : vars.edge,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+      padding           : 10,
+    },
+    disabled: {
+      opacity: 0.4,
+    },
+  },
+  // the same button where it answers a question by going on, on the dark fill
+  phoneboxdark: {
+    "background-color": vars.selected,
+    "border-color"    : vars.selected,
+    "border-radius"   : vars.radius,
+    "border-style"    : "solid",
+    "border-width"    : 1,
+    color             : vars.inkOnDark,
+    DefaultText       : vars.touchOnDarkFont,
+    height            : 24,
+    margin            : 0,
+    "margin-bottom"   : 0,
+    "margin-left"     : 0,
+    "margin-right"    : 0,
+    "margin-top"      : 0,
+    padding           : 10,
+    highlight: {
+      "background-color": vars.selected,
+      "border-color"    : vars.selected,
+      "border-radius"   : vars.radius,
+      "border-style"    : "solid",
+      "border-width"    : 1,
+      padding           : 10,
+    },
+    depressed: {
+      "background-color": vars.ink,
+      "border-color"    : vars.selected,
       "border-radius"   : vars.radius,
       "border-style"    : "solid",
       "border-width"    : 1,

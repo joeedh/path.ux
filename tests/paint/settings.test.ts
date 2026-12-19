@@ -4,6 +4,7 @@ import { PropFlags, type ContextLike } from "path.ux";
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
 import {
+  MAX_PINS,
   SETTINGS_KEY,
   storeOrNone,
   UserSettings,
@@ -77,6 +78,35 @@ describe("UserSettings", () => {
     expect(settings.brushUndo).toBe(false);
     settings.brushUndo = true;
     expect(settings.brushUndo).toBe(true);
+  });
+});
+
+describe("pinned commands", () => {
+  test("a pin is stored in order, read back, and taken off", () => {
+    const store = memoryStore();
+    const settings = new UserSettings(store);
+    expect(settings.togglePin("view.fit()")).toBe(true);
+    expect(settings.togglePin("paint.export_png()")).toBe(true);
+    expect(new UserSettings(store).pinnedCommands).toEqual(["view.fit()", "paint.export_png()"]);
+    expect(settings.togglePin("view.fit()")).toBe(true);
+    expect(new UserSettings(store).pinnedCommands).toEqual(["paint.export_png()"]);
+  });
+
+  test("a pin past the limit changes nothing, and taking one off makes room", () => {
+    const settings = new UserSettings(memoryStore());
+    for (let i = 0; i < MAX_PINS; i++) {
+      expect(settings.togglePin(`a.tool${i}()`)).toBe(true);
+    }
+    expect(settings.togglePin("one.more()")).toBe(false);
+    expect(settings.pinnedCommands).toHaveLength(MAX_PINS);
+    settings.togglePin("a.tool0()");
+    expect(settings.togglePin("one.more()")).toBe(true);
+  });
+
+  test("stored pins that are no strings, or that repeat, are dropped", () => {
+    const stored = JSON.stringify({ pinnedCommands: ["view.fit()", 3, "view.fit()", null] });
+    expect(new UserSettings(memoryStore(stored)).pinnedCommands).toEqual(["view.fit()"]);
+    expect(new UserSettings(memoryStore('{"pinnedCommands":"all"}')).pinnedCommands).toEqual([]);
   });
 });
 
