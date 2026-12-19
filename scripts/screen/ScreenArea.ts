@@ -104,6 +104,8 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
    *  while this editor is active (see ScreenArea._attachSwitcher). */
   _switcherRow?: Container<CTX>;
   helppicker: (UIBase<CTX> & { iconsheet?: number }) | undefined;
+  /** What the last `makeHeader` was given, so `setNoHeader` can build the header again. */
+  private _headerArgs?: [Container<CTX>, boolean];
   saved_uidata: string | undefined;
   areaName: string | undefined;
   /** Dockable-panel manager, created by makePanels() for editors that
@@ -466,7 +468,33 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
   }
 
   getBarHeight() {
-    return this.header!.getClientRects()[0].height;
+    return this.header!.getClientRects()[0]?.height ?? 0;
+  }
+
+  /**
+   * Turns {@link AreaFlags.NO_HEADER} on or off for a built area, and builds its header again
+   * through `makeHeader`, so a subclass's header controls come back with it.
+   */
+  setNoHeader(on: boolean) {
+    const had = Boolean(this.flag & AreaFlags.NO_HEADER);
+    this.flag = on ? this.flag | AreaFlags.NO_HEADER : this.flag & ~AreaFlags.NO_HEADER;
+
+    if (had !== on && this._headerArgs) {
+      this.makeHeader(...this._headerArgs);
+    }
+  }
+
+  /** The header an area with {@link AreaFlags.NO_HEADER} gets: a row kept out of the DOM. */
+  private _makeDetachedHeader(container: Container<CTX>) {
+    const row = container.row();
+    HTMLElement.prototype.remove.call(row);
+    this.header = row;
+
+    this.helppicker?.remove();
+    this.helppicker = undefined;
+    this.noteArea = undefined;
+    this._switcherRow = undefined;
+    return row;
   }
 
   /** The tab switcher this editor currently adopts from its owning
@@ -488,8 +516,18 @@ export class Area<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
     let helpRow: Container<CTX>;
 
     if (this.header) {
+      // the tile's one switcher may sit in this header, and must outlive it
+      const switcher = this.owning_sarea?.switcher;
+      if (switcher && this._switcherRow && this.header.contains(switcher)) {
+        HTMLElement.prototype.remove.call(switcher);
+      }
       this.header.remove();
       this.header = undefined;
+    }
+    this._headerArgs = [container, addNoteArea];
+
+    if (this.flag & AreaFlags.NO_HEADER) {
+      return this._makeDetachedHeader(container);
     }
 
     // a fixed layout builds neither the tab bar nor the header menu

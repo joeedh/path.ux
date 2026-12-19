@@ -104,6 +104,16 @@ which drives the switcher tab bar's `+` menu, serialization by
 | `NO_SWITCHER`            | `makeHeader` omits the editor tab bar                       |
 | `NO_HEADER_CONTEXT_MENU` | No right-click split/collapse menu on the header            |
 | `NO_COLLAPSE`            | The tile's borders refuse to collapse/merge it away         |
+| `NO_HEADER`              | No header at all: no tab bar, help picker or note area      |
+
+`NO_HEADER` can come from `define().flag` or be set later on a built area with
+`area.setNoHeader(on)`, which builds the header again through `makeHeader`.
+
+- `makeHeader` still returns a row, kept out of the DOM, so a subclass that adds its controls to
+  the row needs no special case. Those controls are never drawn.
+- `area.helppicker` and `area.noteArea` are undefined, and `getBarHeight()` is 0.
+- `setNoHeader(false)` brings the header back with the subclass's controls. On a docked layout the
+  tile's tab bar is kept aside while the header is gone, and adopted again.
 
 ### A fixed layout
 

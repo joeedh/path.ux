@@ -23,6 +23,8 @@ export const AreaFlags = {
   NO_SWITCHER           : 8,
   NO_HEADER_CONTEXT_MENU: 16,
   NO_COLLAPSE           : 32,
+  /** The area draws no header: no tab bar, help picker or notes. See `Area.setNoHeader`. */
+  NO_HEADER             : 64,
 };
 
 export const areaclasses: { [key: string]: IAreaConstructor } = {};
