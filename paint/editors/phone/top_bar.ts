@@ -10,6 +10,7 @@ import {
   type Label,
 } from "path.ux";
 
+import { rememberedFileName } from "../../core/file_name";
 import { PaintIcons } from "../../core/icon_ids";
 import { openCommands } from "./command_list";
 import { barButton } from "./tile";
@@ -24,17 +25,7 @@ export const PHONE_BAR_FLAGS =
 
 /** The name a remembered file shows: the platform's file name, or "Untitled" with none. */
 export function fileNameOf(ref: unknown): string {
-  // a platform's FilePath carries `filename`; a path string is cut to its last part
-  const raw =
-    typeof ref === "string"
-      ? ref
-      : typeof ref === "object" && ref !== null && "filename" in ref
-        ? (ref as { filename: unknown }).filename
-        : undefined;
-  if (typeof raw === "string" && raw !== "") {
-    return raw.split(/[\\/]/).pop() || raw;
-  }
-  return "Untitled";
+  return rememberedFileName(ref) ?? "Untitled";
 }
 
 interface TopBarCtx {

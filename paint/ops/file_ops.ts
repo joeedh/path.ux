@@ -1,6 +1,7 @@
 import { ToolOp, UndoFlags, error, message, type ContextLike } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
+import { exportFileName } from "../core/file_name";
 import { exportPNG } from "../render/export";
 import { paintCtx } from "./op_base";
 
@@ -27,7 +28,8 @@ export class ExportPNGOp extends ToolOp<{}, {}, ContextLike> {
   async exec(ctx: ContextLike) {
     const screen = ctx.screen as Parameters<typeof message>[0] | undefined;
     try {
-      const name = await exportPNG(paintCtx(ctx).doc);
+      const { doc, state } = paintCtx(ctx);
+      const name = await exportPNG(doc, exportFileName(state?.currentFileRef));
       if (name !== undefined && screen) {
         message(screen, `Exported ${name}`);
       }

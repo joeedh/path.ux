@@ -7,8 +7,11 @@ import { drawLayers } from "./view_render";
 export interface ExportBackend {
   /** The document as PNG bytes. */
   encode(doc: PaintDocument): Promise<Uint8Array>;
-  /** Asks for a file and writes `data` to it. Resolves with its name, or undefined when dismissed. */
-  save(data: Uint8Array): Promise<string | undefined>;
+  /**
+   * Asks for a file, offering `name`, and writes `data` to it. Resolves with the name it got, or
+   * undefined when dismissed.
+   */
+  save(data: Uint8Array, name: string): Promise<string | undefined>;
 }
 
 const PNG_FILTER = { name: "PNG image", mime: "image/png", extensions: ["png"] };
@@ -42,13 +45,14 @@ function isCancel(err: unknown) {
   return err === "cancel" || (err instanceof DOMException && err.name === "AbortError");
 }
 
-async function savePNG(data: Uint8Array): Promise<string | undefined> {
+async function savePNG(data: Uint8Array, name: string): Promise<string | undefined> {
   const api = (await platform.getPlatformAsync()) as typeof PlatformAPI;
   try {
     const path = await api.showSaveDialog("Export PNG", () => data, {
       multi          : false,
       addToRecentList: false,
       filters        : [PNG_FILTER],
+      defaultPath    : name,
     });
     return path.filename;
   } catch (err) {
@@ -67,7 +71,7 @@ export function setExportBackend(next?: ExportBackend) {
   backend = next ?? defaultBackend;
 }
 
-/** Composites the document, encodes it and asks where to save it. */
-export async function exportPNG(doc: PaintDocument): Promise<string | undefined> {
-  return backend.save(await backend.encode(doc));
+/** Composites the document, encodes it and asks where to save it, offering `name`. */
+export async function exportPNG(doc: PaintDocument, name: string): Promise<string | undefined> {
+  return backend.save(await backend.encode(doc), name);
 }

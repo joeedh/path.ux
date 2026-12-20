@@ -17,6 +17,7 @@ export type PaintCtx = ContextLike & {
   tools: ToolSettings;
   settings: UserSettings;
   canvas: CanvasEditor | undefined;
+  state?: { currentFileRef: unknown };
 };
 
 /** Reads a context as the paint app's. */
