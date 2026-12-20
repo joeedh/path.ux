@@ -78,4 +78,5 @@ The `--app` flag, the `paint` part of `typecheck` and `gen:paths:paint` exist on
 - `toolmodes/` holds the tool mode layer.
 - `render/` holds everything that draws.
 - `editors/` holds the four editors.
+- `editors/phone/` holds the touch shell; a command that gains a key or a menu row gains a route in its `routes.ts`.
 - `artifacts/` is ignored by git.

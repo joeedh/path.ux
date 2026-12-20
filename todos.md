@@ -159,3 +159,7 @@ whole shape, and the active shape's corner squares are drawn but cannot be grabb
 - a hit test so that a press near a corner of the selected shape takes the corner before the
   body, with a target sized for a finger on touch (the drawn handle, `HandleSize`, is 6 px);
 - a help picker hint and tests in both shells.
+  [ ]: paint: design a visual explainer for the help picker, shown when someone turns it on. Nothing
+  on the screen says what to do next: hold a finger on a control to read about it, lift to try
+  another, tap an empty place to stop. Cover both shells, and say when it stops appearing for
+  someone who knows the picker.

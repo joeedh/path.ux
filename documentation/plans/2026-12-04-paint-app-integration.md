@@ -258,8 +258,12 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - The repair to the help picker that the smartphone report asks for.
 - Turn the mobile Playwright projects on for the specs that suit them.
 
-### Stage 6: the mobile shell — todo
+### Stage 6: the mobile shell — done
 
+- The [design](2026-12-18-paint-mobile-shell-design.md) and the [plan](2026-12-18-paint-mobile-shell.md)
+  hold the details. The owner checked it on an Android phone on 2026-12-19 and 2026-12-20.
+- Left open in todos.md: dragging one corner of a shape, and a visual explainer for the help picker.
+- iOS is untested, as stage 5 left it.
 - A second shell over the same document, tools and editors, chosen at start-up.
 - It starts from the smartphone UX report. That report proposes command sheets, action bars that follow the selection, inspector sheets, and marking menus that are prepared before they open and frozen while open. It also requires that losing ownership of the pointer leaves nothing committed.
 - Every command needs a route that does not use a key. Undo and redo are the first cases.

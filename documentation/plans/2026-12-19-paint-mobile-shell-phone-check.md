@@ -2,7 +2,20 @@
 
 For stage 12 of [the touch shell plan](2026-12-18-paint-mobile-shell.md). It covers what came after
 the owner's last phone check: the two additions and stages 7 to 11. Playwright has driven all of it
-in Chrome's phone emulation. None of it has run on a phone.
+in Chrome's phone emulation.
+
+## The owner's check (2026-12-20)
+
+A Samsung Galaxy phone with Chrome and the three-button navigation bar. The owner tried these, not
+every line below:
+
+- Back closed a slider's panel, then its sheet. After ten rounds of opening and closing a sheet, one
+  Back left the page.
+- The marking menu, the selection's actions, the command sheet and the file names worked.
+- Turning the phone closes the keyboard. Chrome does this on any page, as the stage 5 plan records.
+- The help picker showed nothing on the words of the bottom bar's tiles. Fixed, and checked again on
+  the phone.
+- Not tried: the edge gesture for Back, since this phone uses the button.
 
 ## Setting up
 
@@ -62,6 +75,7 @@ This needs the phone most. Chrome decides whether Back may be caught, and the em
 - [ ] Save a new picture. Chrome downloads untitled.pxpaint.
 - [ ] Open a file called anything else, change it and save. The download has that name. Android adds
       a number when the file exists, as "sketch (1).pxpaint".
+- [ ] Export PNG on that file downloads its name with .png.
 
 ## Everywhere
 
@@ -73,4 +87,3 @@ This needs the phone most. Chrome decides whether Back may be caught, and the em
 
 - Back while the help picker is on leaves the page.
 - Back does nothing once after a reload with something open.
-- Export PNG always offers "untitled.png".

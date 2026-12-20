@@ -1,6 +1,6 @@
 # Plan: paint's touch shell (stage 6)
 
-Status: **in progress; the owner accepted every design recommendation on 2026-12-18.** Stages 1 to 6 are done, and the owner checked them on their Android phone on 2026-12-19. Each stage has its own status line, written as the work goes.
+Status: **done; the owner accepted every design recommendation on 2026-12-18.** The owner checked stages 1 to 6 on their Android phone on 2026-12-19, and the rest on 2026-12-20. Each stage has its own status line, written as the work goes.
 
 - Design and mockups: [2026-12-18-paint-mobile-shell-design.md](2026-12-18-paint-mobile-shell-design.md).
   The stages assume each of its questions goes the way it recommends. A question answered
@@ -173,7 +173,7 @@ Status: **done.** Their text, results and differences from the plan are in
 
 ### Before stage 7: two additions from the phone check
 
-Status: **done** (library c2851eb3 and 716b5727; their use in paint is the commit after them). The
+Status: **done** (library d248be40 and a9c6bb68; their use in paint is the commit after them). The
 owner chose both on 2026-12-19. Each is a library commit of its own, listed in
 section 9 of the implementation plan, and neither changes how another app looks by default.
 
@@ -197,7 +197,7 @@ section 9 of the implementation plan, and neither changes how another app looks 
 
 ### Stage 7. The selection's action bar and its full set
 
-Status: **done** (77061a50).
+Status: **done** (1cc24ed4).
 
 - With shapes selected, the context row shows the target and Duplicate, Raise, Lower, Delete,
   More, as tool buttons.
@@ -208,7 +208,7 @@ Status: **done** (77061a50).
 - Tests: `phone_actions.spec.ts`: a touch box selection shows the bar; each command runs, undoes
   and redoes; a nudge moves 1 px; a press outside More closes it and paints nothing.
   `pnpm run test:tracked`.
-- Order: L3 landed first (0b932167 and 5d49f0c1), since More shows the same rows as stage 8's
+- Order: L3 landed first (d7f682fd and c3c4727e), since More shows the same rows as stage 8's
   command sheet. Writing More's rows apart would have meant writing them twice.
 - Code: `ShapeActions` (editors/phone/shape_actions.ts) is the bar and its More popup, and
   `openBottomPopup` (bottom_popup.ts) is the popup's frame, which stage 8 uses too.
@@ -218,7 +218,7 @@ Status: **done** (77061a50).
 - More shows no pin stars yet, where the mockup does; they arrive with the pins in stage 8.
 - More never gets less than 320 px. Under shapes lower than that it covers their foot.
 - `phone_sheets.spec.ts`, "a closed sheet keeps its tab and its scroll", failed 9 runs of 10 on
-  716b5727 as well: it scrolled before the tab's fields had settled. It waits for them now.
+  a9c6bb68 as well: it scrolled before the tab's fields had settled. It waits for them now.
 - UX model, read: `paint.distinct-names`, `paint.tooltip-names-hotkey`,
   `house.controls-follow-commands`, `house.min-target` and `paint.refusal-text`.
   - `paint.distinct-names` shaped the design twice. The tools behind Raise and Lower, and behind
@@ -233,8 +233,8 @@ Status: **done** (77061a50).
 
 ### Stage 8. The command sheet, and every command reachable
 
-Status: **done** (library 0b932167, 5d49f0c1 and 4adda874; paint in the commit after them,
-cfe3237f).
+Status: **done** (library d7f682fd, c3c4727e and d42d6b7a; paint in the commit after them,
+51f29a9d).
 
 - L3 (two commits: the `readTemplateRow` refactor with no behaviour change, then `CommandSheet`).
   Docs: documentation/menus.md.
@@ -279,7 +279,7 @@ cfe3237f).
 
 ### Stage 9. Android's Back button (L4, design Q10)
 
-Status: **done** (library 51d72a04; paint in the commit after it, 32c7ecf1).
+Status: **done** (library c643ae34; paint in the commit after it, 23e6bc17).
 
 - Slider panels, popups and sheets join the stack when `cconst.backCloses` is on; paint turns it
   on in the touch shell.
@@ -297,7 +297,7 @@ Status: **done** (library 51d72a04; paint in the commit after it, 32c7ecf1).
 
 ### Stage 10. The marking menu (L5, design Q9)
 
-Status: **done** (library bd147cd9; paint in the commit after it, 0ab4506e).
+Status: **done** (library c1ec7ea1; paint in the commit after it, 140d3894).
 
 - Five fixed slots on the tool tile (Draw, Select, Rectangle, Ellipse, Line), opened by a 250 ms
   hold or a 12 px move; a tap opens the picker. The snapshot is rebuilt while closed, from
@@ -326,7 +326,7 @@ Status: **done** (library bd147cd9; paint in the commit after it, 0ab4506e).
     tool that no route names and no sort explains. It is sorted as a gesture now, in
     paint/uxmodel/declarations.ts. Sorting it led to a fault: each press on the tool tile marked the
     picture as changed, so New and Open asked about a picture nobody had touched. The op is in
-    `NOT_EDITS` now, and marking_menu.spec.ts checks the flag. The commits from bd147cd9 to d59b6e33 fail that one spec.
+    `NOT_EDITS` now, and marking_menu.spec.ts checks the flag.
   - `QuietRefusal` asks a refusing command to say why, so a dim slot shows its reason in the card.
   - `touch.quiet-press` asks that a press alone change nothing. The menu commits on the release.
   - Not expressed: that the menu is frozen while open, and the geometry. Tests hold both. The
@@ -334,27 +334,28 @@ Status: **done** (library bd147cd9; paint in the commit after it, 0ab4506e).
 
 ### Stage 11. File names (L6, design Q11)
 
-Status: **done** (library 377344c7; paint in the commit after it, 52d46d48).
+Status: **done** (library 3904d996; paint in the commit after it, d1aeb3a0).
 
 - Tests: vitest with a stubbed download and a stubbed `showSaveFilePicker`, each given the name.
   phone_files.spec.ts saves from the command sheet with no picker, as Android has none.
 - NW.js and Electron already read `defaultPath`, so their save dialogs now start with the name
   too. L6 names only the web.
-- Export PNG still offers "untitled.png". L6 covers the document's file and not the export.
+- Export PNG offers the document's name with a .png extension, which the owner asked for after
+  stage 12's documents were written.
 - UX model: nothing to read for it and nothing shaped. A file's name is outside the model, which
   holds a save as an effect `outside` the document.
 
 ### Stage 12. The Android check and the record
 
-Status: **documentation done; waiting for the owner's check on a phone.** This stage, and stage 6 of
-the integration plan, are marked done once the owner has checked.
+Status: **done.** The owner checked the shell on a phone on 2026-12-20; the results are at the top of
+the checklist linked below.
 
 - Written: the phone section of paint/documentation/design.md, section 9's entries, and the debugging
   entries. debugging.md was past 35 KB, so its touch entries moved to
   [debugging_touch.md](../debugging_touch.md), where the new ones are.
-- Left for the owner: the `editors/phone/` line in paint/CLAUDE.md, since a builder does not change
-  the instructions it works under. The line would say that the folder holds the touch shell, and that
-  a command which gains a key or a menu row gains a route in `routes.ts`.
+- The `editors/phone/` line is in paint/CLAUDE.md, with the owner's approval.
+- The check found one fault: the help picker showed nothing on a tile's word or padding, only on its
+  icon. A tile now carries its button's help text, and phone_help.spec.ts presses all three.
 - The owner's list is [2026-12-19-paint-mobile-shell-phone-check.md](2026-12-19-paint-mobile-shell-phone-check.md).
 - UX model: read to write the design section, which says in prose what `paint.target-size`,
   `touch.quiet-press`, `paint.refusal-text` and `house.every-command-is-visible` say as rules.
