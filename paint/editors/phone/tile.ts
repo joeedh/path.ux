@@ -88,11 +88,15 @@ export function phoneTile<CTX extends IContextBase>(
 }
 
 /**
- * Dims a tile's word while its button is disabled, as the button dims its glyph, and draws the
- * tile dark while `selected`, as the tile of an open sheet is.
+ * Dims a tile's word while its button is disabled, as the button dims its glyph, gives the tile
+ * its button's help text, and draws it dark while `selected`, as the tile of an open sheet is.
  */
 export function syncTile<CTX extends IContextBase>(tile: PhoneTile<CTX>, selected = false) {
   const { owner, button, word, sub } = tile;
+  // the help picker reads what is under the finger, which is mostly the word and the padding
+  if (tile.tile.title !== button.title) {
+    tile.tile.title = button.title;
+  }
   let key = button.disabled ? "TileTextDisabled" : "TileText";
   if (sub) {
     key = selected ? "ToolNameOnText" : "ToolNameText";
