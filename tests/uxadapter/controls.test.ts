@@ -12,6 +12,7 @@ import { KeyMap } from "../../scripts/path-controller/util/simple_events";
 import type { IContextBase } from "../../scripts/core/context_base";
 import {
   boundRead,
+  countChrome,
   readControls,
   toolButtonRead,
   tooltipHotkey,
@@ -148,6 +149,16 @@ describe("the controls under a container", () => {
     expect(second?.shown).toBe(false);
     expect(second?.inClosedPage).toBe(true);
     expect(second?.hiddenInPage).toBeUndefined();
+  });
+
+  test("a screen border that only sheets own is not counted", () => {
+    const root = document.createElement("div");
+    const borders = [0, 1].map(() => root.appendChild(document.createElement("screenborder-x")));
+    document.body.appendChild(root);
+    expect(countChrome(root).border).toBe(2);
+    borders[0].style.visibility = "hidden";
+    expect(countChrome(root).border).toBe(1);
+    root.remove();
   });
 
   test("a control the app hid on a tab that is not open is marked as hidden there", () => {

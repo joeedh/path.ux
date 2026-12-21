@@ -26,6 +26,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M35   |       67 |         73 |     12 |    163 |      486 |
 | M36   |       67 |         73 |     12 |    165 |      486 |
 | M37   |       67 |         73 |     12 |    172 |      486 |
+| M39   |       65 |         73 |     12 |    174 |      486 |
 
 ## Entries
 
@@ -522,3 +523,13 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - Full gate: 4337 pass, 1 is skipped, and 4 reached the 5 s limit while other programs on the machine were building. The 4 are in nodeeditor_lazy.test.ts, readOnlyWidgets.test.ts and notification.test.ts, and each file passes alone. One gate run served this commit and the next
   - **The desktop rule run at the end of step 7:** 522 pass, 5 are skipped and 4 fail: M0's flake, the drag test of M27, a 30 s limit in phone_actions.spec.ts, and a review session with an input that had not settled. All four pass when they run alone. The trace run then found one line more, a typed value whose step the trace could not place. It was gone once faults_pinned.spec.ts and typed_value_steps.spec.ts were recorded again alone. So no failure is a change of the shell, and all five desktop views are unchanged
+
+### M39. A screen border that only sheets own is not counted as drawn
+
+- Finding: `touch.chrome-follows-owner`, 2 findings: 14 screen borders after the Layers sheet closed, where there were 10 before it opened
+- Kind: checker or adapter change
+- Change: `borderDrawn` in scripts/uxadapter/controls.ts also asks that the border's computed `visibility` is not "hidden", which is how the library hides the borders of a closed sheet. Both counts of borders use it
+- Commit: "Count only the screen borders that are drawn"
+- After: both findings are proved. 67 violated findings become 65
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes: this is a fix of step 9 made in step 8, since it needs the same full gate as the commit before it

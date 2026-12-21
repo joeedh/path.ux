@@ -211,6 +211,13 @@ export function controlElements(root: Node, leaveOut?: (el: Element) => boolean)
   return out;
 }
 
+/** Whether an element is a screen border that is drawn. One that only sheets own is hidden. */
+export function borderDrawn(el: Element): boolean {
+  return (
+    el.tagName === "SCREENBORDER-X" && shown(el) && getComputedStyle(el).visibility !== "hidden"
+  );
+}
+
 /**
  * Counts the drawn chrome under `root`, leaving out the parts of bound widgets. An area
  * docker's add tab is the one with the id `add` (AreaDocker.ts:167-168).
@@ -245,7 +252,7 @@ export function countChrome(root: Node): ChromeCount {
       page++;
     } else if (el instanceof PanelFrame && el._iconcheckWidget && shown(el._iconcheckWidget)) {
       panel++;
-    } else if (el.tagName === "SCREENBORDER-X" && shown(el)) {
+    } else if (borderDrawn(el)) {
       border++;
     }
   }

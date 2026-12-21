@@ -6,7 +6,14 @@ import { schemaToJSON, type SchemaJSON } from "../uxmodel/json";
 import { keepingContext } from "./area_context";
 import { buildModel, type SideTables } from "./build";
 import { commandFacts, registeredTools } from "./commands";
-import { countChrome, countMatches, readControls, shown, walkElements } from "./controls";
+import {
+  borderDrawn,
+  countChrome,
+  countMatches,
+  readControls,
+  shown,
+  walkElements,
+} from "./controls";
 import { buildKinds, DeclarationCheck, listKinds } from "./declare";
 import { keymapId, readAreaKeymaps, readKeymap } from "./keymaps";
 import { surfaceMatchKey } from "./build_machines";
@@ -204,9 +211,7 @@ function readState<CTX extends AdapterContext>(
     keymaps.set(id, readKeymap(id, screenKeymap));
   }
   // the borders between areas belong to the screen, not to any area
-  const borders = [...walkElements(ctx.screen as unknown as Node)].filter(
-    (el) => el.tagName === "SCREENBORDER-X" && el.checkVisibility()
-  ).length;
+  const borders = [...walkElements(ctx.screen as unknown as Node)].filter(borderDrawn).length;
   return {
     name,
     areas,
