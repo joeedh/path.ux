@@ -1,4 +1,4 @@
-// a finger on a tab bar; internal, since ui_tabs.ts imports it and the barrel does not re-export it
+// a finger on a tab bar; internal, since tabs/bar.ts imports it and the barrel does not re-export it
 
 /** How long a finger rests on a tab before the tab can be dragged to a new place, in ms. */
 export const LONG_PRESS_MS = 500;

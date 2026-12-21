@@ -1,4 +1,4 @@
-// how the tab widget reads its theme and sizes its targets; internal, since ui_tabs.ts imports it and the barrel does not
+// how the tab widget reads its theme and sizes its targets; internal, since tabs/bar.ts imports it and the barrel does not
 // re-export it
 
 /**

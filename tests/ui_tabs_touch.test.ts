@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { UIBase } from "../scripts/core/ui_base";
 import type { TabBar } from "../scripts/widgets/ui_tabs";
 import "../scripts/widgets/ui_tabs";
-import { LONG_PRESS_MS } from "../scripts/widgets/tab_touch";
+import { LONG_PRESS_MS } from "../scripts/widgets/tabs/touch";
 
 // One finger on a tab bar (D6): moving scrolls the bar, a tap opens a tab, and only a long
 // press starts dragging one; a mouse still opens and drags on the press
