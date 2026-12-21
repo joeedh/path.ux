@@ -421,6 +421,14 @@ the touch presentation runs, so none of them needs a `_mobile` variant. Sizes ar
   pixels. 0 leaves it the size of the box and its label. A touch app sets `HitSize_mobile: 44`.
 - `CheckSide` (`"left"`) is the side of the label the box stands on.
 
+# The textbox record
+
+- `border-width`, `border-style` and `border-color` draw a border round the box, and another round
+  the input inside it.
+- `InputBorderWidth` (unset) is the width of the inner border alone, in CSS pixels. Unset, it is
+  `border-width`. 0 leaves one border, on the box. While the input has the focus it draws its dashed
+  focus border whatever this is.
+
 # The tabs record
 
 The tab bar (`tabbar-x` and `tabcontainer-x`, style `tabs`) draws its tabs on a canvas and reads

@@ -375,7 +375,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     if (this._focus) {
       this.dom.style.border = `2px dashed ${this.getDefault("focus-border-color") as string}`;
     } else {
-      this.dom.style.border = border;
+      // the box draws a border too, so a theme that wants one alone gives the input 0
+      const inputWidth = this.getDefault("InputBorderWidth", undefined, bwid) as number;
+      this.dom.style.border = `${inputWidth}px ${bstyle} ${bcolor}`;
       this.dom.style.borderColor = bcolor;
     }
 
