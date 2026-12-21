@@ -99,11 +99,20 @@ describe("a control that opens something and runs no command", () => {
       ...s,
       areas: [...s.areas, area("row", 0, [opener]), area("more", 0, [row("app.undo()")])],
     }));
+    const check = new DeclarationCheck();
     const { model } = buildModel(
       { ...read, states },
-      { ...goodDeclarations(), shell },
-      new DeclarationCheck()
+      {
+        ...goodDeclarations(),
+        shell,
+        controlWrites: [
+          ...goodDeclarations().controlWrites!,
+          { node: "row/opens:more", writes: [], consequences: ["doc.width"], note: "what is open" },
+        ],
+      },
+      check
     );
+    expect(check.errors).toEqual([]);
 
     expect(model.scopes.get("row")?.kind).toBe("header");
     expect(model.scopes.get("more")).toMatchObject({ kind: "popup", parent: "row" });
@@ -111,6 +120,10 @@ describe("a control that opens something and runs no command", () => {
       roles: ["menu-opener"],
       opens: "more",
     });
+    // what opening it changes, where the app declares that
+    expect(model.nodes.get("row/opens:more")?.writes?.map((term) => term.path)).toEqual([
+      "doc.width",
+    ]);
     expect(model.routesTo("app.undo()").some((r) => r.via === "menu" && r.scope === "more")).toBe(
       true
     );

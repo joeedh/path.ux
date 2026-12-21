@@ -346,7 +346,10 @@ export interface HandlerDecl {
   readonly note: string;
 }
 
-/** Terms a control writes that its datapath does not name, such as a list box's active item. */
+/**
+ * Terms a control writes that its datapath does not name, such as a list box's active item, or
+ * the term that holds which sheet an opener left open.
+ */
 export interface ControlWritesDecl {
   readonly node: string;
   readonly writes: readonly string[];

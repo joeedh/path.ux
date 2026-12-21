@@ -51,3 +51,13 @@ has the counts after each.
   - `paint.typed-value-steps` decides nothing here. The radius is typed into the slider's panel, which is not a part the model describes, so the recorder names no field for the keys (N16)
   - `paint.quiet-press.start` and `.away` decide nothing either, since a gesture's moves follow its press before the app settles. The recorded phone specs are asked next (M41)
   - The log was over 35 KB, so its entries from M38 on moved to this file
+
+### M41. A control that opens a sheet may say what it changes
+
+- Finding: `conformance.declared-change`, when the phone specs were first recorded: a press on a sheet's tile changes phone.sheet, and the tile was said to write nothing
+- Kind: checker or adapter change
+- Change: `Declarations.controlWrites` in scripts/uxadapter takes an opener as well as a bound control. It was refused before, since an opener was built with an empty list of writes
+- Commit: "An opener may declare what it changes"
+- After: M42 declares it for the five controls that open or close a sheet
+- Checker: desktop: 3 pass and no view changes. Touch: nothing changes by this alone
+- Notes: full gate: 4341 pass and 1 is skipped. One gate run served this commit and the next

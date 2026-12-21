@@ -117,7 +117,7 @@ describe("the check that hand declarations fit the types they name", () => {
         "the family layers/row:Layer/* runs layer.set_active(id=*); a family's command is a tool class path with no arguments",
         "the family layers/brush:Layer/* names the kind Layer, and its members tools.brushes are of the kind Brush",
         "the control properties/prop:doc.height is declared to write doc.width, which is read-only",
-        "writes are declared for the control layers/cmd:app.undo(), which is not a bound control (a button)",
+        "writes are declared for the control layers/cmd:app.undo(), which is neither a bound control nor an opener (a button)",
       ])
     );
   });

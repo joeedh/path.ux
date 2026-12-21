@@ -4,7 +4,13 @@ import { type DeclarationCheck } from "./declare";
 import { runsCommand, type MergedControl } from "./merge";
 import { addRoute, record, type SideTables, type WriteMode } from "./side";
 import { writtenPath } from "./terms";
-import { type CommandFacts, type Declarations, type StateRead, type TermRead } from "./types";
+import {
+  type CommandFacts,
+  type ControlWritesDecl,
+  type Declarations,
+  type StateRead,
+  type TermRead,
+} from "./types";
 
 const WIDGET_UNDO =
   "the widget's useDataPathUndo, cleared for a NO_UNDO property (scripts/core/utils/container_prop.ts:53), read at scripts/core/base/ui_base_datapath.ts:258";
@@ -74,6 +80,29 @@ export function addControls(
       sideWrites.push(named);
     }
   }
+  // the terms a control's declaration names: those it writes, then those its write moves
+  const declaredTerms = (id: string, hand: ControlWritesDecl): Term[] => {
+    const writes: Term[] = [];
+    for (const path of hand.writes) {
+      const named = terms.get(path);
+      if (named === undefined) {
+        check.fail(`the control ${id} is declared to write ${path}, which is no term of the model`);
+      } else if (readOnly.has(path)) {
+        check.fail(`the control ${id} is declared to write ${path}, which is read-only`);
+      } else {
+        writes.push(named);
+      }
+    }
+    for (const path of hand.consequences ?? []) {
+      const named = terms.get(path);
+      if (named === undefined) {
+        check.fail(`the control ${id} is declared to move ${path}, which is no term of the model`);
+      } else if (!writes.includes(named)) {
+        writes.push(named);
+      }
+    }
+    return writes;
+  };
   for (const control of controls) {
     const { read } = control;
     const id = `${control.scope}/${control.key}`;
@@ -90,6 +119,7 @@ export function addControls(
       record(side, `node:${id}`, "meta-record", `${read.tag} in ${control.scope}`);
     } else if (read.opener !== undefined) {
       const { does, scope } = read.opener;
+      const hand = handWrites.get(id);
       if (!model.scopes.has(scope)) {
         check.fail(`the control ${id} ${does} ${scope}, which is no scope of the model`);
       }
@@ -99,37 +129,19 @@ export function addControls(
         roles: [does === "opens" ? "menu-opener" : "chrome"],
         ...(does === "opens" && model.scopes.has(scope) ? { opens: scope } : {}),
         ...(read.label === undefined ? {} : { label: read.label }),
-        writes: [],
+        writes: hand === undefined ? [] : declaredTerms(id, hand),
       };
       record(side, `node:${id}`, "meta-record", `${read.tag} in ${control.scope}`);
+      if (hand !== undefined) {
+        record(side, `writes:${id}`, "declared", hand.note);
+      }
     } else {
       const hand = handWrites.get(id);
       const written = writtenPath(datapath ?? "");
       const term = read.kind === "bound" ? terms.get(written.path) : undefined;
       const writes: Term[] = [];
       if (hand !== undefined) {
-        for (const path of hand.writes) {
-          const named = terms.get(path);
-          if (named === undefined) {
-            check.fail(
-              `the control ${id} is declared to write ${path}, which is no term of the model`
-            );
-          } else if (readOnly.has(path)) {
-            check.fail(`the control ${id} is declared to write ${path}, which is read-only`);
-          } else {
-            writes.push(named);
-          }
-        }
-        for (const path of hand.consequences ?? []) {
-          const named = terms.get(path);
-          if (named === undefined) {
-            check.fail(
-              `the control ${id} is declared to move ${path}, which is no term of the model`
-            );
-          } else if (!writes.includes(named)) {
-            writes.push(named);
-          }
-        }
+        writes.push(...declaredTerms(id, hand));
         record(side, `writes:${id}`, "declared", hand.note);
       } else if (term !== undefined && readOnly.has(term.path)) {
         record(
@@ -229,9 +241,9 @@ export function addControls(
     const node = model.nodes.get(id);
     if (node === undefined) {
       check.fail(`writes are declared for the control ${id}, which the app does not build`);
-    } else if (!node.roles.some((role) => role === "bound-control" || role === "list-box")) {
+    } else if (node.command !== undefined || node.writes === undefined) {
       check.fail(
-        `writes are declared for the control ${id}, which is not a bound control (${hand.note})`
+        `writes are declared for the control ${id}, which is neither a bound control nor an opener (${hand.note})`
       );
     }
   }
