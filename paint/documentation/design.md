@@ -40,6 +40,13 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 
 - **Grid of 4 px.** Editor bodies are padded by 8 px (`BodyPadding`), the status line by 3 px.
 - **Controls are 24 px high,** icon buttons 28 px. Corners of controls are rounded by 3 px. Areas and the document have square corners.
+- **Settings are as wide as their pane,** on the desktop and in the phone's sheet: the lists, the
+  panels, the text boxes and, on a phone, the sliders. They follow the pane when it is resized. A
+  slider on the desktop keeps the library's fixed width, in every editor.
+- **The falloff curve is a square,** as wide as the settings, up to 256 px on the desktop and 480 px
+  on a phone. The library draws the curve to the longer side, so a wide, low canvas would cut it.
+- **A text box draws one border** (`InputBorderWidth` in the theme is 0). The library draws a second
+  one round the input inside the box.
 - **Menus** sit on `field` with a soft shadow, the only shadow in the app, because a menu floats above the work.
 
 ## Lists

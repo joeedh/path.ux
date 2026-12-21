@@ -541,3 +541,41 @@ test("two check boxes select two shapes", async ({ page }) => {
     await page.evaluate(() => (window as unknown as SheetWindow).C.doc.selection.slice())
   ).toEqual([ids[1]]);
 });
+
+for (const [width, height] of [
+  [393, 727],
+  [360, 640],
+]) {
+  test(`the settings are as wide as the Properties sheet at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await tap(page, sheetTile(page, "properties"));
+    // the sheet's body has 8 px of padding on each side
+    const room = width - 16;
+    const wide = async (tag: string) =>
+      Math.round((await sheet(page, "properties").locator(tag).first().boundingBox())!.width);
+
+    // read in the first frames, since a sheet that widens after it opens would show it
+    expect(await wide("listbox-x")).toBe(room);
+    const name = sheet(page, "properties").locator("textbox-x").first();
+    expect(await wide("textbox-x")).toBe(room);
+    expect(
+      await name.evaluate((el) => [
+        getComputedStyle(el).borderTopWidth,
+        getComputedStyle(el.shadowRoot!.querySelector("input")!).borderTopWidth,
+      ])
+    ).toEqual(["1px", "0px"]);
+    expect(await wide("curve-widget-x canvas")).toBe(room);
+
+    await page.evaluate(() => {
+      const C = (window as unknown as SheetWindow).C;
+      return C.api.execTool(C, "toolmode.set(mode='SHAPE')").then(() => undefined);
+    });
+    await screenPasses(page);
+    expect(await wide("panel-contents-x")).toBe(room);
+
+    await tap(page, sheet(page, "properties").locator("tab-item-x").nth(1));
+    await screenPasses(page);
+    expect(await wide("tab-item-container-x")).toBe(room);
+  });
+}

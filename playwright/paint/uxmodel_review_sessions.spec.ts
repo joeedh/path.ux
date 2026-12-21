@@ -461,12 +461,17 @@ for (const on of [false, true]) {
   }) => {
     await startSession(page, app, on ? () => brushUndoOn(page) : undefined);
     for (const field of ["radius", "falloff"]) {
-      const at = await brushFieldAt(page, field);
+      const at = await brushFieldAt(page, field, field === "radius" ? "numslider-x" : undefined);
+      // the middle of the falloff's widget is the curve's bottom edge, with its buttons below
+      at.y -= field === "falloff" ? 40 : 0;
       await page.mouse.move(at.x, at.y);
       // a press on a control is recorded with its release, and settles only then
       await step(page, async () => {
         await page.mouse.down();
-        await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 });
+        for (let i = 1; i <= 4; i++) {
+          await page.mouse.move(at.x + i * 12, at.y + i * 3);
+          await nextFrames(page);
+        }
         await page.mouse.up();
       });
       await key(page, "Control+z");

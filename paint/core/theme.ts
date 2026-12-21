@@ -477,9 +477,11 @@ export const theme = {
   textbox: {
     DefaultText       : vars.bodyFont,
     DefaultText_mobile: vars.touchHelpFont,
-    // the height a field is given, where 0 leaves it as high as its text
-    FieldHeight       : 0,
+    // the height a field is given inside its border, where 0 leaves it as high as its text
+    FieldHeight       : 22,
     FieldHeight_mobile: 44,
+    // the box draws the border, so the input inside it draws none
+    InputBorderWidth  : 0,
     "background-color": vars.field,
     "border-color"    : vars.edge,
     "border-radius"   : vars.radius,
@@ -821,7 +823,10 @@ export const theme = {
     },
   },
   paintpanel: {
-    BodyPadding: 8,
+    BodyPadding        : 8,
+    // the falloff curve is a square as wide as the settings, up to this
+    CurveMaxSize       : 256,
+    CurveMaxSize_mobile: 480,
   },
   // the Layers editor's list
   paintlayers: {

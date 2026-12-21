@@ -74,8 +74,8 @@ paint_properties/prop:doc.shapes[n].y2 | 25 | 25 in 14
 paint_properties/prop:doc.width | 25 | 25 in 2
 paint_properties/prop:settings.brushUndo | 22 | 22 in 21
 paint_properties/prop:tools.brushes[n].color | 32 | 32 in 19
-paint_properties/prop:tools.brushes[n].falloff | 260.92 | 260.92 in 21
-paint_properties/prop:tools.brushes[n].name | 21 | 21 in 21
+paint_properties/prop:tools.brushes[n].falloff | 304 | 304 in 21
+paint_properties/prop:tools.brushes[n].name | 24 | 24 in 21
 paint_properties/prop:tools.brushes[n].radius | 25 | 25 in 21
 paint_properties/prop:tools.brushes[n].spacing | 25 | 25 in 21
 paint_properties/prop:tools.brushes[n].strength | 25 | 25 in 21

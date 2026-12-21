@@ -1,4 +1,5 @@
 import {
+  Curve1DWidget,
   simple,
   UIBase,
   type Container,
@@ -28,7 +29,10 @@ paint.PropertiesEditor {
 `;
 
   private _toolTab: Container<CTX> | undefined;
-  private _tabs: { maxExtent: number | undefined } | undefined;
+  private _tabs: (HTMLElement & { maxExtent: number | undefined }) | undefined;
+  private _contents: Container<CTX>[] = [];
+  // the width the tabs' contents were last given
+  private _width = 0;
   // opens each tab, once the tabs are built
   private _openTab: Record<PropertiesTab, () => void> | undefined;
   // a tab asked for before the tabs were built
@@ -67,6 +71,7 @@ paint.PropertiesEditor {
     doc.prop("doc.height");
     doc.prop("doc.background");
 
+    this._contents = [this._toolTab, doc];
     const tool = this._toolTab as typeof doc;
     this._openTab = {
       Tool    : () => tabs.setActive(tool),
@@ -101,6 +106,33 @@ paint.PropertiesEditor {
     const con = this._toolTab;
     if (con && mode !== undefined) {
       getToolMode(mode)?.updateProperties(con as unknown as Container<ContextLike>);
+    }
+    this._fitWidth();
+  }
+
+  /**
+   * Gives the settings the width of the pane. A tab's contents are only as wide as their widest
+   * widget otherwise, and the curve has a fixed width of its own.
+   */
+  private _fitWidth() {
+    const width = this._tabs?.clientWidth ?? 0;
+    if (width <= 0) {
+      return;
+    }
+    if (width !== this._width) {
+      this._width = width;
+      for (const con of this._contents) {
+        con.style.width = `${width}px`;
+      }
+    }
+
+    const size = Math.min(width, this.getDefault("CurveMaxSize") as number);
+    for (const widget of this._toolTab?.traverse(Curve1DWidget) ?? []) {
+      if (widget instanceof Curve1DWidget && widget.getDefault<number>("CanvasWidth") !== size) {
+        widget.overrideDefault("CanvasWidth", size);
+        widget.overrideDefault("CanvasHeight", size);
+        widget.updateSize();
+      }
     }
   }
 

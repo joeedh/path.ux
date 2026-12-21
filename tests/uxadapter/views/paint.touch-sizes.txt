@@ -110,7 +110,7 @@ paint_properties/prop:doc.shapes[n].y2 | 44 | 44 in 1
 paint_properties/prop:doc.width | 44 | 44 in 1
 paint_properties/prop:settings.brushUndo | 44 | 44 in 2
 paint_properties/prop:tools.brushes[n].color | 44 | 44 in 1
-paint_properties/prop:tools.brushes[n].falloff | 256 | 256 in 2
+paint_properties/prop:tools.brushes[n].falloff | 377 | 377 in 2
 paint_properties/prop:tools.brushes[n].name | 46 | 46 in 2
 paint_properties/prop:tools.brushes[n].radius | 44 | 44 in 2
 paint_properties/prop:tools.brushes[n].spacing | 44 | 44 in 2

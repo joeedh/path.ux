@@ -80,7 +80,7 @@ house.min-target | paint_properties/prop:doc.shapes[n].y2 | is 25 pixels on its 
 house.min-target | paint_properties/prop:doc.width | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:settings.brushUndo | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:tools.brushes[n].color | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
-house.min-target | paint_properties/prop:tools.brushes[n].name | is 21 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].name | is 24 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:tools.brushes[n].radius | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:tools.brushes[n].spacing | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:tools.brushes[n].strength | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
@@ -163,7 +163,7 @@ paint.target-size | paint_properties/prop:doc.shapes[n].y2 | is 25 pixels on its
 paint.target-size | paint_properties/prop:doc.width | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | paint_properties/prop:settings.brushUndo | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | paint_properties/prop:tools.brushes[n].color | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
-paint.target-size | paint_properties/prop:tools.brushes[n].name | is 21 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].name | is 24 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | paint_properties/prop:tools.brushes[n].radius | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | paint_properties/prop:tools.brushes[n].spacing | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | paint_properties/prop:tools.brushes[n].strength | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec

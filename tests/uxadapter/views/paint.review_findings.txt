@@ -17,8 +17,6 @@ violated | paint.target-size | paint_properties/prop:doc.shapes[n].useStroke | i
   in every session
 violated | paint.target-size | paint_properties/prop:settings.brushUndo | is 22 pixels on its shorter side, and needs 24
   in every session
-violated | paint.target-size | paint_properties/prop:tools.brushes[n].name | is 21 pixels on its shorter side, and needs 24
-  in every session
 violated | paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 24
