@@ -218,3 +218,33 @@ export function canvasPickSlop(side: TouchSide, min: number): CustomRule {
       }))
   );
 }
+
+/** Select All and Select None are found in one place, whatever editor claims a selection. */
+export const selectAllSamePlace: CustomRule = rule(
+  "touch.select-all-same-place",
+  "Without keys, a user finds a command by where it is, so one that every editor offers belongs in one place (O5, 2026-12-20).",
+  "For each action of the Selection protocol, some one scope holds a control for it that every claiming editor reaches",
+  (model) => {
+    const claims = model.implementations.filter((impl) => impl.protocol.name === "Selection");
+    return ["selectAll", "selectNone"].map((action): CustomResult => {
+      const places = claims.map((impl) => {
+        const command = impl.actions[action];
+        const routes = command === undefined ? [] : model.routesTo(command);
+        return new Set(
+          routes
+            .filter((r) => r.via !== "hotkey" && model.reaches(impl.scope, r.scope))
+            .map((r) => r.scope)
+        );
+      });
+      const shared = [...(places[0] ?? [])].filter((scope) => places.every((p) => p.has(scope)));
+      return {
+        ok     : shared.length > 0,
+        subject: `Selection.${action}`,
+        message:
+          shared.length > 0
+            ? `every editor with a selection reaches it in ${shared.sort().join(", ")}`
+            : `no one place serves ${claims.map((impl) => impl.scope).join(" and ")}`,
+      };
+    });
+  }
+);

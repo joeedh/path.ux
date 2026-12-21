@@ -12,6 +12,7 @@ import {
   helpEverywhere,
   namesNotClipped,
   reachedAtCentre,
+  selectAllSamePlace,
   targetSpacing,
   type TouchSide,
 } from "./uxmodel_rules_touch_custom";
@@ -220,6 +221,7 @@ function toolbarFits(max: number): Extract<Rule, { kind: "custom" }> {
 function touchOnly(side: TouchSide | undefined): Rule[] {
   const min = TOUCH_OPTIONS.minTarget;
   return [
+    selectAllSamePlace,
     ...(side === undefined
       ? []
       : [

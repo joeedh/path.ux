@@ -24,6 +24,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M33   |       64 |         73 |     12 |    155 |      486 |
 | M34   |       66 |         73 |     12 |    163 |      486 |
 | M35   |       67 |         73 |     12 |    163 |      486 |
+| M36   |       67 |         73 |     12 |    165 |      486 |
 
 ## Entries
 
@@ -481,3 +482,15 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - The plan expected 12 px, which is the target of a thin line. No state holds one, and the width a line gets follows from the same tolerance
   - notification.test.ts reached its 5 s limit under load and passed alone
+
+### M36. Rule `touch.select-all-same-place`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: Select All and Select None are routed in a bar, sheet or popup that both editors claiming the selection share
+- Commit: "Rule: Select All is found in one place"
+- After: no violated finding and 2 results proved. Both commands are in the command sheet and in More, and neither place is one editor's own
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - This settles the conflict the plan was afraid of. The rule and the limit of 5 tool buttons (O2) are both met, since the two places are popups of command rows and no bar needs another button
+  - Two test files reached their 5 s limit under load, notification.test.ts and raw_listeners.test.ts, and passed alone

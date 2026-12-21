@@ -7,10 +7,12 @@ import {
   helpEverywhere,
   namesNotClipped,
   reachedAtCentre,
+  selectAllSamePlace,
   targetSpacing,
   type TouchSide,
 } from "../../playwright/paint/uxmodel_rules_touch_custom";
-import { Model, scope, type Rule } from "../../scripts/uxmodel/model";
+import { Selection } from "../../scripts/uxmodel/library";
+import { Model, scope, type Rule, type Via } from "../../scripts/uxmodel/model";
 
 // each rule that only touch asks, on controls and models written by hand
 
@@ -182,4 +184,41 @@ test("touch.canvas-pick-slop asks a finger's width of every shape", () => {
   expect(faults(canvasPickSlop(side({ shapes }), 44))).toEqual([
     "shape 1: takes a press across 12 px, and 44 px are asked",
   ]);
+});
+
+/** Two editors that claim a selection, with Select All and Select None in `places`. */
+function selecting(places: readonly string[], via: Via = "menu"): Model {
+  const model = new Model();
+  model.addScope(scope("bar", "Bar", "header"));
+  for (const id of ["canvas", "layers"]) {
+    model.addScope(scope(id, id, "editor"));
+    model.addScope(scope(`${id}.more`, "More", "popup", id));
+    model.implement({
+      protocol: Selection,
+      scope   : id,
+      args    : {},
+      state   : {},
+      actions : { selectAll: `${id}.all`, selectNone: `${id}.none` },
+    });
+    for (const command of [`${id}.all`, `${id}.none`]) {
+      for (const place of places) {
+        model.addRoute({ command, via, scope: place.replace("*", id) });
+      }
+    }
+  }
+  return model;
+}
+
+describe("touch.select-all-same-place", () => {
+  test("one bar serves both editors", () => {
+    expect(faults(selectAllSamePlace, selecting(["bar", "*.more"]))).toEqual([]);
+  });
+
+  test("a popup of each editor's own is no shared place, nor is a hotkey", () => {
+    const want = ["selectAll", "selectNone"].map(
+      (action) => `Selection.${action}: no one place serves canvas and layers`
+    );
+    expect(faults(selectAllSamePlace, selecting(["*.more"]))).toEqual(want);
+    expect(faults(selectAllSamePlace, selecting(["bar"], "hotkey"))).toEqual(want);
+  });
 });
