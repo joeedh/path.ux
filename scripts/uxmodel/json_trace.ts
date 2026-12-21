@@ -34,6 +34,7 @@ export interface TraceStateJSON {
   readonly present?: PresentJSON;
   readonly instances?: readonly InstanceStateJSON[];
   readonly activeInstance?: string;
+  readonly openScopes?: readonly string[];
 }
 
 /** One traced input in its JSON form. `settled` is stated on every input. */
@@ -101,6 +102,7 @@ function stateToJSON(state: TraceState): TraceStateJSON {
     ...(state.present === undefined ? {} : { present: presentToJSON(state.present) }),
     ...(state.instances === undefined ? {} : { instances: state.instances.map(instance) }),
     ...(state.activeInstance === undefined ? {} : { activeInstance: state.activeInstance }),
+    ...(state.openScopes === undefined ? {} : { openScopes: [...state.openScopes] }),
   };
 }
 
@@ -202,6 +204,7 @@ export function traceFromJSON(json: TraceJSON, schema: ReadSchema): TraceEvent[]
           })),
         }),
     ...(side.activeInstance === undefined ? {} : { activeInstance: side.activeInstance }),
+    ...(side.openScopes === undefined ? {} : { openScopes: [...side.openScopes] }),
   });
   // each table entry is read once, so the sides that share an index share the state
   const table = (json.states ?? []).map(state);

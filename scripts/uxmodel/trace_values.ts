@@ -104,6 +104,23 @@ export function compareStates(
   return { changed, missing, compared };
 }
 
+/**
+ * The scopes that opened and closed between two states. Undefined where either state does not say
+ * which scopes were open.
+ */
+export function changedScopes(
+  before: TraceState,
+  after: TraceState
+): { opened: string[]; closed: string[] } | undefined {
+  const [was, is] = [before.openScopes, after.openScopes];
+  return was === undefined || is === undefined
+    ? undefined
+    : {
+        opened: is.filter((scope) => !was.includes(scope)),
+        closed: was.filter((scope) => !is.includes(scope)),
+      };
+}
+
 /** The paths of the terms recorded in both states whose values differ between them. */
 export function changedPaths(before: TraceState, after: TraceState): string[] {
   return compareStates(before, after).changed;

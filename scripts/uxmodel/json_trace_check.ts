@@ -60,7 +60,7 @@ function nodeText(model: Model, id: unknown): string | { problem: string } {
 
 /**
  * Lists what is wrong with one side of a traced input: values as a snapshot's are checked, and
- * answers, pending commands, focus, owner, presence and instances against the model. Returns the
+ * answers, pending commands, open scopes, focus, owner, presence and instances against the model. Returns the
  * ids of the instances the state lists.
  */
 function stateProblems(p: Problems, schema: ReadSchema, side: unknown, at: string): Set<string> {
@@ -148,6 +148,14 @@ function stateProblems(p: Problems, schema: ReadSchema, side: unknown, at: strin
       p.fail(here, `names ${JSON.stringify(id)}, which the model does not declare as a command`);
     } else if (answered.has(id)) {
       p.fail(here, `lists ${id} as pending, and the state records its answer`);
+    }
+  });
+  p.listAt(side, "openScopes", at, true).forEach((id, i) => {
+    if (typeof id !== "string" || !model.scopes.has(id)) {
+      p.fail(
+        `${at}.openScopes[${i}]`,
+        `names ${JSON.stringify(id)}, which the model does not declare as a scope`
+      );
     }
   });
   p.text(side, "focus", at);

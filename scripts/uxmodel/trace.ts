@@ -65,6 +65,8 @@ export interface TraceState {
    * command is not in `enabled`.
    */
   readonly pending?: ReadonlySet<string>;
+  /** The scopes on screen, as a snapshot's `openScopes` says; absent where the host kept none. */
+  readonly openScopes?: readonly string[];
 }
 
 /** One instance of an instanced scope at one moment of a trace. */

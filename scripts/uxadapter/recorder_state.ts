@@ -68,6 +68,7 @@ export function traceStateOf(
     ...(instances === undefined ? {} : { instances }),
     ...(snapshot.activeInstance === undefined ? {} : { activeInstance: snapshot.activeInstance }),
     ...(pending.size > 0 ? { pending } : {}),
+    openScopes: snapshot.openScopes,
   };
 }
 
@@ -110,5 +111,6 @@ export function stateKey(state: TraceState): string {
     ]) ?? null,
     state.activeInstance ?? null,
     state.pending === undefined ? null : [...state.pending],
+    state.openScopes ?? null,
   ]);
 }

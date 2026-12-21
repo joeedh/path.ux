@@ -507,3 +507,18 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - This is the rule that took the place of `touch.quiet-press`, which the move proposed and D2 rules out
   - Step 7 ends at 67 violated findings: 39 from the settled rules and 28 from the 8 new ones. Two of the 8, `touch.target-spacing` and `touch.help-everywhere`, gave 25 of the 28
+
+### M38. A trace says which scopes are open
+
+- Finding: none. Rule `touch.scroll-runs-nothing` has to know whether an input opened a sheet or a popup, and a trace did not say (O9)
+- Kind: checker or adapter change
+- Change:
+  - `TraceState` in scripts/uxmodel/trace.ts has an optional `openScopes`, which the JSON form writes and reads back, and which the reader refuses where it names a scope the model lacks
+  - the recorder fills it from the snapshot it already takes, and two states that differ only in it are two states
+  - `changedScopes` in scripts/uxmodel/trace_values.ts says what opened and closed between two states
+- Commit: "A trace state holds the open scopes"
+- After: 4 unit tests in tests/uxadapter/traceOpenScopes.test.ts pass
+- Checker: desktop: 3 pass and no view changes. Touch: nothing new
+- Notes:
+  - Full gate: 4337 pass, 1 is skipped, and 4 reached the 5 s limit while other programs on the machine were building. The 4 are in nodeeditor_lazy.test.ts, readOnlyWidgets.test.ts and notification.test.ts, and each file passes alone. One gate run served this commit and the next
+  - **The desktop rule run at the end of step 7:** 522 pass, 5 are skipped and 4 fail: M0's flake, the drag test of M27, a 30 s limit in phone_actions.spec.ts, and a review session with an input that had not settled. All four pass when they run alone. The trace run then found one line more, a typed value whose step the trace could not place. It was gone once faults_pinned.spec.ts and typed_value_steps.spec.ts were recorded again alone. So no failure is a change of the shell, and all five desktop views are unchanged
