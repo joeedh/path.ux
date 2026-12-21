@@ -42,7 +42,7 @@ paint_canvas/prop:tools.shapeTool[ELLIPSE] | 28 | 28 in 28
 paint_canvas/prop:tools.shapeTool[LINE] | 28 | 28 in 28
 paint_canvas/prop:tools.shapeTool[RECT] | 28 | 28 in 28
 paint_canvas/prop:tools.shapeTool[SELECT] | 28 | 28 in 28
-paint_canvas/surface:view | 478.5 | 478.5 in 5, 605 in 45
+paint_canvas/surface:view | 480 | 480 in 5, 609 in 45
 paint_layers/cmd:layer.add(type='RASTER') | 28 | 28 in 50
 paint_layers/cmd:layer.add(type='VECTOR') | 28 | 28 in 50
 paint_layers/cmd:layer.clear() | 28 | 28 in 50

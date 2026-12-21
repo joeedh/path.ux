@@ -797,9 +797,8 @@ export class Screen<
 
     const scale = 1.0; //visualViewport.scale;
 
-    const pad = 4;
-    width = window.innerWidth - pad;
-    height = window.innerHeight - pad;
+    width = window.innerWidth;
+    height = window.innerHeight;
 
     if (cconst.DEBUG.customWindowSize) {
       const s = cconst.DEBUG.customWindowSize as unknown as any;
