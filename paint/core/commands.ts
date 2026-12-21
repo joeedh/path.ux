@@ -73,6 +73,8 @@ export interface CommandLook {
   readonly icon: number;
   /** The name where no group title stands over the row. */
   readonly label?: string;
+  /** The help text of a command whose tool shares its own description with another's. */
+  readonly description?: string;
 }
 
 /**
@@ -87,24 +89,48 @@ export const COMMAND_LOOKS: Readonly<Record<string, CommandLook | undefined>> = 
   [ToolPaths.EXPORT_PNG]       : { icon: PaintIcons.EXPORT },
   [ToolPaths.UNDO]             : { icon: PaintIcons.UNDO_NEUTRAL },
   [ToolPaths.REDO]             : { icon: PaintIcons.REDO_NEUTRAL },
-  [ToolPaths.LAYER_NEW_RASTER] : { icon: PaintIcons.LAYER_RASTER },
-  [ToolPaths.LAYER_NEW_VECTOR] : { icon: PaintIcons.LAYER_VECTOR },
+  [ToolPaths.LAYER_NEW_RASTER]: {
+    icon       : PaintIcons.LAYER_RASTER,
+    description: "Add a raster layer above the active one",
+  },
+  [ToolPaths.LAYER_NEW_VECTOR]: {
+    icon       : PaintIcons.LAYER_VECTOR,
+    description: "Add a vector layer above the active one",
+  },
   [ToolPaths.LAYER_DUPLICATE]  : { icon: PaintIcons.DUPLICATE },
   [ToolPaths.LAYER_DELETE]     : { icon: PaintIcons.DELETE },
-  [ToolPaths.LAYER_UP]         : { icon: PaintIcons.ARROW_UP },
-  [ToolPaths.LAYER_DOWN]       : { icon: PaintIcons.ARROW_DOWN },
+  [ToolPaths.LAYER_UP]: {
+    icon       : PaintIcons.ARROW_UP,
+    description: "Move the active layer up",
+  },
+  [ToolPaths.LAYER_DOWN]: {
+    icon       : PaintIcons.ARROW_DOWN,
+    description: "Move the active layer down",
+  },
   [ToolPaths.LAYER_CLEAR]      : { icon: PaintIcons.CLEAR },
-  [ToolPaths.ZOOM_IN]          : { icon: PaintIcons.ZOOM_IN },
-  [ToolPaths.ZOOM_OUT]         : { icon: PaintIcons.ZOOM_OUT },
+  [ToolPaths.ZOOM_IN]          : { icon: PaintIcons.ZOOM_IN, description: "Zoom the view in" },
+  [ToolPaths.ZOOM_OUT]         : { icon: PaintIcons.ZOOM_OUT, description: "Zoom the view out" },
   [ToolPaths.FIT]              : { icon: PaintIcons.FIT },
   [ToolPaths.ACTUAL_SIZE]      : { icon: PaintIcons.ACTUAL_SIZE },
   [ToolPaths.SHAPE_CUT]        : { icon: PaintIcons.CUT },
-  [ToolPaths.SHAPE_COPY]       : { icon: PaintIcons.COPY },
+  [ToolPaths.SHAPE_COPY]: {
+    icon       : PaintIcons.COPY,
+    description: "Copy the selected shapes to the clipboard",
+  },
   [ToolPaths.SHAPE_PASTE]      : { icon: PaintIcons.PASTE },
-  [ToolPaths.SHAPE_DUPLICATE]  : { icon: PaintIcons.DUPLICATE },
+  [ToolPaths.SHAPE_DUPLICATE]: {
+    icon       : PaintIcons.DUPLICATE,
+    description: "Add a copy of the selected shapes to the picture",
+  },
   [ToolPaths.SHAPE_DELETE]     : { icon: PaintIcons.DELETE },
-  [ToolPaths.SHAPE_RAISE]      : { icon: PaintIcons.ARROW_UP },
-  [ToolPaths.SHAPE_LOWER]      : { icon: PaintIcons.ARROW_DOWN },
+  [ToolPaths.SHAPE_RAISE]: {
+    icon       : PaintIcons.ARROW_UP,
+    description: "Raise the selected shapes one place",
+  },
+  [ToolPaths.SHAPE_LOWER]: {
+    icon       : PaintIcons.ARROW_DOWN,
+    description: "Lower the selected shapes one place",
+  },
   [ToolPaths.SHAPE_SELECT_ALL] : { icon: PaintIcons.SELECT_ALL, label: "Select All" },
   [ToolPaths.SHAPE_SELECT_NONE]: { icon: PaintIcons.SELECT_NONE, label: "Select None" },
 };

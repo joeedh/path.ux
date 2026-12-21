@@ -25,19 +25,10 @@ export interface ActionsHost extends UIBase {
   readonly sheets: PhoneSheets;
 }
 
-// two commands share a tool, whose own description would tell neither from the other
 const ACTIONS = [
   { path: ToolPaths.SHAPE_DUPLICATE, text: "Duplicate" },
-  {
-    path: ToolPaths.SHAPE_RAISE,
-    text: "Raise",
-    tip : "Raise the selected shapes one place",
-  },
-  {
-    path: ToolPaths.SHAPE_LOWER,
-    text: "Lower",
-    tip : "Lower the selected shapes one place",
-  },
+  { path: ToolPaths.SHAPE_RAISE, text: "Raise" },
+  { path: ToolPaths.SHAPE_LOWER, text: "Lower" },
   { path: ToolPaths.SHAPE_DELETE, text: "Delete" },
 ];
 
@@ -84,12 +75,12 @@ export class ShapeActions {
       });
     }
 
-    for (const { path, text, tip } of ACTIONS) {
+    for (const { path, text } of ACTIONS) {
       this._tile(text, (tile) => {
-        const icon = COMMAND_LOOKS[path]?.icon;
-        const button = tile.tool(path, { packflag: PackFlags.USE_ICONS, icon });
-        if (tip) {
-          setButtonText(button, tip);
+        const look = COMMAND_LOOKS[path];
+        const button = tile.tool(path, { packflag: PackFlags.USE_ICONS, icon: look?.icon });
+        if (look?.description) {
+          setButtonText(button, look.description);
         }
         return button as IconButton | undefined;
       });

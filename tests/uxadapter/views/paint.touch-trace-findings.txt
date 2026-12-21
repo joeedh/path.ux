@@ -13,22 +13,6 @@ violated | house.machines-sound | canvas.shape: pan.move | no row that does pan.
   in every session
 violated | house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input
   in every session
-violated | paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
-  in every session
-violated | paint.distinct-names | paint_phone_commands tooltip "Add a layer above the active one" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), paint_phone_commands/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR')
-  in every session
-violated | paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes" | shown by paint_phone_commands/cmd:shape.copy(), paint_phone_commands/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate()
-  in every session
-violated | paint.distinct-names | paint_phone_commands tooltip "Move the active layer up or down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), paint_phone_commands/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
-  in every session
-violated | paint.distinct-names | paint_phone_commands tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_commands/cmd:shape.order(dir=-1), paint_phone_commands/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
-  in every session
-violated | paint.distinct-names | paint_phone_commands tooltip "Zoom the view in or out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), paint_phone_commands/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1)
-  in every session
-violated | paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes" | shown by paint_phone_shape_more/cmd:shape.copy(), paint_phone_shape_more/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate()
-  in every session
-violated | paint.distinct-names | paint_phone_shape_more tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), paint_phone_shape_more/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
-  in every session
 
 ## waived: the rule, the subject and the waiver's reason
 house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
@@ -124,6 +108,7 @@ house.valid-state
 paint.blur-hides-color
 paint.brush-kept-by-paint-mode
 paint.brush-settings-undo-alike
+paint.distinct-names
 paint.new-brush-copies-the-active
 paint.new-keeps-unsaved-work
 paint.paint-mode-hides-shape-edits:shape.copy()

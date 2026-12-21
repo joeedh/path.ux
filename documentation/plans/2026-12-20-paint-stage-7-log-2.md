@@ -110,3 +110,13 @@ has the counts after each.
 - After: M45 uses it
 - Checker: desktop: 3 pass and no view changes. Touch: nothing changes by this alone
 - Notes: full gate: 4341 pass, 1 is skipped, and nodeeditor_lazy.test.ts reached its limit and passes alone. One gate run served this commit and the next
+
+### M45. Two commands of one tool no longer share a help text
+
+- Finding: `paint.distinct-names`, 8 findings, in the command list, the Layers sheet's bar and the More popup of the context row
+- Kind: shell change
+- Change: `CommandLook` in paint/core/commands.ts has a `description` for the ten commands that share a tool with another, such as "Move the active layer up". The command list, the layer bar and the More popup show it. The desktop's menus keep the tool's text, since a menu's row stands beside its pair
+- Commit: "Help texts that tell Up from Down"
+- After: the 8 findings are proved, in the snapshots, the sessions and the recorded specs. 65 violated findings become 57
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes: the 73 recorded phone specs pass

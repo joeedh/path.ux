@@ -11,8 +11,10 @@ import {
   type UIBase,
 } from "path.ux";
 
+import { COMMAND_LOOKS } from "../../core/commands";
 import { PaintIcons } from "../../core/icon_ids";
 import { ToolPaths } from "../../core/toolpaths";
+import { setButtonText } from "../button_text";
 import { PropertiesEditor } from "../properties/properties_editor";
 import { LayersEditor } from "../layers/layers_editor";
 import { LAYER_COMMANDS } from "../layers/layer_commands";
@@ -316,13 +318,14 @@ class LayerBar {
   }
 
   private _toolTile(bar: Container, path: string, icon: number) {
-    return this._add(
-      bar,
-      command(path).label,
-      (tile) =>
-        tile.tool(path, { packflag: PackFlags.USE_ICONS, icon }) as unknown as
-          IconButton | undefined
-    );
+    return this._add(bar, command(path).label, (tile) => {
+      const button = tile.tool(path, { packflag: PackFlags.USE_ICONS, icon });
+      const description = COMMAND_LOOKS[path]?.description;
+      if (description) {
+        setButtonText(button, description);
+      }
+      return button as unknown as IconButton | undefined;
+    });
   }
 
   // a tile whose press opens a short menu above it
