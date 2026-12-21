@@ -281,3 +281,26 @@ has the counts after each.
 - After: `paint.brush-kept-by-paint-mode`, `paint.tool-kept-by-shape-mode`, `paint.quiet-press.start` and `paint.quiet-press.away` are decided and hold. That replaces what M40 and M42 say of the last two. `paint.refusal-clears` and `trace.declared-writes` were decided already
 - Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
 - Notes: `trace.quiet-refusal` stays open. It asks about an input that was refused or that nothing took. Without keys, a refusal on a phone is a control that is disabled, and the recorder does not say what took a tap on one. The spec itself compares the app before and after the tap on Undo, and nothing changed
+
+### M58. The records
+
+- Finding: none
+- Kind: records
+- Change:
+  - section 9 of the implementation plan names the commit of each of the stage's three library changes
+  - documentation/debugging_touch.md has six new entries, for the faults that took more than one try
+  - todos.md has what was found and not done
+- Commit: "Records of stage 7"
+- After: no code changes
+- Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
+- Notes:
+  - **The 73 unverified results of the touch findings view**, which the plan asks to be explained:
+    - 57 are `house.controls-follow-commands` for a control that a state does not show, and 2 are the same rule for Paste, whose availability is still being asked for. The rule compares a drawn control with its command
+    - 4 are `house.machines-sound`, for `shape.select` and `shape.translate`, whose availability is decided in code the model cannot read. The desktop has the same four
+    - 1 is `house.surfaces-declared`, for four pointer handlers of the library that the model cannot read
+    - 9 are rules over recorded inputs, which this spec has none of. The sessions and the recorded phone specs decide them (M57)
+  - A fresh reader compared the log with the commits. M55 to M57 answer what it found, and its corrections to the text of M27, M35, M40, M46, M48 to M50 and of the language record are in M55's commit
+  - The desktop rule run at the end of step 10: 528 pass, 9 are skipped, and no view changes
+  - The last desktop rule run: 526 pass, 9 are skipped and 2 fail, uxmodel_recorder_edges.spec.ts:259 at its 30 s limit and uxmodel_review_sessions.spec.ts:162 with an input that had not settled. Both files pass when recorded alone, 38 of 38. The trace run passes, and the only view that changed is the line of M56 in paint.touch-transform.txt
+  - `pnpm run test:tracked`: 4184 pass and 1 is skipped
+  - The hashes in section 9 are of this branch. A rebase changes them, and they are then filled in again

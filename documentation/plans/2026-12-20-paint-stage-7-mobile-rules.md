@@ -390,7 +390,7 @@ Status: **done 2026-12-21** (log entry M54). The answer is partial: a yes with t
 
 ### Step 11. Records
 
-Status: todo
+Status: **done 2026-12-21** (log entry M58).
 
 - The language record is complete: every gap the steps met has an entry.
 - The integration plan's stage 7 gets its status, links to this plan, the log and the language
@@ -401,7 +401,7 @@ Status: todo
 
 ### Step 12. Review and land
 
-Status: todo
+Status: **the part inside the worktree is done 2026-12-21** (log entries M55 to M58). The landing is the main session's.
 
 - An agent with fresh context reads the log against the commits: does each entry's finding appear in
   the view before its commit, and is it gone after.

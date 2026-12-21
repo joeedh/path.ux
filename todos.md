@@ -164,3 +164,13 @@ whole shape, and the active shape's corner squares are drawn but cannot be grabb
 on the screen says what to do next: hold a finger on a control to read about it, lift to try
 another, tap an empty place to stop. Cover both shells, and say when it stops appearing for
 someone who knows the picker.
+[ ]: playwright/paint/typed_values.spec.ts logs "pop_ctx_area called in error" and fails a drag
+test, now and then, while the paint specs are recorded on a busy machine. It happened in three
+recording runs of stage 7 and in none of 52 runs alone. Find why (documentation/debugging_touch.md).
+[ ]: paint: the settings in the phone's Properties sheet are 256 px wide in a sheet 377 px wide, and
+the brush's Name box draws two borders. Look at the desktop's Properties editor too.
+[ ]: paint: no rule reads the size of a list row's toggles or of a panel's title, since neither is a
+node of the UX model (N9, documentation/plans/2026-12-20-paint-stage-7-unsaid.md).
+[ ]: `Menu` puts the reason for a refusal on a command's row, and no help text on a row that can run.
+paint writes the help itself (paint/editors/phone/sheets.ts). Decide whether the library should.
+[ ]: documentation/plans/2026-12-04-paint-app-implementation.md is over the 35 KB rule. Split it.

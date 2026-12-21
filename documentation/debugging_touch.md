@@ -159,3 +159,58 @@ symptom.
 - **Cause.** The Tool tab grows by about 20 px over its first frames, and the browser's scroll
   anchoring moves the offset with it. The restored offset is right for the final height.
 - **Fix.** The spec waits until the scroller's `scrollHeight` stops changing before it scrolls.
+
+## A page measured on a phone reports sizes no phone has, or no controls at all
+
+- **Symptom.** A spec on `Mobile Chrome` measures controls in a page of its own. Every size is too
+  small for the screen, or every control counts as scrolled out of view.
+- **Cause, sizes.** The page has no viewport tag, so the browser lays it out 980 px wide and scales
+  it down.
+- **Cause, no controls.** paint's `body` has a height of 0 and `overflow: hidden`, and the browser
+  gives that overflow to the viewport. Code that clips a control by each of its ancestors' boxes
+  clips it by an empty one.
+- **Fix.** Give the page the viewport tag of paint/index.html, and leave `body` and `html` out of
+  the ancestors that clip. Let the spec fail when a press reaches no control, since a rule with
+  nothing to measure is silent.
+
+## Something hidden still counts as drawn
+
+- **Symptom.** A count of drawn elements includes the borders of a closed sheet.
+- **Cause.** The library hides those with `visibility: hidden`, and `checkVisibility()` looks at
+  `display` alone unless it is given `{ visibilityProperty: true }`.
+- **Fix.** `borderDrawn` in scripts/uxadapter/controls.ts asks the computed `visibility` too.
+
+## A sheet is empty in its first frames
+
+- **Symptom.** A recorded trace has none of a sheet's fields just after the sheet opened, and a
+  person may see an empty panel flash.
+- **Cause.** An editor builds its fields in `update()`, and a hidden sheet gets no update pass.
+- **Fix.** Call the editor's `flushUpdate()` where the sheet is shown (`PhoneSheets.show`).
+- **In a spec.** The rows of a list are built again in the pass after a tap changes the selection.
+  A box measured before that pass belongs to a row that is gone, and `boundingBox()` gives null.
+  Wait with `screenPasses` first.
+
+## A finger on a menu's row reads no help
+
+- **Symptom.** The help picker finds nothing on a row whose `title` is set.
+- **Cause.** The picker asks the page for the element under the finger. That is a child of the
+  row, which has no title, and the lookup goes down through shadow roots and never up to a parent.
+- **Fix.** Let the row's children pass the finger through with `pointer-events: none`, as
+  paint/editors/phone/sheets.ts does.
+
+## Recording the paint specs logs "pop_ctx_area called in error"
+
+- **Symptom.** A drag test of typed_values.spec.ts fails while the whole suite is recorded, with
+  that line in the console, and passes when it runs alone.
+- **What is known.** It was seen in three recording runs of stage 7, each with
+  other programs building on the machine, on a different field each time, and in none of 52 runs
+  alone. Its cause is not known.
+
+## A list box in a settings column has a different width from one opening to the next
+
+- **Symptom.** A `DropBox` with `fitToWidth` in a sheet comes out 256 px wide in one state and
+  376 px in another, and widens the fields beside it.
+- **Cause, as far as it is known.** The widget copies its measured width to its canvas. In a column
+  that is as wide as its widest child, that canvas then holds the column at the width it first had.
+- **Fix.** Do not set `fitToWidth` in such a column. paint's phone changes the look of the list in
+  the theme instead (`dropTextBG_mobile`).
