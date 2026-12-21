@@ -314,7 +314,7 @@ Status: **done 2026-12-20** (log entry M27).
 
 ### Step 7. Add the touch-only rules
 
-Status: todo
+Status: **done 2026-12-21** (log entries M28 to M37).
 
 - First, the library commit that exports `pickDescribed` and its text lookup from scripts/pathux.ts
   (O16, decided), listed in section 9. The barrel rule in the root CLAUDE.md applies: check that no

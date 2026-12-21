@@ -25,6 +25,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M34   |       66 |         73 |     12 |    163 |      486 |
 | M35   |       67 |         73 |     12 |    163 |      486 |
 | M36   |       67 |         73 |     12 |    165 |      486 |
+| M37   |       67 |         73 |     12 |    172 |      486 |
 
 ## Entries
 
@@ -494,3 +495,15 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - This settles the conflict the plan was afraid of. The rule and the limit of 5 tool buttons (O2) are both met, since the two places are popups of command rows and no bar needs another button
   - Two test files reached their 5 s limit under load, notification.test.ts and raw_listeners.test.ts, and passed alone
+
+### M37. Rule `touch.press-restores-on-cancel`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: A canvas press whose row changes state leads to a machine state with a cancel row that restores
+- Commit: "Rule: a cancelled press puts back what it changed"
+- After: no violated finding and 7 results proved, one for each state a press leads to after it has changed something
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - This is the rule that took the place of `touch.quiet-press`, which the move proposed and D2 rules out
+  - Step 7 ends at 67 violated findings: 39 from the settled rules and 28 from the 8 new ones. Two of the 8, `touch.target-spacing` and `touch.help-everywhere`, gave 25 of the 28

@@ -6,12 +6,14 @@ import {
   chromeFollowsOwner,
   helpEverywhere,
   namesNotClipped,
+  pressRestoresOnCancel,
   reachedAtCentre,
   selectAllSamePlace,
   targetSpacing,
   type TouchSide,
 } from "../../playwright/paint/uxmodel_rules_touch_custom";
 import { Selection } from "../../scripts/uxmodel/library";
+import { machine, row } from "../../scripts/uxmodel/machine";
 import { Model, scope, type Rule, type Via } from "../../scripts/uxmodel/model";
 
 // each rule that only touch asks, on controls and models written by hand
@@ -220,5 +222,37 @@ describe("touch.select-all-same-place", () => {
     );
     expect(faults(selectAllSamePlace, selecting(["*.more"]))).toEqual(want);
     expect(faults(selectAllSamePlace, selecting(["bar"], "hotkey"))).toEqual(want);
+  });
+});
+
+describe("touch.press-restores-on-cancel", () => {
+  const drag = (cancel: ReturnType<typeof row>[]) => {
+    const model = new Model();
+    model.addMachine(
+      machine("drag", "idle", [
+        row("idle", "press", "armed"),
+        row("armed", "move", "moving"),
+        row("armed", "release", "idle"),
+        row("moving", "release", "idle"),
+        ...cancel,
+      ])
+    );
+    return faults(pressRestoresOnCancel, model);
+  };
+
+  test("every state a press leads to restores on cancel", () => {
+    expect(
+      drag([
+        row("armed", "cancel", "idle", { restores: true }),
+        row("moving", "cancel", "idle", { restores: true }),
+      ])
+    ).toEqual([]);
+  });
+
+  test("a state with no way back, or one that keeps the change, is a fault", () => {
+    expect(drag([row("armed", "cancel", "idle")])).toEqual([
+      "drag: armed: has a cancel row that does not restore",
+      "drag: moving: has no row on cancel",
+    ]);
   });
 });

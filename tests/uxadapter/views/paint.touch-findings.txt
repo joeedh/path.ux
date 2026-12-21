@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 67, unverified 73, waived 12, proved 165, observed 486
+# distinct findings by status: violated 67, unverified 73, waived 12, proved 172, observed 486
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -360,6 +360,13 @@ touch.chrome-follows-owner | paint_phone_main_bar: shape mode, Layers sheet clos
 touch.chrome-follows-owner | paint_phone_main_bar: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.chrome-follows-owner | paint_phone_top_bar: shape mode, Layers sheet closed | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.chrome-follows-owner | paint_phone_top_bar: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.paint: panning | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.paint: stroking | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.shape: boxing | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.shape: creating | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.shape: moving | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.shape: panning | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.press-restores-on-cancel | canvas.shape: picking | its cancel row restores | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.select-all-same-place | Selection.selectAll | every editor with a selection reaches it in paint_phone_commands, paint_phone_shape_more | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.select-all-same-place | Selection.selectNone | every editor with a selection reaches it in paint_phone_commands, paint_phone_shape_more | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 

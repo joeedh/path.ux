@@ -11,6 +11,7 @@ import {
   chromeFollowsOwner,
   helpEverywhere,
   namesNotClipped,
+  pressRestoresOnCancel,
   reachedAtCentre,
   selectAllSamePlace,
   targetSpacing,
@@ -222,6 +223,7 @@ function touchOnly(side: TouchSide | undefined): Rule[] {
   const min = TOUCH_OPTIONS.minTarget;
   return [
     selectAllSamePlace,
+    pressRestoresOnCancel,
     ...(side === undefined
       ? []
       : [

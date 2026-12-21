@@ -248,3 +248,38 @@ export const selectAllSamePlace: CustomRule = rule(
     });
   }
 );
+
+/** A gesture whose press changes state has a way back when the system takes the touch away. */
+export const pressRestoresOnCancel: CustomRule = rule(
+  "touch.press-restores-on-cancel",
+  "The system can take a touch away at any moment, for a call or a swipe from the edge. A press may start its op (D2 of stage 4), so the cancel has to put back what the press and the drag changed (O3, 2026-12-20).",
+  "Every state a press leads to, through any row, has a row on cancel that restores",
+  (model) =>
+    [...model.machines.values()].flatMap((machine): CustomResult[] => {
+      const held = new Set(
+        machine.transitions
+          .filter((t) => t.on === "press" && t.from === machine.initial && t.to !== machine.initial)
+          .map((t) => t.to)
+      );
+      for (const state of held) {
+        for (const t of machine.transitions) {
+          if (t.from === state && t.to !== machine.initial) {
+            held.add(t.to);
+          }
+        }
+      }
+      return [...held].map((state): CustomResult => {
+        const ways = machine.transitions.filter((t) => t.from === state && t.on === "cancel");
+        const ok = ways.length > 0 && ways.every((t) => t.restores === true);
+        return {
+          ok,
+          subject: `${machine.id}: ${state}`,
+          message: ok
+            ? "its cancel row restores"
+            : ways.length === 0
+              ? "has no row on cancel"
+              : "has a cancel row that does not restore",
+        };
+      });
+    })
+);
