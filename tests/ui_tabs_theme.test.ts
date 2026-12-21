@@ -168,3 +168,21 @@ test("a press on the left edge of the tab after a closable one opens it", () => 
   expect(closed).not.toHaveBeenCalled();
   expect(bar.tabs.active).toBe(two);
 });
+
+test("the stroke width is in CSS pixels, scaled to the canvas's device pixels", () => {
+  setTabKey("TabStrokeWidth", 2);
+  const bar = makeBar();
+  vi.spyOn(bar, "getDPI").mockReturnValue(1.25);
+  const widths: number[] = [];
+  bar.g = new Proxy(bar.g, {
+    get: (t, key) => Reflect.get(t, key),
+    set: (_t, key, value) => {
+      if (key === "lineWidth") {
+        widths.push(value as number);
+      }
+      return true;
+    },
+  });
+  bar._redraw();
+  expect(widths[0]).toBe(2.5);
+});

@@ -26,7 +26,8 @@ export function drawTabs<CTX extends IContextBase>(bar: TabBar<CTX>) {
   tsize = tsize * dpi;
   g.font = font.genCSS(tsize);
 
-  g.lineWidth = bar.getDefault("TabStrokeWidth", undefined, 2) as number;
+  // the theme gives CSS pixels, and the canvas is drawn in device pixels
+  g.lineWidth = (bar.getDefault("TabStrokeWidth", undefined, 2) as number) * dpi;
   g.strokeStyle = bar.getDefault("TabStrokeStyle1") as string;
 
   const r = bar.r * dpi;
