@@ -270,7 +270,13 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - The frontend design skill is used here as well.
 - **This stage gets its own detailed plan and pressure test** before work starts. That plan says what the two shells share.
 
-### Stage 7: mobile rules — todo
+### Stage 7: mobile rules — built 2026-12-21, waiting for review
+
+- [The plan](2026-12-20-paint-stage-7-mobile-rules.md) holds the steps and the owner's decisions. The change log is in [part one](2026-12-20-paint-stage-7-log.md) and [part two](2026-12-20-paint-stage-7-log-2.md), and [the language record](2026-12-20-paint-stage-7-unsaid.md) lists what the language could not say.
+- No touch view has a violated finding.
+- **Does one model serve both shells?** Partial: yes, with two exceptions. The model of the touch shell has `paint.discard_and_new()` and `paint.keep_unsaved()`, and the desktop's has not, since the states it is read in never open the question that runs them (log M54).
+
+The stage was asked to:
 
 - Move the desktop rule set to touch with the prototype's transformation, and settle by hand the rules it hands to a person.
 - Add the rules that only matter on touch, with sizes that the host measures.

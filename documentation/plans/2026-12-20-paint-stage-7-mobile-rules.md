@@ -363,7 +363,7 @@ Status: **done 2026-12-21** (log entries M43 to M53).
 
 ### Step 10. One model, two shells
 
-Status: todo
+Status: **done 2026-12-21** (log entry M54). The answer is partial: a yes with two commands as exceptions.
 
 - **The test.** A new spec, uxmodel_two_shells.spec.ts, on `Mobile Chrome` only, reads the model
   twice in one run: from the reader with `?mobile=0` (the desktop shell) and with `?mobile=1`. Both

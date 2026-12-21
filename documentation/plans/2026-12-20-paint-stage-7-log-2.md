@@ -221,3 +221,24 @@ has the counts after each.
 - Notes:
   - The desktop rule run at the end of step 9: 528 tests pass, 7 are skipped and none fails. The trace run passes and no desktop view changes
   - The 74 recorded phone specs pass, and so does the touch trace run
+
+### M54. One model describes both shells, with two exceptions
+
+- Finding: none. Step 10 asks whether one model serves the desktop shell and the touch shell
+- Kind: checker or adapter change
+- Change: uxmodel_two_shells.spec.ts reads the model from both shells in one run and compares them. It also compares the touch model's routes with paint/editors/phone/routes.ts
+- Commit: "Compare the models of the two shells"
+- After: the answer is **partial**, a yes with two exceptions
+  - Equal in both shells: terms and their types, kinds, machines and their rows, keymaps, and the `Selection` claims
+  - Equal but for two: the commands. `paint.discard_and_new()` and `paint.keep_unsaved()` are in the touch model alone. Both shells register the two commands and ask the question that runs them. The states the desktop is read in never open that question, so its model has no route to them (F23, and N15 of the language record). M25 described the question for the touch shell
+  - Different, as the plan allows: scopes, nodes, families and surfaces
+- Evidence for the other conditions:
+  - One module, paint/uxmodel/declarations.ts, describes both shells, with declarations_phone.ts for the touch shell's own parts. No command, term or machine is declared twice
+  - The desktop rules pass on the desktop reading: the desktop rule run after M53 has no failure and changes no view
+  - The touch rules pass on the phone reading: no touch view has a violated finding since M53
+  - The recorded desktop specs and the recorded phone specs both conform to the same machine tables
+- Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
+- Notes:
+  - No fix that the touch rules asked for broke a desktop rule
+  - The four pan rows are in both models. On touch they are waived, since a finger cannot do them (M53)
+  - `sameShape` compares terms by identity, which two schemas read from JSON never share, so the spec compares with node's `isDeepStrictEqual`

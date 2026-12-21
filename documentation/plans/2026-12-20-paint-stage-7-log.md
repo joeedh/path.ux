@@ -11,6 +11,10 @@ for it and what the UX model checker said of the commit.
 - The entries from M38 on are in [part two](2026-12-20-paint-stage-7-log-2.md).
 - An entry names its commit by the commit's subject line, since a commit cannot hold its own hash.
 
+## The answer: one model for both shells
+
+Partial: yes, with two commands as the exceptions. M54 has the evidence.
+
 ## Counts
 
 Findings in paint.touch-findings.txt, by status, after the entry named.
