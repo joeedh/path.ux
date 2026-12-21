@@ -396,7 +396,7 @@ node paint_phone_context_row/cmd:shape.duplicate() roles tool-button size 52 pre
 node paint_phone_context_row/cmd:shape.order(dir=-1) roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
 node paint_phone_context_row/cmd:shape.order(dir=1) roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
 node paint_phone_context_row/opens:paint_phone_shape_more roles menu-opener opens paint_phone_shape_more writes nothing size 52 present when tools.mode = SHAPE and doc.selection is not empty
-node paint_phone_context_row/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_phone_context_row/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT and not tools.brush.type = BLUR
 node paint_phone_context_row/prop:tools.brushes[n].radius roles bound-control writes tools.brush.radius, brushAtLargest, brushAtSmallest, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
 node paint_phone_context_row/prop:tools.brushes[n].strength roles bound-control writes tools.brush.strength, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
 node paint_phone_context_row/prop:tools.fill roles bound-control size 44 present when tools.mode = SHAPE and doc.selection is empty
@@ -457,7 +457,7 @@ node paint_properties/prop:doc.shapes[n].y1 roles bound-control size 44 present 
 node paint_properties/prop:doc.shapes[n].y2 roles bound-control size 44 present when tools.mode = SHAPE and doc.activeShape is not empty
 node paint_properties/prop:doc.width roles display writes nothing size 44
 node paint_properties/prop:settings.brushUndo roles bound-control writes settings.brushUndo, doc.unsaved size 44 present when tools.mode = PAINT
-node paint_properties/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT and not tools.brush.type = BLUR
 node paint_properties/prop:tools.brushes[n].falloff roles bound-control writes tools.brush.falloffText, lastRefusal, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 256 present when tools.mode = PAINT
 node paint_properties/prop:tools.brushes[n].name roles bound-control writes tools.brush.name, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 46 present when tools.mode = PAINT
 node paint_properties/prop:tools.brushes[n].radius roles bound-control writes tools.brush.radius, brushAtLargest, brushAtSmallest, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT

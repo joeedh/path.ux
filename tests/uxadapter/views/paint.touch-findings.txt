@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 20, unverified 73, waived 12, proved 191, observed 488
+# distinct findings by status: violated 19, unverified 73, waived 12, proved 191, observed 489
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -43,7 +43,6 @@ house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fi
 house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
-paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush | in: s08
 touch.help-everywhere | paint_canvas/surface:view | the help picker finds nothing at its centre | in: s01 s02 s03 s05 s06 s15 s18
 touch.help-everywhere | paint_layers/item:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
 touch.help-everywhere | paint_layers/item:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
@@ -457,6 +456,7 @@ house.valid-state | toolstack.canUndo | fits bool | in: s01 s02 s03 s04 s05 s06 
 house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | hidden for a blur brush | in: s08
 selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.canvas-pick-slop | shape 3 | takes a press across 68.25 px, and 44 px are asked | in: s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.help-everywhere | paint_layers/closes:paint_layers | the help picker finds text on it | in: s12 s13 s14
@@ -486,7 +486,7 @@ touch.help-everywhere | paint_phone_context_row/cmd:shape.duplicate() | the help
 touch.help-everywhere | paint_phone_context_row/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s03 s09
 touch.help-everywhere | paint_phone_context_row/cmd:shape.order(dir=1) | the help picker finds text on it | in: s03 s09
 touch.help-everywhere | paint_phone_context_row/opens:paint_phone_shape_more | the help picker finds text on it | in: s03 s09
-touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].color | the help picker finds text on it | in: s01 s07 s08
+touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].color | the help picker finds text on it | in: s01 s07
 touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].radius | the help picker finds text on it | in: s01 s07 s08
 touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].strength | the help picker finds text on it | in: s01 s07 s08
 touch.help-everywhere | paint_phone_context_row/prop:tools.fill | the help picker finds text on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
@@ -580,7 +580,7 @@ touch.names-not-clipped | paint_phone_context_row/cmd:shape.duplicate() | its te
 touch.names-not-clipped | paint_phone_context_row/cmd:shape.order(dir=-1) | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
 touch.names-not-clipped | paint_phone_context_row/cmd:shape.order(dir=1) | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
 touch.names-not-clipped | paint_phone_context_row/opens:paint_phone_shape_more | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
-touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].color | its text fits | in: s01 s06 s07 s08 s19 s24 s25 s26
+touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].color | its text fits | in: s01 s06 s07 s19 s24 s25
 touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].radius | its text fits | in: s01 s06 s07 s08 s19 s24 s25 s26
 touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].strength | its text fits | in: s01 s06 s07 s08 s19 s24 s25 s26
 touch.names-not-clipped | paint_phone_context_row/prop:tools.fill | its text fits | in: s02 s10 s11 s12 s13 s14 s15 s16 s17 s18 s20 s28 s29 s30 s31 s32 s33 s34 s35 s36
@@ -641,7 +641,7 @@ touch.names-not-clipped | paint_properties/prop:doc.shapes[n].y1 | its text fits
 touch.names-not-clipped | paint_properties/prop:doc.shapes[n].y2 | its text fits | in: s09 s27
 touch.names-not-clipped | paint_properties/prop:doc.width | its text fits | in: s11 s29
 touch.names-not-clipped | paint_properties/prop:settings.brushUndo | its text fits | in: s07 s08 s25 s26
-touch.names-not-clipped | paint_properties/prop:tools.brushes[n].color | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].color | its text fits | in: s07 s25
 touch.names-not-clipped | paint_properties/prop:tools.brushes[n].falloff | its text fits | in: s07 s08 s25 s26
 touch.names-not-clipped | paint_properties/prop:tools.brushes[n].name | its text fits | in: s07 s08 s25 s26
 touch.names-not-clipped | paint_properties/prop:tools.brushes[n].radius | its text fits | in: s07 s08 s25 s26
@@ -686,7 +686,7 @@ touch.reached-at-centre | paint_phone_context_row/cmd:shape.duplicate() | a pres
 touch.reached-at-centre | paint_phone_context_row/cmd:shape.order(dir=-1) | a press at its centre lands on it | in: s03 s09
 touch.reached-at-centre | paint_phone_context_row/cmd:shape.order(dir=1) | a press at its centre lands on it | in: s03 s09
 touch.reached-at-centre | paint_phone_context_row/opens:paint_phone_shape_more | a press at its centre lands on it | in: s03 s09
-touch.reached-at-centre | paint_phone_context_row/prop:tools.brushes[n].color | a press at its centre lands on it | in: s01 s07 s08
+touch.reached-at-centre | paint_phone_context_row/prop:tools.brushes[n].color | a press at its centre lands on it | in: s01 s07
 touch.reached-at-centre | paint_phone_context_row/prop:tools.brushes[n].radius | a press at its centre lands on it | in: s01 s07 s08
 touch.reached-at-centre | paint_phone_context_row/prop:tools.brushes[n].strength | a press at its centre lands on it | in: s01 s07 s08
 touch.reached-at-centre | paint_phone_context_row/prop:tools.fill | a press at its centre lands on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
@@ -772,7 +772,7 @@ touch.target-spacing | paint_phone_context_row/cmd:shape.duplicate() | has room 
 touch.target-spacing | paint_phone_context_row/cmd:shape.order(dir=-1) | has room around it | in: s03 s09 s21 s27
 touch.target-spacing | paint_phone_context_row/cmd:shape.order(dir=1) | has room around it | in: s03 s09 s21 s27
 touch.target-spacing | paint_phone_context_row/opens:paint_phone_shape_more | has room around it | in: s03 s09 s21 s27
-touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].color | has room around it | in: s01 s07 s08 s19 s25 s26
+touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].color | has room around it | in: s01 s07 s19 s25
 touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].radius | has room around it | in: s01 s07 s08 s19 s25 s26
 touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].strength | has room around it | in: s01 s07 s08 s19 s25 s26
 touch.target-spacing | paint_phone_context_row/prop:tools.fill | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36

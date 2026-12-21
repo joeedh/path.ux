@@ -14,6 +14,7 @@ import {
 import { PaintIcons } from "../core/icon_ids";
 import { textOnEnter, typedOnEnter } from "../editors/typed_number";
 import { ToolPaths } from "../core/toolpaths";
+import { BrushTypes } from "../model/brush";
 import { ToolModes } from "../model/toolsettings";
 import { STROKE_ROWS, STROKING, StrokeOp, strokeRequires } from "../ops/stroke";
 import { paintCtx } from "../ops/op_base";
@@ -137,7 +138,10 @@ export class PaintMode extends ToolMode {
     this.updateProperties(con);
   }
 
-  /** Builds the brush's settings again when the active brush or the switch has changed. */
+  /**
+   * Builds the brush's settings again when the active brush or the switch has changed. On a phone a
+   * blur brush shows no Color, which it has no use for (U32); the desktop still shows it (O8).
+   */
   updateProperties(con: Container<ContextLike>) {
     const panel = brushPanels.get(con);
     if (!panel) {
@@ -146,10 +150,12 @@ export class PaintMode extends ToolMode {
     const ctx = paintCtx(con.ctx);
     const id = ctx.tools.brush.id;
     const undo = ctx.settings.brushUndo;
-    const built = `${id}:${undo}`;
+    const blur = ctx.tools.brush.type === BrushTypes.BLUR;
+    const colored = !blur || (con.getDefault("BlurBrushColor") as boolean);
+    const built = `${id}:${undo}:${colored}`;
     if (built !== panel.built) {
       panel.built = built;
-      buildBrushFields(panel.fields, id, undo);
+      buildBrushFields(panel.fields, id, undo, colored);
     }
   }
 
@@ -159,7 +165,7 @@ export class PaintMode extends ToolMode {
     this.updateContextRow(row);
   }
 
-  /** Builds the row again for a new active brush or a change of "Undo brush changes". */
+  /** Builds the row again for a new active brush, a new type or a change of "Undo brush changes". */
   updateContextRow(row: Container<ContextLike>) {
     const state = contextRows.get(row);
     if (!state) {
@@ -168,7 +174,8 @@ export class PaintMode extends ToolMode {
     const ctx = paintCtx(row.ctx);
     const id = ctx.tools.brush.id;
     const undo = ctx.settings.brushUndo;
-    const built = `${id}:${undo}`;
+    const colored = ctx.tools.brush.type !== BrushTypes.BLUR;
+    const built = `${id}:${undo}:${colored}`;
     if (built === state.built) {
       return;
     }
@@ -179,7 +186,9 @@ export class PaintMode extends ToolMode {
     for (const field of ["radius", "strength"]) {
       narrowInRow(brushField(row, id, field));
     }
-    contextSwatch(row, brushPath(id, "color"));
+    if (colored) {
+      contextSwatch(row, brushPath(id, "color"));
+    }
   }
 
   /** The brush's outline at the pointer. */
@@ -220,15 +229,23 @@ export function brushPath(id: number, field: string) {
 /**
  * Builds the settings of the brush `id`, bound by its id so that an undo lands on that brush.
  * `undo` is the switch: the widgets read it when built, so the fields are built again when it
- * changes. A typed value is written at Enter or blur, and each commit is its own step.
+ * changes. A typed value is written at Enter or blur, and each commit is its own step. `colored`
+ * says whether Color is among them.
  */
-function buildBrushFields(fields: Container<ContextLike>, id: number, undo: boolean) {
+function buildBrushFields(
+  fields: Container<ContextLike>,
+  id: number,
+  undo: boolean,
+  colored: boolean
+) {
   fields.clear();
   fields.setUndo(undo);
 
   // a press on the type list breaks the undo run itself (ui_button.ts), so two picks are two steps
   for (const field of ["name", "type", "radius", "spacing", "strength", "color", "falloff"]) {
-    brushField(fields, id, field);
+    if (field !== "color" || colored) {
+      brushField(fields, id, field);
+    }
   }
 }
 

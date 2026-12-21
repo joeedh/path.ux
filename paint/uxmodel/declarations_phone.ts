@@ -125,18 +125,23 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
   const shared = paintDeclarations.presenceConditions!(p)
     .map((entry) => ({
       ...entry,
-      nodes: entry.nodes.filter((node) => !node.startsWith("paint_canvas/")),
+      nodes: entry.nodes.filter(
+        (node) => !node.startsWith("paint_canvas/") && !node.endsWith(".color")
+      ),
     }))
     .filter((entry) => entry.nodes.length > 0);
   const selecting = p.and(p.eq("tools.mode", "SHAPE"), p.nonEmpty("doc.selection"));
   return [
     ...shared,
     {
-      nodes: ["radius", "strength", "color"].map(
-        (field) => `${CONTEXT}/prop:tools.brushes[n].${field}`
-      ),
+      nodes: ["radius", "strength"].map((field) => `${CONTEXT}/prop:tools.brushes[n].${field}`),
       when : p.eq("tools.mode", "PAINT"),
       why  : "paint mode fills the context row with the active brush's fields (paint_mode.ts)",
+    },
+    {
+      nodes: [CONTEXT, "paint_properties"].map((scope) => `${scope}/prop:tools.brushes[n].color`),
+      when : p.and(p.eq("tools.mode", "PAINT"), p.not(p.eq("tools.brush.type", "BLUR"))),
+      why  : "a blur brush uses no colour, so a phone shows it no Color (paint_mode.ts)",
     },
     {
       nodes: NEW_SHAPE.map((field) => `${CONTEXT}/prop:tools.${field}`),
@@ -176,7 +181,7 @@ export const phoneDeclarations: Declarations = {
   presenceConditions,
   conditionTerms: {
     ...paintDeclarations.conditionTerms!,
-    presence: [...paintDeclarations.conditionTerms!.presence!, "doc.selection"],
+    presence: [...paintDeclarations.conditionTerms!.presence!, "doc.selection", "tools.brush.type"],
   },
   controlWrites: [
     ...paintDeclarations.controlWrites!,

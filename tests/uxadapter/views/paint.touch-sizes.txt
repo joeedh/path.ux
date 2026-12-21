@@ -48,7 +48,7 @@ paint_phone_context_row/cmd:shape.duplicate() | 52 | 52 in 4
 paint_phone_context_row/cmd:shape.order(dir=-1) | 52 | 52 in 4
 paint_phone_context_row/cmd:shape.order(dir=1) | 52 | 52 in 4
 paint_phone_context_row/opens:paint_phone_shape_more | 52 | 52 in 4
-paint_phone_context_row/prop:tools.brushes[n].color | 44 | 44 in 4
+paint_phone_context_row/prop:tools.brushes[n].color | 44 | 44 in 3
 paint_phone_context_row/prop:tools.brushes[n].radius | 44 | 44 in 4
 paint_phone_context_row/prop:tools.brushes[n].strength | 44 | 44 in 4
 paint_phone_context_row/prop:tools.fill | 44 | 44 in 10
@@ -109,7 +109,7 @@ paint_properties/prop:doc.shapes[n].y1 | 44 | 44 in 1
 paint_properties/prop:doc.shapes[n].y2 | 44 | 44 in 1
 paint_properties/prop:doc.width | 44 | 44 in 1
 paint_properties/prop:settings.brushUndo | 44 | 44 in 2
-paint_properties/prop:tools.brushes[n].color | 44 | 44 in 2
+paint_properties/prop:tools.brushes[n].color | 44 | 44 in 1
 paint_properties/prop:tools.brushes[n].falloff | 256 | 256 in 2
 paint_properties/prop:tools.brushes[n].name | 46 | 46 in 2
 paint_properties/prop:tools.brushes[n].radius | 44 | 44 in 2
@@ -179,7 +179,7 @@ paint_properties/prop:doc.shapes[n].x2 | in: s09
 paint_properties/prop:doc.shapes[n].y1 | in: s09
 paint_properties/prop:doc.shapes[n].y2 | in: s09
 paint_properties/prop:settings.brushUndo | in: s07 s08
-paint_properties/prop:tools.brushes[n].color | in: s07 s08
+paint_properties/prop:tools.brushes[n].color | in: s07
 paint_properties/prop:tools.brushes[n].falloff | in: s07 s08
 paint_properties/prop:tools.brushes[n].radius | in: s07 s08
 paint_properties/prop:tools.brushes[n].spacing | in: s07 s08

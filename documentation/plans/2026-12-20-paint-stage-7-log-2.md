@@ -158,3 +158,16 @@ has the counts after each.
 - Notes:
   - The 73 recorded phone specs pass. One of them builds a column of menu buttons and drags the eighth, which now lies below the column's box, so it drags the fifth
   - paint/documentation/design.md asks for 44 px in "The phone", so no part of the design changes
+
+### M49. A blur brush shows no Color on a phone
+
+- Finding: `paint.blur-hides-color`, 1 finding: Color stands among the settings of a blur brush, which has no use for one (U32)
+- Kind: shell change and model description
+- Change:
+  - the context row leaves out the colour of a blur brush, and so does the Properties sheet
+  - the theme's `BlurBrushColor` tells the shells apart, true on the desktop and false on a phone. The desktop keeps the control, and the owner is asked about it at the end of the stage (O8)
+  - the phone's declarations say that both controls are there in paint mode with a brush that is not a blur brush
+- Commit: "A blur brush shows no Color on a phone"
+- After: the rule is held in the state with a blur brush. 20 violated findings become 19
+- Checker: desktop: 3 pass and no view changes. Touch: as above, and the schema view has the new condition
+- Notes: the 38 brush tests on the desktop and the 73 recorded phone specs pass
