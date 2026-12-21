@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { PHONE_TRACE_DIR } from "./spec_traces";
 import { type ControlTexts } from "./uxmodel_rules_custom";
-import { paintTouchRules } from "./uxmodel_rules_touch";
+import { paintTouchRules, waiveTouch } from "./uxmodel_rules_touch";
 import { readSchema } from "./uxmodel_run";
 import { runView, specSources } from "./uxmodel_trace_view";
 
@@ -27,6 +27,7 @@ test("the touch rules over the recorded phone specs, kept as a view", () => {
     spec    : "playwright/paint/uxmodel_touch_trace_run.spec.ts, UXMODEL_TRACE_RUN=1",
     evidence: () => {
       const schemaRead = readSchema(read<SchemaJSON>("schema.json"));
+      waiveTouch(schemaRead.model);
       const sources = specSources(PHONE_TRACE_DIR);
       expect(sources.length).toBeGreaterThan(0);
       return { schemaRead, sources };

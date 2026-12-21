@@ -8,7 +8,7 @@ import { expect, nextFrames, screenPasses, test } from "./app";
 import { touchScreen } from "./gestures";
 import { MOBILE_PROJECT } from "./spec_traces";
 import { type RecorderWindow } from "./uxmodel_recorder_session";
-import { paintTouchRules } from "./uxmodel_rules_touch";
+import { paintTouchRules, waiveTouch } from "./uxmodel_rules_touch";
 import { scrollRunsNothing } from "./uxmodel_rules_touch_custom";
 import { readSchema } from "./uxmodel_run";
 import { held, TOUCH_SESSIONS } from "./uxmodel_touch_sessions";
@@ -129,7 +129,11 @@ test("touch sessions: scrolls, gestures and lost fingers, under the touch rules"
     view    : VIEW,
     report  : REPORT,
     spec    : "playwright/paint/uxmodel_touch_sessions.spec.ts",
-    evidence: () => ({ schemaRead: readSchema(schema), sources }),
+    evidence: () => {
+      const schemaRead = readSchema(schema);
+      waiveTouch(schemaRead.model);
+      return { schemaRead, sources };
+    },
     rules: (model, source) => {
       const set = paintTouchRules(model, side.text);
       return source.startsWith("session scrolls in ")

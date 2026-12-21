@@ -646,3 +646,11 @@ waive house.no-dead-bindings for paint_layers: Home
   why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
 waive house.no-dead-bindings for paint_layers: Key1
   why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.machines-sound for canvas.paint: pan.move
+  why a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
+waive house.machines-sound for canvas.paint: pan.restore
+  why a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
+waive house.machines-sound for canvas.shape: pan.move
+  why a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
+waive house.machines-sound for canvas.shape: pan.restore
+  why a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)

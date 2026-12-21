@@ -2,7 +2,7 @@ import { type RuleSet } from "../../scripts/uxmodel/check";
 import { modelTerms } from "../../scripts/uxmodel/check_terms";
 import { TOUCH } from "../../scripts/uxmodel/library";
 import { type Profile } from "../../scripts/uxmodel/machine";
-import { type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/model";
+import { type CustomResult, type Model, type Rule, type Waiver } from "../../scripts/uxmodel/model";
 import { eq, type Term } from "../../scripts/uxmodel/predicate";
 import { toTouch, type TouchOptions, type TransformEntry } from "../../scripts/uxmodel/transform";
 import { paintDesktopRules } from "./uxmodel_rules";
@@ -59,6 +59,27 @@ export function paintTouchMoved(
 ): { rules: RuleSet; log: TransformEntry[] } {
   const moved = toTouch(paintDesktopRules(model, text), TOUCH_OPTIONS);
   return { ...moved, rules: { ...moved.rules, name: "paint touch", profile: paintTouch(model) } };
+}
+
+/**
+ * What the touch shell does another way, so that a rule's finding stands with a reason. These are
+ * put on the model of the touch shell alone.
+ */
+export const TOUCH_WAIVERS: readonly Waiver[] = ["canvas.paint", "canvas.shape"].flatMap(
+  (machine) =>
+    ["pan.move", "pan.restore"].map((handler) => ({
+      rule    : "house.machines-sound",
+      subject : `${machine}: ${handler}`,
+      profiles: ["touch"],
+      why: "a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)",
+    }))
+);
+
+/** Puts the touch shell's own waivers on its model. */
+export function waiveTouch(model: Model): void {
+  for (const waiver of TOUCH_WAIVERS) {
+    model.waive(waiver);
+  }
 }
 
 /** What was decided by hand about one rule or waiver, listed in the transform view. */

@@ -5,14 +5,6 @@
 # sessions-report.txt beside the traces.
 
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
-violated | house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fire with touch input
-  in every session
-violated | house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input
-  in every session
-violated | house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input
-  in every session
-violated | house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input
-  in every session
 
 ## waived: the rule, the subject and the waiver's reason
 house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
@@ -27,6 +19,10 @@ house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The c
 house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
 house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
 house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.machines-sound | canvas.paint: pan.move | a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
+house.machines-sound | canvas.paint: pan.restore | a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
+house.machines-sound | canvas.shape: pan.move | a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
+house.machines-sound | canvas.shape: pan.restore | a finger has no middle button and no Space, so on touch two fingers move the view (panzoom.pinch), which no row can state, since a row has one pointer (N1)
 
 ## model problems
 

@@ -209,3 +209,15 @@ has the counts after each.
 - After: no view changes. A new test in phone_sheets.spec.ts presses the title at its right end and above its triangle
 - Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
 - Notes: a first form made the list as wide as its column. The sizes view then showed the falloff curve at 256 px in one state and 376 px in another, since a list of that kind can hold its column at the first width it sees. That form was dropped
+
+### M53. The pan rows are waived for touch
+
+- Finding: `house.machines-sound`, 4 findings: no row that does `pan.move` or `pan.restore` can fire with touch input, on each of the two canvas machines
+- Kind: waiver
+- Change: `TOUCH_WAIVERS` in playwright/paint/uxmodel_rules_touch.ts accepts the four, for the touch profile only. The rows pan with the middle button or with Space. A finger has neither, and two fingers move the view instead, which no row can state (N1). pinch.spec.ts holds that route
+- Commit: "Waive the pan rows for touch"
+- After: no touch view has a violated finding
+- Checker: desktop: 3 pass and no view changes. Touch: 4 findings move from violated to waived in each of the three views, and the schema view lists the waivers
+- Notes:
+  - The desktop rule run at the end of step 9: 528 tests pass, 7 are skipped and none fails. The trace run passes and no desktop view changes
+  - The 74 recorded phone specs pass, and so does the touch trace run

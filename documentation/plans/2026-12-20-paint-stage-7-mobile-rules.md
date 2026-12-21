@@ -328,7 +328,7 @@ Status: **done 2026-12-21** (log entries M28 to M37).
 
 ### Step 8. Touch traces
 
-Status: done on 2026-12-21, apart from the presence findings, which step 9 repairs first (log M43)
+Status: **done 2026-12-21** (log entries M38 to M42).
 
 - The open-scope change to `TraceState`, the recorder (recorder_state.ts), the JSON form
   (json_trace.ts) and the comparison (trace_values.ts), with unit tests. One commit.
@@ -342,7 +342,7 @@ Status: done on 2026-12-21, apart from the presence findings, which step 9 repai
 
 ### Step 9. Change the shell until the rules pass
 
-Status: todo
+Status: **done 2026-12-21** (log entries M43 to M53).
 
 - Take the violated findings in the touch views one at a time. For each, decide:
   - the shell is wrong: change it (theme sizes, layout, widget use);
