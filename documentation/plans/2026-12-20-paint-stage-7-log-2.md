@@ -255,3 +255,16 @@ has the counts after each.
 - After: each of the three rules covers all 124 controls, and all of them hold, at 360×640 too where the rule is asked there. `touch.scroll-runs-nothing` holds for 45 controls in place of 24. The shell needed no change
 - Checker: desktop: 3 pass and no view changes. Touch: 114 observed results more, and none violated
 - Notes: the full gate: 4345 tests pass and 1 is skipped, and the 74 recorded phone specs pass. uxmodel_touch_sessions.spec.ts takes 4 minutes in place of 3, of the 8 it may
+
+### M56. The undo rule leaves open only what went into a text box outside the model
+
+- Finding: none from the checker. The review of step 12 found that M42's change to `paint.brush-settings-undo-alike` left open any change by a key whose taker was unknown, and that the settlement named O6, which does not cover it
+- Kind: rule settlement
+- Change:
+  - a change is left open only where the key went into a text box no control of the model names, or is the Return after such a key. The Return has left the box by the time the recorder looks
+  - two unit tests in tests/paint/brush_undo_rule.test.ts hold both sides
+  - the settlement names its log entries in place of O6. The owner is asked to confirm it at the end of the stage
+- Commit: "Narrow what the undo rule leaves open on touch"
+- After: one result stays open for this reason, the radius typed into the slider's panel, and no result becomes violated
+- Checker: desktop: 3 pass and no view changes but the settlement's line in paint.touch-transform.txt, which the desktop's trace run writes. Touch: nothing changes
+- Notes: a first form left the Return out, and the recorded phone specs then had one violated result

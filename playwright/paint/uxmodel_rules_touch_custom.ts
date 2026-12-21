@@ -1,6 +1,7 @@
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import { type ChromeCount } from "../../scripts/uxadapter/types";
 import { type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/model";
+import { type TraceEvent } from "../../scripts/uxmodel/trace";
 import { changedPaths, changedScopes } from "../../scripts/uxmodel/trace_values";
 
 // The rules that only matter on touch, written as code over what the page measured of each drawn
@@ -283,6 +284,20 @@ export const selectAllSamePlace: CustomRule = rule(
 );
 
 /**
+ * Whether the input at `at` is a key that went into a text box no control of the model names. A
+ * Return leaves the box before the recorder looks, so it counts with the key pressed before it.
+ */
+function typedOutsideModel(trace: readonly TraceEvent[], at: number): boolean {
+  const keys = trace.slice(0, at + 1).filter((event) => event.input.startsWith("key "));
+  const last = keys.at(-1);
+  if (last === undefined || last !== trace[at]) {
+    return false;
+  }
+  const typed = last.input === "key Return" ? keys.at(-2) : last;
+  return typed?.takenBy.startsWith("unknown the screen kept the key") === true;
+}
+
+/**
  * `paint.brush-settings-undo-alike` as touch asks it. The panel of a slider makes one undo step of
  * a drag, a press of a button and a typed number. The model holds no control for its text box
  * (N16), so a number typed there reads as a change with no step of its own.
@@ -292,16 +307,15 @@ export function panelMayJoinSteps(base: CustomRule): CustomRule {
     ...base,
     check: (model, evidence) =>
       base.check(model, evidence).map((result): CustomResult => {
-        const event = evidence.trace?.[Number(/^input (\d+)/.exec(result.subject ?? "")?.[1])];
-        const unknown =
-          event?.input.startsWith("key ") === true && event.takenBy.startsWith("unknown ");
+        const at = Number(/^input (\d+)/.exec(result.subject ?? "")?.[1]);
+        const unknown = typedOutsideModel(evidence.trace ?? [], at);
         return result.ok || !unknown
           ? result
           : {
               ...result,
               ok       : true,
               undecided: true,
-              message: `${result.message}, and no control of the model took the key, so it may have joined a step`,
+              message: `${result.message}, and the key went to a text box the model does not hold, so it may have joined a step`,
             };
       }),
   };

@@ -5,6 +5,7 @@ import { state, type Term } from "../../scripts/uxmodel/predicate";
 import { type TraceEvent } from "../../scripts/uxmodel/trace";
 import { bool, num, str } from "../../scripts/uxmodel/types";
 import { brushSettingsUndoAlike } from "../../playwright/paint/uxmodel_rules_custom";
+import { panelMayJoinSteps } from "../../playwright/paint/uxmodel_rules_touch_custom";
 
 // paint.brush-settings-undo-alike (U27, F19): a change of the brush's settings leaves an undo
 // step exactly when "Undo brush changes" was on, judged by state
@@ -166,5 +167,37 @@ describe("paint.brush-settings-undo-alike", () => {
     ).toEqual([
       [true, false, "radius changed with Undo brush changes on, and 1 undo step was left"],
     ]);
+  });
+});
+
+describe("the same rule on touch, where a slider's panel has a text box outside the model", () => {
+  const BOX = "unknown the screen kept the key from the keymaps for a text input";
+  const SEEN = "unknown paint_properties.on_keydown saw the key and did not prevent it";
+  const was = { cur: 1, on: true, radius: 12 };
+  const typed = { ...was, radius: 40 };
+  const touch = (...trace: TraceEvent[]) =>
+    panelMayJoinSteps(rule)
+      .check(model, { trace })
+      .map((r) => [r.ok, r.undecided === true]);
+
+  test("a key into that box may have joined a step, and so may the Return after it", () => {
+    expect(touch(input("key Key4", was, typed, { takenBy: BOX }))).toEqual([[true, true]]);
+    expect(
+      touch(
+        input("key Key4", was, was, { takenBy: BOX }),
+        input("other keyup Key4", was, was, { takenBy: "unknown a key's release" }),
+        input("key Return", was, typed, { takenBy: SEEN })
+      )
+    ).toEqual([[true, true]]);
+  });
+
+  test("any other key has to leave its step", () => {
+    expect(touch(input("key ]", was, typed, { takenBy: SEEN }))).toEqual([[false, false]]);
+    expect(
+      touch(
+        input("key V", was, was, { takenBy: SEEN }),
+        input("key Return", was, typed, { takenBy: SEEN })
+      )
+    ).toEqual([[false, false]]);
   });
 });

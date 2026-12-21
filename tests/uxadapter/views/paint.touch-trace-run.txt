@@ -161,7 +161,7 @@ house.surfaces-declared | code the model cannot read
 house.valid-state | the evidence is of the other kind
 paint.brush-kept-by-paint-mode | nothing in the trace to test
 paint.brush-settings-undo-alike | other: name, type, radius, strength changed as another brush was chosen, so the change may be the choice's
-paint.brush-settings-undo-alike | other: radius changed with Undo brush changes on, and no undo step was left, and no control of the model to
+paint.brush-settings-undo-alike | other: radius changed with Undo brush changes on, and no undo step was left, and the key went to a text box
 paint.new-keeps-unsaved-work | nothing in the trace to test
 paint.quiet-press.away | nothing in the trace to test
 paint.quiet-press.start | nothing in the trace to test

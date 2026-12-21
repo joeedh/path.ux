@@ -86,7 +86,7 @@ export function waiveTouch(model: Model): void {
 interface Settlement {
   readonly rule: string;
   readonly action: "kept" | "dropped" | "replaced" | "left out" | "renewed" | "lapsed";
-  /** The owner's decision it follows, all of them given on 2026-12-20. */
+  /** The owner's decision it follows, given on 2026-12-20, or the log entry that made it. */
   readonly decision: string;
   readonly why: string;
 }
@@ -170,8 +170,8 @@ const SETTLEMENTS: readonly Settlement[] = [
   {
     rule    : "paint.brush-settings-undo-alike",
     action  : "kept",
-    decision: "O6",
-    why: "a number typed into a slider's panel joins the step of the panel, so a change by a key that no control of the model took is left open (panelMayJoinSteps)",
+    decision: "log M42 and M56, not yet put to the owner",
+    why: "a number typed into a slider's panel joins the step of the panel, so a change by a key that went to a text box outside the model is left open (panelMayJoinSteps)",
   },
   {
     rule    : "the route waivers of the gestures and of the bound values (12)",
@@ -204,7 +204,8 @@ export function settledText(): string {
   return [
     `settled by hand (${SETTLEMENTS.length})`,
     ...SETTLEMENTS.map(
-      ({ rule, action, decision, why }) => `  ${rule}: ${action} (${decision}, 2026-12-20): ${why}`
+      ({ rule, action, decision, why }) =>
+        `  ${rule}: ${action} (${/^O\d/.test(decision) ? `${decision}, 2026-12-20` : decision}): ${why}`
     ),
   ].join("\n");
 }
