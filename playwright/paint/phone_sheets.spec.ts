@@ -484,6 +484,30 @@ test("More, Rename opens the active layer's name field", async ({ page }) => {
   await expect(layerBar(page).getByText("Sky", { exact: true })).toBeVisible();
 });
 
+test("a panel's title folds it from anywhere in its row", async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const C = (window as unknown as SheetWindow).C;
+    await C.api.execTool(C, "toolmode.set(mode='SHAPE')");
+  });
+  await tap(page, sheetTile(page, "properties"));
+  await screenPasses(page);
+
+  const title = sheet(page, "properties").locator("panelframe-x rowframe-x").first();
+  const strokeWidth = sheet(page, "properties").getByText("Stroke Width").first();
+  await expect(strokeWidth).toBeVisible();
+  const box = (await title.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+
+  // the far right, then above the triangle
+  await page.touchscreen.tap(box.x + box.width - 8, box.y + box.height - 5);
+  await screenPasses(page);
+  await expect(strokeWidth).toBeHidden();
+  await page.touchscreen.tap(box.x + 10, box.y + 5);
+  await screenPasses(page);
+  await expect(strokeWidth).toBeVisible();
+});
+
 test("two check boxes select two shapes", async ({ page }) => {
   await open(page);
   await page.evaluate(async () => {

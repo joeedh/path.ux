@@ -65,6 +65,8 @@
 ### N9. Targets on the canvas that are not nodes
 
 - **The shell:** a finger picks a shape on the canvas.
+- **Also:** the eye, the lock, the triangle and the check box in a list's row, and a panel's title, take
+  a press and are no nodes either. No rule reads their size (log M51 and M52).
 - **Held by:** `touch.canvas-pick-slop`, over the reader page's `shapeTargets`.
 - **Bears on:** LQ20.
 

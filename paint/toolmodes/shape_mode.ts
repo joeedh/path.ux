@@ -283,7 +283,7 @@ export class ShapeMode extends ToolMode {
    * `updateProperties` then points it at each new active shape.
    */
   buildProperties(con: Container<ContextLike>) {
-    newShapeFields(con.panel("New Shape"));
+    newShapeFields(settingsPanel(con, "New Shape"));
 
     const hint = con.label("Select a shape to edit it here.");
     shapePanels.set(con, { hint, id: undefined });
@@ -331,9 +331,30 @@ export class ShapeMode extends ToolMode {
 // the shape's number fields, whose typed value is one step (F18)
 const NUMBER_FIELDS = new Set(["x1", "y1", "x2", "y2", "strokeWidth"]);
 
+/** A panel whose title folds it from anywhere in its row, where the theme gives the title a height. */
+function settingsPanel(con: Container<ContextLike>, title: string) {
+  const panel = con.panel(title);
+  const frame = panel.panelFrame;
+  const height = frame.getDefault("TitlePressHeight") as number | undefined;
+  if (height) {
+    // the label takes the press, so it spans the row and lies over the triangle to its left
+    const icon = 24;
+    const { style } = frame.__label;
+    style.boxSizing = "border-box";
+    style.display = "flex";
+    style.alignItems = "center";
+    style.height = `${height}px`;
+    style.flexGrow = "1";
+    style.marginLeft = `${-icon}px`;
+    style.paddingLeft = `${icon}px`;
+    style.position = "relative";
+  }
+  return panel;
+}
+
 /** The active shape's panel, its widgets first bound to the shape `id`. */
 function buildShapePanel(con: Container<ContextLike>, id: number): ShapePanel["shape"] {
-  const panel = con.panel("Shape");
+  const panel = settingsPanel(con, "Shape");
   const fields: [Element, string][] = [];
   for (const field of SHAPE_FIELDS) {
     const widget = panel.prop(shapePath(id, field));

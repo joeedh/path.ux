@@ -195,3 +195,17 @@ has the counts after each.
 - After: no view changes
 - Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
 - Notes: the reader finds controls by their command, datapath or opener. The parts of a list's rows have none, which N9 of the language record covers
+
+### M52. A panel's title takes a press over 44 px, and a list's name is not cut
+
+- Finding: none from the rules. Both were seen in the screenshots of the finished sheets
+  - the titles New Shape and Rectangle 3 in the Properties sheet were 20 px high, and only the triangle and the words folded the panel. The reader counts a panel's title among the parts of the screen and gives it no node, so no size rule reads it
+  - the Type list, 44 px high since M48, painted its light field narrower than its text. The library makes that field narrower than the box by the box's height
+- Kind: shell change
+- Change:
+  - the title of both panels is 44 px high on a phone, and a press anywhere in it folds the panel (the theme's `TitlePressHeight`, 0 on the desktop)
+  - the list has no light field on a phone (`dropTextBG_mobile`)
+- Commit: "A panel's title is a finger high on a phone"
+- After: no view changes. A new test in phone_sheets.spec.ts presses the title at its right end and above its triangle
+- Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
+- Notes: a first form made the list as wide as its column. The sizes view then showed the falloff curve at 256 px in one state and 376 px in another, since a list of that kind can hold its column at the first width it sees. That form was dropped
