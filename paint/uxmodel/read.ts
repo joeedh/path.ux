@@ -6,9 +6,11 @@ import {
   type SchemaJSON,
 } from "path.ux/uxadapter";
 
+import { isPhoneLayout } from "../core/phone_layout";
 import { ToolPaths } from "../core/toolpaths";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
-import { paintDeclarations } from "./declarations";
+import { paintDeclarationsFor } from "./declarations_phone";
+import { phoneStates } from "./phone_states";
 
 type PaintAdapterContext = AdapterContext & {
   readonly api: { execTool(ctx: unknown, path: string): Promise<unknown> };
@@ -71,14 +73,26 @@ export function enterPaintState(ctx: object, i: number): Promise<void> {
   return Promise.resolve(paintStates[i].enter(ctx as PaintAdapterContext));
 }
 
+/** Puts the touch shell in the phone state of index `i`, from the one before it. */
+export function enterPhoneState(ctx: object, i: number): Promise<void> {
+  return Promise.resolve(phoneStates[i].enter(ctx as never));
+}
+
+/** Whether the app that `ctx` belongs to runs its touch shell. */
+export function touchShell(ctx: object): boolean {
+  return isPhoneLayout((ctx as { screen: Parameters<typeof isPhoneLayout>[0] }).screen);
+}
+
 /**
  * Reads the running paint app into the UX model's JSON form, with the side tables the model has
- * no field for. It puts the app through `paintStates`, so it leaves the app changed.
+ * no field for. It puts the app through `paintStates`, or through `phoneStates` when the touch
+ * shell runs, so it leaves the app changed.
  */
 export async function readPaintModel(ctx: object): Promise<AdapterOutput> {
+  const touch = touchShell(ctx);
   const out = await readApp(ctx as PaintAdapterContext, {
-    states      : paintStates,
-    declare     : paintDeclarations,
+    states      : touch ? (phoneStates as unknown as typeof paintStates) : paintStates,
+    declare     : paintDeclarationsFor(touch),
     excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
     stateExtras : canvasViews,
   });

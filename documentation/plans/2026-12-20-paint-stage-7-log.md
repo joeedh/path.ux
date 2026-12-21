@@ -320,3 +320,21 @@ No touch view exists yet.
 - After: tests/uxadapter/parts.test.ts and one test in tests/uxadapter/controls.test.ts pin these. The whole unit suite passes (4318). The last change of the list came after that run, and tests/uxadapter passes with it (137)
 - Checker: desktop: 3 pass and no view changes. Its first run failed on the last change of the list, which then dropped hidden controls from the snapshot too; the change was narrowed
 - Notes: N14 of the language record
+
+### M25. The touch shell is described in the model
+
+- Finding: none of a rule. Until now the model read the desktop's four states and named no scope of the touch shell
+- Kind: model description
+- Change:
+  - paint/uxmodel/phone_states.ts puts the touch shell through 16 states, two of them after a sheet or a popup has closed again
+  - paint/uxmodel/declarations_phone.ts names the top bar, the main bar, the context row, the picker, More, the command sheet and the question, with the terms that say when each control is present
+  - `readPaintModel` picks the list and the declarations by the shell that runs
+  - paint/uxmodel/index.html has the viewport tag that paint/index.html has. Without it a phone laid the page out 980 px wide, so its sizes were no phone's sizes
+- Commit: "Describe the touch shell in the UX model"
+- After: the reader takes the touch shell's model, and the desktop's is as it was
+- Checker: desktop: 3 pass and no view changes. Touch: its spec arrives in step 5
+- Notes, each a decision the plan asked for:
+  - **A sheet does appear in `openScopes`.** With the Properties sheet open, a snapshot lists `paint_properties` there, and `phone.sheet` holds "properties". The picker, More, the command sheet and the question appear only in `openScopes`. So step 8 can ask the trace for open scopes and needs no term of the app
+  - **`phone.sheet` stays read-only and unbound.** A bound tile would write the name of a sheet through the data API, and a press on the open sheet's tile has to close it, which is no value of the property. The tiles get an opener's meta tag in step 6 instead
+  - **tests/paint/notification.test.ts keeps its stand-in.** A real `PhoneMainBar` opens its sheets on a real screen, and the Properties sheet's tab bar draws on a 2D canvas while it is built (scripts/widgets/tabs/bar_draw.ts). The unit tests' DOM has no such canvas, so the build throws
+  - The question before Open is not a state, because no term tells it from the question before New (N15)

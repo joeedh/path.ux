@@ -265,7 +265,7 @@ Status: **done 2026-12-20** (log entries M3 to M23).
 
 ### Step 4. Describe the touch shell in the model
 
-Status: todo
+Status: **done 2026-12-20** (log entries M24 and M25).
 
 No shell code changes in this step. Its log entries are of kind "model description".
 

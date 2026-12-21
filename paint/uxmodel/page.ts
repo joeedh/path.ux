@@ -19,9 +19,10 @@ import { start } from "../app";
 import { setClipboardBackend } from "../core/clipboard";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { VectorLayer } from "../model/layer";
-import { paintDeclarations } from "./declarations";
+import { paintDeclarationsFor } from "./declarations_phone";
 import { noteGestures } from "./gesture_notes";
-import { enterPaintState, readPaintModel } from "./read";
+import { phoneClosings, phoneStates } from "./phone_states";
+import { enterPaintState, enterPhoneState, readPaintModel, touchShell } from "./read";
 // puts gestureProbe on the window, for the spec that holds the gesture tables to the app
 import "./gesture_probe";
 import { appFingerprint } from "./unchanged";
@@ -138,15 +139,20 @@ let stopTracker = tracker.listen();
 let recorder: Recorder | undefined;
 let stopNotes = () => {};
 
+/** What a read of the running shell takes from its declarations. */
+function readDeclared() {
+  const { families, surfaces, shell } = paintDeclarationsFor(touchShell(state.ctx));
+  return { families, surfaces, shell };
+}
+
 /** One snapshot of the app against the schema a test read from it, with the shapes' targets. */
 function snapshot(schema: SchemaJSON) {
   const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
   return readSnapshot(adapterCtx, {
     model,
-    families: paintDeclarations.families,
-    surfaces: paintDeclarations.surfaces,
-    extras  : shapeTargets,
-    inUse   : () => tracker.current(model),
+    ...readDeclared(),
+    extras: shapeTargets,
+    inUse : () => tracker.current(model),
   });
 }
 
@@ -159,8 +165,7 @@ function startRecorder(schema: SchemaJSON, timeout?: number) {
   const { model, terms } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
   recorder = new Recorder(adapterCtx, {
     model,
-    families: paintDeclarations.families,
-    surfaces: paintDeclarations.surfaces,
+    ...readDeclared(),
     timeout,
     tracker,
   });
@@ -256,6 +261,9 @@ Object.assign(window, {
   readSnapshot   : snapshot,
   readPaintModel : () => readPaintModel(state.ctx),
   enterPaintState: (i: number) => enterPaintState(state.ctx, i),
+  enterPhoneState: (i: number) => enterPhoneState(state.ctx, i),
+  phoneStateNames: () => phoneStates.map((each) => each.name),
+  phoneClosings,
   refusals: async (ids: string[]) =>
     Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await refusal(id)]))),
   useMemoryClipboard,
@@ -266,11 +274,7 @@ Object.assign(window, {
     tracker.current(schemaFromJSON(schema, { protocols: [Selection], terms: [] }).model),
   readLiveNow: (schema: SchemaJSON) => {
     const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
-    readLive(adapterCtx, {
-      model,
-      families: paintDeclarations.families,
-      surfaces: paintDeclarations.surfaces,
-    });
+    readLive(adapterCtx, { model, ...readDeclared() });
   },
   uxRecorder: {
     start  : startRecorder,

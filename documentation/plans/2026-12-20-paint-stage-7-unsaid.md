@@ -106,3 +106,12 @@
   with a selector, its kind and its parent. A control that opens one says so in its meta tag.
 - **Bears on:** new. The model language needed nothing: a scope of kind `popup` with a `parent`, and
   `opens` on a node, say it all. Only the reading needed a declaration.
+
+### N15. What a popup was opened for
+
+- **The shell:** one question asks before New and before Open, and its discard button runs a
+  different command in each case.
+- **Held by:** nothing. The model holds the question as it is before New. The desktop has the same gap, since its question
+  is not modelled at all (F23), and `paint.discard_and_open` stays on both lists of commands without
+  a route.
+- **Bears on:** new. A popup would need a value of its own, set by the control that opened it.

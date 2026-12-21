@@ -152,10 +152,14 @@ const controlWrites: Declarations["controlWrites"] = [
 /**
  * The brush's fields, bound by id to the active brush (paint_mode.ts buildBrushFields). Each sets
  * its own field, and with "Undo brush changes" on the write is an undo step, so the undo stack
- * moves with it. The colour and the falloff have no term of their own, only their text.
+ * moves with it. The colour and the falloff have no term of their own, only their text. `scope`
+ * is where the controls are, and `fields` the ones built there, or every one.
  */
-function brushFieldWrites(): NonNullable<Declarations["controlWrites"]> {
-  const node = (field: string) => `paint_properties/prop:tools.brushes[n].${field}`;
+export function brushFieldWrites(
+  scope = "paint_properties",
+  fields?: readonly string[]
+): NonNullable<Declarations["controlWrites"]> {
+  const node = (field: string) => `${scope}/prop:tools.brushes[n].${field}`;
   const own = (field: string, consequences: string[] = []) => ({
     node        : node(field),
     writes      : [`tools.brush.${field}`],
@@ -168,7 +172,7 @@ function brushFieldWrites(): NonNullable<Declarations["controlWrites"]> {
     consequences: [`tools.brush.${field}Text`, ...consequences, ...UNDO_STACK],
     note: `the widget writes tools.brushes[id].${field}, which has no term; tools.brush.${field}Text shows it, and the switch makes the write a step${why}`,
   });
-  return [
+  const all = [
     own("name"),
     own("type"),
     own("radius", ["brushAtLargest", "brushAtSmallest"]),
@@ -179,6 +183,9 @@ function brushFieldWrites(): NonNullable<Declarations["controlWrites"]> {
     // the refusal the status line shows
     text("falloff", ["lastRefusal"], "; its press runs curve tools, which clear lastRefusal"),
   ];
+  return fields === undefined
+    ? all
+    : all.filter((entry) => fields.some((field) => entry.node === node(field)));
 }
 
 /** Terms read through a selecting term. */
