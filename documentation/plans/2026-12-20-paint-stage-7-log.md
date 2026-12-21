@@ -20,6 +20,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M27   |       39 |         73 |     12 |    155 |      120 |
 | M30   |       49 |         73 |     12 |    155 |      199 |
 | M31   |       49 |         73 |     12 |    155 |      288 |
+| M32   |       49 |         73 |     12 |    155 |      412 |
 
 ## Entries
 
@@ -431,3 +432,15 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - After: no violated finding, and 89 results observed. The bars and the open sheet cover no control
 - Checker: desktop: 3 pass and no view changes. Touch: nothing violated by the new rule
 - Notes: two unit test files reached their 5 s limit, notification.test.ts and raw_listeners.test.ts. Each passes when it runs alone, so load caused them
+
+### M32. Rule `touch.names-not-clipped`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: No text of a drawn control needs more width than it has. The width is measured on each element that cuts its own text
+- Commit: "Rule: no control's text is cut short"
+- After: no violated finding, and 124 results observed, at 393 px and at 360 px
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - notification.test.ts reached its 5 s limit twice while other programs on the machine were building, and then passed alone
+  - The states hold no long name of the user's own, such as a layer's. Such a name may be cut, which the rule would report if a state had one

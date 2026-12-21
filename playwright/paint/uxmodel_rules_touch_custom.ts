@@ -127,3 +127,24 @@ export function reachedAtCentre(side: TouchSide): CustomRule {
         })
   );
 }
+
+/** A control's text is not cut short. */
+export function namesNotClipped(side: TouchSide): CustomRule {
+  return rule(
+    "touch.names-not-clipped",
+    'A name cut to "Ra…" does not say what the control is, and touch has no hover to show the rest.',
+    "No text of a drawn control needs more width than it has",
+    () =>
+      side.controls.map(({ id, cut }): CustomResult => ({
+        ok     : cut.length === 0,
+        subject: id,
+        message:
+          cut.length === 0
+            ? "its text fits"
+            : cut
+                .map(({ text, needs, has }) => `"${text}" needs ${px(needs)} and has ${px(has)}`)
+                .join("; "),
+        tier   : "snapshot",
+      }))
+  );
+}

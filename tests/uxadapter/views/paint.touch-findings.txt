@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 49, unverified 73, waived 12, proved 155, observed 288
+# distinct findings by status: violated 49, unverified 73, waived 12, proved 155, observed 412
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -451,6 +451,130 @@ house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s0
 house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.names-not-clipped | paint_canvas/surface:view | its text fits | in: all
+touch.names-not-clipped | paint_layers/closes:paint_layers | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/cmd:layer.duplicate() | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/cmd:layer.move(dir=-1) | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/cmd:layer.move(dir=1) | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/item:Layer/1 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/item:Layer/2 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/locked:Layer/1 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/locked:Layer/2 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/name:Layer/1 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/name:Layer/2 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/opens:paint_phone_layer_add | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/opens:paint_phone_layer_more | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/prop:doc.layers[n].opacity | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/resizes:paint_layers | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/visible:Layer/1 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_layers/visible:Layer/2 | its text fits | in: s12 s13 s14 s30 s31 s32
+touch.names-not-clipped | paint_phone_commands/closes:paint_phone_commands | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:app.redo() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:app.save() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:app.save_as() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:app.undo() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.add(type='RASTER') | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.add(type='VECTOR') | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.clear() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.delete() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.duplicate() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.move(dir=-1) | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:layer.move(dir=1) | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:paint.export_png() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:paint.new() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:paint.open() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.copy() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.cut() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.delete() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.duplicate() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.order(dir=-1) | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.order(dir=1) | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.paste() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.select_all() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:shape.select_none() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:view.actual_size() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:view.fit() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:view.zoom(dir=-1) | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:view.zoom(dir=1) | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_context_row/cmd:shape.delete() | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
+touch.names-not-clipped | paint_phone_context_row/cmd:shape.duplicate() | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
+touch.names-not-clipped | paint_phone_context_row/cmd:shape.order(dir=-1) | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
+touch.names-not-clipped | paint_phone_context_row/cmd:shape.order(dir=1) | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
+touch.names-not-clipped | paint_phone_context_row/opens:paint_phone_shape_more | its text fits | in: s03 s04 s05 s09 s21 s22 s23 s27
+touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].color | its text fits | in: s01 s06 s07 s08 s19 s24 s25 s26
+touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].radius | its text fits | in: s01 s06 s07 s08 s19 s24 s25 s26
+touch.names-not-clipped | paint_phone_context_row/prop:tools.brushes[n].strength | its text fits | in: s01 s06 s07 s08 s19 s24 s25 s26
+touch.names-not-clipped | paint_phone_context_row/prop:tools.fill | its text fits | in: s02 s10 s11 s12 s13 s14 s15 s16 s17 s18 s20 s28 s29 s30 s31 s32 s33 s34 s35 s36
+touch.names-not-clipped | paint_phone_context_row/prop:tools.stroke | its text fits | in: s02 s10 s11 s12 s13 s14 s15 s16 s17 s18 s20 s28 s29 s30 s31 s32 s33 s34 s35 s36
+touch.names-not-clipped | paint_phone_context_row/prop:tools.strokeWidth | its text fits | in: s02 s10 s11 s12 s13 s14 s15 s16 s17 s18 s20 s28 s29 s30 s31 s32 s33 s34 s35 s36
+touch.names-not-clipped | paint_phone_context_row/prop:tools.useFill | its text fits | in: s02 s10 s11 s12 s13 s14 s15 s16 s17 s18 s20 s28 s29 s30 s31 s32 s33 s34 s35 s36
+touch.names-not-clipped | paint_phone_context_row/prop:tools.useStroke | its text fits | in: s02 s10 s11 s12 s13 s14 s15 s16 s17 s18 s20 s28 s29 s30 s31 s32 s33 s34 s35 s36
+touch.names-not-clipped | paint_phone_layer_add/cmd:layer.add(type='RASTER') | its text fits | in: s13 s31
+touch.names-not-clipped | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | its text fits | in: s13 s31
+touch.names-not-clipped | paint_phone_layer_more/cmd:layer.clear() | its text fits | in: s14 s32
+touch.names-not-clipped | paint_phone_layer_more/cmd:layer.delete() | its text fits | in: s14 s32
+touch.names-not-clipped | paint_phone_main_bar/cmd:app.redo() | its text fits | in: all
+touch.names-not-clipped | paint_phone_main_bar/cmd:app.undo() | its text fits | in: all
+touch.names-not-clipped | paint_phone_main_bar/opens:paint_layers | its text fits | in: all
+touch.names-not-clipped | paint_phone_main_bar/opens:paint_phone_picker | its text fits | in: all
+touch.names-not-clipped | paint_phone_main_bar/opens:paint_properties | its text fits | in: all
+touch.names-not-clipped | paint_phone_picker/list:tools.brushes | its text fits | in: s06 s24
+touch.names-not-clipped | paint_phone_picker/prop:tools.mode == 0 | its text fits | in: s05 s06 s23 s24
+touch.names-not-clipped | paint_phone_picker/prop:tools.mode == 1 | its text fits | in: s05 s06 s23 s24
+touch.names-not-clipped | paint_phone_picker/prop:tools.shapeTool == 0 | its text fits | in: s05 s23
+touch.names-not-clipped | paint_phone_picker/prop:tools.shapeTool == 1 | its text fits | in: s05 s23
+touch.names-not-clipped | paint_phone_picker/prop:tools.shapeTool == 2 | its text fits | in: s05 s23
+touch.names-not-clipped | paint_phone_picker/prop:tools.shapeTool == 3 | its text fits | in: s05 s23
+touch.names-not-clipped | paint_phone_question/cmd:paint.discard_and_new() | its text fits | in: s17 s35
+touch.names-not-clipped | paint_phone_question/cmd:paint.keep_unsaved() | its text fits | in: s17 s35
+touch.names-not-clipped | paint_phone_shape_more/closes:paint_phone_shape_more | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.copy() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.cut() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.delete() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.duplicate() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.order(dir=-1) | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.order(dir=1) | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.paste() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.select_all() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.select_none() | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dx=-1) | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dx=1) | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dy=-1) | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dy=1) | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_shape_more/opens:paint_properties | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_top_bar/opens:paint_phone_commands | its text fits | in: all
+touch.names-not-clipped | paint_properties/closes:paint_properties | its text fits | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
+touch.names-not-clipped | paint_properties/cmd:brush.add() | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/cmd:brush.delete() | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/cmd:shape.order(dir=-1) | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/cmd:shape.order(dir=1) | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/list:tools.brushes | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:doc.background | its text fits | in: s11 s29
+touch.names-not-clipped | paint_properties/prop:doc.height | its text fits | in: s11 s29
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].fill | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].stroke | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].strokeWidth | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].useFill | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].useStroke | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].x1 | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].x2 | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].y1 | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.shapes[n].y2 | its text fits | in: s09 s27
+touch.names-not-clipped | paint_properties/prop:doc.width | its text fits | in: s11 s29
+touch.names-not-clipped | paint_properties/prop:settings.brushUndo | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].color | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].falloff | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].name | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].radius | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].spacing | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].strength | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.brushes[n].type | its text fits | in: s07 s08 s25 s26
+touch.names-not-clipped | paint_properties/prop:tools.fill | its text fits | in: s09 s10 s27 s28
+touch.names-not-clipped | paint_properties/prop:tools.stroke | its text fits | in: s09 s10 s27 s28
+touch.names-not-clipped | paint_properties/prop:tools.strokeWidth | its text fits | in: s09 s10 s27 s28
+touch.names-not-clipped | paint_properties/prop:tools.useFill | its text fits | in: s09 s10 s27 s28
+touch.names-not-clipped | paint_properties/prop:tools.useStroke | its text fits | in: s09 s10 s27 s28
+touch.names-not-clipped | paint_properties/resizes:paint_properties | its text fits | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
 touch.reached-at-centre | paint_canvas/surface:view | a press at its centre lands on it | in: s01 s02 s03 s05 s06 s15 s18
 touch.reached-at-centre | paint_layers/closes:paint_layers | a press at its centre lands on it | in: s12 s13 s14
 touch.reached-at-centre | paint_layers/cmd:layer.duplicate() | a press at its centre lands on it | in: s12 s14

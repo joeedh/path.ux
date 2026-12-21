@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import {
+  namesNotClipped,
   reachedAtCentre,
   targetSpacing,
   type TouchSide,
@@ -124,4 +125,14 @@ describe("touch.reached-at-centre", () => {
   test("a control scrolled out of view is not asked for", () => {
     expect(reached({ reached: false, scrolledOut: true })).toEqual([]);
   });
+});
+
+test("touch.names-not-clipped reports the text and the room it lacks", () => {
+  const controls = [
+    control("a", [0, 0, 44, 44]),
+    control("b", [0, 0, 44, 44], { cut: [{ text: "Radius", needs: 40, has: 18 }] }),
+  ];
+  expect(faults(namesNotClipped(side({ controls })))).toEqual([
+    'b: "Radius" needs 40 px and has 18 px',
+  ]);
 });
