@@ -41,7 +41,7 @@ changed (2)
 dropped (2)
   house.no-dead-bindings: speaks only about key bindings
   house.no-borrowed-keys: speaks only about key bindings
-judgement (32)
+judgement (20)
   house.select-all-key: one key in every editor becomes one kind of route in every editor, which asks for less
   house.select-none-key: one key in every editor becomes one kind of route in every editor, which asks for less
   paint.tool-keys-over-properties: asked for a hotkey and nothing else; any pointer route now counts
@@ -58,25 +58,35 @@ judgement (32)
   paint.new-brush-copies-the-active: checked in code, so the transformation cannot read what it asks
   paint.bound-keys-held: checked in code, so the transformation cannot read what it asks
   paint.blur-hides-color: checked in code, so the transformation cannot read what it asks
-  house.every-command-is-visible: the waiver for toolmode.set(mode='PAINT') was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for toolmode.set(mode='SHAPE') was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='SELECT') was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='RECT') was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='ELLIPSE') was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='LINE') was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for brush.step_radius(dir=-1) was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for brush.step_radius(dir=1) was judged for desktop input, and excuses nothing under touch until it is judged again
   house.every-command-is-visible: the waiver for shape.translate(dx=-1) was judged for desktop input, and excuses nothing under touch until it is judged again
   house.every-command-is-visible: the waiver for shape.translate(dx=1) was judged for desktop input, and excuses nothing under touch until it is judged again
   house.every-command-is-visible: the waiver for shape.translate(dy=-1) was judged for desktop input, and excuses nothing under touch until it is judged again
   house.every-command-is-visible: the waiver for shape.translate(dy=1) was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for paint.stroke was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for shape.add was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for shape.select was judged for desktop input, and excuses nothing under touch until it is judged again
-  house.every-command-is-visible: the waiver for shape.translate was judged for desktop input, and excuses nothing under touch until it is judged again
 added (2)
   touch.toolbar-fits: a consequence of the larger targets on a narrow screen
   touch.quiet-press: a mouse press is never taken away, so the desktop set did not ask
+settled by hand (21)
+  house.min-target: dropped (O1, 2026-12-20): the move makes it ask for 44 px as paint.target-size does, and each control would be reported twice
+  house.select-all-key: kept (O5, 2026-12-20): as consistent-via; touch.select-all-same-place asks for the one place that a shared kind of route leaves open
+  house.select-none-key: kept (O5, 2026-12-20): as house.select-all-key
+  paint.tool-keys-over-properties: dropped (O4, 2026-12-20): it is about where the pointer rests while a key is pressed, and a finger rests nowhere; the route rules still ask for a route to each command
+  paint.tool-keys-over-menu-bar: dropped (O4, 2026-12-20): it is about where the pointer rests while a key is pressed, and a finger rests nowhere; the route rules still ask for a route to each command
+  paint.canvas-keys-over-layers: dropped (O4, 2026-12-20): it is about where the pointer rests while a key is pressed, and a finger rests nowhere; the route rules still ask for a route to each command
+  paint.distinct-names: kept (O6, 2026-12-20): it reads the texts of the touch shell's own controls
+  paint.hotkey-text: dropped (O6, 2026-12-20): a command's row on touch need not show its key
+  paint.tooltip-names-hotkey: dropped (O6, 2026-12-20): a tooltip needs hover; touch.help-everywhere asks the help picker for the text
+  paint.bound-keys-held: dropped (O6, 2026-12-20): it is about keys alone
+  paint.typed-value-steps: kept (O6, 2026-12-20): a soft keyboard types into number fields; the touch sessions that type feed it, though a real one may send keys with no name
+  paint.blur-hides-color: kept (O6, 2026-12-20): the Properties sheet holds the same Color control, and a phone state shows it with a blur brush
+  paint.refusal-text: kept (O6, 2026-12-20): its code reads no key event and no hover
+  paint.selection-steps: kept (O6, 2026-12-20): its code reads no key event and no hover
+  paint.brush-settings-undo-alike: kept (O6, 2026-12-20): its code reads no key event and no hover
+  paint.removals-undoable: kept (O6, 2026-12-20): its code reads no key event and no hover
+  paint.new-brush-copies-the-active: kept (O6, 2026-12-20): its code reads no key event and no hover
+  the route waivers of the gestures and of the bound values (12): renewed (O7, 2026-12-20): each is one waiver for both shells, whose reason names the control in each (ROUTE_WAIVERS)
+  the route waivers of the nudges (4): lapsed (O7, 2026-12-20): More gives each nudge a button on touch, and the desktop keeps its waivers
+  touch.quiet-press: left out (O3, 2026-12-20): a gesture starts its op on the press (D2 of stage 4), so the pair paint.quiet-press.start and .away stays, and touch.press-restores-on-cancel asks for the way back
+  touch.toolbar-fits: replaced (O2, 2026-12-20): the limit holds for the bars that are always drawn, each counted in each state, and not for popups and sheets
 
 ruleset paint touch for touch input
   lacks key:*, hover, wheel

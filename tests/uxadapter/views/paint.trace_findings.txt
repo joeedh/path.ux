@@ -40,22 +40,22 @@ withdrawn | conformance.presence | paint_properties/prop:doc.shapes[n].y2 | pain
   in session settle-pick-then-key
 
 ## waived: the rule, the subject and the waiver's reason
-house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas.
-house.every-command-is-visible | brush.step_radius(dir=1) | The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas.
-house.every-command-is-visible | paint.stroke | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
-house.every-command-is-visible | shape.add | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
-house.every-command-is-visible | shape.select | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
-house.every-command-is-visible | shape.translate | A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.
+house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | brush.step_radius(dir=1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | paint.stroke | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.add | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.select | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.translate | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
 house.every-command-is-visible | shape.translate(dx=-1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
 house.every-command-is-visible | shape.translate(dx=1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
 house.every-command-is-visible | shape.translate(dy=-1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
 house.every-command-is-visible | shape.translate(dy=1) | A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
-house.every-command-is-visible | toolmode.set(mode='PAINT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
-house.every-command-is-visible | toolmode.set(mode='SHAPE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
-house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
-house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
-house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
-house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.
+house.every-command-is-visible | toolmode.set(mode='PAINT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set(mode='SHAPE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
 house.no-dead-bindings | paint_canvas: - | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
 house.no-dead-bindings | paint_canvas: = | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
 house.no-dead-bindings | paint_canvas: Home | An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.

@@ -250,7 +250,7 @@ Status: **done 2026-12-20** (log entry M2).
 
 ### Step 3. Settle the rules the transformation hands to a person
 
-Status: todo (O3 to O8 decided)
+Status: **done 2026-12-20** (log entries M3 to M23).
 
 - Add `paintTouchRules(model, text, side)` to uxmodel_rules_touch.ts. It takes the moved set and
   applies the settlements proposed in the companion file, each with a `why` that names the decision

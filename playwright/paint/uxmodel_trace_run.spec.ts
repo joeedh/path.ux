@@ -12,7 +12,7 @@ import { rulesText } from "../../scripts/uxmodel/emit";
 import { transformText } from "../../scripts/uxmodel/transform";
 import { SPEC_TRACE_DIR } from "./spec_traces";
 import { paintDesktopRules } from "./uxmodel_rules";
-import { paintTouchMoved } from "./uxmodel_rules_touch";
+import { paintTouchMoved, settledText } from "./uxmodel_rules_touch";
 import { type ControlTexts } from "./uxmodel_rules_custom";
 import { runRules } from "./uxmodel_run";
 import { holdView, runView, SESSIONS, violatedOnDesktop } from "./uxmodel_trace_view";
@@ -67,6 +67,7 @@ test("the desktop rule set moved to touch, kept as two views", () => {
       "# What became of each desktop rule when the paint app's set was moved to touch, and the set.",
       `# ${again} (${spec})`,
       transformText(log),
+      settledText(),
       "",
       rulesText(rules),
       "",

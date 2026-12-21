@@ -225,27 +225,33 @@ function traceRules(model: Model): Rule[] {
   ];
 }
 
+const BOTH_SHELLS = ["desktop", "touch"];
 const BY_SELECTOR =
-  "The header's mode and tool buttons write the term this command writes, so the effect has a button route; the hotkey runs the command for the same change.";
+  "The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.";
 const BY_GESTURE =
-  "A canvas gesture is this command's route: it acts where the pointer pressed, which no menu row or button can say.";
+  "A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.";
 
 /**
  * The commands `house.every-command-is-visible` excuses, each with its reason. The checker reads
  * waivers off the model, so `waiveRoutes` puts them there as the schema is read (uxmodel_run.ts).
+ * One judged for both shells names the control in each (O7 of stage 7). The nudges' four are the
+ * desktop's alone, since More gives each nudge a button on touch.
  */
 export const ROUTE_WAIVERS: readonly Waiver[] = [
   ...["toolmode.set(mode='PAINT')", "toolmode.set(mode='SHAPE')"].map((subject) => ({
     subject,
-    why: BY_SELECTOR,
+    why     : BY_SELECTOR,
+    profiles: BOTH_SHELLS,
   })),
   ...["SELECT", "RECT", "ELLIPSE", "LINE"].map((tool) => ({
-    subject: `toolmode.set_shape_tool(tool='${tool}')`,
-    why    : BY_SELECTOR,
+    subject : `toolmode.set_shape_tool(tool='${tool}')`,
+    why     : BY_SELECTOR,
+    profiles: BOTH_SHELLS,
   })),
   ...["brush.step_radius(dir=-1)", "brush.step_radius(dir=1)"].map((subject) => ({
     subject,
-    why: "The brush's radius slider sets the same value; the bracket keys step it without looking away from the canvas.",
+    why: "The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.",
+    profiles: BOTH_SHELLS,
   })),
   ...["dx=-1", "dx=1", "dy=-1", "dy=1"].map((step) => ({
     subject: `shape.translate(${step})`,
@@ -253,7 +259,8 @@ export const ROUTE_WAIVERS: readonly Waiver[] = [
   })),
   ...["paint.stroke", "shape.add", "shape.select", "shape.translate"].map((subject) => ({
     subject,
-    why: BY_GESTURE,
+    why     : BY_GESTURE,
+    profiles: BOTH_SHELLS,
   })),
 ].map((waiver) => ({ rule: "house.every-command-is-visible", ...waiver }));
 

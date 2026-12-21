@@ -87,3 +87,221 @@ No touch view exists yet.
   - Select All and Select None pass on the desktop, since the menu bar holds a row for each.
   - tests/paint/notification.test.ts ran past the 5 s limit in the unit run, and passes when run
     alone, as in M0.
+
+### M3. house.min-target is dropped for touch
+
+- Finding: `changed: house.min-target: the smallest target grows from 20 to 44` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O1); `paint.target-size` asks the same 44 px
+- Commit: "Settle what the move to touch hands to a person"
+- After, for M3 to M23, which are one commit:
+  - paint.touch-transform.txt lists 21 settlements, and 20 judgements where it had 32
+  - paint.touch-before.txt loses the 12 findings on renewed waivers
+  - the desktop rule run: 524 pass, 4 are skipped and 2 fail. One failure is the stale view below.
+    The other is "a tool a test's code runs at once after a key" in uxmodel_recorder_edges.spec.ts,
+    which passes alone, as in M0
+- Checker, for M3 to M23: no desktop finding is new or gone. paint.findings.txt,
+  paint.review_findings.txt and paint.trace_findings.txt each change in 12 waived lines, which now
+  carry the renewed reasons. The plan expected no change there. The renewed waivers hold one reason
+  for both shells, so the change is intended
+- Notes: The move made the two rules identical. paint.touch-before.txt lists 81 controls under each.
+
+### M4. house.select-all-key stays, as consistent-via
+
+- Finding: `judgement: house.select-all-key: one key in every editor becomes one kind of route in every editor, which asks for less` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O5)
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: `touch.select-all-same-place` joins it in step 7.
+
+### M5. house.select-none-key stays, as consistent-via
+
+- Finding: `judgement: house.select-none-key: one key in every editor becomes one kind of route in every editor, which asks for less` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O5)
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: As M4.
+
+### M6. paint.tool-keys-over-properties is dropped for touch
+
+- Finding: `judgement: paint.tool-keys-over-properties: asked for a hotkey and nothing else; any pointer route now counts` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O4); it is about where the pointer rests while a key is pressed
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: It had 8 of the findings in paint.touch-before.txt.
+
+### M7. paint.tool-keys-over-menu-bar is dropped for touch
+
+- Finding: `judgement: paint.tool-keys-over-menu-bar: asked for a hotkey and nothing else; any pointer route now counts` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O4), as M6
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: It had 8 findings.
+
+### M8. paint.canvas-keys-over-layers is dropped for touch
+
+- Finding: `judgement: paint.canvas-keys-over-layers: asked for a hotkey and nothing else; any pointer route now counts` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O4), as M6
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: It had 2 findings.
+
+### M9. paint.distinct-names stays
+
+- Finding: `judgement: paint.distinct-names: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), over the texts of the touch shell's controls
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: It sees a control only through its meta tag, so it is partial until step 6.
+
+### M10. paint.hotkey-text is dropped for touch
+
+- Finding: `judgement: paint.hotkey-text: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O6); a command's row need not show its key
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: none
+
+### M11. paint.tooltip-names-hotkey is dropped for touch
+
+- Finding: `judgement: paint.tooltip-names-hotkey: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O6); a tooltip needs hover
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: `touch.help-everywhere` takes its place in step 7.
+
+### M12. paint.bound-keys-held is dropped for touch
+
+- Finding: `judgement: paint.bound-keys-held: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: dropped (O6); it is about keys alone
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: none
+
+### M13. paint.typed-value-steps stays
+
+- Finding: `judgement: paint.typed-value-steps: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), fed by the touch sessions that type a value
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: It reads key events by design. N3 in the language record covers a soft keyboard's nameless keys.
+
+### M14. paint.blur-hides-color stays
+
+- Finding: `judgement: paint.blur-hides-color: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6)
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: Its one finding on the desktop is also in paint.review_findings.txt. The phone reading gets a state with a blur brush in step 4.
+
+### M15. paint.refusal-text stays
+
+- Finding: `judgement: paint.refusal-text: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), as written
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: Its code reads the refusal terms and the text the app shows, and no key event or hover.
+
+### M16. paint.selection-steps stays
+
+- Finding: `judgement: paint.selection-steps: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), as written
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: Its code reads the selection and the undo stack, and no key event or hover.
+
+### M17. paint.brush-settings-undo-alike stays
+
+- Finding: `judgement: paint.brush-settings-undo-alike: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), as written
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: Its code reads the brush terms and the undo stack, and no key event or hover.
+
+### M18. paint.removals-undoable stays
+
+- Finding: `judgement: paint.removals-undoable: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), as written
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: Its code reads the commands' declared undo, and no key event or hover.
+
+### M19. paint.new-brush-copies-the-active stays
+
+- Finding: `judgement: paint.new-brush-copies-the-active: checked in code, so the transformation cannot read what it asks` (paint.touch-transform.txt)
+- Kind: rule settlement
+- Change: kept (O6), as written
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: Its code reads the brush terms before and after `brush.add`, and no key event or hover.
+
+### M20. touch.quiet-press is left out
+
+- Finding: `touch.quiet-press | input n (pointer down paint_canvas/surface:view) | the press changed toolstack.cur, toolstack.length` (paint.touch-before.txt)
+- Kind: rule settlement
+- Change: left out (O3); `paint.quiet-press.start` and `.away` stay, as D2 of stage 4 decided
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: `touch.press-restores-on-cancel` joins them in step 7.
+
+### M21. touch.toolbar-fits counts the bars that are always drawn
+
+- Finding: `touch.toolbar-fits | paint_layers | holds 7 control(s) with the role tool-button, and 5 fit` (paint.touch-before.txt)
+- Kind: rule settlement
+- Change: replaced (O2) by a custom rule of the same id, which counts each header scope in each snapshot
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: The library's `max-controls` names no scope and counts over every state (N11).
+
+### M22. Twelve route waivers are renewed for both shells
+
+- Finding: `house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; a waiver judged for desktop input names it, and needs a new judgement for touch input` (paint.touch-before.txt), and eleven like it
+- Kind: waiver
+- Change: renewed (O7): `ROUTE_WAIVERS` gives the four gestures and the eight bound values `profiles: ["desktop", "touch"]` and a reason that names the control in each shell
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: The transform hands over 20 rules and waivers now, where it handed over 32.
+
+### M23. The four nudge waivers lapse on touch
+
+- Finding: `house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input` (paint.touch-before.txt), and three like it
+- Kind: waiver
+- Change: lapsed (O7), which needs no code; More gives each nudge a button
+- Commit: "Settle what the move to touch hands to a person"
+- After: as M3, in one commit
+- Checker: as M3
+- Notes: The desktop keeps the four waivers. The findings stay in paint.touch-before.txt, whose controls are the desktop's.
