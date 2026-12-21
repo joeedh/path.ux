@@ -21,6 +21,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M30   |       49 |         73 |     12 |    155 |      199 |
 | M31   |       49 |         73 |     12 |    155 |      288 |
 | M32   |       49 |         73 |     12 |    155 |      412 |
+| M33   |       64 |         73 |     12 |    155 |      486 |
 
 ## Entries
 
@@ -444,3 +445,14 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - notification.test.ts reached its 5 s limit twice while other programs on the machine were building, and then passed alone
   - The states hold no long name of the user's own, such as a layer's. Such a name may be cut, which the rule would report if a state had one
+
+### M33. Rule `touch.help-everywhere`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: The help picker finds text at the centre of each control and at the middle of its label
+- Commit: "Rule: the help picker answers on every control"
+- After: 15 findings and 74 results observed. The canvas, the two parts of a layer's row, the rows of the Layers bar's two menus, and the choices of the tool picker show no help
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - The rule asks the picker's own lookup at each point. It does not ask whether the picker can be started there, since its button is behind an open popup. The picker's touch probe is a test of its own (help_picker.spec.ts)

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import {
+  helpEverywhere,
   namesNotClipped,
   reachedAtCentre,
   targetSpacing,
@@ -134,5 +135,26 @@ test("touch.names-not-clipped reports the text and the room it lacks", () => {
   ];
   expect(faults(namesNotClipped(side({ controls })))).toEqual([
     'b: "Radius" needs 40 px and has 18 px',
+  ]);
+});
+
+test("touch.help-everywhere asks at the centre and on the text", () => {
+  const controls = [
+    control("a", [0, 0, 44, 44], {
+      help: [
+        { at: "centre", text: "Undo" },
+        { at: "text", text: "Undo" },
+      ],
+    }),
+    control("b", [0, 0, 44, 44], {
+      help: [
+        { at: "centre", text: "Undo" },
+        { at: "text", text: "" },
+      ],
+    }),
+    control("c", [0, 0, 44, 44], { reached: false }),
+  ];
+  expect(faults(helpEverywhere(side({ controls })))).toEqual([
+    "b: the help picker finds nothing at its text",
   ]);
 });

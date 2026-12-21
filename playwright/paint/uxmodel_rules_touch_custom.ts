@@ -148,3 +148,27 @@ export function namesNotClipped(side: TouchSide): CustomRule {
       }))
   );
 }
+
+/** The help picker finds text on every control. */
+export function helpEverywhere(side: TouchSide): CustomRule {
+  return rule(
+    "touch.help-everywhere",
+    "The help picker does on touch what a tooltip does on the desktop, so it should answer wherever a control is touched (O6 and O16, 2026-12-20).",
+    "The help picker finds text at the centre of every control and at the middle of its label",
+    () =>
+      side.controls
+        .filter((c) => c.reached)
+        .map(({ id, help }): CustomResult => {
+          const silent = help.filter(({ text }) => text === "").map(({ at }) => at);
+          return {
+            ok     : silent.length === 0,
+            subject: id,
+            message:
+              silent.length === 0
+                ? "the help picker finds text on it"
+                : `the help picker finds nothing at its ${silent.join(" or its ")}`,
+            tier   : "snapshot",
+          };
+        })
+  );
+}

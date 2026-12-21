@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 49, unverified 73, waived 12, proved 155, observed 412
+# distinct findings by status: violated 64, unverified 73, waived 12, proved 155, observed 486
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -78,6 +78,21 @@ paint.target-size | paint_properties/prop:tools.fill | is 32 pixels on its short
 paint.target-size | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: all
+touch.help-everywhere | paint_canvas/surface:view | the help picker finds nothing at its centre | in: s01 s02 s03 s05 s06 s15 s18
+touch.help-everywhere | paint_layers/item:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
+touch.help-everywhere | paint_layers/item:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
+touch.help-everywhere | paint_layers/name:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
+touch.help-everywhere | paint_layers/name:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
+touch.help-everywhere | paint_phone_layer_add/cmd:layer.add(type='RASTER') | the help picker finds nothing at its centre or its text | in: s13
+touch.help-everywhere | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | the help picker finds nothing at its centre or its text | in: s13
+touch.help-everywhere | paint_phone_layer_more/cmd:layer.clear() | the help picker finds nothing at its centre or its text | in: s14
+touch.help-everywhere | paint_phone_layer_more/cmd:layer.delete() | the help picker finds nothing at its centre or its text | in: s14
+touch.help-everywhere | paint_phone_picker/prop:tools.mode == 0 | the help picker finds nothing at its centre or its text | in: s05 s06
+touch.help-everywhere | paint_phone_picker/prop:tools.mode == 1 | the help picker finds nothing at its centre or its text | in: s05 s06
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 0 | the help picker finds nothing at its text | in: s05
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 1 | the help picker finds nothing at its text | in: s05
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 2 | the help picker finds nothing at its text | in: s05
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 3 | the help picker finds nothing at its text | in: s05
 touch.target-spacing | paint_phone_layer_add/cmd:layer.add(type='RASTER') | is under 44 px, and paint_phone_layer_add/cmd:layer.add(type='VECTOR') is 12.5 px from its centre | in: s13 s31
 touch.target-spacing | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | is under 44 px, and paint_phone_layer_add/cmd:layer.add(type='RASTER') is 12.5 px from its centre | in: s13 s31
 touch.target-spacing | paint_phone_layer_more/cmd:layer.clear() | is under 44 px, and paint_phone_layer_more/cmd:layer.delete() is 12.5 px from its centre | in: s14 s32
@@ -451,6 +466,80 @@ house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s0
 house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.help-everywhere | paint_layers/closes:paint_layers | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/cmd:layer.duplicate() | the help picker finds text on it | in: s12 s14
+touch.help-everywhere | paint_layers/cmd:layer.move(dir=-1) | the help picker finds text on it | in: s12
+touch.help-everywhere | paint_layers/cmd:layer.move(dir=1) | the help picker finds text on it | in: s12 s14
+touch.help-everywhere | paint_layers/locked:Layer/1 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/locked:Layer/2 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/opens:paint_phone_layer_add | the help picker finds text on it | in: s12 s14
+touch.help-everywhere | paint_layers/opens:paint_phone_layer_more | the help picker finds text on it | in: s12 s13
+touch.help-everywhere | paint_layers/prop:doc.layers[n].opacity | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/resizes:paint_layers | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/visible:Layer/1 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/visible:Layer/2 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_phone_commands/closes:paint_phone_commands | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:app.redo() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:app.save() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:app.save_as() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:app.undo() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:paint.export_png() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:paint.new() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:paint.open() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.copy() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.cut() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_context_row/cmd:shape.delete() | the help picker finds text on it | in: s03 s09
+touch.help-everywhere | paint_phone_context_row/cmd:shape.duplicate() | the help picker finds text on it | in: s03 s09
+touch.help-everywhere | paint_phone_context_row/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s03 s09
+touch.help-everywhere | paint_phone_context_row/cmd:shape.order(dir=1) | the help picker finds text on it | in: s03 s09
+touch.help-everywhere | paint_phone_context_row/opens:paint_phone_shape_more | the help picker finds text on it | in: s03 s09
+touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].color | the help picker finds text on it | in: s01 s07 s08
+touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].radius | the help picker finds text on it | in: s01 s07 s08
+touch.help-everywhere | paint_phone_context_row/prop:tools.brushes[n].strength | the help picker finds text on it | in: s01 s07 s08
+touch.help-everywhere | paint_phone_context_row/prop:tools.fill | the help picker finds text on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_context_row/prop:tools.stroke | the help picker finds text on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_context_row/prop:tools.strokeWidth | the help picker finds text on it | in: s02 s10 s11 s12 s13 s15 s17 s18
+touch.help-everywhere | paint_phone_context_row/prop:tools.useFill | the help picker finds text on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_context_row/prop:tools.useStroke | the help picker finds text on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_main_bar/cmd:app.redo() | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_main_bar/cmd:app.undo() | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_main_bar/opens:paint_layers | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_main_bar/opens:paint_phone_picker | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_main_bar/opens:paint_properties | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_picker/list:tools.brushes | the help picker finds text on it | in: s06
+touch.help-everywhere | paint_phone_question/cmd:paint.discard_and_new() | the help picker finds text on it | in: s17
+touch.help-everywhere | paint_phone_question/cmd:paint.keep_unsaved() | the help picker finds text on it | in: s17
+touch.help-everywhere | paint_phone_shape_more/closes:paint_phone_shape_more | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.copy() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.cut() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.delete() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.duplicate() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.order(dir=1) | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.paste() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dx=-1) | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dx=1) | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dy=-1) | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dy=1) | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/opens:paint_properties | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_top_bar/opens:paint_phone_commands | the help picker finds text on it | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.help-everywhere | paint_properties/closes:paint_properties | the help picker finds text on it | in: s07 s08 s09 s10 s11
+touch.help-everywhere | paint_properties/cmd:brush.add() | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/cmd:brush.delete() | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/list:tools.brushes | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:doc.background | the help picker finds text on it | in: s11
+touch.help-everywhere | paint_properties/prop:doc.height | the help picker finds text on it | in: s11
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].x1 | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.width | the help picker finds text on it | in: s11
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].name | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].radius | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].type | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.fill | the help picker finds text on it | in: s09 s10
+touch.help-everywhere | paint_properties/prop:tools.stroke | the help picker finds text on it | in: s09 s10
+touch.help-everywhere | paint_properties/prop:tools.strokeWidth | the help picker finds text on it | in: s09 s10
+touch.help-everywhere | paint_properties/prop:tools.useFill | the help picker finds text on it | in: s09 s10
+touch.help-everywhere | paint_properties/prop:tools.useStroke | the help picker finds text on it | in: s09 s10
+touch.help-everywhere | paint_properties/resizes:paint_properties | the help picker finds text on it | in: s07 s08 s09 s10 s11
 touch.names-not-clipped | paint_canvas/surface:view | its text fits | in: all
 touch.names-not-clipped | paint_layers/closes:paint_layers | its text fits | in: s12 s13 s14 s30 s31 s32
 touch.names-not-clipped | paint_layers/cmd:layer.duplicate() | its text fits | in: s12 s13 s14 s30 s31 s32

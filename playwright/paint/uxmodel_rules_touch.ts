@@ -7,6 +7,7 @@ import { eq, type Term } from "../../scripts/uxmodel/predicate";
 import { toTouch, type TouchOptions, type TransformEntry } from "../../scripts/uxmodel/transform";
 import { paintDesktopRules } from "./uxmodel_rules";
 import {
+  helpEverywhere,
   namesNotClipped,
   reachedAtCentre,
   targetSpacing,
@@ -219,7 +220,12 @@ function touchOnly(side: TouchSide | undefined): Rule[] {
   return [
     ...(side === undefined
       ? []
-      : [targetSpacing(side, min), reachedAtCentre(side), namesNotClipped(side)]),
+      : [
+          targetSpacing(side, min),
+          reachedAtCentre(side),
+          namesNotClipped(side),
+          helpEverywhere(side),
+        ]),
   ];
 }
 
