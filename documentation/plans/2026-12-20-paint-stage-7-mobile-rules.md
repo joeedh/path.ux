@@ -1,6 +1,6 @@
 # Plan: paint's mobile rules (stage 7)
 
-Status: **written 2026-12-20 and pressure-tested the same day. Not started.** Every step below has
+Status: **written 2026-12-20 and pressure-tested the same day. Started 2026-12-20.** Every step below has
 its own status line, and the builder updates it as the work goes.
 
 - Parent: stage 7 of [the integration plan](2026-12-04-paint-app-integration.md).
@@ -214,7 +214,7 @@ the verdicts are under "Pressure test" at the end of this file.
 
 ### Step 1. Set up and take a baseline
 
-Status: todo
+Status: **done 2026-12-20** (log entries M0 and M1).
 
 - Start from a master that holds the coordinator's regeneration of paint.trace_findings.txt and
   paint.review_findings.txt. Both had drifted unseen: they still showed `layer.move(dir=1)` at

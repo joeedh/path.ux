@@ -111,19 +111,25 @@ async function loadReader(page: Page) {
   });
 }
 
-/**
- * Loads one of the app's pages. A recorded test's own page saves what it recorded, loads the page
- * that carries the recorder instead, and records from the moment the app is up. It refuses a page
- * the recorder's page does not stand in for.
- */
 /** The project that runs the touch specs on a phone, where paint starts its mobile shell. */
 export const MOBILE_PROJECT = "Mobile Chrome";
 
+/**
+ * Loads one of the app's pages. A recorded test's own page saves what it recorded, loads the page
+ * that carries the recorder instead, and records from the moment the app is up. A page whose
+ * address names its shell is loaded as it is and not recorded, since the desktop's schema does not
+ * describe the touch shell. Any other page the recorder's page does not stand in for is refused.
+ */
 export async function gotoApp(page: Page, url: string) {
   const rec = recording?.page === page ? recording : undefined;
   if (rec === undefined) {
     const phone = playwrightTest.info().project.name === MOBILE_PROJECT && !url.includes("mobile=");
     await page.goto(phone ? `${url}${url.includes("?") ? "&" : "?"}mobile=1` : url);
+    return;
+  }
+  if (new URL(url).searchParams.has("mobile")) {
+    await saveTrace(rec);
+    await page.goto(url);
     return;
   }
   if (!MAPPED.includes(url)) {
