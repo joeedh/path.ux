@@ -242,6 +242,10 @@ export function brushField(con: Container<ContextLike>, id: number, field: strin
   const widget = con.prop(brushPath(id, field));
   if (field === "name") {
     textOnEnter(widget);
+    const height = widget.getDefault("FieldHeight") as number;
+    if (height > 0) {
+      widget.style.height = `${height}px`;
+    }
   } else if (TYPED.has(field)) {
     typedOnEnter(widget);
   }

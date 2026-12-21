@@ -31,6 +31,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M43   |       65 |         73 |     12 |    174 |      486 |
 | M45   |       57 |         73 |     12 |    190 |      486 |
 | M46   |       56 |         73 |     12 |    190 |      487 |
+| M48   |       20 |         73 |     12 |    191 |      488 |
 
 ## Entries
 

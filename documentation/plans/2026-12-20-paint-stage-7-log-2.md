@@ -142,3 +142,19 @@ has the counts after each.
 - After: M48 sets it
 - Checker: desktop: 3 pass and no view changes. Touch: nothing changes by this alone
 - Notes: full gate: 4343 pass, 1 is skipped, and raw_listeners.test.ts reached its limit and passes alone. tests/checkHitSize.test.ts holds the default and the size. One gate run served this commit and the next
+
+### M48. Every control of the phone is 44 px
+
+- Finding: `paint.target-size`, 26 findings, and `touch.target-spacing`, 10. The sheets show the desktop's own editors, whose buttons were 28 px high, colours 32, check boxes 22, lists 24 and menu rows 25
+- Kind: shell change
+- Change: `_mobile` values in paint/core/theme.ts, so the desktop keeps its sizes:
+  - a button is 40 px high, 44 with its border, and has 12 px beside its text, so that "Add" and "Up" are wide enough
+  - a colour, a list and a text box are 44 px high, and a check box takes a press on 44 px
+  - a menu's rows have 14 px above and below their text, which makes them 48 px high like the rows of the command list, in the same 15 px text
+  - the colours of the context row go from 40 to 44 px
+- Commit: "44 px for every control of the sheets"
+- After: both rules hold for every control at both sizes. 56 violated findings become 20
+- Checker: desktop: 3 pass and no view changes. Touch: as above, and the sizes view has the new sizes
+- Notes:
+  - The 73 recorded phone specs pass. One of them builds a column of menu buttons and drags the eighth, which now lies below the column's box, so it drags the fifth
+  - paint/documentation/design.md asks for 44 px in "The phone", so no part of the design changes

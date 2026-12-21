@@ -123,7 +123,7 @@ test("a finger dragged up from a button scrolls its column and runs nothing", as
   expect(await scrollTop(page)).toBe(0);
 
   const touch = await touchScreen(page);
-  const { x, y } = await buttonCentre(page, 7);
+  const { x, y } = await buttonCentre(page, 4);
   await touch.start({ x, y });
   for (let i = 1; i <= 10; i++) {
     await touch.move({ x, y: y - i * 15 });
@@ -156,7 +156,7 @@ test("a finger dragged up from a menu button scrolls its column and opens nothin
   await screenPasses(page);
 
   const touch = await touchScreen(page);
-  const { x, y } = await buttonCentre(page, 7);
+  const { x, y } = await buttonCentre(page, 4);
   await touch.start({ x, y });
   await nextFrames(page);
   expect(await menusOpen(page)).toBe(0);

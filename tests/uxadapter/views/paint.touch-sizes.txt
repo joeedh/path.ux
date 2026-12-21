@@ -48,18 +48,18 @@ paint_phone_context_row/cmd:shape.duplicate() | 52 | 52 in 4
 paint_phone_context_row/cmd:shape.order(dir=-1) | 52 | 52 in 4
 paint_phone_context_row/cmd:shape.order(dir=1) | 52 | 52 in 4
 paint_phone_context_row/opens:paint_phone_shape_more | 52 | 52 in 4
-paint_phone_context_row/prop:tools.brushes[n].color | 40 | 40 in 4
+paint_phone_context_row/prop:tools.brushes[n].color | 44 | 44 in 4
 paint_phone_context_row/prop:tools.brushes[n].radius | 44 | 44 in 4
 paint_phone_context_row/prop:tools.brushes[n].strength | 44 | 44 in 4
-paint_phone_context_row/prop:tools.fill | 40 | 40 in 10
-paint_phone_context_row/prop:tools.stroke | 40 | 40 in 10
+paint_phone_context_row/prop:tools.fill | 44 | 44 in 10
+paint_phone_context_row/prop:tools.stroke | 44 | 44 in 10
 paint_phone_context_row/prop:tools.strokeWidth | 44 | 44 in 10
-paint_phone_context_row/prop:tools.useFill | 22 | 22 in 10
-paint_phone_context_row/prop:tools.useStroke | 22 | 22 in 10
-paint_phone_layer_add/cmd:layer.add(type='RASTER') | 25 | 25 in 1
-paint_phone_layer_add/cmd:layer.add(type='VECTOR') | 25 | 25 in 1
-paint_phone_layer_more/cmd:layer.clear() | 25 | 25 in 1
-paint_phone_layer_more/cmd:layer.delete() | 25 | 25 in 1
+paint_phone_context_row/prop:tools.useFill | 44 | 44 in 10
+paint_phone_context_row/prop:tools.useStroke | 44 | 44 in 10
+paint_phone_layer_add/cmd:layer.add(type='RASTER') | 48 | 48 in 1
+paint_phone_layer_add/cmd:layer.add(type='VECTOR') | 48 | 48 in 1
+paint_phone_layer_more/cmd:layer.clear() | 48 | 48 in 1
+paint_phone_layer_more/cmd:layer.delete() | 48 | 48 in 1
 paint_phone_main_bar/cmd:app.redo() | 52 | 52 in 18
 paint_phone_main_bar/cmd:app.undo() | 52 | 52 in 18
 paint_phone_main_bar/opens:paint_layers | 52 | 52 in 18
@@ -91,36 +91,36 @@ paint_phone_shape_more/cmd:shape.translate(dy=1) | 44 | 44 in 1
 paint_phone_shape_more/opens:paint_properties | 46 | 46 in 1
 paint_phone_top_bar/opens:paint_phone_commands | 44 | 44 in 18
 paint_properties/closes:paint_properties | 44 | 44 in 5
-paint_properties/cmd:brush.add() | 28 | 28 in 2
-paint_properties/cmd:brush.delete() | 28 | 28 in 2
-paint_properties/cmd:shape.order(dir=-1) | 28 | 28 in 1
-paint_properties/cmd:shape.order(dir=1) | 28 | 28 in 1
+paint_properties/cmd:brush.add() | 44 | 44 in 2
+paint_properties/cmd:brush.delete() | 44 | 44 in 2
+paint_properties/cmd:shape.order(dir=-1) | 44 | 44 in 1
+paint_properties/cmd:shape.order(dir=1) | 44 | 44 in 1
 paint_properties/list:tools.brushes | 48 | 48 in 2
-paint_properties/prop:doc.background | 32 | 32 in 1
+paint_properties/prop:doc.background | 44 | 44 in 1
 paint_properties/prop:doc.height | 44 | 44 in 1
-paint_properties/prop:doc.shapes[n].fill | 32 | 32 in 1
-paint_properties/prop:doc.shapes[n].stroke | 32 | 32 in 1
+paint_properties/prop:doc.shapes[n].fill | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].stroke | 44 | 44 in 1
 paint_properties/prop:doc.shapes[n].strokeWidth | 44 | 44 in 1
-paint_properties/prop:doc.shapes[n].useFill | 22 | 22 in 1
-paint_properties/prop:doc.shapes[n].useStroke | 22 | 22 in 1
+paint_properties/prop:doc.shapes[n].useFill | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].useStroke | 44 | 44 in 1
 paint_properties/prop:doc.shapes[n].x1 | 44 | 44 in 1
 paint_properties/prop:doc.shapes[n].x2 | 44 | 44 in 1
 paint_properties/prop:doc.shapes[n].y1 | 44 | 44 in 1
 paint_properties/prop:doc.shapes[n].y2 | 44 | 44 in 1
 paint_properties/prop:doc.width | 44 | 44 in 1
-paint_properties/prop:settings.brushUndo | 22 | 22 in 2
-paint_properties/prop:tools.brushes[n].color | 32 | 32 in 2
+paint_properties/prop:settings.brushUndo | 44 | 44 in 2
+paint_properties/prop:tools.brushes[n].color | 44 | 44 in 2
 paint_properties/prop:tools.brushes[n].falloff | 256 | 256 in 2
-paint_properties/prop:tools.brushes[n].name | 21 | 21 in 2
+paint_properties/prop:tools.brushes[n].name | 46 | 46 in 2
 paint_properties/prop:tools.brushes[n].radius | 44 | 44 in 2
 paint_properties/prop:tools.brushes[n].spacing | 44 | 44 in 2
 paint_properties/prop:tools.brushes[n].strength | 44 | 44 in 2
-paint_properties/prop:tools.brushes[n].type | 24.72 | 24.72 in 2
-paint_properties/prop:tools.fill | 32 | 32 in 2
-paint_properties/prop:tools.stroke | 32 | 32 in 2
+paint_properties/prop:tools.brushes[n].type | 44.72 | 44.72 in 2
+paint_properties/prop:tools.fill | 44 | 44 in 2
+paint_properties/prop:tools.stroke | 44 | 44 in 2
 paint_properties/prop:tools.strokeWidth | 44 | 44 in 2
-paint_properties/prop:tools.useFill | 22 | 22 in 2
-paint_properties/prop:tools.useStroke | 22 | 22 in 2
+paint_properties/prop:tools.useFill | 44 | 44 in 2
+paint_properties/prop:tools.useStroke | 44 | 44 in 2
 paint_properties/resizes:paint_properties | 44 | 44 in 5
 # Drawn and not reached by a press at their centre at 393x727, being scrolled, clipped or covered: id | in
 paint_canvas/surface:view | in: s04 s07 s08 s09 s10 s11 s12 s13 s14 s16 s17
@@ -156,12 +156,12 @@ paint_phone_context_row/prop:tools.brushes[n].color | in: s06
 paint_phone_context_row/prop:tools.brushes[n].radius | in: s06
 paint_phone_context_row/prop:tools.brushes[n].strength | in: s06
 paint_phone_context_row/prop:tools.fill | in: s16
-paint_phone_context_row/prop:tools.stroke | in: s16
-paint_phone_context_row/prop:tools.strokeWidth | in: s14 s16
+paint_phone_context_row/prop:tools.stroke | in: s13 s16
+paint_phone_context_row/prop:tools.strokeWidth | in: s13 s14 s16
 paint_phone_context_row/prop:tools.useFill | in: s16
-paint_phone_context_row/prop:tools.useStroke | in: s16
-paint_phone_main_bar/cmd:app.redo() | in: s04 s16
-paint_phone_main_bar/cmd:app.undo() | in: s04 s16
+paint_phone_context_row/prop:tools.useStroke | in: s13 s16
+paint_phone_main_bar/cmd:app.redo() | in: s04 s14 s16
+paint_phone_main_bar/cmd:app.undo() | in: s04 s14 s16
 paint_phone_main_bar/opens:paint_layers | in: s04 s16
 paint_phone_main_bar/opens:paint_phone_picker | in: s04 s16
 paint_phone_main_bar/opens:paint_properties | in: s04 s16
@@ -174,11 +174,14 @@ paint_properties/prop:doc.shapes[n].stroke | in: s09
 paint_properties/prop:doc.shapes[n].strokeWidth | in: s09
 paint_properties/prop:doc.shapes[n].useFill | in: s09
 paint_properties/prop:doc.shapes[n].useStroke | in: s09
+paint_properties/prop:doc.shapes[n].x1 | in: s09
 paint_properties/prop:doc.shapes[n].x2 | in: s09
 paint_properties/prop:doc.shapes[n].y1 | in: s09
 paint_properties/prop:doc.shapes[n].y2 | in: s09
 paint_properties/prop:settings.brushUndo | in: s07 s08
 paint_properties/prop:tools.brushes[n].color | in: s07 s08
 paint_properties/prop:tools.brushes[n].falloff | in: s07 s08
+paint_properties/prop:tools.brushes[n].radius | in: s07 s08
 paint_properties/prop:tools.brushes[n].spacing | in: s07 s08
 paint_properties/prop:tools.brushes[n].strength | in: s07 s08
+paint_properties/prop:tools.brushes[n].type | in: s07 s08

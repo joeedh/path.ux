@@ -94,6 +94,15 @@ export const themeVars = {
   touchDimOnDarkFont  : new CSSFont({ font: FONT, size: 13, color: "rgba(160, 160, 160, 1)" }),
 } as const;
 
+/** A row of a menu, with `pad` pixels above and below its text. */
+const menuItem = (pad: number) => ({
+  "padding-right" : 14,
+  "padding-left"  : 14,
+  "padding-top"   : pad,
+  "padding-bottom": pad,
+  border: BoxBorder.withVars({ color: "transparent", radius: 0, style: "none", width: 0 }),
+});
+
 const vars = getVars(themeVars);
 
 export const theme = {
@@ -115,15 +124,22 @@ export const theme = {
     font: vars.labelFont,
   },
   button: {
-    DefaultText        : vars.bodyFont,
-    "background-color" : vars.control,
+    DefaultText           : vars.bodyFont,
+    "background-color"    : vars.control,
     border: BoxBorder.withVars({ color: vars.edge, radius: vars.radius, style: "solid", width: 1 }),
-    height             : 24,
-    width              : 24,
-    margin             : 2,
-    "margin-left"      : 2,
-    "margin-right"     : 2,
-    padding            : 1,
+    height                : 24,
+    // with its padding and border, a button on a phone is 44 px high
+    height_mobile         : 40,
+    // "Add" and "Up" are narrower than a fingertip without this
+    "padding-left"        : 1,
+    "padding-left_mobile" : 12,
+    "padding-right"       : 1,
+    "padding-right_mobile": 12,
+    width                 : 24,
+    margin                : 2,
+    "margin-left"         : 2,
+    "margin-right"        : 2,
+    padding               : 1,
     highlight: {
       DefaultText       : vars.bodyFont,
       "background-color": vars.hover,
@@ -158,14 +174,22 @@ export const theme = {
   },
   checkbox: {
     "background-color": vars.field,
+    // the least height and width that take a press on the box and its word
+    HitSize           : 0,
+    HitSize_mobile    : 44,
     height            : 24,
     width             : 24,
   },
+  // the button that shows a colour and opens the picker
+  colorpickerbutton: {
+    height_mobile: 44,
+  },
   dropbox: {
-    dropTextBG: vars.field,
-    GlyphColor: vars.inkDim,
-    height    : 24,
-    width     : 32,
+    dropTextBG   : vars.field,
+    GlyphColor   : vars.inkDim,
+    height       : 24,
+    height_mobile: 44,
+    width        : 32,
   },
   iconbutton: {
     "background-color": "rgba(0, 0, 0, 0)",
@@ -268,10 +292,10 @@ export const theme = {
     overflow             : "auto",
   },
   menu: {
-    MenuBG          : vars.field,
-    MenuBorder      : "1px solid rgba(160, 160, 160, 1)",
-    MenuHighlight   : vars.chromeDark,
-    MenuTextDisabled: vars.inkDim,
+    MenuBG                 : vars.field,
+    MenuBorder             : "1px solid rgba(160, 160, 160, 1)",
+    MenuHighlight          : vars.chromeDark,
+    MenuTextDisabled       : vars.inkDim,
     MenuSeparator: {
       width             : "100%",
       height            : 1,
@@ -280,29 +304,21 @@ export const theme = {
       border            : "none",
       "background-color": vars.edge,
     },
-    "box-shadow"    : "0px 4px 14px rgba(0, 0, 0, 0.28)",
-    MenuSpacing     : 4,
-    MenuText        : vars.bodyFont,
-    HotkeyText      : vars.dimFont,
-    HotkeyTextColor : vars.inkDim,
-    "padding-top"   : 4,
-    "padding-left"  : 0,
-    "padding-right" : 0,
-    "padding-bottom": 4,
-    item: {
-      "padding-right" : 14,
-      "padding-left"  : 14,
-      "padding-top"   : 4,
-      "padding-bottom": 4,
-      border: BoxBorder.withVars({ color: "transparent", radius: 0, style: "none", width: 0 }),
-    },
-    "highlight-item": {
-      "padding-right" : 14,
-      "padding-left"  : 14,
-      "padding-top"   : 4,
-      "padding-bottom": 4,
-      border: BoxBorder.withVars({ color: "transparent", radius: 0, style: "none", width: 0 }),
-    },
+    "box-shadow"           : "0px 4px 14px rgba(0, 0, 0, 0.28)",
+    MenuSpacing            : 4,
+    MenuText               : vars.bodyFont,
+    HotkeyText             : vars.dimFont,
+    HotkeyTextColor        : vars.inkDim,
+    "padding-top"          : 4,
+    "padding-left"         : 0,
+    "padding-right"        : 0,
+    "padding-bottom"       : 4,
+    item                   : menuItem(4),
+    // a finger's row, as high as a row of the command sheet
+    item_mobile            : menuItem(14),
+    "highlight-item"       : menuItem(4),
+    "highlight-item_mobile": menuItem(14),
+    MenuText_mobile        : vars.touchHelpFont,
   },
   // a notice is tinted with its colour at a quarter strength; the chrome has no hue, so a
   // warning or an error is told from a message by its mark, not its colour
@@ -455,6 +471,10 @@ export const theme = {
   },
   textbox: {
     DefaultText       : vars.bodyFont,
+    DefaultText_mobile: vars.touchHelpFont,
+    // the height a field is given, where 0 leaves it as high as its text
+    FieldHeight       : 0,
+    FieldHeight_mobile: 44,
     "background-color": vars.field,
     "border-color"    : vars.edge,
     "border-radius"   : vars.radius,
@@ -556,7 +576,7 @@ export const theme = {
     ContextRowPadding  : 6,
     ContextRowGap      : 6,
     ContextSwatchWidth : 44,
-    ContextSwatchHeight: 40,
+    ContextSwatchHeight: 44,
     // the tool tile: the tool's icon beside its name over its mode, framed as a control
     ToolTileBG         : vars.control,
     ToolNameText       : vars.touchTitleFont,
