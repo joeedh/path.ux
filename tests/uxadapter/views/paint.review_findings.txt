@@ -5,12 +5,10 @@
 # review-report.txt beside the traces.
 
 ## violated, and the withdrawals a recorder session asserts, with the sessions of each
-violated | house.min-target | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 20
-  in every session
 violated | paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush
   in snapshot requires: one brush
   in snapshot requires: paint mode, the save done
-violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 19.31 pixels on its shorter side, and needs 24
+violated | paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 20.58 pixels on its shorter side, and needs 24
   in every session
 violated | paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 24
   in every session
@@ -159,6 +157,7 @@ handler-writes:canvas.shape.refusal.show
 has-a-brush
 house.controls-follow-commands
 house.machines-sound
+house.min-target
 house.no-borrowed-keys
 house.press-covered
 house.select-all-key
