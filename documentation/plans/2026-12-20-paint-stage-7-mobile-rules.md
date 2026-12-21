@@ -1,6 +1,7 @@
 # Plan: paint's mobile rules (stage 7)
 
-Status: **written 2026-12-20 and pressure-tested the same day. Started 2026-12-20.** Every step below has
+Status: **written 2026-12-20 and pressure-tested the same day. Built 2026-12-21, and on master since
+that day.** Every step below has
 its own status line, and the builder updates it as the work goes.
 
 - Parent: stage 7 of [the integration plan](2026-12-04-paint-app-integration.md).
@@ -401,7 +402,8 @@ Status: **done 2026-12-21** (log entry M58).
 
 ### Step 12. Review and land
 
-Status: **the part inside the worktree is done 2026-12-21** (log entries M55 to M58). The landing is the main session's.
+Status: **the part inside the worktree is done 2026-12-21** (log entries M55 to M58). Landed on
+master 2026-12-21. The owner's last three answers are in M59.
 
 - An agent with fresh context reads the log against the commits: does each entry's finding appear in
   the view before its commit, and is it gone after.

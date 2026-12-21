@@ -144,8 +144,8 @@ export class PaintMode extends ToolMode {
   }
 
   /**
-   * Builds the brush's settings again when the active brush or the switch has changed. On a phone a
-   * blur brush shows no Color, which it has no use for (U32); the desktop still shows it (O8).
+   * Builds the brush's settings again when the active brush or the switch has changed. A blur
+   * brush shows no Color, which it has no use for (U32).
    */
   updateProperties(con: Container<ContextLike>) {
     const panel = brushPanels.get(con);
@@ -155,8 +155,7 @@ export class PaintMode extends ToolMode {
     const ctx = paintCtx(con.ctx);
     const id = ctx.tools.brush.id;
     const undo = ctx.settings.brushUndo;
-    const blur = ctx.tools.brush.type === BrushTypes.BLUR;
-    const colored = !blur || (con.getDefault("BlurBrushColor") as boolean);
+    const colored = ctx.tools.brush.type !== BrushTypes.BLUR;
     const built = `${id}:${undo}:${colored}`;
     if (built !== panel.built) {
       panel.built = built;

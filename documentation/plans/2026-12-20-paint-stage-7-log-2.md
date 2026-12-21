@@ -165,7 +165,7 @@ has the counts after each.
 - Kind: shell change and model description
 - Change:
   - the context row leaves out the colour of a blur brush, and so does the Properties sheet
-  - the theme's `BlurBrushColor` tells the shells apart, true on the desktop and false on a phone. The desktop keeps the control, and the owner is asked about it at the end of the stage (O8 of stage 4)
+  - the theme's `BlurBrushColor` tells the shells apart, true on the desktop and false on a phone. The desktop keeps the control, and the owner is asked about it at the end of the stage (O8 of stage 4). M59 has the answer
   - the phone's declarations say that both controls are there in paint mode with a brush that is not a blur brush
 - Commit: "A blur brush shows no Color on a phone"
 - After: the rule is held in the state with a blur brush. 20 violated findings become 19
@@ -304,3 +304,18 @@ has the counts after each.
   - The last desktop rule run: 526 pass, 9 are skipped and 2 fail, uxmodel_recorder_edges.spec.ts:259 at its 30 s limit and uxmodel_review_sessions.spec.ts:162 with an input that had not settled. Both files pass when recorded alone, 38 of 38. The trace run passes, and the only view that changed is the line of M56 in paint.touch-transform.txt
   - `pnpm run test:tracked`: 4184 pass and 1 is skipped
   - The hashes in section 9 are of this branch. A rebase changes them, and they are then filled in again
+
+### M59. A blur brush shows no Color on the desktop either
+
+- Finding: `paint.blur-hides-color`, which the desktop still had (U32). The owner decided on 2026-12-21, after the stage had landed, that the desktop follows the phone
+- Kind: shell change and model description
+- Change:
+  - the theme's `BlurBrushColor` of M49 is gone, and both shells leave Color out of a blur brush's settings
+  - the condition for the Properties sheet's Color moves from the phone's declarations to the shared ones
+  - the session that pinned U32 as a fault now holds the rule
+  - the schema spec's inputs give Color a draw brush
+- Commit: "A blur brush shows no Color on the desktop"
+- After: `paint.review_findings.txt` has no violated result for the rule
+- Notes: the owner confirmed two other questions of the stage on the same day:
+  - the limit of 5 tool buttons counts the context row and the main bar each alone, as M26 and the rule do
+  - a number typed into a slider's floating panel joins the panel's one undo step, which M56's settlement leaves open for the checker

@@ -107,21 +107,18 @@ const vars = getVars(themeVars);
 
 export const theme = {
   base: {
-    AreaHeaderBG         : vars.chromeDark,
-    // whether the settings of a blur brush, which has no use for one, show a Color
-    BlurBrushColor       : true,
-    BlurBrushColor_mobile: false,
-    BoxDepressed         : vars.pressed,
-    BoxHighlight         : vars.hover,
-    DefaultText          : vars.bodyFont,
-    LabelText            : vars.labelFont,
-    TitleText            : vars.titleFont,
-    "background-color"   : vars.chrome,
-    "border-color"       : vars.edge,
-    "border-radius"      : vars.radius,
-    "focus-border-width" : 2,
-    oneAxisPadding       : 2,
-    padding              : 1,
+    AreaHeaderBG        : vars.chromeDark,
+    BoxDepressed        : vars.pressed,
+    BoxHighlight        : vars.hover,
+    DefaultText         : vars.bodyFont,
+    LabelText           : vars.labelFont,
+    TitleText           : vars.titleFont,
+    "background-color"  : vars.chrome,
+    "border-color"      : vars.edge,
+    "border-radius"     : vars.radius,
+    "focus-border-width": 2,
+    oneAxisPadding      : 2,
+    padding             : 1,
   },
   propLabels: {
     font: vars.labelFont,

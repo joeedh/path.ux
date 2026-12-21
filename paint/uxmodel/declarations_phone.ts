@@ -125,9 +125,7 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
   const shared = paintDeclarations.presenceConditions!(p)
     .map((entry) => ({
       ...entry,
-      nodes: entry.nodes.filter(
-        (node) => !node.startsWith("paint_canvas/") && !node.endsWith(".color")
-      ),
+      nodes: entry.nodes.filter((node) => !node.startsWith("paint_canvas/")),
     }))
     .filter((entry) => entry.nodes.length > 0);
   const selecting = p.and(p.eq("tools.mode", "SHAPE"), p.nonEmpty("doc.selection"));
@@ -139,9 +137,9 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
       why  : "paint mode fills the context row with the active brush's fields (paint_mode.ts)",
     },
     {
-      nodes: [CONTEXT, "paint_properties"].map((scope) => `${scope}/prop:tools.brushes[n].color`),
+      nodes: [`${CONTEXT}/prop:tools.brushes[n].color`],
       when : p.and(p.eq("tools.mode", "PAINT"), p.not(p.eq("tools.brush.type", "BLUR"))),
-      why  : "a blur brush uses no colour, so a phone shows it no Color (paint_mode.ts)",
+      why  : "a blur brush uses no colour, so its context row shows no Color (paint_mode.ts)",
     },
     {
       nodes: NEW_SHAPE.map((field) => `${CONTEXT}/prop:tools.${field}`),
@@ -181,7 +179,7 @@ export const phoneDeclarations: Declarations = {
   presenceConditions,
   conditionTerms: {
     ...paintDeclarations.conditionTerms!,
-    presence: [...paintDeclarations.conditionTerms!.presence!, "doc.selection", "tools.brush.type"],
+    presence: [...paintDeclarations.conditionTerms!.presence!, "doc.selection"],
   },
   controlWrites: [
     ...paintDeclarations.controlWrites!,

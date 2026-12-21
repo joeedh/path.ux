@@ -270,7 +270,7 @@ Built by an agent in milestones, each one runnable and committed. Section 6 of t
 - The frontend design skill is used here as well.
 - **This stage gets its own detailed plan and pressure test** before work starts. That plan says what the two shells share.
 
-### Stage 7: mobile rules — built 2026-12-21, waiting for review
+### Stage 7: mobile rules — done 2026-12-21
 
 - [The plan](2026-12-20-paint-stage-7-mobile-rules.md) holds the steps and the owner's decisions. The change log is in [part one](2026-12-20-paint-stage-7-log.md) and [part two](2026-12-20-paint-stage-7-log-2.md), and [the language record](2026-12-20-paint-stage-7-unsaid.md) lists what the language could not say.
 - No touch view has a violated finding.

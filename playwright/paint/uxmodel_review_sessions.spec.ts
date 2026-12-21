@@ -533,14 +533,15 @@ test("U28: a deleted brush is got back by Ctrl+Z (F20)", async ({ page }) => {
   expect(subjects(done.findings, "paint.removals-undoable")).toEqual([]);
 });
 
-test("FAULT U32: the Blur brush shows a Color control", async ({ page }) => {
+test("U32: the Blur brush shows no Color control", async ({ page }) => {
   await startSession(page, app);
   await clickAt(page, otherBrushRowAt(page));
   const snapshot = await snapshotFindings(page, app);
   log("U32 snapshot", snapshot);
-  expect(subjects(snapshot, "paint.blur-hides-color")).toEqual([
+  expect(subjects(snapshot, "paint.blur-hides-color", "observed")).toEqual([
     "paint_properties/prop:tools.brushes[n].color",
   ]);
+  expect(subjects(snapshot, "paint.blur-hides-color")).toEqual([]);
   await finishSession(page, app, "U32");
 });
 

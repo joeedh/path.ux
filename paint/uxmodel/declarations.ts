@@ -392,13 +392,18 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
         "paint_properties/list:tools.brushes",
         "paint_properties/cmd:brush.add()",
         "paint_properties/cmd:brush.delete()",
-        ...["name", "type", "radius", "spacing", "strength", "color", "falloff"].map(
+        ...["name", "type", "radius", "spacing", "strength", "falloff"].map(
           (field) => `paint_properties/prop:tools.brushes[n].${field}`
         ),
         "paint_properties/prop:settings.brushUndo",
       ],
       when : p.eq("tools.mode", "PAINT"),
       why: "the Tool tab is built by the active mode, and rebuilt when it changes (properties_editor.ts:65-68)",
+    },
+    {
+      nodes: ["paint_properties/prop:tools.brushes[n].color"],
+      when : p.and(p.eq("tools.mode", "PAINT"), p.not(p.eq("tools.brush.type", "BLUR"))),
+      why  : "a blur brush uses no colour, so its settings show no Color (paint_mode.ts)",
     },
     {
       nodes: [
@@ -548,7 +553,10 @@ export const paintDeclarations: Declarations = {
   screenKeysWhen,
   inertKeys,
   presenceConditions,
-  conditionTerms: { keymap: ["tools.mode"], presence: ["tools.mode", "doc.activeShape"] },
+  conditionTerms: {
+    keymap  : ["tools.mode"],
+    presence: ["tools.mode", "doc.activeShape", "tools.brush.type"],
+  },
   invariants,
   availability: withAttemptWrites({ ...gestureAvailability(), ...availability() }),
   claims,

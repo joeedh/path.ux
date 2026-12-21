@@ -90,7 +90,6 @@ house.min-target | paint_properties/prop:tools.stroke | is 32 pixels on its shor
 house.min-target | paint_properties/prop:tools.strokeWidth | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
-paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush | in: snapshot
 paint.canvas-keys-over-layers | toolmode.set(mode='PAINT') | needs a route from paint_layers by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
 paint.canvas-keys-over-layers | toolmode.set(mode='SHAPE') | needs a route from paint_layers by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
 paint.target-size | menu.Edit/cmd:app.redo() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec

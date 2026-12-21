@@ -303,20 +303,7 @@ const BRUSH_DRIVERS: Driver[] = [
       await page.keyboard.press("Enter");
     },
   ],
-  [
-    BRUSH("type"),
-    async (page) => {
-      const other = (await brushType(page)) === 0 ? "blur" : "draw";
-      await click(page, await brushFieldAt(page, "type"));
-      await click(page, await menuRowAt(page, other));
-    },
-  ],
-  ...["radius", "spacing", "strength"].map((field): Driver => [
-    BRUSH(field),
-    // the slider writes values rounded to two places for spacing (J101), which a 40 pixel
-    // drag does not change
-    async (page) => drag(page, await brushField(page, field), field === "spacing" ? 120 : 40),
-  ]),
+  // before the type, which makes this a blur brush, and that has no Color
   [
     BRUSH("color"),
     async (page) => {
@@ -343,6 +330,20 @@ const BRUSH_DRIVERS: Driver[] = [
     },
   ],
   [
+    BRUSH("type"),
+    async (page) => {
+      const other = (await brushType(page)) === 0 ? "blur" : "draw";
+      await click(page, await brushFieldAt(page, "type"));
+      await click(page, await menuRowAt(page, other));
+    },
+  ],
+  ...["radius", "spacing", "strength"].map((field): Driver => [
+    BRUSH(field),
+    // the slider writes values rounded to two places for spacing (J101), which a 40 pixel
+    // drag does not change
+    async (page) => drag(page, await brushField(page, field), field === "spacing" ? 120 : 40),
+  ]),
+  [
     BRUSH("falloff"),
     async (page) => {
       // a press on the curve adds a point, and the drag moves it
@@ -361,6 +362,8 @@ const BRUSH_DRIVERS: Driver[] = [
  * The type pick with the switch off is left to its own test, which is not recorded (J90).
  */
 const DRIVERS: Driver[] = [
+  // the blur brush, and then the draw brush again, which has a Color
+  ["paint_properties/list:tools.brushes", async (page) => click(page, await otherBrushRowAt(page))],
   ["paint_properties/list:tools.brushes", async (page) => click(page, await otherBrushRowAt(page))],
   ...BRUSH_DRIVERS.filter(([id]) => id !== BRUSH("type")),
   [

@@ -69,13 +69,13 @@ Twenty-five of the 46:
 
 [Step 4.9's record](2026-12-06-paint-app-review-rules.md) holds the whole table, with the plan's expectation beside each finding.
 
-| The sort                       | Findings                                               | After step 4.10                                    |
-| ------------------------------ | ------------------------------------------------------ | -------------------------------------------------- |
-| An existing rule states it     | U1, U2                                                 | both fixed (F1)                                    |
-| A new rule of an existing kind | U6, U9, U11, U12, U21, U38, U43                        | six fixed; U43 waits with the findings about look  |
-| Only a `custom` rule           | U3, U4, U5, U7, U10, U14, U24, U25, U27, U28, U32, U46 | ten fixed; U27 waits for the owner (F19), U32 (O8) |
-| Nothing states it              | the 12 of section 3                                    | not in step 4.10                                   |
-| It is about look               | the 13 of section 3                                    | wait for a later pass (O8)                         |
+| The sort                       | Findings                                               | After step 4.10                                                      |
+| ------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| An existing rule states it     | U1, U2                                                 | both fixed (F1)                                                      |
+| A new rule of an existing kind | U6, U9, U11, U12, U21, U38, U43                        | six fixed; U43 waits with the findings about look                    |
+| Only a `custom` rule           | U3, U4, U5, U7, U10, U14, U24, U25, U27, U28, U32, U46 | ten fixed; U27 waits for the owner (F19), U32 (O8), fixed in stage 7 |
+| Nothing states it              | the 12 of section 3                                    | not in step 4.10                                                     |
+| It is about look               | the 13 of section 3                                    | wait for a later pass (O8)                                           |
 
 - **Where the plan expected otherwise:**
   - U1 and U2 were reported by a rule the library already had, and needed no new one.
