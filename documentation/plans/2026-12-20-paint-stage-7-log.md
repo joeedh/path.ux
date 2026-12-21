@@ -8,6 +8,7 @@ for it and what the UX model checker said of the commit.
 - "Desktop specs" are uxmodel_schema.spec.ts and uxmodel_snapshots.spec.ts on `chromium`. "Touch
   specs" are uxmodel_touch.spec.ts and, once they exist, uxmodel_touch_sessions.spec.ts and
   uxmodel_two_shells.spec.ts on `Mobile Chrome`.
+- The entries from M38 on are in [part two](2026-12-20-paint-stage-7-log-2.md).
 - An entry names its commit by the commit's subject line, since a commit cannot hold its own hash.
 
 ## Counts
@@ -508,28 +509,3 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - This is the rule that took the place of `touch.quiet-press`, which the move proposed and D2 rules out
   - Step 7 ends at 67 violated findings: 39 from the settled rules and 28 from the 8 new ones. Two of the 8, `touch.target-spacing` and `touch.help-everywhere`, gave 25 of the 28
-
-### M38. A trace says which scopes are open
-
-- Finding: none. Rule `touch.scroll-runs-nothing` has to know whether an input opened a sheet or a popup, and a trace did not say (O9)
-- Kind: checker or adapter change
-- Change:
-  - `TraceState` in scripts/uxmodel/trace.ts has an optional `openScopes`, which the JSON form writes and reads back, and which the reader refuses where it names a scope the model lacks
-  - the recorder fills it from the snapshot it already takes, and two states that differ only in it are two states
-  - `changedScopes` in scripts/uxmodel/trace_values.ts says what opened and closed between two states
-- Commit: "A trace state holds the open scopes"
-- After: 4 unit tests in tests/uxadapter/traceOpenScopes.test.ts pass
-- Checker: desktop: 3 pass and no view changes. Touch: nothing new
-- Notes:
-  - Full gate: 4337 pass, 1 is skipped, and 4 reached the 5 s limit while other programs on the machine were building. The 4 are in nodeeditor_lazy.test.ts, readOnlyWidgets.test.ts and notification.test.ts, and each file passes alone. One gate run served this commit and the next
-  - **The desktop rule run at the end of step 7:** 522 pass, 5 are skipped and 4 fail: M0's flake, the drag test of M27, a 30 s limit in phone_actions.spec.ts, and a review session with an input that had not settled. All four pass when they run alone. The trace run then found one line more, a typed value whose step the trace could not place. It was gone once faults_pinned.spec.ts and typed_value_steps.spec.ts were recorded again alone. So no failure is a change of the shell, and all five desktop views are unchanged
-
-### M39. A screen border that only sheets own is not counted as drawn
-
-- Finding: `touch.chrome-follows-owner`, 2 findings: 14 screen borders after the Layers sheet closed, where there were 10 before it opened
-- Kind: checker or adapter change
-- Change: `borderDrawn` in scripts/uxadapter/controls.ts also asks that the border's computed `visibility` is not "hidden", which is how the library hides the borders of a closed sheet. Both counts of borders use it
-- Commit: "Count only the screen borders that are drawn"
-- After: both findings are proved. 67 violated findings become 65
-- Checker: desktop: 3 pass and no view changes. Touch: as above
-- Notes: this is a fix of step 9 made in step 8, since it needs the same full gate as the commit before it

@@ -115,3 +115,12 @@
   is not modelled at all (F23), and `paint.discard_and_open` stays on both lists of commands without
   a route.
 - **Bears on:** new. A popup would need a value of its own, set by the control that opened it.
+
+### N16. A panel that floats over any control
+
+- **The shell:** a slider on touch opens a panel with a ruler, two buttons and a text box. One panel
+  serves every slider, in whatever bar or sheet it stands.
+- **Held by:** nothing. A scope has one parent, so a panel that opens from a dozen controls in five
+  scopes has none that is right. Its controls are not in the model, and a value typed there reaches a
+  trace as keys without a field. The spec compares the value and the undo stack by itself.
+- **Bears on:** new. A part could be declared as belonging to a control's kind and not to a scope.

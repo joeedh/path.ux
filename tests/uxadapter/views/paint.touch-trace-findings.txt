@@ -1,0 +1,192 @@
+# The touch sessions on the paint app: what does not vary with timing.
+# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch_sessions.spec.ts)
+# A session is a paint spec's page load, a recorder session, or a snapshot of step 4.4.
+# Withdrawals that timing decides, and how many sessions decided each rule, are in
+# sessions-report.txt beside the traces.
+
+## violated, and the withdrawals a recorder session asserts, with the sessions of each
+violated | house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fire with touch input
+  in every session
+violated | house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input
+  in every session
+violated | house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input
+  in every session
+violated | house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input
+  in every session
+violated | paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
+  in every session
+violated | paint.distinct-names | paint_phone_commands tooltip "Add a layer above the active one" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), paint_phone_commands/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR')
+  in every session
+violated | paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes" | shown by paint_phone_commands/cmd:shape.copy(), paint_phone_commands/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate()
+  in every session
+violated | paint.distinct-names | paint_phone_commands tooltip "Move the active layer up or down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), paint_phone_commands/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
+  in every session
+violated | paint.distinct-names | paint_phone_commands tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_commands/cmd:shape.order(dir=-1), paint_phone_commands/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
+  in every session
+violated | paint.distinct-names | paint_phone_commands tooltip "Zoom the view in or out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), paint_phone_commands/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1)
+  in every session
+violated | paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes" | shown by paint_phone_shape_more/cmd:shape.copy(), paint_phone_shape_more/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate()
+  in every session
+violated | paint.distinct-names | paint_phone_shape_more tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), paint_phone_shape_more/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
+  in every session
+
+## waived: the rule, the subject and the waiver's reason
+house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | brush.step_radius(dir=1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | paint.stroke | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.add | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.select | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.translate | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | toolmode.set(mode='PAINT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set(mode='SHAPE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+
+## model problems
+
+## rules applied that were never violated or waived, nor withdrawn where a recorder session asserts it
+command-writes:app.save_as()
+command-writes:app.save()
+command-writes:brush.add()
+command-writes:brush.delete()
+command-writes:brush.step_radius(dir=-1)
+command-writes:brush.step_radius(dir=1)
+command-writes:layer.add(type='RASTER')
+command-writes:layer.add(type='VECTOR')
+command-writes:layer.clear()
+command-writes:layer.delete()
+command-writes:layer.duplicate()
+command-writes:layer.move(dir=-1)
+command-writes:layer.move(dir=1)
+command-writes:paint.export_png()
+command-writes:paint.stroke
+command-writes:shape.add
+command-writes:shape.copy()
+command-writes:shape.cut()
+command-writes:shape.delete()
+command-writes:shape.duplicate()
+command-writes:shape.order(dir=-1)
+command-writes:shape.order(dir=1)
+command-writes:shape.paste()
+command-writes:shape.select
+command-writes:shape.select_all()
+command-writes:shape.select_none()
+command-writes:shape.translate
+command-writes:shape.translate(dx=-1)
+command-writes:shape.translate(dx=1)
+command-writes:shape.translate(dy=-1)
+command-writes:shape.translate(dy=1)
+command-writes:toolmode.set_shape_tool(tool='ELLIPSE')
+command-writes:toolmode.set_shape_tool(tool='LINE')
+command-writes:toolmode.set_shape_tool(tool='RECT')
+command-writes:toolmode.set_shape_tool(tool='SELECT')
+command-writes:toolmode.set(mode='PAINT')
+command-writes:toolmode.set(mode='SHAPE')
+command-writes:view.actual_size()
+command-writes:view.fit()
+command-writes:view.zoom(dir=-1)
+command-writes:view.zoom(dir=1)
+conformance.controls
+conformance.declared-change
+conformance.keys
+conformance.kinds
+conformance.machines
+conformance.opaque-reads
+conformance.presence
+conformance.requires
+conformance.takers
+conformance.watched
+conformance.writes
+exclusive-gesture:canvas.paint
+exclusive-gesture:canvas.shape
+handler-writes:canvas.paint.pan.move
+handler-writes:canvas.paint.pan.restore
+handler-writes:canvas.paint.refusal.show
+handler-writes:canvas.paint.stroke.dab
+handler-writes:canvas.paint.stroke.finish
+handler-writes:canvas.paint.stroke.restore
+handler-writes:canvas.shape.box.preview
+handler-writes:canvas.shape.create.preview
+handler-writes:canvas.shape.pan.move
+handler-writes:canvas.shape.pan.restore
+handler-writes:canvas.shape.pick.preview
+handler-writes:canvas.shape.refusal.show
+has-a-brush
+house.controls-follow-commands
+house.press-covered
+house.select-all-key
+house.select-none-key
+house.surfaces-declared
+house.unique-keys
+house.valid-state
+paint.blur-hides-color
+paint.brush-kept-by-paint-mode
+paint.brush-settings-undo-alike
+paint.new-brush-copies-the-active
+paint.new-keeps-unsaved-work
+paint.paint-mode-hides-shape-edits:shape.copy()
+paint.paint-mode-hides-shape-edits:shape.cut()
+paint.paint-mode-hides-shape-edits:shape.delete()
+paint.paint-mode-hides-shape-edits:shape.duplicate()
+paint.paint-mode-hides-shape-edits:shape.order(dir=-1)
+paint.paint-mode-hides-shape-edits:shape.order(dir=1)
+paint.paint-mode-hides-shape-edits:shape.select_all()
+paint.quiet-press.away
+paint.quiet-press.start
+paint.refusal-clears
+paint.refusal-text
+paint.removals-undoable
+paint.selection-steps
+paint.shape-commands-in-menus
+paint.target-size
+paint.tool-kept-by-shape-mode
+paint.typed-value-steps
+profile:touch
+protocol:Selection@paint_canvas
+protocol:Selection@paint_layers
+selection-on-active-layer
+Selection.active-is-selected@paint_canvas
+Selection.active-is-selected@paint_layers
+Selection.items-exist@paint_canvas
+Selection.items-exist@paint_layers
+Selection.selectAll.route@paint_canvas
+Selection.selectAll.route@paint_layers
+Selection.selectNone.route@paint_canvas
+Selection.selectNone.route@paint_layers
+touch.press-restores-on-cancel
+touch.scroll-runs-nothing
+touch.select-all-same-place
+touch.toolbar-fits
+trace.declared-writes
+trace.quiet-refusal
+trace.restoring-rows
+well-formed
+
+## unverified: the rule and the kind of reason
+# Any rule over a trace may be left undecided at an input, in any run, because an input had not settled or a tool was still running or something changed between two inputs.
+# Those reasons turn on how fast the inputs came, and are counted only in sessions-report.txt.
+conformance.declared-change | an input the language has no word for
+conformance.declared-change | nothing in the trace to test
+conformance.declared-change | the trace does not say what took an input
+conformance.keys | a modifier alone, which no keymap binds
+conformance.keys | the trace does not say what took an input
+conformance.takers | the trace does not say what took an input
+house.controls-follow-commands | the evidence is of the other kind
+house.machines-sound | code the model cannot read
+house.surfaces-declared | code the model cannot read
+house.valid-state | the evidence is of the other kind
+paint.brush-kept-by-paint-mode | nothing in the trace to test
+paint.new-keeps-unsaved-work | nothing in the trace to test
+paint.quiet-press.away | nothing in the trace to test
+paint.quiet-press.start | nothing in the trace to test
+paint.refusal-clears | an input the language has no word for
+paint.refusal-clears | nothing in the trace to test
+paint.target-size | other: declares no size
+paint.tool-kept-by-shape-mode | nothing in the trace to test
+trace.declared-writes | nothing in the trace to test
+trace.quiet-refusal | an input the language has no word for
+trace.quiet-refusal | nothing in the trace to test
+trace.quiet-refusal | the trace does not say what took an input
+trace.restoring-rows | nothing in the trace to test

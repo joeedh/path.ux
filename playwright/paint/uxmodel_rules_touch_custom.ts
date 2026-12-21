@@ -1,6 +1,7 @@
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import { type ChromeCount } from "../../scripts/uxadapter/types";
 import { type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/model";
+import { changedPaths, changedScopes } from "../../scripts/uxmodel/trace_values";
 
 // The rules that only matter on touch, written as code over what the page measured of each drawn
 // control. The measurements are no facts of the model, so the transformation cannot move them.
@@ -218,6 +219,30 @@ export function canvasPickSlop(side: TouchSide, min: number): CustomRule {
       }))
   );
 }
+
+/** A scroll changes nothing. Its trace holds nothing but scrolls, one input for each control. */
+export const scrollRunsNothing: CustomRule = rule(
+  "touch.scroll-runs-nothing",
+  "Most of a sheet is controls, so a scroll nearly always starts on one. A control that acts on the press acts on the scroll (O14, 2026-12-20).",
+  "A finger that lands on a control and moves 40 px along its scroller changes no state and opens nothing",
+  (_model, { trace = [] }) =>
+    trace.map((event): CustomResult => {
+      const changed = changedPaths(event.before, event.after);
+      const scopes = changedScopes(event.before, event.after);
+      const opened = scopes === undefined ? [] : [...scopes.opened, ...scopes.closed];
+      const did = [
+        ...(event.command === undefined ? [] : [`ran ${event.command}`]),
+        ...(changed.length === 0 ? [] : [`changed ${changed.join(", ")}`]),
+        ...(opened.length === 0 ? [] : [`opened or closed ${opened.join(", ")}`]),
+      ];
+      return {
+        ok     : did.length === 0,
+        subject: event.input,
+        message: did.length === 0 ? "the scroll changed nothing" : `the scroll ${did.join(", ")}`,
+        tier   : "trace",
+      };
+    })
+);
 
 /** Select All and Select None are found in one place, whatever editor claims a selection. */
 export const selectAllSamePlace: CustomRule = rule(

@@ -7,6 +7,7 @@ import {
   commandWritesId,
   exclusiveGestureId,
   handlerClaimsOf,
+  profileId,
   type Finding,
 } from "../../scripts/uxmodel/check_frame";
 import { snapshotFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
@@ -26,7 +27,7 @@ export const SESSIONS = process.env.UXMODEL_TRACES ?? "paint/artifacts/uxmodel/t
 const SNAPSHOTS = process.env.UXMODEL_SNAPSHOTS ?? "paint/artifacts/uxmodel/snapshots";
 
 /** A body of evidence and the name the view gives it. */
-type Source =
+export type Source =
   { name: string; trace: TraceJSON } | { name: string; snapshot: Taken["read"]["snapshot"] };
 
 const readJSON = <T>(file: string): T => JSON.parse(fs.readFileSync(file, "utf8")) as T;
@@ -224,6 +225,10 @@ function ruleIds(model: Model, rules: RuleSet): string[] {
       ...machines.map(exclusiveGestureId),
       ...handlerClaimsOf(model, machines),
       ...declaring.map((command) => commandWritesId(command.id)),
+      // the profile's assumptions are checked on a trace, as an invariant is
+      ...(rules.profile === undefined || rules.profile.assume.length === 0
+        ? []
+        : [profileId(rules.profile)]),
       ...CONFORMANCE,
       "well-formed",
     ]),
@@ -236,12 +241,16 @@ function ruleIds(model: Model, rules: RuleSet): string[] {
  * settled input to be found at all.
  */
 function viewText(
-  title: string,
-  report: string,
+  run: ViewRun,
   all: readonly Found[],
   problems: readonly string[],
   ids: readonly string[]
 ) {
+  const report = path.basename(run.report);
+  const again =
+    run.spec === undefined
+      ? "UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1 (playwright/paint/uxmodel_trace_run.spec.ts)"
+      : `UPDATE_VIEWS=1 (${run.spec})`;
   const kept = keptFindings(
     all,
     (source, f) => f.status === "violated" || (isWithdrawn(f) && asserted(source))
@@ -266,8 +275,8 @@ function viewText(
     )
   );
   const lines = [
-    `# ${title} on the paint app: what does not vary with timing.`,
-    "# Regenerate with UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1 (playwright/paint/uxmodel_trace_run.spec.ts)",
+    `# ${run.title} on the paint app: what does not vary with timing.`,
+    `# Regenerate with ${again}`,
     "# A session is a paint spec's page load, a recorder session, or a snapshot of step 4.4.",
     "# Withdrawals that timing decides, and how many sessions decided each rule, are in",
     `# ${report} beside the traces.`,
@@ -358,12 +367,23 @@ export interface ViewRun {
   readonly view: string;
   readonly report: string;
   /** Whether the sessions that follow the UX review are read. */
-  readonly review: boolean;
-  readonly rules: (model: Model) => RuleSet;
+  readonly review?: boolean;
+  /** The rule set, which may ask more of one source than of the rest. */
+  readonly rules: (model: Model, source: string) => RuleSet;
+  /** The model and its evidence, where they are not the desktop's. */
+  readonly evidence?: () => Evidence;
+  /** The spec that writes the view, where it is not the desktop's trace run. */
+  readonly spec?: string;
+}
+
+/** A schema read back, and every body of evidence of the app it describes. */
+export interface Evidence {
+  readonly schemaRead: ReturnType<typeof readSchema>;
+  readonly sources: readonly Source[];
 }
 
 /** The desktop's schema with its measured sizes, and every body of evidence of it. */
-function desktopEvidence(review: boolean) {
+function desktopEvidence(review: boolean): Evidence {
   const sized = readJSON<{ schema: SchemaJSON }>(path.join(SNAPSHOTS, "schema.sized.json"));
   const schemaRead = readSchema(sized.schema);
   const sources = [...specSources(), ...sessionSources(review), ...snapshotSources()];
@@ -409,22 +429,23 @@ export function holdView(file: string, text: string) {
 
 /** Runs a rule set over every source, writes the report, and holds the view to its file. */
 export function runView(run: ViewRun) {
-  const { schemaRead, sources } = desktopEvidence(run.review);
-  const rules = run.rules(schemaRead.model);
+  const { schemaRead, sources } = run.evidence?.() ?? desktopEvidence(run.review ?? false);
+  const ids = new Set<string>();
   const all: Found[] = [];
   const coverage: Coverage[] = [];
   for (const source of sources) {
+    const rules = run.rules(schemaRead.model, source.name);
+    ruleIds(schemaRead.model, rules).forEach((id) => ids.add(id));
     const { findings, trace } = findingsOf(source, schemaRead, rules);
     all.push({ name: source.name, findings });
     if (trace !== undefined) {
       coverage.push(traceCoverage(trace));
     }
   }
-  const ids = ruleIds(schemaRead.model, rules);
   const unlisted = new Set(all.flatMap(({ findings }) => findings.map((f) => f.rule)));
   ids.forEach((id) => unlisted.delete(id));
   expect([...unlisted], "rules that gave findings and are not in the list applied").toEqual([]);
-  const text = viewText(run.title, path.basename(run.report), all, schemaRead.model.problems, ids);
+  const text = viewText(run, all, schemaRead.model.problems, [...ids]);
   fs.mkdirSync(path.dirname(run.report), { recursive: true });
   fs.writeFileSync(
     run.report,
@@ -441,7 +462,7 @@ export function runView(run: ViewRun) {
       "",
       statusText(all),
       "",
-      decidedText(all, ids),
+      decidedText(all, [...ids]),
       "",
       coverageText(schemaRead.model, coverage),
     ].join("\n")

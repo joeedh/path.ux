@@ -1,0 +1,53 @@
+# Paint stage 7: the change log, part two
+
+The entries from M38 on. [The first part](2026-12-20-paint-stage-7-log.md) says what an entry holds, and
+has the counts after each.
+
+## Entries
+
+### M38. A trace says which scopes are open
+
+- Finding: none. Rule `touch.scroll-runs-nothing` has to know whether an input opened a sheet or a popup, and a trace did not say (O9)
+- Kind: checker or adapter change
+- Change:
+  - `TraceState` in scripts/uxmodel/trace.ts has an optional `openScopes`, which the JSON form writes and reads back, and which the reader refuses where it names a scope the model lacks
+  - the recorder fills it from the snapshot it already takes, and two states that differ only in it are two states
+  - `changedScopes` in scripts/uxmodel/trace_values.ts says what opened and closed between two states
+- Commit: "A trace state holds the open scopes"
+- After: 4 unit tests in tests/uxadapter/traceOpenScopes.test.ts pass
+- Checker: desktop: 3 pass and no view changes. Touch: nothing new
+- Notes:
+  - Full gate: 4337 pass, 1 is skipped, and 4 reached the 5 s limit while other programs on the machine were building. The 4 are in nodeeditor_lazy.test.ts, readOnlyWidgets.test.ts and notification.test.ts, and each file passes alone. One gate run served this commit and the next
+  - **The desktop rule run at the end of step 7:** 522 pass, 5 are skipped and 4 fail: M0's flake, the drag test of M27, a 30 s limit in phone_actions.spec.ts, and a review session with an input that had not settled. All four pass when they run alone. The trace run then found one line more, a typed value whose step the trace could not place. It was gone once faults_pinned.spec.ts and typed_value_steps.spec.ts were recorded again alone. So no failure is a change of the shell, and all five desktop views are unchanged
+
+### M39. A screen border that only sheets own is not counted as drawn
+
+- Finding: `touch.chrome-follows-owner`, 2 findings: 14 screen borders after the Layers sheet closed, where there were 10 before it opened
+- Kind: checker or adapter change
+- Change: `borderDrawn` in scripts/uxadapter/controls.ts also asks that the border's computed `visibility` is not "hidden", which is how the library hides the borders of a closed sheet. Both counts of borders use it
+- Commit: "Count only the screen borders that are drawn"
+- After: both findings are proved. 67 violated findings become 65
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes: this is a fix of step 9 made in step 8, since it needs the same full gate as the commit before it
+
+### M40. Touch sessions, and the rule that a scroll runs nothing
+
+- Finding: none, the step adds the sessions and the rule
+- Kind: checker or adapter change
+- Change:
+  - playwright/paint/uxmodel_touch_sessions.spec.ts plays 17 sessions of real touches through CDP and records each. Six gestures are finished, and the same six lose their finger: a stroke, a new shape, a shape moved, a box, the marking menu and a slider's ruler. The others are a pinch, a pinch that loses its fingers, a second finger during a stroke, a typed radius, and taps that are refused
+  - after each session the spec compares the undo stack, the tool, the radius, the shapes and the selection with what they were
+  - in each phone state it also puts a finger on every control inside a scroller, drags it 40 px and lifts. `touch.scroll-runs-nothing` asks that this runs, changes and opens nothing
+  - the view is paint.touch-trace-findings.txt. `runView` takes the evidence and the rule set of a run, so that both shells use it
+- Commit: "Record touch sessions, and ask that a scroll runs nothing"
+- After:
+  - the new rule holds for all 24 controls that scroll, in the four states that have them
+  - every gesture that loses its finger leaves the app as it was, and `trace.restoring-rows` agrees in the 4 sessions whose machine row it can judge
+  - the second finger during a stroke leaves no stroke
+  - the only violated results are 4 `house.machines-sound` and 8 `paint.distinct-names`, which the snapshots gave already
+- Checker: desktop: 3 pass and no view changes. Touch: 2 pass, as above
+- Notes:
+  - The profile's own assumption, that a press is a left press with no modifier, is a rule on a trace, so the list of rules applied names it (`profile:touch`)
+  - `paint.typed-value-steps` decides nothing here. The radius is typed into the slider's panel, which is not a part the model describes, so the recorder names no field for the keys (N16)
+  - `paint.quiet-press.start` and `.away` decide nothing either, since a gesture's moves follow its press before the app settles. The recorded phone specs are asked next (M41)
+  - The log was over 35 KB, so its entries from M38 on moved to this file

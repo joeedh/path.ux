@@ -18,6 +18,8 @@ export interface MeasuredControl {
   readonly seen: Box;
   /** The other controls whose target holds this one's, so that they share its presses. */
   readonly inside: readonly string[];
+  /** The way the nearest scroller around it moves, where one has more than it shows. */
+  readonly scrolls?: "x" | "y";
   /** Whether its centre is scrolled out of view. */
   readonly scrolledOut: boolean;
   /** Whether a press at its centre lands on it. */
@@ -110,6 +112,30 @@ function seenPart(el: Element): DOMRect {
   return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
 
+/** The nearest element around `el` that a finger can scroll, and the way it moves. */
+function scrollerOf(el: Element): "x" | "y" | undefined {
+  for (const node of around(el)) {
+    const { overflowX, overflowY } = getComputedStyle(node);
+    const moves = (overflow: string) => overflow === "auto" || overflow === "scroll";
+    if (moves(overflowY) && node.scrollHeight > node.clientHeight + 1) {
+      return "y";
+    }
+    if (moves(overflowX) && node.scrollWidth > node.clientWidth + 1) {
+      return "x";
+    }
+  }
+  return undefined;
+}
+
+/** Puts every scroller of the page back at its start. */
+export function scrollBack() {
+  for (const el of under(document.body)) {
+    if (el.scrollTop !== 0 || el.scrollLeft !== 0) {
+      el.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }
+}
+
 /** The elements under `root` that draw text of their own. */
 function textElements(root: Element): HTMLElement[] {
   return [...under(root)].filter(
@@ -158,6 +184,7 @@ export function measureTouch(
       const hit = scrolledOut ? null : hitAt(x, y);
       const reached = hit !== null && [...around(hit)].includes(target);
       const text = textElements(target)[0]?.getBoundingClientRect();
+      const scrolls = scrollerOf(target);
       return {
         id,
         box   : boxOf(rect),
@@ -165,6 +192,7 @@ export function measureTouch(
         inside: [...around(target)]
           .flatMap((el) => holders.get(el) ?? [])
           .filter((other) => other !== id),
+        ...(scrolls === undefined ? {} : { scrolls }),
         scrolledOut,
         reached,
         ...(reached || hit === null ? {} : { under: scopeOf(hit) }),
