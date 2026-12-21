@@ -41,7 +41,7 @@ has the counts after each.
   - the view is paint.touch-trace-findings.txt. `runView` takes the evidence and the rule set of a run, so that both shells use it
 - Commit: "Record touch sessions, and ask that a scroll runs nothing"
 - After:
-  - the new rule holds for all 24 controls that scroll, in the four states that have them
+  - the new rule holds for the 24 controls that scroll and were in view, in the four states that have them. M55 adds the ones out of view
   - every gesture that loses its finger leaves the app as it was, and `trace.restoring-rows` agrees in the 4 sessions whose machine row it can judge
   - the second finger during a stroke leaves no stroke
   - the only violated results are 4 `house.machines-sound` and 8 `paint.distinct-names`, which the snapshots gave already
@@ -123,11 +123,11 @@ has the counts after each.
 
 ### M46. A finger's reach around a shape
 
-- Finding: `touch.canvas-pick-slop`: a thin line takes a press across 36 px, and 44 are asked. The line's own 24 px of stroke are part of that, so a hairline would have 12
+- Finding: `touch.canvas-pick-slop`: a small rectangle takes a press across 36 px, and 44 are asked. The rectangle itself is 24 px high on the screen, so a thin line would have 12
 - Kind: shell change
 - Change: `PICK_TOLERANCE` in the canvas editor becomes `PickTolerance` in paint/core/theme.ts: 6 px, and 22 px on a phone (O17). The reader's probe looks 40 px beyond a shape's edge in place of 20, since 22 is more than it covered
 - Commit: "A finger picks a shape from 22 px away"
-- After: the line takes a press across 68 px, and a hairline would take 44
+- After: the rectangle takes a press across 68 px, and a thin line would take 44. No state holds a line, so the rule has not measured one
 - Checker: desktop: 3 pass and no view changes, and the pin of 12 px holds. Touch: 57 violated findings become 56
 - Notes:
   - Specs: shapes.spec.ts on the desktop, phone_actions, phone_tools and the 73 recorded phone specs pass
@@ -153,7 +153,7 @@ has the counts after each.
   - a menu's rows have 14 px above and below their text, which makes them 48 px high like the rows of the command list, in the same 15 px text
   - the colours of the context row go from 40 to 44 px
 - Commit: "44 px for every control of the sheets"
-- After: both rules hold for every control at both sizes. 56 violated findings become 20
+- After: `paint.target-size` holds for every control at both sizes, and `touch.target-spacing` for each one in view. M55 asks it of the rest. 56 violated findings become 20
 - Checker: desktop: 3 pass and no view changes. Touch: as above, and the sizes view has the new sizes
 - Notes:
   - The 73 recorded phone specs pass. One of them builds a column of menu buttons and drags the eighth, which now lies below the column's box, so it drags the fifth
@@ -165,7 +165,7 @@ has the counts after each.
 - Kind: shell change and model description
 - Change:
   - the context row leaves out the colour of a blur brush, and so does the Properties sheet
-  - the theme's `BlurBrushColor` tells the shells apart, true on the desktop and false on a phone. The desktop keeps the control, and the owner is asked about it at the end of the stage (O8)
+  - the theme's `BlurBrushColor` tells the shells apart, true on the desktop and false on a phone. The desktop keeps the control, and the owner is asked about it at the end of the stage (O8 of stage 4)
   - the phone's declarations say that both controls are there in paint mode with a brush that is not a blur brush
 - Commit: "A blur brush shows no Color on a phone"
 - After: the rule is held in the state with a blur brush. 20 violated findings become 19
@@ -182,7 +182,7 @@ has the counts after each.
   - each choice of the picker says what the mode or the tool does, on the tile and on its word
   - a menu's rows get their command's help. A menu of the library puts a refusal on such a row and no description, and the picker asks the innermost element under the finger, so the parts of a row let the finger through to the row
 - Commit: "The help picker answers on every control of the phone"
-- After: 19 violated findings become 4, and those are the pan rows
+- After: 19 violated findings become 4, and those are the pan rows. The rule had asked only the controls in view, and M55 asks the rest
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes: the layer tests on the desktop and the 73 recorded phone specs pass, with help_picker and phone_help among them
 
@@ -242,3 +242,16 @@ has the counts after each.
   - No fix that the touch rules asked for broke a desktop rule
   - The four pan rows are in both models. On touch they are waived, since a finger cannot do them (M53)
   - `sameShape` compares terms by identity, which two schemas read from JSON never share, so the spec compares with node's `isDeepStrictEqual`
+
+### M55. Controls that are scrolled out of view are measured too
+
+- Finding: none from the checker. The review of step 12 found that `touch.target-spacing`, `touch.help-everywhere` and `touch.reached-at-centre` skip a control that is scrolled out of view, and that 38 of the 124 drawn controls were out of view in every state. Nothing in the view said so. M48 had raised that number by 3, since taller fields pushed others down
+- Kind: checker or adapter change
+- Change:
+  - measureTouch scrolls to each control that is out of view, measures what is then in view, and puts the scroller back. The three rules read those parts too
+  - uxmodel_touch.spec.ts fails where a drawn control takes no press in any state
+  - the scroll sessions scroll to a control that is out of view before they put a finger on it
+- Commit: "Measure the controls that are scrolled out of view"
+- After: each of the three rules covers all 124 controls, and all of them hold, at 360×640 too where the rule is asked there. `touch.scroll-runs-nothing` holds for 45 controls in place of 24. The shell needed no change
+- Checker: desktop: 3 pass and no view changes. Touch: 114 observed results more, and none violated
+- Notes: the full gate: 4345 tests pass and 1 is skipped, and the 74 recorded phone specs pass. uxmodel_touch_sessions.spec.ts takes 4 minutes in place of 3, of the 8 it may

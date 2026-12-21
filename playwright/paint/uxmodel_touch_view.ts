@@ -20,6 +20,7 @@ export type TouchWindow = {
   phoneStateNames(): string[];
   phoneClosings: TouchSide["closings"];
   scrollBack(): void;
+  showControl(id: string): void;
 };
 
 /** Loads the page that reads the model, with the touch shell, and waits until the app is up. */

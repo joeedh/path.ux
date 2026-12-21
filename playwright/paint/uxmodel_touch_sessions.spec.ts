@@ -57,6 +57,16 @@ async function measured(page: Page, schema: SchemaJSON): Promise<MeasuredControl
   return (read.extras as { touch: MeasuredControl[] }).touch;
 }
 
+/** A control as it measures once it is scrolled into view, with the scrollers put back after. */
+async function scrolledTo(page: Page, schema: SchemaJSON, id: string) {
+  await page.evaluate((id) => (window as unknown as TouchWindow).showControl(id), id);
+  await screenPasses(page);
+  const shown = (await measured(page, schema)).find((c) => c.id === id);
+  await page.evaluate(() => (window as unknown as TouchWindow).scrollBack());
+  await screenPasses(page);
+  return shown;
+}
+
 /** Puts a finger down in the middle of a control, moves it along the control's scroller, and lifts. */
 async function scrollOn(page: Page, { box: [x, y, w, h], scrolls }: MeasuredControl) {
   const at = { x: x + w / 2, y: y + h / 2 };
@@ -107,15 +117,25 @@ test("touch sessions: scrolls, gestures and lost fingers, under the touch rules"
   for (const [i, name] of names.entries()) {
     await page.evaluate((i) => (window as unknown as TouchWindow).enterPhoneState(i), i);
     await screenPasses(page, 3);
-    const fresh = (await measured(page, schema)).filter(
-      (c) => c.scrolls !== undefined && c.reached && !seen.has(c.id)
-    );
-    fresh.forEach((c) => seen.add(c.id));
+    const fresh: MeasuredControl[] = [];
+    for (const control of await measured(page, schema)) {
+      if (control.scrolls === undefined || seen.has(control.id)) {
+        continue;
+      }
+      // one out of view is measured again where a scroll puts it
+      const shown = control.scrolledOut ? await scrolledTo(page, schema, control.id) : control;
+      if (shown?.reached) {
+        fresh.push(shown);
+        seen.add(control.id);
+      }
+    }
     if (fresh.length === 0) {
       continue;
     }
     const trace = await record(page, schema, async () => {
       for (const control of fresh) {
+        await page.evaluate((id) => (window as unknown as TouchWindow).showControl(id), control.id);
+        await screenPasses(page);
         await scrollOn(page, control);
         await page.evaluate(() => (window as unknown as TouchWindow).scrollBack());
         await screenPasses(page);

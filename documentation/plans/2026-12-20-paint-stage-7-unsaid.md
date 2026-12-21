@@ -25,7 +25,8 @@
 
 - **The shell:** a phone has a soft keyboard, which types into fields and sends no hotkeys. A real
   Android keyboard often reports its keys as `Unidentified`.
-- **Held by:** `paint.typed-value-steps`, fed by sessions that type with named keys.
+- **Held by:** `paint.typed-value-steps`, which one recorded phone spec decides. The session that types
+  a radius decides nothing, since the slider's panel is not in the model (N16).
 - **Bears on:** LQ22. The `TOUCH` profile lacks every key, typed text included.
 
 ### N4. Text cut short, and other facts of the side tables
@@ -126,3 +127,12 @@
   scopes has none that is right. Its controls are not in the model, and a value typed there reaches a
   trace as keys without a field. The spec compares the value and the undo stack by itself.
 - **Bears on:** new. A part could be declared as belonging to a control's kind and not to a scope.
+
+## What the stage added to the model and its adapter
+
+- `Declarations.shell` and any `UXToolMeta` tag as an opener (N14, log M24).
+- `TraceState.openScopes`, the scopes open in a state of a trace (O9, log M38). It is optional, so older
+  traces still read.
+- `borderDrawn` leaves out a screen border hidden by `visibility` (log M39). It changes the count of
+  chrome alone.
+- `Declarations.controlWrites` takes a control that opens something (log M41).

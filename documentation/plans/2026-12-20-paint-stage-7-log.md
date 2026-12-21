@@ -40,6 +40,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M50   |        4 |         73 |     12 |    191 |      504 |
 | M52   |        4 |         73 |     12 |    191 |      504 |
 | M53   |        0 |         73 |     16 |    191 |      504 |
+| M55   |        0 |         73 |     16 |    191 |      618 |
 
 ## Entries
 
@@ -271,7 +272,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Commit: "Settle what the move to touch hands to a person"
 - After: as M3, in one commit
 - Checker: as M3
-- Notes: Its code reads the brush terms and the undo stack, and no key event or hover.
+- Notes: Its code reads the brush terms and the undo stack, and no key event or hover. M42 and M56 changed the rule later.
 
 ### M18. paint.removals-undoable stays
 
@@ -398,7 +399,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
   - the two short menus of the Layers sheet's bar, Add and More, are scopes of their own, with a state each. They were not in the plan's list of parts
   - the declarations name the tiles of the Layers bar and the choices of the tool picker as places that pass a press on to their button, so their sizes are those of the tile
 - Commit: "Say what each control of the touch shell opens"
-- After: 93 violated findings become 39. Every one of the 49 is gone, and 5 tiles and 6 choices measured at 28 px now measure the 48 to 72 px that take a press. The menu rows of the two new states measure 25 px, which adds 4 `paint.target-size` findings
+- After: 93 violated findings become 39. Every one of the 49 is gone, and 3 tiles and 6 choices measured at 28 px now measure the 48 to 72 px that take a press. The menu rows of the two new states measure 25 px, which adds 4 `paint.target-size` findings
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes:
   - The form the menu bar's openers have would not fit, since its reader takes only a menu's own tag. The tag here is a `UXToolMeta` of the app's own, whose act is "opens", "closes" or "resizes", and the reader of M24 takes any such tag. The library needed no change
@@ -492,7 +493,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Kind: checker or adapter change
 - Change: The area that takes a press on each shape is at least 44 px across
 - Commit: "Rule: a shape's target is a finger wide"
-- After: 1 finding. The small shape of the shape states takes a press across 36.25 px at the state's zoom. The other shapes are over 44 px wide by themselves
+- After: 1 finding. The small shape of the shape states takes a press across 36.25 px at the state's zoom. It is a rectangle, and the view has no other shape
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes:
   - The plan expected 12 px, which is the target of a thin line. No state holds one, and the width a line gets follows from the same tolerance

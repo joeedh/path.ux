@@ -102,6 +102,13 @@ describe("touch.target-spacing", () => {
     expect(faults(targetSpacing(side({ controls }), 44), model)).toEqual([]);
   });
 
+  test("a part scrolled into view is asked too", () => {
+    const crowded = [control("a", [0, 0, 20, 44]), control("b", [20, 0, 44, 44])];
+    expect(faults(targetSpacing(side({ scrolled: [crowded] }), 44))).toEqual([
+      "a: is under 44 px, and b is 10 px from its centre",
+    ]);
+  });
+
   test("a control that takes no press crowds nothing", () => {
     const hidden = control("b", [0, 0, 44, 44], { reached: false });
     expect(spacing(control("a", [0, 0, 44, 44]), hidden)).toEqual([]);

@@ -88,8 +88,13 @@ async function boxSides(page: Page): Promise<Record<string, number>> {
 
 /** What the touch rules measured in one state. */
 function sideOf(read: Taken["read"], chrome: TouchSide["chrome"], closings: TouchSide["closings"]) {
-  const extras = read.extras as { touch: MeasuredControl[]; shapeTargets: TouchSide["shapes"] };
-  return { controls: extras.touch, shapes: extras.shapeTargets, chrome, closings };
+  const extras = read.extras as {
+    touch: MeasuredControl[];
+    scrolled: MeasuredControl[][];
+    shapeTargets: TouchSide["shapes"];
+  };
+  const { touch, scrolled, shapeTargets } = extras;
+  return { controls: touch, scrolled, shapes: shapeTargets, chrome, closings };
 }
 
 /** Runs the touch rule set on every state, each snapshot read back from JSON. */
@@ -162,6 +167,18 @@ test("the touch shell's model, its sizes and the touch rules on them", async ({ 
   // a reader that took every control for scrolled away would leave the rules nothing to find
   const bars = sideOf(phone.taken[0].read, {}, []).controls;
   expect(bars.filter((c) => !c.reached).map((c) => c.id)).toEqual([]);
+
+  // and one that no state brings under a finger would pass the rules about a press unread
+  for (const { taken } of [phone, narrow]) {
+    const sides = taken.map(({ read }) => sideOf(read, {}, []));
+    const pressed = new Set(
+      sides
+        .flatMap((s) => [s.controls, ...s.scrolled].flat().filter((c) => c.reached))
+        .map((c) => c.id)
+    );
+    const drawn = new Set(sides.flatMap((s) => s.controls.map((c) => c.id)));
+    expect([...drawn].filter((id) => !pressed.has(id))).toEqual([]);
+  }
 
   view(`${VIEWS}/paint.touch-schema.txt`, `${schemaText(wide.model)}\n`);
   view(

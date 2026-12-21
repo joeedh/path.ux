@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 0, unverified 73, waived 16, proved 191, observed 504
+# distinct findings by status: violated 0, unverified 73, waived 16, proved 191, observed 618
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -466,11 +466,29 @@ touch.help-everywhere | paint_phone_commands/cmd:app.redo() | the help picker fi
 touch.help-everywhere | paint_phone_commands/cmd:app.save() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:app.save_as() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:app.undo() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.add(type='RASTER') | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.add(type='VECTOR') | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.clear() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.delete() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.duplicate() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.move(dir=-1) | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:layer.move(dir=1) | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:paint.export_png() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:paint.new() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:paint.open() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:shape.copy() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:shape.cut() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.delete() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.duplicate() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.order(dir=1) | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.paste() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.select_all() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:shape.select_none() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:view.actual_size() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:view.fit() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:view.zoom(dir=-1) | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:view.zoom(dir=1) | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_context_row/cmd:shape.delete() | the help picker finds text on it | in: s03 s09
 touch.help-everywhere | paint_phone_context_row/cmd:shape.duplicate() | the help picker finds text on it | in: s03 s09
 touch.help-everywhere | paint_phone_context_row/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s03 s09
@@ -510,6 +528,8 @@ touch.help-everywhere | paint_phone_shape_more/cmd:shape.duplicate() | the help 
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.order(dir=1) | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.paste() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.select_all() | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_shape_more/cmd:shape.select_none() | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dx=-1) | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dx=1) | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dy=-1) | the help picker finds text on it | in: s04
@@ -519,11 +539,29 @@ touch.help-everywhere | paint_phone_top_bar/opens:paint_phone_commands | the hel
 touch.help-everywhere | paint_properties/closes:paint_properties | the help picker finds text on it | in: s07 s08 s09 s10 s11
 touch.help-everywhere | paint_properties/cmd:brush.add() | the help picker finds text on it | in: s07 s08
 touch.help-everywhere | paint_properties/cmd:brush.delete() | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/cmd:shape.order(dir=-1) | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/cmd:shape.order(dir=1) | the help picker finds text on it | in: s09
 touch.help-everywhere | paint_properties/list:tools.brushes | the help picker finds text on it | in: s07 s08
 touch.help-everywhere | paint_properties/prop:doc.background | the help picker finds text on it | in: s11
 touch.help-everywhere | paint_properties/prop:doc.height | the help picker finds text on it | in: s11
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].fill | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].stroke | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].strokeWidth | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].useFill | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].useStroke | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].x1 | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].x2 | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].y1 | the help picker finds text on it | in: s09
+touch.help-everywhere | paint_properties/prop:doc.shapes[n].y2 | the help picker finds text on it | in: s09
 touch.help-everywhere | paint_properties/prop:doc.width | the help picker finds text on it | in: s11
+touch.help-everywhere | paint_properties/prop:settings.brushUndo | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].color | the help picker finds text on it | in: s07
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].falloff | the help picker finds text on it | in: s07 s08
 touch.help-everywhere | paint_properties/prop:tools.brushes[n].name | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].radius | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].spacing | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].strength | the help picker finds text on it | in: s07 s08
+touch.help-everywhere | paint_properties/prop:tools.brushes[n].type | the help picker finds text on it | in: s07 s08
 touch.help-everywhere | paint_properties/prop:tools.fill | the help picker finds text on it | in: s09 s10
 touch.help-everywhere | paint_properties/prop:tools.stroke | the help picker finds text on it | in: s09 s10
 touch.help-everywhere | paint_properties/prop:tools.strokeWidth | the help picker finds text on it | in: s09 s10
@@ -676,11 +714,29 @@ touch.reached-at-centre | paint_phone_commands/cmd:app.redo() | a press at its c
 touch.reached-at-centre | paint_phone_commands/cmd:app.save() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:app.save_as() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:app.undo() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.add(type='RASTER') | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.add(type='VECTOR') | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.clear() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.delete() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.duplicate() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.move(dir=-1) | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:layer.move(dir=1) | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:paint.export_png() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:paint.new() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:paint.open() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:shape.copy() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:shape.cut() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.delete() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.duplicate() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.order(dir=-1) | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.order(dir=1) | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.paste() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.select_all() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:shape.select_none() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:view.actual_size() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:view.fit() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:view.zoom(dir=-1) | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:view.zoom(dir=1) | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_context_row/cmd:shape.delete() | a press at its centre lands on it | in: s03 s09
 touch.reached-at-centre | paint_phone_context_row/cmd:shape.duplicate() | a press at its centre lands on it | in: s03 s09
 touch.reached-at-centre | paint_phone_context_row/cmd:shape.order(dir=-1) | a press at its centre lands on it | in: s03 s09
@@ -720,6 +776,8 @@ touch.reached-at-centre | paint_phone_shape_more/cmd:shape.duplicate() | a press
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.order(dir=-1) | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.order(dir=1) | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.paste() | a press at its centre lands on it | in: s04
+touch.reached-at-centre | paint_phone_shape_more/cmd:shape.select_all() | a press at its centre lands on it | in: s04
+touch.reached-at-centre | paint_phone_shape_more/cmd:shape.select_none() | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.translate(dx=-1) | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.translate(dx=1) | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.translate(dy=-1) | a press at its centre lands on it | in: s04
@@ -729,11 +787,29 @@ touch.reached-at-centre | paint_phone_top_bar/opens:paint_phone_commands | a pre
 touch.reached-at-centre | paint_properties/closes:paint_properties | a press at its centre lands on it | in: s07 s08 s09 s10 s11
 touch.reached-at-centre | paint_properties/cmd:brush.add() | a press at its centre lands on it | in: s07 s08
 touch.reached-at-centre | paint_properties/cmd:brush.delete() | a press at its centre lands on it | in: s07 s08
+touch.reached-at-centre | paint_properties/cmd:shape.order(dir=-1) | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/cmd:shape.order(dir=1) | a press at its centre lands on it | in: s09
 touch.reached-at-centre | paint_properties/list:tools.brushes | a press at its centre lands on it | in: s07 s08
 touch.reached-at-centre | paint_properties/prop:doc.background | a press at its centre lands on it | in: s11
 touch.reached-at-centre | paint_properties/prop:doc.height | a press at its centre lands on it | in: s11
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].fill | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].stroke | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].strokeWidth | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].useFill | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].useStroke | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].x1 | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].x2 | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].y1 | a press at its centre lands on it | in: s09
+touch.reached-at-centre | paint_properties/prop:doc.shapes[n].y2 | a press at its centre lands on it | in: s09
 touch.reached-at-centre | paint_properties/prop:doc.width | a press at its centre lands on it | in: s11
+touch.reached-at-centre | paint_properties/prop:settings.brushUndo | a press at its centre lands on it | in: s07 s08
+touch.reached-at-centre | paint_properties/prop:tools.brushes[n].color | a press at its centre lands on it | in: s07
+touch.reached-at-centre | paint_properties/prop:tools.brushes[n].falloff | a press at its centre lands on it | in: s07 s08
 touch.reached-at-centre | paint_properties/prop:tools.brushes[n].name | a press at its centre lands on it | in: s07 s08
+touch.reached-at-centre | paint_properties/prop:tools.brushes[n].radius | a press at its centre lands on it | in: s07 s08
+touch.reached-at-centre | paint_properties/prop:tools.brushes[n].spacing | a press at its centre lands on it | in: s07 s08
+touch.reached-at-centre | paint_properties/prop:tools.brushes[n].strength | a press at its centre lands on it | in: s07 s08
+touch.reached-at-centre | paint_properties/prop:tools.brushes[n].type | a press at its centre lands on it | in: s07 s08
 touch.reached-at-centre | paint_properties/prop:tools.fill | a press at its centre lands on it | in: s09 s10
 touch.reached-at-centre | paint_properties/prop:tools.stroke | a press at its centre lands on it | in: s09 s10
 touch.reached-at-centre | paint_properties/prop:tools.strokeWidth | a press at its centre lands on it | in: s09 s10
@@ -758,15 +834,33 @@ touch.target-spacing | paint_layers/resizes:paint_layers | has room around it | 
 touch.target-spacing | paint_layers/visible:Layer/1 | has room around it | in: s12 s13 s14 s30 s31 s32
 touch.target-spacing | paint_layers/visible:Layer/2 | has room around it | in: s12 s13 s14 s30 s31 s32
 touch.target-spacing | paint_phone_commands/closes:paint_phone_commands | has room around it | in: s16 s34
-touch.target-spacing | paint_phone_commands/cmd:app.redo() | has room around it | in: s16
+touch.target-spacing | paint_phone_commands/cmd:app.redo() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:app.save() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:app.save_as() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:app.undo() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.add(type='RASTER') | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.add(type='VECTOR') | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.clear() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.delete() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.duplicate() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.move(dir=-1) | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:layer.move(dir=1) | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:paint.export_png() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:paint.new() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:paint.open() | has room around it | in: s16 s34
-touch.target-spacing | paint_phone_commands/cmd:shape.copy() | has room around it | in: s16
-touch.target-spacing | paint_phone_commands/cmd:shape.cut() | has room around it | in: s16
+touch.target-spacing | paint_phone_commands/cmd:shape.copy() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.cut() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.delete() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.duplicate() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.order(dir=-1) | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.order(dir=1) | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.paste() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.select_all() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.select_none() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:view.actual_size() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:view.fit() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:view.zoom(dir=-1) | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:view.zoom(dir=1) | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_context_row/cmd:shape.delete() | has room around it | in: s03 s09 s21 s27
 touch.target-spacing | paint_phone_context_row/cmd:shape.duplicate() | has room around it | in: s03 s09 s21 s27
 touch.target-spacing | paint_phone_context_row/cmd:shape.order(dir=-1) | has room around it | in: s03 s09 s21 s27
@@ -803,9 +897,11 @@ touch.target-spacing | paint_phone_shape_more/cmd:shape.copy() | has room around
 touch.target-spacing | paint_phone_shape_more/cmd:shape.cut() | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.delete() | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.duplicate() | has room around it | in: s04 s22
-touch.target-spacing | paint_phone_shape_more/cmd:shape.order(dir=-1) | has room around it | in: s04
+touch.target-spacing | paint_phone_shape_more/cmd:shape.order(dir=-1) | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.order(dir=1) | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.paste() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.select_all() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.select_none() | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dx=-1) | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dx=1) | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dy=-1) | has room around it | in: s04 s22
@@ -815,14 +911,32 @@ touch.target-spacing | paint_phone_top_bar/opens:paint_phone_commands | has room
 touch.target-spacing | paint_properties/closes:paint_properties | has room around it | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
 touch.target-spacing | paint_properties/cmd:brush.add() | has room around it | in: s07 s08 s25 s26
 touch.target-spacing | paint_properties/cmd:brush.delete() | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/cmd:shape.order(dir=-1) | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/cmd:shape.order(dir=1) | has room around it | in: s09 s27
 touch.target-spacing | paint_properties/list:tools.brushes | has room around it | in: s07 s08 s25 s26
 touch.target-spacing | paint_properties/prop:doc.background | has room around it | in: s11 s29
 touch.target-spacing | paint_properties/prop:doc.height | has room around it | in: s11 s29
+touch.target-spacing | paint_properties/prop:doc.shapes[n].fill | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].stroke | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].strokeWidth | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].useFill | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].useStroke | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].x1 | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].x2 | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].y1 | has room around it | in: s09 s27
+touch.target-spacing | paint_properties/prop:doc.shapes[n].y2 | has room around it | in: s09 s27
 touch.target-spacing | paint_properties/prop:doc.width | has room around it | in: s11 s29
+touch.target-spacing | paint_properties/prop:settings.brushUndo | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].color | has room around it | in: s07 s25
+touch.target-spacing | paint_properties/prop:tools.brushes[n].falloff | has room around it | in: s07 s08 s25 s26
 touch.target-spacing | paint_properties/prop:tools.brushes[n].name | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].radius | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].spacing | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].strength | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].type | has room around it | in: s07 s08 s25 s26
 touch.target-spacing | paint_properties/prop:tools.fill | has room around it | in: s09 s10 s27 s28
 touch.target-spacing | paint_properties/prop:tools.stroke | has room around it | in: s09 s10 s27 s28
-touch.target-spacing | paint_properties/prop:tools.strokeWidth | has room around it | in: s09 s10
+touch.target-spacing | paint_properties/prop:tools.strokeWidth | has room around it | in: s09 s10 s27 s28
 touch.target-spacing | paint_properties/prop:tools.useFill | has room around it | in: s09 s10 s27 s28
 touch.target-spacing | paint_properties/prop:tools.useStroke | has room around it | in: s09 s10 s27 s28
 touch.target-spacing | paint_properties/resizes:paint_properties | has room around it | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29

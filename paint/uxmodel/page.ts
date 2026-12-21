@@ -25,7 +25,7 @@ import { phoneClosings, phoneStates } from "./phone_states";
 import { enterPaintState, enterPhoneState, readPaintModel, touchShell } from "./read";
 // puts gestureProbe on the window, for the spec that holds the gesture tables to the app
 import "./gesture_probe";
-import { measureTouch, scrollBack } from "./touch_measure";
+import { measureTouch, scrollBack, showControl } from "./touch_measure";
 import { appFingerprint } from "./unchanged";
 
 // the entry of the page a test loads to read the app's model: the app itself, plus a reader
@@ -269,6 +269,7 @@ Object.assign(window, {
   phoneStateNames: () => phoneStates.map((each) => each.name),
   phoneClosings,
   scrollBack,
+  showControl,
   refusals: async (ids: string[]) =>
     Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await refusal(id)]))),
   useMemoryClipboard,

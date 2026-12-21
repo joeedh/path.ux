@@ -13,6 +13,8 @@ type CustomRule = Extract<Rule, { kind: "custom" }>;
 export interface TouchSide {
   /** Each drawn control of the snapshot's state. */
   readonly controls: readonly MeasuredControl[];
+  /** The controls in view after each scroll that a control out of view needed. */
+  readonly scrolled?: readonly (readonly MeasuredControl[])[];
   /** How wide the area is that takes a press on each shape, in CSS pixels. */
   readonly shapes: readonly { readonly shape: number; readonly run: number }[];
   /** The chrome drawn in each state the reader entered, by scope and state. */
@@ -46,6 +48,9 @@ function distance([x, y]: readonly [number, number], { seen: box }: MeasuredCont
   const dy = Math.max(box[1] - y, 0, y - (box[1] + box[3]));
   return Math.hypot(dx, dy);
 }
+
+/** The controls of a state as it stands, and those of each part that was scrolled into view. */
+const parts = (side: TouchSide) => [side.controls, ...(side.scrolled ?? [])];
 
 /** Why two controls that share no press are too close, or undefined where they are not. */
 function crowded(a: MeasuredControl, b: MeasuredControl, min: number): string | undefined {
@@ -81,23 +86,24 @@ export function targetSpacing(side: TouchSide, min: number): CustomRule {
     "touch.target-spacing",
     `A finger that aims at one control should not land on the next. The test is WCAG 2.5.8's circle around each small target, at ${min} px (O12, 2026-12-20).`,
     `No control overlaps another it does not hold, and one under ${min} px has a circle ${min} px across to itself. A popup may lie over what is outside it`,
-    (model) => {
-      // what cannot be pressed crowds nothing
-      const pressed = side.controls.filter((c) => c.reached);
-      return pressed.map((a): CustomResult => {
-        const faults = pressed
-          .filter((b) => b !== a && !a.inside.includes(b.id) && !b.inside.includes(a.id))
-          .filter((b) => !layered(a, b, model))
-          .map((b) => crowded(a, b, min))
-          .filter((fault) => fault !== undefined);
-        return {
-          ok     : faults.length === 0,
-          subject: a.id,
-          message: faults[0] ?? "has room around it",
-          tier   : "snapshot",
-        };
-      });
-    }
+    (model) =>
+      parts(side).flatMap((controls) => {
+        // what cannot be pressed crowds nothing
+        const pressed = controls.filter((c) => c.reached);
+        return pressed.map((a): CustomResult => {
+          const faults = pressed
+            .filter((b) => b !== a && !a.inside.includes(b.id) && !b.inside.includes(a.id))
+            .filter((b) => !layered(a, b, model))
+            .map((b) => crowded(a, b, min))
+            .filter((fault) => fault !== undefined);
+          return {
+            ok     : faults.length === 0,
+            subject: a.id,
+            message: faults[0] ?? "has room around it",
+            tier   : "snapshot",
+          };
+        });
+      })
   );
 }
 
@@ -108,7 +114,8 @@ export function reachedAtCentre(side: TouchSide): CustomRule {
     "A finger aims at the middle of what it sees, so what lies over the middle takes the press.",
     "A press at the centre of a drawn control lands on it, unless it is scrolled out of view or an open popup covers it",
     (model) =>
-      side.controls
+      parts(side)
+        .flat()
         .filter((c) => !c.scrolledOut)
         .flatMap((c): CustomResult[] => {
           const over = c.under === undefined ? undefined : model.scopes.get(c.under);
@@ -157,7 +164,8 @@ export function helpEverywhere(side: TouchSide): CustomRule {
     "The help picker does on touch what a tooltip does on the desktop, so it should answer wherever a control is touched (O6 and O16, 2026-12-20).",
     "The help picker finds text at the centre of every control and at the middle of its label",
     () =>
-      side.controls
+      parts(side)
+        .flat()
         .filter((c) => c.reached)
         .map(({ id, help }): CustomResult => {
           const silent = help.filter(({ text }) => text === "").map(({ at }) => at);

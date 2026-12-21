@@ -127,6 +127,45 @@ function scrollerOf(el: Element): "x" | "y" | undefined {
   return undefined;
 }
 
+const canScroll = (node: Element) => {
+  const { overflowX, overflowY } = getComputedStyle(node);
+  return [overflowX, overflowY].some((overflow) => overflow === "auto" || overflow === "scroll");
+};
+
+/** Moves the scrollers around `el` so that its centre is in view, and returns what undoes that. */
+function bringIntoView(el: Element): () => void {
+  const moved: { node: Element; left: number; top: number }[] = [];
+  for (const node of around(el)) {
+    if (node === el || !canScroll(node)) {
+      continue;
+    }
+    moved.push({ node, left: node.scrollLeft, top: node.scrollTop });
+    const [own, box] = [el.getBoundingClientRect(), node.getBoundingClientRect()];
+    node.scrollBy({
+      left    : own.left + own.width / 2 - box.left - box.width / 2,
+      top     : own.top + own.height / 2 - box.top - box.height / 2,
+      behavior: "instant",
+    });
+  }
+  return () => {
+    for (const { node, left, top } of moved) {
+      node.scrollTo({ left, top, behavior: "instant" });
+    }
+  };
+}
+
+// the controls that measureTouch read last, for a spec that scrolls to one
+let lastDrawn: ReadonlyMap<string, readonly DrawnControl[]> = new Map();
+
+/** Scrolls a control of the last state measured into view. `scrollBack` undoes it. */
+export function showControl(id: string) {
+  const target = lastDrawn.get(id)?.[0]?.target;
+  if (target === undefined) {
+    throw new Error(`${id} was not drawn when the state was measured`);
+  }
+  bringIntoView(target);
+}
+
 /** Puts every scroller of the page back at its start. */
 export function scrollBack() {
   for (const el of under(document.body)) {
@@ -159,11 +198,15 @@ function cutTexts(target: Element): MeasuredControl["cut"] {
     }));
 }
 
-/** Measures every drawn control of one state. */
+/**
+ * Measures every drawn control of one state: once as it stands, and once more for each part of it
+ * that has to be scrolled into view, with only the controls that part shows.
+ */
 export function measureTouch(
   ctx: object,
   drawn: ReadonlyMap<string, readonly DrawnControl[]>
-): { touch: MeasuredControl[] } {
+): { touch: MeasuredControl[]; scrolled: MeasuredControl[][] } {
+  lastDrawn = drawn;
   const all = [...drawn].flatMap(([id, each]) => each.map((one) => ({ id, ...one })));
   const holders = new Map<Element, string[]>();
   for (const { id, target } of all) {
@@ -174,8 +217,8 @@ export function measureTouch(
     return found === undefined ? "" : helpText(found, ctx as IContextBase).trim();
   };
 
-  return {
-    touch: all.map(({ id, target }): MeasuredControl => {
+  const measure = () =>
+    all.map(({ id, target }): MeasuredControl => {
       const rect = target.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
@@ -211,6 +254,20 @@ export function measureTouch(
             ],
         cut : cutTexts(target),
       };
-    }),
-  };
+    });
+
+  const touch = measure();
+  const met = new Set(touch.flatMap((c, i) => (c.scrolledOut ? [] : [i])));
+  const scrolled: MeasuredControl[][] = [];
+  all.forEach(({ target }, i) => {
+    if (met.has(i)) {
+      return;
+    }
+    const undo = bringIntoView(target);
+    const part = measure();
+    undo();
+    part.forEach((c, j) => !c.scrolledOut && met.add(j));
+    scrolled.push(part.filter((c) => !c.scrolledOut));
+  });
+  return { touch, scrolled };
 }
