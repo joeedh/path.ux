@@ -654,7 +654,12 @@ export class IconButton<
     loadstyle("background-color", false);
     loadstyle("color", false);
 
-    const border = `${def("border-width")} ${def("border-style")} ${def("border-color")}`;
+    // a theme's "1px" reads back as the number 1, which CSS drops without a unit
+    let borderWidth = ("" + def("border-width")).trim();
+    if (/^-?[\d.]+$/.test(borderWidth)) {
+      borderWidth += "px";
+    }
+    const border = `${borderWidth} ${def("border-style")} ${def("border-color")}`;
     this.style.border = border;
 
     const tileSize = ui_base.iconmanager.getTileSize(this.iconsheet);
