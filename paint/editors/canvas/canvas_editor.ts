@@ -48,8 +48,6 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 32;
 /** One step of the zoom commands, and of one notch of the wheel. */
 const ZOOM_STEP = 1.25;
-/** How far from a shape a press still hits it, in CSS pixels. */
-const PICK_TOLERANCE = 6;
 
 type PaintEditorCtx = IContextBase & {
   doc?: PaintDocument;
@@ -313,7 +311,7 @@ paint.CanvasEditor {
 
     const dx = (x - this.panX) / this.zoom;
     const dy = (y - this.panY) / this.zoom;
-    const tolerance = PICK_TOLERANCE / this.zoom;
+    const tolerance = (this.getDefault("PickTolerance") as number) / this.zoom;
 
     for (let i = doc.layers.length - 1; i >= 0; i--) {
       const layer = doc.layers[i];

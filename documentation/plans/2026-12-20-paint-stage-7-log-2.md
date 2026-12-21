@@ -120,3 +120,15 @@ has the counts after each.
 - After: the 8 findings are proved, in the snapshots, the sessions and the recorded specs. 65 violated findings become 57
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes: the 73 recorded phone specs pass
+
+### M46. A finger's reach around a shape
+
+- Finding: `touch.canvas-pick-slop`: a thin line takes a press across 36 px, and 44 are asked. The line's own 24 px of stroke are part of that, so a hairline would have 12
+- Kind: shell change
+- Change: `PICK_TOLERANCE` in the canvas editor becomes `PickTolerance` in paint/core/theme.ts: 6 px, and 22 px on a phone (O17). The reader's probe looks 40 px beyond a shape's edge in place of 20, since 22 is more than it covered
+- Commit: "A finger picks a shape from 22 px away"
+- After: the line takes a press across 68 px, and a hairline would take 44
+- Checker: desktop: 3 pass and no view changes, and the pin of 12 px holds. Touch: 57 violated findings become 56
+- Notes:
+  - Specs: shapes.spec.ts on the desktop, phone_actions, phone_tools and the 73 recorded phone specs pass
+  - The press picks the topmost shape within reach, so of two shapes closer than 22 px the top one wins on a phone. The Layers sheet picks any shape by its row

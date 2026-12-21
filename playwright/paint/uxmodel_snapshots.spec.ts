@@ -626,8 +626,8 @@ test("snapshots of the paint app, and the first run of slice A on them", async (
     (t) => (t.read.extras?.shapeTargets ?? []) as { run: number; zoom: number }[]
   );
   expect(targets.length).toBeGreaterThan(0);
-  // a press within PICK_TOLERANCE (6) CSS pixels of the line picks it, at any zoom
-  // (canvas_editor.ts:38, 263; shape.ts:240-244), so its target is 12 pixels across
+  // a press within the theme's PickTolerance (6 CSS pixels) of the line picks it, at any zoom
+  // (canvas_editor.ts; LineShape.hitTest in shape.ts), so its target is 12 pixels across
   expect(Math.min(...targets.map((t) => t.run))).toBeCloseTo(12, 0);
   const minTarget = runs.flatMap((r) => r.findings).filter((f) => f.rule === "house.min-target");
   expect(minTarget.filter((f) => /shape/i.test(f.subject))).toEqual([]);

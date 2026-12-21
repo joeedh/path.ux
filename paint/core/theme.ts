@@ -843,34 +843,37 @@ export const theme = {
     ActiveIconFilter     : "invert(1)",
   },
   paintcanvas: {
-    WellColor       : vars.well,
-    DocumentEdge    : "rgba(0, 0, 0, 0.55)",
-    StatusText      : vars.dimFont,
-    StatusBG        : vars.chromeDark,
-    StatusPadding   : 3,
+    WellColor           : vars.well,
+    DocumentEdge        : "rgba(0, 0, 0, 0.55)",
+    StatusText          : vars.dimFont,
+    StatusBG            : vars.chromeDark,
+    StatusPadding       : 3,
     // between the status line's zoom, position and refusal
-    StatusGap       : 16,
+    StatusGap           : 16,
     // the squares shown where the document is transparent
-    CheckerLight    : "rgba(204, 204, 204, 1)",
-    CheckerDark     : "rgba(170, 170, 170, 1)",
+    CheckerLight        : "rgba(204, 204, 204, 1)",
+    CheckerDark         : "rgba(170, 170, 170, 1)",
     // the brush's outline: a dark ring inside a light one, so it shows on any colour
-    BrushOutline    : "rgba(0, 0, 0, 0.75)",
-    BrushOutlineHalo: "rgba(255, 255, 255, 0.75)",
+    BrushOutline        : "rgba(0, 0, 0, 0.75)",
+    BrushOutlineHalo    : "rgba(255, 255, 255, 0.75)",
     // a selected shape's dashed box: dark dashes on a light line, so it shows on any colour
-    SelectionOutline: "rgba(0, 0, 0, 0.85)",
-    SelectionHalo   : "rgba(255, 255, 255, 0.85)",
-    BoxSelectFill   : "rgba(0, 0, 0, 0.06)",
-    BoxSelectEdge   : "rgba(0, 0, 0, 0.7)",
+    SelectionOutline    : "rgba(0, 0, 0, 0.85)",
+    SelectionHalo       : "rgba(255, 255, 255, 0.85)",
+    BoxSelectFill       : "rgba(0, 0, 0, 0.06)",
+    BoxSelectEdge       : "rgba(0, 0, 0, 0.7)",
+    // how far from a shape a press still hits it, in CSS pixels; a finger needs 44 px across (O17)
+    PickTolerance       : 6,
+    PickTolerance_mobile: 22,
     // the squares on the active shape's two corner points, in CSS pixels
-    HandleSize      : 6,
+    HandleSize          : 6,
     // the gap between a selected shape's stroke and its dashed box, in CSS pixels
-    SelectionGap    : 4,
+    SelectionGap        : 4,
     // a traced outline: a light halo this wide under a dark line this wide, in CSS pixels
-    OutlineHaloWidth: 3,
-    OutlineWidth    : 1,
+    OutlineHaloWidth    : 3,
+    OutlineWidth        : 1,
     // the dashes of a selected shape's box and of the box select, in CSS pixels
-    DashLength      : 4,
-    DashGap         : 3,
+    DashLength          : 4,
+    DashGap             : 3,
   },
 } satisfies ThemeRecordWithVar<VarKeys<typeof vars>>;
 

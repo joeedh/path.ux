@@ -105,7 +105,7 @@ function shapeTargets() {
           [0, 1],
         ]) {
           let run = 0;
-          for (let t = -reach - 20; t <= reach + 20; t += PICK_STEP) {
+          for (let t = -reach - 40; t <= reach + 40; t += PICK_STEP) {
             const hit = canvas.pick(cx + ax * t, cy + ay * t);
             if (hit.kind === "shape" && hit.id === shape.id) {
               run += PICK_STEP;

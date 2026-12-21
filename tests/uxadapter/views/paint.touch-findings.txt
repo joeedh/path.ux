@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 57, unverified 73, waived 12, proved 190, observed 486
+# distinct findings by status: violated 56, unverified 73, waived 12, proved 190, observed 487
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -70,7 +70,6 @@ paint.target-size | paint_properties/prop:tools.fill | is 32 pixels on its short
 paint.target-size | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: all
-touch.canvas-pick-slop | shape 3 | takes a press across 36.25 px, and 44 px are asked | in: s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.help-everywhere | paint_canvas/surface:view | the help picker finds nothing at its centre | in: s01 s02 s03 s05 s06 s15 s18
 touch.help-everywhere | paint_layers/item:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
 touch.help-everywhere | paint_layers/item:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
@@ -494,6 +493,7 @@ house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s0
 house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.canvas-pick-slop | shape 3 | takes a press across 68.25 px, and 44 px are asked | in: s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.help-everywhere | paint_layers/closes:paint_layers | the help picker finds text on it | in: s12 s13 s14
 touch.help-everywhere | paint_layers/cmd:layer.duplicate() | the help picker finds text on it | in: s12 s14
 touch.help-everywhere | paint_layers/cmd:layer.move(dir=-1) | the help picker finds text on it | in: s12
