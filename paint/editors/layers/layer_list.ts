@@ -226,15 +226,20 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
   private _makeDisclosure(layer: VectorLayer, active: boolean) {
     const closed = this._closed.has(layer.id);
     const size = this.getDefault("ToggleSize") as number;
+    const hit = this.getDefault("ToggleHit") as number;
     const div = document.createElement("div");
     div.textContent = closed ? "\u25B8" : "\u25BE";
     div.title = closed ? "Show this layer's shapes" : "Hide this layer's shapes";
     div.setAttribute("data-toggle", "open");
     div.setAttribute("role", "button");
-    div.style.width = div.style.minWidth = `${size}px`;
+    div.style.width = div.style.minWidth = `${Math.max(size, hit)}px`;
     div.style.textAlign = "center";
     div.style.font = (this.getDefault("RowFont") as CSSFont).genCSS();
     div.style.color = this.getDefault(active ? "RowActiveText" : "RowDimText") as string;
+    if (hit > size) {
+      // the line is the target's height, which centres the glyph in it
+      div.style.lineHeight = `${hit}px`;
+    }
 
     div.addEventListener("click", (e) => {
       e.stopPropagation();

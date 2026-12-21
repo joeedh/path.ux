@@ -185,3 +185,13 @@ has the counts after each.
 - After: 19 violated findings become 4, and those are the pan rows
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes: the layer tests on the desktop and the 73 recorded phone specs pass, with help_picker and phone_help among them
+
+### M51. The triangle that folds a layer's shapes is a finger wide
+
+- Finding: none. The triangle in a layer's row was 20 px wide. It is no control the model holds, so no rule saw it, and it was found by reading layer_list.ts for M50
+- Kind: shell change
+- Change: the triangle takes the theme's `ToggleHit`, 44 px on a phone, as the eye, the lock and the check box of a row already did
+- Commit: "The triangle in a layer's row is a finger wide"
+- After: no view changes
+- Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
+- Notes: the reader finds controls by their command, datapath or opener. The parts of a list's rows have none, which N9 of the language record covers
