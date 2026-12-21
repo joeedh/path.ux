@@ -421,6 +421,7 @@ Filled in as the work goes.
 | `IconButton` writes its theme's border width with a unit, so a theme's width draws a border; the default theme's hovered and pressed icon buttons now show one                                                    | scripts/widgets/ui_widgets.ts                                            | 2914c60b                           |
 | A scroll that starts on an `IconButton` scrolls: it presses on `pointerdown` with `letTouchScroll`, as `Button` does, and a finger acts at its `touchend`                                                         | scripts/widgets/ui_widgets.ts                                            | b9f8d21d                           |
 | The tab bar's `TabStrokeWidth` is in CSS pixels and scaled by the screen's density, as its text is                                                                                                                | scripts/widgets/tabs/bar_draw.ts                                         | fd31f507                           |
+| The help picker's lookup, `pickDescribed`, and the text it shows, `helpText`, are exported from the barrel (stage 7, O16)                                                                                         | scripts/pathux.ts                                                        | "Export the help picker's lookup"  |
 
 ### Library faults seen and left
 

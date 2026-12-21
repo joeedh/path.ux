@@ -397,3 +397,13 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
   - The rule's result does not change. It is still unverified there
   - **The desktop rule run at the end of step 6:** 525 pass, 5 are skipped and 1 fails, which is M0's flake. The drag test of M27 passes, and this time nothing else ran beside it. The trace run found the line above and nothing else
   - One gate run served this commit and the next
+
+### M29. The barrel exports the help picker's lookup
+
+- Finding: none. Rule `touch.help-everywhere` has to ask what the help picker would show at a point, and nothing exported said so (O16)
+- Kind: library fix
+- Change: scripts/pathux.ts exports `pickDescribed` and `helpText` from scripts/screen/tooltip_viewer.ts, and the barrel's fixture names them
+- Commit: "Export the help picker's lookup"
+- After: the names of the built dist/pathux.js, compared with those of the commit before it, gain exactly these two
+- Checker: desktop: 3 pass and no view changes. Touch: nothing new
+- Notes: the full gate ran: 4317 tests pass, 1 is skipped, and 1 failed until the fixture was regenerated (tests/barrelSurface.test.ts, which holds the barrel to its list)
