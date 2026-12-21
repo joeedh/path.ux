@@ -154,7 +154,7 @@ function snapshot(schema: SchemaJSON) {
     ...readDeclared(),
     extras: (_ctx, drawn) => ({
       ...shapeTargets(),
-      ...(touchShell(state.ctx) ? measureTouch(drawn) : {}),
+      ...(touchShell(state.ctx) ? measureTouch(state.ctx, drawn) : {}),
     }),
     inUse : () => tracker.current(model),
   });

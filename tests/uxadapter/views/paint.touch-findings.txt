@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 39, unverified 73, waived 12, proved 155, observed 120
+# distinct findings by status: violated 49, unverified 73, waived 12, proved 155, observed 199
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -78,6 +78,16 @@ paint.target-size | paint_properties/prop:tools.fill | is 32 pixels on its short
 paint.target-size | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: all
+touch.target-spacing | paint_phone_layer_add/cmd:layer.add(type='RASTER') | is under 44 px, and paint_phone_layer_add/cmd:layer.add(type='VECTOR') is 12.5 px from its centre | in: s13 s31
+touch.target-spacing | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | is under 44 px, and paint_phone_layer_add/cmd:layer.add(type='RASTER') is 12.5 px from its centre | in: s13 s31
+touch.target-spacing | paint_phone_layer_more/cmd:layer.clear() | is under 44 px, and paint_phone_layer_more/cmd:layer.delete() is 12.5 px from its centre | in: s14 s32
+touch.target-spacing | paint_phone_layer_more/cmd:layer.delete() | is under 44 px, and paint_phone_layer_more/cmd:layer.clear() is 12.5 px from its centre | in: s14 s32
+touch.target-spacing | paint_properties/cmd:brush.add() | is under 44 px, and paint_properties/list:tools.brushes is 16 px from its centre | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/cmd:brush.delete() | is under 44 px, and paint_properties/list:tools.brushes is 16 px from its centre | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].type | is under 44 px, and paint_properties/prop:tools.brushes[n].radius is 12.36 px from its centre | in: s07 s08
+touch.target-spacing | paint_properties/prop:tools.fill | is under 44 px, and paint_properties/prop:tools.useStroke is 16 px from its centre | in: s09 s10 s27 s28
+touch.target-spacing | paint_properties/prop:tools.stroke | is under 44 px, and paint_properties/prop:tools.strokeWidth is 16 px from its centre | in: s09 s10 s27 s28
+touch.target-spacing | paint_properties/prop:tools.useStroke | is under 44 px, and paint_properties/prop:tools.fill is 11 px from its centre | in: s09 s10 s27 s28
 
 ## unverified
 house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s15 s16 s17 s18
@@ -441,6 +451,85 @@ house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s0
 house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.target-spacing | paint_canvas/surface:view | has room around it | in: s01 s02 s03 s05 s06 s15 s18 s19 s20 s21 s23 s24 s33 s36
+touch.target-spacing | paint_layers/closes:paint_layers | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/cmd:layer.duplicate() | has room around it | in: s12 s14 s30 s32
+touch.target-spacing | paint_layers/cmd:layer.move(dir=-1) | has room around it | in: s12 s30
+touch.target-spacing | paint_layers/cmd:layer.move(dir=1) | has room around it | in: s12 s14 s30 s32
+touch.target-spacing | paint_layers/item:Layer/1 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/item:Layer/2 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/locked:Layer/1 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/locked:Layer/2 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/name:Layer/1 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/name:Layer/2 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/opens:paint_phone_layer_add | has room around it | in: s12 s14 s30 s32
+touch.target-spacing | paint_layers/opens:paint_phone_layer_more | has room around it | in: s12 s13 s30 s31
+touch.target-spacing | paint_layers/prop:doc.layers[n].opacity | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/resizes:paint_layers | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/visible:Layer/1 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_layers/visible:Layer/2 | has room around it | in: s12 s13 s14 s30 s31 s32
+touch.target-spacing | paint_phone_commands/closes:paint_phone_commands | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:app.redo() | has room around it | in: s16
+touch.target-spacing | paint_phone_commands/cmd:app.save() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:app.save_as() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:app.undo() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:paint.export_png() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:paint.new() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:paint.open() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:shape.copy() | has room around it | in: s16
+touch.target-spacing | paint_phone_commands/cmd:shape.cut() | has room around it | in: s16
+touch.target-spacing | paint_phone_context_row/cmd:shape.delete() | has room around it | in: s03 s09 s21 s27
+touch.target-spacing | paint_phone_context_row/cmd:shape.duplicate() | has room around it | in: s03 s09 s21 s27
+touch.target-spacing | paint_phone_context_row/cmd:shape.order(dir=-1) | has room around it | in: s03 s09 s21 s27
+touch.target-spacing | paint_phone_context_row/cmd:shape.order(dir=1) | has room around it | in: s03 s09 s21 s27
+touch.target-spacing | paint_phone_context_row/opens:paint_phone_shape_more | has room around it | in: s03 s09 s21 s27
+touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].color | has room around it | in: s01 s07 s08 s19 s25 s26
+touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].radius | has room around it | in: s01 s07 s08 s19 s25 s26
+touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].strength | has room around it | in: s01 s07 s08 s19 s25 s26
+touch.target-spacing | paint_phone_context_row/prop:tools.fill | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_context_row/prop:tools.stroke | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_context_row/prop:tools.strokeWidth | has room around it | in: s02 s10 s11 s12 s13 s15 s17 s18 s20 s28 s29 s30 s31 s33 s35 s36
+touch.target-spacing | paint_phone_context_row/prop:tools.useFill | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_context_row/prop:tools.useStroke | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_main_bar/cmd:app.redo() | has room around it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18 s19 s20 s21 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_main_bar/cmd:app.undo() | has room around it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18 s19 s20 s21 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_main_bar/opens:paint_layers | has room around it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18 s19 s20 s21 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_main_bar/opens:paint_phone_picker | has room around it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18 s19 s20 s21 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_main_bar/opens:paint_properties | has room around it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18 s19 s20 s21 s23 s24 s25 s26 s27 s28 s29 s30 s31 s32 s33 s35 s36
+touch.target-spacing | paint_phone_picker/list:tools.brushes | has room around it | in: s06 s24
+touch.target-spacing | paint_phone_picker/prop:tools.mode == 0 | has room around it | in: s05 s06 s23 s24
+touch.target-spacing | paint_phone_picker/prop:tools.mode == 1 | has room around it | in: s05 s06 s23 s24
+touch.target-spacing | paint_phone_picker/prop:tools.shapeTool == 0 | has room around it | in: s05 s23
+touch.target-spacing | paint_phone_picker/prop:tools.shapeTool == 1 | has room around it | in: s05 s23
+touch.target-spacing | paint_phone_picker/prop:tools.shapeTool == 2 | has room around it | in: s05 s23
+touch.target-spacing | paint_phone_picker/prop:tools.shapeTool == 3 | has room around it | in: s05 s23
+touch.target-spacing | paint_phone_question/cmd:paint.discard_and_new() | has room around it | in: s17 s35
+touch.target-spacing | paint_phone_question/cmd:paint.keep_unsaved() | has room around it | in: s17 s35
+touch.target-spacing | paint_phone_shape_more/closes:paint_phone_shape_more | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.copy() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.cut() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.delete() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.duplicate() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.order(dir=-1) | has room around it | in: s04
+touch.target-spacing | paint_phone_shape_more/cmd:shape.order(dir=1) | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.paste() | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dx=-1) | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dx=1) | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dy=-1) | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dy=1) | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_shape_more/opens:paint_properties | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_top_bar/opens:paint_phone_commands | has room around it | in: all
+touch.target-spacing | paint_properties/closes:paint_properties | has room around it | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
+touch.target-spacing | paint_properties/list:tools.brushes | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:doc.background | has room around it | in: s11 s29
+touch.target-spacing | paint_properties/prop:doc.height | has room around it | in: s11 s29
+touch.target-spacing | paint_properties/prop:doc.shapes[n].x1 | has room around it | in: s09
+touch.target-spacing | paint_properties/prop:doc.width | has room around it | in: s11 s29
+touch.target-spacing | paint_properties/prop:tools.brushes[n].name | has room around it | in: s07 s08 s25 s26
+touch.target-spacing | paint_properties/prop:tools.brushes[n].radius | has room around it | in: s07 s08
+touch.target-spacing | paint_properties/prop:tools.strokeWidth | has room around it | in: s09 s10 s27 s28
+touch.target-spacing | paint_properties/prop:tools.useFill | has room around it | in: s09 s10 s27 s28
+touch.target-spacing | paint_properties/resizes:paint_properties | has room around it | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
 touch.toolbar-fits | paint_phone_context_row | shows 0 tool button(s), and 5 fit | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.toolbar-fits | paint_phone_context_row | shows 4 tool button(s), and 5 fit | in: s03 s04 s05 s09
 touch.toolbar-fits | paint_phone_main_bar | shows 2 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18

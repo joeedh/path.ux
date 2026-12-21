@@ -1,9 +1,10 @@
+import { helpText, pickDescribed, type IContextBase } from "path.ux";
 import { type DrawnControl } from "path.ux/uxadapter";
 
 import { phoneDeclarations } from "./declarations_phone";
 
 // what the touch rules measure of each drawn control beside its size, which no fact of the model
-// holds: where it is, what covers it and which text it cuts
+// holds: where it is, what covers it, what the help picker finds on it and which text it cuts
 
 /** A rectangle in CSS pixels, as x, y, width and height. */
 export type Box = readonly [number, number, number, number];
@@ -23,6 +24,8 @@ export interface MeasuredControl {
   readonly reached: boolean;
   /** Where a press at its centre lands instead: a scope, or the tag of an element in none. */
   readonly under?: string;
+  /** The help the picker finds at its centre and at the middle of its text, where it has one. */
+  readonly help: readonly { readonly at: "centre" | "text"; readonly text: string }[];
   /** Each text it cuts short, with the width it needs and the width it has. */
   readonly cut: readonly { readonly text: string; readonly needs: number; readonly has: number }[];
 }
@@ -131,14 +134,19 @@ function cutTexts(target: Element): MeasuredControl["cut"] {
 }
 
 /** Measures every drawn control of one state. */
-export function measureTouch(drawn: ReadonlyMap<string, readonly DrawnControl[]>): {
-  touch: MeasuredControl[];
-} {
+export function measureTouch(
+  ctx: object,
+  drawn: ReadonlyMap<string, readonly DrawnControl[]>
+): { touch: MeasuredControl[] } {
   const all = [...drawn].flatMap(([id, each]) => each.map((one) => ({ id, ...one })));
   const holders = new Map<Element, string[]>();
   for (const { id, target } of all) {
     holders.set(target, [...(holders.get(target) ?? []), id]);
   }
+  const help = (x: number, y: number) => {
+    const found = pickDescribed(x, y);
+    return found === undefined ? "" : helpText(found, ctx as IContextBase).trim();
+  };
 
   return {
     touch: all.map(({ id, target }): MeasuredControl => {
@@ -149,6 +157,7 @@ export function measureTouch(drawn: ReadonlyMap<string, readonly DrawnControl[]>
       const scrolledOut = x < seen.left || x >= seen.right || y < seen.top || y >= seen.bottom;
       const hit = scrolledOut ? null : hitAt(x, y);
       const reached = hit !== null && [...around(hit)].includes(target);
+      const text = textElements(target)[0]?.getBoundingClientRect();
       return {
         id,
         box   : boxOf(rect),
@@ -159,7 +168,20 @@ export function measureTouch(drawn: ReadonlyMap<string, readonly DrawnControl[]>
         scrolledOut,
         reached,
         ...(reached || hit === null ? {} : { under: scopeOf(hit) }),
-        cut: cutTexts(target),
+        help: !reached
+          ? []
+          : [
+              { at: "centre" as const, text: help(x, y) },
+              ...(text === undefined
+                ? []
+                : [
+                    {
+                      at  : "text" as const,
+                      text: help(text.left + text.width / 2, text.top + text.height / 2),
+                    },
+                  ]),
+            ],
+        cut : cutTexts(target),
       };
     }),
   };

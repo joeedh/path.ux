@@ -94,7 +94,7 @@ function sideOf(read: Taken["read"], chrome: TouchSide["chrome"], closings: Touc
 
 /** Runs the touch rule set on every state, each snapshot read back from JSON. */
 function runTouch(
-  { output, taken }: Awaited<ReturnType<typeof readPhone>>,
+  { output, taken, closings }: Awaited<ReturnType<typeof readPhone>>,
   keep: (rule: string) => boolean = () => true
 ): { model: Model; runs: StateFindings[]; sized: ReturnType<typeof measuredSizes> } {
   const sized = measuredSizes(
@@ -104,7 +104,11 @@ function runTouch(
   const schemaRead = readSchema(sized.schema);
   const { model } = schemaRead;
   const runs = taken.map(({ name, read }) => {
-    const rules = paintTouchRules(model, output.side.text);
+    const rules = paintTouchRules(
+      model,
+      output.side.text,
+      sideOf(read, output.side.chrome, closings)
+    );
     const snapshot = snapshotFromJSON(read.snapshot, schemaRead);
     const findings = check(model, rules, { snapshot }).filter((f) => keep(f.rule));
     return { name, findings };

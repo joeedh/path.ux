@@ -18,6 +18,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | ----- | -------: | ---------: | -----: | -----: | -------: |
 | M26   |       93 |         69 |     12 |    107 |      116 |
 | M27   |       39 |         73 |     12 |    155 |      120 |
+| M30   |       49 |         73 |     12 |    155 |      199 |
 
 ## Entries
 
@@ -407,3 +408,15 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - After: the names of the built dist/pathux.js, compared with those of the commit before it, gain exactly these two
 - Checker: desktop: 3 pass and no view changes. Touch: nothing new
 - Notes: the full gate ran: 4317 tests pass, 1 is skipped, and 1 failed until the fixture was regenerated (tests/barrelSurface.test.ts, which holds the barrel to its list)
+
+### M30. Rule `touch.target-spacing`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: playwright/paint/uxmodel_rules_touch_custom.ts holds the first rule over what the page measured, with its unit tests in tests/paint/touch_rules.test.ts. A target under 44 px needs a circle of 44 px round its centre that no other target enters
+- Commit: "Rule: room around a small target"
+- After: 10 findings, all of them from targets that are too small: the 4 menu rows of the Layers bar, and 6 controls of the Properties sheet
+- Checker: desktop: 3 pass and no view changes. Touch: the 10 above
+- Notes:
+  - The unit tests of the touch rules are in tests/paint/ and not in tests/uxmodel/, since the rules are the paint app's
+  - The plan's wording was kept, with one addition. Only the part of a control that its scroller shows can crowd another, and a popup does not crowd what it lies over

@@ -1,0 +1,97 @@
+import { describe, expect, test } from "vitest";
+
+import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
+import { targetSpacing, type TouchSide } from "../../playwright/paint/uxmodel_rules_touch_custom";
+import { Model, scope, type Rule } from "../../scripts/uxmodel/model";
+
+// each rule that only touch asks, on controls and models written by hand
+
+type CustomRule = Extract<Rule, { kind: "custom" }>;
+
+/** A control the page measured, which takes a press unless told otherwise. */
+function control(
+  id: string,
+  box: MeasuredControl["box"],
+  more: Partial<MeasuredControl> = {}
+): MeasuredControl {
+  return {
+    id,
+    box,
+    seen       : box,
+    inside     : [],
+    scrolledOut: false,
+    reached    : true,
+    help       : [],
+    cut        : [],
+    ...more,
+  };
+}
+
+const side = (given: Partial<TouchSide>): TouchSide => ({
+  controls: [],
+  shapes  : [],
+  chrome  : {},
+  closings: [],
+  ...given,
+});
+
+/** The rule's results that do not hold, as `subject: message`. */
+function faults(rule: CustomRule, model = new Model()): string[] {
+  return rule
+    .check(model, {})
+    .filter((result) => !result.ok)
+    .map((result) => `${result.subject}: ${result.message}`);
+}
+
+describe("touch.target-spacing", () => {
+  const spacing = (...controls: MeasuredControl[]) => faults(targetSpacing(side({ controls }), 44));
+
+  test("large controls may touch", () => {
+    expect(spacing(control("a", [0, 0, 44, 44]), control("b", [44, 0, 44, 44]))).toEqual([]);
+  });
+
+  test("a small control needs a circle to itself", () => {
+    // the centre of a is 10 px from its own edge and from b
+    expect(spacing(control("a", [0, 0, 20, 44]), control("b", [20, 0, 44, 44]))).toEqual([
+      "a: is under 44 px, and b is 10 px from its centre",
+    ]);
+    expect(spacing(control("a", [0, 0, 20, 44]), control("b", [33, 0, 44, 44]))).toEqual([]);
+  });
+
+  test("two small controls need their circles apart", () => {
+    // b's box is 23 px from a's centre, and their centres are 33 px apart
+    expect(spacing(control("a", [0, 0, 20, 20]), control("b", [33, 0, 20, 20]))).toEqual([
+      "a: is under 44 px, and so is b, whose centre is 33 px away",
+      "b: is under 44 px, and so is a, whose centre is 33 px away",
+    ]);
+    expect(spacing(control("a", [0, 0, 20, 20]), control("b", [44, 0, 20, 20]))).toEqual([]);
+  });
+
+  test("controls overlap only where one holds the other", () => {
+    const row = control("row", [0, 0, 300, 44]);
+    expect(spacing(row, control("eye", [0, 0, 44, 44], { inside: ["row"] }))).toEqual([]);
+    expect(spacing(row, control("eye", [0, 0, 44, 44]))).toEqual([
+      "row: overlaps eye by 44 px",
+      "eye: overlaps row by 44 px",
+    ]);
+  });
+
+  test("only the part a scroller lets through can overlap", () => {
+    const bar = control("bar", [0, 40, 100, 44]);
+    const under = control("row", [0, 0, 100, 44], { seen: [0, 0, 100, 40] });
+    expect(spacing(bar, under)).toEqual([]);
+  });
+
+  test("a popup may lie over what is outside it", () => {
+    const model = new Model();
+    model.addScope(scope("canvas", "Canvas"));
+    model.addScope(scope("picker", "Picker", "popup", "canvas"));
+    const controls = [control("canvas/x", [0, 0, 90, 90]), control("picker/y", [0, 0, 44, 44])];
+    expect(faults(targetSpacing(side({ controls }), 44), model)).toEqual([]);
+  });
+
+  test("a control that takes no press crowds nothing", () => {
+    const hidden = control("b", [0, 0, 44, 44], { reached: false });
+    expect(spacing(control("a", [0, 0, 44, 44]), hidden)).toEqual([]);
+  });
+});

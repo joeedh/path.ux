@@ -6,6 +6,7 @@ import { type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/
 import { eq, type Term } from "../../scripts/uxmodel/predicate";
 import { toTouch, type TouchOptions, type TransformEntry } from "../../scripts/uxmodel/transform";
 import { paintDesktopRules } from "./uxmodel_rules";
+import { targetSpacing, type TouchSide } from "./uxmodel_rules_touch_custom";
 import { type ControlTexts } from "./uxmodel_rules_custom";
 
 // The paint app's rule set for touch: the desktop set moved by `toTouch`, then settled by hand
@@ -207,10 +208,17 @@ function toolbarFits(max: number): Extract<Rule, { kind: "custom" }> {
   };
 }
 
+/** The rules only touch asks, the measured ones where a run measured the drawn controls. */
+function touchOnly(side: TouchSide | undefined): Rule[] {
+  const min = TOUCH_OPTIONS.minTarget;
+  return [...(side === undefined ? [] : [targetSpacing(side, min)])];
+}
+
 /**
- * The paint app's rule set for touch: the moved set with every settlement applied.
+ * The paint app's rule set for touch: the moved set with every settlement applied, and the rules
+ * only touch asks. `side` is what the page measured in the state the snapshot was taken in.
  */
-export function paintTouchRules(model: Model, text: ControlTexts): RuleSet {
+export function paintTouchRules(model: Model, text: ControlTexts, side?: TouchSide): RuleSet {
   const { rules } = paintTouchMoved(model, text);
   const gone = new Set(SETTLEMENTS.filter((s) => s.action !== "kept").map((s) => s.rule));
   return {
@@ -218,6 +226,7 @@ export function paintTouchRules(model: Model, text: ControlTexts): RuleSet {
     rules: [
       ...rules.rules.filter((rule) => !gone.has(rule.id)),
       toolbarFits(TOUCH_OPTIONS.maxToolButtons),
+      ...touchOnly(side),
     ],
   };
 }

@@ -1,9 +1,12 @@
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import { type ChromeCount } from "../../scripts/uxadapter/types";
+import { type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/model";
 
 // The rules that only matter on touch, written as code over what the page measured of each drawn
 // control. The measurements are no facts of the model, so the transformation cannot move them.
 // Each rule is described in documentation/plans/2026-12-20-paint-stage-7-rules.md
+
+type CustomRule = Extract<Rule, { kind: "custom" }>;
 
 /** What a rule set for touch reads beside the model and the snapshot. */
 export interface TouchSide {
@@ -15,4 +18,84 @@ export interface TouchSide {
   readonly chrome: Readonly<Record<string, Readonly<Record<string, ChromeCount>>>>;
   /** Pairs of states, the first before something opened and the second after it closed. */
   readonly closings: readonly (readonly [string, string])[];
+}
+
+const px = (n: number) => `${Math.round(n * 100) / 100} px`;
+// half a pixel of overlap is rounding, not layout
+const SLACK = 0.5;
+
+function rule(id: string, why: string, text: string, check: CustomRule["check"]): CustomRule {
+  return { kind: "custom", id, why, text, reads: {}, check };
+}
+
+/** By how much the visible parts of two controls overlap, 0 where they do not. */
+function overlapOf(a: MeasuredControl, b: MeasuredControl): number {
+  const [ax, ay, aw, ah] = a.seen;
+  const [bx, by, bw, bh] = b.seen;
+  const dx = Math.max(ax, bx) - Math.min(ax + aw, bx + bw);
+  const dy = Math.max(ay, by) - Math.min(ay + ah, by + bh);
+  return Math.max(0, Math.min(-dx, -dy));
+}
+
+const centre = ({ box: [x, y, w, h] }: MeasuredControl) => [x + w / 2, y + h / 2] as const;
+
+/** How far a point is from the visible part of a control, 0 inside it. */
+function distance([x, y]: readonly [number, number], { seen: box }: MeasuredControl): number {
+  const dx = Math.max(box[0] - x, 0, x - (box[0] + box[2]));
+  const dy = Math.max(box[1] - y, 0, y - (box[1] + box[3]));
+  return Math.hypot(dx, dy);
+}
+
+/** Why two controls that share no press are too close, or undefined where they are not. */
+function crowded(a: MeasuredControl, b: MeasuredControl, min: number): string | undefined {
+  const overlap = overlapOf(a, b);
+  if (overlap > SLACK) {
+    return `overlaps ${b.id} by ${px(overlap)}`;
+  }
+  const small = (c: MeasuredControl) => Math.min(c.box[2], c.box[3]) < min - SLACK;
+  if (!small(a)) {
+    return undefined;
+  }
+  const near = distance(centre(a), b);
+  if (near < min / 2 - SLACK) {
+    return `is under ${min} px, and ${b.id} is ${px(near)} from its centre`;
+  }
+  const [ax, ay] = centre(a);
+  const [bx, by] = centre(b);
+  const between = Math.hypot(ax - bx, ay - by);
+  return small(b) && between < min - SLACK
+    ? `is under ${min} px, and so is ${b.id}, whose centre is ${px(between)} away`
+    : undefined;
+}
+
+/** Whether one of two controls is in a popup and the other is not in it, so that it lies above. */
+function layered(a: MeasuredControl, b: MeasuredControl, model: Model): boolean {
+  const [above, below] = [a, b].map((c) => c.id.slice(0, c.id.indexOf("/")));
+  return above !== below && [above, below].some((id) => model.scopes.get(id)?.kind === "popup");
+}
+
+/** WCAG 2.5.8's spacing test at a finger's size, and no overlap. */
+export function targetSpacing(side: TouchSide, min: number): CustomRule {
+  return rule(
+    "touch.target-spacing",
+    `A finger that aims at one control should not land on the next. The test is WCAG 2.5.8's circle around each small target, at ${min} px (O12, 2026-12-20).`,
+    `No control overlaps another it does not hold, and one under ${min} px has a circle ${min} px across to itself. A popup may lie over what is outside it`,
+    (model) => {
+      // what cannot be pressed crowds nothing
+      const pressed = side.controls.filter((c) => c.reached);
+      return pressed.map((a): CustomResult => {
+        const faults = pressed
+          .filter((b) => b !== a && !a.inside.includes(b.id) && !b.inside.includes(a.id))
+          .filter((b) => !layered(a, b, model))
+          .map((b) => crowded(a, b, min))
+          .filter((fault) => fault !== undefined);
+        return {
+          ok     : faults.length === 0,
+          subject: a.id,
+          message: faults[0] ?? "has room around it",
+          tier   : "snapshot",
+        };
+      });
+    }
+  );
 }
