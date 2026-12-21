@@ -3,6 +3,7 @@ import { UIBase, type CommandSheet, type ContextLike } from "path.ux";
 import { COMMAND_GROUPS, COMMAND_LOOKS } from "../../core/commands";
 import { MAX_PINS, type UserSettings } from "../../core/settings";
 import { ToolPaths } from "../../core/toolpaths";
+import { PhoneScopes } from "./opener";
 import { openBottomPopup, type BottomPopup } from "./bottom_popup";
 
 /** What the lists read of the app: the user's pins, the undo stack, and a place for a notice. */
@@ -67,7 +68,7 @@ export function makeCommandList(host: UIBase): CommandSheet {
 /** Opens every command the menu bar holds, by group, under the top bar `host`. */
 export function openCommands(host: UIBase): BottomPopup | undefined {
   const top = () => host.getDefault("CommandsTop") as number;
-  const list = openBottomPopup(host, "Commands", top, true);
+  const list = openBottomPopup(host, PhoneScopes.COMMANDS, "Commands", top, true);
   if (!list) {
     return undefined;
   }

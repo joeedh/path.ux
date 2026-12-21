@@ -303,7 +303,7 @@ Status: **done 2026-12-20** (log entry M26).
 
 ### Step 6. Tag the openers
 
-Status: todo (O8 decided)
+Status: **done 2026-12-20** (log entry M27).
 
 - Give each callback control listed under "What exists today" a meta tag, using the form the menu
   bar's openers already have (`menu/open:menu.Edit` in paint.sizes.txt) if it fits a control that

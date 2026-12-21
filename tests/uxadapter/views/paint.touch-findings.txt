@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 93, unverified 69, waived 12, proved 107, observed 116
+# distinct findings by status: violated 39, unverified 73, waived 12, proved 155, observed 120
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -13,99 +13,54 @@
 # s10 shape mode, Properties sheet
 # s11 shape mode, Properties sheet, Document tab
 # s12 shape mode, Layers sheet
-# s13 shape mode, Layers sheet closed
-# s14 shape mode, Commands open
-# s15 shape mode, question before New
-# s16 shape mode, everything closed again
-# s17 paint mode, at 360x640
-# s18 shape mode, at 360x640
-# s19 shape selected, at 360x640
-# s20 shape selected, More open, at 360x640
-# s21 shape selected, picker open, at 360x640
-# s22 paint mode, picker open, at 360x640
-# s23 paint mode, Properties sheet, at 360x640
-# s24 paint mode, Properties sheet, blur brush, at 360x640
-# s25 shape selected, Properties sheet, at 360x640
-# s26 shape mode, Properties sheet, at 360x640
-# s27 shape mode, Properties sheet, Document tab, at 360x640
-# s28 shape mode, Layers sheet, at 360x640
-# s29 shape mode, Layers sheet closed, at 360x640
-# s30 shape mode, Commands open, at 360x640
-# s31 shape mode, question before New, at 360x640
-# s32 shape mode, everything closed again, at 360x640
+# s13 shape mode, Layers sheet, Add open
+# s14 shape mode, Layers sheet, More open
+# s15 shape mode, Layers sheet closed
+# s16 shape mode, Commands open
+# s17 shape mode, question before New
+# s18 shape mode, everything closed again
+# s19 paint mode, at 360x640
+# s20 shape mode, at 360x640
+# s21 shape selected, at 360x640
+# s22 shape selected, More open, at 360x640
+# s23 shape selected, picker open, at 360x640
+# s24 paint mode, picker open, at 360x640
+# s25 paint mode, Properties sheet, at 360x640
+# s26 paint mode, Properties sheet, blur brush, at 360x640
+# s27 shape selected, Properties sheet, at 360x640
+# s28 shape mode, Properties sheet, at 360x640
+# s29 shape mode, Properties sheet, Document tab, at 360x640
+# s30 shape mode, Layers sheet, at 360x640
+# s31 shape mode, Layers sheet, Add open, at 360x640
+# s32 shape mode, Layers sheet, More open, at 360x640
+# s33 shape mode, Layers sheet closed, at 360x640
+# s34 shape mode, Commands open, at 360x640
+# s35 shape mode, question before New, at 360x640
+# s36 shape mode, everything closed again, at 360x640
 
 ## violated
-Selection.selectAll.route@paint_canvas | shape.select_all() | needs a route from paint_canvas by hotkey or menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-Selection.selectAll.route@paint_layers | shape.select_all() | needs a route from paint_layers by hotkey or menu or button; has none, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-Selection.selectNone.route@paint_canvas | shape.select_none() | needs a route from paint_canvas by hotkey or menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-Selection.selectNone.route@paint_layers | shape.select_none() | needs a route from paint_layers by hotkey or menu or button; has none, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | app.save() | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | app.save_as() | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | brush.add() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | brush.delete() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.add(type='RASTER') | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.add(type='VECTOR') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.clear() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.delete() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.duplicate() | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.move(dir=-1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | layer.move(dir=1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | paint.discard_and_new() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | paint.export_png() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | paint.keep_unsaved() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | paint.new() | needs a route by menu or button; has none, and 1 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | paint.open() | needs a route by menu or button; has none, and 2 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.copy() | needs a route by menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.cut() | needs a route by menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.paste() | needs a route by menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.select_all() | needs a route by menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.select_none() | needs a route by menu or button; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has none, and 3 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has none, and 3 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has none, and 3 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has none, and 3 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | view.actual_size() | needs a route by menu or button; has none, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | view.fit() | needs a route by menu or button; has none, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | view.zoom(dir=-1) | needs a route by menu or button; has none, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | view.zoom(dir=1) | needs a route by menu or button; has none, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fire with touch input | given: profile:touch, handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.select-all-key | Selection.selectAll | editors share no kind of route: paint_canvas: no route; paint_layers: no route | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.select-none-key | Selection.selectNone | editors share no kind of route: paint_canvas: no route; paint_layers: no route | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fire with touch input | given: profile:touch, handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush | in: s08
-paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Add a layer above the active one" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), paint_phone_commands/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR') | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes" | shown by paint_phone_commands/cmd:shape.copy(), paint_phone_commands/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Move the active layer up or down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), paint_phone_commands/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_commands/cmd:shape.order(dir=-1), paint_phone_commands/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Zoom the view in or out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), paint_phone_commands/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes" | shown by paint_phone_shape_more/cmd:shape.copy(), paint_phone_shape_more/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), paint_phone_shape_more/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.copy() | needs a route by menu; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.cut() | needs a route by menu; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.delete() | needs a route by menu; has button where tools.mode = SHAPE and doc.selection is not empty, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.duplicate() | needs a route by menu; has button where tools.mode = SHAPE and doc.selection is not empty, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.order(dir=-1) | needs a route by menu; has button where tools.mode = SHAPE and doc.selection is not empty, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.order(dir=1) | needs a route by menu; has button where tools.mode = SHAPE and doc.selection is not empty, and 3 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.paste() | needs a route by menu; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.select_all() | needs a route by menu; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.shape-commands-in-menus | shape.select_none() | needs a route by menu; has none, and 4 route(s) that never work with touch input | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.target-size | paint_layers/cmd:layer.duplicate() | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_layers/cmd:layer.move(dir=-1) | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 28 pixels on its shorter side, and needs 44 | in: all
+paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Add a layer above the active one" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), paint_phone_commands/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR') | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes" | shown by paint_phone_commands/cmd:shape.copy(), paint_phone_commands/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Move the active layer up or down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), paint_phone_commands/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_commands/cmd:shape.order(dir=-1), paint_phone_commands/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Zoom the view in or out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), paint_phone_commands/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes" | shown by paint_phone_shape_more/cmd:shape.copy(), paint_phone_shape_more/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), paint_phone_shape_more/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.target-size | paint_phone_context_row/prop:tools.brushes[n].color | is 40 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_phone_context_row/prop:tools.fill | is 40 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_phone_context_row/prop:tools.stroke | is 40 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_phone_context_row/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_phone_context_row/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_phone_picker/prop:tools.mode == 0 | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_phone_picker/prop:tools.mode == 1 | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_phone_picker/prop:tools.shapeTool == 0 | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_phone_picker/prop:tools.shapeTool == 1 | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_phone_picker/prop:tools.shapeTool == 2 | is 28 pixels on its shorter side, and needs 44 | in: all
-paint.target-size | paint_phone_picker/prop:tools.shapeTool == 3 | is 28 pixels on its shorter side, and needs 44 | in: all
+paint.target-size | paint_phone_layer_add/cmd:layer.add(type='RASTER') | is 25 pixels on its shorter side, and needs 44 | in: all
+paint.target-size | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | is 25 pixels on its shorter side, and needs 44 | in: all
+paint.target-size | paint_phone_layer_more/cmd:layer.clear() | is 25 pixels on its shorter side, and needs 44 | in: all
+paint.target-size | paint_phone_layer_more/cmd:layer.delete() | is 25 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/cmd:brush.add() | is 28 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/cmd:brush.delete() | is 28 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/cmd:shape.order(dir=-1) | is 28 pixels on its shorter side, and needs 44 | in: all
@@ -123,255 +78,306 @@ paint.target-size | paint_properties/prop:tools.fill | is 32 pixels on its short
 paint.target-size | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: all
-well-formed | paint_layers | no declared control opens this popup, so nothing in it can be reached | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-well-formed | paint_phone_commands | no declared control opens this popup, so nothing in it can be reached | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-well-formed | paint_phone_picker | no declared control opens this popup, so nothing in it can be reached | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-well-formed | paint_phone_shape_more | no declared control opens this popup, so nothing in it can be reached | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-well-formed | paint_properties | no declared control opens this popup, so nothing in it can be reached | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
 
 ## unverified
-house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s13 s14 s15 s16
-house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | never compared with layer.move(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s13 s14 s15 s16
-house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | never compared with layer.move(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:app.redo() | never compared with app.redo(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:app.save() | never compared with app.save(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:app.save_as() | never compared with app.save_as(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:app.undo() | never compared with app.undo(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='RASTER') | never compared with layer.add(type='RASTER'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='VECTOR') | never compared with layer.add(type='VECTOR'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.clear() | never compared with layer.clear(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.delete() | never compared with layer.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=-1) | never compared with layer.move(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=1) | never compared with layer.move(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:paint.export_png() | never compared with paint.export_png(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:paint.new() | never compared with paint.new(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:paint.open() | never compared with paint.open(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.copy() | never compared with shape.copy(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.cut() | never compared with shape.cut(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.paste() | never compared with shape.paste(): the app has asked whether shape.paste() may run and has no answer yet | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.select_all() | never compared with shape.select_all(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:shape.select_none() | never compared with shape.select_none(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:view.actual_size() | never compared with view.actual_size(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:view.fit() | never compared with view.fit(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=-1) | never compared with view.zoom(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=1) | never compared with view.zoom(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16
-house.controls-follow-commands | paint_phone_context_row/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_context_row/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_context_row/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_context_row/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_question/cmd:paint.discard_and_new() | never compared with paint.discard_and_new(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s16
-house.controls-follow-commands | paint_phone_question/cmd:paint.keep_unsaved() | never compared with paint.keep_unsaved(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.copy() | never compared with shape.copy(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.cut() | never compared with shape.cut(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s15 s16 s17 s18
+house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | never compared with layer.move(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s15 s16 s17 s18
+house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | never compared with layer.move(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:app.redo() | never compared with app.redo(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:app.save() | never compared with app.save(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:app.save_as() | never compared with app.save_as(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:app.undo() | never compared with app.undo(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='RASTER') | never compared with layer.add(type='RASTER'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='VECTOR') | never compared with layer.add(type='VECTOR'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.clear() | never compared with layer.clear(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.delete() | never compared with layer.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=-1) | never compared with layer.move(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=1) | never compared with layer.move(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:paint.export_png() | never compared with paint.export_png(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:paint.new() | never compared with paint.new(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:paint.open() | never compared with paint.open(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.copy() | never compared with shape.copy(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.cut() | never compared with shape.cut(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.paste() | never compared with shape.paste(): the app has asked whether shape.paste() may run and has no answer yet | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.select_all() | never compared with shape.select_all(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:shape.select_none() | never compared with shape.select_none(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:view.actual_size() | never compared with view.actual_size(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:view.fit() | never compared with view.fit(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=-1) | never compared with view.zoom(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=1) | never compared with view.zoom(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_context_row/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_context_row/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_context_row/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_context_row/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_layer_add/cmd:layer.add(type='RASTER') | never compared with layer.add(type='RASTER'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | never compared with layer.add(type='VECTOR'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_layer_more/cmd:layer.clear() | never compared with layer.clear(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_layer_more/cmd:layer.delete() | never compared with layer.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_question/cmd:paint.discard_and_new() | never compared with paint.discard_and_new(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s18
+house.controls-follow-commands | paint_phone_question/cmd:paint.keep_unsaved() | never compared with paint.keep_unsaved(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.copy() | never compared with shape.copy(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.cut() | never compared with shape.cut(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.delete() | never compared with shape.delete(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.duplicate() | never compared with shape.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.paste() | never compared with shape.paste(): the app has asked whether shape.paste() may run and has no answer yet | in: s04
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.select_all() | never compared with shape.select_all(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.select_none() | never compared with shape.select_none(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dx=-1) | never compared with shape.translate(dx=-1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dx=1) | never compared with shape.translate(dx=1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dy=-1) | never compared with shape.translate(dy=-1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dy=1) | never compared with shape.translate(dy=1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_properties/cmd:brush.add() | never compared with brush.add(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_properties/cmd:brush.delete() | never compared with brush.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.shape: boxing --release--> idle | the row runs shape.select, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.shape: moving --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.select, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.surfaces-declared | paint_canvas/surface:view | 4 pointer handler(s) here are code the model cannot read | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.brush-kept-by-paint-mode | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.new-keeps-unsaved-work | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.quiet-press.away | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.quiet-press.start | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.refusal-clears | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.tool-kept-by-shape-mode | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-trace.declared-writes | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-trace.quiet-refusal | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-trace.restoring-rows | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.paste() | never compared with shape.paste(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.select_all() | never compared with shape.select_all(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.select_none() | never compared with shape.select_none(): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dx=-1) | never compared with shape.translate(dx=-1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dx=1) | never compared with shape.translate(dx=1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dy=-1) | never compared with shape.translate(dy=-1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dy=1) | never compared with shape.translate(dy=1): the snapshot does not show the control | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_properties/cmd:brush.add() | never compared with brush.add(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_properties/cmd:brush.delete() | never compared with brush.delete(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | never compared with shape.order(dir=-1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | never compared with shape.order(dir=1): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.shape: boxing --release--> idle | the row runs shape.select, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.shape: moving --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.select, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.machines-sound | canvas.shape: picking --release--> idle | the row runs shape.translate, whose availability is decided in opaque code | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.surfaces-declared | paint_canvas/surface:view | 4 pointer handler(s) here are code the model cannot read | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.brush-kept-by-paint-mode | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.new-keeps-unsaved-work | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.quiet-press.away | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.quiet-press.start | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.refusal-clears | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.tool-kept-by-shape-mode | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+trace.declared-writes | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+trace.quiet-refusal | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+trace.restoring-rows | trace | a rule over recorded inputs is tested only when a trace is supplied | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 
 ## waived
-house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture; waived: A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say. | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; waived: The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change. | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 
 ## proved
-house.every-command-is-visible | app.redo() | reachable by button | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | app.undo() | reachable by button | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.delete() | reachable by button where tools.mode = SHAPE and doc.selection is not empty | given: present:paint_phone_context_row/cmd:shape.delete() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.duplicate() | reachable by button where tools.mode = SHAPE and doc.selection is not empty | given: present:paint_phone_context_row/cmd:shape.duplicate() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.order(dir=-1) | reachable by button where tools.mode = SHAPE and doc.selection is not empty | given: present:paint_phone_context_row/cmd:shape.order(dir=-1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.every-command-is-visible | shape.order(dir=1) | reachable by button where tools.mode = SHAPE and doc.selection is not empty | given: present:paint_phone_context_row/cmd:shape.order(dir=1) | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.press-covered | paint_canvas/surface:view | every press has a declared row | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.unique-keys | nodes | 98 node keys are unique within their scopes | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_layers tooltip "Copy the active layer above itself" | shown by paint_layers/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Actual Size" | shown by paint_phone_commands/cmd:view.actual_size(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "All" | shown by paint_phone_commands/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Clear Layer" | shown by paint_phone_commands/cmd:layer.clear(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Copy" | shown by paint_phone_commands/cmd:shape.copy(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Cut" | shown by paint_phone_commands/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Delete Layer" | shown by paint_phone_commands/cmd:layer.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Delete" | shown by paint_phone_commands/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Duplicate Layer" | shown by paint_phone_commands/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Duplicate" | shown by paint_phone_commands/cmd:shape.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Export PNG" | shown by paint_phone_commands/cmd:paint.export_png(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Fit" | shown by paint_phone_commands/cmd:view.fit(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Lower Shapes" | shown by paint_phone_commands/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Move Layer Down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Move Layer Up" | shown by paint_phone_commands/cmd:layer.move(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "New Raster Layer" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "New Vector Layer" | shown by paint_phone_commands/cmd:layer.add(type='VECTOR'), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "New" | shown by paint_phone_commands/cmd:paint.new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "None" | shown by paint_phone_commands/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Open" | shown by paint_phone_commands/cmd:paint.open(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Paste" | shown by paint_phone_commands/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Raise Shapes" | shown by paint_phone_commands/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Redo" | shown by paint_phone_commands/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Save As" | shown by paint_phone_commands/cmd:app.save_as(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Save" | shown by paint_phone_commands/cmd:app.save(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Undo" | shown by paint_phone_commands/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Zoom In" | shown by paint_phone_commands/cmd:view.zoom(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands label "Zoom Out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Ask for a file and save to it" | shown by paint_phone_commands/cmd:app.save_as(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Copy the active layer above itself" | shown by paint_phone_commands/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes and delete them" | shown by paint_phone_commands/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Delete the active layer" | shown by paint_phone_commands/cmd:layer.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Delete the selected shapes" | shown by paint_phone_commands/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Deselect every shape" | shown by paint_phone_commands/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Erase everything on the active layer" | shown by paint_phone_commands/cmd:layer.clear(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Fit the whole picture in the view" | shown by paint_phone_commands/cmd:view.fit(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Make the last change taken back again" | shown by paint_phone_commands/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Open a file, asking first if the open picture has unsaved changes" | shown by paint_phone_commands/cmd:paint.open(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Paste shapes from the clipboard" | shown by paint_phone_commands/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Save the visible layers as a PNG image" | shown by paint_phone_commands/cmd:paint.export_png(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Save to the file this document came from, or ask for one" | shown by paint_phone_commands/cmd:app.save(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Select every shape of the active layer" | shown by paint_phone_commands/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Show the picture at 100%" | shown by paint_phone_commands/cmd:view.actual_size(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Start a new picture, asking first if the open one has unsaved changes" | shown by paint_phone_commands/cmd:paint.new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_commands tooltip "Take back the last change" | shown by paint_phone_commands/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_context_row tooltip "Copy the selected shapes" | shown by paint_phone_context_row/cmd:shape.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_context_row tooltip "Delete the selected shapes" | shown by paint_phone_context_row/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_context_row tooltip "Lower the selected shapes one place" | shown by paint_phone_context_row/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_context_row tooltip "Raise the selected shapes one place" | shown by paint_phone_context_row/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_main_bar tooltip "Make the last change taken back again" | shown by paint_phone_main_bar/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_main_bar tooltip "Take back the last change" | shown by paint_phone_main_bar/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_question label "Cancel" | shown by paint_phone_question/cmd:paint.keep_unsaved(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_question label "Discard and start" | shown by paint_phone_question/cmd:paint.discard_and_new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_question tooltip "Keep the picture and its unsaved changes" | shown by paint_phone_question/cmd:paint.keep_unsaved(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_question tooltip "Throw away the unsaved changes and start a new picture" | shown by paint_phone_question/cmd:paint.discard_and_new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Copy" | shown by paint_phone_shape_more/cmd:shape.copy(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Cut" | shown by paint_phone_shape_more/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Delete" | shown by paint_phone_shape_more/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Duplicate" | shown by paint_phone_shape_more/cmd:shape.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Lower Shapes" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Paste" | shown by paint_phone_shape_more/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Raise Shapes" | shown by paint_phone_shape_more/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Select All" | shown by paint_phone_shape_more/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more label "Select None" | shown by paint_phone_shape_more/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes and delete them" | shown by paint_phone_shape_more/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Delete the selected shapes" | shown by paint_phone_shape_more/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Deselect every shape" | shown by paint_phone_shape_more/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes down by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dy=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes left by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dx=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes right by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dx=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes up by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dy=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Paste shapes from the clipboard" | shown by paint_phone_shape_more/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_phone_shape_more tooltip "Select every shape of the active layer" | shown by paint_phone_shape_more/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties label "Delete" | shown by paint_properties/cmd:brush.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties label "Lower" | shown by paint_properties/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties label "New" | shown by paint_properties/cmd:brush.add(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties label "Raise" | shown by paint_properties/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties tooltip "Add a brush and make it the active one" | shown by paint_properties/cmd:brush.add(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties tooltip "Delete the active brush" | shown by paint_properties/cmd:brush.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties tooltip "Lower the selected shapes one place" | shown by paint_properties/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.distinct-names | paint_properties tooltip "Raise the selected shapes one place" | shown by paint_properties/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.copy() | shape.copy() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.cut() | shape.cut() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.delete() | shape.delete() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.duplicate() | shape.duplicate() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.order(dir=-1) | shape.order(dir=-1) | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.order(dir=1) | shape.order(dir=1) | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.paint-mode-hides-shape-edits:shape.select_all() | shape.select_all() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.removals-undoable | brush.delete() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.removals-undoable | layer.clear() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.removals-undoable | layer.delete() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.removals-undoable | shape.cut() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-paint.removals-undoable | shape.delete() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-protocol:Selection@paint_layers | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-protocol:Selection@paint_layers | doc.activeShape | active is bound to doc.activeShape: ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-protocol:Selection@paint_layers | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+Selection.selectAll.route@paint_canvas | shape.select_all() | reachable from paint_canvas by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+Selection.selectAll.route@paint_layers | shape.select_all() | reachable from paint_layers by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+Selection.selectNone.route@paint_canvas | shape.select_none() | reachable from paint_canvas by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+Selection.selectNone.route@paint_layers | shape.select_none() | reachable from paint_layers by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | app.redo() | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | app.save() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | app.save_as() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | app.undo() | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | brush.add() | reachable by button where tools.mode = PAINT | given: present:paint_properties/cmd:brush.add() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | brush.delete() | reachable by button where tools.mode = PAINT | given: present:paint_properties/cmd:brush.delete() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.add(type='RASTER') | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.add(type='VECTOR') | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.clear() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.delete() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.duplicate() | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.move(dir=-1) | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | layer.move(dir=1) | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | paint.discard_and_new() | reachable by button | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | paint.export_png() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | paint.keep_unsaved() | reachable by button | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | paint.new() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | paint.open() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.copy() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.cut() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.delete() | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.duplicate() | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.order(dir=-1) | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), button where tools.mode = SHAPE and doc.activeShape is not empty, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.order(dir=1) | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), button where tools.mode = SHAPE and doc.activeShape is not empty, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.paste() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.select_all() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.select_none() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.translate(dx=-1) | reachable by button where (tools.mode = SHAPE and doc.selection is not empty) | given: present:paint_phone_context_row/opens:paint_phone_shape_more | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.translate(dx=1) | reachable by button where (tools.mode = SHAPE and doc.selection is not empty) | given: present:paint_phone_context_row/opens:paint_phone_shape_more | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.translate(dy=-1) | reachable by button where (tools.mode = SHAPE and doc.selection is not empty) | given: present:paint_phone_context_row/opens:paint_phone_shape_more | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | shape.translate(dy=1) | reachable by button where (tools.mode = SHAPE and doc.selection is not empty) | given: present:paint_phone_context_row/opens:paint_phone_shape_more | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | view.actual_size() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | view.fit() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | view.zoom(dir=-1) | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | view.zoom(dir=1) | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.press-covered | paint_canvas/surface:view | every press has a declared row | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.select-all-key | Selection.selectAll | 2 editor(s) all offer it by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.select-none-key | Selection.selectNone | 2 editor(s) all offer it by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.unique-keys | nodes | 116 node keys are unique within their scopes | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_layers tooltip "Copy the active layer above itself" | shown by paint_layers/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Actual Size" | shown by paint_phone_commands/cmd:view.actual_size(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "All" | shown by paint_phone_commands/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Clear Layer" | shown by paint_phone_commands/cmd:layer.clear(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Copy" | shown by paint_phone_commands/cmd:shape.copy(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Cut" | shown by paint_phone_commands/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Delete Layer" | shown by paint_phone_commands/cmd:layer.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Delete" | shown by paint_phone_commands/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Duplicate Layer" | shown by paint_phone_commands/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Duplicate" | shown by paint_phone_commands/cmd:shape.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Export PNG" | shown by paint_phone_commands/cmd:paint.export_png(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Fit" | shown by paint_phone_commands/cmd:view.fit(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Lower Shapes" | shown by paint_phone_commands/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Move Layer Down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Move Layer Up" | shown by paint_phone_commands/cmd:layer.move(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "New Raster Layer" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "New Vector Layer" | shown by paint_phone_commands/cmd:layer.add(type='VECTOR'), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "New" | shown by paint_phone_commands/cmd:paint.new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "None" | shown by paint_phone_commands/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Open" | shown by paint_phone_commands/cmd:paint.open(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Paste" | shown by paint_phone_commands/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Raise Shapes" | shown by paint_phone_commands/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Redo" | shown by paint_phone_commands/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Save As" | shown by paint_phone_commands/cmd:app.save_as(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Save" | shown by paint_phone_commands/cmd:app.save(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Undo" | shown by paint_phone_commands/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Zoom In" | shown by paint_phone_commands/cmd:view.zoom(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Zoom Out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Ask for a file and save to it" | shown by paint_phone_commands/cmd:app.save_as(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Copy the active layer above itself" | shown by paint_phone_commands/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes and delete them" | shown by paint_phone_commands/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Delete the active layer" | shown by paint_phone_commands/cmd:layer.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Delete the selected shapes" | shown by paint_phone_commands/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Deselect every shape" | shown by paint_phone_commands/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Erase everything on the active layer" | shown by paint_phone_commands/cmd:layer.clear(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Fit the whole picture in the view" | shown by paint_phone_commands/cmd:view.fit(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Make the last change taken back again" | shown by paint_phone_commands/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Open a file, asking first if the open picture has unsaved changes" | shown by paint_phone_commands/cmd:paint.open(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Paste shapes from the clipboard" | shown by paint_phone_commands/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Save the visible layers as a PNG image" | shown by paint_phone_commands/cmd:paint.export_png(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Save to the file this document came from, or ask for one" | shown by paint_phone_commands/cmd:app.save(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Select every shape of the active layer" | shown by paint_phone_commands/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Show the picture at 100%" | shown by paint_phone_commands/cmd:view.actual_size(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Start a new picture, asking first if the open one has unsaved changes" | shown by paint_phone_commands/cmd:paint.new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Take back the last change" | shown by paint_phone_commands/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_context_row tooltip "Copy the selected shapes" | shown by paint_phone_context_row/cmd:shape.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_context_row tooltip "Delete the selected shapes" | shown by paint_phone_context_row/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_context_row tooltip "Lower the selected shapes one place" | shown by paint_phone_context_row/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_context_row tooltip "Raise the selected shapes one place" | shown by paint_phone_context_row/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_layer_add label "Raster" | shown by paint_phone_layer_add/cmd:layer.add(type='RASTER'), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_layer_add label "Vector" | shown by paint_phone_layer_add/cmd:layer.add(type='VECTOR'), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_layer_more label "Clear" | shown by paint_phone_layer_more/cmd:layer.clear(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_layer_more label "Delete" | shown by paint_phone_layer_more/cmd:layer.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_main_bar tooltip "Make the last change taken back again" | shown by paint_phone_main_bar/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_main_bar tooltip "Take back the last change" | shown by paint_phone_main_bar/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_question label "Cancel" | shown by paint_phone_question/cmd:paint.keep_unsaved(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_question label "Discard and start" | shown by paint_phone_question/cmd:paint.discard_and_new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_question tooltip "Keep the picture and its unsaved changes" | shown by paint_phone_question/cmd:paint.keep_unsaved(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_question tooltip "Throw away the unsaved changes and start a new picture" | shown by paint_phone_question/cmd:paint.discard_and_new(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Copy" | shown by paint_phone_shape_more/cmd:shape.copy(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Cut" | shown by paint_phone_shape_more/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Delete" | shown by paint_phone_shape_more/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Duplicate" | shown by paint_phone_shape_more/cmd:shape.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Lower Shapes" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Paste" | shown by paint_phone_shape_more/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Raise Shapes" | shown by paint_phone_shape_more/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Select All" | shown by paint_phone_shape_more/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more label "Select None" | shown by paint_phone_shape_more/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes and delete them" | shown by paint_phone_shape_more/cmd:shape.cut(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Delete the selected shapes" | shown by paint_phone_shape_more/cmd:shape.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Deselect every shape" | shown by paint_phone_shape_more/cmd:shape.select_none(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes down by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dy=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes left by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dx=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes right by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dx=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes up by 1 pixel" | shown by paint_phone_shape_more/cmd:shape.translate(dy=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Paste shapes from the clipboard" | shown by paint_phone_shape_more/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_shape_more tooltip "Select every shape of the active layer" | shown by paint_phone_shape_more/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties label "Delete" | shown by paint_properties/cmd:brush.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties label "Lower" | shown by paint_properties/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties label "New" | shown by paint_properties/cmd:brush.add(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties label "Raise" | shown by paint_properties/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties tooltip "Add a brush and make it the active one" | shown by paint_properties/cmd:brush.add(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties tooltip "Delete the active brush" | shown by paint_properties/cmd:brush.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties tooltip "Lower the selected shapes one place" | shown by paint_properties/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_properties tooltip "Raise the selected shapes one place" | shown by paint_properties/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.copy() | shape.copy() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.cut() | shape.cut() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.delete() | shape.delete() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.duplicate() | shape.duplicate() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.order(dir=-1) | shape.order(dir=-1) | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.order(dir=1) | shape.order(dir=1) | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.paint-mode-hides-shape-edits:shape.select_all() | shape.select_all() | disabled whenever tools.mode = PAINT | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.removals-undoable | brush.delete() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.removals-undoable | layer.clear() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.removals-undoable | layer.delete() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.removals-undoable | shape.cut() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.removals-undoable | shape.delete() | undoable is true | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.copy() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.cut() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.delete() | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.duplicate() | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.order(dir=-1) | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), button where tools.mode = SHAPE and doc.activeShape is not empty, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.order(dir=1) | reachable by button where tools.mode = SHAPE and doc.selection is not empty, menu where (tools.mode = SHAPE and doc.selection is not empty), button where tools.mode = SHAPE and doc.activeShape is not empty, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.paste() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.select_all() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.shape-commands-in-menus | shape.select_none() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+protocol:Selection@paint_layers | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+protocol:Selection@paint_layers | doc.activeShape | active is bound to doc.activeShape: ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+protocol:Selection@paint_layers | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 
 ## observed
-Selection.active-is-selected@paint_canvas | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-Selection.active-is-selected@paint_layers | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-Selection.items-exist@paint_canvas | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-Selection.items-exist@paint_layers | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-conformance.presence | presence | each control's presence matched its condition, 12 time(s) | in: s01 s02 s03 s04 s13 s14 s15 s16
-conformance.presence | presence | each control's presence matched its condition, 17 time(s) | in: s05 s06
-conformance.presence | presence | each control's presence matched its condition, 20 time(s) | in: s12
-conformance.presence | presence | each control's presence matched its condition, 23 time(s) | in: s11
-conformance.presence | presence | each control's presence matched its condition, 39 time(s) | in: s07 s08 s09 s10
-has-a-brush | tools.brushes is not empty | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | drawn enabled as layer.duplicate() may run, in 1 recorded state | in: s12
-house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | drawn enabled as layer.move(dir=-1) may run, in 1 recorded state | in: s12
-house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | drawn disabled as layer.move(dir=1) refuses, in 1 recorded state | in: s12
-house.controls-follow-commands | paint_phone_commands/cmd:app.redo() | drawn disabled as app.redo() refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:app.save() | drawn enabled as app.save() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:app.save_as() | drawn enabled as app.save_as() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.clear() | drawn enabled as layer.clear() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.delete() | drawn enabled as layer.delete() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.duplicate() | drawn enabled as layer.duplicate() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=-1) | drawn enabled as layer.move(dir=-1) may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=1) | drawn disabled as layer.move(dir=1) refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:paint.export_png() | drawn enabled as paint.export_png() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:paint.new() | drawn enabled as paint.new() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:paint.open() | drawn enabled as paint.open() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.copy() | drawn disabled as shape.copy() refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.cut() | drawn disabled as shape.cut() refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.delete() | drawn disabled as shape.delete() refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.duplicate() | drawn disabled as shape.duplicate() refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=-1) | drawn disabled as shape.order(dir=-1) refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=1) | drawn disabled as shape.order(dir=1) refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.select_all() | drawn enabled as shape.select_all() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:shape.select_none() | drawn disabled as shape.select_none() refuses, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:view.actual_size() | drawn enabled as view.actual_size() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:view.fit() | drawn enabled as view.fit() may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=-1) | drawn enabled as view.zoom(dir=-1) may run, in 1 recorded state | in: s14
-house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=1) | drawn enabled as view.zoom(dir=1) may run, in 1 recorded state | in: s14
+Selection.active-is-selected@paint_canvas | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+Selection.active-is-selected@paint_layers | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+Selection.items-exist@paint_canvas | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+Selection.items-exist@paint_layers | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+conformance.presence | presence | each control's presence matched its condition, 13 time(s) | in: s01 s02 s03 s04 s15 s16 s17 s18
+conformance.presence | presence | each control's presence matched its condition, 18 time(s) | in: s05 s06
+conformance.presence | presence | each control's presence matched its condition, 21 time(s) | in: s12 s13 s14
+conformance.presence | presence | each control's presence matched its condition, 24 time(s) | in: s11
+conformance.presence | presence | each control's presence matched its condition, 40 time(s) | in: s07 s08 s09 s10
+has-a-brush | tools.brushes is not empty | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | drawn enabled as layer.duplicate() may run, in 1 recorded state | in: s12 s13 s14
+house.controls-follow-commands | paint_layers/cmd:layer.move(dir=-1) | drawn enabled as layer.move(dir=-1) may run, in 1 recorded state | in: s12 s13 s14
+house.controls-follow-commands | paint_layers/cmd:layer.move(dir=1) | drawn disabled as layer.move(dir=1) refuses, in 1 recorded state | in: s12 s13 s14
+house.controls-follow-commands | paint_phone_commands/cmd:app.redo() | drawn disabled as app.redo() refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:app.save() | drawn enabled as app.save() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:app.save_as() | drawn enabled as app.save_as() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.clear() | drawn enabled as layer.clear() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.delete() | drawn enabled as layer.delete() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.duplicate() | drawn enabled as layer.duplicate() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=-1) | drawn enabled as layer.move(dir=-1) may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:layer.move(dir=1) | drawn disabled as layer.move(dir=1) refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:paint.export_png() | drawn enabled as paint.export_png() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:paint.new() | drawn enabled as paint.new() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:paint.open() | drawn enabled as paint.open() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.copy() | drawn disabled as shape.copy() refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.cut() | drawn disabled as shape.cut() refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.delete() | drawn disabled as shape.delete() refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.duplicate() | drawn disabled as shape.duplicate() refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=-1) | drawn disabled as shape.order(dir=-1) refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.order(dir=1) | drawn disabled as shape.order(dir=1) refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.select_all() | drawn enabled as shape.select_all() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:shape.select_none() | drawn disabled as shape.select_none() refuses, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:view.actual_size() | drawn enabled as view.actual_size() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:view.fit() | drawn enabled as view.fit() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=-1) | drawn enabled as view.zoom(dir=-1) may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:view.zoom(dir=1) | drawn enabled as view.zoom(dir=1) may run, in 1 recorded state | in: s16
 house.controls-follow-commands | paint_phone_context_row/cmd:shape.delete() | drawn enabled as shape.delete() may run, in 1 recorded state | in: s03 s04 s05 s09
 house.controls-follow-commands | paint_phone_context_row/cmd:shape.duplicate() | drawn enabled as shape.duplicate() may run, in 1 recorded state | in: s03 s04 s05 s09
 house.controls-follow-commands | paint_phone_context_row/cmd:shape.order(dir=-1) | drawn disabled as shape.order(dir=-1) refuses, in 1 recorded state | in: s03 s04 s05 s09
 house.controls-follow-commands | paint_phone_context_row/cmd:shape.order(dir=1) | drawn disabled as shape.order(dir=1) refuses, in 1 recorded state | in: s03 s04 s05 s09
-house.controls-follow-commands | paint_phone_main_bar/cmd:app.redo() | drawn disabled as app.redo() refuses, in 1 recorded state | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+house.controls-follow-commands | paint_phone_layer_add/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | in: s13
+house.controls-follow-commands | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | in: s13
+house.controls-follow-commands | paint_phone_layer_more/cmd:layer.clear() | drawn enabled as layer.clear() may run, in 1 recorded state | in: s14
+house.controls-follow-commands | paint_phone_layer_more/cmd:layer.delete() | drawn enabled as layer.delete() may run, in 1 recorded state | in: s14
+house.controls-follow-commands | paint_phone_main_bar/cmd:app.redo() | drawn disabled as app.redo() refuses, in 1 recorded state | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.controls-follow-commands | paint_phone_main_bar/cmd:app.undo() | drawn disabled as app.undo() refuses, in 1 recorded state | in: s01 s02
-house.controls-follow-commands | paint_phone_main_bar/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | in: s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.controls-follow-commands | paint_phone_question/cmd:paint.discard_and_new() | drawn enabled as paint.discard_and_new() may run, in 1 recorded state | in: s15
-house.controls-follow-commands | paint_phone_question/cmd:paint.keep_unsaved() | drawn enabled as paint.keep_unsaved() may run, in 1 recorded state | in: s15
+house.controls-follow-commands | paint_phone_main_bar/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | in: s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.controls-follow-commands | paint_phone_question/cmd:paint.discard_and_new() | drawn enabled as paint.discard_and_new() may run, in 1 recorded state | in: s17
+house.controls-follow-commands | paint_phone_question/cmd:paint.keep_unsaved() | drawn enabled as paint.keep_unsaved() may run, in 1 recorded state | in: s17
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.copy() | drawn enabled as shape.copy() may run, in 1 recorded state | in: s04
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.cut() | drawn enabled as shape.cut() may run, in 1 recorded state | in: s04
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.delete() | drawn enabled as shape.delete() may run, in 1 recorded state | in: s04
@@ -388,65 +394,66 @@ house.controls-follow-commands | paint_properties/cmd:brush.add() | drawn enable
 house.controls-follow-commands | paint_properties/cmd:brush.delete() | drawn enabled as brush.delete() may run, in 1 recorded state | in: s07 s08
 house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | drawn disabled as shape.order(dir=-1) refuses, in 1 recorded state | in: s09
 house.controls-follow-commands | paint_properties/cmd:shape.order(dir=1) | drawn disabled as shape.order(dir=1) refuses, in 1 recorded state | in: s09
-house.valid-state | activeLayer.isBottom | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.isEmpty | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.isTop | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.isVector | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.locked | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.selectionAtBottom | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.selectionAtTop | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.shapes | fits ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | activeLayer.visible | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | brushAtLargest | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | brushAtSmallest | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | canvases[n].panX | instance paint_canvas#3 of paint_canvas: fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | canvases[n].panY | instance paint_canvas#3 of paint_canvas: fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | canvases[n].spaceDown | instance paint_canvas#3 of paint_canvas: fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | canvases[n].zoom | instance paint_canvas#3 of paint_canvas: fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.activeLayer | fits ref Layer | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.activeShape | fits ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.height | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.layers | fits ordered set<ref Layer> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.selection | fits ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.shapes | fits ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.unsaved | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | doc.width | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | lastRefusal | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | phone.sheet | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | saveRunning | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | settings.brushUndo | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.activeBrush | fits ref Brush | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.colorText | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.falloffText | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.name | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.radius | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.spacing | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.strength | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brush.type | fits ToolsBrushType | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.brushes | fits ordered set<ref Brush> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.mode | fits ToolsMode | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.shapeTool | fits ToolsShapeTool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.strokeWidth | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.useFill | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | tools.useStroke | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | toolstack.canRedo | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | toolstack.canUndo | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-touch.toolbar-fits | paint_phone_context_row | shows 0 tool button(s), and 5 fit | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16
+house.valid-state | activeLayer.isBottom | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.isEmpty | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.isTop | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.isVector | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.locked | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.selectionAtBottom | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.selectionAtTop | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.shapes | fits ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | activeLayer.visible | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | brushAtLargest | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | brushAtSmallest | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | canvases[n].panX | instance paint_canvas#3 of paint_canvas: fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | canvases[n].panY | instance paint_canvas#3 of paint_canvas: fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | canvases[n].spaceDown | instance paint_canvas#3 of paint_canvas: fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | canvases[n].zoom | instance paint_canvas#3 of paint_canvas: fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.activeLayer | fits ref Layer | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.activeShape | fits ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.height | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.layers | fits ordered set<ref Layer> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.selection | fits ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.shapes | fits ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.unsaved | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | doc.width | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | lastRefusal | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | phone.sheet | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | saveRunning | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | settings.brushUndo | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.activeBrush | fits ref Brush | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.colorText | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.falloffText | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.name | fits string | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.radius | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.spacing | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.strength | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brush.type | fits ToolsBrushType | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.brushes | fits ordered set<ref Brush> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.mode | fits ToolsMode | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.shapeTool | fits ToolsShapeTool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.strokeWidth | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.useFill | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | tools.useStroke | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | toolstack.canRedo | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | toolstack.canUndo | fits bool | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | toolstack.cur | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | toolstack.dropped | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.toolbar-fits | paint_phone_context_row | shows 0 tool button(s), and 5 fit | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.toolbar-fits | paint_phone_context_row | shows 4 tool button(s), and 5 fit | in: s03 s04 s05 s09
-touch.toolbar-fits | paint_phone_main_bar | shows 2 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-touch.toolbar-fits | paint_phone_top_bar | shows 0 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
-touch.toolbar-fits | screen | shows 0 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16
+touch.toolbar-fits | paint_phone_main_bar | shows 2 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.toolbar-fits | paint_phone_top_bar | shows 0 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.toolbar-fits | screen | shows 0 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 
 ## the most controls a scope shows in one state, by role
-paint_layers | tool-button 3, menu-opener 0
-paint_phone_context_row | tool-button 4, menu-opener 0
-paint_phone_main_bar | tool-button 2, menu-opener 0
+paint_layers | tool-button 3, menu-opener 2
+paint_phone_context_row | tool-button 4, menu-opener 1
+paint_phone_main_bar | tool-button 2, menu-opener 3
 paint_phone_question | tool-button 2, menu-opener 0
-paint_phone_shape_more | tool-button 4, menu-opener 0
+paint_phone_shape_more | tool-button 4, menu-opener 1
+paint_phone_top_bar | tool-button 0, menu-opener 1
 paint_properties | tool-button 2, menu-opener 0
 
 ## what the reader found wrong or incomplete

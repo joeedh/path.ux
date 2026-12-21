@@ -13,6 +13,7 @@ import {
 import { rememberedFileName } from "../../core/file_name";
 import { PaintIcons } from "../../core/icon_ids";
 import { openCommands } from "./command_list";
+import { PhoneScopes, tagOpener } from "./opener";
 import { barButton } from "./tile";
 
 /** The flags both phone bars carry: no header, no tab bar, never collapsed, not in a menu. */
@@ -97,6 +98,7 @@ paint.PhoneTopBar {
       )
     );
     commands.setAttribute("data-commands-button", "");
+    tagOpener(commands as unknown as UIBase, "opens", PhoneScopes.COMMANDS);
 
     const names = row.row();
     names.noMarginsOrPadding();

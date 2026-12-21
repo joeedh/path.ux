@@ -15,6 +15,7 @@ import { PaintIcons } from "../../core/icon_ids";
 import { ToolPaths } from "../../core/toolpaths";
 import { PHONE_BAR_FLAGS } from "./top_bar";
 import { phoneTile, syncTile, type PhoneTile } from "./tile";
+import { PhoneScopes, tagOpener } from "./opener";
 import { PhoneSheets, type SheetHost, type SheetName } from "./sheets";
 import { ShapeActions, type ActionsHost } from "./shape_actions";
 import { attachToolMarks } from "./tool_marks";
@@ -185,6 +186,7 @@ paint.PhoneMainBar {
     if (this._toolTile) {
       const tile = this._toolTile.tile;
       tile.setAttribute("data-tool-tile", "");
+      tagOpener(this._toolTile.button as unknown as UIBase, "opens", PhoneScopes.PICKER);
       this.tiles.push(this._toolTile);
       this._marks = attachToolMarks(this as unknown as UIBase, tile, () => this.picker.toggle());
     }
@@ -219,6 +221,8 @@ paint.PhoneMainBar {
     );
     if (tile) {
       tile.tile.setAttribute("data-sheet-tile", name);
+      const scope = name === "layers" ? PhoneScopes.LAYERS : PhoneScopes.PROPERTIES;
+      tagOpener(tile.button as unknown as UIBase, "opens", scope);
       this._sheetTiles.set(name, tile);
     }
   }

@@ -59,6 +59,8 @@ scope paint_canvas editor "Canvas"
 scope paint_layers popup of paint_phone_main_bar "Layers"
 scope paint_phone_commands popup of paint_phone_top_bar "Commands"
 scope paint_phone_context_row header "Context Row"
+scope paint_phone_layer_add popup of paint_layers "Add Layer"
+scope paint_phone_layer_more popup of paint_layers "Layer Commands"
 scope paint_phone_main_bar header "Main Bar"
 scope paint_phone_picker popup of paint_phone_main_bar "Tool Picker"
 scope paint_phone_question popup of paint_phone_commands "Unsaved Changes"
@@ -116,20 +118,24 @@ command layer.add(type='RASTER') "New Layer"
   undoable
   route hotkey ctrl+shift+N in screen (keymap screen.keymap)
   route menu paint_phone_commands/cmd:layer.add(type='RASTER')
+  route menu paint_phone_layer_add/cmd:layer.add(type='RASTER')
 command layer.add(type='VECTOR') "New Layer"
   writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   undoable
   route menu paint_phone_commands/cmd:layer.add(type='VECTOR')
+  route menu paint_phone_layer_add/cmd:layer.add(type='VECTOR')
 command layer.clear() "Clear Layer"
   requires doc.activeLayer in doc.layers and activeLayer.locked = false and activeLayer.isEmpty = false
   writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   undoable
   route menu paint_phone_commands/cmd:layer.clear()
+  route menu paint_phone_layer_more/cmd:layer.clear()
 command layer.delete() "Delete Layer"
   requires doc.layers has at least 2 and doc.activeLayer in doc.layers
   writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   undoable
   route menu paint_phone_commands/cmd:layer.delete()
+  route menu paint_phone_layer_more/cmd:layer.delete()
 command layer.duplicate() "Duplicate Layer"
   requires doc.activeLayer in doc.layers
   writes activeLayer.isBottom, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
@@ -349,10 +355,15 @@ command view.zoom(dir=1) "Zoom"
   route hotkey = in paint_layers (keymap paint_canvas.keymap)
   route menu paint_phone_commands/cmd:view.zoom(dir=1)
 node paint_canvas/surface:view roles pointer-surface size 393
-node paint_layers/cmd:layer.duplicate() roles tool-button size 28
-node paint_layers/cmd:layer.move(dir=-1) roles tool-button size 28
-node paint_layers/cmd:layer.move(dir=1) roles tool-button size 28
+node paint_layers/closes:paint_layers roles chrome writes nothing size 44
+node paint_layers/cmd:layer.duplicate() roles tool-button size 52
+node paint_layers/cmd:layer.move(dir=-1) roles tool-button size 52
+node paint_layers/cmd:layer.move(dir=1) roles tool-button size 52
+node paint_layers/opens:paint_phone_layer_add roles menu-opener opens paint_phone_layer_add writes nothing size 52
+node paint_layers/opens:paint_phone_layer_more roles menu-opener opens paint_phone_layer_more writes nothing size 52
 node paint_layers/prop:doc.layers[n].opacity roles bound-control size 44
+node paint_layers/resizes:paint_layers roles chrome writes nothing size 44
+node paint_phone_commands/closes:paint_phone_commands roles chrome writes nothing size 44
 node paint_phone_commands/cmd:app.redo() roles menu-row size 49
 node paint_phone_commands/cmd:app.save_as() roles menu-row size 49
 node paint_phone_commands/cmd:app.save() roles menu-row size 49
@@ -384,6 +395,7 @@ node paint_phone_context_row/cmd:shape.delete() roles tool-button size 52 presen
 node paint_phone_context_row/cmd:shape.duplicate() roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
 node paint_phone_context_row/cmd:shape.order(dir=-1) roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
 node paint_phone_context_row/cmd:shape.order(dir=1) roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
+node paint_phone_context_row/opens:paint_phone_shape_more roles menu-opener opens paint_phone_shape_more writes nothing size 52 present when tools.mode = SHAPE and doc.selection is not empty
 node paint_phone_context_row/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 40 present when tools.mode = PAINT
 node paint_phone_context_row/prop:tools.brushes[n].radius roles bound-control writes tools.brush.radius, brushAtLargest, brushAtSmallest, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
 node paint_phone_context_row/prop:tools.brushes[n].strength roles bound-control writes tools.brush.strength, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
@@ -392,17 +404,25 @@ node paint_phone_context_row/prop:tools.stroke roles bound-control size 40 prese
 node paint_phone_context_row/prop:tools.strokeWidth roles bound-control writes tools.strokeWidth, doc.unsaved size 44 present when tools.mode = SHAPE and doc.selection is empty
 node paint_phone_context_row/prop:tools.useFill roles bound-control writes tools.useFill, doc.unsaved size 22 present when tools.mode = SHAPE and doc.selection is empty
 node paint_phone_context_row/prop:tools.useStroke roles bound-control writes tools.useStroke, doc.unsaved size 22 present when tools.mode = SHAPE and doc.selection is empty
+node paint_phone_layer_add/cmd:layer.add(type='RASTER') roles menu-row size 25
+node paint_phone_layer_add/cmd:layer.add(type='VECTOR') roles menu-row size 25
+node paint_phone_layer_more/cmd:layer.clear() roles menu-row size 25
+node paint_phone_layer_more/cmd:layer.delete() roles menu-row size 25
 node paint_phone_main_bar/cmd:app.redo() roles tool-button size 52
 node paint_phone_main_bar/cmd:app.undo() roles tool-button size 52
+node paint_phone_main_bar/opens:paint_layers roles menu-opener opens paint_layers writes nothing size 52
+node paint_phone_main_bar/opens:paint_phone_picker roles menu-opener opens paint_phone_picker writes nothing size 52
+node paint_phone_main_bar/opens:paint_properties roles menu-opener opens paint_properties writes nothing size 52
 node paint_phone_picker/list:tools.brushes roles list-box writes tools.activeBrush, tools.brush.name, tools.brush.type, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.colorText, tools.brush.falloffText, doc.unsaved size 48 present when tools.mode = PAINT
-node paint_phone_picker/prop:tools.mode == 0 roles bound-control writes tools.mode, doc.unsaved size 28
-node paint_phone_picker/prop:tools.mode == 1 roles bound-control writes tools.mode, doc.unsaved size 28
-node paint_phone_picker/prop:tools.shapeTool == 0 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
-node paint_phone_picker/prop:tools.shapeTool == 1 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
-node paint_phone_picker/prop:tools.shapeTool == 2 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
-node paint_phone_picker/prop:tools.shapeTool == 3 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.mode == 0 roles bound-control writes tools.mode, doc.unsaved size 48
+node paint_phone_picker/prop:tools.mode == 1 roles bound-control writes tools.mode, doc.unsaved size 48
+node paint_phone_picker/prop:tools.shapeTool == 0 roles bound-control writes tools.shapeTool, doc.unsaved size 72 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.shapeTool == 1 roles bound-control writes tools.shapeTool, doc.unsaved size 72 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.shapeTool == 2 roles bound-control writes tools.shapeTool, doc.unsaved size 72 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.shapeTool == 3 roles bound-control writes tools.shapeTool, doc.unsaved size 72 present when tools.mode = SHAPE
 node paint_phone_question/cmd:paint.discard_and_new() roles tool-button size 46
 node paint_phone_question/cmd:paint.keep_unsaved() roles tool-button size 46
+node paint_phone_shape_more/closes:paint_phone_shape_more roles chrome writes nothing size 44
 node paint_phone_shape_more/cmd:shape.copy() roles menu-row size 49
 node paint_phone_shape_more/cmd:shape.cut() roles menu-row size 48
 node paint_phone_shape_more/cmd:shape.delete() roles menu-row size 49
@@ -416,6 +436,9 @@ node paint_phone_shape_more/cmd:shape.translate(dx=-1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dx=1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dy=-1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dy=1) roles tool-button size 44
+node paint_phone_shape_more/opens:paint_properties roles menu-opener opens paint_properties writes nothing size 46
+node paint_phone_top_bar/opens:paint_phone_commands roles menu-opener opens paint_phone_commands writes nothing size 44
+node paint_properties/closes:paint_properties roles chrome writes nothing size 44
 node paint_properties/cmd:brush.add() roles tool-button size 28 present when tools.mode = PAINT
 node paint_properties/cmd:brush.delete() roles tool-button size 28 present when tools.mode = PAINT
 node paint_properties/cmd:shape.order(dir=-1) roles tool-button size 28 present when tools.mode = SHAPE and doc.activeShape is not empty
@@ -446,6 +469,7 @@ node paint_properties/prop:tools.stroke roles bound-control size 32 present when
 node paint_properties/prop:tools.strokeWidth roles bound-control writes tools.strokeWidth, doc.unsaved size 44 present when tools.mode = SHAPE
 node paint_properties/prop:tools.useFill roles bound-control writes tools.useFill, doc.unsaved size 22 present when tools.mode = SHAPE
 node paint_properties/prop:tools.useStroke roles bound-control writes tools.useStroke, doc.unsaved size 22 present when tools.mode = SHAPE
+node paint_properties/resizes:paint_properties roles chrome writes nothing size 44
 nodes paint_layers/item:Layer/* roles list-row for each of doc.layers size 48
 nodes paint_layers/locked:Layer/* roles toggle for each of doc.layers size 44
 nodes paint_layers/name:Layer/* roles rename for each of doc.layers size 48

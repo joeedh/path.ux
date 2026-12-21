@@ -16,6 +16,7 @@ import { setButtonText } from "../button_text";
 import { PropertiesEditor } from "../properties/properties_editor";
 import { openBottomPopup, type BottomPopup } from "./bottom_popup";
 import { makeCommandList } from "./command_list";
+import { PhoneScopes, tagOpener } from "./opener";
 import type { PhoneSheets } from "./sheets";
 import { barButton, phoneTile, syncTile, type PhoneTile } from "./tile";
 
@@ -93,11 +94,15 @@ export class ShapeActions {
         return button as IconButton | undefined;
       });
     }
-    this._tile("More", (tile) =>
-      tile.iconbutton(PaintIcons.MORE, "Everything that can be done to the selected shapes", () =>
-        this.openMore()
-      )
-    );
+    this._tile("More", (tile) => {
+      const button = tile.iconbutton(
+        PaintIcons.MORE,
+        "Everything that can be done to the selected shapes",
+        () => this.openMore()
+      );
+      tagOpener(button, "opens", PhoneScopes.MORE);
+      return button;
+    });
   }
 
   private _tile(text: string, make: (tile: Container) => IconButton | undefined) {
@@ -145,7 +150,9 @@ export class ShapeActions {
     const host = this.host;
     this._more?.close();
     const { count, layer } = this._target();
-    const more = openBottomPopup(host, `${count} on ${layer}`, () => this._moreTop());
+    const more = openBottomPopup(host, PhoneScopes.MORE, `${count} on ${layer}`, () =>
+      this._moreTop()
+    );
     if (!more) {
       return;
     }
@@ -204,6 +211,7 @@ export class ShapeActions {
       }
     });
     edit.description = "Opens the Properties sheet on the shape selected last";
+    tagOpener(edit, "opens", PhoneScopes.PROPERTIES);
     edit.overrideClass("phonebox");
     edit.setCSS();
   }

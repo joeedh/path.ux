@@ -283,6 +283,7 @@ export class ToolPicker {
         check.click();
       }
     });
+    tile.setAttribute("data-choice", item.text);
     const choice = { tile, check, word };
     this.choices.push(choice);
     this.syncChoice(choice);

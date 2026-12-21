@@ -1,6 +1,7 @@
 import type { Container, CSSFont, PopupContainer, UIBase } from "path.ux";
 
 import { PaintIcons } from "../../core/icon_ids";
+import { tagOpener, type PhoneScope } from "./opener";
 import { barButton } from "./tile";
 
 /** A popup that rises from the bottom edge, as the command lists do. */
@@ -30,11 +31,12 @@ export function addGrip(head: Container, host: UIBase) {
  * Opens a popup across the bottom of the screen under a head with `title` and a close button. It
  * is as high as what it holds, up to the page y that `top` gives; with `modal` it always reaches
  * that high and dims what is behind it. The keyboard pushes it up. A press outside closes it and
- * goes no further, so it never paints. `host` is the bar that opens it, whose `phonebar` theme
- * values it is drawn with.
+ * goes no further, so it never paints. `scope` names it in the UX model. `host` is the bar that
+ * opens it, whose `phonebar` theme values it is drawn with.
  */
 export function openBottomPopup(
   host: UIBase,
+  scope: PhoneScope,
   title: string,
   top: () => number,
   modal = false
@@ -114,6 +116,7 @@ export function openBottomPopup(
   };
   const cross = barButton(head.iconbutton(PaintIcons.CLOSE, `Close ${title}`, close));
   cross.setAttribute("data-popup-close", "");
+  tagOpener(cross, "closes", scope);
 
   const body = box.col();
   body.noMarginsOrPadding();

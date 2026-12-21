@@ -17,6 +17,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | After | violated | unverified | waived | proved | observed |
 | ----- | -------: | ---------: | -----: | -----: | -------: |
 | M26   |       93 |         69 |     12 |    107 |      116 |
+| M27   |       39 |         73 |     12 |    155 |      120 |
 
 ## Entries
 
@@ -365,3 +366,20 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
   - **Tool buttons for O2.** The most in one state: 4 in the context row, 2 in the main bar, none in the top bar. The two rows of the bottom bar are two scopes, so each is counted alone. Together they show 6 while a shape is selected
   - The 360 x 640 reading is the same test after `setViewportSize`, where the plan has a separate describe. Both readings need the same schema, and a second test would read it again
   - The first reading measured nothing. The reader's page had no viewport tag (M25), and `body` clips its overflow at a height of 0, which was taken for a clipping box. Every control then counted as scrolled away, and the rules were silent. The spec now fails unless a press reaches each control of the first state
+
+### M27. The controls that open and close the sheets say so
+
+- Finding: none, the step describes the shell. It answers the 49 findings of M26 whose cause was that no control was known to open anything
+- Kind: model description
+- Change:
+  - paint/editors/phone/opener.ts puts a meta tag on each control that opens, closes or resizes a sheet or a popup. The tag names the scope it acts on. Nothing the user sees changes
+  - the two short menus of the Layers sheet's bar, Add and More, are scopes of their own, with a state each. They were not in the plan's list of parts
+  - the declarations name the tiles of the Layers bar and the choices of the tool picker as places that pass a press on to their button, so their sizes are those of the tile
+- Commit: "Say what each control of the touch shell opens"
+- After: 93 violated findings become 39. Every one of the 49 is gone, and 5 tiles and 6 choices measured at 28 px now measure the 48 to 72 px that take a press. The menu rows of the two new states measure 25 px, which adds 4 `paint.target-size` findings
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - The form the menu bar's openers have would not fit, since its reader takes only a menu's own tag. The tag here is a `UXToolMeta` of the app's own, whose act is "opens", "closes" or "resizes", and the reader of M24 takes any such tag. The library needed no change
+  - Openers per bar: 3 in the main bar, 2 in the Layers bar, 1 each in the context row, More and the top bar. An opener has its own role, so it is not one of O2's 5 tool buttons
+  - **The desktop rule run at the end of step 5:** 524 pass, 5 are skipped and 2 fail. One is M0's flake. The other is typed_values.spec.ts's drag test again, with "pop_ctx_area called in error" and this time on another field. Recorded alone, the drag tests pass 39 times out of 39. Both runs shared the machine with other work. The trace run passes with every view unchanged
+  - The phone specs, help_picker, marking_menu, tabs and slider_popup: 69 pass

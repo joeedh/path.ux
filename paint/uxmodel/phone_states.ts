@@ -1,3 +1,4 @@
+import { Menu } from "path.ux";
 import { type AdapterContext, type AppStateDef } from "path.ux/uxadapter";
 
 import { ToolPaths } from "../core/toolpaths";
@@ -52,6 +53,15 @@ function press(selector: string) {
     throw new Error(`the touch shell shows no ${selector}`);
   }
   el.click();
+}
+
+/** Closes the menu that a tile of the Layers sheet's bar opened. */
+function closeMenu() {
+  const menu = find(document.body, "[data-phone-menu]");
+  if (!(menu instanceof Menu)) {
+    throw new Error("the touch shell shows no menu");
+  }
+  menu.close();
 }
 
 function showSheet(ctx: PhoneContext, tab: PropertiesTab) {
@@ -121,7 +131,21 @@ export const phoneStates: readonly AppStateDef<PhoneContext>[] = [
     enter: (ctx) => showSheet(ctx, "Document"),
   },
   { name: "shape mode, Layers sheet", enter: (ctx) => mainBar(ctx).sheets.show("layers") },
-  { name: "shape mode, Layers sheet closed", enter: (ctx) => mainBar(ctx).sheets.hide() },
+  { name: "shape mode, Layers sheet, Add open", enter: () => press("[data-layer-tile=Add]") },
+  {
+    name : "shape mode, Layers sheet, More open",
+    enter: () => {
+      closeMenu();
+      press("[data-layer-tile=More]");
+    },
+  },
+  {
+    name : "shape mode, Layers sheet closed",
+    enter: (ctx) => {
+      closeMenu();
+      mainBar(ctx).sheets.hide();
+    },
+  },
   { name: "shape mode, Commands open", enter: () => press("[data-commands-button]") },
   {
     name : "shape mode, question before New",

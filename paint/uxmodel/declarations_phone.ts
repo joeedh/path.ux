@@ -13,11 +13,14 @@ const PICKER = "paint_phone_picker";
 const MORE = "paint_phone_shape_more";
 const COMMANDS = "paint_phone_commands";
 const QUESTION = "paint_phone_question";
+const ADD = "paint_phone_layer_add";
+const LAYER = "paint_phone_layer_more";
 
 /** The bars, which are always in reach, and the sheets and popups they open. */
 const shell: Declarations["shell"] = {
-  // a tile passes a press on its word or its padding to its button (tile.ts phoneTile)
-  pressedThrough: "[data-tile]",
+  // a tile passes a press on its word or its padding to its button (tile.ts phoneTile), and a
+  // choice of the picker does the same (tool_picker.ts)
+  pressedThrough: "[data-tile], [data-tool-tile], [data-layer-tile], [data-choice]",
   areas: [
     {
       scope: TOP,
@@ -85,6 +88,22 @@ const shell: Declarations["shell"] = {
       openedBy: [`${COMMANDS}/cmd:${ToolPaths.NEW}`, `${COMMANDS}/cmd:${ToolPaths.OPEN}`],
       why     : "New and Open ask before they discard unsaved changes (touch_question.ts)",
     },
+    {
+      scope   : ADD,
+      title   : "Add Layer",
+      kind    : "popup",
+      selector: `[data-phone-menu=${ADD}]`,
+      parent  : "paint_layers",
+      why     : "the menu that Add in the Layers sheet's bar opens (sheets.ts _menuTile)",
+    },
+    {
+      scope   : LAYER,
+      title   : "Layer Commands",
+      kind    : "popup",
+      selector: `[data-phone-menu=${LAYER}]`,
+      parent  : "paint_layers",
+      why     : "the menu that More in the Layers sheet's bar opens (sheets.ts _menuTile)",
+    },
   ],
 };
 
@@ -117,11 +136,14 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
     },
     {
       nodes: [
-        ToolPaths.SHAPE_DUPLICATE,
-        ToolPaths.SHAPE_RAISE,
-        ToolPaths.SHAPE_LOWER,
-        ToolPaths.SHAPE_DELETE,
-      ].map((path) => `${CONTEXT}/cmd:${path}`),
+        ...[
+          ToolPaths.SHAPE_DUPLICATE,
+          ToolPaths.SHAPE_RAISE,
+          ToolPaths.SHAPE_LOWER,
+          ToolPaths.SHAPE_DELETE,
+        ].map((path) => `${CONTEXT}/cmd:${path}`),
+        `${CONTEXT}/opens:${MORE}`,
+      ],
       when : selecting,
       why  : "the action bar takes the row's place while shapes are selected (shape_actions.ts)",
     },

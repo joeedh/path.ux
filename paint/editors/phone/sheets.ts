@@ -19,6 +19,7 @@ import { LAYER_COMMANDS } from "../layers/layer_commands";
 import { RasterLayer } from "../../model/layer";
 import type { PaintDocument } from "../../model/document";
 import { addGrip } from "./bottom_popup";
+import { PhoneScopes, tagOpener, type PhoneScope } from "./opener";
 import { barButton, phoneTile, syncTile, type PhoneTile } from "./tile";
 
 // the Properties and Layers sheets: the desktop's own editors, risen from the bottom edge
@@ -188,7 +189,11 @@ export class PhoneSheets {
       this.setFull(!this._full)
     );
     this._chevrons.push(barButton(chevron));
-    barButton(row.iconbutton(PaintIcons.CLOSE, `Close ${TITLES[name]}`, () => this.hide()));
+    const cross = row.iconbutton(PaintIcons.CLOSE, `Close ${TITLES[name]}`, () => this.hide());
+    barButton(cross);
+    const scope = name === "layers" ? PhoneScopes.LAYERS : PhoneScopes.PROPERTIES;
+    tagOpener(chevron, "resizes", scope);
+    tagOpener(cross, "closes", scope);
   }
 }
 
@@ -236,18 +241,32 @@ class LayerBar {
       });
     }
 
-    this._menuTile(bar, PaintIcons.ADD, "Add", "Add a layer above the active one", () => [
-      `${ToolPaths.LAYER_NEW_RASTER}|${command(ToolPaths.LAYER_NEW_RASTER).label}`,
-      `${ToolPaths.LAYER_NEW_VECTOR}|${command(ToolPaths.LAYER_NEW_VECTOR).label}`,
-    ]);
+    this._menuTile(
+      bar,
+      PaintIcons.ADD,
+      "Add",
+      "Add a layer above the active one",
+      PhoneScopes.LAYER_ADD,
+      () => [
+        `${ToolPaths.LAYER_NEW_RASTER}|${command(ToolPaths.LAYER_NEW_RASTER).label}`,
+        `${ToolPaths.LAYER_NEW_VECTOR}|${command(ToolPaths.LAYER_NEW_VECTOR).label}`,
+      ]
+    );
     this._toolTile(bar, ToolPaths.LAYER_DUPLICATE, PaintIcons.DUPLICATE);
     this._toolTile(bar, ToolPaths.LAYER_UP, PaintIcons.ARROW_UP);
     this._toolTile(bar, ToolPaths.LAYER_DOWN, PaintIcons.ARROW_DOWN);
-    this._menuTile(bar, PaintIcons.MORE, "More", "Delete, clear or rename the active layer", () => [
-      `${ToolPaths.LAYER_DELETE}|${command(ToolPaths.LAYER_DELETE).label}`,
-      `${ToolPaths.LAYER_CLEAR}|${command(ToolPaths.LAYER_CLEAR).label}`,
-      { name: "Rename", tooltip: "Rename the active layer", callback: () => this._rename() },
-    ]);
+    this._menuTile(
+      bar,
+      PaintIcons.MORE,
+      "More",
+      "Delete, clear or rename the active layer",
+      PhoneScopes.LAYER_MORE,
+      () => [
+        `${ToolPaths.LAYER_DELETE}|${command(ToolPaths.LAYER_DELETE).label}`,
+        `${ToolPaths.LAYER_CLEAR}|${command(ToolPaths.LAYER_CLEAR).label}`,
+        { name: "Rename", tooltip: "Rename the active layer", callback: () => this._rename() },
+      ]
+    );
   }
 
   private get doc() {
@@ -288,6 +307,7 @@ class LayerBar {
   private _add(bar: Container, text: string, make: (tile: Container) => IconButton | undefined) {
     const tile = phoneTile(this.host, bar, text, make);
     if (tile) {
+      tile.tile.setAttribute("data-layer-tile", text);
       this._tiles.push(tile);
     }
     return tile;
@@ -309,6 +329,7 @@ class LayerBar {
     icon: number,
     text: string,
     description: string,
+    scope: PhoneScope,
     items: () => MenuTemplate
   ) {
     let button: IconButton | undefined;
@@ -316,8 +337,10 @@ class LayerBar {
       button = tile.iconbutton(icon, description, () => {
         const rect = button!.getBoundingClientRect();
         const menu = createMenu(this.sarea.ctx, "", items());
+        menu.setAttribute("data-phone-menu", scope);
         this.sarea.getScreen()?.popupMenu(menu, rect.left, rect.top);
       });
+      tagOpener(button, "opens", scope);
       return button;
     });
   }
