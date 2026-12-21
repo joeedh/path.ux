@@ -294,13 +294,66 @@ describe("buttons", () => {
     let clicks = 0;
     button.onclick = () => clicks++;
 
-    button.dispatchEvent(new MouseEvent("mousedown", { button: 0 }));
+    button.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, pointerType: "touch" }));
     expect(button.modalRunning).toBe(true);
 
-    cancel("touchcancel");
+    cancel();
     expect(clicks).toBe(0);
     expect(button.modalRunning).toBe(false);
     expect(button._pressed).toBe(false);
+  });
+
+  test("a finger on an icon button leaves the browser its touches, so a scroll can start", async () => {
+    const button = await mount<IconButton<never>>(ctx, "iconbutton-x");
+    button.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, pointerType: "touch" }));
+
+    for (const type of ["touchstart", "touchmove"]) {
+      const touch = new TouchEvent(type, { cancelable: true, bubbles: true, composed: true });
+      button.dispatchEvent(touch);
+      expect(touch.defaultPrevented, type).toBe(false);
+    }
+    cancel();
+    expect(button.modalRunning).toBe(false);
+  });
+
+  test("a finger's release on an icon button clicks once", async () => {
+    const button = await mount<IconButton<never>>(ctx, "iconbutton-x");
+    let clicks = 0;
+    button.onclick = () => clicks++;
+
+    button.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, pointerType: "touch" }));
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, pointerType: "touch" }));
+    // the finger acts at its touchend, which is cancelled, so no click lands on what it opened
+    expect(clicks).toBe(0);
+    // own methods, as happy-dom's are not enumerable and the modal copies the event
+    const end = new Event("touchend", { cancelable: true });
+    Object.assign(end, {
+      touches        : [],
+      preventDefault : () => Event.prototype.preventDefault.call(end),
+      stopPropagation: () => Event.prototype.stopPropagation.call(end),
+    });
+    window.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(true);
+    expect(clicks).toBe(1);
+    expect(button.modalRunning).toBe(false);
+
+    // the browser's own click after the release is dropped
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(clicks).toBe(1);
+  });
+
+  test("a mouse release on an icon button leaves the click to the DOM", async () => {
+    const button = await mount<IconButton<never>>(ctx, "iconbutton-x");
+    let clicks = 0;
+    button.onclick = () => clicks++;
+
+    button.dispatchEvent(
+      new PointerEvent("pointerdown", { pointerId: 1, pointerType: "mouse", button: 0 })
+    );
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, pointerType: "mouse" }));
+    expect(clicks).toBe(0);
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(clicks).toBe(1);
   });
 
   test("a cancelled press on a button draws it released, without a click", async () => {

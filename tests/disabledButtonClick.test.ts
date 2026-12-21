@@ -134,12 +134,10 @@ for (const kind of ["button", "iconbutton"] as const) {
         const handlers: { on_mouseup?(e: Event): void } = {};
         button.pushModal = ((h: typeof handlers) => Object.assign(handlers, h)) as never;
         button.popModal = (() => {}) as never;
-        const down = new MouseEvent("mousedown", { button: 0 });
-        button.dispatchEvent(down);
-        const touch = new MouseEvent("mouseup");
-        Object.defineProperty(touch, "sourceCapabilities", { value: { firesTouchEvents: true } });
+        button.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
+        // a finger acts at its touchend, which the modal hands on as a mouseup
         expect(handlers.on_mouseup).toBeDefined();
-        handlers.on_mouseup!(touch);
+        handlers.on_mouseup!(new MouseEvent("mouseup"));
       }
       expect(onclick).not.toHaveBeenCalled();
     });

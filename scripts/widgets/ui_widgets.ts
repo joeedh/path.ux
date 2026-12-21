@@ -16,12 +16,11 @@ const UIBase = ui_base.UIBase;
 const PackFlags = ui_base.PackFlags;
 
 import { OldButton } from "./ui_button";
-import { eventWasTouch } from "../path-controller/util/simple_events";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
 import type { EnumPropertyBase } from "../path-controller/toolsys/toolprop";
 import { dropClicksWhileDisabled } from "./button_click";
-import { explainDisabledTouch } from "./disabled_touch";
+import { explainDisabledTouch, releaseDisabledPress } from "./disabled_touch";
 
 export { Button } from "./ui_button";
 
@@ -512,6 +511,8 @@ export class IconButton<
       }) => void)
     | undefined;
   dom: HTMLDivElement;
+  /** Set when a finger's release ran `onclick`, so the click the browser sends after it is dropped. */
+  _releaseActed = false;
 
   constructor() {
     super();
@@ -540,6 +541,17 @@ export class IconButton<
     // in the constructor, so the guard is the first click listener whatever the DOM's order
     dropClicksWhileDisabled(this);
     explainDisabledTouch(this);
+    this.addEventListener(
+      "click",
+      (e) => {
+        if (this._releaseActed) {
+          this._releaseActed = false;
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      },
+      { capture: true }
+    );
 
     this.addEventListener("keydown", (e) => {
       switch (e.keyCode) {
@@ -721,56 +733,68 @@ export class IconButton<
   init() {
     super.init();
 
-    const press = (e: MouseEvent) => {
+    const press = (e: PointerEvent) => {
       e.stopPropagation();
       e.preventDefault();
+      this._releaseActed = false;
 
       if (this.modalRunning) {
         this.popModal();
       }
 
-      if (!eventWasTouch(e) && e.button !== 0) {
+      if (e.pointerType === "mouse" && e.button !== 0) {
         return;
       }
 
-      if (1) {
-        //!eventWasTouch(e)) {
-        const this2 = this;
+      const this2 = this;
+      const finger = e.pointerType === "touch";
 
-        this.pushModal({
-          on_mouseup(ev: Event) {
-            //touch events aren't fireing onclick automatically the way mouse ones are
+      const handlers = {
+        // a finger that moves off to scroll cancels the press through on_pointercancel
+        letTouchScroll: true,
 
-            if (this2.onclick && eventWasTouch(ev as MouseEvent) && !this2.disabled) {
-              (this2.onclick as unknown as () => void)();
-            }
-            (this as { end(): void }).end();
-          },
-          // a cancelled touch ends the press without the click a release makes
-          on_cancel() {
-            (this as { end(): void }).end();
-          },
-          on_touchend(ev: Event) {
-            (this as { on_mouseup(e: Event): void }).on_mouseup(ev);
-            (this as { end(): void }).end();
-          },
-          on_keydown(_ev: KeyboardEvent) {
-            (this as { end(): void }).end();
-          },
-          end() {
-            if (this2.modalRunning) {
-              this2.popModal();
-              this2._on_depress(e);
-              this2.setCSS();
-            }
-          },
-        });
-      }
+        on_pointerup(ev: PointerEvent) {
+          // the modal takes the release before explainDisabledTouch's listener can see it
+          if (this2.disabled) {
+            releaseDisabledPress(this2, ev);
+          } else if (finger) {
+            // a finger acts at its touchend, below
+            return;
+          }
+          handlers.end();
+        },
+        // a finger's touchend, which the modal cancels, so no click lands on what the press opened
+        on_mouseup(ev: Event) {
+          if (!finger) {
+            return;
+          }
+          if (this2.onclick && !this2.disabled) {
+            this2._releaseActed = true;
+            this2.onclick(ev as PointerEvent);
+          }
+          handlers.end();
+        },
+        // a cancelled press ends without the click a release makes
+        on_pointercancel() {
+          handlers.end();
+        },
+        on_keydown(_ev: KeyboardEvent) {
+          handlers.end();
+        },
+        end() {
+          if (this2.modalRunning) {
+            this2.popModal();
+            this2._on_depress(e);
+            this2.setCSS();
+          }
+        },
+      };
+      this.pushModal(handlers, undefined, e.pointerId);
 
       this._on_press(e);
     };
 
-    const depress = (e: MouseEvent) => {
+    const depress = (e: PointerEvent) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -796,11 +820,8 @@ export class IconButton<
     this.addEventListener("focus", high);
     this.addEventListener("blur", unhigh);
 
-    this.addEventListener("mousedown", press, { capture: true });
-    this.addEventListener("mouseup", depress, { capture: true });
-    //this.addEventListener("touchstart", press, {capture: true});
-    //this.addEventListener("touchcancel", depress, {capture: true});
-    //this.addEventListener("touchend", depress, {capture: true});
+    this.addEventListener("pointerdown", press, { capture: true });
+    this.addEventListener("pointerup", depress, { capture: true });
     this.setCSS();
 
     this.dom.style.pointerEvents = "none";
