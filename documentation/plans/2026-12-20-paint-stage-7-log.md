@@ -22,6 +22,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M31   |       49 |         73 |     12 |    155 |      288 |
 | M32   |       49 |         73 |     12 |    155 |      412 |
 | M33   |       64 |         73 |     12 |    155 |      486 |
+| M34   |       66 |         73 |     12 |    163 |      486 |
 
 ## Entries
 
@@ -456,3 +457,14 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes:
   - The rule asks the picker's own lookup at each point. It does not ask whether the picker can be started there, since its button is behind an open popup. The picker's touch probe is a test of its own (help_picker.spec.ts)
+
+### M34. Rule `touch.chrome-follows-owner`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: After a sheet or a popup closes, each scope draws the borders, tabs and docks it drew before
+- Commit: "Rule: chrome goes with what it belongs to"
+- After: 2 findings and 8 results proved. After the Layers sheet closes, and after everything closes, the reader counts 14 screen borders where it counted 10
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - The 4 extra borders are the sheet's own. The library hides them with `visibility: hidden` (tests/sheetBorders.test.ts), and the reader's count asks `checkVisibility()`, which does not look at that. Step 9 corrects the count

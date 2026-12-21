@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import {
+  chromeFollowsOwner,
   helpEverywhere,
   namesNotClipped,
   reachedAtCentre,
@@ -157,4 +158,17 @@ test("touch.help-everywhere asks at the centre and on the text", () => {
   expect(faults(helpEverywhere(side({ controls })))).toEqual([
     "b: the help picker finds nothing at its text",
   ]);
+});
+
+test("touch.chrome-follows-owner compares a state with the one before the sheet opened", () => {
+  const chrome = {
+    canvas: { before: { borders: 4 }, open: { borders: 5 }, after: { borders: 5 } },
+    sheet : { open: { borders: 1 } },
+  } as unknown as TouchSide["chrome"];
+  const rule = (after: string) =>
+    chromeFollowsOwner(side({ chrome, closings: [["before", after]] }));
+  expect(faults(rule("after"))).toEqual([
+    'canvas: after: drew borders:4 in "before" and draws borders:5',
+  ]);
+  expect(faults(rule("before"))).toEqual([]);
 });

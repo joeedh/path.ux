@@ -172,3 +172,32 @@ export function helpEverywhere(side: TouchSide): CustomRule {
         })
   );
 }
+
+const chromeText = (c: ChromeCount | undefined) =>
+  c === undefined ? "nothing recorded" : JSON.stringify(c).replace(/["{}]/g, "");
+
+/** What a sheet or a popup drew around itself goes when it closes. */
+export function chromeFollowsOwner(side: TouchSide): CustomRule {
+  return rule(
+    "touch.chrome-follows-owner",
+    "A border or a tab left behind by something that closed looks like a control and does nothing.",
+    "After a sheet or a popup closes, each scope draws the chrome it drew before it opened",
+    () =>
+      side.closings.flatMap(([before, after]) =>
+        Object.entries(side.chrome).flatMap(([scope, byState]): CustomResult[] => {
+          const [was, is] = [byState[before], byState[after]];
+          // a scope shown on one side only is a sheet or a popup of its own
+          return was === undefined || is === undefined
+            ? []
+            : [
+                {
+                  ok     : chromeText(was) === chromeText(is),
+                  subject: `${scope}: ${after}`,
+                  message: `drew ${chromeText(was)} in "${before}" and draws ${chromeText(is)}`,
+                  tier   : "static",
+                },
+              ];
+        })
+      )
+  );
+}

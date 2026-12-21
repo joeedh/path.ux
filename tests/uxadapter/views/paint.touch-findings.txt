@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 64, unverified 73, waived 12, proved 155, observed 486
+# distinct findings by status: violated 66, unverified 73, waived 12, proved 163, observed 486
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -78,6 +78,8 @@ paint.target-size | paint_properties/prop:tools.fill | is 32 pixels on its short
 paint.target-size | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: all
 paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: all
+touch.chrome-follows-owner | screen: shape mode, Layers sheet closed | drew dock:0,dockAdd:0,page:0,panel:0,border:10 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:14 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | screen: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:10 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:14 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.help-everywhere | paint_canvas/surface:view | the help picker finds nothing at its centre | in: s01 s02 s03 s05 s06 s15 s18
 touch.help-everywhere | paint_layers/item:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
 touch.help-everywhere | paint_layers/item:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
@@ -349,6 +351,14 @@ protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selectio
 protocol:Selection@paint_layers | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 protocol:Selection@paint_layers | doc.activeShape | active is bound to doc.activeShape: ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 protocol:Selection@paint_layers | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_canvas: shape mode, Layers sheet closed | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_canvas: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_phone_context_row: shape mode, Layers sheet closed | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_phone_context_row: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_phone_main_bar: shape mode, Layers sheet closed | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_phone_main_bar: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_phone_top_bar: shape mode, Layers sheet closed | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.chrome-follows-owner | paint_phone_top_bar: shape mode, everything closed again | drew dock:0,dockAdd:0,page:0,panel:0,border:0 in "shape mode" and draws dock:0,dockAdd:0,page:0,panel:0,border:0 | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 
 ## observed
 Selection.active-is-selected@paint_canvas | doc.activeShape is empty or doc.activeShape in doc.selection | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
