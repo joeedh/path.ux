@@ -171,3 +171,17 @@ has the counts after each.
 - After: the rule is held in the state with a blur brush. 20 violated findings become 19
 - Checker: desktop: 3 pass and no view changes. Touch: as above, and the schema view has the new condition
 - Notes: the 38 brush tests on the desktop and the 73 recorded phone specs pass
+
+### M50. The help picker answers on everything
+
+- Finding: `touch.help-everywhere`, 15 findings: the canvas, the rows and names of the Layers list, the choices of the tool picker, and the rows of the menus that Add and More open
+- Kind: shell change
+- Change:
+  - a tool mode says what a finger does on the canvas (`ToolModeDef.help`), and the canvas shows it on a phone. The theme's `CanvasHelp` is false on the desktop, where a tooltip over the picture would be in the way
+  - a layer's row says that a tap makes it active and a double tap renames it, and a shape's row that a tap selects it. Both are on a phone only
+  - each choice of the picker says what the mode or the tool does, on the tile and on its word
+  - a menu's rows get their command's help. A menu of the library puts a refusal on such a row and no description, and the picker asks the innermost element under the finger, so the parts of a row let the finger through to the row
+- Commit: "The help picker answers on every control of the phone"
+- After: 19 violated findings become 4, and those are the pan rows
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes: the layer tests on the desktop and the 73 recorded phone specs pass, with help_picker and phone_help among them

@@ -884,6 +884,9 @@ export const theme = {
     SelectionHalo       : "rgba(255, 255, 255, 0.85)",
     BoxSelectFill       : "rgba(0, 0, 0, 0.06)",
     BoxSelectEdge       : "rgba(0, 0, 0, 0.7)",
+    // whether the canvas says what a press on it does, for the help picker of the touch shell
+    CanvasHelp          : false,
+    CanvasHelp_mobile   : true,
     // how far from a shape a press still hits it, in CSS pixels; a finger needs 44 px across (O17)
     PickTolerance       : 6,
     PickTolerance_mobile: 22,

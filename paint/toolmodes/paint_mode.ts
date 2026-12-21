@@ -95,7 +95,12 @@ export class PaintMode extends ToolMode {
   readonly gestures = PAINT_GESTURES;
 
   def() {
-    return { name: "paint", uiname: "Paint", icon: PaintIcons.PAINT_MODE };
+    return {
+      name  : "paint",
+      uiname: "Paint",
+      icon  : PaintIcons.PAINT_MODE,
+      help  : "Drag to paint with the active brush. Two fingers move and zoom the view.",
+    };
   }
 
   buildToolKeys() {

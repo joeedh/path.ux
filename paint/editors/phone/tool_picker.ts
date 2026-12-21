@@ -15,6 +15,7 @@ import { PaintIcons } from "../../core/icon_ids";
 import { Brush, BrushTypes } from "../../model/brush";
 import { paintCtx } from "../../ops/op_base";
 import { ShapeTools, ToolModes } from "../../model/toolsettings";
+import { setButtonText } from "../button_text";
 
 /** The bar the picker opens over, whose `phonebar` theme values the picker reads. */
 export interface PickerHost extends UIBase {
@@ -30,16 +31,50 @@ interface Choice {
 }
 
 const MODES = [
-  { value: ToolModes.PAINT, text: "Paint", icon: PaintIcons.PAINT_MODE },
-  { value: ToolModes.SHAPE, text: "Shape", icon: PaintIcons.SHAPE_MODE },
+  {
+    value: ToolModes.PAINT,
+    text : "Paint",
+    icon : PaintIcons.PAINT_MODE,
+    help : "Paint on a raster layer with a brush",
+  },
+  {
+    value: ToolModes.SHAPE,
+    text : "Shape",
+    icon : PaintIcons.SHAPE_MODE,
+    help : "Draw shapes on a vector layer, and select and move them",
+  },
 ];
 
 /** The shape tools, as the picker's tiles and the tool tile name them. */
 export const SHAPE_TOOLS = [
-  { key: "SELECT", value: ShapeTools.SELECT, text: "Select", icon: PaintIcons.TOOL_SELECT },
-  { key: "RECT", value: ShapeTools.RECT, text: "Rectangle", icon: PaintIcons.TOOL_RECT },
-  { key: "ELLIPSE", value: ShapeTools.ELLIPSE, text: "Ellipse", icon: PaintIcons.TOOL_ELLIPSE },
-  { key: "LINE", value: ShapeTools.LINE, text: "Line", icon: PaintIcons.TOOL_LINE },
+  {
+    key  : "SELECT",
+    value: ShapeTools.SELECT,
+    text : "Select",
+    icon : PaintIcons.TOOL_SELECT,
+    help : "Tap a shape to pick it, or drag it to move it",
+  },
+  {
+    key  : "RECT",
+    value: ShapeTools.RECT,
+    text : "Rectangle",
+    icon : PaintIcons.TOOL_RECT,
+    help : "Drag on the canvas to draw a rectangle",
+  },
+  {
+    key  : "ELLIPSE",
+    value: ShapeTools.ELLIPSE,
+    text : "Ellipse",
+    icon : PaintIcons.TOOL_ELLIPSE,
+    help : "Drag on the canvas to draw an ellipse",
+  },
+  {
+    key  : "LINE",
+    value: ShapeTools.LINE,
+    text : "Line",
+    icon : PaintIcons.TOOL_LINE,
+    help : "Drag on the canvas to draw a line",
+  },
 ];
 
 const CAPTIONS: Record<number, string> = {
@@ -254,7 +289,7 @@ export class ToolPicker {
   private choice(
     con: Container<IContextBase>,
     path: string,
-    item: { text: string; icon: number },
+    item: { text: string; icon: number; help: string },
     beside: boolean
   ): Choice {
     const host = this.host;
@@ -267,6 +302,9 @@ export class ToolPicker {
     check.icon = item.icon;
     check.drawCheck = false;
     check.overrideClass("phonechoice");
+    // on the tile too, since the help picker asks whatever lies under the finger
+    setButtonText(check, item.help);
+    tile.title = item.help;
     check.setCSS();
     const word = tile.label(item.text);
     word.style.pointerEvents = "none";

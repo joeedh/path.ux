@@ -246,6 +246,10 @@ paint.CanvasEditor {
     if (this.ctx) {
       this._modeControls.update(this.paintCtx?.tools?.mode);
     }
+    // not on the desktop, where a tooltip over the picture would be in the way
+    if (this.view && (this.getDefault("CanvasHelp") as boolean)) {
+      this.view.title = this.mode?.def().help ?? "";
+    }
 
     const doc = this.doc;
     if (doc && doc !== this._placedDoc && this.view && this.view.width > 0) {

@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 19, unverified 73, waived 12, proved 191, observed 489
+# distinct findings by status: violated 4, unverified 73, waived 12, proved 191, observed 504
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -43,21 +43,6 @@ house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fi
 house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.paint.refusal.show, handler-writes:canvas.paint.pan.move, handler-writes:canvas.paint.pan.restore, handler-writes:canvas.paint.stroke.dab, handler-writes:canvas.paint.stroke.finish, handler-writes:canvas.paint.stroke.restore, command-writes:paint.stroke, exclusive-gesture:canvas.paint | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input | given: profile:touch, handler-writes:canvas.shape.refusal.show, handler-writes:canvas.shape.pan.move, handler-writes:canvas.shape.pan.restore, handler-writes:canvas.shape.create.preview, handler-writes:canvas.shape.pick.preview, handler-writes:canvas.shape.box.preview, command-writes:shape.add, command-writes:shape.select, command-writes:shape.translate, exclusive-gesture:canvas.shape | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
-touch.help-everywhere | paint_canvas/surface:view | the help picker finds nothing at its centre | in: s01 s02 s03 s05 s06 s15 s18
-touch.help-everywhere | paint_layers/item:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
-touch.help-everywhere | paint_layers/item:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
-touch.help-everywhere | paint_layers/name:Layer/1 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
-touch.help-everywhere | paint_layers/name:Layer/2 | the help picker finds nothing at its centre or its text | in: s12 s13 s14
-touch.help-everywhere | paint_phone_layer_add/cmd:layer.add(type='RASTER') | the help picker finds nothing at its centre or its text | in: s13
-touch.help-everywhere | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | the help picker finds nothing at its centre or its text | in: s13
-touch.help-everywhere | paint_phone_layer_more/cmd:layer.clear() | the help picker finds nothing at its centre or its text | in: s14
-touch.help-everywhere | paint_phone_layer_more/cmd:layer.delete() | the help picker finds nothing at its centre or its text | in: s14
-touch.help-everywhere | paint_phone_picker/prop:tools.mode == 0 | the help picker finds nothing at its centre or its text | in: s05 s06
-touch.help-everywhere | paint_phone_picker/prop:tools.mode == 1 | the help picker finds nothing at its centre or its text | in: s05 s06
-touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 0 | the help picker finds nothing at its text | in: s05
-touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 1 | the help picker finds nothing at its text | in: s05
-touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 2 | the help picker finds nothing at its text | in: s05
-touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 3 | the help picker finds nothing at its text | in: s05
 
 ## unverified
 house.controls-follow-commands | paint_layers/cmd:layer.duplicate() | never compared with layer.duplicate(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s15 s16 s17 s18
@@ -459,12 +444,17 @@ house.valid-state | toolstack.length | fits number | in: s01 s02 s03 s04 s05 s06
 paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | hidden for a blur brush | in: s08
 selection-on-active-layer | doc.selection within activeLayer.shapes | holds in this snapshot | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.canvas-pick-slop | shape 3 | takes a press across 68.25 px, and 44 px are asked | in: s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.help-everywhere | paint_canvas/surface:view | the help picker finds text on it | in: s01 s02 s03 s05 s06 s15 s18
 touch.help-everywhere | paint_layers/closes:paint_layers | the help picker finds text on it | in: s12 s13 s14
 touch.help-everywhere | paint_layers/cmd:layer.duplicate() | the help picker finds text on it | in: s12 s14
 touch.help-everywhere | paint_layers/cmd:layer.move(dir=-1) | the help picker finds text on it | in: s12
 touch.help-everywhere | paint_layers/cmd:layer.move(dir=1) | the help picker finds text on it | in: s12 s14
+touch.help-everywhere | paint_layers/item:Layer/1 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/item:Layer/2 | the help picker finds text on it | in: s12 s13 s14
 touch.help-everywhere | paint_layers/locked:Layer/1 | the help picker finds text on it | in: s12 s13 s14
 touch.help-everywhere | paint_layers/locked:Layer/2 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/name:Layer/1 | the help picker finds text on it | in: s12 s13 s14
+touch.help-everywhere | paint_layers/name:Layer/2 | the help picker finds text on it | in: s12 s13 s14
 touch.help-everywhere | paint_layers/opens:paint_phone_layer_add | the help picker finds text on it | in: s12 s14
 touch.help-everywhere | paint_layers/opens:paint_phone_layer_more | the help picker finds text on it | in: s12 s13
 touch.help-everywhere | paint_layers/prop:doc.layers[n].opacity | the help picker finds text on it | in: s12 s13 s14
@@ -494,12 +484,22 @@ touch.help-everywhere | paint_phone_context_row/prop:tools.stroke | the help pic
 touch.help-everywhere | paint_phone_context_row/prop:tools.strokeWidth | the help picker finds text on it | in: s02 s10 s11 s12 s15 s17 s18
 touch.help-everywhere | paint_phone_context_row/prop:tools.useFill | the help picker finds text on it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18
 touch.help-everywhere | paint_phone_context_row/prop:tools.useStroke | the help picker finds text on it | in: s02 s10 s11 s12 s14 s15 s17 s18
+touch.help-everywhere | paint_phone_layer_add/cmd:layer.add(type='RASTER') | the help picker finds text on it | in: s13
+touch.help-everywhere | paint_phone_layer_add/cmd:layer.add(type='VECTOR') | the help picker finds text on it | in: s13
+touch.help-everywhere | paint_phone_layer_more/cmd:layer.clear() | the help picker finds text on it | in: s14
+touch.help-everywhere | paint_phone_layer_more/cmd:layer.delete() | the help picker finds text on it | in: s14
 touch.help-everywhere | paint_phone_main_bar/cmd:app.redo() | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s17 s18
 touch.help-everywhere | paint_phone_main_bar/cmd:app.undo() | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s15 s17 s18
 touch.help-everywhere | paint_phone_main_bar/opens:paint_layers | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 touch.help-everywhere | paint_phone_main_bar/opens:paint_phone_picker | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 touch.help-everywhere | paint_phone_main_bar/opens:paint_properties | the help picker finds text on it | in: s01 s02 s03 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 touch.help-everywhere | paint_phone_picker/list:tools.brushes | the help picker finds text on it | in: s06
+touch.help-everywhere | paint_phone_picker/prop:tools.mode == 0 | the help picker finds text on it | in: s05 s06
+touch.help-everywhere | paint_phone_picker/prop:tools.mode == 1 | the help picker finds text on it | in: s05 s06
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 0 | the help picker finds text on it | in: s05
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 1 | the help picker finds text on it | in: s05
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 2 | the help picker finds text on it | in: s05
+touch.help-everywhere | paint_phone_picker/prop:tools.shapeTool == 3 | the help picker finds text on it | in: s05
 touch.help-everywhere | paint_phone_question/cmd:paint.discard_and_new() | the help picker finds text on it | in: s17
 touch.help-everywhere | paint_phone_question/cmd:paint.keep_unsaved() | the help picker finds text on it | in: s17
 touch.help-everywhere | paint_phone_shape_more/closes:paint_phone_shape_more | the help picker finds text on it | in: s04

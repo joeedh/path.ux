@@ -184,7 +184,14 @@ export class ShapeMode extends ToolMode {
   readonly gestures = SHAPE_GESTURES;
 
   def() {
-    return { name: "shape", uiname: "Shape", icon: PaintIcons.SHAPE_MODE };
+    return {
+      name  : "shape",
+      uiname: "Shape",
+      icon  : PaintIcons.SHAPE_MODE,
+      help:
+        "Drag to draw the shape on the tool tile. With Select, tap a shape to pick it and drag to " +
+        "move it. Two fingers move and zoom the view.",
+    };
   }
 
   buildToolKeys() {

@@ -19,6 +19,15 @@ import { SelectModes, SelectShapesOp } from "../../ops/shape_ops";
 /** The icon sheet the list draws from: the library's small sheet. */
 const SHEET = 0;
 
+/** Gives a row's parts the help the touch shell's picker shows. The desktop shows no tooltip here. */
+function explain(text: string, ...parts: HTMLElement[]) {
+  if (isMobileUI()) {
+    for (const part of parts) {
+      part.title = text;
+    }
+  }
+}
+
 /**
  * The document's layers, top first, one row each: a visibility toggle, a lock toggle, the
  * layer's type and its name. A click makes a layer active and a double-click renames it.
@@ -156,6 +165,7 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
     name.style.font = (this.getDefault("ShapeRowFont") as CSSFont).genCSS();
     name.style.color = this.getDefault(selected ? "ShapeSelectedText" : "RowText") as string;
     row.appendChild(name);
+    explain("Tap to select this shape alone.", row, name);
     // a finger has no Shift, so on a phone each shape row has a box that toggles it (design Q8)
     if (isMobileUI()) {
       row.appendChild(this._makeCheck(shape, selected));
@@ -284,9 +294,17 @@ export class LayerList<CTX extends IContextBase = IContextBase> extends UIBase<C
 
     const typeIcon =
       layer instanceof RasterLayer ? PaintIcons.LAYER_RASTER : PaintIcons.LAYER_VECTOR;
-    row.appendChild(this._makeIcon(typeIcon, this.getDefault("TypeIconSize") as number, active));
-    row.appendChild(
-      this._renaming === layer.id ? this._makeNameEditor(layer) : this._makeName(layer, active)
+    const icon = this._makeIcon(typeIcon, this.getDefault("TypeIconSize") as number, active);
+    const renaming = this._renaming === layer.id;
+    const name = renaming ? this._makeNameEditor(layer) : this._makeName(layer, active);
+    row.append(icon, name);
+    explain(
+      active
+        ? "The active layer, which takes what you paint and draw. Double-tap to rename it."
+        : "Tap to make this layer the active one. Double-tap to rename it.",
+      row,
+      icon,
+      name
     );
     if (layer instanceof VectorLayer && layer.shapes.length > 0) {
       row.appendChild(this._makeDisclosure(layer, active));

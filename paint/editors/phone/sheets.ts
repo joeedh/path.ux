@@ -5,6 +5,7 @@ import {
   type Container,
   type CSSFont,
   type IconButton,
+  type IContextBase,
   type Label,
   type Screen,
   type ScreenArea,
@@ -206,6 +207,11 @@ function command(path: string) {
   return LAYER_COMMANDS.find((c) => c.path === path)!;
 }
 
+/** What the command at `path` does: the app's own words for it, or its tool's. */
+function commandHelp(ctx: IContextBase, path: string) {
+  return COMMAND_LOOKS[path]?.description ?? ctx.api.getToolDef(path).description ?? "";
+}
+
 type MenuTemplate = Parameters<typeof createMenu>[2];
 
 /**
@@ -341,7 +347,20 @@ class LayerBar {
     this._add(bar, text, (tile) => {
       button = tile.iconbutton(icon, description, () => {
         const rect = button!.getBoundingClientRect();
-        const menu = createMenu(this.sarea.ctx, "", items());
+        const template = items();
+        const menu = createMenu(this.sarea.ctx, "", template);
+        template.forEach((item, i) => {
+          const row = menu.items[i];
+          // the help picker asks the innermost element under a finger, and the help is the row's
+          for (const part of row.children) {
+            (part as HTMLElement).style.pointerEvents = "none";
+          }
+          // the menu writes a refusal on a command's row, and its description on none
+          if (typeof item === "string") {
+            row._description = commandHelp(this.sarea.ctx, item.split("|")[0]);
+            row.title ||= row._description;
+          }
+        });
         menu.setAttribute("data-phone-menu", scope);
         this.sarea.getScreen()?.popupMenu(menu, rect.left, rect.top);
       });

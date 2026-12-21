@@ -42,6 +42,8 @@ export interface ToolModeDef {
   name: string;
   uiname: string;
   icon: number;
+  /** What a finger does on the canvas in this mode, for the help picker of the touch shell. */
+  help: string;
 }
 
 /**
