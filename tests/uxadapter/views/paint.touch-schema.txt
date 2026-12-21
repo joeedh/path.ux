@@ -355,7 +355,7 @@ command view.zoom(dir=1) "Zoom"
   route hotkey = in paint_layers (keymap paint_canvas.keymap)
   route menu paint_phone_commands/cmd:view.zoom(dir=1)
 node paint_canvas/surface:view roles pointer-surface size 393
-node paint_layers/closes:paint_layers roles chrome writes nothing size 44
+node paint_layers/closes:paint_layers roles chrome writes phone.sheet size 44
 node paint_layers/cmd:layer.duplicate() roles tool-button size 52
 node paint_layers/cmd:layer.move(dir=-1) roles tool-button size 52
 node paint_layers/cmd:layer.move(dir=1) roles tool-button size 52
@@ -410,9 +410,9 @@ node paint_phone_layer_more/cmd:layer.clear() roles menu-row size 25
 node paint_phone_layer_more/cmd:layer.delete() roles menu-row size 25
 node paint_phone_main_bar/cmd:app.redo() roles tool-button size 52
 node paint_phone_main_bar/cmd:app.undo() roles tool-button size 52
-node paint_phone_main_bar/opens:paint_layers roles menu-opener opens paint_layers writes nothing size 52
+node paint_phone_main_bar/opens:paint_layers roles menu-opener opens paint_layers writes phone.sheet size 52
 node paint_phone_main_bar/opens:paint_phone_picker roles menu-opener opens paint_phone_picker writes nothing size 52
-node paint_phone_main_bar/opens:paint_properties roles menu-opener opens paint_properties writes nothing size 52
+node paint_phone_main_bar/opens:paint_properties roles menu-opener opens paint_properties writes phone.sheet size 52
 node paint_phone_picker/list:tools.brushes roles list-box writes tools.activeBrush, tools.brush.name, tools.brush.type, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.colorText, tools.brush.falloffText, doc.unsaved size 48 present when tools.mode = PAINT
 node paint_phone_picker/prop:tools.mode == 0 roles bound-control writes tools.mode, doc.unsaved size 48
 node paint_phone_picker/prop:tools.mode == 1 roles bound-control writes tools.mode, doc.unsaved size 48
@@ -436,9 +436,9 @@ node paint_phone_shape_more/cmd:shape.translate(dx=-1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dx=1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dy=-1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dy=1) roles tool-button size 44
-node paint_phone_shape_more/opens:paint_properties roles menu-opener opens paint_properties writes nothing size 46
+node paint_phone_shape_more/opens:paint_properties roles menu-opener opens paint_properties writes phone.sheet size 46
 node paint_phone_top_bar/opens:paint_phone_commands roles menu-opener opens paint_phone_commands writes nothing size 44
-node paint_properties/closes:paint_properties roles chrome writes nothing size 44
+node paint_properties/closes:paint_properties roles chrome writes phone.sheet size 44
 node paint_properties/cmd:brush.add() roles tool-button size 28 present when tools.mode = PAINT
 node paint_properties/cmd:brush.delete() roles tool-button size 28 present when tools.mode = PAINT
 node paint_properties/cmd:shape.order(dir=-1) roles tool-button size 28 present when tools.mode = SHAPE and doc.activeShape is not empty

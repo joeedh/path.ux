@@ -1,0 +1,802 @@
+# The recorded phone specs on the paint app: what does not vary with timing.
+# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch_trace_run.spec.ts, UXMODEL_TRACE_RUN=1)
+# A session is a paint spec's page load, a recorder session, or a snapshot of step 4.4.
+# Withdrawals that timing decides, and how many sessions decided each rule, are in
+# run-report.txt beside the traces.
+
+## violated, and the withdrawals a recorder session asserts, with the sessions of each
+violated | conformance.presence | paint_properties/cmd:brush.add() | paint_properties/cmd:brush.add() is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/cmd:brush.delete() | paint_properties/cmd:brush.delete() is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/cmd:shape.order(dir=-1) | paint_properties/cmd:shape.order(dir=-1) is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/cmd:shape.order(dir=1) | paint_properties/cmd:shape.order(dir=1) is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/list:tools.brushes | paint_properties/list:tools.brushes is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].fill | paint_properties/prop:doc.shapes[n].fill is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].stroke | paint_properties/prop:doc.shapes[n].stroke is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].strokeWidth | paint_properties/prop:doc.shapes[n].strokeWidth is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].useFill | paint_properties/prop:doc.shapes[n].useFill is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].useStroke | paint_properties/prop:doc.shapes[n].useStroke is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].x1 | paint_properties/prop:doc.shapes[n].x1 is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].x2 | paint_properties/prop:doc.shapes[n].x2 is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].y1 | paint_properties/prop:doc.shapes[n].y1 is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:doc.shapes[n].y2 | paint_properties/prop:doc.shapes[n].y2 is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE and doc.activeShape is not empty holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:settings.brushUndo | paint_properties/prop:settings.brushUndo is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].color | paint_properties/prop:tools.brushes[n].color is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].falloff | paint_properties/prop:tools.brushes[n].falloff is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].name | paint_properties/prop:tools.brushes[n].name is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].radius | paint_properties/prop:tools.brushes[n].radius is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].spacing | paint_properties/prop:tools.brushes[n].spacing is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].strength | paint_properties/prop:tools.brushes[n].strength is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.brushes[n].type | paint_properties/prop:tools.brushes[n].type is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = PAINT holds there
+  in spec phone_back.spec.ts: Back closes a slider panel, then its sheet
+  in spec phone_back.spec.ts: changing sheets keeps one entry, and Back closes the one showing
+  in spec phone_back.spec.ts: with nothing open the shell adds no history, so Back leaves at once
+  in spec phone_sheets.spec.ts: a closed sheet keeps its tab and its scroll
+  in spec phone_sheets.spec.ts: a sheet draws no borders, open or after it closes
+  in spec phone_sheets.spec.ts: a slider in the Properties sheet is a trigger whose panel floats over the sheet
+  in spec phone_sheets.spec.ts: the chevron raises a sheet to full height and lowers it again
+violated | conformance.presence | paint_properties/prop:tools.fill | paint_properties/prop:tools.fill is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:tools.stroke | paint_properties/prop:tools.stroke is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:tools.strokeWidth | paint_properties/prop:tools.strokeWidth is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:tools.useFill | paint_properties/prop:tools.useFill is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | conformance.presence | paint_properties/prop:tools.useStroke | paint_properties/prop:tools.useStroke is absent in the state after input n in instance paint_canvas#3 of paint_canvas, and its condition tools.mode = SHAPE holds there
+  in spec phone_actions.spec.ts: Edit in Properties opens the sheet on the Tool tab, with the shape's own fields
+violated | house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fire with touch input
+  in every session
+violated | house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input
+  in every session
+violated | house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input
+  in every session
+violated | house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input
+  in every session
+violated | paint.distinct-names | paint_layers tooltip "Move the active layer up or down" | shown by paint_layers/cmd:layer.move(dir=-1), paint_layers/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_commands tooltip "Add a layer above the active one" | shown by paint_phone_commands/cmd:layer.add(type='RASTER'), paint_phone_commands/cmd:layer.add(type='VECTOR'), which run layer.add(type='RASTER'), layer.add(type='VECTOR')
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_commands tooltip "Copy the selected shapes" | shown by paint_phone_commands/cmd:shape.copy(), paint_phone_commands/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate()
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_commands tooltip "Move the active layer up or down" | shown by paint_phone_commands/cmd:layer.move(dir=-1), paint_phone_commands/cmd:layer.move(dir=1), which run layer.move(dir=-1), layer.move(dir=1)
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_commands tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_commands/cmd:shape.order(dir=-1), paint_phone_commands/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_commands tooltip "Zoom the view in or out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), paint_phone_commands/cmd:view.zoom(dir=1), which run view.zoom(dir=-1), view.zoom(dir=1)
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_shape_more tooltip "Copy the selected shapes" | shown by paint_phone_shape_more/cmd:shape.copy(), paint_phone_shape_more/cmd:shape.duplicate(), which run shape.copy(), shape.duplicate()
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+violated | paint.distinct-names | paint_phone_shape_more tooltip "Raise or lower the selected shapes by one place" | shown by paint_phone_shape_more/cmd:shape.order(dir=-1), paint_phone_shape_more/cmd:shape.order(dir=1), which run shape.order(dir=-1), shape.order(dir=1)
+  in spec help_picker.spec.ts: a finger on a control raises its help above the finger, inside the screen
+  in spec marking_menu.spec.ts: a drag from the tile to Rectangle takes the rectangle tool
+  in spec marking_menu.spec.ts: a held press opens the fan with no move, and Draw goes back to paint mode
+  in spec marking_menu.spec.ts: a press that chooses nothing does not count as a change to the picture
+  in spec marking_menu.spec.ts: a tap opens the picker, and the next tap closes it
+  in spec marking_menu.spec.ts: a touch the system takes away changes nothing, and the next press works
+  in spec marking_menu.spec.ts: at 320 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: at 360 px every slot is on the screen, apart and large enough
+  in spec marking_menu.spec.ts: back to the centre changes nothing, and opens no picker
+  in spec phone_actions.spec.ts: Duplicate, Raise, Lower and Delete run from the bar, undo and redo
+  in spec phone_actions.spec.ts: More keeps the shapes in view, and lists the selection's full set
+  in spec phone_actions.spec.ts: a box drawn round the shapes turns the context row into the action bar
+  in spec phone_actions.spec.ts: a nudge moves the shapes by 1 px, undoes and redoes, and leaves the list open
+  in spec phone_actions.spec.ts: a press on a tile that cannot run says why and changes nothing
+  in spec phone_actions.spec.ts: a press outside More closes it and reaches nothing
+  in spec phone_actions.spec.ts: each command in More runs and closes the list, and the edits undo and redo
+  in spec phone_back.spec.ts: Back closes the command sheet, and answers the question with Cancel
+  in spec phone_commands.spec.ts: New and Open ask first while there are unsaved changes
+  in spec phone_commands.spec.ts: a chip brings its group to the top, the last one too
+  in spec phone_commands.spec.ts: a press outside the sheet closes it and reaches nothing
+  in spec phone_commands.spec.ts: a row runs its command and closes the sheet; a refused one says why and runs nothing
+  in spec phone_commands.spec.ts: a search for png leaves Export PNG, and clearing it brings the groups back
+  in spec phone_commands.spec.ts: every route in routes.ts leads to a control a finger can reach
+  in spec phone_commands.spec.ts: the button opens every command of the menu by group, with notes and refusals
+  in spec phone_files.spec.ts: a save downloads under the open file's name, and a new picture is untitled
+  in spec phone_help.spec.ts: a tile shows its help from its word and its padding as from its icon
+  in spec phone_probes.spec.ts: a finger dragged up from a button scrolls its column and runs nothing
+  in spec phone_probes.spec.ts: a finger dragged up from a menu button scrolls its column and opens nothing
+  in spec phone_probes.spec.ts: a mouse opens a menu at the press, as before
+  in spec phone_probes.spec.ts: a tap on a button in the column still runs it
+  in spec phone_probes.spec.ts: a tap on a menu button opens its menu
+  in spec phone_sheets.spec.ts: More, Clear empties the active layer, and undoes and redoes
+  in spec phone_sheets.spec.ts: More, Rename opens the active layer's name field
+  in spec phone_sheets.spec.ts: a stroke on the canvas above an open sheet paints and leaves the sheet open
+  in spec phone_sheets.spec.ts: a tile opens its sheet, the other tile swaps it, and Close hides it
+  in spec phone_sheets.spec.ts: each layer bar command runs, undoes and redoes
+  in spec phone_sheets.spec.ts: two check boxes select two shapes
+  in spec phone_shell.spec.ts: Save shows its notice and the file's name in the top bar
+  in spec phone_shell.spec.ts: a phone layout saved before the bars opens as the phone layout, its view kept
+  in spec phone_shell.spec.ts: a stroke, then Undo and Redo by a tap on their tiles
+  in spec phone_shell.spec.ts: the phone layout survives a save and an open
+  in spec phone_shell.spec.ts: the screen is the top bar, the canvas and the main bar, with no menu bar or header
+  in spec phone_shell.spec.ts: two fingers spread on the canvas still zoom it
+  in spec phone_tools.spec.ts: Radius and Strength read in full beside their longest values
+  in spec phone_tools.spec.ts: Radius in the context row makes a step with brush undo on
+  in spec phone_tools.spec.ts: Radius in the context row makes no step with brush undo off
+  in spec phone_tools.spec.ts: a brush row shows the brush's colour and size, and follows both
+  in spec phone_tools.spec.ts: a press outside the picker closes it and changes nothing
+  in spec phone_tools.spec.ts: a second tap on the tool tile closes the picker
+  in spec phone_tools.spec.ts: a tap on a disabled Undo says why above the finger
+  in spec phone_tools.spec.ts: shape mode's context row holds the new shape's fill and stroke
+  in spec phone_tools.spec.ts: the picker switches mode, tool and brush, and names them on the tool tile
+  in spec pinch.spec.ts: F24: a touch beside a pen stroke is held, and the stroke commits
+  in spec pinch.spec.ts: a second finger during a stroke withdraws it, and the two fingers pinch
+  in spec pinch.spec.ts: two fingers spread on the canvas zoom its view, and leave the undo stack alone
+  in spec slider_popup.spec.ts: a finger that moves off a trigger before it lifts opens nothing
+  in spec slider_popup.spec.ts: a press on another trigger while a panel is open opens that one
+  in spec slider_popup.spec.ts: a press on the canvas while a panel is open closes it and paints nothing
+  in spec slider_popup.spec.ts: a session: drag, step and a typed value, and one undo takes them all back
+  in spec tabs.spec.ts: a tap opens a tab, and a long press starts dragging it
+  in spec tabs.spec.ts: every tab bar meets the theme's touch sizes
+  in spec tabs.spec.ts: one finger scrolls the Properties tab bar, and opens nothing
+
+## waived: the rule, the subject and the waiver's reason
+house.every-command-is-visible | brush.step_radius(dir=-1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | brush.step_radius(dir=1) | The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+house.every-command-is-visible | paint.stroke | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.add | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.select | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | shape.translate | A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+house.every-command-is-visible | toolmode.set(mode='PAINT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set(mode='SHAPE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+
+## model problems
+
+## rules applied that were never violated or waived, nor withdrawn where a recorder session asserts it
+command-writes:app.save_as()
+command-writes:app.save()
+command-writes:brush.add()
+command-writes:brush.delete()
+command-writes:brush.step_radius(dir=-1)
+command-writes:brush.step_radius(dir=1)
+command-writes:layer.add(type='RASTER')
+command-writes:layer.add(type='VECTOR')
+command-writes:layer.clear()
+command-writes:layer.delete()
+command-writes:layer.duplicate()
+command-writes:layer.move(dir=-1)
+command-writes:layer.move(dir=1)
+command-writes:paint.export_png()
+command-writes:paint.stroke
+command-writes:shape.add
+command-writes:shape.copy()
+command-writes:shape.cut()
+command-writes:shape.delete()
+command-writes:shape.duplicate()
+command-writes:shape.order(dir=-1)
+command-writes:shape.order(dir=1)
+command-writes:shape.paste()
+command-writes:shape.select
+command-writes:shape.select_all()
+command-writes:shape.select_none()
+command-writes:shape.translate
+command-writes:shape.translate(dx=-1)
+command-writes:shape.translate(dx=1)
+command-writes:shape.translate(dy=-1)
+command-writes:shape.translate(dy=1)
+command-writes:toolmode.set_shape_tool(tool='ELLIPSE')
+command-writes:toolmode.set_shape_tool(tool='LINE')
+command-writes:toolmode.set_shape_tool(tool='RECT')
+command-writes:toolmode.set_shape_tool(tool='SELECT')
+command-writes:toolmode.set(mode='PAINT')
+command-writes:toolmode.set(mode='SHAPE')
+command-writes:view.actual_size()
+command-writes:view.fit()
+command-writes:view.zoom(dir=-1)
+command-writes:view.zoom(dir=1)
+conformance.controls
+conformance.declared-change
+conformance.keys
+conformance.kinds
+conformance.machines
+conformance.opaque-reads
+conformance.requires
+conformance.takers
+conformance.watched
+conformance.writes
+exclusive-gesture:canvas.paint
+exclusive-gesture:canvas.shape
+handler-writes:canvas.paint.pan.move
+handler-writes:canvas.paint.pan.restore
+handler-writes:canvas.paint.refusal.show
+handler-writes:canvas.paint.stroke.dab
+handler-writes:canvas.paint.stroke.finish
+handler-writes:canvas.paint.stroke.restore
+handler-writes:canvas.shape.box.preview
+handler-writes:canvas.shape.create.preview
+handler-writes:canvas.shape.pan.move
+handler-writes:canvas.shape.pan.restore
+handler-writes:canvas.shape.pick.preview
+handler-writes:canvas.shape.refusal.show
+has-a-brush
+house.controls-follow-commands
+house.press-covered
+house.select-all-key
+house.select-none-key
+house.surfaces-declared
+house.unique-keys
+house.valid-state
+paint.blur-hides-color
+paint.brush-kept-by-paint-mode
+paint.brush-settings-undo-alike
+paint.new-brush-copies-the-active
+paint.new-keeps-unsaved-work
+paint.paint-mode-hides-shape-edits:shape.copy()
+paint.paint-mode-hides-shape-edits:shape.cut()
+paint.paint-mode-hides-shape-edits:shape.delete()
+paint.paint-mode-hides-shape-edits:shape.duplicate()
+paint.paint-mode-hides-shape-edits:shape.order(dir=-1)
+paint.paint-mode-hides-shape-edits:shape.order(dir=1)
+paint.paint-mode-hides-shape-edits:shape.select_all()
+paint.quiet-press.away
+paint.quiet-press.start
+paint.refusal-clears
+paint.refusal-text
+paint.removals-undoable
+paint.selection-steps
+paint.shape-commands-in-menus
+paint.target-size
+paint.tool-kept-by-shape-mode
+paint.typed-value-steps
+profile:touch
+protocol:Selection@paint_canvas
+protocol:Selection@paint_layers
+selection-on-active-layer
+Selection.active-is-selected@paint_canvas
+Selection.active-is-selected@paint_layers
+Selection.items-exist@paint_canvas
+Selection.items-exist@paint_layers
+Selection.selectAll.route@paint_canvas
+Selection.selectAll.route@paint_layers
+Selection.selectNone.route@paint_canvas
+Selection.selectNone.route@paint_layers
+touch.press-restores-on-cancel
+touch.select-all-same-place
+touch.toolbar-fits
+trace.declared-writes
+trace.quiet-refusal
+trace.restoring-rows
+well-formed
+
+## unverified: the rule and the kind of reason
+# Any rule over a trace may be left undecided at an input, in any run, because an input had not settled or a tool was still running or something changed between two inputs.
+# Those reasons turn on how fast the inputs came, and are counted only in run-report.txt.
+conformance.declared-change | an input the language has no word for
+conformance.declared-change | nothing in the trace to test
+conformance.declared-change | the trace does not say what took an input
+conformance.keys | a modifier alone, which no keymap binds
+conformance.keys | the trace does not say what took an input
+conformance.opaque-reads | an answer pending on one side only
+conformance.takers | the trace does not say what took an input
+conformance.writes | a handler or command declares no writes
+house.controls-follow-commands | the evidence is of the other kind
+house.machines-sound | code the model cannot read
+house.surfaces-declared | code the model cannot read
+house.valid-state | the evidence is of the other kind
+paint.brush-kept-by-paint-mode | nothing in the trace to test
+paint.brush-settings-undo-alike | other: name, type, radius, strength changed as another brush was chosen, so the change may be the choice's
+paint.brush-settings-undo-alike | other: radius changed with Undo brush changes on, and no undo step was left, and no control of the model to
+paint.new-keeps-unsaved-work | nothing in the trace to test
+paint.quiet-press.away | nothing in the trace to test
+paint.quiet-press.start | nothing in the trace to test
+paint.refusal-clears | an input the language has no word for
+paint.refusal-clears | nothing in the trace to test
+paint.target-size | other: declares no size
+paint.tool-kept-by-shape-mode | nothing in the trace to test
+trace.declared-writes | nothing in the trace to test
+trace.quiet-refusal | an input the language has no word for
+trace.quiet-refusal | nothing in the trace to test
+trace.quiet-refusal | the trace does not say what took an input
+trace.restoring-rows | nothing in the trace to test

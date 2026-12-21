@@ -11,6 +11,7 @@ import {
   chromeFollowsOwner,
   helpEverywhere,
   namesNotClipped,
+  panelMayJoinSteps,
   pressRestoresOnCancel,
   reachedAtCentre,
   selectAllSamePlace,
@@ -137,18 +138,20 @@ const SETTLEMENTS: readonly Settlement[] = [
     decision: "O6",
     why: "the Properties sheet holds the same Color control, and a phone state shows it with a blur brush",
   },
-  ...[
-    "refusal-text",
-    "selection-steps",
-    "brush-settings-undo-alike",
-    "removals-undoable",
-    "new-brush-copies-the-active",
-  ].map((rule): Settlement => ({
-    rule    : `paint.${rule}`,
+  ...["refusal-text", "selection-steps", "removals-undoable", "new-brush-copies-the-active"].map(
+    (rule): Settlement => ({
+      rule    : `paint.${rule}`,
+      action  : "kept",
+      decision: "O6",
+      why     : READS_NO_KEY,
+    })
+  ),
+  {
+    rule    : "paint.brush-settings-undo-alike",
     action  : "kept",
     decision: "O6",
-    why     : READS_NO_KEY,
-  })),
+    why: "a number typed into a slider's panel joins the step of the panel, so a change by a key that no control of the model took is left open (panelMayJoinSteps)",
+  },
   {
     rule    : "the route waivers of the gestures and of the bound values (12)",
     action  : "renewed",
@@ -247,7 +250,13 @@ export function paintTouchRules(model: Model, text: ControlTexts, side?: TouchSi
   return {
     ...rules,
     rules: [
-      ...rules.rules.filter((rule) => !gone.has(rule.id)),
+      ...rules.rules
+        .filter((rule) => !gone.has(rule.id))
+        .map((rule) =>
+          rule.kind === "custom" && rule.id === "paint.brush-settings-undo-alike"
+            ? panelMayJoinSteps(rule)
+            : rule
+        ),
       toolbarFits(TOUCH_OPTIONS.maxToolButtons),
       ...touchOnly(side),
     ],

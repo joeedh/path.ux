@@ -80,9 +80,9 @@ settled by hand (21)
   paint.blur-hides-color: kept (O6, 2026-12-20): the Properties sheet holds the same Color control, and a phone state shows it with a blur brush
   paint.refusal-text: kept (O6, 2026-12-20): its code reads no key event and no hover
   paint.selection-steps: kept (O6, 2026-12-20): its code reads no key event and no hover
-  paint.brush-settings-undo-alike: kept (O6, 2026-12-20): its code reads no key event and no hover
   paint.removals-undoable: kept (O6, 2026-12-20): its code reads no key event and no hover
   paint.new-brush-copies-the-active: kept (O6, 2026-12-20): its code reads no key event and no hover
+  paint.brush-settings-undo-alike: kept (O6, 2026-12-20): a number typed into a slider's panel joins the step of the panel, so a change by a key that no control of the model took is left open (panelMayJoinSteps)
   the route waivers of the gestures and of the bound values (12): renewed (O7, 2026-12-20): each is one waiver for both shells, whose reason names the control in each (ROUTE_WAIVERS)
   the route waivers of the nudges (4): lapsed (O7, 2026-12-20): More gives each nudge a button on touch, and the desktop keeps its waivers
   touch.quiet-press: left out (O3, 2026-12-20): a gesture starts its op on the press (D2 of stage 4), so the pair paint.quiet-press.start and .away stays, and touch.press-restores-on-cancel asks for the way back

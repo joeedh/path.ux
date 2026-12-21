@@ -110,6 +110,15 @@ const shell: Declarations["shell"] = {
 /** The shape fields a new shape is drawn with, as the context row binds them. */
 const NEW_SHAPE = ["useFill", "fill", "useStroke", "stroke", "strokeWidth"];
 
+/** The controls that open a sheet or close it. */
+const SHEET_CONTROLS = [
+  `${MAIN}/opens:paint_properties`,
+  `${MAIN}/opens:paint_layers`,
+  `${MORE}/opens:paint_properties`,
+  "paint_properties/closes:paint_properties",
+  "paint_layers/closes:paint_layers",
+];
+
 /** When the controls of the bars and of the picker are present. */
 function presenceConditions(p: PathPreds): PresenceDecl[] {
   // the header strips of the desktop's canvas are not built, as the picker holds what they do
@@ -171,6 +180,12 @@ export const phoneDeclarations: Declarations = {
   },
   controlWrites: [
     ...paintDeclarations.controlWrites!,
+    ...SHEET_CONTROLS.map((node) => ({
+      node,
+      writes      : [],
+      consequences: ["phone.sheet"],
+      note        : "opens or closes a sheet, whose name phone.sheet reads (sheets.ts)",
+    })),
     ...brushFieldWrites(CONTEXT, ["radius", "strength", "color"]),
     {
       node  : `${PICKER}/list:tools.brushes`,

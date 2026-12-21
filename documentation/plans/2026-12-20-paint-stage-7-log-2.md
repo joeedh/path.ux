@@ -61,3 +61,29 @@ has the counts after each.
 - After: M42 declares it for the five controls that open or close a sheet
 - Checker: desktop: 3 pass and no view changes. Touch: nothing changes by this alone
 - Notes: full gate: 4341 pass and 1 is skipped. One gate run served this commit and the next
+
+### M42. The recorded phone specs under the touch rules
+
+- Finding, in the first run over the 70 recordings:
+  - the five controls that open or close a sheet were said to write nothing, and phone.sheet changed
+  - phone_commands.spec.ts set `tools.mode` from code, which no input accounts for
+  - `paint.brush-settings-undo-alike`: a radius typed into the slider's panel left no undo step
+  - `conformance.presence`: the Properties sheet's fields are not there when the sheet has just opened. This is a fault of the shell, which M43 repairs
+- Kind: model description, rule settlement and checker or adapter change
+- Change:
+  - with `UXMODEL_RECORD_SPECS=1`, playwright/paint/spec_traces.ts records the specs of the Mobile Chrome project too, and uxmodel_touch_trace_run.spec.ts judges them. The view is paint.touch-trace-run.txt
+  - the five controls declare phone.sheet
+  - the spec chooses the mode with `toolmode.set`, which a recording can name
+  - on touch, `paint.brush-settings-undo-alike` leaves a change open when it came with a key that no control of the model took (`panelMayJoinSteps`). The panel makes one step of a drag, a press of a button and a typed number, so the typed number joined the step of the drag. slider_popup.spec.ts holds that one undo takes all three back
+- Commit: "Judge the recorded phone specs by the touch rules"
+- After: 27 violated results are the presence findings of M43, 4 are the pan rows and 8 are repeated texts that step 9 answers
+- Checker: desktop: 3 pass and no view changes. Touch: the schema view has the five writes, and the transform view has the new settlement
+- Notes:
+  - The plan gave each project a folder of its own. The phone's recordings are in spec-traces/phone, and the desktop's stay in spec-traces, so that the desktop's commands and notes hold as they are
+  - A page that reloads ends its recording, so the specs that save and open again are recorded up to there
+  - `paint.quiet-press.start` and `.away` decide nothing on touch in the sessions or in the recordings. They need a press that the app settles before the release, and a finger's session moves on within the same frames. The spec of the sessions covers what they ask for with its cancelled gestures
+  - `paint.typed-value-steps` is decided in one recording
+  - **The desktop rule run at the end of step 8:** 525 pass, 7 are skipped and 1 fails, and one desktop view changes. Both came from this commit's first form, which was corrected before it was kept:
+    - the undo rule left such a change open on the desktop too, which made four decided results open. It is the touch set's own now
+    - phone_back.spec.ts loads the desktop shell on a phone's screen, and the recorder's page started the touch shell there. A page whose address names its shell is not recorded on the desktop, as before
+    - after both corrections the 5 tests of phone_back.spec.ts pass, and the trace run passes with every desktop view unchanged

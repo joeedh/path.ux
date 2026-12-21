@@ -53,12 +53,10 @@ function sessionSources(review: boolean): Source[] {
     }));
 }
 
-/** The paint specs' traces, one for each page load of a test. */
-function specSources(): Source[] {
-  return jsonIn(SPEC_TRACE_DIR).map((f) => {
-    const { test, trace } = readJSON<{ test: SpecTraceTest; trace: TraceJSON }>(
-      path.join(SPEC_TRACE_DIR, f)
-    );
+/** The paint specs' traces in a folder, one for each page load of a test. */
+export function specSources(dir = SPEC_TRACE_DIR): Source[] {
+  return jsonIn(dir).map((f) => {
+    const { test, trace } = readJSON<{ test: SpecTraceTest; trace: TraceJSON }>(path.join(dir, f));
     const load = test.part > 0 ? ` (load ${test.part + 1})` : "";
     const fault = test.fault ? " [pinned fault]" : "";
     return { name: `spec ${test.file}: ${test.title}${load}${fault}`, trace };

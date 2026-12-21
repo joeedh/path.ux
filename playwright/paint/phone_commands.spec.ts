@@ -253,13 +253,7 @@ test("every route in routes.ts leads to a control a finger can reach", async ({ 
 
   for (const [key, paths] of places) {
     const [needs, steps] = JSON.parse(key) as [string, RouteStep[]];
-    await page.evaluate(
-      (mode) => {
-        const C = (window as unknown as PaintWindow).C;
-        C.api.setValue(C, "tools.mode", mode);
-      },
-      needs === "selection" ? 1 : 0
-    );
+    await run(page, `toolmode.set(mode='${needs === "selection" ? "SHAPE" : "PAINT"}')`);
     await screenPasses(page, 3);
     for (const step of steps) {
       await press[step]();

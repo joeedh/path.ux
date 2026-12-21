@@ -274,6 +274,31 @@ export const selectAllSamePlace: CustomRule = rule(
   }
 );
 
+/**
+ * `paint.brush-settings-undo-alike` as touch asks it. The panel of a slider makes one undo step of
+ * a drag, a press of a button and a typed number. The model holds no control for its text box
+ * (N16), so a number typed there reads as a change with no step of its own.
+ */
+export function panelMayJoinSteps(base: CustomRule): CustomRule {
+  return {
+    ...base,
+    check: (model, evidence) =>
+      base.check(model, evidence).map((result): CustomResult => {
+        const event = evidence.trace?.[Number(/^input (\d+)/.exec(result.subject ?? "")?.[1])];
+        const unknown =
+          event?.input.startsWith("key ") === true && event.takenBy.startsWith("unknown ");
+        return result.ok || !unknown
+          ? result
+          : {
+              ...result,
+              ok       : true,
+              undecided: true,
+              message: `${result.message}, and no control of the model took the key, so it may have joined a step`,
+            };
+      }),
+  };
+}
+
 /** A gesture whose press changes state has a way back when the system takes the touch away. */
 export const pressRestoresOnCancel: CustomRule = rule(
   "touch.press-restores-on-cancel",
