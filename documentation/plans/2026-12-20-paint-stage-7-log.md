@@ -23,6 +23,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M32   |       49 |         73 |     12 |    155 |      412 |
 | M33   |       64 |         73 |     12 |    155 |      486 |
 | M34   |       66 |         73 |     12 |    163 |      486 |
+| M35   |       67 |         73 |     12 |    163 |      486 |
 
 ## Entries
 
@@ -468,3 +469,15 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Checker: desktop: 3 pass and no view changes. Touch: as above
 - Notes:
   - The 4 extra borders are the sheet's own. The library hides them with `visibility: hidden` (tests/sheetBorders.test.ts), and the reader's count asks `checkVisibility()`, which does not look at that. Step 9 corrects the count
+
+### M35. Rule `touch.canvas-pick-slop`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: The area that takes a press on each shape is at least 44 px across
+- Commit: "Rule: a shape's target is a finger wide"
+- After: 1 finding. The small shape of the shape states takes a press across 36.25 px at the state's zoom. The other shapes are over 44 px wide by themselves
+- Checker: desktop: 3 pass and no view changes. Touch: as above
+- Notes:
+  - The plan expected 12 px, which is the target of a thin line. No state holds one, and the width a line gets follows from the same tolerance
+  - notification.test.ts reached its 5 s limit under load and passed alone

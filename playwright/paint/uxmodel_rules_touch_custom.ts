@@ -201,3 +201,20 @@ export function chromeFollowsOwner(side: TouchSide): CustomRule {
       )
   );
 }
+
+/** A shape on the canvas can be pressed with a finger, however thin it is drawn. */
+export function canvasPickSlop(side: TouchSide, min: number): CustomRule {
+  return rule(
+    "touch.canvas-pick-slop",
+    `A line one pixel wide is pressed as often as a wide one, so the canvas has to take a press near it (O17, 2026-12-20: ${min} px across, as a control is).`,
+    `The area that takes a press on a shape is at least ${min} px across`,
+    () =>
+      side.shapes.map(({ shape, run }): CustomResult => ({
+        // the page samples each quarter of a pixel
+        ok     : run >= min - SLACK,
+        subject: `shape ${shape}`,
+        message: `takes a press across ${px(run)}, and ${min} px are asked`,
+        tier   : "snapshot",
+      }))
+  );
+}

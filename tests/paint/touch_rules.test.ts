@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import {
+  canvasPickSlop,
   chromeFollowsOwner,
   helpEverywhere,
   namesNotClipped,
@@ -171,4 +172,14 @@ test("touch.chrome-follows-owner compares a state with the one before the sheet 
     'canvas: after: drew borders:4 in "before" and draws borders:5',
   ]);
   expect(faults(rule("before"))).toEqual([]);
+});
+
+test("touch.canvas-pick-slop asks a finger's width of every shape", () => {
+  const shapes = [
+    { shape: 1, run: 12 },
+    { shape: 2, run: 43.75 },
+  ];
+  expect(faults(canvasPickSlop(side({ shapes }), 44))).toEqual([
+    "shape 1: takes a press across 12 px, and 44 px are asked",
+  ]);
 });

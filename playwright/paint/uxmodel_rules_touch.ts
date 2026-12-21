@@ -7,6 +7,7 @@ import { eq, type Term } from "../../scripts/uxmodel/predicate";
 import { toTouch, type TouchOptions, type TransformEntry } from "../../scripts/uxmodel/transform";
 import { paintDesktopRules } from "./uxmodel_rules";
 import {
+  canvasPickSlop,
   chromeFollowsOwner,
   helpEverywhere,
   namesNotClipped,
@@ -227,6 +228,7 @@ function touchOnly(side: TouchSide | undefined): Rule[] {
           namesNotClipped(side),
           helpEverywhere(side),
           chromeFollowsOwner(side),
+          canvasPickSlop(side, min),
         ]),
   ];
 }
