@@ -20,6 +20,7 @@ import { ShapeTypes } from "../model/shape";
 import { ShapeTools, ToolModes } from "../model/toolsettings";
 import { paintCtx } from "../ops/op_base";
 import { editableVectorLayer } from "../ops/shape_common";
+import { CORNER_ROWS, CORNERING, CornerDragOp } from "../ops/shape_corner";
 import {
   BOX_ROWS,
   BOXING,
@@ -117,8 +118,8 @@ function pressRows(gesture: string, op: string, to: string, when: Guard) {
 
 /**
  * The shape mode's machine on a canvas, in the order `onPointerDown` below decides a press: a
- * drawing tool drags out a shape, and the select tool picks a shape or drags a box. Each gesture
- * changes nothing until its release, which runs a separate command.
+ * drawing tool drags out a shape, and the select tool drags a corner, picks a shape or drags a
+ * box. Each gesture changes nothing until its release, which runs a separate command.
  */
 export const SHAPE_GESTURES: GestureTable = {
   machine      : "canvas.shape",
@@ -140,10 +141,19 @@ export const SHAPE_GESTURES: GestureTable = {
       to  : PICKING,
       when: all(left, fact("pointer.target", "shape")),
     },
+    // a corner the pick finds is on such a layer too
+    {
+      name: "corner.press",
+      from: IDLE,
+      on  : "press",
+      to  : CORNERING,
+      when: all(left, fact("pointer.target", "corner")),
+    },
     ...pressRows("box", "shape.box_select", BOXING, all(left, fact("pointer.target", "canvas"))),
     IGNORED_PRESS,
     ...CREATE_ROWS,
     ...PICK_ROWS,
+    ...CORNER_ROWS,
     ...BOX_ROWS,
   ]),
   writes: {
@@ -153,6 +163,7 @@ export const SHAPE_GESTURES: GestureTable = {
     "pan.restore"   : ["canvases[n].panX", "canvases[n].panY"],
     "create.preview": [],
     "pick.preview"  : [],
+    "corner.preview": [],
     "box.preview"   : [],
   },
   preconditions: {
@@ -167,7 +178,8 @@ export const SHAPE_GESTURES: GestureTable = {
       writes: NAMED_SELECTED,
     },
     "shape.translate": {
-      opaque : "its ids are the picked shape or the selection it is in",
+      opaque:
+        "its ids are the picked shape, the selection it is in, or the shape of the pressed corner",
       reads  : [...LAYER_READS, "doc.selection"],
       writes : NAMED_LAYER,
       outside: "the shapes' corners, which no term holds",
@@ -177,8 +189,9 @@ export const SHAPE_GESTURES: GestureTable = {
 };
 
 /**
- * Shape mode. With the select tool a press on a shape selects or moves it and a press on
- * empty canvas drags a selection box; with a drawing tool a press drags out a new shape.
+ * Shape mode. With the select tool a press on a corner of the active shape drags that corner, a
+ * press on a shape selects or moves it and a press on empty canvas drags a selection box; with a
+ * drawing tool a press drags out a new shape.
  */
 export class ShapeMode extends ToolMode {
   readonly gestures = SHAPE_GESTURES;
@@ -189,8 +202,9 @@ export class ShapeMode extends ToolMode {
       uiname: "Shape",
       icon  : PaintIcons.SHAPE_MODE,
       help:
-        "Drag to draw the shape on the tool tile. With Select, tap a shape to pick it and drag to " +
-        "move it. Two fingers move and zoom the view.",
+        "Drag to draw the shape on the tool tile. With Select, tap a shape to pick it, drag it to " +
+        "move it, or drag one of its two square corners to resize it. Two fingers move and zoom " +
+        "the view.",
     };
   }
 
@@ -228,6 +242,9 @@ export class ShapeMode extends ToolMode {
     if (type !== undefined) {
       const op = CreateShapeOp.fromPress(editor, e, type, target.x, target.y);
       editor.runGesture(op, e, { ...press, row: "create.press", refused: "create.refused" });
+    } else if (target.kind === "corner") {
+      const op = CornerDragOp.fromPress(editor, e, target, target.x, target.y);
+      editor.runGesture(op, e, { ...press, row: "corner.press" });
     } else if (target.kind === "shape") {
       const op = PickDragOp.fromPress(editor, e, target.id, target.x, target.y);
       editor.runGesture(op, e, { ...press, row: "pick.press" });
@@ -239,9 +256,15 @@ export class ShapeMode extends ToolMode {
   }
 
   cursor(editor: ModeEditor, target: PickTarget) {
-    const tool = paintCtx(editor.ctx).tools.shapeTool;
-    if (tool !== ShapeTools.SELECT) {
+    const { doc, tools } = paintCtx(editor.ctx);
+    if (tools.shapeTool !== ShapeTools.SELECT) {
       return "crosshair";
+    }
+    const cornered = target.kind === "corner" ? doc.getShape(target.id) : undefined;
+    if (cornered) {
+      // the arrow runs along the diagonal between the two corners
+      const { x1, y1, x2, y2 } = cornered;
+      return (x2 - x1) * (y2 - y1) >= 0 ? "nwse-resize" : "nesw-resize";
     }
     return target.kind === "shape" ? "move" : "default";
   }

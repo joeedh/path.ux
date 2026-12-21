@@ -41,6 +41,7 @@ import "../../toolmodes/shape_mode";
 import { ModeControls } from "../../toolmodes/mode_controls";
 import { VectorLayer } from "../../model/layer";
 import type { ShapePreview } from "../../render/shape_render";
+import { cornerAt } from "./corner_pick";
 
 /** Space kept between the document and the edge of the view when it is fitted, in CSS pixels. */
 const FIT_MARGIN = 24;
@@ -305,7 +306,8 @@ paint.CanvasEditor {
 
   /**
    * What lies under a point of the view, given in CSS pixels. Hover and press both use it. A
-   * shape is found on the top visible, unlocked vector layer that has one there.
+   * corner of the active shape is found first, over whatever covers it, since its square is drawn
+   * over everything. A shape is found on the top visible, unlocked vector layer that has one there.
    */
   pick(x: number, y: number): PickTarget {
     const doc = this.doc;
@@ -316,7 +318,27 @@ paint.CanvasEditor {
     const dx = (x - this.panX) / this.zoom;
     const dy = (y - this.panY) / this.zoom;
     const tolerance = (this.getDefault("PickTolerance") as number) / this.zoom;
+    const under = this._pickShape(doc, dx, dy, tolerance);
 
+    const active = doc.selection.includes(doc.activeShape)
+      ? doc.findShape(doc.activeShape)
+      : undefined;
+    if (active?.layer.visible && !active.layer.locked) {
+      const { id } = active.shape;
+      const onShape = under.kind === "shape" && under.id === id;
+      const corner = cornerAt(active.shape, dx, dy, onShape, {
+        corner: (this.getDefault("CornerReach") as number) / this.zoom,
+        middle: tolerance,
+      });
+      if (corner !== undefined) {
+        const hit = under.kind === "shape" ? under.id : -1;
+        return { kind: "corner", x: dx, y: dy, id, corner, under: hit };
+      }
+    }
+    return under;
+  }
+
+  private _pickShape(doc: PaintDocument, dx: number, dy: number, tolerance: number): PickTarget {
     for (let i = doc.layers.length - 1; i >= 0; i--) {
       const layer = doc.layers[i];
       if (!(layer instanceof VectorLayer) || !layer.visible || layer.locked) {

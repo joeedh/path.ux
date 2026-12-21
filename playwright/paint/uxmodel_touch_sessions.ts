@@ -79,6 +79,13 @@ const drawing = async (page: Page) => {
   await nextFrames(page);
 };
 
+/** The rectangle of `shapeSetup`, selected, so that its corners can be dragged. */
+const cornered = async (page: Page) => {
+  await shapeSetup(page);
+  await run(page, "shape.select_all()");
+  await nextFrames(page);
+};
+
 /** The middle of the element that `selector` finds in the page. */
 async function middle(page: Page, selector: string): Promise<Point> {
   const box = (await page.locator(selector).first().boundingBox())!;
@@ -125,6 +132,7 @@ export const TOUCH_SESSIONS: Readonly<Record<string, TouchSession>> = {
   ...both("a stroke", doc([200, 200], [500, 300])),
   ...both("a new shape drawn", doc([200, 200], [500, 400]), drawing),
   ...both("a shape moved", doc([150, 150], [350, 300]), shapeSetup),
+  ...both("a shape's corner dragged", doc([200, 200], [350, 300]), cornered),
   ...both("a box around a shape", doc([40, 40], [400, 400]), shapeSetup),
   ...both("the marking menu's Rectangle", mark),
   ...both("the Radius ruler dragged", ruler, openRadius),

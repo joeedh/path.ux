@@ -434,11 +434,13 @@ function presenceConditions(p: PathPreds): PresenceDecl[] {
 /** Why each registered tool that no route the adapter reads names is there. */
 // paint.stroke, shape.add, shape.select and shape.translate are routes of the canvas's machines
 const toolSorts: Declarations["toolSorts"] = [
-  ...["view.pan", "shape.create", "shape.pick_drag", "shape.box_select"].map((tool) => ({
-    tool,
-    sort: "gesture" as const,
-    why : "a press on the canvas starts it (canvas_editor.ts onViewPointerDown, runTool)",
-  })),
+  ...["view.pan", "shape.create", "shape.pick_drag", "shape.corner_drag", "shape.box_select"].map(
+    (tool) => ({
+      tool,
+      sort: "gesture" as const,
+      why : "a press on the canvas starts it (canvas_editor.ts onViewPointerDown, runTool)",
+    })
+  ),
   {
     tool: "panzoom.pinch",
     sort: "gesture",

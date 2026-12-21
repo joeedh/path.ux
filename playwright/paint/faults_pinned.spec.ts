@@ -705,7 +705,7 @@ test("the mode and shape tool strips the app builds show their items' descriptio
   expect(shown).toEqual({
     "tools.mode[PAINT]"       : "Paint with brushes (B)",
     "tools.mode[SHAPE]"       : "Draw and edit shapes (V)",
-    "tools.shapeTool[SELECT]" : "Select and move shapes (S)",
+    "tools.shapeTool[SELECT]" : "Select shapes, move them, or drag a corner to resize one (S)",
     "tools.shapeTool[RECT]"   : "Draw rectangles (R)",
     "tools.shapeTool[ELLIPSE]": "Draw ellipses (E)",
     "tools.shapeTool[LINE]"   : "Draw lines (L)",

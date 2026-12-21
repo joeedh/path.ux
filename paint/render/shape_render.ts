@@ -1,11 +1,13 @@
 import { VectorLayer } from "../model/layer";
-import { ShapeTypes, type Shape } from "../model/shape";
+import { ShapeCorners, ShapeTypes, type Shape } from "../model/shape";
 import type { ViewTransform } from "./view_render";
 
 /** What a shape gesture shows on the canvas before it commits. The canvas editor holds it. */
 export type ShapePreview =
   | { kind: "create"; type: number; x1: number; y1: number; x2: number; y2: number }
   | { kind: "move"; ids: number[]; dx: number; dy: number }
+  // `corner` is a value of ShapeCorners (model/shape.ts)
+  | { kind: "corner"; id: number; corner: number; dx: number; dy: number }
   | { kind: "box"; x1: number; y1: number; x2: number; y2: number };
 
 /** How a shape is painted: the fields of `Shape` that drawing reads. */
@@ -86,7 +88,7 @@ export function paintShape(
   }
 }
 
-/** A shape's corners, moved when a move preview holds it. */
+/** A shape's corners, as a gesture's preview has them when it holds the shape. */
 export function shapeCorners(
   shape: Shape,
   preview: ShapePreview | undefined
@@ -94,6 +96,12 @@ export function shapeCorners(
   if (preview?.kind === "move" && preview.ids.includes(shape.id)) {
     const { dx, dy } = preview;
     return [shape.x1 + dx, shape.y1 + dy, shape.x2 + dx, shape.y2 + dy];
+  }
+  if (preview?.kind === "corner" && preview.id === shape.id) {
+    const { corner, dx, dy } = preview;
+    return corner === ShapeCorners.FIRST
+      ? [shape.x1 + dx, shape.y1 + dy, shape.x2, shape.y2]
+      : [shape.x1, shape.y1, shape.x2 + dx, shape.y2 + dy];
   }
   return [shape.x1, shape.y1, shape.x2, shape.y2];
 }

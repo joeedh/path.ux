@@ -231,6 +231,7 @@ command shape.select "Select Shapes"
   not undoable
   route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.select_all() "Select All"
   requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and activeLayer.shapes is not empty
   writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, doc.unsaved, lastRefusal
@@ -249,6 +250,8 @@ command shape.translate "Move Shapes"
   available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer, doc.selection
   writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)
   route gesture on paint_canvas/surface:view (machine canvas.shape)
 command shape.translate(dx=-1) "Move Shapes"
@@ -496,6 +499,7 @@ machine canvas.shape starts idle when tools.mode = SHAPE
   idle --press--> creating [pointer.blocked = false and pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
   idle --press--> idle [pointer.blocked = false and pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
   idle --press--> picking [pointer.blocked = false and pointer.button = left and pointer.target = shape]
+  idle --press--> cornering [pointer.blocked = false and pointer.button = left and pointer.target = corner]
   idle --press--> boxing [pointer.blocked = false and pointer.button = left and pointer.target = canvas and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
   idle --press--> idle [pointer.blocked = false and pointer.button = left and pointer.target = canvas and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
   idle --press--> idle
@@ -515,6 +519,17 @@ machine canvas.shape starts idle when tools.mode = SHAPE
   picking --key:Escape--> idle (restores)
   moving --cancel--> idle (restores)
   moving --key:Escape--> idle (restores)
+  cornering --move--> cornering [drag.past = false]
+  cornering --move--> resizing [drag.past = true]: corner.preview
+  resizing --move--> resizing: corner.preview
+  cornering --release--> idle [drag.past = false and (corner.hits = true or pointer.shift = false)]: run shape.select
+  cornering --release--> idle [drag.past = false]
+  cornering --release--> idle [drag.past = true]: run shape.translate, corner.preview
+  resizing --release--> idle: run shape.translate, corner.preview
+  cornering --cancel--> idle (restores)
+  cornering --key:Escape--> idle (restores)
+  resizing --cancel--> idle (restores)
+  resizing --key:Escape--> idle (restores)
   boxing --move--> boxing [drag.past = false]
   boxing --move--> boxing [drag.past = true]: box.preview
   boxing --release--> idle [box.hits = true or (pointer.shift = false and doc.selection is not empty)]: run shape.select

@@ -7,6 +7,12 @@ export const ShapeTypes = {
   LINE   : 2,
 } as const;
 
+/** A shape's two corners: FIRST is `x1`, `y1` and SECOND is `x2`, `y2`, wherever each one lies. */
+export const ShapeCorners = {
+  FIRST : 1,
+  SECOND: 2,
+} as const;
+
 /** A rectangle in document pixels, edges included. */
 export interface ShapeBounds {
   x1: number;
@@ -94,6 +100,18 @@ paint.Shape {
     this.changed();
   }
 
+  /** Moves one corner, a value of `ShapeCorners`, and leaves the other where it is. */
+  translateCorner(corner: number, dx: number, dy: number) {
+    if (corner === ShapeCorners.FIRST) {
+      this.x1 += dx;
+      this.y1 += dy;
+    } else {
+      this.x2 += dx;
+      this.y2 += dy;
+    }
+    this.changed();
+  }
+
   /** A copy with the same contents and the given id, held by no layer. */
   copy(id: number): Shape {
     const ret = new (this.constructor as new () => Shape)();
@@ -115,7 +133,7 @@ paint.Shape {
   }
 
   /** How far a hit may land from the outline: half the stroke, plus the caller's tolerance. */
-  protected edgeReach(tolerance: number) {
+  edgeReach(tolerance: number) {
     return tolerance + (this.useStroke ? this.strokeWidth / 2 : 0);
   }
 

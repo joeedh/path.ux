@@ -86,6 +86,24 @@ const TAKES: Record<string, string[]> = {
     "canvas.shape pick.cancel",
     "canvas.shape pick.moving.cancel",
   ],
+  "shape: a corner clicked, with Shift and without, and dragged": [
+    "canvas.shape corner.press",
+    "canvas.shape corner.move.short",
+    "canvas.shape corner.release.none",
+    "canvas.shape corner.release.click",
+    "canvas.shape corner.move.drag",
+    "canvas.shape corner.moving.move",
+    "canvas.shape corner.moving.release",
+  ],
+  "shape: a corner called off with Escape, and one released far from its press": [
+    "canvas.shape corner.escape",
+    "canvas.shape corner.moving.escape",
+    "canvas.shape corner.release.drag",
+  ],
+  "shape: a corner cancelled by the touch screen, short and past the threshold": [
+    "canvas.shape corner.cancel",
+    "canvas.shape corner.moving.cancel",
+  ],
   "shape: boxes that miss and hit, and a click on empty canvas": [
     "canvas.shape box.press",
     "canvas.shape box.move.short",
@@ -471,6 +489,112 @@ test.describe("the sessions, and the rows they took", () => {
           "canvas.shape pick.press",
           "canvas.shape pick.move.drag",
           "canvas.shape pick.moving.cancel",
+        ]);
+        return done;
+      }
+    );
+
+    session("shape: a corner clicked, with Shift and without, and dragged", async (page) => {
+      await shapeSetup(page);
+      await run(page, "shape.select_all()");
+      await startProbe(page);
+      const corner = await docToPage(page, 200, 200);
+      // outside the shape, past the select tool's own reach of it, and still on the corner
+      const off = { x: corner.x + 5, y: corner.y + 5 };
+
+      await page.keyboard.down("Shift");
+      await page.mouse.move(off.x, off.y);
+      await page.mouse.down();
+      await page.mouse.move(off.x + 1, off.y);
+      await page.mouse.up();
+      await page.keyboard.up("Shift");
+      await page.mouse.move(corner.x, corner.y);
+      await page.mouse.down();
+      await page.mouse.up();
+      await pressDrag(page, corner, 60);
+
+      const done = await finish(page);
+      expect(rows(done)).toEqual([
+        "canvas.shape corner.press",
+        "canvas.shape corner.move.short",
+        "canvas.shape corner.release.none",
+        "canvas.shape corner.press",
+        "canvas.shape corner.release.click",
+        "canvas.shape corner.press",
+        "canvas.shape corner.move.drag",
+        "canvas.shape corner.moving.move",
+        "canvas.shape corner.moving.move",
+        "canvas.shape corner.moving.move",
+        "canvas.shape corner.moving.release",
+      ]);
+      expect(done.records[0].report.facts["pointer.target"]).toBe("corner");
+      expect(done.records[2].report.facts["corner.hits"]).toBe(false);
+      return done;
+    });
+
+    session(
+      "shape: a corner called off with Escape, and one released far from its press",
+      async (page) => {
+        await shapeSetup(page);
+        await run(page, "shape.select_all()");
+        const cdp = await page.context().newCDPSession(page);
+        await startProbe(page);
+        const corner = await docToPage(page, 200, 200);
+
+        for (const by of [1, 40]) {
+          await page.mouse.move(corner.x, corner.y);
+          await page.mouse.down();
+          await page.mouse.move(corner.x + by, corner.y);
+          await page.keyboard.press("Escape");
+          await page.mouse.up();
+        }
+        await page.mouse.move(corner.x, corner.y);
+        const button = { button: "left" as const, clickCount: 1 };
+        await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...corner, ...button });
+        await cdp.send("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x   : corner.x + 40,
+          y   : corner.y,
+          ...button,
+        });
+
+        const done = await finish(page);
+        expect(rows(done)).toEqual([
+          "canvas.shape corner.press",
+          "canvas.shape corner.move.short",
+          "canvas.shape corner.escape",
+          "canvas.shape corner.press",
+          "canvas.shape corner.move.drag",
+          "canvas.shape corner.moving.escape",
+          "canvas.shape corner.press",
+          "canvas.shape corner.release.drag",
+        ]);
+        return done;
+      }
+    );
+
+    session(
+      "shape: a corner cancelled by the touch screen, short and past the threshold",
+      async (page) => {
+        await shapeSetup(page);
+        await run(page, "shape.select_all()");
+        const touch = await touchScreen(page);
+        await startProbe(page);
+        const corner = await docToPage(page, 200, 200);
+
+        await touch.start(corner);
+        await touch.cancel();
+        await touch.start(corner);
+        await touch.move({ x: corner.x + 40, y: corner.y });
+        await touch.cancel();
+
+        const done = await finish(page);
+        expect(rows(done)).toEqual([
+          "canvas.shape corner.press",
+          "canvas.shape corner.cancel",
+          "canvas.shape corner.press",
+          "canvas.shape corner.move.drag",
+          "canvas.shape corner.moving.cancel",
         ]);
         return done;
       }

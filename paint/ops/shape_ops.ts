@@ -11,7 +11,7 @@ import {
 } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
 
-import { makeShape, ShapeTypes, type Shape } from "../model/shape";
+import { makeShape, ShapeCorners, ShapeTypes, type Shape } from "../model/shape";
 import { VectorLayer } from "../model/layer";
 import type { PaintDocument } from "../model/document";
 import { DocOp, checkAgain, paintCtx } from "./op_base";
@@ -38,6 +38,12 @@ export const SelectModes = {
   SET   : 0,
   ADD   : 1,
   TOGGLE: 2,
+} as const;
+
+/** What `shape.translate` moves of each shape: the whole of it, or one of its corners. */
+export const MovedParts = {
+  ALL: 0,
+  ...ShapeCorners,
 } as const;
 
 function vectorLayer(doc: PaintDocument, id: number): VectorLayer | undefined {
@@ -178,6 +184,7 @@ export class TranslateShapesOp extends DocOp<{
   ids: FloatArrayProperty;
   dx: FloatProperty;
   dy: FloatProperty;
+  part: EnumProperty<number>;
 }> {
   private _ids: number[] | undefined;
   /** Each moved shape's corners before the move, by id; undo puts them back exactly. */
@@ -189,20 +196,22 @@ export class TranslateShapesOp extends DocOp<{
       toolpath   : "shape.translate",
       description: "Move the selected shapes",
       inputs: {
-        ids: new FloatArrayProperty().ignoreLastValue(),
-        dx : new FloatProperty(0).ignoreLastValue(),
-        dy : new FloatProperty(0).ignoreLastValue(),
+        ids : new FloatArrayProperty().ignoreLastValue(),
+        dx  : new FloatProperty(0).ignoreLastValue(),
+        dy  : new FloatProperty(0).ignoreLastValue(),
+        part: new EnumProperty<number>(MovedParts.ALL, MovedParts).ignoreLastValue(),
       },
       outputs    : {},
     };
   }
 
-  /** A move of the shapes `ids` by (dx, dy). */
-  static of(ids: number[], dx: number, dy: number) {
+  /** A move of the shapes `ids` by (dx, dy), or of one corner of each. */
+  static of(ids: number[], dx: number, dy: number, part: number = MovedParts.ALL) {
     const op = new TranslateShapesOp();
     op.inputs.ids.setValue(ids);
     op.inputs.dx.setValue(dx);
     op.inputs.dy.setValue(dy);
+    op.inputs.part.setValue(part);
     return op;
   }
 
@@ -247,7 +256,7 @@ export class TranslateShapesOp extends DocOp<{
       return;
     }
 
-    const { dx, dy } = this.getInputs();
+    const { dx, dy, part } = this.getInputs();
     // a redo starts where the undo left the shapes, which is where the first run found them
     this._corners ??= new Map(
       ids.map((id) => {
@@ -256,12 +265,18 @@ export class TranslateShapesOp extends DocOp<{
       })
     );
     for (const id of ids) {
-      doc.getShape(id)?.translate(dx, dy);
+      if (part === MovedParts.ALL) {
+        doc.getShape(id)?.translate(dx, dy);
+      } else {
+        doc.getShape(id)?.translateCorner(part, dx, dy);
+      }
     }
 
     doc.setActiveLayer(found.layer.id);
     const active = ids.includes(doc.activeShape) ? doc.activeShape : ids[ids.length - 1];
-    doc.setSelection(ids, active);
+    // a corner is the active shape's alone, so the shapes selected with it stay selected
+    const kept = part !== MovedParts.ALL && ids.every((id) => doc.selection.includes(id));
+    doc.setSelection(kept ? doc.selection : ids, active);
     notifyShapes(ctx);
   }
 

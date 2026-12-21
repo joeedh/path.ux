@@ -144,6 +144,7 @@ handler-writes:canvas.paint.stroke.dab
 handler-writes:canvas.paint.stroke.finish
 handler-writes:canvas.paint.stroke.restore
 handler-writes:canvas.shape.box.preview
+handler-writes:canvas.shape.corner.preview
 handler-writes:canvas.shape.create.preview
 handler-writes:canvas.shape.pan.move
 handler-writes:canvas.shape.pan.restore

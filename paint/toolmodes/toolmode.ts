@@ -7,13 +7,23 @@ import type { ShapeGestureHost } from "../ops/shape_gestures";
 import type { ViewTransform } from "../render/view_render";
 
 /**
- * What lies under a point of a canvas, as the canvas editor's `pick` finds it: a shape, the
- * canvas, or nothing. `x` and `y` are in document pixels.
+ * What lies under a point of a canvas, as the canvas editor's `pick` finds it: a corner of the
+ * active shape, a shape, the canvas, or nothing. `x` and `y` are in document pixels.
  */
 export type PickTarget =
   | { kind: "none" }
   | { kind: "canvas"; x: number; y: number }
-  | { kind: "shape"; x: number; y: number; id: number; layer: number };
+  | { kind: "shape"; x: number; y: number; id: number; layer: number }
+  | {
+      kind: "corner";
+      x: number;
+      y: number;
+      /** The shape whose corner it is, and the corner, a value of `ShapeCorners`. */
+      id: number;
+      corner: number;
+      /** The shape under the corner, which a click picks, or -1 for none. */
+      under: number;
+    };
 
 /** The run a press began and the facts the canvas computed for it, before a mode picks a row. */
 export type PressStart = Pick<GesturePress, "run" | "facts" | "cause">;

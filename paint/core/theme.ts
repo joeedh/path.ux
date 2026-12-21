@@ -899,6 +899,10 @@ export const theme = {
     PickTolerance_mobile: 22,
     // the squares on the active shape's two corner points, in CSS pixels
     HandleSize          : 6,
+    HandleSize_mobile   : 10,
+    // how far from a corner of the active shape a press still takes it, in CSS pixels
+    CornerReach         : 8,
+    CornerReach_mobile  : 22,
     // the gap between a selected shape's stroke and its dashed box, in CSS pixels
     SelectionGap        : 4,
     // a traced outline: a light halo this wide under a dark line this wide, in CSS pixels

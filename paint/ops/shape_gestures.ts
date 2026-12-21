@@ -23,14 +23,15 @@ import { claimSecondTouch, OwnPointer, type PinchSource } from "./pinch";
 /** A drag shorter than this, in CSS pixels, is a click. */
 export const CLICK_DISTANCE = 4;
 
-const past = fact("drag.past", true);
-const short = fact("drag.past", false);
+/** Guards that the pointer has, and has not, passed `CLICK_DISTANCE` since the press. */
+export const past = fact("drag.past", true);
+export const short = fact("drag.past", false);
 
 /**
  * The rows that end a gesture from `state` on Escape or a pointer cancel. A shape gesture changes
  * only its preview, which is no term, so ending it restores everything it changed.
  */
-function endRows(gesture: string, state: string): GestureRow[] {
+export function endRows(gesture: string, state: string): GestureRow[] {
   return [
     { name: `${gesture}.cancel`, from: state, on: "cancel", to: IDLE, restores: true },
     { name: `${gesture}.escape`, from: state, on: "key:Escape", to: IDLE, restores: true },
@@ -165,11 +166,11 @@ export interface ShapeGestureHost extends PinchSource {
 }
 
 /**
- * The base of the three shape gestures. Each is modal and off the undo stack: it changes
+ * The base of the shape gestures. Each is modal and off the undo stack: it changes
  * only the host's preview, and on release runs one undoable command. Escape and a pointer
  * cancel end it with the preview removed and nothing run.
  */
-abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
+export abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
   /** The editor the gesture started in. Held only while it is modal. */
   host: ShapeGestureHost | undefined;
   /** The command run on release, once it has been started. A test awaits it. */
@@ -394,6 +395,85 @@ export class CreateShapeOp extends CodedGesture {
   }
 }
 
+/**
+ * A shape gesture that runs from its table's rows: each event is decided by the first row that
+ * matches it, whose handler, if any, updates the preview.
+ */
+export abstract class TableGesture extends ShapeGesture {
+  /** The table the gesture runs from when no canvas started it. */
+  protected abstract readonly alone: GestureTable;
+  /** The state once the drag is past `CLICK_DISTANCE`. */
+  protected abstract readonly dragging: string;
+  private _run: GestureRun | undefined;
+
+  /** The command a release's row names, built from the release's facts and the preview. */
+  protected abstract commandOf(command: string, facts: GestureFacts): ToolOp | undefined;
+
+  modalStart(ctx: ContextLike) {
+    const promise = super.modalStart(ctx);
+    this._run = this.gesture ?? new GestureRun(this.alone, -1);
+    return promise;
+  }
+
+  // the latch is the state: once moving, the drag stays past the click distance
+  protected facts(e: PointerEvent): GestureFacts {
+    return {
+      "drag.past"    : this._run?.state === this.dragging || this.beyond(e),
+      "pointer.shift": e.shiftKey,
+    };
+  }
+
+  // takes the row the table finds for the event and runs its handler; undefined when held
+  private _step(on: GestureEvent, e: PointerEvent | KeyboardEvent, facts: GestureFacts) {
+    const row = this._run?.step(on, facts, e);
+    if (row?.does !== undefined && this.host && e instanceof PointerEvent) {
+      const [x, y] = this.host.eventToDoc(e);
+      this.preview(x, y);
+    }
+    return row;
+  }
+
+  protected withdrawRow(e: PointerEvent) {
+    this._step("cancel", e, {});
+  }
+
+  on_pointermove(e: PointerEvent) {
+    if (this.host && this.ownPointer(e)) {
+      this._own.follow(e);
+      this._step("move", e, this.facts(e));
+    }
+  }
+
+  on_pointerup(e: PointerEvent) {
+    if (!this.host || !this.ownPointer(e)) {
+      return;
+    }
+    const facts = this.facts(e);
+    const row = this._step("release", e, facts);
+    const ctx = this.modal_ctx as ContextLike;
+    const op = row?.command === undefined ? undefined : this.commandOf(row.command, facts);
+    this.modalEnd(false);
+    this.runAfter(ctx, op);
+  }
+
+  on_pointercancel(e: PointerEvent) {
+    if (this.ownPointer(e) && this._step("cancel", e, {})?.to === IDLE) {
+      this.modalEnd(true);
+    }
+  }
+
+  on_keydown(e: KeyboardEvent) {
+    if (this._step(keyEvent(e), e, {})?.to === IDLE) {
+      this.modalEnd(true);
+    }
+  }
+
+  modalEnd(wasCancelled?: boolean) {
+    this._run = undefined;
+    super.modalEnd(wasCancelled);
+  }
+}
+
 /** The command each row of `PICK_ROWS` may run, built from the release's facts and preview. */
 const PICK_COMMANDS: Record<string, (op: PickDragOp, facts: GestureFacts) => ToolOp | undefined> = {
   "shape.select": (op, facts) =>
@@ -410,10 +490,11 @@ const PICK_COMMANDS: Record<string, (op: PickDragOp, facts: GestureFacts) => Too
  * a drag moves the selection when the shape is in it, and the shape alone when not. Each
  * event is decided by the first row of `PICK_ROWS` that matches it.
  */
-export class PickDragOp extends ShapeGesture {
+export class PickDragOp extends TableGesture {
+  protected readonly alone = PICK_ALONE;
+  protected readonly dragging = MOVING;
   shape = -1;
   private _ids: number[] = [];
-  private _run: GestureRun | undefined;
 
   static tooldef() {
     return {
@@ -449,12 +530,6 @@ export class PickDragOp extends ShapeGesture {
     return "reason" in found ? found : true;
   }
 
-  modalStart(ctx: ContextLike) {
-    const promise = super.modalStart(ctx);
-    this._run = this.gesture ?? new GestureRun(PICK_ALONE, -1);
-    return promise;
-  }
-
   protected preview(x: number, y: number) {
     if (this._ids.length === 0) {
       const doc = docOf(this.modal_ctx as ContextLike);
@@ -469,62 +544,8 @@ export class PickDragOp extends ShapeGesture {
     };
   }
 
-  // the latch is the state: once moving, the drag stays past the click distance
-  private _facts(e: PointerEvent): GestureFacts {
-    return {
-      "drag.past"    : this._run?.state === MOVING || this.beyond(e),
-      "pointer.shift": e.shiftKey,
-    };
-  }
-
-  // takes the row the table finds for the event and runs its handler; undefined when held
-  private _step(on: GestureEvent, e: PointerEvent | KeyboardEvent, facts: GestureFacts) {
-    const row = this._run?.step(on, facts, e);
-    if (row?.does === "pick.preview" && this.host && e instanceof PointerEvent) {
-      const [x, y] = this.host.eventToDoc(e);
-      this.preview(x, y);
-    }
-    return row;
-  }
-
-  protected withdrawRow(e: PointerEvent) {
-    this._step("cancel", e, {});
-  }
-
-  on_pointermove(e: PointerEvent) {
-    if (this.host && this.ownPointer(e)) {
-      this._own.follow(e);
-      this._step("move", e, this._facts(e));
-    }
-  }
-
-  on_pointerup(e: PointerEvent) {
-    if (!this.host || !this.ownPointer(e)) {
-      return;
-    }
-    const facts = this._facts(e);
-    const row = this._step("release", e, facts);
-    const ctx = this.modal_ctx as ContextLike;
-    const op = row?.command === undefined ? undefined : PICK_COMMANDS[row.command](this, facts);
-    this.modalEnd(false);
-    this.runAfter(ctx, op);
-  }
-
-  on_pointercancel(e: PointerEvent) {
-    if (this.ownPointer(e) && this._step("cancel", e, {})?.to === IDLE) {
-      this.modalEnd(true);
-    }
-  }
-
-  on_keydown(e: KeyboardEvent) {
-    if (this._step(keyEvent(e), e, {})?.to === IDLE) {
-      this.modalEnd(true);
-    }
-  }
-
-  modalEnd(wasCancelled?: boolean) {
-    this._run = undefined;
-    super.modalEnd(wasCancelled);
+  protected commandOf(command: string, facts: GestureFacts) {
+    return PICK_COMMANDS[command](this, facts);
   }
 }
 

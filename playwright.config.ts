@@ -52,7 +52,7 @@ export default defineConfig({
       name     : "Mobile Chrome",
       use      : { ...devices["Pixel 5"] },
       testMatch:
-        /paint[\\/](pinch|help_picker|tabs|slider_popup|phone_probes|phone_shell|phone_sheets|phone_tools|phone_actions|phone_commands|phone_back|phone_files|phone_help|marking_menu|uxmodel_touch|uxmodel_touch_sessions|uxmodel_touch_trace_run|uxmodel_two_shells)\.spec\.ts/,
+        /paint[\\/](pinch|shape_corner|help_picker|tabs|slider_popup|phone_probes|phone_shell|phone_sheets|phone_tools|phone_actions|phone_commands|phone_back|phone_files|phone_help|marking_menu|uxmodel_touch|uxmodel_touch_sessions|uxmodel_touch_trace_run|uxmodel_two_shells)\.spec\.ts/,
     },
     // {
     //   name: 'Mobile Safari',

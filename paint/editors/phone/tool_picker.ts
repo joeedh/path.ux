@@ -52,7 +52,7 @@ export const SHAPE_TOOLS = [
     value: ShapeTools.SELECT,
     text : "Select",
     icon : PaintIcons.TOOL_SELECT,
-    help : "Tap a shape to pick it, or drag it to move it",
+    help : "Tap a shape to pick it, drag it to move it, or drag a square corner to resize it",
   },
   {
     key  : "RECT",
@@ -79,7 +79,7 @@ export const SHAPE_TOOLS = [
 
 const CAPTIONS: Record<number, string> = {
   [ToolModes.PAINT]: "New brushes and their settings are in Properties.",
-  [ToolModes.SHAPE]: "Drag on the canvas to draw. Select picks, moves and boxes shapes.",
+  [ToolModes.SHAPE]: "Drag on the canvas to draw. Select picks, moves, resizes and boxes shapes.",
 };
 
 /**

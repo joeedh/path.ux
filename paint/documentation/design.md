@@ -70,7 +70,15 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 
 - **Every mark on the canvas is dark on light,** so it shows on any colour the picture holds: a dark line or dash laid on a light one. The brush's outline is a dark ring inside a light one.
 - **A selected shape gets a dashed box** 4 px clear of its stroke. An outline traced on the shape would vanish into a dark stroke.
-- **The active shape adds 6 px squares** on its two corner points, which are the numbers the Tool tab edits.
+- **The active shape adds 6 px squares** on its two corner points, which are the numbers the Tool tab edits. On a phone they are 10 px, since a finger can take hold of them.
+- **A corner square can be dragged** with the select tool, up to 8 px across and down from the
+  corner's stroke, or 22 px for a finger. The corner moves by as much as the pointer does and stays the same corner when it passes
+  the other one. A press that does not move picks what lies under the corner.
+- **The middle of a shape always moves the whole shape.** Within a press's reach of a shape's middle
+  (6 px, or 22 px for a finger) its corners give way, however small it is. A small shape is resized
+  from outside that circle.
+- **Over a corner the cursor is a diagonal arrow** along the shape's diagonal, and over the rest of the
+  shape it is the move cross.
 - **The selection box** is a dashed line over a 6 % dark wash.
 - **A shape being drawn** is shown in the new-shape style, with a dark line on a light one along its outline.
 

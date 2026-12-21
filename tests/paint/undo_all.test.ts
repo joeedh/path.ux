@@ -7,7 +7,7 @@ import { PaintAppState } from "../../paint/core/appstate";
 import { setClipboardBackend, writeShapes } from "../../paint/core/clipboard";
 import { ToolPaths } from "../../paint/core/toolpaths";
 import { RasterLayer } from "../../paint/model/layer";
-import { ShapeTypes, makeShape, shapeToData } from "../../paint/model/shape";
+import { ShapeCorners, ShapeTypes, makeShape, shapeToData } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
 import { AddBrushOp, DeleteBrushOp } from "../../paint/ops/brush_ops";
 import { paintOps } from "../../paint/ops/index";
@@ -128,6 +128,11 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
       variant: "of the selection, with no ids",
       prepare: (s) => select(s, [s.ids[1], s.ids[2]]),
       op     : () => TranslateShapesOp.of([], 12, 5),
+    },
+    {
+      variant: "of one corner, with another shape selected",
+      prepare: (s) => select(s, [s.ids[1], s.ids[2]]),
+      op     : (s) => TranslateShapesOp.of([s.ids[2]], 0.3, -61, ShapeCorners.FIRST),
     },
     {
       variant: "by a fraction, from a fractional corner",

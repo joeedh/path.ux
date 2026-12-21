@@ -191,6 +191,7 @@ paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='RECT') | needs a
 paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='SELECT') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
 profile:touch | input n (pointer down paint_canvas/surface:view) | pointer.button = left does not hold of the input's facts | in: spec
 profile:touch | input n (pointer down paint_canvas/surface:view) | pointer.space = false does not hold of the input's facts | in: session, spec
+profile:touch | input n (pointer move paint_canvas/surface:view) | pointer.shift = false does not hold of the input's facts | in: spec
 profile:touch | input n (pointer up paint_canvas/surface:view) | pointer.shift = false does not hold of the input's facts | in: spec
 touch.quiet-press | canvas.paint: idle --press--> stroking [pointer.blocked = false and pointer.button = left and not pointer.target = none and doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false]: run paint.stroke | runs paint.stroke on the press itself, so nothing can call it off | in: snapshot, session, spec
 touch.quiet-press | input n (pointer down paint_canvas/surface:view) | the press changed doc.unsaved, activeLayer.isEmpty, toolstack.cur, toolstack.length, toolstack.canUndo | in: session

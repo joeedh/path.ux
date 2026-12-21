@@ -52,7 +52,13 @@ type ProbeWindow = {
 type Point = { x: number; y: number };
 
 /** The gesture ops, which change only a preview or the view and run as no row's command. */
-const GESTURE_OPS = ["view.pan", "shape.create", "shape.pick_drag", "shape.box_select"];
+const GESTURE_OPS = [
+  "view.pan",
+  "shape.create",
+  "shape.pick_drag",
+  "shape.corner_drag",
+  "shape.box_select",
+];
 
 export function run(page: Page, path: string) {
   return page.evaluate((path) => {

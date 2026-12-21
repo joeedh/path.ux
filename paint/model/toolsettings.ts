@@ -136,7 +136,7 @@ paint.ToolSettings {
       .uiNames({ SELECT: "Select", RECT: "Rectangle", ELLIPSE: "Ellipse", LINE: "Line" })
       // each names its key in shape mode (shape_mode.ts buildKeymap)
       .descriptions({
-        SELECT : "Select and move shapes (S)",
+        SELECT : "Select shapes, move them, or drag a corner to resize one (S)",
         RECT   : "Draw rectangles (R)",
         ELLIPSE: "Draw ellipses (E)",
         LINE   : "Draw lines (L)",

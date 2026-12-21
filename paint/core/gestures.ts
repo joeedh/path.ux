@@ -3,8 +3,8 @@ import type { Availability } from "path.ux/uxadapter";
 import { gestureListener, type GestureFacts } from "./gesture_report";
 
 // a gesture machine of the canvas, written as data beside the code it describes; the UX model's
-// machines are built from these tables (paint/uxmodel/machines.ts), and shape.pick_drag runs
-// from its rows
+// machines are built from these tables (paint/uxmodel/machines.ts), and shape.pick_drag and
+// shape.corner_drag run from their rows
 
 /**
  * The facts the canvas computes for a pointer or key event, each with the values it takes. A
@@ -19,13 +19,15 @@ export const GESTURE_FACTS = {
    */
   "pointer.space"  : "bool",
   /** What the canvas's `pick` found under the press. */
-  "pointer.target" : ["none", "canvas", "shape"],
+  "pointer.target" : ["none", "canvas", "shape", "corner"],
   /** Whether Shift was held at the release. */
   "pointer.shift"  : "bool",
   /** Whether the pointer has moved past `CLICK_DISTANCE` since the press, at any time. */
   "drag.past"      : "bool",
   /** Whether a box selection's rectangle touches a shape of the active layer, at the release. */
   "box.hits"       : "bool",
+  /** Whether a shape lay under the press on a corner, which a click there picks. */
+  "corner.hits"    : "bool",
   /**
    * Whether something else held the app at the press: a gesture running on any canvas, the
    * toolstack's lock held or queued, an Open's file being read or loaded (J72), or the question
@@ -292,11 +294,12 @@ export class GestureRun {
  * press's own event, the row the press takes once the op starts, and the row it takes if the op
  * is refused.
  *
- * The pan and the pick have no refused row, because their ops cannot be refused once the canvas
- * has built them: `ViewPanOp.canRun` passes when the op has a host, which `fromEvent` sets, and
- * `PickDragOp.canRun` asks only that the shape the canvas's own `pick` found is on a layer. Should
- * one be refused all the same, the press is reported held; a row of the table takes that press,
- * so the gesture probe reports the held press as a mismatch.
+ * The pan, the pick and the corner have no refused row, because their ops cannot be refused once
+ * the canvas has built them: `ViewPanOp.canRun` passes when the op has a host, which `fromEvent`
+ * sets, and `PickDragOp.canRun` and `CornerDragOp.canRun` ask only that the shape the canvas's own
+ * `pick` found is on a layer that can be edited, which `pick` has checked. Should one be refused
+ * all the same, the press is reported held; a row of the table takes that press, so the gesture
+ * probe reports the held press as a mismatch.
  */
 export interface GesturePress {
   readonly run: GestureRun;

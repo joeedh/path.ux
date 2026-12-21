@@ -21,6 +21,7 @@ import {
   SelectShapesOp,
   TranslateShapesOp,
 } from "./shape_ops";
+import { CornerDragOp } from "./shape_corner";
 import { BoxSelectOp, CreateShapeOp, PickDragOp } from "./shape_gestures";
 import { CopyShapesOp, CutShapesOp, PasteShapesOp } from "./clipboard_ops";
 import { SetShapeToolOp, SetToolModeOp } from "./toolmode_ops";
@@ -64,6 +65,7 @@ export const paintOps = [
   PasteShapesOp,
   CreateShapeOp,
   PickDragOp,
+  CornerDragOp,
   BoxSelectOp,
   ExportPNGOp,
   PaintNewOp,
