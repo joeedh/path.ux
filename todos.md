@@ -136,19 +136,19 @@ app holds the arrows back over Properties until then (J60). Before building:
 - check which focusable widgets in Properties handle arrows themselves;
 - decide whether the op lives in the library or in paint.
 
-[ ]: scripts/widgets/ui_colorpicker2.ts is 46.5 KB, over the 35 KB rule. It was 44.4 KB before the
+[x]: scripts/widgets/ui_colorpicker2.ts is 46.5 KB, over the 35 KB rule. It was 44.4 KB before the
 read-only colour fix (documentation/plans/2026-12-15-owner-decisions-j23-j24-j55-j65-j70.md). Split
 it.
 [ ]: playwright/paint/canvas_in_use.spec.ts:62 ("a closed canvas in use…") is flaky: it failed 3 of
 8 runs on master on 2026-12-15, expecting area 1 and getting 11 at line 77. Find why.
-[ ]: scripts/widgets/ui_numsliders.ts is 64 KB, over the 35 KB rule. It was 58 KB before PR #29
+[x]: scripts/widgets/ui_numsliders.ts is 64 KB, over the 35 KB rule. It was 58 KB before PR #29
 (mounted models) added to it. Split it.
 [x]: stage 5.7 of documentation/plans/2026-12-17-paint-app-stage-5.md, the tab
 widget on touch, is not done.
-[ ]: the tab bar's stroke `lineWidth` (`TabStrokeWidth`) is in device pixels, unscaled by
+[x]: the tab bar's stroke `lineWidth` (`TabStrokeWidth`) is in device pixels, unscaled by
 dpi. Scaling it changes the desktop at a ratio of 1.25, so it waits for an owner decision
 (stage 5.7 of documentation/plans/2026-12-17-paint-app-stage-5.md).
-[ ]: scripts/widgets/ui_tabs.ts is about 77 KB, past the 35 KB limit. Split it: TabBar,
+[x]: scripts/widgets/ui_tabs.ts is about 77 KB, past the 35 KB limit. Split it: TabBar,
 TabContainer, TabItem and ModalTabMove each into a module of their own, beside tab_theme.ts and
 tab_touch.ts.
 [ ]: paint: drag one corner of a vector shape, in both shells. Today the select tool only moves a
@@ -159,7 +159,8 @@ whole shape, and the active shape's corner squares are drawn but cannot be grabb
 - a hit test so that a press near a corner of the selected shape takes the corner before the
   body, with a target sized for a finger on touch (the drawn handle, `HandleSize`, is 6 px);
 - a help picker hint and tests in both shells.
-  [ ]: paint: design a visual explainer for the help picker, shown when someone turns it on. Nothing
-  on the screen says what to do next: hold a finger on a control to read about it, lift to try
-  another, tap an empty place to stop. Cover both shells, and say when it stops appearing for
-  someone who knows the picker.
+
+[ ]: paint: design a visual explainer for the help picker, shown when someone turns it on. Nothing
+on the screen says what to do next: hold a finger on a control to read about it, lift to try
+another, tap an empty place to stop. Cover both shells, and say when it stops appearing for
+someone who knows the picker.

@@ -49,6 +49,21 @@ symptom.
   scrolling column, and taps another. In the console, log `defaultPrevented` of a `touchmove`
   from a window listener in the bubble phase while a finger is down on a button.
 
+## A scroll that starts on an icon button does not scroll
+
+- **Symptom.** On a phone, a finger dragged up from an `iconbutton-x` in a scrolling column does
+  not scroll it.
+- **Cause.** `UIBase` re-sends a `touchstart` as a `mousedown` it makes itself, and that event's
+  `preventDefault` is the touch's. The icon button pressed on that `mousedown` and cancelled it,
+  and its modal cancelled the touches as well.
+- **Fix (b9f8d21d).** The button presses on `pointerdown` with a `letTouchScroll` modal, as
+  `Button` does, so a scroll cancels the press through `pointercancel`.
+- **Trap.** Acting at the finger's `pointerup` broke the layer bar's menus: the menu opened under
+  the finger, the modal had ended, and the `touchend` after it went uncancelled, so the browser's
+  click landed on the menu. A finger now acts at its `touchend`, which the modal still holds and
+  cancels. Log `pointerup`, `touchend` and `click` from window listeners in the capture phase to
+  see which element each reaches.
+
 ## A tap on a menu row does nothing on a phone
 
 - **Symptom.** Under `isMobileUI()`, a menu opens, but a tap on one of its rows closes it and runs

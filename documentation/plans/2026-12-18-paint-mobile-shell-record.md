@@ -16,7 +16,8 @@ Status: **done** (library b871d0be with submodule 42b35fb; the probe in the comm
   its `touchstart` and `touchmove` (submodule). `Button` sets it, acts on a touch release in
   either shell, and drops the click the browser sends after. The tap fix is the design's rule "a
   press arms, a release acts", so it is listed under L7; the owner may want to look at it.
-- `IconButton` still takes a scroll that starts on it; it is left for a stage that needs it.
+- `IconButton` still took a scroll that started on it. The owner asked for the fix on 2026-12-20
+  (b9f8d21d); see documentation/debugging_touch.md.
 - Follow-up (L7, a1023480), found on the owner's Android phone: a scroll that started on a
   `DropBox` scrolled, but its menu opened anyway. `ButtonEventBase` ran `_onpress` on
   `pointerdown`, and a `DropBox` opens its menu there, so the cancel came too late. A finger's
