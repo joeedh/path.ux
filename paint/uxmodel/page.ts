@@ -25,6 +25,7 @@ import { phoneClosings, phoneStates } from "./phone_states";
 import { enterPaintState, enterPhoneState, readPaintModel, touchShell } from "./read";
 // puts gestureProbe on the window, for the spec that holds the gesture tables to the app
 import "./gesture_probe";
+import { measureTouch } from "./touch_measure";
 import { appFingerprint } from "./unchanged";
 
 // the entry of the page a test loads to read the app's model: the app itself, plus a reader
@@ -151,7 +152,10 @@ function snapshot(schema: SchemaJSON) {
   return readSnapshot(adapterCtx, {
     model,
     ...readDeclared(),
-    extras: shapeTargets,
+    extras: (_ctx, drawn) => ({
+      ...shapeTargets(),
+      ...(touchShell(state.ctx) ? measureTouch(drawn) : {}),
+    }),
     inUse : () => tracker.current(model),
   });
 }

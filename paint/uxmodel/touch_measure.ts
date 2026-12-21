@@ -1,0 +1,166 @@
+import { type DrawnControl } from "path.ux/uxadapter";
+
+import { phoneDeclarations } from "./declarations_phone";
+
+// what the touch rules measure of each drawn control beside its size, which no fact of the model
+// holds: where it is, what covers it and which text it cuts
+
+/** A rectangle in CSS pixels, as x, y, width and height. */
+export type Box = readonly [number, number, number, number];
+
+/** What one drawn control measured. */
+export interface MeasuredControl {
+  readonly id: string;
+  /** Where a press for it lands. */
+  readonly box: Box;
+  /** The part of `box` that what holds it lets through, which differs in a scroller. */
+  readonly seen: Box;
+  /** The other controls whose target holds this one's, so that they share its presses. */
+  readonly inside: readonly string[];
+  /** Whether its centre is scrolled out of view. */
+  readonly scrolledOut: boolean;
+  /** Whether a press at its centre lands on it. */
+  readonly reached: boolean;
+  /** Where a press at its centre lands instead: a scope, or the tag of an element in none. */
+  readonly under?: string;
+  /** Each text it cuts short, with the width it needs and the width it has. */
+  readonly cut: readonly { readonly text: string; readonly needs: number; readonly has: number }[];
+}
+
+/** The elements under `root`, every widget's shadow tree included. */
+function* under(root: Node): Generator<Element> {
+  if (root instanceof Element) {
+    yield root;
+  }
+  const shadow = (root as { shadow?: Node }).shadow ?? (root as Partial<Element>).shadowRoot;
+  for (const child of [...root.childNodes, ...(shadow?.childNodes ?? [])]) {
+    yield* under(child);
+  }
+}
+
+/** The element and those around it, crossing shadow roots. */
+function* around(el: Element): Generator<Element> {
+  for (let node: Node | null = el; node !== null;) {
+    if (node instanceof Element) {
+      yield node;
+    }
+    node = node instanceof ShadowRoot ? node.host : node.parentNode;
+  }
+}
+
+const boxOf = (rect: DOMRect): Box => {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return [round(rect.x), round(rect.y), round(rect.width), round(rect.height)];
+};
+
+/** The innermost element at a point, through every shadow root. */
+function hitAt(x: number, y: number): Element | null {
+  let hit = document.elementFromPoint(x, y);
+  for (let depth = 0; hit !== null && depth < 64; depth++) {
+    const root = (hit as { shadow?: ShadowRoot }).shadow ?? hit.shadowRoot;
+    const inner: Element | null = root?.elementFromPoint(x, y) ?? null;
+    if (inner === null || inner === hit) {
+      return hit;
+    }
+    hit = inner;
+  }
+  return hit;
+}
+
+/** The scope an element is drawn in: a declared part, an editor's area, or its tag for neither. */
+function scopeOf(el: Element): string {
+  for (const node of around(el)) {
+    const part = phoneDeclarations.shell?.parts?.find((each) => node.matches(each.selector));
+    if (part !== undefined) {
+      return part.scope;
+    }
+    const area = (node as { area?: { constructor: { define?(): { areaname?: string } } } }).area;
+    const name = area?.constructor.define?.().areaname;
+    if (name !== undefined) {
+      return name;
+    }
+  }
+  return el.tagName.toLowerCase();
+}
+
+/** The part of an element's rectangle that the scrollers and clipping boxes around it show. */
+function seenPart(el: Element): DOMRect {
+  const own = el.getBoundingClientRect();
+  let { left, top, right, bottom } = own;
+  const clip = (by: { left: number; top: number; right: number; bottom: number }) => {
+    left = Math.max(left, by.left);
+    top = Math.max(top, by.top);
+    right = Math.min(right, by.right);
+    bottom = Math.min(bottom, by.bottom);
+  };
+  clip({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight });
+  for (const node of around(el)) {
+    const { overflow, position } = getComputedStyle(node);
+    if (node !== el && overflow !== "visible") {
+      clip(node.getBoundingClientRect());
+    }
+    // what holds a fixed element does not clip it; the body's own overflow is the window's
+    if (position === "fixed") {
+      break;
+    }
+  }
+  return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+}
+
+/** The elements under `root` that draw text of their own. */
+function textElements(root: Element): HTMLElement[] {
+  return [...under(root)].filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement &&
+      el.checkVisibility() &&
+      !(el instanceof HTMLStyleElement) &&
+      [...el.childNodes].some((node) => node instanceof Text && node.data.trim() !== "")
+  );
+}
+
+function cutTexts(target: Element): MeasuredControl["cut"] {
+  return textElements(target)
+    .filter(
+      (el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible"
+    )
+    .map((el) => ({
+      text : el.textContent?.trim() ?? "",
+      needs: el.scrollWidth,
+      has  : el.clientWidth,
+    }));
+}
+
+/** Measures every drawn control of one state. */
+export function measureTouch(drawn: ReadonlyMap<string, readonly DrawnControl[]>): {
+  touch: MeasuredControl[];
+} {
+  const all = [...drawn].flatMap(([id, each]) => each.map((one) => ({ id, ...one })));
+  const holders = new Map<Element, string[]>();
+  for (const { id, target } of all) {
+    holders.set(target, [...(holders.get(target) ?? []), id]);
+  }
+
+  return {
+    touch: all.map(({ id, target }): MeasuredControl => {
+      const rect = target.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const seen = seenPart(target);
+      const scrolledOut = x < seen.left || x >= seen.right || y < seen.top || y >= seen.bottom;
+      const hit = scrolledOut ? null : hitAt(x, y);
+      const reached = hit !== null && [...around(hit)].includes(target);
+      return {
+        id,
+        box   : boxOf(rect),
+        seen  : boxOf(seen),
+        inside: [...around(target)]
+          .flatMap((el) => holders.get(el) ?? [])
+          .filter((other) => other !== id),
+        scrolledOut,
+        reached,
+        ...(reached || hit === null ? {} : { under: scopeOf(hit) }),
+        cut: cutTexts(target),
+      };
+    }),
+  };
+}

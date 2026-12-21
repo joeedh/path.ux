@@ -92,12 +92,14 @@ export function findingsText(runs: readonly { name: string; findings: Finding[] 
 
 /**
  * The measured sizes as text: each control's smallest size and each size it was seen at, then
- * the controls a press at their centre did not reach, with the snapshots.
+ * the controls a press at their centre did not reach, with the snapshots. `spec` is the spec that
+ * writes the view, and `size` the page's.
  */
 export function sizesText(
   sized: MeasuredSizes,
   taken: readonly Taken[],
-  tabs: readonly string[] = []
+  tabs: readonly string[] = [],
+  { spec = "uxmodel_snapshots.spec.ts", size = "1280x720" } = {}
 ): string {
   const lines = Object.keys(sized.table)
     .sort()
@@ -119,12 +121,16 @@ export function sizesText(
   return `${[
     "# The shorter side of each control in CSS pixels: id | smallest | each size, and the number of snapshots that measured it",
     "# A list box is measured by its rows, which are what a press lands on",
-    "# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_snapshots.spec.ts)",
+    `# Regenerate with UPDATE_VIEWS=1 (playwright/paint/${spec})`,
     `# varying: ${sized.varying.join(", ")}`,
     ...lines,
-    "# Drawn and not reached by a press at their centre at 1280x720, being scrolled, clipped or covered: id | in",
+    `# Drawn and not reached by a press at their centre at ${size}, being scrolled, clipped or covered: id | in`,
     ...[...missed].sort().map(([id, list]) => `${id} | in: ${list.map(label).join(" ")}`),
-    "# Each tab bar's tabs on a fresh page, read from the bar's layout in CSS pixels: bar | tab | x y w h",
-    ...tabs,
+    ...(tabs.length === 0
+      ? []
+      : [
+          "# Each tab bar's tabs on a fresh page, read from the bar's layout in CSS pixels: bar | tab | x y w h",
+          ...tabs,
+        ]),
   ].join("\n")}\n`;
 }

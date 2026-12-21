@@ -1,0 +1,157 @@
+# The shorter side of each control in CSS pixels: id | smallest | each size, and the number of snapshots that measured it
+# A list box is measured by its rows, which are what a press lands on
+# Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
+# varying: 
+paint_canvas/surface:view | 393 | 393 in 16
+paint_layers/cmd:layer.duplicate() | 28 | 28 in 1
+paint_layers/cmd:layer.move(dir=-1) | 28 | 28 in 1
+paint_layers/cmd:layer.move(dir=1) | 28 | 28 in 1
+paint_layers/item:Layer/* | 48 | 48 in 1
+paint_layers/locked:Layer/* | 44 | 44 in 1
+paint_layers/name:Layer/* | 48 | 48 in 1
+paint_layers/prop:doc.layers[n].opacity | 44 | 44 in 1
+paint_layers/visible:Layer/* | 44 | 44 in 1
+paint_phone_commands/cmd:app.redo() | 49 | 49 in 1
+paint_phone_commands/cmd:app.save() | 49 | 49 in 1
+paint_phone_commands/cmd:app.save_as() | 49 | 49 in 1
+paint_phone_commands/cmd:app.undo() | 48 | 48 in 1
+paint_phone_commands/cmd:layer.add(type='RASTER') | 48 | 48 in 1
+paint_phone_commands/cmd:layer.add(type='VECTOR') | 49 | 49 in 1
+paint_phone_commands/cmd:layer.clear() | 49 | 49 in 1
+paint_phone_commands/cmd:layer.delete() | 49 | 49 in 1
+paint_phone_commands/cmd:layer.duplicate() | 49 | 49 in 1
+paint_phone_commands/cmd:layer.move(dir=-1) | 49 | 49 in 1
+paint_phone_commands/cmd:layer.move(dir=1) | 49 | 49 in 1
+paint_phone_commands/cmd:paint.export_png() | 49 | 49 in 1
+paint_phone_commands/cmd:paint.new() | 48 | 48 in 1
+paint_phone_commands/cmd:paint.open() | 49 | 49 in 1
+paint_phone_commands/cmd:shape.copy() | 49 | 49 in 1
+paint_phone_commands/cmd:shape.cut() | 49 | 49 in 1
+paint_phone_commands/cmd:shape.delete() | 49 | 49 in 1
+paint_phone_commands/cmd:shape.duplicate() | 49 | 49 in 1
+paint_phone_commands/cmd:shape.order(dir=-1) | 49 | 49 in 1
+paint_phone_commands/cmd:shape.order(dir=1) | 49 | 49 in 1
+paint_phone_commands/cmd:shape.paste() | 49 | 49 in 1
+paint_phone_commands/cmd:shape.select_all() | 48 | 48 in 1
+paint_phone_commands/cmd:shape.select_none() | 49 | 49 in 1
+paint_phone_commands/cmd:view.actual_size() | 49 | 49 in 1
+paint_phone_commands/cmd:view.fit() | 49 | 49 in 1
+paint_phone_commands/cmd:view.zoom(dir=-1) | 49 | 49 in 1
+paint_phone_commands/cmd:view.zoom(dir=1) | 48 | 48 in 1
+paint_phone_context_row/cmd:shape.delete() | 52 | 52 in 4
+paint_phone_context_row/cmd:shape.duplicate() | 52 | 52 in 4
+paint_phone_context_row/cmd:shape.order(dir=-1) | 52 | 52 in 4
+paint_phone_context_row/cmd:shape.order(dir=1) | 52 | 52 in 4
+paint_phone_context_row/prop:tools.brushes[n].color | 40 | 40 in 4
+paint_phone_context_row/prop:tools.brushes[n].radius | 44 | 44 in 4
+paint_phone_context_row/prop:tools.brushes[n].strength | 44 | 44 in 4
+paint_phone_context_row/prop:tools.fill | 40 | 40 in 8
+paint_phone_context_row/prop:tools.stroke | 40 | 40 in 8
+paint_phone_context_row/prop:tools.strokeWidth | 44 | 44 in 8
+paint_phone_context_row/prop:tools.useFill | 22 | 22 in 8
+paint_phone_context_row/prop:tools.useStroke | 22 | 22 in 8
+paint_phone_main_bar/cmd:app.redo() | 52 | 52 in 16
+paint_phone_main_bar/cmd:app.undo() | 52 | 52 in 16
+paint_phone_picker/list:tools.brushes | 48 | 48 in 1
+paint_phone_picker/prop:tools.mode == 0 | 28 | 28 in 2
+paint_phone_picker/prop:tools.mode == 1 | 28 | 28 in 2
+paint_phone_picker/prop:tools.shapeTool == 0 | 28 | 28 in 1
+paint_phone_picker/prop:tools.shapeTool == 1 | 28 | 28 in 1
+paint_phone_picker/prop:tools.shapeTool == 2 | 28 | 28 in 1
+paint_phone_picker/prop:tools.shapeTool == 3 | 28 | 28 in 1
+paint_phone_question/cmd:paint.discard_and_new() | 46 | 46 in 1
+paint_phone_question/cmd:paint.keep_unsaved() | 46 | 46 in 1
+paint_phone_shape_more/cmd:shape.copy() | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.cut() | 48 | 48 in 1
+paint_phone_shape_more/cmd:shape.delete() | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.duplicate() | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.order(dir=-1) | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.order(dir=1) | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.paste() | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.select_all() | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.select_none() | 49 | 49 in 1
+paint_phone_shape_more/cmd:shape.translate(dx=-1) | 44 | 44 in 1
+paint_phone_shape_more/cmd:shape.translate(dx=1) | 44 | 44 in 1
+paint_phone_shape_more/cmd:shape.translate(dy=-1) | 44 | 44 in 1
+paint_phone_shape_more/cmd:shape.translate(dy=1) | 44 | 44 in 1
+paint_properties/cmd:brush.add() | 28 | 28 in 2
+paint_properties/cmd:brush.delete() | 28 | 28 in 2
+paint_properties/cmd:shape.order(dir=-1) | 28 | 28 in 1
+paint_properties/cmd:shape.order(dir=1) | 28 | 28 in 1
+paint_properties/list:tools.brushes | 48 | 48 in 2
+paint_properties/prop:doc.background | 32 | 32 in 1
+paint_properties/prop:doc.height | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].fill | 32 | 32 in 1
+paint_properties/prop:doc.shapes[n].stroke | 32 | 32 in 1
+paint_properties/prop:doc.shapes[n].strokeWidth | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].useFill | 22 | 22 in 1
+paint_properties/prop:doc.shapes[n].useStroke | 22 | 22 in 1
+paint_properties/prop:doc.shapes[n].x1 | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].x2 | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].y1 | 44 | 44 in 1
+paint_properties/prop:doc.shapes[n].y2 | 44 | 44 in 1
+paint_properties/prop:doc.width | 44 | 44 in 1
+paint_properties/prop:settings.brushUndo | 22 | 22 in 2
+paint_properties/prop:tools.brushes[n].color | 32 | 32 in 2
+paint_properties/prop:tools.brushes[n].falloff | 256 | 256 in 2
+paint_properties/prop:tools.brushes[n].name | 21 | 21 in 2
+paint_properties/prop:tools.brushes[n].radius | 44 | 44 in 2
+paint_properties/prop:tools.brushes[n].spacing | 44 | 44 in 2
+paint_properties/prop:tools.brushes[n].strength | 44 | 44 in 2
+paint_properties/prop:tools.brushes[n].type | 24.72 | 24.72 in 2
+paint_properties/prop:tools.fill | 32 | 32 in 2
+paint_properties/prop:tools.stroke | 32 | 32 in 2
+paint_properties/prop:tools.strokeWidth | 44 | 44 in 2
+paint_properties/prop:tools.useFill | 22 | 22 in 2
+paint_properties/prop:tools.useStroke | 22 | 22 in 2
+# Drawn and not reached by a press at their centre at 393x727, being scrolled, clipped or covered: id | in
+paint_canvas/surface:view | in: s04 s07 s08 s09 s10 s11 s12 s14 s15
+paint_phone_commands/cmd:layer.add(type='RASTER') | in: s14
+paint_phone_commands/cmd:layer.add(type='VECTOR') | in: s14
+paint_phone_commands/cmd:layer.clear() | in: s14
+paint_phone_commands/cmd:layer.delete() | in: s14
+paint_phone_commands/cmd:layer.duplicate() | in: s14
+paint_phone_commands/cmd:layer.move(dir=-1) | in: s14
+paint_phone_commands/cmd:layer.move(dir=1) | in: s14
+paint_phone_commands/cmd:shape.delete() | in: s14
+paint_phone_commands/cmd:shape.duplicate() | in: s14
+paint_phone_commands/cmd:shape.order(dir=-1) | in: s14
+paint_phone_commands/cmd:shape.order(dir=1) | in: s14
+paint_phone_commands/cmd:shape.paste() | in: s14
+paint_phone_commands/cmd:shape.select_all() | in: s14
+paint_phone_commands/cmd:shape.select_none() | in: s14
+paint_phone_commands/cmd:view.actual_size() | in: s14
+paint_phone_commands/cmd:view.fit() | in: s14
+paint_phone_commands/cmd:view.zoom(dir=-1) | in: s14
+paint_phone_commands/cmd:view.zoom(dir=1) | in: s14
+paint_phone_context_row/cmd:shape.delete() | in: s04 s05
+paint_phone_context_row/cmd:shape.duplicate() | in: s04 s05
+paint_phone_context_row/cmd:shape.order(dir=-1) | in: s04 s05
+paint_phone_context_row/cmd:shape.order(dir=1) | in: s04 s05
+paint_phone_context_row/prop:tools.brushes[n].color | in: s06
+paint_phone_context_row/prop:tools.brushes[n].radius | in: s06
+paint_phone_context_row/prop:tools.brushes[n].strength | in: s06
+paint_phone_context_row/prop:tools.fill | in: s14
+paint_phone_context_row/prop:tools.stroke | in: s14
+paint_phone_context_row/prop:tools.strokeWidth | in: s14
+paint_phone_context_row/prop:tools.useFill | in: s14
+paint_phone_context_row/prop:tools.useStroke | in: s14
+paint_phone_main_bar/cmd:app.redo() | in: s04 s14
+paint_phone_main_bar/cmd:app.undo() | in: s04 s14
+paint_phone_shape_more/cmd:shape.select_all() | in: s04
+paint_phone_shape_more/cmd:shape.select_none() | in: s04
+paint_properties/cmd:shape.order(dir=-1) | in: s09
+paint_properties/cmd:shape.order(dir=1) | in: s09
+paint_properties/prop:doc.shapes[n].fill | in: s09
+paint_properties/prop:doc.shapes[n].stroke | in: s09
+paint_properties/prop:doc.shapes[n].strokeWidth | in: s09
+paint_properties/prop:doc.shapes[n].useFill | in: s09
+paint_properties/prop:doc.shapes[n].useStroke | in: s09
+paint_properties/prop:doc.shapes[n].x2 | in: s09
+paint_properties/prop:doc.shapes[n].y1 | in: s09
+paint_properties/prop:doc.shapes[n].y2 | in: s09
+paint_properties/prop:settings.brushUndo | in: s07 s08
+paint_properties/prop:tools.brushes[n].color | in: s07 s08
+paint_properties/prop:tools.brushes[n].falloff | in: s07 s08
+paint_properties/prop:tools.brushes[n].spacing | in: s07 s08
+paint_properties/prop:tools.brushes[n].strength | in: s07 s08

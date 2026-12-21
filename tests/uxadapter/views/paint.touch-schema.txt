@@ -1,0 +1,624 @@
+kind Brush
+kind EllipseShape in Shape
+kind Layer
+kind LineShape in Shape
+kind RasterLayer in Layer
+kind RectShape in Shape
+kind Shape
+kind VectorLayer in Layer
+type ToolsBrushType = DRAW | BLUR
+type ToolsMode = PAINT | SHAPE
+type ToolsShapeTool = SELECT | RECT | ELLIPSE | LINE
+state activeLayer.isBottom: bool (unbound)
+state activeLayer.isEmpty: bool (unbound)
+state activeLayer.isTop: bool (unbound)
+state activeLayer.isVector: bool (unbound)
+state activeLayer.locked: bool (unbound)
+state activeLayer.selectionAtBottom: bool (unbound)
+state activeLayer.selectionAtTop: bool (unbound)
+state activeLayer.shapes: ordered set<ref Shape> (unbound)
+state activeLayer.visible: bool (unbound)
+state brushAtLargest: bool (unbound)
+state brushAtSmallest: bool (unbound)
+state canvases[n].panX: number (unbound)
+state canvases[n].panY: number (unbound)
+state canvases[n].spaceDown: bool (unbound)
+state canvases[n].zoom: number (unbound)
+state doc.activeLayer: ref Layer none -1 (unbound)
+state doc.activeShape: ref Shape? none -1 (unbound)
+state doc.height: number (unbound)
+state doc.layers: ordered set<ref Layer> (unbound)
+state doc.selection: ordered set<ref Shape> (unbound)
+state doc.shapes: ordered set<ref Shape> (unbound)
+state doc.unsaved: bool (unbound)
+state doc.width: number (unbound)
+state lastRefusal: string (unbound)
+state phone.sheet: string (unbound)
+state saveRunning: bool (unbound)
+state settings.brushUndo: bool (unbound)
+state tools.activeBrush: ref Brush none -1 (unbound)
+state tools.brush.colorText: string (unbound)
+state tools.brush.falloffText: string (unbound)
+state tools.brush.name: string (unbound)
+state tools.brush.radius: number (unbound)
+state tools.brush.spacing: number (unbound)
+state tools.brush.strength: number (unbound)
+state tools.brush.type: ToolsBrushType (unbound)
+state tools.brushes: ordered set<ref Brush> (unbound)
+state tools.mode: ToolsMode (unbound)
+state tools.shapeTool: ToolsShapeTool (unbound)
+state tools.strokeWidth: number (unbound)
+state tools.useFill: bool (unbound)
+state tools.useStroke: bool (unbound)
+state toolstack.canRedo: bool (unbound)
+state toolstack.canUndo: bool (unbound)
+state toolstack.cur: number none -1 (unbound)
+state toolstack.dropped: number (unbound)
+state toolstack.length: number (unbound)
+scope paint_canvas editor "Canvas"
+scope paint_layers popup of paint_phone_main_bar "Layers"
+scope paint_phone_commands popup of paint_phone_top_bar "Commands"
+scope paint_phone_context_row header "Context Row"
+scope paint_phone_main_bar header "Main Bar"
+scope paint_phone_picker popup of paint_phone_main_bar "Tool Picker"
+scope paint_phone_question popup of paint_phone_commands "Unsaved Changes"
+scope paint_phone_shape_more popup of paint_phone_context_row "Shape Commands"
+scope paint_phone_top_bar header "Top Bar"
+scope paint_properties popup of paint_phone_main_bar "Properties"
+scope screen header "Screen"
+command app.redo() "Redo"
+  requires toolstack.canRedo = true
+  not undoable
+  finishes later
+  route button paint_phone_main_bar/cmd:app.redo()
+  route hotkey ctrl+shift+Z in screen (keymap screen.keymap)
+  route menu paint_phone_commands/cmd:app.redo()
+command app.save_as() "Save As"
+  requires saveRunning = false
+  writes doc.unsaved, lastRefusal, saveRunning
+  not undoable
+  finishes later
+  route hotkey ctrl+shift+S in screen (keymap screen.keymap)
+  route menu paint_phone_commands/cmd:app.save_as()
+command app.save() "Save"
+  requires saveRunning = false
+  writes doc.unsaved, lastRefusal, saveRunning
+  not undoable
+  finishes later
+  route hotkey ctrl+S in screen (keymap screen.keymap)
+  route menu paint_phone_commands/cmd:app.save()
+command app.undo() "Undo"
+  requires toolstack.canUndo = true
+  not undoable
+  finishes later
+  route button paint_phone_main_bar/cmd:app.undo()
+  route hotkey ctrl+Z in screen (keymap screen.keymap)
+  route menu paint_phone_commands/cmd:app.undo()
+command brush.add() "New Brush"
+  writes brushAtLargest, brushAtSmallest, doc.unsaved, lastRefusal, tools.activeBrush, tools.brush.name, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, tools.brushes, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_properties/cmd:brush.add()
+command brush.delete() "Delete Brush"
+  requires tools.brushes has at least 2
+  writes brushAtLargest, brushAtSmallest, doc.unsaved, lastRefusal, tools.activeBrush, tools.brush.name, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.type, tools.brushes, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_properties/cmd:brush.delete()
+command brush.step_radius(dir=-1) "Brush Size"
+  requires brushAtSmallest = false
+  writes brushAtLargest, brushAtSmallest, doc.unsaved, lastRefusal, tools.brush.radius, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  route hotkey [ in screen (keymap screen.keymap)
+command brush.step_radius(dir=1) "Brush Size"
+  requires brushAtLargest = false
+  writes brushAtLargest, brushAtSmallest, doc.unsaved, lastRefusal, tools.brush.radius, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  route hotkey ] in screen (keymap screen.keymap)
+command layer.add(type='RASTER') "New Layer"
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route hotkey ctrl+shift+N in screen (keymap screen.keymap)
+  route menu paint_phone_commands/cmd:layer.add(type='RASTER')
+command layer.add(type='VECTOR') "New Layer"
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route menu paint_phone_commands/cmd:layer.add(type='VECTOR')
+command layer.clear() "Clear Layer"
+  requires doc.activeLayer in doc.layers and activeLayer.locked = false and activeLayer.isEmpty = false
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route menu paint_phone_commands/cmd:layer.clear()
+command layer.delete() "Delete Layer"
+  requires doc.layers has at least 2 and doc.activeLayer in doc.layers
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route menu paint_phone_commands/cmd:layer.delete()
+command layer.duplicate() "Duplicate Layer"
+  requires doc.activeLayer in doc.layers
+  writes activeLayer.isBottom, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_layers/cmd:layer.duplicate()
+  route menu paint_phone_commands/cmd:layer.duplicate()
+command layer.move(dir=-1) "Move Layer"
+  requires doc.activeLayer in doc.layers and activeLayer.isBottom = false
+  writes activeLayer.isBottom, activeLayer.isTop, doc.layers, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_layers/cmd:layer.move(dir=-1)
+  route menu paint_phone_commands/cmd:layer.move(dir=-1)
+command layer.move(dir=1) "Move Layer"
+  requires doc.activeLayer in doc.layers and activeLayer.isTop = false
+  writes activeLayer.isBottom, activeLayer.isTop, doc.layers, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_layers/cmd:layer.move(dir=1)
+  route menu paint_phone_commands/cmd:layer.move(dir=1)
+command paint.discard_and_new() "Discard"
+  not undoable
+  finishes later
+  route button paint_phone_question/cmd:paint.discard_and_new()
+command paint.export_png() "Export PNG"
+  writes doc.unsaved, lastRefusal
+  not undoable
+  finishes later
+  route menu paint_phone_commands/cmd:paint.export_png()
+command paint.keep_unsaved() "Cancel"
+  not undoable
+  route button paint_phone_question/cmd:paint.keep_unsaved()
+command paint.new() "New"
+  not undoable
+  finishes later
+  route menu paint_phone_commands/cmd:paint.new()
+command paint.open() "Open"
+  not undoable
+  finishes later
+  route hotkey ctrl+O in screen (keymap screen.keymap)
+  route menu paint_phone_commands/cmd:paint.open()
+command paint.stroke "Brush Stroke"
+  requires doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false
+  writes activeLayer.isEmpty, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.paint)
+command shape.add "Add Shape"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+command shape.copy() "Copy"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes doc.unsaved, lastRefusal
+  not undoable
+  finishes later
+  route hotkey ctrl+C in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+C in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.copy()
+  route menu paint_phone_shape_more/cmd:shape.copy()
+command shape.cut() "Cut"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  finishes later
+  route hotkey ctrl+X in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+X in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.cut()
+  route menu paint_phone_shape_more/cmd:shape.cut()
+command shape.delete() "Delete"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_context_row/cmd:shape.delete()
+  route hotkey Delete in paint_canvas (keymap toolmode.shape)
+  route hotkey Delete in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.delete()
+  route menu paint_phone_shape_more/cmd:shape.delete()
+command shape.duplicate() "Duplicate"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_context_row/cmd:shape.duplicate()
+  route hotkey ctrl+D in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+D in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.duplicate()
+  route menu paint_phone_shape_more/cmd:shape.duplicate()
+command shape.order(dir=-1) "Order Shapes"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty and activeLayer.selectionAtBottom = false
+  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_context_row/cmd:shape.order(dir=-1)
+  route button paint_properties/cmd:shape.order(dir=-1)
+  route menu paint_phone_commands/cmd:shape.order(dir=-1)
+  route menu paint_phone_shape_more/cmd:shape.order(dir=-1)
+command shape.order(dir=1) "Order Shapes"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty and activeLayer.selectionAtTop = false
+  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_context_row/cmd:shape.order(dir=1)
+  route button paint_properties/cmd:shape.order(dir=1)
+  route menu paint_phone_commands/cmd:shape.order(dir=1)
+  route menu paint_phone_shape_more/cmd:shape.order(dir=1)
+command shape.paste() "Paste"
+  available when (opaque) reads nothing declared
+  writes activeLayer.isEmpty, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, doc.activeShape, doc.selection, doc.shapes, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  finishes later
+  route hotkey ctrl+V in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+V in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.paste()
+  route menu paint_phone_shape_more/cmd:shape.paste()
+command shape.select "Select Shapes"
+  available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, doc.unsaved, lastRefusal
+  not undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+command shape.select_all() "Select All"
+  requires tools.mode = SHAPE and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and activeLayer.shapes is not empty
+  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, doc.unsaved, lastRefusal
+  not undoable
+  route hotkey ctrl+A in paint_canvas (keymap toolmode.shape)
+  route hotkey ctrl+A in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.select_all()
+  route menu paint_phone_shape_more/cmd:shape.select_all()
+command shape.select_none() "Select None"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes activeLayer.selectionAtBottom, activeLayer.selectionAtTop, doc.activeShape, doc.selection, doc.unsaved, lastRefusal
+  not undoable
+  route hotkey alt+A in paint_canvas (keymap toolmode.shape)
+  route hotkey alt+A in paint_layers (keymap toolmode.shape)
+  route menu paint_phone_commands/cmd:shape.select_none()
+  route menu paint_phone_shape_more/cmd:shape.select_none()
+command shape.translate "Move Shapes"
+  available when (opaque) reads activeLayer.isVector, activeLayer.locked, activeLayer.visible, doc.activeLayer, doc.selection
+  writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+  route gesture on paint_canvas/surface:view (machine canvas.shape)
+command shape.translate(dx=-1) "Move Shapes"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes doc.activeShape, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_shape_more/cmd:shape.translate(dx=-1)
+  route hotkey Left in paint_canvas (keymap toolmode.shape)
+  route hotkey Left in paint_layers (keymap toolmode.shape)
+command shape.translate(dx=1) "Move Shapes"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes doc.activeShape, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_shape_more/cmd:shape.translate(dx=1)
+  route hotkey Right in paint_canvas (keymap toolmode.shape)
+  route hotkey Right in paint_layers (keymap toolmode.shape)
+command shape.translate(dy=-1) "Move Shapes"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes doc.activeShape, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_shape_more/cmd:shape.translate(dy=-1)
+  route hotkey Up in paint_canvas (keymap toolmode.shape)
+  route hotkey Up in paint_layers (keymap toolmode.shape)
+command shape.translate(dy=1) "Move Shapes"
+  requires activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false and doc.selection is not empty
+  writes doc.activeShape, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+  undoable
+  route button paint_phone_shape_more/cmd:shape.translate(dy=1)
+  route hotkey Down in paint_canvas (keymap toolmode.shape)
+  route hotkey Down in paint_layers (keymap toolmode.shape)
+command toolmode.set_shape_tool(tool='ELLIPSE') "Set Shape Tool"
+  writes doc.unsaved, lastRefusal, tools.mode, tools.shapeTool
+  not undoable
+  route hotkey E in screen (keymap screen.keymap)
+command toolmode.set_shape_tool(tool='LINE') "Set Shape Tool"
+  writes doc.unsaved, lastRefusal, tools.mode, tools.shapeTool
+  not undoable
+  route hotkey L in screen (keymap screen.keymap)
+command toolmode.set_shape_tool(tool='RECT') "Set Shape Tool"
+  writes doc.unsaved, lastRefusal, tools.mode, tools.shapeTool
+  not undoable
+  route hotkey R in screen (keymap screen.keymap)
+command toolmode.set_shape_tool(tool='SELECT') "Set Shape Tool"
+  writes doc.unsaved, lastRefusal, tools.mode, tools.shapeTool
+  not undoable
+  route hotkey S in screen (keymap screen.keymap)
+command toolmode.set(mode='PAINT') "Set Tool Mode"
+  writes doc.unsaved, lastRefusal, tools.mode
+  not undoable
+  route hotkey B in screen (keymap screen.keymap)
+command toolmode.set(mode='SHAPE') "Set Tool Mode"
+  writes doc.unsaved, lastRefusal, tools.mode
+  not undoable
+  route hotkey V in screen (keymap screen.keymap)
+command view.actual_size() "Actual Size"
+  available when (opaque) reads nothing declared
+  writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
+  not undoable
+  route hotkey Key1 in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey Key1 in paint_layers (keymap paint_canvas.keymap)
+  route menu paint_phone_commands/cmd:view.actual_size()
+command view.fit() "Fit"
+  available when (opaque) reads nothing declared
+  writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
+  not undoable
+  route hotkey Home in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey Home in paint_layers (keymap paint_canvas.keymap)
+  route menu paint_phone_commands/cmd:view.fit()
+command view.zoom(dir=-1) "Zoom"
+  available when (opaque) reads nothing declared
+  writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
+  not undoable
+  route hotkey - in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey - in paint_layers (keymap paint_canvas.keymap)
+  route menu paint_phone_commands/cmd:view.zoom(dir=-1)
+command view.zoom(dir=1) "Zoom"
+  available when (opaque) reads nothing declared
+  writes canvases[n].panX, canvases[n].panY, canvases[n].zoom, lastRefusal
+  not undoable
+  route hotkey = in paint_canvas (keymap paint_canvas.keymap)
+  route hotkey = in paint_layers (keymap paint_canvas.keymap)
+  route menu paint_phone_commands/cmd:view.zoom(dir=1)
+node paint_canvas/surface:view roles pointer-surface size 393
+node paint_layers/cmd:layer.duplicate() roles tool-button size 28
+node paint_layers/cmd:layer.move(dir=-1) roles tool-button size 28
+node paint_layers/cmd:layer.move(dir=1) roles tool-button size 28
+node paint_layers/prop:doc.layers[n].opacity roles bound-control size 44
+node paint_phone_commands/cmd:app.redo() roles menu-row size 49
+node paint_phone_commands/cmd:app.save_as() roles menu-row size 49
+node paint_phone_commands/cmd:app.save() roles menu-row size 49
+node paint_phone_commands/cmd:app.undo() roles menu-row size 48
+node paint_phone_commands/cmd:layer.add(type='RASTER') roles menu-row size 48
+node paint_phone_commands/cmd:layer.add(type='VECTOR') roles menu-row size 49
+node paint_phone_commands/cmd:layer.clear() roles menu-row size 49
+node paint_phone_commands/cmd:layer.delete() roles menu-row size 49
+node paint_phone_commands/cmd:layer.duplicate() roles menu-row size 49
+node paint_phone_commands/cmd:layer.move(dir=-1) roles menu-row size 49
+node paint_phone_commands/cmd:layer.move(dir=1) roles menu-row size 49
+node paint_phone_commands/cmd:paint.export_png() roles menu-row size 49
+node paint_phone_commands/cmd:paint.new() roles menu-row opens paint_phone_question size 48
+node paint_phone_commands/cmd:paint.open() roles menu-row opens paint_phone_question size 49
+node paint_phone_commands/cmd:shape.copy() roles menu-row size 49
+node paint_phone_commands/cmd:shape.cut() roles menu-row size 49
+node paint_phone_commands/cmd:shape.delete() roles menu-row size 49
+node paint_phone_commands/cmd:shape.duplicate() roles menu-row size 49
+node paint_phone_commands/cmd:shape.order(dir=-1) roles menu-row size 49
+node paint_phone_commands/cmd:shape.order(dir=1) roles menu-row size 49
+node paint_phone_commands/cmd:shape.paste() roles menu-row size 49
+node paint_phone_commands/cmd:shape.select_all() roles menu-row size 48
+node paint_phone_commands/cmd:shape.select_none() roles menu-row size 49
+node paint_phone_commands/cmd:view.actual_size() roles menu-row size 49
+node paint_phone_commands/cmd:view.fit() roles menu-row size 49
+node paint_phone_commands/cmd:view.zoom(dir=-1) roles menu-row size 49
+node paint_phone_commands/cmd:view.zoom(dir=1) roles menu-row size 48
+node paint_phone_context_row/cmd:shape.delete() roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
+node paint_phone_context_row/cmd:shape.duplicate() roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
+node paint_phone_context_row/cmd:shape.order(dir=-1) roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
+node paint_phone_context_row/cmd:shape.order(dir=1) roles tool-button size 52 present when tools.mode = SHAPE and doc.selection is not empty
+node paint_phone_context_row/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 40 present when tools.mode = PAINT
+node paint_phone_context_row/prop:tools.brushes[n].radius roles bound-control writes tools.brush.radius, brushAtLargest, brushAtSmallest, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_phone_context_row/prop:tools.brushes[n].strength roles bound-control writes tools.brush.strength, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_phone_context_row/prop:tools.fill roles bound-control size 40 present when tools.mode = SHAPE and doc.selection is empty
+node paint_phone_context_row/prop:tools.stroke roles bound-control size 40 present when tools.mode = SHAPE and doc.selection is empty
+node paint_phone_context_row/prop:tools.strokeWidth roles bound-control writes tools.strokeWidth, doc.unsaved size 44 present when tools.mode = SHAPE and doc.selection is empty
+node paint_phone_context_row/prop:tools.useFill roles bound-control writes tools.useFill, doc.unsaved size 22 present when tools.mode = SHAPE and doc.selection is empty
+node paint_phone_context_row/prop:tools.useStroke roles bound-control writes tools.useStroke, doc.unsaved size 22 present when tools.mode = SHAPE and doc.selection is empty
+node paint_phone_main_bar/cmd:app.redo() roles tool-button size 52
+node paint_phone_main_bar/cmd:app.undo() roles tool-button size 52
+node paint_phone_picker/list:tools.brushes roles list-box writes tools.activeBrush, tools.brush.name, tools.brush.type, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.colorText, tools.brush.falloffText, doc.unsaved size 48 present when tools.mode = PAINT
+node paint_phone_picker/prop:tools.mode == 0 roles bound-control writes tools.mode, doc.unsaved size 28
+node paint_phone_picker/prop:tools.mode == 1 roles bound-control writes tools.mode, doc.unsaved size 28
+node paint_phone_picker/prop:tools.shapeTool == 0 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.shapeTool == 1 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.shapeTool == 2 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
+node paint_phone_picker/prop:tools.shapeTool == 3 roles bound-control writes tools.shapeTool, doc.unsaved size 28 present when tools.mode = SHAPE
+node paint_phone_question/cmd:paint.discard_and_new() roles tool-button size 46
+node paint_phone_question/cmd:paint.keep_unsaved() roles tool-button size 46
+node paint_phone_shape_more/cmd:shape.copy() roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.cut() roles menu-row size 48
+node paint_phone_shape_more/cmd:shape.delete() roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.duplicate() roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.order(dir=-1) roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.order(dir=1) roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.paste() roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.select_all() roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.select_none() roles menu-row size 49
+node paint_phone_shape_more/cmd:shape.translate(dx=-1) roles tool-button size 44
+node paint_phone_shape_more/cmd:shape.translate(dx=1) roles tool-button size 44
+node paint_phone_shape_more/cmd:shape.translate(dy=-1) roles tool-button size 44
+node paint_phone_shape_more/cmd:shape.translate(dy=1) roles tool-button size 44
+node paint_properties/cmd:brush.add() roles tool-button size 28 present when tools.mode = PAINT
+node paint_properties/cmd:brush.delete() roles tool-button size 28 present when tools.mode = PAINT
+node paint_properties/cmd:shape.order(dir=-1) roles tool-button size 28 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/cmd:shape.order(dir=1) roles tool-button size 28 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/list:tools.brushes roles list-box writes tools.activeBrush, tools.brush.name, tools.brush.type, tools.brush.radius, tools.brush.spacing, tools.brush.strength, tools.brush.colorText, tools.brush.falloffText, doc.unsaved size 48 present when tools.mode = PAINT
+node paint_properties/prop:doc.background roles bound-control size 32
+node paint_properties/prop:doc.height roles display writes nothing size 44
+node paint_properties/prop:doc.shapes[n].fill roles bound-control size 32 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].stroke roles bound-control size 32 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].strokeWidth roles bound-control size 44 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].useFill roles bound-control size 22 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].useStroke roles bound-control size 22 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].x1 roles bound-control size 44 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].x2 roles bound-control size 44 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].y1 roles bound-control size 44 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.shapes[n].y2 roles bound-control size 44 present when tools.mode = SHAPE and doc.activeShape is not empty
+node paint_properties/prop:doc.width roles display writes nothing size 44
+node paint_properties/prop:settings.brushUndo roles bound-control writes settings.brushUndo, doc.unsaved size 22 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].color roles bound-control writes tools.brush.colorText, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 32 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].falloff roles bound-control writes tools.brush.falloffText, lastRefusal, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 256 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].name roles bound-control writes tools.brush.name, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 21 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].radius roles bound-control writes tools.brush.radius, brushAtLargest, brushAtSmallest, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].spacing roles bound-control writes tools.brush.spacing, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].strength roles bound-control writes tools.brush.strength, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 44 present when tools.mode = PAINT
+node paint_properties/prop:tools.brushes[n].type roles bound-control writes tools.brush.type, toolstack.cur, toolstack.length, toolstack.canUndo, toolstack.canRedo, toolstack.dropped, doc.unsaved size 24.72 present when tools.mode = PAINT
+node paint_properties/prop:tools.fill roles bound-control size 32 present when tools.mode = SHAPE
+node paint_properties/prop:tools.stroke roles bound-control size 32 present when tools.mode = SHAPE
+node paint_properties/prop:tools.strokeWidth roles bound-control writes tools.strokeWidth, doc.unsaved size 44 present when tools.mode = SHAPE
+node paint_properties/prop:tools.useFill roles bound-control writes tools.useFill, doc.unsaved size 22 present when tools.mode = SHAPE
+node paint_properties/prop:tools.useStroke roles bound-control writes tools.useStroke, doc.unsaved size 22 present when tools.mode = SHAPE
+nodes paint_layers/item:Layer/* roles list-row for each of doc.layers size 48
+nodes paint_layers/locked:Layer/* roles toggle for each of doc.layers size 44
+nodes paint_layers/name:Layer/* roles rename for each of doc.layers size 48
+nodes paint_layers/visible:Layer/* roles toggle for each of doc.layers size 44
+keymap paint_canvas.keymap
+  = -> view.zoom(dir=1)
+  - -> view.zoom(dir=-1)
+  Home -> view.fit()
+  Key1 -> view.actual_size()
+keymap paint_canvas.on_keydown
+  Space -> code of its own
+keymap screen.keymap
+  ctrl+Z -> app.undo()
+  ctrl+shift+Z -> app.redo()
+  ctrl+S -> app.save()
+  ctrl+shift+S -> app.save_as()
+  ctrl+shift+N -> layer.add(type='RASTER')
+  B -> toolmode.set(mode='PAINT')
+  V -> toolmode.set(mode='SHAPE')
+  ctrl+O -> paint.open()
+  [ -> brush.step_radius(dir=-1) when tools.mode = PAINT
+  ] -> brush.step_radius(dir=1) when tools.mode = PAINT
+  S -> toolmode.set_shape_tool(tool='SELECT') when tools.mode = SHAPE
+  R -> toolmode.set_shape_tool(tool='RECT') when tools.mode = SHAPE
+  E -> toolmode.set_shape_tool(tool='ELLIPSE') when tools.mode = SHAPE
+  L -> toolmode.set_shape_tool(tool='LINE') when tools.mode = SHAPE
+  = -> nothing
+  - -> nothing
+  Home -> nothing
+  Key1 -> nothing
+  [ -> nothing
+  ] -> nothing
+  ctrl+A -> nothing
+  alt+A -> nothing
+  Delete -> nothing
+  ctrl+D -> nothing
+  ctrl+C -> nothing
+  ctrl+X -> nothing
+  ctrl+V -> nothing
+  Left -> nothing
+  Right -> nothing
+  Up -> nothing
+  Down -> nothing
+  S -> nothing
+  R -> nothing
+  E -> nothing
+  L -> nothing
+keymap toolmode.paint when tools.mode = PAINT
+keymap toolmode.shape when tools.mode = SHAPE
+  ctrl+A -> shape.select_all()
+  alt+A -> shape.select_none()
+  Delete -> shape.delete()
+  ctrl+D -> shape.duplicate()
+  ctrl+C -> shape.copy()
+  ctrl+X -> shape.cut()
+  ctrl+V -> shape.paste()
+  Left -> shape.translate(dx=-1)
+  Right -> shape.translate(dx=1)
+  Up -> shape.translate(dy=-1)
+  Down -> shape.translate(dy=1)
+keys paint_canvas: focused text input > gesture in progress > toolmode.paint > toolmode.shape > paint_canvas.keymap > screen.keymap > paint_canvas.on_keydown (own handler)
+keys paint_layers: focused text input > gesture in progress > toolmode.shape > paint_canvas.keymap > screen.keymap
+dispatch keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/FrameManager.ts:2746, haveModal)
+dispatch keys: a text box under the pointer takes the key first (scripts/screen/FrameManager.ts:2741, checkForTextBox)
+dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)
+dispatch keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts:1029-1036 and 934-948)
+dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)
+refusal writes lastRefusal
+machine canvas.paint starts idle when tools.mode = PAINT
+  idle --press--> panning [pointer.blocked = false and (pointer.button = middle or (pointer.button = left and pointer.space = true))]
+  panning --move--> panning: pan.move
+  panning --release--> idle
+  panning --cancel--> idle: pan.restore (restores)
+  panning --key:Escape--> idle: pan.restore (restores)
+  idle --press--> stroking [pointer.blocked = false and pointer.button = left and not pointer.target = none and doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false]: run paint.stroke
+  idle --press--> idle [pointer.blocked = false and pointer.button = left and not pointer.target = none and not (doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> idle
+  stroking --move--> stroking: stroke.dab
+  stroking --release--> idle: stroke.finish
+  stroking --cancel--> idle: stroke.restore (restores)
+  stroking --key:Escape--> idle: stroke.restore (restores)
+machine canvas.shape starts idle when tools.mode = SHAPE
+  idle --press--> panning [pointer.blocked = false and (pointer.button = middle or (pointer.button = left and pointer.space = true))]
+  panning --move--> panning: pan.move
+  panning --release--> idle
+  panning --cancel--> idle: pan.restore (restores)
+  panning --key:Escape--> idle: pan.restore (restores)
+  idle --press--> creating [pointer.blocked = false and pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
+  idle --press--> idle [pointer.blocked = false and pointer.button = left and not pointer.target = none and tools.shapeTool in {RECT, ELLIPSE, LINE} and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> picking [pointer.blocked = false and pointer.button = left and pointer.target = shape]
+  idle --press--> boxing [pointer.blocked = false and pointer.button = left and pointer.target = canvas and activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false]
+  idle --press--> idle [pointer.blocked = false and pointer.button = left and pointer.target = canvas and not (activeLayer.isVector = true and activeLayer.visible = true and activeLayer.locked = false)]: refusal.show
+  idle --press--> idle
+  creating --move--> creating [drag.past = false]
+  creating --move--> creating [drag.past = true]: create.preview
+  creating --release--> idle [drag.past = true]: run shape.add
+  creating --release--> idle [drag.past = false]
+  creating --cancel--> idle (restores)
+  creating --key:Escape--> idle (restores)
+  picking --move--> picking [drag.past = false]
+  picking --move--> moving [drag.past = true]: pick.preview
+  moving --move--> moving: pick.preview
+  picking --release--> idle [drag.past = false]: run shape.select
+  picking --release--> idle [drag.past = true]: run shape.translate, pick.preview
+  moving --release--> idle: run shape.translate, pick.preview
+  picking --cancel--> idle (restores)
+  picking --key:Escape--> idle (restores)
+  moving --cancel--> idle (restores)
+  moving --key:Escape--> idle (restores)
+  boxing --move--> boxing [drag.past = false]
+  boxing --move--> boxing [drag.past = true]: box.preview
+  boxing --release--> idle [box.hits = true or (pointer.shift = false and doc.selection is not empty)]: run shape.select
+  boxing --release--> idle
+  boxing --cancel--> idle (restores)
+  boxing --key:Escape--> idle (restores)
+pointer paint_canvas/surface:view: canvas.paint > canvas.shape > (4 undeclared handler)
+implements Selection<Shape> in paint_canvas
+  items = doc.selection
+  active = doc.activeShape
+  all = activeLayer.shapes
+  selectAll = shape.select_all()
+  selectNone = shape.select_none()
+implements Selection<Shape> in paint_layers
+  items = doc.selection
+  active = doc.activeShape
+  all = activeLayer.shapes
+  selectAll = shape.select_all()
+  selectNone = shape.select_none()
+waive house.every-command-is-visible for toolmode.set(mode='PAINT')
+  why The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+waive house.every-command-is-visible for toolmode.set(mode='SHAPE')
+  why The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+waive house.every-command-is-visible for toolmode.set_shape_tool(tool='SELECT')
+  why The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+waive house.every-command-is-visible for toolmode.set_shape_tool(tool='RECT')
+  why The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+waive house.every-command-is-visible for toolmode.set_shape_tool(tool='ELLIPSE')
+  why The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+waive house.every-command-is-visible for toolmode.set_shape_tool(tool='LINE')
+  why The canvas header's mode and tool buttons on the desktop, and the tool picker on touch, write the term this command writes, so the effect has a button route. The hotkey and the tool tile's marking menu run the command for the same change.
+waive house.every-command-is-visible for brush.step_radius(dir=-1)
+  why The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+waive house.every-command-is-visible for brush.step_radius(dir=1)
+  why The brush's radius slider sets the same value, in Properties on the desktop and in the context row on touch. The bracket keys step it without looking away from the canvas.
+waive house.every-command-is-visible for shape.translate(dx=-1)
+  why A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+waive house.every-command-is-visible for shape.translate(dx=1)
+  why A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+waive house.every-command-is-visible for shape.translate(dy=-1)
+  why A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+waive house.every-command-is-visible for shape.translate(dy=1)
+  why A drag on the canvas and the shape's position fields move a shape too; the arrow keys nudge it by one.
+waive house.every-command-is-visible for paint.stroke
+  why A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+waive house.every-command-is-visible for shape.add
+  why A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+waive house.every-command-is-visible for shape.select
+  why A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+waive house.every-command-is-visible for shape.translate
+  why A canvas gesture is this command's route in both shells: it acts where the mouse or the finger pressed, which no menu row or button can say.
+waive house.no-dead-bindings for paint_canvas: -
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_canvas: =
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_canvas: Home
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_canvas: Key1
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_layers: -
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_layers: =
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_layers: Home
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.
+waive house.no-dead-bindings for paint_layers: Key1
+  why An inert entry on the screen keymap, so that the key never reaches the browser over Properties or the menu bar; over the canvas and Layers the canvas's keymap takes it first.

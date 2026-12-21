@@ -292,7 +292,7 @@ No shell code changes in this step. Its log entries are of kind "model descripti
 
 ### Step 5. The measurement spec and the starting score
 
-Status: todo
+Status: **done 2026-12-20** (log entry M26).
 
 - Write uxmodel_touch.spec.ts as described under "How the host measures" in the companion file:
   `Mobile Chrome` only, an explicit `?mobile=1`, the 360 × 640 describe, and the side tables.

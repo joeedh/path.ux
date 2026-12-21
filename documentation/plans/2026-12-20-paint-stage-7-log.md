@@ -12,7 +12,11 @@ for it and what the UX model checker said of the commit.
 
 ## Counts
 
-No touch view exists yet.
+Findings in paint.touch-findings.txt, by status, after the entry named.
+
+| After | violated | unverified | waived | proved | observed |
+| ----- | -------: | ---------: | -----: | -----: | -------: |
+| M26   |       93 |         69 |     12 |    107 |      116 |
 
 ## Entries
 
@@ -338,3 +342,26 @@ No touch view exists yet.
   - **`phone.sheet` stays read-only and unbound.** A bound tile would write the name of a sheet through the data API, and a press on the open sheet's tile has to close it, which is no value of the property. The tiles get an opener's meta tag in step 6 instead
   - **tests/paint/notification.test.ts keeps its stand-in.** A real `PhoneMainBar` opens its sheets on a real screen, and the Properties sheet's tab bar draws on a 2D canvas while it is built (scripts/widgets/tabs/bar_draw.ts). The unit tests' DOM has no such canvas, so the build throws
   - The question before Open is not a state, because no term tells it from the question before New (N15)
+  - **The desktop rule run at the end of step 4:** 524 pass, 4 are skipped and 2 fail. Both pass alone, twice each: the test of M0's flake, and "doc.layers[id].opacity: a drag follows the slider at each move" in typed_values.spec.ts, which logged "pop_ctx_area called in error" once under load
+  - Its trace run then found one line more in paint.review_findings.txt: brush settings "changed in the gap before this input". The trace was the files.spec.ts test whose own code sets a brush's fields between two tools, and a slow machine put that write after the first tool had settled. files.spec.ts was recorded again alone, and the trace run then passed with every view unchanged
+
+### M26. The touch rules are measured, and the starting score is taken
+
+- Finding: none, the step takes the score of the shell as built and as step 4 described it
+- Kind: model description
+- Change:
+  - playwright/paint/uxmodel_touch.spec.ts reads the touch shell on `Mobile Chrome` at 393 x 727, and again at 360 x 640 for the rules about sizes, spacing and clipped text (O10). It runs the settled rules of step 3 in each of the 16 states
+  - paint/uxmodel/touch_measure.ts measures what no fact of the model holds: where each control is, the part of it a scroller shows, what lies over its centre and which text it cuts
+  - three views: paint.touch-schema.txt, paint.touch-sizes.txt and paint.touch-findings.txt
+- Commit: "Measure the touch rules on the touch shell"
+- After: the starting score is 93 violated, 69 unverified, 12 waived, 107 proved and 116 observed:
+  - 29 `house.every-command-is-visible`, 9 `paint.shape-commands-in-menus`, 4 `Selection.*.route`, 2 `house.select-*-key` and 5 `well-formed`. All 49 have one cause: no control is known to open the sheets, the picker, More or the command sheet, so nothing in them can be reached
+  - 31 `paint.target-size`, from controls of 21 to 40 px
+  - 8 `paint.distinct-names`, where two commands show one help text
+  - 4 `house.machines-sound`, since a finger has no way to the pan rows of the two canvas machines
+  - 1 `paint.blur-hides-color`, which the desktop has too (U32)
+- Checker: desktop: 3 pass and no view changes. Touch: the score above
+- Notes:
+  - **Tool buttons for O2.** The most in one state: 4 in the context row, 2 in the main bar, none in the top bar. The two rows of the bottom bar are two scopes, so each is counted alone. Together they show 6 while a shape is selected
+  - The 360 x 640 reading is the same test after `setViewportSize`, where the plan has a separate describe. Both readings need the same schema, and a second test would read it again
+  - The first reading measured nothing. The reader's page had no viewport tag (M25), and `body` clips its overflow at a height of 0, which was taken for a clipping box. Every control then counted as scrolled away, and the rules were silent. The spec now fails unless a press reaches each control of the first state
