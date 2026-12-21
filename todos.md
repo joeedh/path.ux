@@ -180,3 +180,14 @@ node of the UX model (N9, documentation/plans/2026-12-20-paint-stage-7-unsaid.md
 [ ]: `Menu` puts the reason for a refusal on a command's row, and no help text on a row that can run.
 paint writes the help itself (paint/editors/phone/sheets.ts). Decide whether the library should.
 [ ]: documentation/plans/2026-12-04-paint-app-implementation.md is over the 35 KB rule. Split it.
+[ ]: paint: `withAttemptWrites` in paint/uxmodel/declarations.ts adds `doc.unsaved` to the tools in
+`NOT_EDITS` (paint/core/toolstack.ts:57), which never mark the picture unsaved, so `help.pick` and
+`paint.export_png` appear in `writes_unseen`. Both are left out of the mark by name, in that set;
+neither has the view marker `ViewOp.changesOnlyTheView`, which keeps the view commands out. Leave
+`doc.unsaved` off the tools in `NOT_EDITS`. Check whether `lastRefusal` should stay on them: the
+function's comment says every attempt clears the refusal. Agreed by the owner on 2026-12-21 as a
+change of its own (task K12 in documentation/plans/ux-model-lint-tasklist-stage7.md).
+[ ]: write a showcase app from scratch to replace what `example/` showed before paint replaced it: the
+node editor, asset gallery, rich text with forms and markdown, theme editor, dock panels, xmlpage and
+JSX pages, event graph, log editor and workspace editor. Do not copy `example/`'s code (owner,
+2026-12-21).

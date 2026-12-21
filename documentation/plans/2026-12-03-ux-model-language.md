@@ -7,6 +7,7 @@ The prototype ran against a mock host. An item marked _prototype_ is a design th
 The parts of sections 3 to 6 that the prototype did not reach stand as first drafted, and section 11 still applies to them.
 Revised on 2026-12-04: the owner accepted the five findings of an outside review, and each is written into the section it touches (questions 27 to 31). The first experiment that follows from them, a general rule over a trace, is in 3.7 and 12.4.
 Pressure-tested on 2026-12-04 by two tests that did not see each other ([the record](2026-12-04-ux-model-pressure-test.md)). Of the seventeen claims in section 10, both tests falsified seven, and none survived both. Each claim carries its verdict, and each statement the tests found false is marked **Pressure test** where it stands. The design is unchanged, and questions 33 to 36 hold what it has to answer.
+Revised on 2026-12-21 with what the paint app's mobile rules found: each finding is added to the question it bears on (marked _Paint, stage 7_), and questions 38 to 44 are new.
 Builds on: [DCC interaction standards survey](../research/2026-12-03-dcc-interaction-standards-survey.md) (claims tagged [V]/[K]/[?]) and [the owner's sketch](../research/2026-12-03-ux-model-language-sketch.txt) (summarised in section 1).
 Partly supersedes [the first draft](2026-12-03-interaction-behaviour-model.md): its engine and closed action lists give way to protocols written in the language (section 4). Its selection, mode and gesture analysis is kept as input to those protocols.
 Related: [the authoring-language report](../research/ux-authoring-language.md), [meta tags](../meta_tags.md), Visualnovel `apps/desktop/src/shared/uxmodel.ts` (in `C:/dev/visualnovel`).
@@ -14,19 +15,20 @@ The `text` blocks in this plan are **hypothetical** syntax that exists to make s
 
 ## Parts
 
-This plan is split across seven files, because one file had grown too large to read or load in one piece.
+This plan is split across eight files, because one file had grown too large to read or load in one piece.
 
-| Sections   | File                                                                                   | Holds                                                                                |
-| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 0 to 2     | this file                                                                              | Status, goals, decisions, the reading of the sketch, principles                      |
-| 3 to 3.5   | [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)           | Kinds and state, roles, nodes, anchors, predicates and rules                         |
-| 3.6 to 3.8 | [2026-12-03-ux-model-language-core-2.md](2026-12-03-ux-model-language-core-2.md)       | Machines and key order, protocols, input profiles                                    |
-| 4 to 5     | [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)     | The protocol library and its split, and the positions on 3D                          |
-| 6 to 8     | [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)   | How UX code emits the model, what can be checked at each tier, and the worked sketch |
-| 9 to 10    | [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Questions 1 to 37 with what is decided, and the claims for the pressure test         |
-| 11 to 12   | [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)   | What the code does today, and where each lesson of the prototype went                |
+| Sections   | File                                                                                       | Holds                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 0 to 2     | this file                                                                                  | Status, goals, decisions, the reading of the sketch, principles                      |
+| 3 to 3.5   | [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)               | Kinds and state, roles, nodes, anchors, predicates and rules                         |
+| 3.6 to 3.8 | [2026-12-03-ux-model-language-core-2.md](2026-12-03-ux-model-language-core-2.md)           | Machines and key order, protocols, input profiles                                    |
+| 4 to 5     | [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)         | The protocol library and its split, and the positions on 3D                          |
+| 6 to 8     | [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)       | How UX code emits the model, what can be checked at each tier, and the worked sketch |
+| 9 to 10    | [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md)     | Questions 1 to 37 with what is decided, and the claims for the pressure test         |
+| 9, cont.   | [2026-12-03-ux-model-language-questions-2.md](2026-12-03-ux-model-language-questions-2.md) | Questions 38 to 44, from the paint app's mobile rules                                |
+| 11 to 12   | [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)       | What the code does today, and where each lesson of the prototype went                |
 
-- Section numbers are shared by all seven files. A reference such as "3.5", "11.1 item 10" or "question 15" means the same thing in every part, and the table says which file holds it.
+- Section numbers are shared by all eight files. A reference such as "3.5", "11.1 item 10" or "question 15" means the same thing in every part, and the table says which file holds it.
 - The tasks that follow from this plan are in [ux-model-lint-tasklist.md](ux-model-lint-tasklist.md).
 
 ## 0. Goals

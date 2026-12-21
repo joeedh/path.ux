@@ -6,24 +6,28 @@ The aim of this work is interaction linters for path.ux: rules that enforce cons
 
 ## Documents
 
-| File                                                                                   | Holds                                                                                                           |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [2026-12-03-ux-model-language.md](2026-12-03-ux-model-language.md)                     | The plan's entry point: status, goals, decisions, principles (sections 0 to 2)                                  |
-| [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)           | The core language (section 3)                                                                                   |
-| [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)     | Library protocols and 3D workflows (sections 4 and 5)                                                           |
-| [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)   | Emission and checks (sections 6 to 8)                                                                           |
-| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md) | Open questions 1 to 37, and the claims for the pressure test (sections 9, 10)                                   |
-| [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)   | Grounding against code, and the record of the prototype (sections 11, 12)                                       |
-| [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md)                   | The prototype run: stages, experiments X1 to X9, the mobile test, three reviews                                 |
-| [2026-12-03-interaction-behaviour-model.md](2026-12-03-interaction-behaviour-model.md) | The first draft, partly superseded                                                                              |
-| [2026-12-04-paint-app-integration.md](2026-12-04-paint-app-integration.md)             | The next integration test: a paint app, its mobile shell and mobile rules                                       |
-| [2026-12-04-paint-app-implementation.md](2026-12-04-paint-app-implementation.md)       | The desktop paint app: tasks and milestones. Written for its builder, and names nothing of the UX model         |
-| [2026-12-04-paint-app-design.md](2026-12-04-paint-app-design.md)                       | Section 4 of the implementation plan                                                                            |
-| [2026-12-04-paint-app-library-notes.md](2026-12-04-paint-app-library-notes.md)         | What the library offers an app's author, and its faults                                                         |
-| [2026-12-04-paint-app-stage-3-record.md](2026-12-04-paint-app-stage-3-record.md)       | The code reviews of the desktop paint app after milestones 3 and 6, and what was fixed                          |
-| [2026-12-04-paint-app-ux-review.md](2026-12-04-paint-app-ux-review.md)                 | A review of the desktop paint app's UX, made before any rule was written. Stage 4 compares its rules against it |
-| [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md)           | The pressure test of the language plan: two tests, the verdict on each claim, and every fault with its probe    |
-| [2026-12-05-ux-model-checker-fixes.md](2026-12-05-ux-model-checker-fixes.md)           | The fixes to the checker after the pressure test: three rounds, what the reviews measured, and what is left     |
+| File                                                                                       | Holds                                                                                                           |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| [2026-12-03-ux-model-language.md](2026-12-03-ux-model-language.md)                         | The plan's entry point: status, goals, decisions, principles (sections 0 to 2)                                  |
+| [2026-12-03-ux-model-language-core.md](2026-12-03-ux-model-language-core.md)               | The core language (section 3)                                                                                   |
+| [2026-12-03-ux-model-language-library.md](2026-12-03-ux-model-language-library.md)         | Library protocols and 3D workflows (sections 4 and 5)                                                           |
+| [2026-12-03-ux-model-language-emission.md](2026-12-03-ux-model-language-emission.md)       | Emission and checks (sections 6 to 8)                                                                           |
+| [2026-12-03-ux-model-language-questions.md](2026-12-03-ux-model-language-questions.md)     | Open questions 1 to 37, and the claims for the pressure test (sections 9, 10)                                   |
+| [2026-12-03-ux-model-language-questions-2.md](2026-12-03-ux-model-language-questions-2.md) | Open questions 38 to 44, from the paint app's mobile rules (section 9, continued)                               |
+| [2026-12-03-ux-model-language-evidence.md](2026-12-03-ux-model-language-evidence.md)       | Grounding against code, and the record of the prototype (sections 11, 12)                                       |
+| [2026-12-03-ux-model-prototype.md](2026-12-03-ux-model-prototype.md)                       | The prototype run: stages, experiments X1 to X9, the mobile test, three reviews                                 |
+| [2026-12-03-interaction-behaviour-model.md](2026-12-03-interaction-behaviour-model.md)     | The first draft, partly superseded                                                                              |
+| [2026-12-04-paint-app-integration.md](2026-12-04-paint-app-integration.md)                 | The next integration test: a paint app, its mobile shell and mobile rules                                       |
+| [2026-12-04-paint-app-implementation.md](2026-12-04-paint-app-implementation.md)           | The desktop paint app: tasks and milestones. Written for its builder, and names nothing of the UX model         |
+| [2026-12-04-paint-app-design.md](2026-12-04-paint-app-design.md)                           | Section 4 of the implementation plan                                                                            |
+| [2026-12-04-paint-app-library-notes.md](2026-12-04-paint-app-library-notes.md)             | What the library offers an app's author, and its faults                                                         |
+| [2026-12-04-paint-app-stage-3-record.md](2026-12-04-paint-app-stage-3-record.md)           | The code reviews of the desktop paint app after milestones 3 and 6, and what was fixed                          |
+| [2026-12-04-paint-app-ux-review.md](2026-12-04-paint-app-ux-review.md)                     | A review of the desktop paint app's UX, made before any rule was written. Stage 4 compares its rules against it |
+| [2026-12-04-ux-model-pressure-test.md](2026-12-04-ux-model-pressure-test.md)               | The pressure test of the language plan: two tests, the verdict on each claim, and every fault with its probe    |
+| [2026-12-05-ux-model-checker-fixes.md](2026-12-05-ux-model-checker-fixes.md)               | The fixes to the checker after the pressure test: three rounds, what the reviews measured, and what is left     |
+| [2026-12-20-paint-stage-7-unsaid.md](2026-12-20-paint-stage-7-unsaid.md)                   | What the language could not say about the paint app's touch shell (N1 to N16)                                   |
+| [2026-12-21-paint-stage-7-ux-model-use.md](2026-12-21-paint-stage-7-ux-model-use.md)       | How the stage 7 builder used the model: who found each fault, what the rules missed, and the cost               |
+| [ux-model-lint-tasklist-stage7.md](ux-model-lint-tasklist-stage7.md)                       | Group K: what stage 7 of the paint app left open                                                                |
 
 - The prototype's code is in scripts/uxmodel and its tests are in tests/uxmodel.
 - A reference below such as "question 19" or "11.4" is a section or question number of the language plan. The plan's entry point says which file holds each.
@@ -92,9 +96,11 @@ These need no real path.ux widget. Each extends scripts/uxmodel and its tests.
 - [ ] B8. Report an invariant once when two editors contribute the same one (3.7).
 - [ ] B9. Record the invariants a proof really used, in place of every invariant that shares state with it (question 25).
 - [ ] B10. Report rules that no model can meet together (question 26).
+  - Stage 7 of the paint app had one such pair in view, the tool-button limit and `touch.select-all-same-place` (N12). A person read both rules' findings, and the shell met both.
 - [x] B11. An "absent" state beside "disabled" for a control that is not drawn, since a hidden control and a refused control are different facts (11.1 item 11). Done in stage 4: a node's `present` condition, `conformance.presence`, and presence in snapshots. Left as J17: a tab page or a collapsed panel is no scope, so its controls are left out.
   - Both pressure tests point out that the mock already has it, as `NodeState.present`. What is open is the real host.
 - [ ] B12. Decide what the `trace` rule kind grows (question 32): state that must change at an input, a count over a run of inputs, and who took the input. Each is a rule written as code today. Decided by the owner on 2026-12-04: wait for the paint app's mobile rules, which the form has not seen, and write these rules as code until then.
+  - The mobile rules are in (stage 7, 2026-12-21), so this waits on nothing else. Question 32 says what they needed: one touch rule used "who took the input" and a second could not be decided without it, one needed "which scopes opened", and none needed a count or a required change. Its proposal is task K9.
 
 ### C. First slice on real path.ux
 
@@ -114,7 +120,7 @@ Everything so far ran on a mock host (question 19, 12.3). The review's proposed 
 - [ ] C7. Nodes from the builders for tool buttons, menu rows, path widgets and Areas, with ids made of a declared scope and a key (question 10, 11.1 items 1 and 2). Stage 4 built it for the paint app: 82 nodes, with four families of the Layers list declared by hand. Left: a layer row's parts are no nodes, and controls on keyed state are left out.
 - [ ] C8. State terms bound to datapaths and to accessors, including the types the data API lacks (question 13, 11.1 item 4). Stage 4 bound 41 terms on the paint app, from datapaths and from accessors of the host, with references and sets declared by hand. Left: keyed state, colours, vectors and curves, and an order between terms (J11).
 - [ ] C9. Change notification for closed predicates from path.ux's datapath watching, and a debug check of declared reads at the context and datapath boundary (question 4, 11.1 item 3). Stage 4 built a view of which terms nothing notifies (11 on the paint app) and a debug comparison of what each `canRun` reads. Left: the comparison is a view and no rule, and `notifyChange()` with no path wakes every watcher.
-- [ ] C10. A machine table that a modal ToolOp runs and records, and a modal stack that records who owns the input (3.6, 11.1 items 5 and 6). Stage 4 built two tables for the paint canvas, with reports from the canvas and the ops, and `conformance.machines` to compare them. Left: only `shape.pick_drag` runs from its table, and J27, J31 and J32.
+- [ ] C10. A machine table that a modal ToolOp runs and records, and a modal stack that records who owns the input (3.6, 11.1 items 5 and 6). Stage 4 built two tables for the paint canvas, with reports from the canvas and the ops, and `conformance.machines` to compare them. Left: only `shape.pick_drag` runs from its table, and J27, J31 and J32. Stage 7 found that nothing says how long a hold lasts (question 40).
 - [x] C11. A trace recorder with stated boundaries: when notifications are flushed, how state is captured, how an input is tied to the command it ran, and what happens to an asynchronous answer that arrives late (R5). Done in stage 4, step 4.6, after four reviews. Left: J37, J38, J40 and J74.
   - The pressure test changed what this needs (6.4, questions 28, 31 and 36): the boundary has to follow the toolstack's lock and the debounce timers, the host has to say which editor instance an input belongs to, and a trace has to mark what it does not hold.
   - Question 36 is decided: each state says which terms it holds, each input is marked settled or not, and a helper lets a scripted test wait for an input to settle.
@@ -147,11 +153,14 @@ Each is the **owner's**. The question numbers are those of section 9.
 - [ ] E6. Migration of existing `StdUXMeta` records, and which protocols to write first (question 9).
 - [ ] E7. The split of the protocol library between the core and a host (question 17, section 4).
 - [ ] E8. Whether a handler that changes declared state has to be a command (question 21).
-- [ ] E9. What an input profile can say: typing without hotkeys, and a phone against a tablet with a keyboard (question 22).
-- [ ] E10. What a touch rule set asks for in place of "the same key in every editor" (question 23).
+- [ ] E9. What an input profile can say: typing without hotkeys, and a phone against a tablet with a keyboard (question 22). Stage 7 adds a gesture with two fingers, and a profile that names an app's own facts (question 41).
+- [x] E10. What a touch rule set asks for in place of "the same key in every editor" (question 23).
+  - Decided for paint on 2026-12-20 (O5 of stage 7): keep `consistent-via` and add `touch.select-all-same-place`, which asks for the same place (`794fcad5`). It is a custom rule. Whether the language gets a rule kind for it is question 23.
 - [ ] E11. Whether a space budget belongs among the rule kinds (question 24).
+  - Decided for paint (O2 of stage 7, confirmed 2026-12-21): the limit of 5 counts the buttons of each always-drawn row in each state, as the custom rule `touch.toolbar-fits` does (`2b6bf350`). No space budget was tried, so the question stays open.
 - [ ] E12. Whether `derive` over a node's tags is still wanted. The first draft's `derive`, `require` and `forbid` effects and the prototype's `enabled` and `invariant` records both stand in 3.5 and are not reconciled.
-- [ ] E13. What the rule about cancelling should ask for on touch. The system's `cancel` event satisfies it, and a user cannot cause that event (3.8).
+- [x] E13. What the rule about cancelling should ask for on touch. The system's `cancel` event satisfies it, and a user cannot cause that event (3.8).
+  - Decided for paint on 2026-12-20 (O3 of stage 7): `touch.quiet-press` is left out, and `touch.press-restores-on-cancel` asks that every state a press leads to has a cancel row that restores (`9ad72e10`). The touch sessions make the system take the finger away in six gestures and compare the app with its state before (`30394853`).
 
 ### F. The pressure test
 
@@ -174,6 +183,7 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 
 - [x] I0. **Owner:** say whether these are fixed now on the mock, before stage 4 of the paint app plan, and whether questions 33 to 36 are answered before or after it.
   - Decided 2026-12-04: the faults are fixed now. Question 36 is answered now (a trace marks its gaps), and questions 33 to 35 wait for the paint app's mobile rules.
+  - The mobile rules gave one more case for question 33 (a gesture that loses its finger restores what it changed, held in spec code) and no new evidence for questions 34 and 35. Each question says so.
 - [x] I1. False proofs (A1, D1, D2): a keymap condition that can never hold, a route behind a machine that takes every press, variant values in the solver's domains, a named string that equals a stand-in, a negative `atLeast`, and proofs that some state exists where sub-kinds share a universe. B2 and B4 are the wider tasks.
 - [x] I2. False violations (A2, D3, D5): a row that an earlier row always takes, a counterexample no value can have, the blame on a coded check for a closed precondition, and `ensures` at an input with no mark. B3 covers the replay.
 - [x] I3. Proofs that stand (A3, D7): a definition that a snapshot contradicts, an invariant broken before the first input, `quiet-press`, a machine id with a colon, and a profile's assumptions.
@@ -196,6 +206,13 @@ Each has a probe on the branch `uxmodel-trace-rules` that pins the fault, so a f
 
 J1 to J49 are in [a file of their own](ux-model-lint-tasklist-stage4.md).
 
+- That file is 37.5 KB, over the 35 KB limit, and needs a split (H8). Stage 8 left it unchanged.
+- Stage 7 bears on two of its tasks. J16 (a press target that is not a node) has two more cases in K4, and J44 (state that must change at an input) is answered for touch in question 32 and K9.
+
+### K. What stage 7 of the paint app left open
+
+K1 to K12 are in [a file of their own](ux-model-lint-tasklist-stage7.md). They cover rules that pass without testing, targets the model does not hold, the gate and the trace pipeline, and the open items the stage recorded.
+
 ### G. Deferred
 
 No task here is scheduled. Each is named in the plan as deferred or untested.
@@ -217,3 +234,4 @@ No task here is scheduled. Each is named in the plan as deferred or untested.
 - [ ] H4. **Owner:** push `master` again once H1 is committed.
 - [ ] H5. Run the plan's own formatting and prose checks after each change (`pnpm run format:check`, `pnpm run lint:prose`).
 - [x] H6. Split scripts/uxmodel/check.ts, which is 38 KB. The file-size rule being added to CLAUDE.md sets the limit for a source file at 35 KB.
+- [ ] H8. Split ux-model-lint-tasklist-stage4.md, which is 37.5 KB.

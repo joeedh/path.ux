@@ -2,6 +2,7 @@
 
 Part of [the UX model language plan](2026-12-03-ux-model-language.md), which holds the status, the goals, the decisions and the list of parts.
 Sections 9 to 10. Section numbers are shared by every part, and the list of parts says which file holds each.
+Questions 38 to 44 are in [the second questions file](2026-12-03-ux-model-language-questions-2.md).
 
 ## 9. Open questions
 
@@ -44,9 +45,11 @@ Raised by the grounding pass (section 11):
 13. **State with no datapath.** May `implements` bind to a host accessor function as well as to a path, and where does the type of that state come from?
     - Applied from the prototype: a binding may be an accessor, and the type comes from a term declared once at module level (3.1).
     - Remaining detail: how a term whose type is a variant, a reference or a set binds to a path.ux datapath, since the data API has none of those (11.1 item 4).
+    - _Paint, stage 7 (N8):_ the phone's command sheet has a search text, a scroll position and a list of pinned commands, and none of them has a datapath. `phone.sheet` has one, which is read-only and has no control bound to it. Specs hold all four, and no rule reads them.
 14. **Uncovered handlers.** Drop the automatic report and define coverage by what is declared, or add a lint for raw listeners in application code?
     - Applied from the prototype: coverage is defined by declaration (section 2).
     - A lint for raw listeners in application code was not tried. It would cover part of what no tier sees.
+    - _Paint, stage 7 (N7):_ the phone's Tool tile, its sheet tiles, More and the Commands button run plain callbacks that open a container and run no command. Each now carries a meta tag that says what it opens (log M27), and may declare what it writes (M41). Before the tags, 49 of the first 93 touch findings came from controls the model did not know were openers.
 15. **Input precedence.** Decided: the model states the precedence explicitly. It has to respect how path.ux already divides keyboard handling, and must not describe or introduce a second dispatch path.
     - **Keys reach one of two places.** An element that holds input focus (a text box) captures its own keyboard events. Every other key goes to the single global handler, which resolves an ordered list of keymaps from the active editor and then the screen keymap.
     - The model's keyboard chain for an editor is therefore the list its `getKeyMaps()` returns, in order. A mode or a gizmo contributes keymaps to that list. Neither handles keys itself.
@@ -70,13 +73,24 @@ Raised by the prototype (section 12):
     - A machine table has to be run and recorded by modal ToolOps, which is where path.ux's gestures live.
     - Nodes have to come from builders that need a DOM (11.1 item 10).
 20. **Measured sizes, and targets that are not nodes.** A size rule needs sizes that a host measured. On a canvas the targets a finger presses most are shapes, and a shape is not a node. Do canvas elements enter the model as an anchor family that carries a size?
+    - _Paint, stage 7 (N4, N9):_ the touch rules read facts that the schema does not hold: label widths, rectangles, help text and counts of screen borders. The touch spec measures these in the page and hands them to custom rules as side tables. `touch.canvas-pick-slop` reads a shape's pick area from the reader page's `shapeTargets`.
+    - A list row's eye, lock, triangle and check box take a press, and so does a panel's title. None of them is a node, so no size rule read them. The builder found two such faults by reading code and in a screenshot (log M51, M52).
+    - Proposed: sizes and rectangles for each state, and the parts of a row or a panel that take a press, enter the model as measured facts. Task K2 holds the part that rules need.
 21. **Handlers that carry behaviour.** A behaviour the model knows only as a handler name is protected only while some row still names it, and deleting those rows passes every rule. Should a handler that changes declared state have to be a command?
     - path.ux's convention for modal gestures already commits a document change through a separate undoable op, and that op would be the command.
 22. **What a profile can say.** A profile lists missing events and facts that always hold. It cannot say that typing exists while hotkeys do not, and it cannot tell a phone from a tablet with a keyboard.
+    - _Paint, stage 7 (N1):_ two fingers pan and zoom the canvas, and a second finger ends a stroke. No event that a machine row can name has a second pointer. pinch.spec.ts and the touch sessions assert the result directly.
+    - _Paint, stage 7 (N3):_ a phone's soft keyboard types into fields and sends no hotkeys, and a real Android keyboard often reports its keys as `Unidentified`. The `TOUCH` profile lacks every key, typed text included, so `paint.typed-value-steps` is decided by one recorded phone spec and by no session.
 23. **Consistency across editors without keys.** "The same kind of route in every editor" asks for much less than "the same key in every editor". Two editors with unrelated gestures both pass it. What should a touch rule set ask for in its place?
+    - _Paint, stage 7 (N10):_ the owner kept `consistent-via` and added `touch.select-all-same-place` (O5, 2026-12-20). It asks that for each action of the `Selection` protocol, one scope holds a control that every claiming editor reaches. It is a custom rule, because `consistent-via` compares kinds of route and not where a route is.
+    - Proposed answer: a touch rule set asks for the same place. The rule kind would need a way to name a place, which is a scope today.
 24. **Rules that count controls.** The toolbar limit counts one role. Moving two tools into a new menu costs nothing under it, although the menu's opener takes as much room as a button. Does a space budget belong among the rule kinds?
+    - _Paint, stage 7 (N11):_ the owner decided that the limit of 5 tool buttons applies to the bars that are always drawn, counted for each state (O2, 2026-12-20). On 2026-12-21 they confirmed that the main bar and its context row are counted as separate rows. Together the two rows show 6 controls in one state (log M26, M59).
+    - `max-controls` counts one role over a whole scope, so `touch.toolbar-fits` is a custom rule that counts what each row draws in a state. Either a row becomes a scope, or the rule kind takes a state and a part of a scope.
+    - No space budget was tried.
 25. **Proofs withdrawn too readily.** A proof lists every invariant that shares state with the predicates it used. The list can include an invariant the proof did not need, so a proof may be withdrawn that could have stood. Is tracking the invariants a proof really used worth its cost?
 26. **Rules that conflict.** The toolbar limit and "both editors offer Select All the same way" could not both be met by the obvious fix, and the checker reported the second when the first was fixed. Should a rule set be checked for rules that no model can meet together?
+    - _Paint, stage 7 (N12):_ the tool-button limit and `touch.select-all-same-place` both bear on the phone's bars. A person read both rules' findings in step 9, and the shell met both. No check for a conflict was built (task B10).
 
 Raised by the review of 2026-12-04. The owner accepted all five findings and the direction suggested for each on 2026-12-04:
 
@@ -96,12 +110,19 @@ Raised by the review of 2026-12-04. The owner accepted all five findings and the
 32. **What the `trace` rule kind should grow.** The paint app's UX review asked for four things the form cannot say (3.7): state that must change at an input, a count over a run of inputs, who took the input, and what is drawn between an input and the state after it.
     - Each is a `custom` rule today. Adding a part to the form for each would cover the review, and would also be a form fitted to one app's findings.
     - The mobile rules of the paint app (stage 7 of its integration plan) are the next findings the form has not seen.
+    - _Paint, stage 7:_ every touch rule over a trace was written as code again, and none needed a count over a run of inputs or a state that must change. Two needs came up:
+      - **What an input opened.** `touch.scroll-runs-nothing` asks that a scroll runs nothing, changes nothing and opens nothing. A trace state now holds its open scopes (`TraceState.openScopes`, O9, log M38), so this is data the form could read.
+      - **Who took the input.** One touch rule uses it: on touch, `paint.brush-settings-undo-alike` leaves a change open when a key went to no control of the model (`panelMayJoinSteps`, M42, M56). A second, `trace.quiet-refusal`, decides nothing on touch without it, because the recorder does not say what took a tap on a disabled control (M57). The desktop's UX review, which is not a touch rule, asked for the same thing.
+    - Proposed for B12: grow the form by "who took the input", which the desktop review and two touch rules want, and by "which scopes opened", which one touch rule needed. Leave the count and the required change as code until a second app asks for them. The evidence is thin (two touch rules), so the owner may prefer to wait for a second app for all four parts.
 
 Raised by the pressure test of 2026-12-04 ([the record](2026-12-04-ux-model-pressure-test.md)):
 
 33. **Relations across an input.** A predicate reads one state. "Adding to a selection keeps what was selected" relates the state before an input to the state after it, and so does "the committed result equals the preview". Does a predicate get terms qualified by before, after and a mark, and a set relation to go with them?
+    - _Paint, stage 7:_ needed once more, and held outside the language. The touch sessions spec compares the undo stack, the tool, the radius, the shapes and the selection after a gesture that loses its finger with their values before it (log M40). `touch.press-restores-on-cancel` checks the static side only, by asking that each state a press leads to has a cancel row marked `restores`.
 34. **Keyed state and keyed marks.** A tool slot remembered for each workspace and mode needs a mark for each value of a key, and undo needs marks paired last in, first out. Question 5 deferred keyed state, and section 4 lists `ToolSlot` with `keyedBy` in the shipped library. One of the two has to change.
+    - _Paint, stage 7:_ no new evidence. The touch shell has no state kept for each workspace or mode, and no touch rule needed a keyed mark.
 35. **What a protocol may bind.** A claim binds state and commands. `Gesture`, `Request` and a focus owner need a machine, a surface, a keymap or a focus term, and the rule kinds about machines take no subject. Does a claim bind those, and do those rule kinds take a subject?
+    - _Paint, stage 7:_ no new evidence. `touch.select-all-same-place` reads a `Selection` claim's commands and nothing else, and no touch rule bound a machine or a focus term through a claim.
 36. **What a trace says about itself.** A trace holds values and nothing that says a value was not recorded, or that an input's end was not reached. Both tests found `observed` and `violated` results that came from reading a missing value as unset.
     - **Decided by the owner on 2026-12-04: a trace marks its gaps.** Each recorded state says which terms it holds, and each input is marked settled or not, with what it was still waiting on. A rule that reads a missing value or an input that did not settle is `unverified`.
     - An input is settled when the tools it started have finished, the notification flush has run, and no debounce timer is pending on a declared term.
@@ -109,6 +130,8 @@ Raised by the pressure test of 2026-12-04 ([the record](2026-12-04-ux-model-pres
     - A log of operations (each tool's start and end and each notification, with ids) is acceptable as a second debugging tool if a need for it arises. It is not planned.
 
 37. **A key that starts a gesture.** Decided by the owner on 2026-12-05: a key never starts a machine. The key is bound in a keymap to a command, which may be a registered tool macro, and the machine has a start row on that command, written `command:<id>`. [The record of the fixes](2026-12-05-ux-model-checker-fixes.md) holds the detail. Open: how a claim binds such a command (question 35).
+
+Questions 38 to 44, raised by the paint app's mobile rules, are in [the second questions file](2026-12-03-ux-model-language-questions-2.md).
 
 ## 10. Claims to falsify in the pressure test
 
@@ -165,6 +188,7 @@ Claims the prototype adds:
   - Pressure test: falsified by both, in five ways (section 7, record A3, D).
 - One model of a real editor can pass a desktop rule set and a touch rule set. The prototype showed it for a mock app that was reworked with that aim.
   - Pressure test: untestable for a real editor. One test weakened the mock result: the move to touch can lower a demand without saying so, and the reworked app changed its desktop behaviour with no desktop rule noticing (record C6).
+  - Paint, stage 7: partly true for a real app. One model describes both shells, except that the touch shell's model has `paint.discard_and_new()` and `paint.keep_unsaved()` and the desktop's has not (log M54, question 43). No touch view has a violated finding, and every desktop view stayed unchanged except where the log explains it. Three touch rules skipped 38 of 124 controls without saying so until a reviewer found it (log M55), so a pass did not mean that every control was tested.
 - A machine table can be both run and recorded by path.ux's modal ToolOps.
   - Pressure test: survived for a minimal adapter that the Codex test ran through a real modal ToolOp. Still open: the press happens before the op exists, nothing times a `hold`, and a commit is sent with its promise dropped (record B8).
 - Coverage by declaration leaves nothing unseen that changes declared state, given a trace that exercises it.

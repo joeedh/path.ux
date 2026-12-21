@@ -284,10 +284,14 @@ The stage was asked to:
 - Check whether one model serves both shells, as it did for the prototype's mock app.
 - Record what the language could not say. A gesture with two fingers is one known case, since no event in 3.6 names it.
 
-### Stage 8: write-up — todo
+### Stage 8: write-up — written 2026-12-21, one decision pending
 
-- Fold the findings into the language plan and the task list.
-- The owner decides whether the app replaces `example/`.
+- [The write-up](2026-12-21-paint-stage-8-write-up.md) lists what changed and where each finding of stage 7 went.
+- Fold the findings into the language plan and the task list. Done:
+  - the language questions carry the findings ([questions 1 to 37](2026-12-03-ux-model-language-questions.md), and [38 to 44](2026-12-03-ux-model-language-questions-2.md), which are new);
+  - the task list has notes and two tasks done ([the list](ux-model-lint-tasklist.md)), and group K is new ([K1 to K12](ux-model-lint-tasklist-stage7.md));
+  - [the analysis of the stage 7 build](2026-12-21-paint-stage-7-ux-model-use.md) is in the repository.
+- The owner decides whether the app replaces `example/`. **Decided 2026-12-21: paint replaces `example/`,** against the write-up's recommendation to keep both. A showcase app written from scratch takes over `example/`'s demonstrations later (todos.md). The replacement has a plan of its own.
 
 ## Agent transcripts
 
