@@ -132,3 +132,13 @@ has the counts after each.
 - Notes:
   - Specs: shapes.spec.ts on the desktop, phone_actions, phone_tools and the 73 recorded phone specs pass
   - The press picks the topmost shape within reach, so of two shapes closer than 22 px the top one wins on a phone. The Layers sheet picks any shape by its row
+
+### M47. A check box may take a press beyond its box
+
+- Finding: `paint.target-size` and `touch.target-spacing` on Fill, Stroke and Undo brush changes: the part of a check box that takes a press is 22 px high
+- Kind: library fix
+- Change: the checkbox theme record has a key `HitSize`, the least height and width of the part that takes a press. It is 0 by default, which leaves every other app as it is
+- Commit: "A check box may take a press beyond its box"
+- After: M48 sets it
+- Checker: desktop: 3 pass and no view changes. Touch: nothing changes by this alone
+- Notes: full gate: 4343 pass, 1 is skipped, and raw_listeners.test.ts reached its limit and passes alone. tests/checkHitSize.test.ts holds the default and the size. One gate run served this commit and the next

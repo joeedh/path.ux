@@ -423,6 +423,7 @@ Filled in as the work goes.
 | The tab bar's `TabStrokeWidth` is in CSS pixels and scaled by the screen's density, as its text is                                                                                                                | scripts/widgets/tabs/bar_draw.ts                                         | fd31f507                                           |
 | The help picker's lookup, `pickDescribed`, and the text it shows, `helpText`, are exported from the barrel (stage 7, O16)                                                                                         | scripts/pathux.ts                                                        | "Export the help picker's lookup"                  |
 | `CommandInfo.description`: the help text a command sheet's row shows in place of its tool's own, for two rows that run one tool with different arguments (stage 7, log M44)                                       | scripts/menu/command_row.ts                                              | "A command sheet's row may have its own help text" |
+| The checkbox theme record's `HitSize`: the least height and width of the part of a `check-x` that takes a press. 0, the default, leaves a check box as it was (stage 7, log M47)                                  | scripts/widgets/ui_widgets.ts, scripts/core/theme.ts                     | "A check box may take a press beyond its box"      |
 
 ### Library faults seen and left
 

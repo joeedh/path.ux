@@ -139,6 +139,8 @@ const theme = {
 
   checkbox: {
     CheckSide         : "left",
+    // the least height and width that take a press, 0 for the box and its label alone
+    HitSize           : 0,
     height            : 32,
     width             : 32,
     "background-color": "rgb(168,168,168)",

@@ -368,6 +368,12 @@ export class Check<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
     this._label.style.font = defaultText.genCSS();
     this._label.style.color = defaultText.color;
 
+    // the least height and width that take a press, for a finger, which misses the box alone
+    const hit = this.getDefault("HitSize", undefined, 0) as number;
+    const target = this.canvas.parentElement as HTMLElement;
+    target.style.minWidth = target.style.minHeight = hit > 0 ? `${hit}px` : "";
+    target.style.alignItems = hit > 0 ? "center" : "";
+
     super.setCSS();
 
     //force clear background

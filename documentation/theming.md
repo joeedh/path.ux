@@ -12,6 +12,7 @@
   - [The export handler](#the-export-handler)
 - [Typed theme lookups](#typed-theme-lookups)
 - [The touch slider record](#the-touch-slider-record)
+- [The checkbox record](#the-checkbox-record)
 - [The tabs record](#the-tabs-record)
 
 <!-- regenerate with pnpm markdown-toc -->
@@ -413,6 +414,12 @@ the touch presentation runs, so none of them needs a `_mobile` variant. Sizes ar
 | `NeedleColor`, `NeedleWidth`, `LimitHatchColor`        | The ruler's needle, and the hatching past a hard limit          |
 | `TrackHeight`, `BarHeight`, `BarBG`, `BarFill`         | The track's height, and its bar's height, fill and filled part  |
 | `ThumbSize`, `ThumbBorder`, `ThumbBorderWidth`         | The track's thumb                                               |
+
+# The checkbox record
+
+- `HitSize` (0) is the least height and width of the part of a `check-x` that takes a press, in CSS
+  pixels. 0 leaves it the size of the box and its label. A touch app sets `HitSize_mobile: 44`.
+- `CheckSide` (`"left"`) is the side of the label the box stands on.
 
 # The tabs record
 
