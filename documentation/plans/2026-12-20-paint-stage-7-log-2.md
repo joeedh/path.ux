@@ -268,3 +268,16 @@ has the counts after each.
 - After: one result stays open for this reason, the radius typed into the slider's panel, and no result becomes violated
 - Checker: desktop: 3 pass and no view changes but the settlement's line in paint.touch-transform.txt, which the desktop's trace run writes. Touch: nothing changes
 - Notes: a first form left the Return out, and the recorded phone specs then had one violated result
+
+### M57. Sessions for the trace rules that no touch trace had decided
+
+- Finding: none from the checker. The plan asks that each trace rule of the touch set is decided by a touch trace or has an entry that says why not, and the review of step 12 found five with neither
+- Kind: checker or adapter change
+- Change: four sessions more, which wait until the app has settled before the next input
+  - each mode is chosen in the picker, left and chosen again
+  - a finger is held on the canvas before it lifts, once where paint mode can paint and once where it is refused
+  - a tap on Undo with nothing to undo
+- Commit: "Sessions for the trace rules no touch trace decided"
+- After: `paint.brush-kept-by-paint-mode`, `paint.tool-kept-by-shape-mode`, `paint.quiet-press.start` and `paint.quiet-press.away` are decided and hold. That replaces what M40 and M42 say of the last two. `paint.refusal-clears` and `trace.declared-writes` were decided already
+- Checker: desktop: 3 pass and no view changes. Touch: nothing found, and nothing changes
+- Notes: `trace.quiet-refusal` stays open. It asks about an input that was refused or that nothing took. Without keys, a refusal on a phone is a control that is disabled, and the recorder does not say what took a tap on one. The spec itself compares the app before and after the tap on Undo, and nothing changed

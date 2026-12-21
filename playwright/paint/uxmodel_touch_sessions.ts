@@ -2,6 +2,7 @@ import { type Page } from "@playwright/test";
 
 import { docToPage, nextFrames, screenPasses } from "./app";
 import { Fingers, run, shapeSetup, touchScreen } from "./gestures";
+import { type RecorderWindow } from "./uxmodel_recorder_session";
 
 // what a finger does in each recorded session on the touch shell, played by
 // uxmodel_touch_sessions.spec.ts. A session that ends a gesture normally feeds the trace rules;
@@ -40,6 +41,30 @@ async function stroke(page: Page, from: Point, to: Point, end: "lift" | "cancel"
   }
   await (end === "lift" ? touch.end() : touch.cancel());
   await screenPasses(page, 3);
+}
+
+/** Waits until the recorder has closed the last input, so that the rules can judge it. */
+async function settled(page: Page) {
+  await screenPasses(page);
+  await page.waitForFunction(
+    () => (window as unknown as RecorderWindow).uxRecorder.current().open === undefined
+  );
+}
+
+/** A finger that stays down where it lands until the app has settled, and then lifts. */
+async function hold(page: Page, at: Point) {
+  const touch = await touchScreen(page);
+  await touch.start(at);
+  await screenPasses(page, 6);
+  await touch.end();
+  await settled(page);
+}
+
+/** Taps a mode in the open tool picker, which stays open for the next. */
+async function pickMode(page: Page, name: string) {
+  const at = await middle(page, `[data-tool-picker] >> text="${name}"`);
+  await page.touchscreen.tap(at.x, at.y);
+  await settled(page);
 }
 
 const doc =
@@ -156,6 +181,34 @@ export const TOUCH_SESSIONS: Readonly<Record<string, TouchSession>> = {
       await page.keyboard.press("Enter");
       await screenPasses(page, 3);
     },
+  },
+  "each mode left and entered again": {
+    leaves: "changed",
+    drive: async (page) => {
+      const at = await middle(page, "[data-tool-tile]");
+      await page.touchscreen.tap(at.x, at.y);
+      await settled(page);
+      for (const mode of ["Shape", "Paint", "Shape"]) {
+        await pickMode(page, mode);
+      }
+    },
+  },
+  "a tap on Undo with nothing to undo": {
+    leaves: "unchanged",
+    drive: async (page) => {
+      const at = await middle(page, '[data-tile="Undo"]');
+      await page.touchscreen.tap(at.x, at.y);
+      await settled(page);
+    },
+  },
+  "a finger held on the canvas": {
+    leaves: "changed",
+    drive : async (page) => hold(page, await docToPage(page, 300, 300)),
+  },
+  "a refused finger held on the canvas": {
+    leaves: "unchanged",
+    setup : (page) => run(page, "layer.add(type='VECTOR')"),
+    drive : async (page) => hold(page, await docToPage(page, 300, 300)),
   },
   "a tap on empty canvas after a refusal": {
     leaves: "unchanged",
