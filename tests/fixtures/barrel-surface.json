@@ -714,6 +714,7 @@
     "HandedPointer",
     "HeaderMenuArgs",
     "HeadingInfo",
+    "HelpPickerWatcher",
     "HotKeyCallback",
     "IAreaDef",
     "IBaseVector",

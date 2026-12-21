@@ -135,6 +135,19 @@ function lingerTooltip(tip: { end(): void }): void {
   lingering = entry;
 }
 
+/**
+ * What an app hears of one run of the help picker, such as to explain the picker to someone who
+ * has not used it. It cannot change what the picker does.
+ */
+export interface HelpPickerWatcher {
+  /** Help for `element` came up, raised by a finger where `touch` is set. */
+  shown?(element: Element, touch: boolean): void;
+  /** The help that was up went away, or was left up by itself as the picker ended. */
+  hidden?(): void;
+  /** The picker ended. This comes once, after the last `hidden`. */
+  ended?(): void;
+}
+
 export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends ToolBase<CTX> {
   tooltip: ToolTip<CTX> | undefined;
   element: Element | undefined;
@@ -147,7 +160,10 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
    */
   private multitouch = false;
 
-  constructor(screen: Screen<CTX>) {
+  constructor(
+    screen: Screen<CTX>,
+    private watcher?: HelpPickerWatcher
+  ) {
     super(screen);
 
     this.tooltip = undefined;
@@ -233,6 +249,9 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
     this.multitouch = false;
     this.down.clear();
 
+    if (tip) {
+      this.watcher?.hidden?.();
+    }
     this.finish();
 
     if (tip) {
@@ -241,15 +260,22 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
   }
 
   override finish() {
+    const watcher = this.watcher;
     this.clear();
+    this.watcher = undefined;
     super.finish();
+    watcher?.ended?.();
   }
 
   /** Ends the current tooltip. */
   clear() {
+    const shown = this.tooltip !== undefined;
     this.tooltip?.end();
     this.tooltip = undefined;
     this.element = undefined;
+    if (shown) {
+      this.watcher?.hidden?.();
+    }
   }
 
   override on_keydown(e: KeyboardEvent) {
@@ -277,6 +303,7 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
         const touch = e.pointerType === "touch";
         const text = helpText(ele, this.screen.ctx);
         this.tooltip = ToolTip.show(text, this.screen, x, y, Infinity, touch);
+        this.watcher?.shown?.(ele, touch);
       }
     }
 

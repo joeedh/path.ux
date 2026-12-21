@@ -13,7 +13,7 @@ import "../widgets/ui_curvewidget";
 import { Vector2, Number2 } from "../path-controller/util/vectormath";
 import { ScreenArea, Area, ScreenAreaAny, AreaAny } from "./ScreenArea";
 import * as FrameManager_ops from "./FrameManager_ops";
-import { ToolTipViewer } from "./tooltip_viewer";
+import { ToolTipViewer, type HelpPickerWatcher } from "./tooltip_viewer";
 import { KeyboardViewport } from "./keyboard_viewport";
 import * as math from "../path-controller/util/math";
 import type { Menu } from "../menu/menu";
@@ -2629,8 +2629,9 @@ export class Screen<
     return this.appendChild(child);
   }
 
-  hintPickerTool() {
-    new ToolTipViewer(this).start();
+  /** Starts the help picker. A `watcher` hears what it shows and when it ends. */
+  hintPickerTool(watcher?: HelpPickerWatcher) {
+    new ToolTipViewer(this, watcher).start();
   }
 
   removeAreaTool(border?: ScreenBorder) {

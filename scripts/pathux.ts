@@ -122,6 +122,7 @@ export type { PopupAreaArgs } from "./widgets/ui_dialog";
 export * from "./screen/dock_panels";
 export { pushBackEntry } from "./screen/back_stack";
 export { helpText, pickDescribed } from "./screen/tooltip_viewer";
+export type { HelpPickerWatcher } from "./screen/tooltip_viewer";
 export * from "./util/ScreenOverdraw";
 
 import cconst, { isMobileUI } from "./config/const";

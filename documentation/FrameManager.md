@@ -256,7 +256,9 @@ Interactive (all built on modal operators in `FrameManager_ops.ts`):
   preview included) or leaves it floating. Set
   `area.areaDragToolEnabled = false` to disable tearing a specific editor
   out.
-- `screen.hintPickerTool()` — click-to-inspect tooltips (`ToolTipViewer`).
+- `screen.hintPickerTool(watcher?)` — click-to-inspect tooltips (`ToolTipViewer`). An app that
+  wants to explain the picker passes a `HelpPickerWatcher`: `shown(element, touch)` and `hidden()`
+  as help comes up and goes, and `ended()` once at the end.
 
 Floating tiles (`sarea.floating === true`) sit above the mesh with
 independent borders; `sarea.bringToFront()` raises one.
