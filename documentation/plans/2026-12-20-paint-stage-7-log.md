@@ -19,6 +19,7 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 | M26   |       93 |         69 |     12 |    107 |      116 |
 | M27   |       39 |         73 |     12 |    155 |      120 |
 | M30   |       49 |         73 |     12 |    155 |      199 |
+| M31   |       49 |         73 |     12 |    155 |      288 |
 
 ## Entries
 
@@ -420,3 +421,13 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
 - Notes:
   - The unit tests of the touch rules are in tests/paint/ and not in tests/uxmodel/, since the rules are the paint app's
   - The plan's wording was kept, with one addition. Only the part of a control that its scroller shows can crowd another, and a popup does not crowd what it lies over
+
+### M31. Rule `touch.reached-at-centre`
+
+- Finding: none, the step adds the rule
+- Kind: checker or adapter change
+- Change: a press at the centre of each control has to land on it. A control scrolled out of view, or outside an open popup, is not asked for
+- Commit: "Rule: a press at a control's centre reaches it"
+- After: no violated finding, and 89 results observed. The bars and the open sheet cover no control
+- Checker: desktop: 3 pass and no view changes. Touch: nothing violated by the new rule
+- Notes: two unit test files reached their 5 s limit, notification.test.ts and raw_listeners.test.ts. Each passes when it runs alone, so load caused them

@@ -99,3 +99,31 @@ export function targetSpacing(side: TouchSide, min: number): CustomRule {
     }
   );
 }
+
+/** A drawn control in view takes a press at its centre, unless a popup is open over it. */
+export function reachedAtCentre(side: TouchSide): CustomRule {
+  return rule(
+    "touch.reached-at-centre",
+    "A finger aims at the middle of what it sees, so what lies over the middle takes the press.",
+    "A press at the centre of a drawn control lands on it, unless it is scrolled out of view or an open popup covers it",
+    (model) =>
+      side.controls
+        .filter((c) => !c.scrolledOut)
+        .flatMap((c): CustomResult[] => {
+          const over = c.under === undefined ? undefined : model.scopes.get(c.under);
+          const covered = over?.kind === "popup" && !c.id.startsWith(`${over.id}/`);
+          return covered
+            ? []
+            : [
+                {
+                  ok     : c.reached,
+                  subject: c.id,
+                  message: c.reached
+                    ? "a press at its centre lands on it"
+                    : `a press at its centre lands in ${c.under ?? "nothing"}`,
+                  tier   : "snapshot",
+                },
+              ];
+        })
+  );
+}

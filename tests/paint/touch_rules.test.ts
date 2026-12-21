@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
 
 import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
-import { targetSpacing, type TouchSide } from "../../playwright/paint/uxmodel_rules_touch_custom";
+import {
+  reachedAtCentre,
+  targetSpacing,
+  type TouchSide,
+} from "../../playwright/paint/uxmodel_rules_touch_custom";
 import { Model, scope, type Rule } from "../../scripts/uxmodel/model";
 
 // each rule that only touch asks, on controls and models written by hand
@@ -93,5 +97,31 @@ describe("touch.target-spacing", () => {
   test("a control that takes no press crowds nothing", () => {
     const hidden = control("b", [0, 0, 44, 44], { reached: false });
     expect(spacing(control("a", [0, 0, 44, 44]), hidden)).toEqual([]);
+  });
+});
+
+describe("touch.reached-at-centre", () => {
+  const model = new Model();
+  model.addScope(scope("bar", "Bar", "header"));
+  model.addScope(scope("sheet", "Sheet", "popup", "bar"));
+  const reached = (more: Partial<MeasuredControl>, id = "bar/x") =>
+    faults(reachedAtCentre(side({ controls: [control(id, [0, 0, 44, 44], more)] })), model);
+
+  test("a control covered by another bar is a fault", () => {
+    expect(reached({})).toEqual([]);
+    expect(reached({ reached: false, under: "bar" })).toEqual([
+      "bar/x: a press at its centre lands in bar",
+    ]);
+  });
+
+  test("a popup may cover the controls outside it, and not its own", () => {
+    expect(reached({ reached: false, under: "sheet" })).toEqual([]);
+    expect(reached({ reached: false, under: "sheet" }, "sheet/y")).toEqual([
+      "sheet/y: a press at its centre lands in sheet",
+    ]);
+  });
+
+  test("a control scrolled out of view is not asked for", () => {
+    expect(reached({ reached: false, scrolledOut: true })).toEqual([]);
   });
 });
