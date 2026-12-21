@@ -27,8 +27,9 @@ import { commandId } from "./commands";
 import { controlElements, shown, walkElements } from "./controls";
 import { instanceAreas, instanceTermPath, isInstancedScope } from "./instances";
 import { controlKey } from "./merge";
+import { areaRoot, openParts, pressedThrough, readByPart } from "./parts";
 import { areaDef, editors, listKeys, settle, type AdapterContext, type AreaLike } from "./read_app";
-import { type FamilyDecl, type SurfaceDecl } from "./types";
+import { type FamilyDecl, type ShellDecl, type SurfaceDecl } from "./types";
 
 /** A snapshot of the running app, and what it measured and left out. */
 export interface SnapshotRead {
@@ -57,8 +58,13 @@ export interface SnapshotOptions<CTX extends AdapterContext = AdapterContext> {
   readonly families?: readonly FamilyDecl[];
   /** The surfaces of the declarations, each recorded present while its element is shown. */
   readonly surfaces?: readonly SurfaceDecl[];
+  /** The bars, sheets and popups of the declarations. */
+  readonly shell?: ShellDecl;
   /** Values the app keeps beside the snapshot, read after it. */
-  readonly extras?: (ctx: CTX) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  readonly extras?: (
+    ctx: CTX,
+    drawn: LiveRead["drawn"]
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   /** The instance in use, as the caller tracks it; see `InUseTracker`. */
   readonly inUse?: () => string | undefined;
 }
@@ -235,6 +241,17 @@ export interface LiveRead {
   readonly sizes: Readonly<Record<string, number>>;
   readonly leftOut: readonly string[];
   readonly unreached: readonly string[];
+  /**
+   * The elements that drew each control, by node id, for a caller that measures more than its
+   * size; empty unless `measure` is set.
+   */
+  readonly drawn: ReadonlyMap<string, readonly DrawnControl[]>;
+}
+
+/** One drawing of a control: the control, and what takes a press for it. */
+export interface DrawnControl {
+  readonly el: Element;
+  readonly target: Element;
 }
 
 /** The element that has focus, looked for through every shadow root. */
@@ -391,6 +408,7 @@ function readLiveOnce<CTX extends AdapterContext>(
   const open: string[] = [];
   const seen = new Map<string, NodeState[]>();
   const unreached = new Set<string>();
+  const drawn = new Map<string, DrawnControl[]>();
   // controls the snapshot cannot speak for, which are not recorded absent either
   const unsure = new Map<string, string>();
   const active = deepActiveElement();
@@ -401,19 +419,22 @@ function readLiveOnce<CTX extends AdapterContext>(
     if (typing !== null && deepContains(el, typing)) {
       focus = id;
     }
-    const side = measure && state.present && shown(el) ? targetSide(el) : undefined;
+    const target = pressedThrough(el, options.shell);
+    const side = measure && state.present && shown(el) ? targetSide(target) : undefined;
     if (side !== undefined) {
+      drawn.set(id, [...(drawn.get(id) ?? []), { el, target }]);
       sizes[id] = Math.min(sizes[id] ?? side, side);
-      if (!reached(el)) {
+      if (!reached(target)) {
         unreached.add(id);
       }
     }
   };
 
   // the controls of one area, into the record of the instance it is or the shared one
-  const readArea = (area: AreaLike, scope: string, into: Map<string, NodeState[]>) => {
+  const readArea = (of: Element, scope: string, into: Map<string, NodeState[]>) => {
+    const area = areaRoot(ctx, of, scope, options.shell);
     const counts = new Map<string, number>();
-    for (const { read, el } of controlElements(area)) {
+    for (const { read, el } of controlElements(area, readByPart(options.shell, area))) {
       const base = controlKey(read);
       const n = (counts.get(base) ?? 0) + 1;
       counts.set(base, n);
@@ -505,6 +526,12 @@ function readLiveOnce<CTX extends AdapterContext>(
     }
     readArea(area, scope, seen);
   }
+  for (const [part, found] of openParts(options.shell)) {
+    if (model.scopes.has(part.scope)) {
+      open.push(part.scope);
+      readArea(found[0], part.scope, seen);
+    }
+  }
 
   const menuBar = [...ctx.screen.sareas].find((sarea) => sarea.area instanceof MenuBarEditor);
   const popups = openPopups(ctx);
@@ -584,6 +611,7 @@ function readLiveOnce<CTX extends AdapterContext>(
     sizes,
     leftOut,
     unreached: [...unreached].sort(),
+    drawn,
   };
 }
 
@@ -607,7 +635,7 @@ export async function readSnapshot<CTX extends AdapterContext>(
 ): Promise<SnapshotRead> {
   await settle(ctx);
   const read = readLive(ctx, options);
-  const extras = options.extras === undefined ? undefined : await options.extras(ctx);
+  const extras = options.extras === undefined ? undefined : await options.extras(ctx, read.drawn);
   return {
     snapshot   : snapshotToJSON(read.snapshot),
     pendingRows: read.pendingRows,

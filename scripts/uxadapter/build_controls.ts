@@ -1,7 +1,7 @@
 import { type Model, type NodeDef } from "../uxmodel/model";
 import { type Pred, type Term } from "../uxmodel/predicate";
 import { type DeclarationCheck } from "./declare";
-import { type MergedControl } from "./merge";
+import { runsCommand, type MergedControl } from "./merge";
 import { addRoute, record, type SideTables, type WriteMode } from "./side";
 import { writtenPath } from "./terms";
 import { type CommandFacts, type Declarations, type StateRead, type TermRead } from "./types";
@@ -62,6 +62,9 @@ export function addControls(
   side.readOnlyTerms.push(...[...readOnly].sort());
   const views = viewTerms(decl, terms, termReads, check, side);
   const handWrites = new Map((decl.controlWrites ?? []).map((d) => [d.node, d]));
+  const opened = new Map(
+    (decl.shell?.parts ?? []).flatMap((part) => (part.openedBy ?? []).map((id) => [id, part.scope]))
+  );
   const sideWrites: Term[] = [];
   for (const path of decl.controlSideWrites?.terms ?? []) {
     const named = terms.get(path);
@@ -76,13 +79,27 @@ export function addControls(
     const id = `${control.scope}/${control.key}`;
     const datapath = [...control.datapaths][0];
     let node: NodeDef;
-    if (read.kind === "tool-button") {
+    if (runsCommand(read)) {
       node = {
         scope  : control.scope,
         key    : control.key,
-        roles  : ["tool-button"],
+        roles  : [read.kind],
         command: read.command,
         ...(read.label === undefined ? {} : { label: read.label }),
+      };
+      record(side, `node:${id}`, "meta-record", `${read.tag} in ${control.scope}`);
+    } else if (read.opener !== undefined) {
+      const { does, scope } = read.opener;
+      if (!model.scopes.has(scope)) {
+        check.fail(`the control ${id} ${does} ${scope}, which is no scope of the model`);
+      }
+      node = {
+        scope: control.scope,
+        key  : control.key,
+        roles: [does === "opens" ? "menu-opener" : "chrome"],
+        ...(does === "opens" && model.scopes.has(scope) ? { opens: scope } : {}),
+        ...(read.label === undefined ? {} : { label: read.label }),
+        writes: [],
       };
       record(side, `node:${id}`, "meta-record", `${read.tag} in ${control.scope}`);
     } else {
@@ -168,12 +185,22 @@ export function addControls(
       side.boundPaths[id] = [...control.datapaths].sort();
     }
     const present = presence.get(id);
-    model.addNode(present === undefined ? node : { ...node, present });
+    const opens = opened.get(id);
+    model.addNode({
+      ...node,
+      ...(opens === undefined ? {} : { opens }),
+      ...(present === undefined ? {} : { present }),
+    });
     if (node.command !== undefined) {
       addRoute(
         model,
         side,
-        { command: node.command, via: "button", scope: control.scope, node: id },
+        {
+          command: node.command,
+          via    : read.kind === "menu-row" ? "menu" : "button",
+          scope  : control.scope,
+          node   : id,
+        },
         { from: "meta-record", where: `${read.tag} in ${control.scope}` }
       );
     }
@@ -190,6 +217,13 @@ export function addControls(
       drawn    : Object.fromEntries(control.drawn),
     };
     side.areaIds[id] = [...control.areaIds].sort((a, b) => a - b);
+  }
+  for (const [id, scopeId] of opened) {
+    if (!model.nodes.has(id)) {
+      check.fail(
+        `the part ${scopeId} is declared opened by the control ${id}, which the app does not build`
+      );
+    }
   }
   for (const [id, hand] of handWrites) {
     const node = model.nodes.get(id);

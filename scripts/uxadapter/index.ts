@@ -6,7 +6,7 @@ export type { AdapterContext, AdapterOutput, AppStateDef, ReadOptions } from "./
 export { buildModel } from "./build";
 export { readLive, readSnapshot } from "./snapshot";
 export { wranglerState } from "./area_context";
-export type { SnapshotOptions, SnapshotRead } from "./snapshot";
+export type { DrawnControl, LiveRead, SnapshotOptions, SnapshotRead } from "./snapshot";
 export { measuredSizes } from "./sizes";
 export { Recorder, RECORDER_TIMEOUT, notifiedTerms } from "./recorder";
 export type { ClosedBy, InputNote, RecorderOptions, ToolNote } from "./recorder";

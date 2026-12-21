@@ -35,7 +35,7 @@ import {
 } from "./recorder_target";
 import { readLive } from "./snapshot";
 import { writtenPath } from "./terms";
-import { type FamilyDecl, type SurfaceDecl } from "./types";
+import { type FamilyDecl, type ShellDecl, type SurfaceDecl } from "./types";
 
 /**
  * Records a running app as a trace of the UX model: one input for each key press, press on a
@@ -50,6 +50,8 @@ export interface RecorderOptions {
   readonly timeout?: number;
   /** The declared surfaces, by which a pointer event on one is named. */
   readonly surfaces?: readonly SurfaceDecl[];
+  /** The declared bars, sheets and popups. */
+  readonly shell?: ShellDecl;
   /**
    * The tracker of the instance in use to carry on from. The recorder notes each input on it
    * after reading the state before the input, so it must not be listening itself.
@@ -335,6 +337,7 @@ export class Recorder {
       model   : this.options.model,
       families: this.options.families,
       surfaces: this.options.surfaces,
+      shell   : this.options.shell,
       inUse   : () => this.inUse(),
       measure : false,
     });
@@ -527,7 +530,8 @@ export class Recorder {
           this.options.model,
           target,
           this.options.families ?? [],
-          (at, _area, scope) => declaredSurface(this.options.surfaces ?? [], at, scope)
+          (at, _area, scope) => declaredSurface(this.options.surfaces ?? [], at, scope),
+          this.options.shell
         )
       : undefined;
   }

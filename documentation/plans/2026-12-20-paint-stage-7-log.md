@@ -305,3 +305,18 @@ No touch view exists yet.
 - After: as M3, in one commit
 - Checker: as M3
 - Notes: The desktop keeps the four waivers. The findings stay in paint.touch-before.txt, whose controls are the desktop's.
+
+### M24. The adapter reads bars, sheets, popups and openers
+
+- Finding: none of a rule. The adapter reads editors in areas, and the touch shell draws most of its controls elsewhere: a popup sits in the page's body, and a sheet's head sits beside its editor
+- Kind: checker or adapter change
+- Change:
+  - `Declarations.shell` names which editors are bars or sheets, which elements hold controls of their own (scripts/uxadapter/parts.ts), and which elements pass a press on to the control inside
+  - a meta tag of the type `opens`, `closes` or `resizes` is read as a control that opens a scope (`openerRead` in controls.ts)
+  - a row of a command sheet or a menu, and a check with `path == value`, are read as controls
+  - an editor hidden with its area, as a closed sheet is, is not read in that state
+  - a control the app hid on a page that is not open no longer counts as present in that state. It is still left out of a snapshot, as before
+- Commit: "The UX adapter reads the parts of a touch shell"
+- After: tests/uxadapter/parts.test.ts and one test in tests/uxadapter/controls.test.ts pin these. The whole unit suite passes (4318). The last change of the list came after that run, and tests/uxadapter passes with it (137)
+- Checker: desktop: 3 pass and no view changes. Its first run failed on the last change of the list, which then dropped hidden controls from the snapshot too; the change was narrowed
+- Notes: N14 of the language record

@@ -1,10 +1,12 @@
 import { UIBase } from "../core/ui_base";
 import { getMeta, PathToolMeta, StdUXMeta, type MetaOwner } from "../core/base/ui_meta_tags";
 import { ListBox } from "../widgets/ui_listbox";
+import { CommandRow } from "../menu/command_row";
 import { PanelFrame } from "../widgets/ui_panel";
 import { TabContainer } from "../widgets/ui_tabs";
 import { commandId } from "./commands";
-import { type ChromeCount, type ControlRead } from "./types";
+import { writesValue } from "./merge";
+import { OPENER_ACTS, type ChromeCount, type ControlRead } from "./types";
 
 /**
  * Every element under `root`, each once: its children, then a widget's shadow tree, then the
@@ -52,6 +54,22 @@ function textOf(el: Element): string | undefined {
   return undefined;
 }
 
+/**
+ * The elements the app hid in a page outside the document. No element there is drawn, so what
+ * would be hidden once the page opens is read from the elements' own styles.
+ */
+function hiddenInPage(page: Element): Set<Element> {
+  const hidden = new Set<Element>();
+  for (const el of walkElements(page)) {
+    if (el instanceof HTMLElement && (el.hidden || el.style.display === "none")) {
+      for (const part of walkElements(el)) {
+        hidden.add(part);
+      }
+    }
+  }
+  return hidden;
+}
+
 export function shown(el: Element): boolean {
   if (!el.isConnected) {
     return false;
@@ -60,7 +78,10 @@ export function shown(el: Element): boolean {
   return check === undefined ? true : check.call(el);
 }
 
-/** Reads a tool button from its meta record, or answers undefined for an element with none. */
+/**
+ * Reads a tool button, or a row of a command sheet or a menu, from its meta record. Answers
+ * undefined for an element with none.
+ */
 export function toolButtonRead(el: Element): ControlRead | undefined {
   const tag = getMeta(el as MetaOwner, StdUXMeta);
   const tool = tag?.tools.find((entry) => entry instanceof PathToolMeta);
@@ -69,10 +90,11 @@ export function toolButtonRead(el: Element): ControlRead | undefined {
   }
   // an icon button shows no text, so it has no label, only its tooltip
   const tooltip = tag.description;
-  const label = textOf(el);
+  const row = el instanceof CommandRow || el.matches("li.menuitem");
+  const label = textOf(el) ?? (row ? (el.getAttribute("aria-label") ?? undefined) : undefined);
   const hotkey = tooltipHotkey(tooltip);
   return {
-    kind   : "tool-button",
+    kind   : row ? "menu-row" : "tool-button",
     command: commandId(tool.fullPath ?? tool.toolPath),
     ...(label === undefined ? {} : { label }),
     ...(tooltip === undefined ? {} : { tooltip }),
@@ -80,6 +102,29 @@ export function toolButtonRead(el: Element): ControlRead | undefined {
     shown: shown(el),
     tag  : el.tagName.toLowerCase(),
   };
+}
+
+/**
+ * Reads a control that opens, closes or resizes a sheet or a popup, from the entry of its meta
+ * record whose type is one of `OPENER_ACTS` and whose tool path names the scope.
+ */
+export function openerRead(el: Element): ControlRead | undefined {
+  const tag = getMeta(el as MetaOwner, StdUXMeta);
+  for (const entry of tag?.tools ?? []) {
+    const does = OPENER_ACTS.find((act) => act === entry.type);
+    if (does !== undefined) {
+      const label = textOf(el);
+      return {
+        kind  : "opener",
+        opener: { does, scope: entry.toolPath },
+        ...(label === undefined ? {} : { label }),
+        ...(tag?.description === undefined ? {} : { tooltip: tag.description }),
+        shown: shown(el),
+        tag  : el.tagName.toLowerCase(),
+      };
+    }
+  }
+  return undefined;
 }
 
 /** Reads a widget bound to a datapath, or answers undefined for one that holds none. */
@@ -113,25 +158,27 @@ export interface ControlElement {
 }
 
 /**
- * Reads the controls under `root`: tool buttons from their meta records, and bound widgets
- * from their datapaths. The parts of a bound widget are not controls of their own.
+ * Reads the controls under `root`: tool buttons and openers from their meta records, and bound
+ * widgets from their datapaths. The parts of a bound widget are not controls of their own. An element
+ * `leaveOut` holds for is passed over with everything in it.
  */
-export function readControls(root: Node): ControlRead[] {
-  return controlElements(root).map((entry) => entry.read);
+export function readControls(root: Node, leaveOut?: (el: Element) => boolean): ControlRead[] {
+  return controlElements(root, leaveOut).map((entry) => entry.read);
 }
 
 /** Reads the controls under `root` as `readControls` does, each with its element. */
-export function controlElements(root: Node): ControlElement[] {
+export function controlElements(root: Node, leaveOut?: (el: Element) => boolean): ControlElement[] {
   const out: ControlElement[] = [];
   const inside = new Set<Node>();
-  const closed = new Set<Node>();
+  const closed = new Map<Node, boolean>();
   for (const el of walkElements(root)) {
     // a page that is not open sits outside the document, one tab press away
     if (el instanceof TabContainer) {
       for (const page of Object.values(el.tabs)) {
         if (!page.isConnected) {
+          const hidden = hiddenInPage(page);
           for (const part of walkElements(page)) {
-            closed.add(part);
+            closed.set(part, hidden.has(part));
           }
         }
       }
@@ -139,13 +186,23 @@ export function controlElements(root: Node): ControlElement[] {
     if (inside.has(el)) {
       continue;
     }
-    const found = toolButtonRead(el) ?? boundRead(el);
+    if (leaveOut?.(el) === true) {
+      for (const part of walkElements(el)) {
+        inside.add(part);
+      }
+      continue;
+    }
+    const found = toolButtonRead(el) ?? openerRead(el) ?? boundRead(el);
     if (found === undefined) {
       continue;
     }
-    const read = closed.has(el) ? { ...found, inClosedPage: true } : found;
+    const hidden = closed.get(el);
+    const read =
+      hidden === undefined
+        ? found
+        : { ...found, inClosedPage: true, ...(hidden ? { hiddenInPage: true } : {}) };
     out.push({ read, el });
-    if (read.kind !== "tool-button") {
+    if (writesValue(read)) {
       for (const part of walkElements(el)) {
         inside.add(part);
       }

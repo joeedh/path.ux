@@ -146,5 +146,22 @@ describe("the controls under a container", () => {
       "controls_test.move(dir=1)",
     ]);
     expect(second?.shown).toBe(false);
+    expect(second?.inClosedPage).toBe(true);
+    expect(second?.hiddenInPage).toBeUndefined();
+  });
+
+  test("a control the app hid on a tab that is not open is marked as hidden there", () => {
+    const con = container(makeCtx());
+    const tabs = con.tabs("top");
+    tabs.tab("First");
+    const panel = tabs.tab("Second").row();
+    panel.tool("controls_test.move(dir=1)");
+    panel.style.display = "none";
+
+    const [read] = readControls(con);
+    expect(read.command).toBe("controls_test.move(dir=1)");
+    expect(read.shown).toBe(false);
+    expect(read.inClosedPage).toBe(true);
+    expect(read.hiddenInPage).toBe(true);
   });
 });

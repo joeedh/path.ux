@@ -61,10 +61,20 @@ export interface InertKeysDecl {
   readonly why: string;
 }
 
+/** The acts of an opener, as the `type` of its tool meta: an app's own subclass of `UXToolMeta`. */
+export const OPENER_ACTS = ["opens", "closes", "resizes"] as const;
+export type OpenerAct = (typeof OPENER_ACTS)[number];
+
 /** A control built in one area, read from its meta record or its datapath. */
 export interface ControlRead {
-  readonly kind: "tool-button" | "bound" | "list-box";
-  /** The command a tool button runs. */
+  /**
+   * `menu-row` is a command drawn as a row of a command sheet, and `opener` a control that runs no
+   * command and opens, closes or resizes a sheet or a popup.
+   */
+  readonly kind: "tool-button" | "menu-row" | "opener" | "bound" | "list-box";
+  /** What an opener does and to which scope. */
+  readonly opener?: { readonly does: OpenerAct; readonly scope: string };
+  /** The command a tool button or a menu row runs. */
   readonly command?: string;
   /** The datapath a bound control holds, as the widget holds it. */
   readonly datapath?: string;
@@ -75,6 +85,8 @@ export interface ControlRead {
   readonly shown: boolean;
   /** True for a control on a page of a tab container that is not open, one tab press away. */
   readonly inClosedPage?: boolean;
+  /** True for one in such a page that the app hid there, so opening the page would not show it. */
+  readonly hiddenInPage?: boolean;
   readonly tag: string;
   /**
    * For a bound control, whether its write runs a tool (`app.prop_set` for a widget,
@@ -286,6 +298,47 @@ export interface UndescribedDecl {
   readonly why: string;
 }
 
+/**
+ * A part of the screen read as a scope of its own: a bar inside or beside an editor, or a popup the
+ * app draws. The area that holds a part does not read the part's controls.
+ */
+export interface PartDecl {
+  readonly scope: string;
+  readonly title: string;
+  readonly kind: "header" | "popup";
+  /** A CSS selector for the part's element, which at most one drawn element matches. */
+  readonly selector: string;
+  /** The scope that holds the control which opens a popup. */
+  readonly parent?: string;
+  /** Controls whose command opens the popup, by node id. */
+  readonly openedBy?: readonly string[];
+  readonly why: string;
+}
+
+/** What an editor's area is, where it is no plain editor: a bar always in reach, or a sheet. */
+export interface AreaKindDecl {
+  readonly scope: string;
+  readonly kind: "header" | "popup";
+  /** The scope that holds the control which opens a sheet. */
+  readonly parent?: string;
+  /** Reads the controls beside the editor in its frame with it, such as those of a sheet's head. */
+  readonly frame?: boolean;
+  readonly why: string;
+}
+
+/** How the app's screen is divided into scopes, where its editors do not say it. */
+export interface ShellDecl {
+  /** Bars and popups no area is the whole of, each a scope of its own. */
+  readonly parts?: readonly PartDecl[];
+  /** The areas that are bars or sheets rather than editors. */
+  readonly areas?: readonly AreaKindDecl[];
+  /**
+   * A CSS selector for an element that passes a press anywhere on it to the one control it holds,
+   * such as a tile. The control is measured and tested for a press as large as that element.
+   */
+  readonly pressedThrough?: string;
+}
+
 /** The keys an editor's own `on_keydown` takes, which the adapter cannot read. */
 export interface HandlerDecl {
   readonly scope: string;
@@ -481,4 +534,5 @@ export interface Declarations {
   readonly facts?: readonly FactDecl[];
   readonly machines?: readonly MachineDecl[];
   readonly surfaces?: readonly SurfaceDecl[];
+  readonly shell?: ShellDecl;
 }

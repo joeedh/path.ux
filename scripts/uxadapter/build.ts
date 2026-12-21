@@ -346,13 +346,30 @@ function addScopes(
   side: SideTables
 ) {
   const instanced = new Set((decl.instances ?? []).map((instance) => instance.scope));
+  const parts = new Map((decl.shell?.parts ?? []).map((part) => [part.scope, part]));
+  const kinds = new Map((decl.shell?.areas ?? []).map((area) => [area.scope, area]));
   for (const s of read.states) {
     for (const area of s.areas) {
       if (!model.scopes.has(area.scope)) {
-        const made = scope(area.scope, area.title, "editor");
+        const part = parts.get(area.scope);
+        const of = part ?? kinds.get(area.scope);
+        const made = scope(area.scope, area.title, of?.kind ?? "editor", of?.parent);
         model.addScope(instanced.has(area.scope) ? { ...made, instanced: true } : made);
-        record(side, `scope:${area.scope}`, "area", `the editor class ${area.title}`);
+        if (part === undefined) {
+          record(side, `scope:${area.scope}`, "area", `the editor class ${area.title}`);
+        } else {
+          record(side, `scope:${area.scope}`, "declared", part.why);
+        }
       }
+    }
+  }
+  for (const { scope: id, kind, parent } of [...parts.values(), ...kinds.values()]) {
+    if (!model.scopes.has(id)) {
+      check.fail(`the scope ${id} is declared a ${kind}, and no state shows it`);
+    } else if ((kind === "popup") !== (parent !== undefined)) {
+      check.fail(`the scope ${id} is a ${kind}, and only a popup names the scope that opens it`);
+    } else if (parent !== undefined && !model.scopes.has(parent)) {
+      check.fail(`the popup ${id} is opened from ${parent}, which no state shows`);
     }
   }
   for (const id of instanced) {

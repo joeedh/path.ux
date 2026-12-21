@@ -6,11 +6,12 @@ import { schemaToJSON, type SchemaJSON } from "../uxmodel/json";
 import { keepingContext } from "./area_context";
 import { buildModel, type SideTables } from "./build";
 import { commandFacts, registeredTools } from "./commands";
-import { countChrome, countMatches, readControls, walkElements } from "./controls";
+import { countChrome, countMatches, readControls, shown, walkElements } from "./controls";
 import { buildKinds, DeclarationCheck, listKinds } from "./declare";
 import { keymapId, readAreaKeymaps, readKeymap } from "./keymaps";
 import { surfaceMatchKey } from "./build_machines";
 import { menuRows } from "./menus";
+import { areaRoot, openParts, readByPart } from "./parts";
 import { readTerms } from "./terms";
 import {
   type AreaRead,
@@ -136,6 +137,25 @@ function readValues(
   return values;
 }
 
+/** What an area or a part holds: its controls, what the declared selectors match, its chrome. */
+function readRoot(root: Element, scope: string, decl: Declarations) {
+  const familyMatches: Record<string, number> = {};
+  for (const family of (decl.families ?? []).filter((each) => each.scope === scope)) {
+    familyMatches[`${scope}/${family.pattern}`] = countMatches(root, family.selector);
+  }
+  for (const control of (decl.undescribed ?? []).filter((each) => each.scope === scope)) {
+    familyMatches[`${scope}/${control.name}`] = countMatches(root, control.selector);
+  }
+  for (const surface of (decl.surfaces ?? []).filter((each) => each.scope === scope)) {
+    familyMatches[surfaceMatchKey(surface)] = countMatches(root, surface.selector);
+  }
+  return {
+    controls: readControls(root, readByPart(decl.shell, root)),
+    familyMatches,
+    chrome: countChrome(root),
+  };
+}
+
 function readState<CTX extends AdapterContext>(
   ctx: CTX,
   name: string,
@@ -146,7 +166,8 @@ function readState<CTX extends AdapterContext>(
   const keymaps = new Map<string, KeymapRead>();
   const issues: string[] = [];
   const areas: AreaRead[] = [];
-  for (const area of editors(ctx)) {
+  // an area hidden with its editor, as a closed sheet is, is not open in this state
+  for (const area of editors(ctx).filter((each) => shown(each))) {
     const def = areaDef(area);
     const ids = readAreaKeymaps(
       name,
@@ -155,31 +176,26 @@ function readState<CTX extends AdapterContext>(
       keymaps,
       issues
     );
-    const familyMatches: Record<string, number> = {};
-    for (const family of decl.families ?? []) {
-      if (family.scope === def.areaname) {
-        familyMatches[`${family.scope}/${family.pattern}`] = countMatches(area, family.selector);
-      }
-    }
-    for (const control of decl.undescribed ?? []) {
-      if (control.scope === def.areaname) {
-        familyMatches[`${control.scope}/${control.name}`] = countMatches(area, control.selector);
-      }
-    }
-    for (const surface of decl.surfaces ?? []) {
-      if (surface.scope === def.areaname) {
-        familyMatches[surfaceMatchKey(surface)] = countMatches(area, surface.selector);
-      }
-    }
     areas.push({
       scope    : def.areaname,
       title    : def.uiname ?? def.areaname,
       areaId   : area._area_id,
       keymaps  : ids,
       onKeydown: typeof area.on_keydown === "function",
-      controls : readControls(area),
-      familyMatches,
-      chrome: countChrome(area),
+      ...readRoot(areaRoot(ctx, area, def.areaname, decl.shell), def.areaname, decl),
+    });
+  }
+  for (const [part, found] of openParts(decl.shell)) {
+    if (found.length > 1) {
+      issues.push(`in ${name}, ${found.length} elements match the part ${part.scope}`);
+    }
+    areas.push({
+      scope    : part.scope,
+      title    : part.title,
+      areaId   : 0,
+      keymaps  : [],
+      onKeydown: false,
+      ...readRoot(found[0], part.scope, decl),
     });
   }
   const screenKeymap = ctx.screen.keymap;

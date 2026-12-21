@@ -10,10 +10,11 @@ import { MENU_BAR, popupId } from "./build";
 import { controlElements, walkElements } from "./controls";
 import { hotkeyChord, keymapId } from "./keymaps";
 import { areaOf } from "./in_use";
-import { controlKey } from "./merge";
+import { controlKey, writesValue } from "./merge";
+import { areaRoot, framedArea, openParts, pressedThrough, readByPart } from "./parts";
 import { areaDef, type AdapterContext, type AreaLike } from "./read_app";
 import { deepContains, menuRowKeys, openPopups } from "./snapshot";
-import { type FamilyDecl, type SurfaceDecl } from "./types";
+import { type FamilyDecl, type ShellDecl, type SurfaceDecl } from "./types";
 
 /** What a press landed on, as the model names it. */
 export interface PressTarget {
@@ -44,17 +45,17 @@ export function eventChord(e: KeyboardEvent): string {
 }
 
 /** The control of an area a press lands on, with its node id as a snapshot names it. */
-function controlUnder(area: AreaLike, scope: string, target: Element) {
+function controlUnder(area: Element, scope: string, target: Element, shell: ShellDecl | undefined) {
   const counts = new Map<string, number>();
   let found: { id: string; bound: boolean } | undefined;
-  for (const { read, el } of controlElements(area)) {
+  for (const { read, el } of controlElements(area, readByPart(shell, area))) {
     const base = controlKey(read);
     const n = (counts.get(base) ?? 0) + 1;
     counts.set(base, n);
     // the last control holding the target is the innermost (a button in a panel's header)
-    if (deepContains(el, target)) {
+    if (deepContains(pressedThrough(el, shell), target)) {
       const id = nodeId({ scope, key: n === 1 ? base : `${base}#${n}` });
-      found = { id, bound: read.kind !== "tool-button" };
+      found = { id, bound: writesValue(read) };
     }
   }
   return found;
@@ -121,7 +122,8 @@ export function pressTarget(
   model: Model,
   target: Element,
   families: readonly FamilyDecl[],
-  surfaceOf: (target: Element, area: AreaLike, scope: string) => string | undefined
+  surfaceOf: (target: Element, area: AreaLike, scope: string) => string | undefined,
+  shell?: ShellDecl
 ): PressTarget | undefined {
   for (const [popup, menu] of openPopups(ctx)) {
     for (const [key, row] of menuRowKeys(menu)) {
@@ -143,7 +145,21 @@ export function pressTarget(
       }
     }
   }
-  const area = areaOf(ctx, target);
+  const area = areaOf(ctx, target) ?? framedArea(ctx, target, shell);
+  for (const [part, [root]] of openParts(shell)) {
+    if (model.scopes.has(part.scope) && deepContains(root, target)) {
+      const control = controlUnder(root, part.scope, target, shell);
+      return control === undefined
+        ? undefined
+        : {
+            kind : control.bound ? "edit" : "click",
+            node : control.id,
+            scope: part.scope,
+            area,
+            takenBy: `control ${control.id}`,
+          };
+    }
+  }
   if (area === undefined) {
     return undefined;
   }
@@ -151,7 +167,7 @@ export function pressTarget(
   if (!model.scopes.has(scope)) {
     return undefined;
   }
-  const control = controlUnder(area, scope, target);
+  const control = controlUnder(areaRoot(ctx, area, scope, shell), scope, target, shell);
   if (control !== undefined) {
     const kind = control.bound ? "edit" : "click";
     return { kind, node: control.id, scope, area, takenBy: `control ${control.id}` };

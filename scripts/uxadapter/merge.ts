@@ -20,14 +20,27 @@ export function mergeOrder(lists: readonly (readonly string[])[]): string[] {
   return out;
 }
 
+/** Whether a control runs a command, rather than writing a value. */
+export function runsCommand(read: ControlRead): boolean {
+  return read.kind === "tool-button" || read.kind === "menu-row";
+}
+
+/** Whether a control writes a value of its own, through its datapath. */
+export function writesValue(read: ControlRead): boolean {
+  return read.kind === "bound" || read.kind === "list-box";
+}
+
 /** The key of a control's node, before a second control with the same key gets a number. */
 export function controlKey(read: ControlRead): string {
-  if (read.kind === "tool-button") {
+  if (runsCommand(read)) {
     return commandKey(read.command ?? "");
+  }
+  if (read.opener !== undefined) {
+    return `${read.opener.does}:${read.opener.scope}`;
   }
   const datapath = read.datapath ?? "";
   // a list index in the middle names a member, which changes with the data, so it is dropped
-  const trailing = /\[[^\]]*\]$/.exec(datapath)?.[0] ?? "";
+  const trailing = /(?:\[[^\]]*\]|\s*==.*)$/.exec(datapath)?.[0] ?? "";
   const flat = `${writtenPath(datapath).path}${trailing}`;
   return read.kind === "list-box" ? `list:${flat}` : `prop:${flat}`;
 }
@@ -88,7 +101,7 @@ export function mergeControls(states: readonly StateRead[]): MergedControl[] {
           entry.shownIn.add(state.name);
           entry.drawn.set(state.name, (entry.drawn.get(state.name) ?? 0) + 1);
         }
-        if (read.shown || read.inClosedPage === true) {
+        if (read.shown || (read.inClosedPage === true && read.hiddenInPage !== true)) {
           entry.presentIn.add(state.name);
         }
         entry.areaIds.add(area.areaId);

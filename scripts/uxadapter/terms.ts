@@ -154,7 +154,8 @@ export function readTerms(api: DataAPI, options: TermOptions = {}): TermRead[] {
 /** Turns a datapath as a widget holds it into the path of the term it writes, if it names one. */
 export function writtenPath(datapath: string): { path: string; keyed: boolean } {
   // a trailing [x] picks an item of one property, such as an enum value or a vector component
-  const base = datapath.replace(/\[[^\]]*\]$/, "");
+  // and a trailing == x is a check that sets the property to x
+  const base = datapath.replace(/\s*==.*$/, "").replace(/\[[^\]]*\]$/, "");
   const flat = base.replace(/\[[^\]]*\]/g, "[n]");
   return { path: flat, keyed: flat.includes("[n]") };
 }

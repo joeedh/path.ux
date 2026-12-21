@@ -97,3 +97,12 @@
   assumptions again about paint's facts. With the library's `TOUCH` alone, a row that needs the
   middle button counted as one a finger can take.
 - **Bears on:** new. A profile could name a role that the app maps to its own fact.
+
+### N14. What holds a control, where no editor does
+
+- **The shell:** a popup the app draws, a row inside a bar, and the head of a sheet are not editors,
+  and the adapter found controls by editor.
+- **Held by:** `Declarations.shell` (scripts/uxadapter/types.ts), where the app names each such part
+  with a selector, its kind and its parent. A control that opens one says so in its meta tag.
+- **Bears on:** new. The model language needed nothing: a scope of kind `popup` with a `parent`, and
+  `opens` on a node, say it all. Only the reading needed a declaration.
