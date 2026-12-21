@@ -20,6 +20,8 @@ export interface CommandInfo {
   icon?: number;
   /** A name for where no group title stands over the row, such as "Select All" for "All". */
   label?: string;
+  /** The help text, for two rows of one tool whose own description tells neither from the other. */
+  description?: string;
   /** A line under the name. It is asked for again at every update, so it may follow the model. */
   note?: string;
 }
@@ -123,7 +125,8 @@ export class CommandRow<CTX extends IContextBase = IContextBase> extends UIBase<
     if (!row) {
       return;
     }
-    this.description = row.def.description ?? row.def.uiname;
+    const info = this.host?.describe?.(row.toolpath);
+    this.description = info?.description ?? row.def.description ?? row.def.uiname;
     this.tabIndex = 0;
     this.setAttribute("role", "button");
     const cls = this.ctx.api.parseToolPath(row.toolpath) as unknown as typeof ToolOp | undefined;
@@ -137,7 +140,14 @@ export class CommandRow<CTX extends IContextBase = IContextBase> extends UIBase<
   get searchText(): string {
     const row = this.row!;
     const info = this.host?.describe?.(row.toolpath);
-    return [row.label, info?.label, info?.note, row.def.uiname, row.def.description]
+    return [
+      row.label,
+      info?.label,
+      info?.note,
+      info?.description,
+      row.def.uiname,
+      row.def.description,
+    ]
       .filter((s) => s !== undefined)
       .join("\n")
       .toLowerCase();

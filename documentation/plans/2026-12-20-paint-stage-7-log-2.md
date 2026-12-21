@@ -100,3 +100,13 @@ has the counts after each.
   - Specs: phone_sheets, phone_actions and phone_back pass, and so do the 73 recorded ones
   - "two check boxes select two shapes" failed in 2 of 9 runs at first, and in none of 30 before the change. The spec pressed the second box while the list was still building its rows again for the first. It waits for the next update pass now, and passes 34 of 34
   - notification.test.ts reached its 5 s limit and passes alone
+
+### M44. A command's row may have its own help text
+
+- Finding: `paint.distinct-names`, 8 findings: "Move the active layer up or down" is the help of both Up and Down, and so on. Two commands that run one tool share the tool's description
+- Kind: library fix
+- Change: `CommandInfo` in scripts/menu/command_row.ts takes a `description`, which stands in for the tool's own and which the search looks in. A command sheet that gives none is as before, so no other app changes
+- Commit: "A command sheet's row may have its own help text"
+- After: M45 uses it
+- Checker: desktop: 3 pass and no view changes. Touch: nothing changes by this alone
+- Notes: full gate: 4341 pass, 1 is skipped, and nodeeditor_lazy.test.ts reached its limit and passes alone. One gate run served this commit and the next

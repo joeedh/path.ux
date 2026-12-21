@@ -303,7 +303,8 @@ popup.add(sheet);
   and a press on the row runs nothing and shows the reason above the finger.
 - `describe(toolpath)` adds an icon, a `note` shown under the name, and a `label` for the
   places with no group title, such as "Select All" for a Select group's "All". It is asked at
-  every update, so a note may follow the model.
+  every update, so a note may follow the model. A `description` replaces the tool's own as the
+  row's help text, for two rows that run one tool with different arguments.
 - `pins` gives each row a star. The sheet shows the pinned commands at the top and leaves
   keeping them to the app. Without `pins` there are no stars.
 - The search field looks in the label, the note, the tool's name and its description. A chip

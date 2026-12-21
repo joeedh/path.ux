@@ -196,6 +196,20 @@ describe("search", () => {
     expect(shown(sheet)).toEqual(["Export PNG", "Cut Shapes", "Paste"]);
   });
 
+  test("looks in the app's own help text for a command", () => {
+    const { sheet } = makeSheet(
+      (s) =>
+        (s.describe = (path) =>
+          path === "sheet.paste()" ? { description: "Put the clipboard's shapes here" } : {})
+    );
+    sheet.search("clipboard's");
+    expect(shown(sheet)).toEqual(["Paste"]);
+    const row = [...sheet.shadow.querySelectorAll("*")].find(
+      (el) => (el as Partial<{ description: string }>).description?.startsWith("Put the") === true
+    );
+    expect(row).toBeDefined();
+  });
+
   test("a hidden row stays hidden when its command's state changes", () => {
     const { sheet, update } = makeSheet();
     sheet.search("png");
