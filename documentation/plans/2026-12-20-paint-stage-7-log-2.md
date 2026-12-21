@@ -87,3 +87,16 @@ has the counts after each.
     - the undo rule left such a change open on the desktop too, which made four decided results open. It is the touch set's own now
     - phone_back.spec.ts loads the desktop shell on a phone's screen, and the recorder's page started the touch shell there. A page whose address names its shell is not recorded on the desktop, as before
     - after both corrections the 5 tests of phone_back.spec.ts pass, and the trace run passes with every desktop view unchanged
+
+### M43. A sheet shows its settings in the frame it opens in
+
+- Finding: `conformance.presence`, 27 violated results in paint.touch-trace-run.txt: each field of the Properties sheet is absent just after the sheet opens, while the model says it is there
+- Kind: shell change
+- Change: `PhoneSheets.show` in paint/editors/phone/sheets.ts updates the sheet's editor as it opens. An editor builds its fields in its update pass, and a hidden sheet gets none, so an empty panel stood there until the next pass. A probe saw it empty for about 50 ms
+- Commit: "Fill a sheet in the frame it opens in"
+- After: no presence finding is left in the recorded phone specs. A new test in phone_sheets.spec.ts counts the fields in the same frame as the press
+- Checker: desktop: 3 pass and no view changes. Touch: no view but the trace run's changes
+- Notes:
+  - Specs: phone_sheets, phone_actions and phone_back pass, and so do the 73 recorded ones
+  - "two check boxes select two shapes" failed in 2 of 9 runs at first, and in none of 30 before the change. The spec pressed the second box while the list was still building its rows again for the first. It waits for the next update pass now, and passes 34 of 34
+  - notification.test.ts reached its 5 s limit and passes alone

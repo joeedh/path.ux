@@ -98,6 +98,8 @@ export class PhoneSheets {
     sheet.bottomInset = this.host.sheetInset;
     sheet.height = this._height();
     sheet.show();
+    // its editor was not updated while hidden, so the first frame would show it empty or out of date
+    this.area(name).area?.flushUpdate();
   }
 
   /** Hides whichever sheet is open. */

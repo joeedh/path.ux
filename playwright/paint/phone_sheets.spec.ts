@@ -295,6 +295,26 @@ function scrollToTrigger(page: Page) {
   });
 }
 
+test("a sheet shows its settings in the frame it opens in", async ({ page }) => {
+  await open(page);
+  const [before, after] = await sheetTile(page, "properties").evaluate((tile: HTMLElement) => {
+    const all = (root: ParentNode): Element[] =>
+      Array.from(root.querySelectorAll("*")).flatMap((el) => [
+        el,
+        ...(el.shadowRoot ? all(el.shadowRoot) : []),
+      ]);
+    // the context row draws a radius control all along
+    const drawn = () =>
+      all(document).filter(
+        (el) => el.getAttribute("datapath")?.endsWith(".radius") && el.checkVisibility()
+      ).length;
+    const before = drawn();
+    tile.click();
+    return [before, drawn()];
+  });
+  expect(after).toBeGreaterThan(before);
+});
+
 test("a closed sheet keeps its tab and its scroll", async ({ page }) => {
   await open(page);
   await tap(page, sheetTile(page, "properties"));
@@ -482,6 +502,8 @@ test("two check boxes select two shapes", async ({ page }) => {
   const check = (id: number) =>
     sheet(page, "layers").locator(`[data-shape-id="${id}"] [data-toggle="select"]`);
   await tap(page, check(ids[0]));
+  // the list builds its rows again for the new selection
+  await screenPasses(page);
   await tap(page, check(ids[1]));
   const selection = await page.evaluate(() =>
     (window as unknown as SheetWindow).C.doc.selection.slice().sort()
