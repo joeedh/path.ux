@@ -58,6 +58,7 @@ state toolstack.length: number (unbound)
 scope menu header "Menu Bar"
 scope menu.Edit popup of menu "Edit"
 scope menu.File popup of menu "File"
+scope menu.Help popup of menu "Help"
 scope menu.Layer popup of menu "Layer"
 scope menu.Select popup of menu "Select"
 scope menu.View popup of menu "View"
@@ -110,6 +111,14 @@ command brush.step_radius(dir=1) "Brush Size"
   requires brushAtLargest = false
   writes brushAtLargest, brushAtSmallest, doc.unsaved, lastRefusal, tools.brush.radius, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   route hotkey ] in screen (keymap screen.keymap)
+command help.pick() "Read About a Control"
+  writes doc.unsaved, lastRefusal
+  not undoable
+  route menu menu.Help/cmd:help.pick()
+command help.pick(guide=true) "Read About a Control"
+  writes doc.unsaved, lastRefusal
+  not undoable
+  route menu menu.Help/cmd:help.pick(guide=true)
 command layer.add(type='RASTER') "New Layer"
   writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   undoable
@@ -344,6 +353,8 @@ node menu.File/cmd:app.save() roles menu-row
 node menu.File/cmd:paint.export_png() roles menu-row
 node menu.File/cmd:paint.new() roles menu-row
 node menu.File/cmd:paint.open() roles menu-row
+node menu.Help/cmd:help.pick() roles menu-row
+node menu.Help/cmd:help.pick(guide=true) roles menu-row
 node menu.Layer/cmd:layer.add(type='RASTER') roles menu-row
 node menu.Layer/cmd:layer.add(type='VECTOR') roles menu-row
 node menu.Layer/cmd:layer.clear() roles menu-row
@@ -359,6 +370,7 @@ node menu.View/cmd:view.zoom(dir=-1) roles menu-row
 node menu.View/cmd:view.zoom(dir=1) roles menu-row
 node menu/open:menu.Edit roles menu-opener opens menu.Edit
 node menu/open:menu.File roles menu-opener opens menu.File
+node menu/open:menu.Help roles menu-opener opens menu.Help
 node menu/open:menu.Layer roles menu-opener opens menu.Layer
 node menu/open:menu.Select roles menu-opener opens menu.Select
 node menu/open:menu.View roles menu-opener opens menu.View

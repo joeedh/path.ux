@@ -48,11 +48,11 @@ function keepBegun(op: StepOf) {
 
 /**
  * The tools that change nothing the flag protects, and would otherwise mark a picture that is
- * still to be kept: the save and export commands; the library's Open and the app's New and Open,
- * whose dialog or file may not come; and the question's Cancel and Discard before Open, which
- * may find the flag clear again once a setting was put back. The view commands are left out by
- * their marker, `ViewOp.changesOnlyTheView`. A tool that marks only a picture it replaces, or
- * whose step marks it anyway (undo, redo), needs no entry.
+ * still to be kept: the save and export commands; the help picker; the library's Open and the
+ * app's New and Open, whose dialog or file may not come; and the question's Cancel and Discard
+ * before Open, which may find the flag clear again once a setting was put back. The view
+ * commands are left out by their marker, `ViewOp.changesOnlyTheView`. A tool that marks only a
+ * picture it replaces, or whose step marks it anyway (undo, redo), needs no entry.
  */
 const NOT_EDITS = new Set([
   "app.open",
@@ -70,6 +70,8 @@ const NOT_EDITS = new Set([
   "numslider.track",
   // the press on the tool tile, whose slot's command is a step of its own
   "ui.marking_menu",
+  // the help picker, which only shows help
+  "help.pick",
 ]);
 
 /** The document's edited flag, read and written through whichever document is current. */

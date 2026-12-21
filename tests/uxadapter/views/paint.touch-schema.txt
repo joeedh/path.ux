@@ -113,6 +113,15 @@ command brush.step_radius(dir=1) "Brush Size"
   requires brushAtLargest = false
   writes brushAtLargest, brushAtSmallest, doc.unsaved, lastRefusal, tools.brush.radius, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   route hotkey ] in screen (keymap screen.keymap)
+command help.pick() "Read About a Control"
+  writes doc.unsaved, lastRefusal
+  not undoable
+  route button paint_phone_top_bar/cmd:help.pick()
+  route menu paint_phone_commands/cmd:help.pick()
+command help.pick(guide=true) "Read About a Control"
+  writes doc.unsaved, lastRefusal
+  not undoable
+  route menu paint_phone_commands/cmd:help.pick(guide=true)
 command layer.add(type='RASTER') "New Layer"
   writes activeLayer.isBottom, activeLayer.isEmpty, activeLayer.isTop, activeLayer.isVector, activeLayer.locked, activeLayer.selectionAtBottom, activeLayer.selectionAtTop, activeLayer.shapes, activeLayer.visible, doc.activeLayer, doc.activeShape, doc.layers, doc.selection, doc.unsaved, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
   undoable
@@ -371,6 +380,8 @@ node paint_phone_commands/cmd:app.redo() roles menu-row size 49
 node paint_phone_commands/cmd:app.save_as() roles menu-row size 49
 node paint_phone_commands/cmd:app.save() roles menu-row size 49
 node paint_phone_commands/cmd:app.undo() roles menu-row size 48
+node paint_phone_commands/cmd:help.pick() roles menu-row size 48
+node paint_phone_commands/cmd:help.pick(guide=true) roles menu-row size 49
 node paint_phone_commands/cmd:layer.add(type='RASTER') roles menu-row size 48
 node paint_phone_commands/cmd:layer.add(type='VECTOR') roles menu-row size 49
 node paint_phone_commands/cmd:layer.clear() roles menu-row size 49
@@ -440,6 +451,7 @@ node paint_phone_shape_more/cmd:shape.translate(dx=1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dy=-1) roles tool-button size 44
 node paint_phone_shape_more/cmd:shape.translate(dy=1) roles tool-button size 44
 node paint_phone_shape_more/opens:paint_properties roles menu-opener opens paint_properties writes phone.sheet size 46
+node paint_phone_top_bar/cmd:help.pick() roles tool-button size 44
 node paint_phone_top_bar/opens:paint_phone_commands roles menu-opener opens paint_phone_commands writes nothing size 44
 node paint_properties/closes:paint_properties roles chrome writes phone.sheet size 44
 node paint_properties/cmd:brush.add() roles tool-button size 44 present when tools.mode = PAINT

@@ -77,8 +77,8 @@ test("the button opens every command of the menu by group, with notes and refusa
   const groups = await sheet(page)
     .locator("[data-command-group]")
     .evaluateAll((all) => all.map((g) => g.getAttribute("data-command-group")));
-  expect(groups).toEqual(["File", "Edit", "Select", "Layer", "View"]);
-  expect(await shownRows(page)).toHaveLength(27);
+  expect(groups).toEqual(["File", "Edit", "Select", "Layer", "View", "Help"]);
+  expect(await shownRows(page)).toHaveLength(29);
 
   await expect(row(page, "Open")).toContainText("Choose a .pxpaint file.");
   await expect(row(page, "Undo")).toContainText("Nothing to undo.");
@@ -119,7 +119,7 @@ test("a search for png leaves Export PNG, and clearing it brings the groups back
   await field.fill("no such thing");
   await expect(sheet(page)).toContainText('No command matches "no such thing".');
   await field.fill("");
-  await expect.poll(async () => (await shownRows(page)).length).toBe(27);
+  await expect.poll(async () => (await shownRows(page)).length).toBe(29);
 });
 
 test("a row runs its command and closes the sheet; a refused one says why and runs nothing", async ({

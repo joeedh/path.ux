@@ -425,7 +425,7 @@ Filled in as the work goes.
 | `CommandInfo.description`: the help text a command sheet's row shows in place of its tool's own, for two rows that run one tool with different arguments (stage 7, log M44)                                       | scripts/menu/command_row.ts                                                         | 95b27f05                           |
 | The checkbox theme record's `HitSize`: the least height and width of the part of a `check-x` that takes a press. 0, the default, leaves a check box as it was (stage 7, log M47)                                  | scripts/widgets/ui_widgets.ts, scripts/core/theme.ts                                | 90327fb1                           |
 | The textbox theme record's `InputBorderWidth`: the width of the border round the input inside a `textbox-x`. Unset, the default, it is `border-width`, as before, so a box draws two borders. 0 leaves one        | scripts/widgets/ui_textbox.ts                                                       | `ae2cfe67`                         |
-| `Screen.hintPickerTool`'s optional argument, a `HelpPickerWatcher`: it hears each help the picker shows and takes down, and the picker's end. Without one the picker does what it did                             | scripts/screen/tooltip_viewer.ts, scripts/screen/FrameManager.ts, scripts/pathux.ts | (this change)                      |
+| `Screen.hintPickerTool`'s optional argument, a `HelpPickerWatcher`: it hears each help the picker shows and takes down, and the picker's end. Without one the picker does what it did                             | scripts/screen/tooltip_viewer.ts, scripts/screen/FrameManager.ts, scripts/pathux.ts | `6e83100f`                         |
 
 ### Library faults seen and left
 

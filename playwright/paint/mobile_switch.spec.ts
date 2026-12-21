@@ -20,7 +20,10 @@ function helpButtons(page: Page) {
       for (const el of Array.from(root.querySelectorAll("*"))) {
         const described = el as Element & { description?: string };
         const text = described.description ?? el.getAttribute("title") ?? "";
-        if (el.tagName.toLowerCase().startsWith("iconbutton") && text.startsWith("Read what")) {
+        if (
+          el.tagName.toLowerCase().startsWith("iconbutton") &&
+          text.startsWith("Point at a control")
+        ) {
           count++;
         }
         if (el.shadowRoot) {

@@ -5,7 +5,9 @@ import { instancedTheme } from "./core/theme";
 import { LibraryIconOverrides, loadIconSheet, PaintIcons } from "./core/icons";
 import { registerMainMenu } from "./editors/menu";
 import { discardQuestion } from "./editors/discard_question";
+import { helpPicker } from "./editors/help_guide";
 import { drawTouchQuestion } from "./editors/phone/touch_question";
+import { setHelpPicker } from "./ops/help_ops";
 import { setDiscardQuestion } from "./ops/unsaved_ops";
 import { setRefusalReporter } from "path.ux";
 
@@ -23,6 +25,7 @@ export function start() {
   // New and Open ask first when the picture has unsaved changes (F23)
   const mobile = chooseMobile();
   setDiscardQuestion(discardQuestion(() => state.screen, mobile ? drawTouchQuestion : undefined));
+  setHelpPicker(helpPicker(mobile));
   state.start({
     registerSaveOpenOps: true,
     // the touch shell is fixed for the run; theme sizes and the help picker follow it

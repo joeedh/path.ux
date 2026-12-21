@@ -36,7 +36,7 @@ export function openRows(page: Page) {
 /** Opens each menu of the menu bar and reads its rows, by menu title. */
 export async function openEachMenu(page: Page) {
   const rows: Record<string, string[]> = {};
-  for (const name of ["File", "Edit", "Select", "Layer", "View"]) {
+  for (const name of ["File", "Edit", "Select", "Layer", "View", "Help"]) {
     await page.locator(`dropbox-x[name="${name}"]`).click();
     await expect.poll(async () => (await openRows(page)).length).toBeGreaterThan(0);
     rows[name] = await openRows(page);

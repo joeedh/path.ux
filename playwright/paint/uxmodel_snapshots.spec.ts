@@ -36,7 +36,7 @@ import {
 const FINDINGS_VIEW = "tests/uxadapter/views/paint.findings.txt";
 const SIZES_VIEW = "tests/uxadapter/views/paint.sizes.txt";
 const SNAPSHOT_DIR = process.env.UXMODEL_SNAPSHOTS ?? "paint/artifacts/uxmodel/snapshots";
-const MENUS = ["File", "Edit", "Select", "Layer", "View"];
+const MENUS = ["File", "Edit", "Select", "Layer", "View", "Help"];
 
 type SnapshotWindow = Omit<ReaderWindow, "readPaintModel"> & {
   readPaintModel(): Promise<{ schema: SchemaJSON; side: { brokenByLoading: object } }>;

@@ -10,6 +10,9 @@ export const ToolPaths = {
   UNDO      : "app.undo()",
   REDO      : "app.redo()",
 
+  HELP      : "help.pick()",
+  HELP_GUIDE: "help.pick(guide=true)",
+
   BRUSH_LARGER : "brush.step_radius(dir=1)",
   BRUSH_SMALLER: "brush.step_radius(dir=-1)",
 

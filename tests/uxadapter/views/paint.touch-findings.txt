@@ -1,6 +1,6 @@
 # The touch rules on the paint app's touch shell: rule | subject | message | given | in
 # Regenerate with UPDATE_VIEWS=1 (playwright/paint/uxmodel_touch.spec.ts)
-# distinct findings by status: violated 0, unverified 76, waived 16, proved 193, observed 619
+# distinct findings by status: violated 0, unverified 78, waived 16, proved 200, observed 634
 # s01 paint mode
 # s02 shape mode
 # s03 shape selected
@@ -48,6 +48,8 @@ house.controls-follow-commands | paint_phone_commands/cmd:app.redo() | never com
 house.controls-follow-commands | paint_phone_commands/cmd:app.save() | never compared with app.save(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 house.controls-follow-commands | paint_phone_commands/cmd:app.save_as() | never compared with app.save_as(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 house.controls-follow-commands | paint_phone_commands/cmd:app.undo() | never compared with app.undo(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:help.pick() | never compared with help.pick(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
+house.controls-follow-commands | paint_phone_commands/cmd:help.pick(guide=true) | never compared with help.pick(guide=true): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='RASTER') | never compared with layer.add(type='RASTER'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='VECTOR') | never compared with layer.add(type='VECTOR'): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
 house.controls-follow-commands | paint_phone_commands/cmd:layer.clear() | never compared with layer.clear(): the snapshot does not show the control | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s17 s18
@@ -147,6 +149,8 @@ house.every-command-is-visible | app.save_as() | reachable by menu | in: s01 s02
 house.every-command-is-visible | app.undo() | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.every-command-is-visible | brush.add() | reachable by button where tools.mode = PAINT | given: present:paint_properties/cmd:brush.add() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.every-command-is-visible | brush.delete() | reachable by button where tools.mode = PAINT | given: present:paint_properties/cmd:brush.delete() | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | help.pick() | reachable by button, menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.every-command-is-visible | help.pick(guide=true) | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.every-command-is-visible | layer.add(type='RASTER') | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.every-command-is-visible | layer.add(type='VECTOR') | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.every-command-is-visible | layer.clear() | reachable by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
@@ -179,7 +183,7 @@ house.every-command-is-visible | view.zoom(dir=1) | reachable by menu | in: s01 
 house.press-covered | paint_canvas/surface:view | every press has a declared row | given: profile:touch | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.select-all-key | Selection.selectAll | 2 editor(s) all offer it by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.select-none-key | Selection.selectNone | 2 editor(s) all offer it by menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
-house.unique-keys | nodes | 116 node keys are unique within their scopes | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+house.unique-keys | nodes | 119 node keys are unique within their scopes | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_layers tooltip "Copy the active layer above itself" | shown by paint_layers/cmd:layer.duplicate(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_layers tooltip "Move the active layer down" | shown by paint_layers/cmd:layer.move(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_layers tooltip "Move the active layer up" | shown by paint_layers/cmd:layer.move(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
@@ -204,9 +208,11 @@ paint.distinct-names | paint_phone_commands label "None" | shown by paint_phone_
 paint.distinct-names | paint_phone_commands label "Open" | shown by paint_phone_commands/cmd:paint.open(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Paste" | shown by paint_phone_commands/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Raise Shapes" | shown by paint_phone_commands/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Read About a Control" | shown by paint_phone_commands/cmd:help.pick(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Redo" | shown by paint_phone_commands/cmd:app.redo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Save As" | shown by paint_phone_commands/cmd:app.save_as(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Save" | shown by paint_phone_commands/cmd:app.save(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands label "Show the Help Guide" | shown by paint_phone_commands/cmd:help.pick(guide=true), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Undo" | shown by paint_phone_commands/cmd:app.undo(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Zoom In" | shown by paint_phone_commands/cmd:view.zoom(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands label "Zoom Out" | shown by paint_phone_commands/cmd:view.zoom(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
@@ -228,7 +234,9 @@ paint.distinct-names | paint_phone_commands tooltip "Move the active layer down"
 paint.distinct-names | paint_phone_commands tooltip "Move the active layer up" | shown by paint_phone_commands/cmd:layer.move(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands tooltip "Open a file, asking first if the open picture has unsaved changes" | shown by paint_phone_commands/cmd:paint.open(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands tooltip "Paste shapes from the clipboard" | shown by paint_phone_commands/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Point at a control, or hold a finger on it, to read what it does" | shown by paint_phone_commands/cmd:help.pick(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands tooltip "Raise the selected shapes one place" | shown by paint_phone_commands/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_commands tooltip "Read about a control, with a picture that shows how" | shown by paint_phone_commands/cmd:help.pick(guide=true), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands tooltip "Save the visible layers as a PNG image" | shown by paint_phone_commands/cmd:paint.export_png(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands tooltip "Save to the file this document came from, or ask for one" | shown by paint_phone_commands/cmd:app.save(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_commands tooltip "Select every shape of the active layer" | shown by paint_phone_commands/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
@@ -273,6 +281,7 @@ paint.distinct-names | paint_phone_shape_more tooltip "Move the selected shapes 
 paint.distinct-names | paint_phone_shape_more tooltip "Paste shapes from the clipboard" | shown by paint_phone_shape_more/cmd:shape.paste(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_shape_more tooltip "Raise the selected shapes one place" | shown by paint_phone_shape_more/cmd:shape.order(dir=1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_phone_shape_more tooltip "Select every shape of the active layer" | shown by paint_phone_shape_more/cmd:shape.select_all(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+paint.distinct-names | paint_phone_top_bar tooltip "Point at a control, or hold a finger on it, to read what it does" | shown by paint_phone_top_bar/cmd:help.pick(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_properties label "Delete" | shown by paint_properties/cmd:brush.delete(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_properties label "Lower" | shown by paint_properties/cmd:shape.order(dir=-1), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.distinct-names | paint_properties label "New" | shown by paint_properties/cmd:brush.add(), which run one command | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
@@ -302,7 +311,7 @@ paint.shape-commands-in-menus | shape.order(dir=1) | reachable by button where t
 paint.shape-commands-in-menus | shape.paste() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.shape-commands-in-menus | shape.select_all() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 paint.shape-commands-in-menus | shape.select_none() | reachable by menu where (tools.mode = SHAPE and doc.selection is not empty), menu | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
-paint.target-size | nodes | each of 119 control(s) declares at least 44 pixels | in: all
+paint.target-size | nodes | each of 122 control(s) declares at least 44 pixels | in: all
 protocol:Selection@paint_canvas | activeLayer.shapes | all is bound to activeLayer.shapes: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 protocol:Selection@paint_canvas | doc.activeShape | active is bound to doc.activeShape: ref Shape? | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 protocol:Selection@paint_canvas | doc.selection | items is bound to doc.selection: ordered set<ref Shape> | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
@@ -349,6 +358,8 @@ house.controls-follow-commands | paint_phone_commands/cmd:app.redo() | drawn dis
 house.controls-follow-commands | paint_phone_commands/cmd:app.save() | drawn enabled as app.save() may run, in 1 recorded state | in: s16
 house.controls-follow-commands | paint_phone_commands/cmd:app.save_as() | drawn enabled as app.save_as() may run, in 1 recorded state | in: s16
 house.controls-follow-commands | paint_phone_commands/cmd:app.undo() | drawn enabled as app.undo() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:help.pick() | drawn enabled as help.pick() may run, in 1 recorded state | in: s16
+house.controls-follow-commands | paint_phone_commands/cmd:help.pick(guide=true) | drawn enabled as help.pick(guide=true) may run, in 1 recorded state | in: s16
 house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='RASTER') | drawn enabled as layer.add(type='RASTER') may run, in 1 recorded state | in: s16
 house.controls-follow-commands | paint_phone_commands/cmd:layer.add(type='VECTOR') | drawn enabled as layer.add(type='VECTOR') may run, in 1 recorded state | in: s16
 house.controls-follow-commands | paint_phone_commands/cmd:layer.clear() | drawn enabled as layer.clear() may run, in 1 recorded state | in: s16
@@ -396,6 +407,7 @@ house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dx=-
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dx=1) | drawn enabled as shape.translate(dx=1) may run, in 1 recorded state | in: s04
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dy=-1) | drawn enabled as shape.translate(dy=-1) may run, in 1 recorded state | in: s04
 house.controls-follow-commands | paint_phone_shape_more/cmd:shape.translate(dy=1) | drawn enabled as shape.translate(dy=1) may run, in 1 recorded state | in: s04
+house.controls-follow-commands | paint_phone_top_bar/cmd:help.pick() | drawn enabled as help.pick() may run, in 1 recorded state | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 house.controls-follow-commands | paint_properties/cmd:brush.add() | drawn enabled as brush.add() may run, in 1 recorded state | in: s07 s08
 house.controls-follow-commands | paint_properties/cmd:brush.delete() | drawn enabled as brush.delete() may run, in 1 recorded state | in: s07 s08
 house.controls-follow-commands | paint_properties/cmd:shape.order(dir=-1) | drawn disabled as shape.order(dir=-1) refuses, in 1 recorded state | in: s09
@@ -472,6 +484,8 @@ touch.help-everywhere | paint_phone_commands/cmd:app.redo() | the help picker fi
 touch.help-everywhere | paint_phone_commands/cmd:app.save() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:app.save_as() | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:app.undo() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:help.pick() | the help picker finds text on it | in: s16
+touch.help-everywhere | paint_phone_commands/cmd:help.pick(guide=true) | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:layer.add(type='RASTER') | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:layer.add(type='VECTOR') | the help picker finds text on it | in: s16
 touch.help-everywhere | paint_phone_commands/cmd:layer.clear() | the help picker finds text on it | in: s16
@@ -541,6 +555,7 @@ touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dx=1) | the h
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dy=-1) | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/cmd:shape.translate(dy=1) | the help picker finds text on it | in: s04
 touch.help-everywhere | paint_phone_shape_more/opens:paint_properties | the help picker finds text on it | in: s04
+touch.help-everywhere | paint_phone_top_bar/cmd:help.pick() | the help picker finds text on it | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.help-everywhere | paint_phone_top_bar/opens:paint_phone_commands | the help picker finds text on it | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.help-everywhere | paint_properties/closes:paint_properties | the help picker finds text on it | in: s07 s08 s09 s10 s11
 touch.help-everywhere | paint_properties/cmd:brush.add() | the help picker finds text on it | in: s07 s08
@@ -596,6 +611,8 @@ touch.names-not-clipped | paint_phone_commands/cmd:app.redo() | its text fits | 
 touch.names-not-clipped | paint_phone_commands/cmd:app.save() | its text fits | in: s16 s34
 touch.names-not-clipped | paint_phone_commands/cmd:app.save_as() | its text fits | in: s16 s34
 touch.names-not-clipped | paint_phone_commands/cmd:app.undo() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:help.pick() | its text fits | in: s16 s34
+touch.names-not-clipped | paint_phone_commands/cmd:help.pick(guide=true) | its text fits | in: s16 s34
 touch.names-not-clipped | paint_phone_commands/cmd:layer.add(type='RASTER') | its text fits | in: s16 s34
 touch.names-not-clipped | paint_phone_commands/cmd:layer.add(type='VECTOR') | its text fits | in: s16 s34
 touch.names-not-clipped | paint_phone_commands/cmd:layer.clear() | its text fits | in: s16 s34
@@ -665,6 +682,7 @@ touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dx=1) | its
 touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dy=-1) | its text fits | in: s04 s22
 touch.names-not-clipped | paint_phone_shape_more/cmd:shape.translate(dy=1) | its text fits | in: s04 s22
 touch.names-not-clipped | paint_phone_shape_more/opens:paint_properties | its text fits | in: s04 s22
+touch.names-not-clipped | paint_phone_top_bar/cmd:help.pick() | its text fits | in: all
 touch.names-not-clipped | paint_phone_top_bar/opens:paint_phone_commands | its text fits | in: all
 touch.names-not-clipped | paint_properties/closes:paint_properties | its text fits | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
 touch.names-not-clipped | paint_properties/cmd:brush.add() | its text fits | in: s07 s08 s25 s26
@@ -720,6 +738,8 @@ touch.reached-at-centre | paint_phone_commands/cmd:app.redo() | a press at its c
 touch.reached-at-centre | paint_phone_commands/cmd:app.save() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:app.save_as() | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:app.undo() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:help.pick() | a press at its centre lands on it | in: s16
+touch.reached-at-centre | paint_phone_commands/cmd:help.pick(guide=true) | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:layer.add(type='RASTER') | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:layer.add(type='VECTOR') | a press at its centre lands on it | in: s16
 touch.reached-at-centre | paint_phone_commands/cmd:layer.clear() | a press at its centre lands on it | in: s16
@@ -789,6 +809,7 @@ touch.reached-at-centre | paint_phone_shape_more/cmd:shape.translate(dx=1) | a p
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.translate(dy=-1) | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/cmd:shape.translate(dy=1) | a press at its centre lands on it | in: s04
 touch.reached-at-centre | paint_phone_shape_more/opens:paint_properties | a press at its centre lands on it | in: s04
+touch.reached-at-centre | paint_phone_top_bar/cmd:help.pick() | a press at its centre lands on it | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.reached-at-centre | paint_phone_top_bar/opens:paint_phone_commands | a press at its centre lands on it | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.reached-at-centre | paint_properties/closes:paint_properties | a press at its centre lands on it | in: s07 s08 s09 s10 s11
 touch.reached-at-centre | paint_properties/cmd:brush.add() | a press at its centre lands on it | in: s07 s08
@@ -844,6 +865,8 @@ touch.target-spacing | paint_phone_commands/cmd:app.redo() | has room around it 
 touch.target-spacing | paint_phone_commands/cmd:app.save() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:app.save_as() | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:app.undo() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:help.pick() | has room around it | in: s16 s34
+touch.target-spacing | paint_phone_commands/cmd:help.pick(guide=true) | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:layer.add(type='RASTER') | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:layer.add(type='VECTOR') | has room around it | in: s16 s34
 touch.target-spacing | paint_phone_commands/cmd:layer.clear() | has room around it | in: s16 s34
@@ -913,6 +936,7 @@ touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dx=1) | has ro
 touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dy=-1) | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/cmd:shape.translate(dy=1) | has room around it | in: s04 s22
 touch.target-spacing | paint_phone_shape_more/opens:paint_properties | has room around it | in: s04 s22
+touch.target-spacing | paint_phone_top_bar/cmd:help.pick() | has room around it | in: all
 touch.target-spacing | paint_phone_top_bar/opens:paint_phone_commands | has room around it | in: all
 touch.target-spacing | paint_properties/closes:paint_properties | has room around it | in: s07 s08 s09 s10 s11 s25 s26 s27 s28 s29
 touch.target-spacing | paint_properties/cmd:brush.add() | has room around it | in: s07 s08 s25 s26
@@ -949,7 +973,7 @@ touch.target-spacing | paint_properties/resizes:paint_properties | has room arou
 touch.toolbar-fits | paint_phone_context_row | shows 0 tool button(s), and 5 fit | in: s01 s02 s06 s07 s08 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.toolbar-fits | paint_phone_context_row | shows 4 tool button(s), and 5 fit | in: s03 s04 s05 s09
 touch.toolbar-fits | paint_phone_main_bar | shows 2 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
-touch.toolbar-fits | paint_phone_top_bar | shows 0 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
+touch.toolbar-fits | paint_phone_top_bar | shows 1 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 touch.toolbar-fits | screen | shows 0 tool button(s), and 5 fit | in: s01 s02 s03 s04 s05 s06 s07 s08 s09 s10 s11 s12 s13 s14 s15 s16 s17 s18
 
 ## the most controls a scope shows in one state, by role
@@ -958,7 +982,7 @@ paint_phone_context_row | tool-button 4, menu-opener 1
 paint_phone_main_bar | tool-button 2, menu-opener 3
 paint_phone_question | tool-button 2, menu-opener 0
 paint_phone_shape_more | tool-button 4, menu-opener 1
-paint_phone_top_bar | tool-button 0, menu-opener 1
+paint_phone_top_bar | tool-button 1, menu-opener 1
 paint_properties | tool-button 2, menu-opener 0
 
 ## what the reader found wrong or incomplete

@@ -60,7 +60,7 @@ function countDeep(page: Page, kind: "help" | "header") {
         const described = el as Element & { description?: string };
         const text = described.description ?? "";
         if (kind === "help" && el.tagName.toLowerCase().startsWith("iconbutton")) {
-          count += text.startsWith("Read what") ? 1 : 0;
+          count += text.startsWith("Point at a control") ? 1 : 0;
         }
         if (kind === "header" && el.tagName.toLowerCase().startsWith("area-docker")) {
           count++;

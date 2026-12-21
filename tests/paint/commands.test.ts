@@ -28,8 +28,15 @@ function toolpathOf(row: unknown) {
 }
 
 describe("the main menu's groups", () => {
-  test("are File, Edit, Select, Layer and View, in that order", () => {
-    expect(COMMAND_GROUPS.map((g) => g.name)).toEqual(["File", "Edit", "Select", "Layer", "View"]);
+  test("are File, Edit, Select, Layer, View and Help, in that order", () => {
+    expect(COMMAND_GROUPS.map((g) => g.name)).toEqual([
+      "File",
+      "Edit",
+      "Select",
+      "Layer",
+      "View",
+      "Help",
+    ]);
   });
 
   for (const group of COMMAND_GROUPS) {

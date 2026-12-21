@@ -22,6 +22,9 @@ export function storeOrNone(read: () => SettingsStore): SettingsStore | undefine
 /** How many commands can be pinned to the top of the phone's command sheet. */
 export const MAX_PINS = 8;
 
+/** The uses of the help picker after which its guide no longer appears by itself. */
+export const HELP_USES_KNOWN = 2;
+
 /** The key the settings are stored under, as JSON. */
 export const SETTINGS_KEY = "paint.settings";
 
@@ -33,6 +36,7 @@ export const SETTINGS_KEY = "paint.settings";
 export class UserSettings {
   private _brushUndo = false;
   private _pins: string[] = [];
+  private _helpUses = 0;
 
   constructor(private readonly store?: SettingsStore) {
     const stored = readStored(store);
@@ -43,6 +47,9 @@ export class UserSettings {
     if (isObject && "pinnedCommands" in stored && Array.isArray(stored.pinnedCommands)) {
       const paths = stored.pinnedCommands.filter((path) => typeof path === "string");
       this._pins = [...new Set(paths)].slice(0, MAX_PINS);
+    }
+    if (isObject && "helpUses" in stored && Number.isInteger(stored.helpUses)) {
+      this._helpUses = Math.min(Math.max(stored.helpUses as number, 0), HELP_USES_KNOWN);
     }
   }
 
@@ -75,11 +82,25 @@ export class UserSettings {
     return true;
   }
 
+  /** The runs of the help picker in which some help was read, counted up to `HELP_USES_KNOWN`. */
+  get helpUses(): number {
+    return this._helpUses;
+  }
+
+  /** Counts a run of the help picker in which some help was read. */
+  countHelpUse() {
+    if (this._helpUses < HELP_USES_KNOWN) {
+      this._helpUses++;
+      this.write();
+    }
+  }
+
   private write() {
     const stored = {
       brushUndo: this._brushUndo,
       // left out while there are none, as every desktop's are
       ...(this._pins.length > 0 ? { pinnedCommands: this._pins } : undefined),
+      ...(this._helpUses > 0 ? { helpUses: this._helpUses } : undefined),
     };
     try {
       this.store?.setItem(SETTINGS_KEY, JSON.stringify(stored));

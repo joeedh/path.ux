@@ -20,6 +20,8 @@ paint_phone_commands/cmd:app.redo() | 49 | 49 in 1
 paint_phone_commands/cmd:app.save() | 49 | 49 in 1
 paint_phone_commands/cmd:app.save_as() | 49 | 49 in 1
 paint_phone_commands/cmd:app.undo() | 48 | 48 in 1
+paint_phone_commands/cmd:help.pick() | 48 | 48 in 1
+paint_phone_commands/cmd:help.pick(guide=true) | 49 | 49 in 1
 paint_phone_commands/cmd:layer.add(type='RASTER') | 48 | 48 in 1
 paint_phone_commands/cmd:layer.add(type='VECTOR') | 49 | 49 in 1
 paint_phone_commands/cmd:layer.clear() | 49 | 49 in 1
@@ -89,6 +91,7 @@ paint_phone_shape_more/cmd:shape.translate(dx=1) | 44 | 44 in 1
 paint_phone_shape_more/cmd:shape.translate(dy=-1) | 44 | 44 in 1
 paint_phone_shape_more/cmd:shape.translate(dy=1) | 44 | 44 in 1
 paint_phone_shape_more/opens:paint_properties | 46 | 46 in 1
+paint_phone_top_bar/cmd:help.pick() | 44 | 44 in 18
 paint_phone_top_bar/opens:paint_phone_commands | 44 | 44 in 18
 paint_properties/closes:paint_properties | 44 | 44 in 5
 paint_properties/cmd:brush.add() | 44 | 44 in 2
@@ -129,6 +132,8 @@ paint_layers/cmd:layer.move(dir=-1) | in: s13 s14
 paint_layers/cmd:layer.move(dir=1) | in: s13
 paint_layers/opens:paint_phone_layer_add | in: s13
 paint_layers/opens:paint_phone_layer_more | in: s14
+paint_phone_commands/cmd:help.pick() | in: s16
+paint_phone_commands/cmd:help.pick(guide=true) | in: s16
 paint_phone_commands/cmd:layer.add(type='RASTER') | in: s16
 paint_phone_commands/cmd:layer.add(type='VECTOR') | in: s16
 paint_phone_commands/cmd:layer.clear() | in: s16

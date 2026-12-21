@@ -502,6 +502,31 @@ export const theme = {
 
   // the app's own editors and widgets
 
+  // the guide to the help picker: dark, so it stands apart from the help it is about
+  helpguide: {
+    "background-color": vars.selected,
+    "border-radius"   : 8,
+    Shadow            : "0px 2px 8px rgba(0, 0, 0, 0.35)",
+    StepText          : vars.darkFont,
+    StepText_mobile   : vars.touchOnDarkFont,
+    // the lines whose turn it is not
+    Waiting           : vars.edge,
+    StepGap           : 4,
+    StepGap_mobile    : 6,
+    Gap               : 14,
+    Padding           : 12,
+    // from the canvas's edges, and how wide the card can be
+    Edge              : 8,
+    MinWidth          : 260,
+    MaxWidth          : 400,
+    PictureWidth      : 120,
+    PictureTile       : vars.gutter,
+    PictureInk        : vars.ink,
+    PictureHand       : vars.chrome,
+    // level with the popups, whose later ones it lies under
+    Layer             : 2205,
+  },
+
   // the phone's top bar and main bar, and the icon buttons in the top bar: a 24 px glyph in a
   // 44 px target
   phonebar: {

@@ -160,7 +160,7 @@ whole shape, and the active shape's corner squares are drawn but cannot be grabb
   body, with a target sized for a finger on touch (the drawn handle, `HandleSize`, is 6 px);
 - a help picker hint and tests in both shells.
 
-[ ]: paint: design a visual explainer for the help picker, shown when someone turns it on. Nothing
+[x]: paint: design a visual explainer for the help picker, shown when someone turns it on. Nothing
 on the screen says what to do next: hold a finger on a control to read about it, lift to try
 another, tap an empty place to stop. Cover both shells, and say when it stops appearing for
 someone who knows the picker.
@@ -169,6 +169,9 @@ test, now and then, while the paint specs are recorded on a busy machine. It hap
 recording runs of stage 7 and in none of 52 runs alone. Find why (documentation/debugging_touch.md).
 [x]: paint: the settings in the phone's Properties sheet are 256 px wide in a sheet 377 px wide, and
 the brush's Name box draws two borders. Look at the desktop's Properties editor too.
+[ ]: paint: on the desktop the help picker shows a command's key twice, as "Hotkey: Ctrl+Z" and
+"Shortcut: Ctrl+Z", since a button's description ends in its key and scripts/screen/tooltip_viewer.ts
+(`helpText`) adds it again.
 [ ]: the falloff curve's row of templates (226 px) and its row with Reset and Degree (264 px) do not
 wrap, so they are cut in a desktop Properties pane narrower than 280 px. The rows are built in
 scripts/widgets/curve1d/bspline_editor.ts, so letting them wrap changes the library.

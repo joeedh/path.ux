@@ -101,6 +101,32 @@ Set at the start of milestone 1. The values live in `paint/core/theme.ts`; this 
 - The canvas takes three quarters of the width. Properties sits above Layers in the right column.
 - `paint/core/layout.ts` is the only code that knows this arrangement.
 
+## The help picker's guide
+
+- **A card explains the picker when it is turned on,** over the top of the canvas. It holds a small
+  moving picture and three lines: how to read about a control, that the next one works the same way,
+  and what stops the picker.
+- **The picture is the app in miniature:** two controls, a finger or the mouse's arrow that rests on
+  each in turn while a help text rises over it, and the press that stops the picker. Each line of
+  words lights up as the picture does it.
+- **The card is dark.** Its fill is that of the selected item, and help texts are light, so the two
+  look different.
+- **The picture plays twice, 7.5 seconds each time, and then rests** on the first control with its
+  help up and every line lit. Someone who asked their system for less motion sees only that.
+- **On a phone the last line names the file name at the top,** because the canvas and nearly every
+  other place has help of its own, and a press there stops nothing. The file name is in reach with
+  either sheet open.
+- **No press lands on the card.** The picker finds the control under it, and the card is hidden while
+  any help is up.
+- **It goes once some help was read,** which is help that stayed up for 0.6 seconds, and with the
+  picker. Quicker help, as when the mouse crosses the tool bar, brings it back.
+- **After two runs in which help was read it no longer comes by itself.** The count is kept with the
+  user's settings. Help > Show the Help Guide brings it back, and on a phone that row is in the list
+  of commands.
+- **A screen reader hears the three lines** as a status, and the picture is hidden from it.
+- **The desktop starts the picker from Help > Read About a Control,** since its headers have no help
+  button.
+
 ## The phone
 
 The touch shell (`paint/index.html?mobile=1`, or any page whose first pointer is a finger) keeps the

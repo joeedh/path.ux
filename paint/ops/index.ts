@@ -26,6 +26,7 @@ import { BoxSelectOp, CreateShapeOp, PickDragOp } from "./shape_gestures";
 import { CopyShapesOp, CutShapesOp, PasteShapesOp } from "./clipboard_ops";
 import { SetShapeToolOp, SetToolModeOp } from "./toolmode_ops";
 import { ExportPNGOp } from "./file_ops";
+import { HelpPickOp } from "./help_ops";
 import {
   DiscardAndNewOp,
   DiscardAndOpenOp,
@@ -73,6 +74,7 @@ export const paintOps = [
   DiscardAndNewOp,
   DiscardAndOpenOp,
   KeepUnsavedOp,
+  HelpPickOp,
 ] as const;
 
 /** Registers the app's ops. Safe to call more than once. */

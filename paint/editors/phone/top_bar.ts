@@ -1,17 +1,20 @@
 import {
   AreaFlags,
+  PackFlags,
   simple,
   UIBase,
   type ContextLike,
   type CSSFont,
   type DataAPI,
   type DataStruct,
+  type IconButton,
   type IContextBase,
   type Label,
 } from "path.ux";
 
 import { rememberedFileName } from "../../core/file_name";
 import { PaintIcons } from "../../core/icon_ids";
+import { ToolPaths } from "../../core/toolpaths";
 import { openCommands } from "./command_list";
 import { PhoneScopes, tagOpener } from "./opener";
 import { barButton } from "./tile";
@@ -118,7 +121,7 @@ paint.PhoneTopBar {
 
     // notices such as "File saved" show here, since the phone has no area header
     row.noteframe();
-    barButton(row.helppicker() as never);
+    barButton(row.tool(ToolPaths.HELP, PackFlags.USE_ICONS) as IconButton<CTX>);
   }
 
   update() {

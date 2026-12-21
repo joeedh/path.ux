@@ -109,7 +109,7 @@ for (const mode of ["paint", "shape"] as const) {
 
     const bound = await boundKeys(page);
     const names = await menuNames(page);
-    expect(names).toEqual(["File", "Edit", "Select", "Layer", "View"]);
+    expect(names).toEqual(["File", "Edit", "Select", "Layer", "View", "Help"]);
 
     const missing: string[] = [];
     let checked = 0;

@@ -6,6 +6,8 @@ brush.add(): brushAtLargest, brushAtSmallest, lastRefusal, tools.brush.radius, t
 brush.delete(): lastRefusal, tools.brush.spacing, toolstack.dropped
 brush.step_radius(dir=-1): brushAtSmallest, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
 brush.step_radius(dir=1): brushAtLargest, lastRefusal, toolstack.canRedo, toolstack.canUndo, toolstack.cur, toolstack.dropped, toolstack.length
+help.pick(): doc.unsaved, lastRefusal
+help.pick(guide=true): doc.unsaved, lastRefusal
 layer.add(type='RASTER'): activeLayer.isTop, lastRefusal, toolstack.dropped
 layer.add(type='VECTOR'): activeLayer.isTop, lastRefusal, toolstack.dropped
 layer.clear(): lastRefusal, toolstack.canRedo, toolstack.dropped

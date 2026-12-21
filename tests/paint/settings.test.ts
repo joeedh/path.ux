@@ -4,6 +4,7 @@ import { PropFlags, type ContextLike } from "path.ux";
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
 import {
+  HELP_USES_KNOWN,
   MAX_PINS,
   SETTINGS_KEY,
   storeOrNone,
@@ -107,6 +108,25 @@ describe("pinned commands", () => {
     const stored = JSON.stringify({ pinnedCommands: ["view.fit()", 3, "view.fit()", null] });
     expect(new UserSettings(memoryStore(stored)).pinnedCommands).toEqual(["view.fit()"]);
     expect(new UserSettings(memoryStore('{"pinnedCommands":"all"}')).pinnedCommands).toEqual([]);
+  });
+});
+
+describe("the uses of the help picker", () => {
+  test("are counted up to the number at which the guide stops, and kept", () => {
+    const store = memoryStore();
+    const settings = new UserSettings(store);
+    expect(settings.helpUses).toBe(0);
+    for (let i = 1; i <= HELP_USES_KNOWN + 1; i++) {
+      settings.countHelpUse();
+      expect(settings.helpUses).toBe(Math.min(i, HELP_USES_KNOWN));
+    }
+    expect(new UserSettings(store).helpUses).toBe(HELP_USES_KNOWN);
+  });
+
+  test("stored as no whole number, or out of range, are read as near as they can be", () => {
+    const read = (helpUses: unknown) =>
+      new UserSettings(memoryStore(JSON.stringify({ helpUses }))).helpUses;
+    expect(["2", 1.5, null, -4, 99].map(read)).toEqual([0, 0, 0, 0, HELP_USES_KNOWN]);
   });
 });
 

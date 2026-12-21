@@ -66,6 +66,10 @@ export const COMMAND_GROUPS: readonly CommandGroup[] = [
       `${ToolPaths.ACTUAL_SIZE}::1`,
     ],
   },
+  {
+    name: "Help",
+    rows: [ToolPaths.HELP, `${ToolPaths.HELP_GUIDE}|Show the Help Guide`],
+  },
 ];
 
 /** What the phone's command lists show for a command beside its row. */
@@ -133,6 +137,11 @@ export const COMMAND_LOOKS: Readonly<Record<string, CommandLook | undefined>> = 
   },
   [ToolPaths.SHAPE_SELECT_ALL] : { icon: PaintIcons.SELECT_ALL, label: "Select All" },
   [ToolPaths.SHAPE_SELECT_NONE]: { icon: PaintIcons.SELECT_NONE, label: "Select None" },
+  [ToolPaths.HELP]             : { icon: PaintIcons.HELP_NEUTRAL },
+  [ToolPaths.HELP_GUIDE]: {
+    icon       : PaintIcons.HELP_NEUTRAL,
+    description: "Read about a control, with a picture that shows how",
+  },
 };
 
 /** The menu rows that act on the shape selection: Edit after Undo and Redo, then Select. */

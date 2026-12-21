@@ -80,6 +80,9 @@ export const TOUCH_ROUTES: Readonly<Record<string, TouchRoute>> = {
   [ToolPaths.ZOOM_OUT]         : listed,
   [ToolPaths.FIT]              : listed,
   [ToolPaths.ACTUAL_SIZE]      : listed,
+  // the top bar's help button
+  [ToolPaths.HELP]             : { kind: "control", steps: [] },
+  [ToolPaths.HELP_GUIDE]       : listed,
   [ToolPaths.SHAPE_LEFT]       : nudge,
   [ToolPaths.SHAPE_RIGHT]      : nudge,
   [ToolPaths.SHAPE_UP]         : nudge,

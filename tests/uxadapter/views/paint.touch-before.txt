@@ -23,6 +23,8 @@ house.min-target | menu.File/cmd:app.save_as() | is 25 pixels on its shorter sid
 house.min-target | menu.File/cmd:paint.export_png() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu.File/cmd:paint.new() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu.File/cmd:paint.open() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Help/cmd:help.pick() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Help/cmd:help.pick(guide=true) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu.Layer/cmd:layer.add(type='RASTER') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu.Layer/cmd:layer.add(type='VECTOR') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu.Layer/cmd:layer.clear() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
@@ -38,6 +40,7 @@ house.min-target | menu.View/cmd:view.zoom(dir=-1) | is 25 pixels on its shorter
 house.min-target | menu.View/cmd:view.zoom(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu/open:menu.Edit | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu/open:menu.File | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu/open:menu.Help | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu/open:menu.Layer | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu/open:menu.Select | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 house.min-target | menu/open:menu.View | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
@@ -106,6 +109,8 @@ paint.target-size | menu.File/cmd:app.save_as() | is 25 pixels on its shorter si
 paint.target-size | menu.File/cmd:paint.export_png() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu.File/cmd:paint.new() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu.File/cmd:paint.open() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Help/cmd:help.pick() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Help/cmd:help.pick(guide=true) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu.Layer/cmd:layer.add(type='RASTER') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu.Layer/cmd:layer.add(type='VECTOR') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu.Layer/cmd:layer.clear() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
@@ -121,6 +126,7 @@ paint.target-size | menu.View/cmd:view.zoom(dir=-1) | is 25 pixels on its shorte
 paint.target-size | menu.View/cmd:view.zoom(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu/open:menu.Edit | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu/open:menu.File | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu/open:menu.Help | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu/open:menu.Layer | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu/open:menu.Select | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
 paint.target-size | menu/open:menu.View | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
