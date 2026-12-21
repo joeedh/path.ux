@@ -82,8 +82,9 @@ function stableMessage(message: string): string {
 
 const SETTLING = "an input had not settled";
 const RUNNING = "a tool was still running";
+const BETWEEN = "something changed between two inputs";
 /** The kinds of reason that turn on how fast the inputs came, which differ from run to run. */
-const TIMED = new Set([SETTLING, RUNNING]);
+const TIMED = new Set([SETTLING, RUNNING, BETWEEN]);
 
 /** The kind of reason an unverified result gives, in words that do not vary with timing. */
 function reasonKind(f: Finding): string {
@@ -95,6 +96,8 @@ function reasonKind(f: Finding): string {
       /do(es)? not say what took|taker the trace does not name/,
       "the trace does not say what took an input",
     ],
+    // code of the test's own that ran before or after the input before it had settled
+    [/changed in the gap before this input/, BETWEEN],
     [/names no instance/, "the input names no instance"],
     [/an input the language has no word for/, "an input the language has no word for"],
     [/a modifier alone/, "a modifier alone, which no keymap binds"],

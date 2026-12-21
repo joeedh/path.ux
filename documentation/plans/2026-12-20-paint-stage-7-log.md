@@ -383,3 +383,17 @@ Findings in paint.touch-findings.txt, by status, after the entry named.
   - Openers per bar: 3 in the main bar, 2 in the Layers bar, 1 each in the context row, More and the top bar. An opener has its own role, so it is not one of O2's 5 tool buttons
   - **The desktop rule run at the end of step 5:** 524 pass, 5 are skipped and 2 fail. One is M0's flake. The other is typed_values.spec.ts's drag test again, with "pop_ctx_area called in error" and this time on another field. Recorded alone, the drag tests pass 39 times out of 39. Both runs shared the machine with other work. The trace run passes with every view unchanged
   - The phone specs, help_picker, marking_menu, tabs and slider_popup: 69 pass
+
+### M28. A write between two inputs is counted as timing
+
+- Finding: the trace run at the end of steps 4 and 6 added a line to paint.review_findings.txt, `paint.brush-settings-undo-alike | other: type, radius, strength changed in the gap before this input`, with no change to the desktop shell
+- Kind: checker or adapter change
+- Change: playwright/paint/uxmodel_trace_view.ts names that reason, "something changed between two inputs", and counts it among the reasons that turn on timing, which the report holds and the view leaves out
+- Commit: "Leave a write between two inputs out of the trace views"
+- After: the trace run over the traces of step 6, which hold the case, passes. In paint.review_findings.txt and paint.trace_findings.txt only the header line that lists these reasons changed
+- Checker: desktop: 3 pass and no view changes. Touch: nothing new
+- Notes:
+  - The trace is that of files.spec.ts, whose own code sets a brush's fields between two tools. The write belongs to the input before it, or to none, by how fast that input settled
+  - The rule's result does not change. It is still unverified there
+  - **The desktop rule run at the end of step 6:** 525 pass, 5 are skipped and 1 fails, which is M0's flake. The drag test of M27 passes, and this time nothing else ran beside it. The trace run found the line above and nothing else
+  - One gate run served this commit and the next
