@@ -1,0 +1,213 @@
+# What the moved rule set, with nothing settled by hand, finds violated on the desktop shell.
+# rule | subject | message | the sorts of evidence it occurs in
+# Regenerate with UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1 (playwright/paint/uxmodel_trace_run.spec.ts)
+house.every-command-is-visible | brush.step_radius(dir=-1) | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | brush.step_radius(dir=1) | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | paint.stroke | needs a route by menu or button; has gesture; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.add | needs a route by menu or button; has gesture; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.select | needs a route by menu or button; has gesture; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.translate | needs a route by menu or button; has gesture; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.translate(dx=-1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.translate(dx=1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.translate(dy=-1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | shape.translate(dy=1) | needs a route by menu or button; has none, and 2 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | toolmode.set(mode='PAINT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | toolmode.set(mode='SHAPE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | toolmode.set_shape_tool(tool='LINE') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | toolmode.set_shape_tool(tool='RECT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.every-command-is-visible | toolmode.set_shape_tool(tool='SELECT') | needs a route by menu or button; has none, and 1 route(s) that never work with touch input; a waiver judged for desktop input names it, and needs a new judgement for touch input | in: snapshot, session, spec
+house.machines-sound | canvas.paint: pan.move | no row that does pan.move can fire with touch input | in: snapshot, session, spec
+house.machines-sound | canvas.paint: pan.restore | no row that does pan.restore can fire with touch input | in: snapshot, session, spec
+house.machines-sound | canvas.shape: pan.move | no row that does pan.move can fire with touch input | in: snapshot, session, spec
+house.machines-sound | canvas.shape: pan.restore | no row that does pan.restore can fire with touch input | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:app.redo() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:app.undo() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.copy() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.cut() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.delete() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.duplicate() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.order(dir=-1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.order(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Edit/cmd:shape.paste() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.File/cmd:app.save() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.File/cmd:app.save_as() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.File/cmd:paint.export_png() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.File/cmd:paint.new() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.File/cmd:paint.open() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.add(type='RASTER') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.add(type='VECTOR') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.clear() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.delete() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.duplicate() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.move(dir=-1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Layer/cmd:layer.move(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Select/cmd:shape.select_all() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.Select/cmd:shape.select_none() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.View/cmd:view.actual_size() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.View/cmd:view.fit() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.View/cmd:view.zoom(dir=-1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu.View/cmd:view.zoom(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu/open:menu.Edit | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu/open:menu.File | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu/open:menu.Layer | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu/open:menu.Select | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | menu/open:menu.View | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/cmd:app.redo() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/cmd:app.undo() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/prop:tools.mode[PAINT] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/prop:tools.mode[SHAPE] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/prop:tools.shapeTool[ELLIPSE] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/prop:tools.shapeTool[LINE] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/prop:tools.shapeTool[RECT] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_canvas/prop:tools.shapeTool[SELECT] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.add(type='RASTER') | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.add(type='VECTOR') | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.clear() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.delete() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.duplicate() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.move(dir=-1) | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/cmd:layer.move(dir=1) | is 20.58 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/item:Layer/* | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/name:Layer/* | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/prop:doc.layers[n].opacity | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_layers/visible:Layer/* | is 20 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/cmd:brush.add() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/cmd:brush.delete() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/cmd:shape.order(dir=-1) | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/cmd:shape.order(dir=1) | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/list:tools.brushes | is 24 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.background | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.height | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].fill | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].stroke | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].strokeWidth | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].useFill | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].useStroke | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].x1 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].x2 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].y1 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.shapes[n].y2 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:doc.width | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:settings.brushUndo | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].color | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].name | is 21 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].radius | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].spacing | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].strength | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.brushes[n].type | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.fill | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.strokeWidth | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+house.min-target | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.blur-hides-color | paint_properties/prop:tools.brushes[n].color | shown for a blur brush | in: snapshot
+paint.canvas-keys-over-layers | toolmode.set(mode='PAINT') | needs a route from paint_layers by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.canvas-keys-over-layers | toolmode.set(mode='SHAPE') | needs a route from paint_layers by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:app.redo() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:app.undo() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.copy() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.cut() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.delete() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.duplicate() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.order(dir=-1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.order(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Edit/cmd:shape.paste() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.File/cmd:app.save() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.File/cmd:app.save_as() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.File/cmd:paint.export_png() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.File/cmd:paint.new() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.File/cmd:paint.open() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.add(type='RASTER') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.add(type='VECTOR') | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.clear() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.delete() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.duplicate() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.move(dir=-1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Layer/cmd:layer.move(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Select/cmd:shape.select_all() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.Select/cmd:shape.select_none() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.View/cmd:view.actual_size() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.View/cmd:view.fit() | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.View/cmd:view.zoom(dir=-1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu.View/cmd:view.zoom(dir=1) | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu/open:menu.Edit | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu/open:menu.File | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu/open:menu.Layer | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu/open:menu.Select | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | menu/open:menu.View | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/cmd:app.redo() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/cmd:app.undo() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/prop:tools.mode[PAINT] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/prop:tools.mode[SHAPE] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/prop:tools.shapeTool[ELLIPSE] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/prop:tools.shapeTool[LINE] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/prop:tools.shapeTool[RECT] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_canvas/prop:tools.shapeTool[SELECT] | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.add(type='RASTER') | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.add(type='VECTOR') | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.clear() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.delete() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.duplicate() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.move(dir=-1) | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/cmd:layer.move(dir=1) | is 20.58 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/item:Layer/* | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/locked:Layer/* | is 20 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/name:Layer/* | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/prop:doc.layers[n].opacity | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_layers/visible:Layer/* | is 20 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/cmd:brush.add() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/cmd:brush.delete() | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/cmd:shape.order(dir=-1) | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/cmd:shape.order(dir=1) | is 28 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/list:tools.brushes | is 24 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.background | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.height | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].fill | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].stroke | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].strokeWidth | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].useFill | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].useStroke | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].x1 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].x2 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].y1 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.shapes[n].y2 | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:doc.width | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:settings.brushUndo | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].color | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].name | is 21 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].radius | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].spacing | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].strength | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.brushes[n].type | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.fill | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.stroke | is 32 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.strokeWidth | is 25 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.useFill | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.target-size | paint_properties/prop:tools.useStroke | is 22 pixels on its shorter side, and needs 44 | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | brush.step_radius(dir=-1) | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | brush.step_radius(dir=1) | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | toolmode.set(mode='PAINT') | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | toolmode.set(mode='SHAPE') | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='LINE') | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='RECT') | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-menu-bar | toolmode.set_shape_tool(tool='SELECT') | needs a route from menu by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | brush.step_radius(dir=-1) | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | brush.step_radius(dir=1) | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | toolmode.set(mode='PAINT') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | toolmode.set(mode='SHAPE') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='ELLIPSE') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='LINE') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='RECT') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+paint.tool-keys-over-properties | toolmode.set_shape_tool(tool='SELECT') | needs a route from paint_properties by button or menu or gesture; has none, and 1 route(s) that never work with touch input | in: snapshot, session, spec
+profile:touch | input n (pointer down paint_canvas/surface:view) | pointer.button = left does not hold of the input's facts | in: spec
+profile:touch | input n (pointer down paint_canvas/surface:view) | pointer.space = false does not hold of the input's facts | in: session, spec
+profile:touch | input n (pointer up paint_canvas/surface:view) | pointer.shift = false does not hold of the input's facts | in: spec
+touch.quiet-press | canvas.paint: idle --press--> stroking [pointer.blocked = false and pointer.button = left and not pointer.target = none and doc.activeLayer in doc.layers and activeLayer.isVector = false and activeLayer.visible = true and activeLayer.locked = false]: run paint.stroke | runs paint.stroke on the press itself, so nothing can call it off | in: snapshot, session, spec
+touch.quiet-press | input n (pointer down paint_canvas/surface:view) | the press changed doc.unsaved, activeLayer.isEmpty, toolstack.cur, toolstack.length, toolstack.canUndo | in: session
+touch.quiet-press | input n (pointer down paint_canvas/surface:view) | the press changed doc.unsaved, lastRefusal, activeLayer.isEmpty, toolstack.cur, toolstack.length, toolstack.canUndo | in: session
+touch.quiet-press | input n (pointer down paint_canvas/surface:view) | the press changed lastRefusal | in: session
+touch.quiet-press | input n (pointer down paint_canvas/surface:view) | the press changed toolstack.cur, toolstack.length | in: session
+touch.toolbar-fits | paint_layers | holds 7 control(s) with the role tool-button, and 5 fit | in: snapshot, session, spec

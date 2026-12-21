@@ -233,7 +233,7 @@ Status: **done 2026-12-20** (log entries M0 and M1).
 
 ### Step 2. Run the transformation on the desktop reading
 
-Status: todo
+Status: **done 2026-12-20** (log entry M2).
 
 - New file playwright/paint/uxmodel_rules_touch.ts with
   `paintTouchMoved(model, text) = toTouch(paintDesktopRules(model, text), TOUCH_OPTIONS)` and

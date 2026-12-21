@@ -359,15 +359,54 @@ export interface ViewRun {
   readonly rules: (model: Model) => RuleSet;
 }
 
-/** Runs a rule set over every source, writes the report, and holds the view to its file. */
-export function runView(run: ViewRun) {
+/** The desktop's schema with its measured sizes, and every body of evidence of it. */
+function desktopEvidence(review: boolean) {
   const sized = readJSON<{ schema: SchemaJSON }>(path.join(SNAPSHOTS, "schema.sized.json"));
   const schemaRead = readSchema(sized.schema);
-  const sources = [...specSources(), ...sessionSources(run.review), ...snapshotSources()];
+  const sources = [...specSources(), ...sessionSources(review), ...snapshotSources()];
   expect(sources.filter((s) => s.name.startsWith("spec ")).length).toBeGreaterThan(0);
   expect(sources.filter((s) => s.name.startsWith("session ")).length).toBeGreaterThan(0);
   expect(sources.filter((s) => s.name.startsWith("snapshot ")).length).toBeGreaterThan(0);
+  return { schemaRead, sources };
+}
 
+/**
+ * The violated results of a rule set over the desktop's evidence, each with the sorts of evidence
+ * it occurs in.
+ */
+export function violatedOnDesktop(rules: (model: Model) => RuleSet): {
+  model: Model;
+  lines: string[];
+} {
+  const { schemaRead, sources } = desktopEvidence(true);
+  const set = rules(schemaRead.model);
+  const all = sources.map((source) => ({
+    name    : source.name,
+    findings: findingsOf(source, schemaRead, set).findings,
+  }));
+  const kept = keptFindings(all, (_source, f) => f.status === "violated");
+  const lines = [...kept].map(([key, where]) => {
+    const sorts = ["snapshot", "session", "spec"].filter((sort) =>
+      [...where].some((name) => name.startsWith(`${sort} `))
+    );
+    return `${key.replace(/^violated \| /, "")} | in: ${sorts.join(", ")}`;
+  });
+  return { model: schemaRead.model, lines: lines.sort() };
+}
+
+/** Holds a kept view to its file, or writes it under UPDATE_VIEWS=1. */
+export function holdView(file: string, text: string) {
+  if (process.env.UPDATE_VIEWS) {
+    fs.writeFileSync(file, text);
+  }
+  expect(text, `${file} is stale; rerun with UPDATE_VIEWS=1`).toBe(
+    fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") : ""
+  );
+}
+
+/** Runs a rule set over every source, writes the report, and holds the view to its file. */
+export function runView(run: ViewRun) {
+  const { schemaRead, sources } = desktopEvidence(run.review);
   const rules = run.rules(schemaRead.model);
   const all: Found[] = [];
   const coverage: Coverage[] = [];
@@ -404,10 +443,5 @@ export function runView(run: ViewRun) {
       coverageText(schemaRead.model, coverage),
     ].join("\n")
   );
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(run.view, text);
-  }
-  expect(text, `${run.view} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-    fs.readFileSync(run.view, "utf8").replace(/\r\n/g, "\n")
-  );
+  holdView(run.view, text);
 }

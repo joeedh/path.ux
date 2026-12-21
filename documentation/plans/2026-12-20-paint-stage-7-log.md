@@ -59,3 +59,31 @@ No touch view exists yet.
     names its shell, and phone_back.spec.ts and phone_shell.spec.ts then pass under
     `UXMODEL_RECORD_SPECS=1`.
   - Step 8 records the phone's pages on `Mobile Chrome`.
+
+### M2. The desktop rule set is moved to touch
+
+- Finding: none, the step runs the transformation
+- Kind: checker or adapter change
+- Change: `paintTouchMoved` in playwright/paint/uxmodel_rules_touch.ts, and a test in
+  uxmodel_trace_run.spec.ts that writes paint.touch-transform.txt and paint.touch-before.txt
+- Commit: "Move paint's desktop rule set to touch"
+- After: 34 rules kept, 2 changed, 2 dropped, 32 handed to a person and 2 added. On the desktop shell
+  the moved set has 210 violated findings: 162 on target sizes (81 controls, each reported by two
+  rules), 16 on the route waivers, 18 on keys over other editors, 5 on quiet presses, 4 on machines,
+  3 on the profile, 1 on the toolbar limit and 1 on the blur brush's color
+- Checker: the desktop specs and the two desktop trace views are unchanged, nothing changed because
+  of it
+- Notes, on "How each desktop rule moves" in the companion file. Its list was right except here:
+  - The companion says the paint model declares no guarantees. It declares two invariants,
+    `selection-on-active-layer` and `has-a-brush`, and both are kept.
+  - `house.machines-sound` finds four handlers dead on touch, which the companion did not predict:
+    `pan.move` and `pan.restore` in each canvas machine need the middle button or Space. Two fingers
+    pan on touch, which no row can say (N1 in the language record). Step 9 judges them.
+  - The library's `TOUCH` profile assumes facts of its own, `Pointer.button` and `Pointer.mods`. The
+    checker compares facts by identity, so the profile said nothing of paint's `pointer.button`.
+    `paintTouch` states the same assumptions about paint's facts (N13 in the language record).
+  - The `profile:touch` findings come from desktop traces, which press the middle button and hold
+    Space and Shift. No touch trace should have them.
+  - Select All and Select None pass on the desktop, since the menu bar holds a row for each.
+  - tests/paint/notification.test.ts ran past the 5 s limit in the unit run, and passes when run
+    alone, as in M0.

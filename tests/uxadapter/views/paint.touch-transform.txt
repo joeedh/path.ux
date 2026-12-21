@@ -1,0 +1,193 @@
+# What became of each desktop rule when the paint app's set was moved to touch, and the set.
+# Regenerate with UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1 (playwright/paint/uxmodel_trace_run.spec.ts)
+kept (34)
+  house.unique-keys: does not depend on the input device
+  house.every-command-is-visible: names no hotkey
+  house.surfaces-declared: does not depend on the input device
+  house.press-covered: same rule; the touch profile changes which events and facts exist
+  house.machines-sound: same rule; the touch profile changes which events and facts exist
+  house.valid-state: does not depend on the input device
+  house.controls-follow-commands: does not depend on the input device
+  Selection.selectAll.route@paint_canvas: names a hotkey, which the touch profile stops counting
+  Selection.selectNone.route@paint_canvas: names a hotkey, which the touch profile stops counting
+  Selection.active-is-selected@paint_canvas: does not depend on the input device
+  Selection.items-exist@paint_canvas: does not depend on the input device
+  Selection.selectAll.route@paint_layers: names a hotkey, which the touch profile stops counting
+  Selection.selectNone.route@paint_layers: names a hotkey, which the touch profile stops counting
+  Selection.active-is-selected@paint_layers: does not depend on the input device
+  Selection.items-exist@paint_layers: does not depend on the input device
+  selection-on-active-layer: does not depend on the input device
+  has-a-brush: does not depend on the input device
+  paint.quiet-press.start: names no event that touch input lacks
+  paint.quiet-press.away: names no event that touch input lacks
+  trace.restoring-rows: names no event that touch input lacks
+  trace.declared-writes: names no event that touch input lacks
+  trace.quiet-refusal: names no event that touch input lacks
+  paint.brush-kept-by-paint-mode: names no event that touch input lacks
+  paint.tool-kept-by-shape-mode: names no event that touch input lacks
+  paint.shape-commands-in-menus: names no hotkey
+  paint.refusal-clears: names no event that touch input lacks
+  paint.paint-mode-hides-shape-edits:shape.cut(): does not depend on the input device
+  paint.paint-mode-hides-shape-edits:shape.copy(): does not depend on the input device
+  paint.paint-mode-hides-shape-edits:shape.duplicate(): does not depend on the input device
+  paint.paint-mode-hides-shape-edits:shape.delete(): does not depend on the input device
+  paint.paint-mode-hides-shape-edits:shape.select_all(): does not depend on the input device
+  paint.paint-mode-hides-shape-edits:shape.order(dir=1): does not depend on the input device
+  paint.paint-mode-hides-shape-edits:shape.order(dir=-1): does not depend on the input device
+  paint.new-keeps-unsaved-work: names no event that touch input lacks
+changed (2)
+  house.min-target: the smallest target grows from 20 to 44
+  paint.target-size: the smallest target grows from 24 to 44
+dropped (2)
+  house.no-dead-bindings: speaks only about key bindings
+  house.no-borrowed-keys: speaks only about key bindings
+judgement (32)
+  house.select-all-key: one key in every editor becomes one kind of route in every editor, which asks for less
+  house.select-none-key: one key in every editor becomes one kind of route in every editor, which asks for less
+  paint.tool-keys-over-properties: asked for a hotkey and nothing else; any pointer route now counts
+  paint.tool-keys-over-menu-bar: asked for a hotkey and nothing else; any pointer route now counts
+  paint.canvas-keys-over-layers: asked for a hotkey and nothing else; any pointer route now counts
+  paint.distinct-names: checked in code, so the transformation cannot read what it asks
+  paint.hotkey-text: checked in code, so the transformation cannot read what it asks
+  paint.tooltip-names-hotkey: checked in code, so the transformation cannot read what it asks
+  paint.refusal-text: checked in code, so the transformation cannot read what it asks
+  paint.selection-steps: checked in code, so the transformation cannot read what it asks
+  paint.typed-value-steps: checked in code, so the transformation cannot read what it asks
+  paint.brush-settings-undo-alike: checked in code, so the transformation cannot read what it asks
+  paint.removals-undoable: checked in code, so the transformation cannot read what it asks
+  paint.new-brush-copies-the-active: checked in code, so the transformation cannot read what it asks
+  paint.bound-keys-held: checked in code, so the transformation cannot read what it asks
+  paint.blur-hides-color: checked in code, so the transformation cannot read what it asks
+  house.every-command-is-visible: the waiver for toolmode.set(mode='PAINT') was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for toolmode.set(mode='SHAPE') was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='SELECT') was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='RECT') was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='ELLIPSE') was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for toolmode.set_shape_tool(tool='LINE') was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for brush.step_radius(dir=-1) was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for brush.step_radius(dir=1) was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.translate(dx=-1) was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.translate(dx=1) was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.translate(dy=-1) was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.translate(dy=1) was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for paint.stroke was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.add was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.select was judged for desktop input, and excuses nothing under touch until it is judged again
+  house.every-command-is-visible: the waiver for shape.translate was judged for desktop input, and excuses nothing under touch until it is judged again
+added (2)
+  touch.toolbar-fits: a consequence of the larger targets on a narrow screen
+  touch.quiet-press: a mouse press is never taken away, so the desktop set did not ask
+
+ruleset paint touch for touch input
+  lacks key:*, hover, wheel
+  assume pointer.button = left
+  assume pointer.shift = false
+  assume pointer.space = false
+rule house.unique-keys: require unique node keys in each scope
+  why A key that names two controls in one scope cannot be pointed at.
+rule house.every-command-is-visible: require route by menu | button for every command
+  why A command reachable only by a hotkey cannot be discovered by looking.
+rule house.select-all-key: require one common kind of route for Selection.selectAll in every editor
+  why Select All must be the same key in every editor that has a selection. Without keys, the same holds for where the control is found.
+rule house.select-none-key: require one common kind of route for Selection.selectNone in every editor
+  why Clearing the selection must be the same key in every editor that has a selection. Without keys, the same holds for where the control is found.
+rule house.surfaces-declared: require every pointer surface to respond only through declared machines
+  why A pointer handler the model cannot read is behaviour no rule can hold to account.
+rule house.press-covered: require a declared row for every press where always
+  why A press that nothing declares is either a gap or a handler nobody wrote down.
+rule house.machines-sound: require every machine to be free of dead rows, traps and held states with no cancel
+  why A gesture the user cannot finish or cancel leaves the pointer stuck.
+rule house.min-target: require every pressable control to be at least 44 pixels on its shorter side
+  why A control smaller than the pointer can reliably hit gets missed.
+rule house.valid-state: require every bound state to fit its declared type
+  why A value that does not fit its declared type makes every check that reads it meaningless.
+rule house.controls-follow-commands: require every drawn control to be enabled exactly while its command may run
+  why A control drawn enabled while its command refuses invites a press that does nothing.
+rule Selection.selectAll.route@paint_canvas: require route by hotkey | menu | button from paint_canvas for shape.select_all()
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@paint_canvas: require route by hotkey | menu | button from paint_canvas for shape.select_none()
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.active-is-selected@paint_canvas: invariant doc.activeShape is empty or doc.activeShape in doc.selection
+  why An active element that is not selected cannot be shown as part of the selection.
+rule Selection.items-exist@paint_canvas: invariant doc.selection within activeLayer.shapes
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule Selection.selectAll.route@paint_layers: require route by hotkey | menu | button from paint_layers for shape.select_all()
+  why Selecting everything must not depend on a drag or a hidden gesture.
+rule Selection.selectNone.route@paint_layers: require route by hotkey | menu | button from paint_layers for shape.select_none()
+  why Clearing the selection must not depend on finding empty space to click.
+rule Selection.active-is-selected@paint_layers: invariant doc.activeShape is empty or doc.activeShape in doc.selection
+  why An active element that is not selected cannot be shown as part of the selection.
+rule Selection.items-exist@paint_layers: invariant doc.selection within activeLayer.shapes
+  why A selected id that names nothing makes every command on the selection unsafe.
+rule selection-on-active-layer: invariant doc.selection within activeLayer.shapes
+  why needsSelection tests only the active layer (shape_common.ts:57-64), and then DeleteShapesOp removes the selected ids from the active layer alone (shape_ops.ts:478-481), DuplicateShapesOp copies every selected shape into the active layer (shape_ops.ts:530-538), and CopyShapesOp copies selected shapes whatever their layer (clipboard_ops.ts:48)
+rule has-a-brush: invariant tools.brushes is not empty
+  why tools.brush reads the first brush when the active one is missing (toolsettings.ts), and StrokeOp.fromBrush (stroke.ts:99) and the canvas's redraw check (canvas_editor.ts:357) read its fields with no test; a file with no brushes is given the default ones as it loads (ToolSettings.repairLoaded)
+rule paint.quiet-press.start: keep all state but lastRefusal across a press step to start
+  why A press that starts nothing has nothing to call off, so it may only show why it was refused.
+rule paint.quiet-press.away: keep all state but what the input declares it writes across a press step to away
+  why A press that starts a gesture may change what its command declares, and Escape takes it back.
+rule trace.restoring-rows: for each machine, keep all state at a restoring step of that machine as it was before the last step of that machine from start to away, until a step of that machine to start
+  why A cancel that leaves part of a gesture behind is a change the user did not make.
+rule trace.declared-writes: for each command, keep all state but derived state and what the input declares it writes across an input that reaches that command
+  why A proof about a command is only as good as the list of what the command may change.
+rule trace.quiet-refusal: keep all state across an input that a command refuses or nothing takes
+  why A command that says it cannot run and still changes something has half run.
+rule paint.brush-kept-by-paint-mode: keep tools.activeBrush at an input from [not tools.mode = PAINT] to [tools.mode = PAINT] as it was before the last input from [tools.mode = PAINT] to [not tools.mode = PAINT], until an input that declares it writes tools.activeBrush from [not tools.mode = PAINT] to [not tools.mode = PAINT]
+  why The review found the brush kept across a mode switch; this holds the app to it.
+rule paint.tool-kept-by-shape-mode: keep tools.shapeTool at an input from [not tools.mode = SHAPE] to [tools.mode = SHAPE] as it was before the last input from [tools.mode = SHAPE] to [not tools.mode = SHAPE], until an input that declares it writes tools.shapeTool from [not tools.mode = SHAPE] to [not tools.mode = SHAPE]
+  why The review found the shape tool kept across a mode switch; this holds the app to it.
+rule paint.shape-commands-in-menus: require route by menu for shape.cut(), shape.copy(), shape.paste(), shape.duplicate(), shape.delete(), shape.select_all(), shape.select_none(), shape.order(dir=1), shape.order(dir=-1)
+  why A user who looks in the menus for what a panel button does should find it there.
+rule paint.tool-keys-over-properties: require route by button | menu | gesture from paint_properties for toolmode.set(mode='PAINT'), toolmode.set(mode='SHAPE'), toolmode.set_shape_tool(tool='SELECT'), toolmode.set_shape_tool(tool='RECT'), toolmode.set_shape_tool(tool='ELLIPSE'), toolmode.set_shape_tool(tool='LINE'), brush.step_radius(dir=-1), brush.step_radius(dir=1)
+  why The pointer rests on Properties after any change of a value there, and a tool key should still work.
+rule paint.tool-keys-over-menu-bar: require route by button | menu | gesture from menu for toolmode.set(mode='PAINT'), toolmode.set(mode='SHAPE'), toolmode.set_shape_tool(tool='SELECT'), toolmode.set_shape_tool(tool='RECT'), toolmode.set_shape_tool(tool='ELLIPSE'), toolmode.set_shape_tool(tool='LINE'), brush.step_radius(dir=-1), brush.step_radius(dir=1)
+  why A tool key should not stop working because the pointer passed over the menu bar.
+rule paint.canvas-keys-over-layers: require route by button | menu | gesture from paint_layers for view.zoom(dir=1), view.zoom(dir=-1), view.fit(), view.actual_size(), toolmode.set(mode='PAINT'), toolmode.set(mode='SHAPE')
+  why Over Layers some canvas keys work and others do not, which is no rule a user can learn. The rule chose that the canvas keys work there; making R and S stop there too would be a learnable rule as well, and would still fail it.
+rule paint.refusal-clears: ensure [lastRefusal = ] after an input that runs something
+  why A refusal left in the status line after a command runs describes a state that has gone. The rule chose that a command that runs clears it; a refusal tied to the moment it happened, which the review also allows, would still fail it.
+rule paint.paint-mode-hides-shape-edits:shape.cut(): forbid enabled shape.cut() when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.paint-mode-hides-shape-edits:shape.copy(): forbid enabled shape.copy() when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.paint-mode-hides-shape-edits:shape.duplicate(): forbid enabled shape.duplicate() when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.paint-mode-hides-shape-edits:shape.delete(): forbid enabled shape.delete() when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.paint-mode-hides-shape-edits:shape.select_all(): forbid enabled shape.select_all() when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.paint-mode-hides-shape-edits:shape.order(dir=1): forbid enabled shape.order(dir=1) when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.paint-mode-hides-shape-edits:shape.order(dir=-1): forbid enabled shape.order(dir=-1) when tools.mode = PAINT
+  why In paint mode the canvas shows no selection, so a command on the selection acts on something unseen. The rule chose that the command is refused there; showing the selection in paint mode would still fail it. It is decided against the declared requires, so a fix changes canRun and the declaration together, and conformance reports either changed alone.
+rule paint.new-keeps-unsaved-work: keep all state but lastRefusal across an input that reaches paint.new() from [doc.unsaved = true]
+  why New that throws away unsaved work at once loses work to one click. Keeping every term also fails an app that asks and is told yes, unless the reset the user agrees to is a command of its own.
+rule paint.target-size: require every pressable control to be at least 44 pixels on its shorter side
+  why 24 CSS pixels is the smallest target WCAG 2.2 accepts (2.5.8); the house rule's 20 lets a cramped button by.
+rule paint.distinct-names: In each scope, controls that run different commands differ in label and in tooltip (checked in code)
+  why Two controls side by side that read alike and do different things cannot be told apart.
+rule paint.hotkey-text: Every hotkey text joins its parts and names its key the way the others do (checked in code)
+  why A key shown two ways, or by an internal name, reads as two different keys.
+rule paint.tooltip-names-hotkey: A control whose command, or the value it sets, has a hotkey names the hotkey in its tooltip (checked in code)
+  why A tooltip is where a user learns the key for what they just clicked.
+rule paint.refusal-text: Every value lastRefusal takes ends with a period (checked in code)
+  why Reasons punctuated two ways read as written by two hands.
+rule paint.selection-steps: An input that leaves an undo step changes some state besides the selection (checked in code)
+  why Undo steps that only move the selection bury the last real edit.
+rule paint.typed-value-steps: The keys typed into one field, up to the key or the blur that ends them, leave at most one undo step, wherever the recorder puts the steps (checked in code)
+  why A value typed and committed once is one change, and undo should take it back at once.
+rule paint.brush-settings-undo-alike: A change of the brush's settings leaves an undo step exactly when Undo brush changes is on (checked in code)
+  why Settings side by side that undo differently leave the user unsure what Ctrl+Z will take back.
+rule paint.removals-undoable: Each of layer.delete(), layer.clear(), shape.delete(), shape.cut(), brush.delete() can be undone (checked in code)
+  why Work taken away by one click, with no undo and no question, is lost to a slip. The rule chose undo as the fix, so a question before the removal, which the review also allows, would still fail it.
+rule paint.new-brush-copies-the-active: brush.add() makes a new brush active with the settings of the brush active before it (checked in code)
+  why A new brush made from the selected one is a variant; a default brush has to be rebuilt by hand.
+rule paint.bound-keys-held: A key that some keymap binds is never let through to the browser (checked in code)
+  why A key the app binds that is let through may do the browser's thing instead, as Ctrl+D opens the bookmark dialog. The rule rests on the recorder's wording of a taker, "saw the key and did not prevent it".
+rule paint.blur-hides-color: paint_properties/prop:tools.brushes[n].color is absent while tools.brush.type is BLUR (checked in code)
+  why A Color control on a brush that paints no colour offers a change that does nothing.
+rule touch.toolbar-fits: forbid more than 5 controls with the role tool-button in one scope
+  why Buttons large enough to press leave room for few of them in one row.
+rule touch.quiet-press: forbid a press from changing anything before the pointer lifts, holds or moves
+  why The system can take a touch away at any moment, so a press alone must change nothing.

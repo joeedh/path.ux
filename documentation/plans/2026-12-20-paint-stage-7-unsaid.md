@@ -88,3 +88,12 @@
 - **Bears on:** LQ26.
 
 ## Found during the stage
+
+### N13. A profile's assumptions name the library's own facts
+
+- **The shell:** touch has one button and no modifier keys. Paint declares its button, Shift and
+  Space facts itself, with values the library's `Pointer` facts do not have.
+- **Held by:** `paintTouch` in playwright/paint/uxmodel_rules_touch.ts, which states the profile's
+  assumptions again about paint's facts. With the library's `TOUCH` alone, a row that needs the
+  middle button counted as one a finger can take.
+- **Bears on:** new. A profile could name a role that the app maps to its own fact.
