@@ -18,6 +18,7 @@ import { coverageText, type Coverage, traceCoverage } from "./uxmodel_trace_cove
 import { RESULTS } from "./uxmodel_recorder_results";
 import { withdrawn as isWithdrawn } from "./uxmodel_recorder_session";
 import { readSchema, type Taken } from "./uxmodel_run";
+import { TRACES_HINT, viewResult } from "../../tests/support/views";
 
 // A run of a rule set in Node over the paint specs' traces, the recorder's sessions and the
 // snapshots of step 4.4, kept as a view that does not vary with timing, with a report beside the
@@ -372,6 +373,8 @@ export interface ViewRun {
   readonly evidence?: () => Evidence;
   /** The spec that writes the view, where it is not the desktop's trace run. */
   readonly spec?: string;
+  /** What a stale view's message says to run, where it is not the trace run. */
+  readonly hint?: string;
 }
 
 /** A schema read back, and every body of evidence of the app it describes. */
@@ -415,14 +418,10 @@ export function violatedOnDesktop(rules: (model: Model) => RuleSet): {
   return { model: schemaRead.model, lines: lines.sort() };
 }
 
-/** Holds a kept view to its file, or writes it under UPDATE_VIEWS=1. */
-export function holdView(file: string, text: string) {
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(file, text);
-  }
-  expect(text, `${file} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-    fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") : ""
-  );
+/** Holds a kept view to its file softly; a trace view's hint names the trace run. */
+export function holdView(file: string, text: string, hint = TRACES_HINT) {
+  const held = viewResult(file, text, hint);
+  expect.soft(held.fresh, held.message).toBe(held.committed);
 }
 
 /** Runs a rule set over every source, writes the report, and holds the view to its file. */
@@ -465,5 +464,5 @@ export function runView(run: ViewRun) {
       coverageText(schemaRead.model, coverage),
     ].join("\n")
   );
-  holdView(run.view, text);
+  holdView(run.view, text, run.hint);
 }

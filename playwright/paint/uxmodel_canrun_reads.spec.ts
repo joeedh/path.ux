@@ -3,6 +3,7 @@ import fs from "fs";
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { termsOf } from "../../scripts/uxmodel/predicate";
+import { viewResult } from "../../tests/support/views";
 import { expect, nextFrames, test } from "./app";
 import { CLOSED, openReader, STATES, takeStep, type ReaderWindow } from "./uxmodel_states";
 
@@ -179,10 +180,6 @@ test("what each closed canRun reads, against the terms its requires names", asyn
   }
   const text = lines.join("\n") + "\n";
 
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(VIEW, text);
-  }
-  expect(text, `${VIEW} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-    fs.readFileSync(VIEW, "utf8").replace(/\r\n/g, "\n")
-  );
+  const held = viewResult(VIEW, text);
+  expect.soft(held.fresh, held.message).toBe(held.committed);
 });

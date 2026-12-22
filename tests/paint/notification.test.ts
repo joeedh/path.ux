@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import {
@@ -18,6 +18,7 @@ import { PhoneMainBar } from "../../paint/editors/phone/main_bar";
 import { RasterLayer, VectorLayer } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
+import { viewResult } from "../support/views";
 
 // For each term of the paint app's model, one write of each kind, and whether a watcher on the
 // term heard it through path.ux's own watching (C9). The result is kept as a golden view; set
@@ -574,12 +575,7 @@ describe("change notification for each term of the model", () => {
     );
     expect(unchanged).toEqual([]);
 
-    const text = table(results);
-    if (process.env.UPDATE_VIEWS || !existsSync(VIEW)) {
-      writeFileSync(VIEW, text);
-    }
-    expect(text, `${VIEW} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-      readFileSync(VIEW, "utf8").replace(/\r\n/g, "\n")
-    );
+    const held = viewResult(VIEW, table(results));
+    expect.soft(held.fresh, held.message).toBe(held.committed);
   });
 });

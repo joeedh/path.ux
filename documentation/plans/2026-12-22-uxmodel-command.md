@@ -316,7 +316,14 @@ the command's own unit step, because vitest's file filters match by substring.
 
 ### Stage 1. One view helper, and LF views
 
-Status: todo
+Status: done.
+
+- `view` (snapshots, touch) and `holdView` stay as two-line wrappers over `viewResult`, so callers
+  did not change. `ViewRun` gained a `hint`; the touch sessions pass the default run's.
+- All seven use `expect.soft`. In the schema spec that lets the drivers run against a changed
+  schema, which reports more and depends on nothing in the view.
+- Checked: the gate specs pass; two edited views are both reported in one run; `UPDATE_VIEWS=1`
+  on the desktop specs and the notification test leaves `git status` clean.
 
 - Seven places hold a view to its file. Three are helpers (`view` in `uxmodel_snapshots.spec.ts`
   and `uxmodel_touch_view.ts`, `holdView` in `uxmodel_trace_view.ts`); four are inline
@@ -462,44 +469,28 @@ Status: todo
 
 ## Pressure test
 
-A fresh read on 2026-12-22 against the code, Playwright 1.63, vitest 4.1.11 and Node 24.22.
+A fresh read on 2026-12-22 against the code, Playwright 1.63, vitest 4.1.11 and Node 24.22. Each
+finding is folded into the sections above.
 
-- **The port probe missed `pnpm serv`**, which listens on `::1`; a default or `127.0.0.1` bind
-  succeeded while it held the port. Now a connect probe to both addresses.
-- **The port could be taken after the probe** and silently reused. `UXMODEL_OWN_PORT` now turns
-  reuse off.
-- **No paint spec writes `playwright/screenshots/`.** The restore is kept as a safety net, and
-  other dirtied files are listed.
-- **The paint-only build is enough** (grep, `exports` map). Unchanged.
-- **Playwright and vitest share no files** (checked). But `tests/uxmodelCommand/` would match
-  the `tests/uxmodel` filter, so the tests moved to `tests/buildtools/uxmodel/`; and each
-  Playwright step gets its own `--output`.
-- **Fresh copies from an earlier run** would be reported. Preflight empties the folder.
-- **Node's type stripping is narrower than assumed**: enums, type imports without `type`, and
-  extensionless imports fail (checked), and `node_modules` is not stripped. Added the limits,
-  `verbatimModuleSyntax`, `engines`, and the no-outside-imports rule.
-- **The root typecheck would fail** on `.ts` specifiers, and nothing formatted `buildtools/`.
-  Stage 3 wires the root tsconfig, ESLint globals and `format` globs.
-- **happy-dom replaces `fetch`.** `port.ts` uses `node:http`; the tests use the node environment.
-- **`git checkout --` does not rewrite clean files** (checked). The LF step deletes first and is
-  optional.
-- **`-u` rewrites inline snapshots in test source.** Every changed file there is now reported.
-- **Two views are outside the default run**: `paint.writes_unseen.txt` and
-  `paint.canrun_reads.txt`. Measured; new question 10.
-- **The seven copies differ** on a missing file, and the shared message was wrong for trace
-  views. The helper takes a hint and treats missing as stale.
-- **The reporters' JSON exists with two gaps**: Playwright's paths are `testDir`-relative, and
-  vitest's lines need `--includeTaskLocation`. Both handled.
-- **Rerun commands could hang an agent.** They pass `--reporter=list`, escape `-t`, and use
-  PowerShell syntax where that is the shell.
-- **A `globalSetup` guard fires for every Playwright run.** Moved to a paint fixture. The worry
-  about server order was unfounded: Playwright 1.63 starts the `webServer` before global setup.
-- **Ctrl-C and hard kills were underspecified.** Added § Ctrl-C and hard kills, child pids in the
-  lock, a lock age limit, and a port check after the run.
-- **Tests came last.** Each stage now brings its own.
-- **Smaller gaps, each now covered**: startup errors hidden in a log, agents' shell timeouts,
-  the schema spec failing early, `--only` with `--traces`, stale `spec-traces/schema.json`, and
-  gate views under recording.
+- The port probe missed `pnpm serv` on `::1`; now a connect probe to both addresses, and
+  `UXMODEL_OWN_PORT` stops a port taken after the probe from being reused.
+- No paint spec writes `playwright/screenshots/`; the restore stays as a safety net.
+- The paint-only build is enough. Playwright and vitest share no files, but
+  `tests/uxmodelCommand/` would match the unit filter, so the tests live in
+  `tests/buildtools/uxmodel/`, and each Playwright step gets its own `--output`.
+- Fresh copies from an earlier run would be reported, so preflight empties the folder.
+- Node's type stripping is narrower than assumed (enums, untyped type imports, extensionless
+  imports, nothing under `node_modules`); hence the limits, `verbatimModuleSyntax`, `engines` and
+  the no-outside-imports rule. The root typecheck needed `allowImportingTsExtensions`.
+- happy-dom replaces `fetch`, so `port.ts` uses `node:http`.
+- `git checkout --` does not rewrite clean files, so the LF step deletes first.
+- `-u` rewrites inline snapshots in test source; every changed file there is reported.
+- `paint.writes_unseen.txt` and `paint.canrun_reads.txt` were outside the default run (question 10).
+- The seven view copies differed on a missing file; the helper treats missing as stale.
+- Playwright's JSON paths are `testDir`-relative and vitest's lines need `--includeTaskLocation`.
+- Rerun commands pass `--reporter=list`, escape `-t`, and use the current shell's syntax.
+- A `globalSetup` guard fires for every Playwright run, so the guard is a paint fixture.
+- Ctrl-C and hard kills were underspecified; § Ctrl-C and hard kills covers them.
 
 ## Questions for the owner
 

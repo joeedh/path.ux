@@ -1,9 +1,9 @@
-import fs from "fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { type SideTables } from "../../scripts/uxadapter/side";
 import { type Finding } from "../../scripts/uxmodel/check_frame";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
+import { viewResult } from "../../tests/support/views";
 import { PLAYWRIGHT_HOST } from "../location";
 import { screenPasses } from "./app";
 import { type TouchSide } from "./uxmodel_rules_touch_custom";
@@ -36,14 +36,10 @@ export async function openPhoneReader(page: Page) {
   await screenPasses(page, 3);
 }
 
-/** Writes a committed view under UPDATE_VIEWS=1, and otherwise holds the text against it. */
+/** Holds a committed view to its file softly, so every stale view of the run is reported. */
 export function view(file: string, text: string) {
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(file, text);
-  }
-  expect(text, `${file} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-    fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") : ""
-  );
+  const held = viewResult(file, text);
+  expect.soft(held.fresh, held.message).toBe(held.committed);
 }
 
 /** Skips a spec written for the touch shell on every project but the phone's. */

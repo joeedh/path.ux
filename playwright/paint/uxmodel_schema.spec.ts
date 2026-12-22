@@ -7,6 +7,7 @@ import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { predText } from "../../scripts/uxmodel/predicate";
 import { UNDO_STACK } from "../../paint/ops/written";
+import { viewResult } from "../../tests/support/views";
 import { PLAYWRIGHT_HOST } from "../location";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import {
@@ -572,12 +573,10 @@ test("the paint app's UX model holds what the app shows and its source says", as
   expect(model.problems).toEqual([]);
   expect(saved.problems).toEqual([]);
 
-  // the text view is committed; UPDATE_VIEWS=1 rewrites it after a change to the app
-  const text = schemaText(model);
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(VIEW_FILE, text);
-  }
-  expect(text).toBe(fs.readFileSync(VIEW_FILE, "utf8").replace(/\r\n/g, "\n"));
+  // the text view is committed; UPDATE_VIEWS=1 rewrites it after a change to the app. Soft, so
+  // the drivers below still run and report against a changed schema
+  const held = viewResult(VIEW_FILE, schemaText(model));
+  expect.soft(held.fresh, held.message).toBe(held.committed);
 
   // one real input on every control that writes changes some term, and only terms it writes
   await openReader(page);

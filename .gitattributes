@@ -1,2 +1,4 @@
-# Emitted model views are compared byte for byte by a test, so they keep LF on every platform.
+# Emitted model views, the mock apps' and paint's, are compared with a fresh copy by tests and by
+# pnpm run uxmodel, so they keep LF on every platform and a regeneration never rewrites line endings.
 tests/uxmodel/views/*.txt text eol=lf
+tests/uxadapter/views/*.txt text eol=lf

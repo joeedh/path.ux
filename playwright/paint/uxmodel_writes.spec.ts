@@ -1,8 +1,8 @@
-import fs from "fs";
 import { type Page } from "@playwright/test";
 
 import { schemaFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
+import { TRACES_HINT, viewResult } from "../../tests/support/views";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import { pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
 import { openReader, STATES, takeStep, type ReaderWindow, type Step } from "./uxmodel_states";
@@ -257,10 +257,6 @@ test("each command changes only what it declares it writes, in every driven stat
     }
   }
   const text = lines.join("\n") + "\n";
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(VIEW, text);
-  }
-  expect(text, `${VIEW} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-    fs.readFileSync(VIEW, "utf8").replace(/\r\n/g, "\n")
-  );
+  const held = viewResult(VIEW, text, TRACES_HINT);
+  expect.soft(held.fresh, held.message).toBe(held.committed);
 });

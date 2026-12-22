@@ -9,6 +9,7 @@ import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { DESKTOP } from "../../scripts/uxmodel/machine";
 import { nodeId, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { and, eq, nonEmpty } from "../../scripts/uxmodel/predicate";
+import { viewResult } from "../../tests/support/views";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import {
   canvasInstance,
@@ -98,14 +99,10 @@ function pasteRowDisabled(page: Page) {
   });
 }
 
-/** Writes a committed view under UPDATE_VIEWS=1, and otherwise holds the text against it. */
+/** Holds a committed view to its file softly, so every stale view of the run is reported. */
 function view(file: string, text: string) {
-  if (process.env.UPDATE_VIEWS) {
-    fs.writeFileSync(file, text);
-  }
-  expect(text, `${file} is stale; rerun with UPDATE_VIEWS=1`).toBe(
-    fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n")
-  );
+  const held = viewResult(file, text);
+  expect.soft(held.fresh, held.message).toBe(held.committed);
 }
 
 /** Opens the Properties editor's Document page, paint/editors/properties/properties_editor.ts:52-56. */

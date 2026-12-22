@@ -4,6 +4,7 @@ import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { type SideTables } from "../../scripts/uxadapter/side";
+import { UPDATE_HINT } from "../../tests/support/views";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import { touchScreen } from "./gestures";
 import { MOBILE_PROJECT } from "./spec_traces";
@@ -149,6 +150,7 @@ test("touch sessions: scrolls, gestures and lost fingers, under the touch rules"
     view    : VIEW,
     report  : REPORT,
     spec    : "playwright/paint/uxmodel_touch_sessions.spec.ts",
+    hint    : UPDATE_HINT,
     evidence: () => {
       const schemaRead = readSchema(schema);
       waiveTouch(schemaRead.model);
