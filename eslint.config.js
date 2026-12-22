@@ -30,7 +30,6 @@ export default defineConfig([
     // Declaration output of emitTypes, which the flat config would otherwise walk.
     "types/**",
     ".tmp-types/**",
-    ".tmp-types-example/**",
     // Deliberately-wrong data paths that validDatapathRule.test.ts lints itself.
     "tests/fixtures/valid-datapath/**",
     // the paint app's screenshots and scratch scripts, which git ignores too
@@ -138,7 +137,6 @@ export default defineConfig([
       "serv_simple.js",
       "servers/**/*.js",
       "simple_example/**/*.js",
-      "example/*.cjs",
       "paint/*.cjs",
     ],
     languageOptions: { globals: globals.node },

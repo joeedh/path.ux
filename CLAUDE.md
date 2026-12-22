@@ -56,8 +56,8 @@ This project uses pnpm as its package manager. Use `pnpm` (and `pnpm run …`)
 rather than `npm`.
 
 ```bash
-pnpm run build             # esbuild → dist/pathux.js, example/dist/app.js
-pnpm run typecheck         # two passes: the library, then example/
+pnpm run build             # esbuild → dist/pathux.js, paint/dist/app.js
+pnpm run typecheck         # two passes: the library, then paint/
 pnpm run test              # vitest
 pnpm run format            # prettier --write
 pnpm run format:check      # prettier --check
@@ -68,7 +68,8 @@ pnpm run lint              # pnpm run lint:eslint && pnpm run lint:prose
 pnpm run lint:check        # pnpm run lint:eslint:check && pnpm run lint:prose
 ```
 
-`format` and `format:check` cover `{scripts,example}/**/*.{ts,js}` plus the markdown in
+`format` and `format:check` cover `{scripts,paint}/**/*.{ts,js}`, `tests/support/` and
+`playwright/host/` plus the markdown in
 `documentation/`, `specs/` and the repo root — so a doc is formatted like any other file.
 `pnpm run markdown-toc` hands its files back to prettier at the end, since `markdown-toc`
 writes `*` bullets and prettier writes `-`; run either one and the tree stays clean.
@@ -77,9 +78,9 @@ Use `tsgo` to typecheck instead of `tsc`, e.g.
 `pnpm exec tsgo --noEmit`.
 
 That bare command is only the **first half** of `pnpm run typecheck`, which also runs
-`tsgo --noEmit -p example/tsconfig.json`. `example/` imports the library the way a
-consumer does, so it is the only thing that type-checks the public surface — run the
-full script before calling a change green.
+`tsgo --noEmit -p paint/tsconfig.json`. paint imports only `path.ux` and
+`path.ux/uxadapter`, the way a consumer does, so it is the only thing that type-checks the
+public surface — run the full script before calling a change green.
 
 Run `pnpm run test:tracked` before committing a change to `scripts/path-controller/toolsys/`,
 to `scripts/path-controller/controller/pathwatch.ts`, or to widget code that runs tools. It runs

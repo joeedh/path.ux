@@ -2,7 +2,6 @@
 
 An HTML5 UI library with Blender-RNA-style data binding.
 
-- [Demo](https://joeedh.github.io/path.ux/example/index.html)
 - [Documentation](https://joeedh.github.io/path.ux/docs/index.html)
 - [Documentation source](documentation/index.md)
 
@@ -37,7 +36,7 @@ node serv.js
 # Checks
 
 ```bash
-pnpm run typecheck   # the library, then example/
+pnpm run typecheck   # the library, then paint/
 pnpm run test        # vitest
 pnpm run lint        # eslint + the comment prose linter
 pnpm run format      # prettier

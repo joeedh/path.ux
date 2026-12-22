@@ -1,6 +1,6 @@
 # paint
 
-A paint application built on path.ux. It is written from scratch, and the owner expects it to replace the `example/` app in time.
+A paint application built on path.ux. It is written from scratch, and it replaced the `example/` app on 2026-12-21.
 
 The root `CLAUDE.md` applies here as well. This file adds to it, and wins where the two disagree.
 
@@ -11,9 +11,7 @@ The root `CLAUDE.md` applies here as well. This file adds to it, and wins where 
 
 ## What not to read
 
-- `example/` and `simple_example/`. The app must not inherit their habits.
-  - The root `CLAUDE.md` points at `example/theme.ts` and `example/core/app.ts` as working examples. Those pointers do not apply here. Use documentation/theming.md and the library source.
-  - Running the `example/` build and typecheck is fine.
+- `simple_example/`. The app must not inherit its habits.
 
 While the desktop app was written, this list also held `scripts/uxmodel/`, `tests/uxmodel/`, `documentation/research/` and the UX model plans, so that the app was built without sight of the model that would later describe it. The owner ended that on 2026-12-05, when [stage 4](../documentation/plans/2026-12-05-paint-app-stage-4.md) began: whoever works on the app from then on reads the model.
 
@@ -25,7 +23,7 @@ pnpm nwjs --port=9333                        # run in NW.js with CDP on that por
 pnpm electron --port=9333                    # run in Electron
 pnpm cdp --port=9333 eval "document.title"   # drive the running app
 pnpm serv 5050                               # then open /paint/index.html
-pnpm run typecheck                           # the library, example/ and paint/
+pnpm run typecheck                           # the library and paint/
 pnpm exec vitest run tests/paint             # the app's unit tests alone
 pnpm run test                                # every unit test
 pnpm exec playwright test playwright/paint   # the app's browser tests

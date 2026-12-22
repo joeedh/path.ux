@@ -19,7 +19,6 @@ node_modules/
 /playwright/.auth/
 .playwright-mcp
 .turbo
-dist/example
 dist/paint
 paint/dist/
 playwright/host/dist/
@@ -31,5 +30,3 @@ playwright/paint/spec-traces/
 # build regenerates it and nothing reads a committed copy.
 types/
 .tmp-types/
-.tmp-types-example/
-example/myicon2.png

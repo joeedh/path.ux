@@ -20,7 +20,6 @@ let onEndPlugin = {
 // plus the reader a test calls) goes straight to the git-ignored paint/dist and so
 // stays out of the package, which ships all of dist
 const apps = [
-  { name: "example", entry: "example/core/app.ts", out: "app" },
   { name: "paint", entry: "paint/app.ts", out: "app" },
   { name: "paint", entry: "paint/uxmodel/page.ts", out: "uxmodel", outdir: "paint/dist" },
   // the Playwright test host, for opening by hand; its specs bundle it themselves

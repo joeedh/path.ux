@@ -183,7 +183,13 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 5: delete `example/`
 
-- **Status:** todo
+- **Status:** done, in "Delete example/". Stage 4 landed as 0d5165b7.
+  - The full Playwright run lists 931 tests in 76 files, as at baseline. Test by test, two changed, both to passing: theme_vars' first test (Q4) and paint/canvas_in_use.spec.ts's load-flake test.
+  - The five UX model specs pass, and tests/uxadapter/views/ has no diff.
+  - dist/pathux.js and dist/pathux.meta.json are byte-identical to the stage 0 build.
+  - The lockfile lost only the `example` importer and pngjs and pngjs-nozlib.
+  - Q8: assets/iconsheet.svg; the nine PNGs deleted; `render-icons` runs buildtools/render_icons.sh, which renders assets/ from the repo root. It was not run, since it needs Inkscape.
+  - `git grep -n "example/"` outside the historical records prints only `simple_example/`, two `evil.example` URLs, todos.md, and the notes of stage 4, jsx-plan.md and multiline-tab-bars.md.
 - `git rm -r example/`. This removes the tracked example/dist/app.js and its map too. Delete the untracked example/node_modules and dist/example/ by hand.
 - Remove example's entry from buildtools/esbuild.mjs and its pass from the `typecheck` script. Change the format globs from `{scripts,example,paint}` to `{scripts,paint}`, keeping the globs stages 1 and 2 added.
 - Remove `example/*.cjs` and `.tmp-types-example/**` from eslint.config.js.
