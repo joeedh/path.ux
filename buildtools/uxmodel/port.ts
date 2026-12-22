@@ -93,11 +93,13 @@ export function httpGet(
  */
 export async function servesCheckout(root: string, runDir: string, port: number): Promise<boolean> {
   const token = crypto.randomBytes(16).toString("hex");
-  const file = path.join(root, runDir, "server-id.txt");
+  // a file per call, since the paint specs' workers check at once
+  const name = `server-id-${token}.txt`;
+  const file = path.join(root, runDir, name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, token);
   try {
-    const got = await httpGet(port, `/${runDir}/server-id.txt`);
+    const got = await httpGet(port, `/${runDir}/${name}`);
     return got !== null && got.status === 200 && got.body.trim() === token;
   } finally {
     fs.rmSync(file, { force: true });

@@ -81,7 +81,7 @@ describe("servesCheckout", () => {
       body  : fs.readFileSync(path.join(root, url), "utf8"),
     }));
     expect(await servesCheckout(root, RUN_DIR, port)).toBe(true);
-    expect(fs.existsSync(path.join(root, RUN_DIR, "server-id.txt"))).toBe(false);
+    expect(fs.readdirSync(path.join(root, RUN_DIR))).toEqual([]);
   });
 
   test("a wrong token is another checkout", async () => {

@@ -1,6 +1,7 @@
 import { test as base, type Page } from "@playwright/test";
 
 import { PAINT_PAGE } from "../location";
+import { foreignServer, staleBuild } from "./build_guard";
 import { beginTest, endTest, gotoApp } from "./spec_traces";
 
 // helpers the paint app's specs share: the test fixture, opening the app, frames, document
@@ -9,10 +10,20 @@ import { beginTest, endTest, gotoApp } from "./spec_traces";
 export { expect } from "@playwright/test";
 
 /**
- * The paint specs' `test`. With UXMODEL_RECORD_SPECS=1 each test's own page is recorded, as
- * playwright/paint/spec_traces.ts says; otherwise it is Playwright's own.
+ * The paint specs' `test`. Each worker first checks that the bundles are newer than the source
+ * and that the server is this checkout's; with UXMODEL_RECORD_SPECS=1 each test's page is recorded.
  */
-export const test = base.extend<{ specTrace: void }>({
+export const test = base.extend<{ specTrace: void }, { paintGuard: void }>({
+  paintGuard: [
+    // Playwright reads a fixture's dependencies from its destructured first argument
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use) => {
+      const why = staleBuild() ?? (await foreignServer());
+      if (why) throw new Error(why);
+      await use();
+    },
+    { scope: "worker", auto: true },
+  ],
   specTrace: [
     async ({ page }, use, info) => {
       beginTest(page, info);

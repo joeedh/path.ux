@@ -175,7 +175,7 @@ all passing on a clean tree.
     Playwright's start, Playwright fails with "port already used" instead of reusing it.
   - Playwright starts and stops `pnpm serv` itself, as today.
 - **A busy `--port`.** The command writes a random token to
-  `paint/artifacts/uxmodel/run/server-id.txt` and fetches it through the port. `serv.js` serves
+  `paint/artifacts/uxmodel/run/server-id-<token>.txt` and fetches it through the port. `serv.js` serves
   any file under its checkout root, so only this checkout's server answers with the token. On a
   match the run goes ahead without `UXMODEL_OWN_PORT`; otherwise it exits 3 with "port N is
   served by another checkout or program; pass a different --port or leave it out".
@@ -470,7 +470,14 @@ Status: done, except the timed run.
 
 ### Stage 7. A guard for hand-typed spec runs
 
-Status: todo
+Status: done.
+
+- The guard is a worker fixture in `playwright/paint/app.ts`, with the checks in
+  `playwright/paint/build_guard.ts`. The identity check writes a token file per call, since the
+  workers check at once.
+- Checked: a touched `paint/core/theme.ts` failed the claims spec with "paint/dist is older than
+  the source"; a server answering 404 on 5056 failed it naming the port; a richtext spec passed
+  (9) with paint's build stale; the default run passed in 5 m 33 s with the guard in every worker.
 
 - A worker-scoped automatic fixture in `playwright/paint/app.ts`, which 59 of the 62 paint specs
   import. A `globalSetup` would also fire for the richtext and gallery specs. The other three
