@@ -6,7 +6,10 @@ paint app (`paint/`) uses all of it, so the examples come from there.
 
 - The language and the checker live in `scripts/uxmodel/`.
 - The adapter that reads a running app into a model lives in `scripts/uxadapter/`, imported as
-  `path.ux/uxadapter`. The `pathux` barrel does not export either of them.
+  `path.ux/uxadapter`. That entry also re-exports a few pieces of the language (`schemaFromJSON`,
+  `Selection`, `Mode`, `and`, `or`, `not`).
+- The checker itself has no package entry. Code outside path.ux reaches `scripts/uxmodel/` through
+  the package's `./*` catch-all export, by file. The `pathux` barrel exports neither directory.
 - [The UX model adapter](../uxadapter.md) covers in detail what the adapter reads and what it cannot
   read. [The UX model recorder](../uxrecorder.md) covers recording traces. This guide links to both
   rather than repeating them.
@@ -58,10 +61,13 @@ What it is not:
 
 ## How the pieces fit
 
-1. The app runs in a page that also loads a reader (paint: `paint/uxmodel/index.html`, built into
-   `paint/dist/uxmodel.js`).
+1. The app runs in a page that also loads a reader. In paint the reader's entry is
+   `paint/uxmodel/page.ts`, which `pnpm run build` bundles into `paint/dist/uxmodel.js`, and
+   `paint/uxmodel/index.html` is the page that loads it.
 2. The reader calls `readApp` from `path.ux/uxadapter` with a list of states to drive the app
-   through and the app's hand declarations. It returns the model's JSON form, the schema.
+   through and the app's hand declarations. It returns `{ schema, side, problems }`: `schema` is
+   the model's JSON form, `side` holds what the model has no field for, and `problems` lists the
+   model's own faults.
 3. A Playwright spec takes snapshots in many states with `readSnapshot`, and can record traces with
    the `Recorder`.
 4. Node code reads the JSON back with `schemaFromJSON`, `snapshotFromJSON` and `traceFromJSON`,

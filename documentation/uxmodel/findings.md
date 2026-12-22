@@ -31,8 +31,11 @@ Each finding (`Finding` in `check_frame.ts`) has a rule id, a status, a tier, a 
 message. `reportText` prints them grouped by status, violations first:
 
 ```text
-  [static] house.machines-sound: list.drag: dragging: the machine holds the input in dragging with no desktop event that restores what it changed (given handler-writes:list.drag.drag.preview, command-writes:notes.move)
+  [static] house.machines-sound: list.drag: dragging: the machine holds the input in dragging with no desktop event that restores what it changed (given handler-writes:list.drag.drag.preview, handler-writes:list.drag.drag.drop)
 ```
+
+The line reads: the rule `house.machines-sound`, the subject `list.drag: dragging` (a machine and
+one of its states), what is wrong, and the claims the result rests on.
 
 ### Statuses
 
@@ -75,7 +78,8 @@ not settled when the state after it was read.
 ## Finding codes
 
 The id of a house rule or an app rule is the one written in the rule set (`house.*`, `paint.*`,
-`touch.*`, `Selection.*`). The checker adds its own ids for evidence and for the model.
+`touch.*`). A protocol's rules carry the scope of the claim, as `Selection.items-exist@paint_canvas`
+does. The checker adds its own ids for evidence and for the model.
 
 ### From the checker
 
@@ -113,19 +117,44 @@ The id of a house rule or an app rule is the one written in the rule set (`house
 | `house.valid-state`                             | a value in a snapshot does not fit its declared type                                            | fix the term's type or `none`, or the code writing the value                                   |
 | `house.controls-follow-commands`                | a control is drawn enabled while its command refuses, or disabled while it may run              | have the control ask `canRun`, as menu rows do                                                 |
 
-For `house.machines-sound`, a drag with no way back:
+For `house.machines-sound`, a drag with no way back, added to the notes model from
+[the language page](language.md#a-model-by-hand-end-to-end). `machine` and `row` come from
+`scripts/uxmodel/machine.ts`:
+
+```ts
+model.addMachine(
+  machine(
+    "list.drag",
+    "idle",
+    [
+      row("idle", "press", "dragging"),
+      row("dragging", "move", "dragging", { does: "drag.preview" }),
+      row("dragging", "release", "idle", { does: "drag.drop" }),
+    ],
+    undefined,
+    { "drag.preview": [notes], "drag.drop": [notes] }
+  )
+);
+model.addNode({ scope: "list", key: "surface:view", roles: ["surface"] });
+model.setSurface({
+  node       : "list/surface:view",
+  scope      : "list",
+  machines   : ["list.drag"],
+  rawHandlers: 0,
+});
+```
 
 ```text
 violated (1)
-  [static] house.machines-sound: list.drag: dragging: the machine holds the input in dragging with no desktop event that restores what it changed
+  [static] house.machines-sound: list.drag: dragging: the machine holds the input in dragging with no desktop event that restores what it changed (given handler-writes:list.drag.drag.preview, handler-writes:list.drag.drag.drop)
 ```
 
 Adding `row("dragging", "cancel", "idle", { does: "drag.restore", restores: true })` and the same
-row on `key:Escape`, with `drag.restore` in the machine's `writes`, turns it into:
+row on `key:Escape`, with `"drag.restore": [notes]` in the machine's `writes`, turns it into:
 
 ```text
-proved (3)
-  [static] house.machines-sound: list.drag: 5 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events
+proved (1)
+  [static] house.machines-sound: list.drag: 5 rows: none is dead, every state is reachable and can return, and every held state can be cancelled with desktop events (given handler-writes:list.drag.drag.preview, handler-writes:list.drag.drag.drop, handler-writes:list.drag.drag.restore)
 ```
 
 ### Library trace rules
@@ -154,14 +183,15 @@ accept may still fail it. The touch rules (`touch.target-spacing`, `touch.help-e
 Most unverified results are expected and say exactly what was missing:
 
 - `never compared with app.undo(): the snapshot does not show the control`: a menu row in a closed
-  menu. The snapshots spec opens each menu once; the other snapshots cannot see the rows.
+  menu. The snapshots spec opens the menus only in its last snapshots (s38 to s52), so the
+  earlier ones cannot see the rows.
 - `a rule over recorded inputs is tested only when a trace is supplied`: a trace rule in a run with
   no trace.
 - `declared types are tested against values only when a snapshot is supplied`.
 - `an invariant is an assumption until a snapshot or a trace tests it`.
 - `declares no size`: a node the snapshots never measured.
-- `not compared, because input n ... had not settled`: the app was still working when the state was
-  read.
+- `... was not compared, because ...`, naming an input that had not settled: the app was still
+  working when the state was read.
 
 Act on an unverified result when it covers something you meant to test. When a rule reports
 `unverified` for every subject, it has checked none of them. When it reports nothing for a control

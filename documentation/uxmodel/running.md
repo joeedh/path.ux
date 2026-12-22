@@ -60,8 +60,8 @@ minutes together, and the three Mobile Chrome specs about five.
 
 Other `uxmodel_*` specs hold single declarations to the app, and run with the rest of
 `playwright/paint`: `uxmodel_writes.spec.ts` (each command changes only what it declares,
-`paint.writes_unseen.txt`), `uxmodel_requires.spec.ts` (each `requires` against `canRun` in 23
-states), `uxmodel_claims.spec.ts`, `uxmodel_presence.spec.ts`, `uxmodel_canrun_reads.spec.ts`
+`paint.writes_unseen.txt`), `uxmodel_requires.spec.ts` (each `requires` against `canRun` in the 25
+states of `uxmodel_states.ts`), `uxmodel_claims.spec.ts`, `uxmodel_presence.spec.ts`, `uxmodel_canrun_reads.spec.ts`
 (`paint.canrun_reads.txt`), and the recorder specs.
 
 `tests/paint/notification.test.ts` (vitest) reads `paint.schema.txt`, so a schema change needs it
@@ -90,13 +90,36 @@ UXMODEL_TRACE_RUN=1 pnpm exec playwright test playwright/paint/uxmodel_trace_run
 
 ## In Node, without Playwright
 
-`playwright/paint/uxmodel_run.ts` shows the shape of a run on saved JSON:
+The specs leave JSON behind that a Node script can check again:
+
+- The snapshots spec writes `schema.json` and one `s01.json` to `s52.json` per snapshot into
+  `UXMODEL_SNAPSHOTS` (default `paint/artifacts/uxmodel/snapshots/`). Each snapshot file is
+  `{ name, read }`, and `read.snapshot` is the snapshot's JSON form.
+- The schema spec writes the reader's whole output, `{ schema, side, problems }`, to
+  `paint/artifacts/uxmodel/paint.schema.json`, and a copy to `UXMODEL_SCHEMA_COPY=<file>` when it
+  is set. Pass its `schema` field to `schemaFromJSON`.
+
+This is the run `playwright/paint/uxmodel_run.ts` does, on one saved snapshot (imports relative to
+a file in `tests/`):
 
 ```ts
+import fs from "node:fs";
+import { check, reportText, rulesFor } from "../scripts/uxmodel/check";
+import { schemaFromJSON, snapshotFromJSON, type SchemaJSON } from "../scripts/uxmodel/json";
+import { Selection } from "../scripts/uxmodel/library";
+import { DESKTOP } from "../scripts/uxmodel/machine";
+import { houseRules } from "../scripts/uxmodel/mockapps/house_rules";
+import { type SnapshotRead } from "../scripts/uxadapter/snapshot";
+import { waiveRoutes } from "../playwright/paint/uxmodel_rules";
+
+const dir = "paint/artifacts/uxmodel/snapshots";
+const schema = JSON.parse(fs.readFileSync(`${dir}/schema.json`, "utf8")) as SchemaJSON;
+const taken = JSON.parse(fs.readFileSync(`${dir}/s01.json`, "utf8")) as { read: SnapshotRead };
+
 const read = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
 waiveRoutes(read.model);
 const rules = { ...rulesFor(read.model, "paint", houseRules), profile: DESKTOP };
-const snapshot = snapshotFromJSON(snapshotJSON, read);
+const snapshot = snapshotFromJSON(taken.read.snapshot, read);
 const findings = check(read.model, rules, { snapshot });
 console.log(reportText(findings));
 ```
@@ -109,10 +132,6 @@ console.log(reportText(findings));
 - `guarantees`: the guarantees written as code. One that is not supplied is reported as
   unverified.
 
-`UXMODEL_SCHEMA_COPY=<file>` makes the schema spec
-write a copy of the JSON for such a run, and `UXMODEL_SNAPSHOTS=<dir>` names where the snapshots
-spec writes them (default `paint/artifacts/uxmodel/snapshots/`).
-
 ## The mock apps
 
 `scripts/uxmodel/mockapps/` holds small apps (`notes.ts`, `diagram.ts` and its split and touch
@@ -123,7 +142,9 @@ with `pnpm exec vitest run tests/uxmodel -u`, then read the diff.
 ## Saved views
 
 A view is the text form of a result, committed under `tests/uxadapter/views/`. A spec writes the
-result, compares it with the file, and fails with `<file> is stale; rerun with UPDATE_VIEWS=1`.
+result, compares it with the file, and fails when they differ. Most say
+`<file> is stale; rerun with UPDATE_VIEWS=1`; the schema spec fails on the bare comparison. The
+comparison ignores CRLF in the committed file.
 
 - `paint.findings.txt` lists each finding once as `status | rule | subject | message | given | in`,
   where `in` names the snapshots it came from (`s01` to `s52`, listed in the header) or `all`.
@@ -137,8 +158,8 @@ When a view goes stale:
 2. For each changed line, say whether you meant it. A new `violated` line is a finding to fix. A
    finding that went from `proved` to `unverified`, or vanished, may mean a rule stopped checking
    something.
-3. If a view differs only in line endings, restore it with `git checkout --`. The specs write LF,
-   and a checkout with `core.autocrlf` set holds the views as CRLF.
+3. If a view differs only in line endings, restore it with `git checkout --`. `UPDATE_VIEWS=1`
+   writes LF, and a checkout with `core.autocrlf` set holds the views as CRLF.
 4. Commit the view with the change that caused it, and say in the commit message why it changed.
 
 The touch, trace and review views regenerate with the same variable on their own specs, the

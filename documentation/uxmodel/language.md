@@ -9,7 +9,8 @@ declarations. The direct form is still the clearest way to learn what each piece
 mock apps and unit tests use it.
 
 The text form shown after each example is what `schemaText(model)` (`scripts/uxmodel/emit.ts`)
-prints, and what `tests/uxadapter/views/paint.schema.txt` holds for paint.
+prints, and what `tests/uxadapter/views/paint.schema.txt` holds for paint. Paths such as
+`predicate.ts` and `types.ts` below are in `scripts/uxmodel/`.
 
 ## Contents
 
@@ -132,7 +133,8 @@ disagrees with its node (the node runs a different command, or lives in another 
   stands for a handler that acts on the key in code of its own. An `inert` binding takes the key
   and runs nothing, so the browser does not act on it.
 - A **key chain** gives the order in which one editor's keymaps are tried. `keyFallbacks` records
-  the screen keymap tried after every chain.
+  the screen keymap tried after every chain, and whether a key nothing matched is offered to the
+  other editors' chains.
 
 ```text
 keymap toolmode.shape when tools.mode = SHAPE
@@ -157,9 +159,11 @@ keyboard.
 - A **surface** is the node that takes pointer input, with the machines that may claim it in
   order, and a count of the raw handlers on it that no machine describes.
 
+Paint's painting machine, with its panning rows and its refusal rows left out:
+
 ```text
 machine canvas.paint starts idle when tools.mode = PAINT
-  idle --press--> stroking [pointer.button = left and ...]: run paint.stroke
+  idle --press--> stroking [pointer.blocked = false and pointer.button = left and ...]: run paint.stroke
   stroking --move--> stroking: stroke.dab
   stroking --release--> idle: stroke.finish
   stroking --cancel--> idle: stroke.restore (restores)
@@ -174,7 +178,8 @@ to commands. Claiming it adds its rules. The library has two:
 
 - `Selection`: binds `items`, and optionally `active` and `all`. It requires `selectAll` and
   `selectNone` to be reachable by hotkey, menu or button, and adds the invariants
-  `Selection.active-is-selected` and `Selection.items-exist`.
+  `Selection.active-is-selected@<scope>` (when `active` is bound) and
+  `Selection.items-exist@<scope>` (when `all` is bound).
 - `Mode`: binds a mode term and a slot, and adds `Mode.slot-restored.<value>` trace rules.
 
 Paint claims `Selection` in the canvas and in Layers, and says in `notClaimed` why it claims
@@ -264,7 +269,8 @@ profiles })`. See [Exempting a finding](findings.md#exempting-a-finding).
 ## A model by hand, end to end
 
 This is the smallest useful run, written the way the unit tests in `tests/uxmodel/` write theirs.
-It was run for this guide; the output below is what it printed.
+The imports are relative to a file in `tests/uxmodel/`. It was run for this guide, and the output
+below is what it printed.
 
 ```ts
 import { check, reportText } from "../../scripts/uxmodel/check";

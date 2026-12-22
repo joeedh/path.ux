@@ -10,7 +10,32 @@ hand in a `Declarations` object (`scripts/uxadapter/types.ts`), and the adapter 
 against every state it drives. A name that does not exist fails the read.
 
 [The adapter's own page](../uxadapter.md) has the full list and a table of what each declaration is
-checked against. Paint keeps its declarations in `paint/uxmodel/`:
+checked against.
+
+## Wiring the reader
+
+The declarations go to `readApp` with the states to drive the app through. Each state has a
+`name` and an `enter(ctx)`, and each `enter` starts from where the one before it left the app.
+Paint's call, in `paint/uxmodel/read.ts`:
+
+```ts
+const out = await readApp(ctx as PaintAdapterContext, {
+  states      : touch ? (phoneStates as unknown as typeof paintStates) : paintStates,
+  declare     : paintDeclarationsFor(touch),
+  excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
+  stateExtras : canvasViews,
+});
+```
+
+- `ctx` needs `api` (the app's `DataAPI`) and `screen` (`AdapterContext` in
+  `scripts/uxadapter/read_app.ts`).
+- Driving the states changes the app, so a page that reads the model reloads before it tests
+  anything else.
+- A declaration that names something missing fails the read with an error that names it.
+
+## Paint's declarations
+
+Paint keeps its declarations in `paint/uxmodel/`:
 
 | File                                   | What it holds                                                                    |
 | -------------------------------------- | -------------------------------------------------------------------------------- |
@@ -24,13 +49,14 @@ checked against. Paint keeps its declarations in `paint/uxmodel/`:
 | `touch_measure.ts`                     | positions, cover and clipping that the touch rules measure beside the model      |
 | `unchanged.ts`                         | a fingerprint of app state, so a spec can show that a read left it as it was     |
 
-The declarations that matter most, with paint's examples:
+The declarations that matter most, with the field of `Declarations` each goes in and paint's
+examples:
 
-- **Kinds**, with the lists their members live in and the struct each stands for:
+- **Kinds** (`kinds`), with the lists their members live in and the struct each stands for:
   `{ name: "Layer", lists: ["doc.layers"], struct: "paint.Layer" }`.
-- **Id terms** the data API holds as plain integers:
+- **Id terms** (`terms`) the data API holds as plain integers:
   `{ path: "doc.activeLayer", kind: "Layer", shape: "ref", none: -1, why: "..." }`.
-- **Availability**, beside each op's `canRun`. Paint puts a static `availability` table on each
+- **Availability** (`availability`), beside each op's `canRun`. Paint puts a static `availability` table on each
   op class in `paint/ops/` and gathers them in `declarations.ts`:
 
   ```ts
@@ -45,8 +71,8 @@ The declarations that matter most, with paint's examples:
   Where no precondition can be written, `opaque` says why, as `shape.paste()` does: it reads the
   system clipboard, which answers later.
 
-- **Presence conditions** for controls that some states do not build, with the terms they may
-  read limited by `conditionTerms`:
+- **Presence conditions** (`presenceConditions`) for controls that some states do not build,
+  with the terms they may read limited by `conditionTerms`:
 
   ```ts
   {
@@ -56,18 +82,19 @@ The declarations that matter most, with paint's examples:
   }
   ```
 
-- **Keymap conditions** for keymaps returned only in some states (`toolmode.shape` while
-  `tools.mode = SHAPE`), and `handlers` for keys an editor's `on_keydown` takes.
-- **Families** for rows built with raw listeners, with a CSS `selector` and the attribute that
-  holds the member id. **Undescribed** controls are the ones a family cannot describe, each with
-  its reason.
-- **Control writes** for a bound widget whose datapath does not name what it writes (the brush
-  list box writes `tools.activeBrush`).
-- **Invariants** that some code relies on with no test of its own, each checked in every driven
-  state and added to the model as a guarantee.
-- **Tool sorts** for each registered tool that no route names: `gesture`, `raw handler`,
+- **Keymap conditions** (`keymapConditions`) for keymaps returned only in some states
+  (`toolmode.shape` while `tools.mode = SHAPE`), and `handlers` for keys an editor's `on_keydown`
+  takes.
+- **Families** (`families`) for rows built with raw listeners, with a CSS `selector` and the
+  attribute that holds the member id (`memberAttribute`). **Undescribed** controls
+  (`undescribed`) are the ones a family cannot describe, each with its reason.
+- **Control writes** (`controlWrites`) for a bound widget whose datapath does not name what it
+  writes (the brush list box writes `tools.activeBrush`).
+- **Invariants** (`invariants`) that some code relies on with no test of its own, each checked in
+  every driven state and added to the model as a guarantee.
+- **Tool sorts** (`toolSorts`) for each registered tool that no route names: `gesture`, `raw handler`,
   `run by bound widgets` or `library only`, with the reason. An unsorted tool is an issue.
-- **Machines and surfaces**. Paint writes its gesture tables once (`PAINT_GESTURES` in
+- **Machines and surfaces** (`machines`, `surfaces`). Paint writes its gesture tables once (`PAINT_GESTURES` in
   `paint/toolmodes/paint_mode.ts`, `SHAPE_GESTURES` in `shape_mode.ts`) and the canvas runs by
   them; `machines.ts` turns the same tables into declarations. One table drives both, and
   `playwright/paint/gesture_tables.spec.ts` holds the tables to what the canvas does.
