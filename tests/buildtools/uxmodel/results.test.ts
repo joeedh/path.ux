@@ -68,7 +68,7 @@ describe("readVitest", () => {
         line     : 6,
         project  : null,
         title    : "a group a stale file snapshot",
-        error    : "Error: Snapshot `a group > a stale file snapshot 1` mismatched",
+        error    : "",
         staleView: true,
       },
     ]);

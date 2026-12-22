@@ -3,7 +3,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseArgs, USAGE, UsageError, type RunOptions } from "./args.ts";
-import { changedFiles, dirtyPaths, fileHashes, newlyDirty, restore, RESTORED } from "./git.ts";
+import {
+  changedFiles,
+  dirtyPaths,
+  fileHashes,
+  headCommit,
+  lineCounts,
+  newlyDirty,
+  restore,
+  RESTORED,
+} from "./git.ts";
 import { killCommand, Lock, LockHeld } from "./lock.ts";
 import { currentShell, planRun, planText, RUN_DIR, VIEWS_OUT } from "./plan.ts";
 import {
@@ -14,7 +23,9 @@ import {
   portFree,
   servesCheckout,
 } from "./port.ts";
-import { duration, runSteps, stopChildren, type StepRun } from "./run.ts";
+import { reportJSON, reportText, type RunResult } from "./report.ts";
+import { runSteps, stopChildren, type StepRun } from "./run.ts";
+import { staleViews } from "./views.ts";
 
 // pnpm run uxmodel: builds paint, runs the UX model checker's specs and unit tests, and reports
 // which views changed. documentation/uxmodel/running.md describes it
@@ -47,56 +58,98 @@ async function choosePort(named: number | null): Promise<{ port: number; ownPort
 let interrupts = 0;
 const say = (line: string) => console.log(`uxmodel: ${line}`);
 
-/** Runs the plan under the lock, then restores, and returns the exit code. */
-async function run(opts: RunOptions, lock: Lock): Promise<number> {
+/** What stops a run killed hard from being followed: the server it left on its port. */
+async function leftServer(lock: Lock): Promise<string | null> {
+  const left = lock.replaced?.port;
+  if (left === undefined || !(await servesCheckout(root, RUN_DIR, left))) return null;
+  const pids = listeningPids(left);
+  const fix = pids.length ? `; stop it with ${pids.map(killCommand).join("; ")}` : "";
+  return `An earlier run's server still listens on port ${left}${fix}, then run again.`;
+}
+
+/** Runs the plan under the lock, restores, reports, and returns the exit code. */
+async function run(opts: RunOptions, lock: Lock, argv: readonly string[]): Promise<number> {
   const start = Date.now();
   const needsServer = opts.parts.some((p) => p !== "unit") || opts.traces !== "none";
-  const { port, ownPort } = needsServer ? await choosePort(opts.port) : { port: 0, ownPort: true };
-  if (needsServer) lock.setPort(port);
-  const steps = planRun(opts, { root, port, ownPort });
-
-  fs.rmSync(path.join(root, VIEWS_OUT), { recursive: true, force: true });
-  fs.mkdirSync(path.join(root, VIEWS_OUT), { recursive: true });
   const dirtyBefore = dirtyPaths(root);
   const hashesBefore = fileHashes(root, TEST_DIRS);
-  if (needsServer) say(`serving on port ${port}${ownPort ? "" : " (this checkout's own server)"}`);
+  let port: number | null = null;
+  let ownPort = true;
+  let blocked = await leftServer(lock);
+  if (blocked) lock.restoreReplaced();
 
-  let runs: StepRun[];
-  try {
-    runs = await runSteps(steps, {
-      root,
-      verbose: opts.verbose,
-      update : opts.update,
-      lock,
-      interrupted: () => interrupts > 0,
-      say,
-    });
-  } finally {
-    const dirty = newlyDirty(dirtyBefore, dirtyPaths(root));
-    const restored = dirty.filter((p) => RESTORED.some((r) => p.startsWith(r)));
-    restore(root, restored);
-    for (const p of restored) say(`restored ${p}`);
-    const other = dirty.filter((p) => !restored.includes(p));
-    for (const p of other) say(`changed ${p}`);
-    if (opts.update) {
-      for (const p of changedFiles(hashesBefore, fileHashes(root, TEST_DIRS))) say(`rewrote ${p}`);
+  let runs: StepRun[] = [];
+  let restored: string[] = [];
+  let changed: string[] = [];
+  if (!blocked && needsServer) {
+    try {
+      const chosen = await choosePort(opts.port);
+      port = chosen.port;
+      ownPort = chosen.ownPort;
+      lock.setPort(port);
+      say(`serving on port ${port}${chosen.ownPort ? "" : " (this checkout's own server)"}`);
+    } catch (e) {
+      if (!(e instanceof CannotRun)) throw e;
+      blocked = `${e.message}.`;
     }
   }
-  if (needsServer && ownPort && (await portAnswers(port))) {
-    const pids = listeningPids(port);
-    say(
-      `port ${port} still answers after the run${pids.length ? ` (pid ${pids.join(", ")})` : ""}`
-    );
+  if (!blocked) {
+    const steps = planRun(opts, { root, port: port ?? 0, ownPort });
+    fs.rmSync(path.join(root, VIEWS_OUT), { recursive: true, force: true });
+    fs.mkdirSync(path.join(root, VIEWS_OUT), { recursive: true });
+    try {
+      runs = await runSteps(steps, {
+        root,
+        verbose: opts.verbose,
+        update : opts.update,
+        lock,
+        interrupted: () => interrupts > 0,
+        say,
+      });
+    } finally {
+      const dirty = newlyDirty(dirtyBefore, dirtyPaths(root));
+      restored = dirty.filter((p) => RESTORED.some((r) => p.startsWith(r)));
+      restore(root, restored);
+      changed = dirty.filter((p) => !restored.includes(p));
+    }
+    const build = runs.find((r) => r.step.kind === "build" && r.status === "fail");
+    if (build) blocked = `The build failed (${build.reason}); read ${build.step.log}.`;
   }
 
-  const failed = runs.some((r) => r.status === "fail");
-  const buildFailed = runs.some((r) => r.step.kind === "build" && r.status === "fail");
-  const code = interrupts > 0 ? 130 : buildFailed ? 3 : failed ? 1 : 0;
-  console.log(`== uxmodel: ${code === 0 ? "PASS" : "FAIL"} (${duration(Date.now() - start)}) ==`);
-  for (const r of runs) {
-    console.log(`${r.step.name.padEnd(14)} ${r.status.padEnd(8)} ${r.reason}`);
-  }
-  return code;
+  const portLeft =
+    port !== null && ownPort && !blocked && (await portAnswers(port))
+      ? { port, pids: listeningPids(port) }
+      : null;
+  const views = staleViews(root, VIEWS_OUT);
+  const failed = runs.some((r) => r.status === "fail") || views.length > 0;
+  const exitCode = interrupts > 0 ? 130 : blocked ? 3 : failed ? 1 : 0;
+  const result: RunResult = {
+    args: argv,
+    port,
+    commit: headCommit(root),
+    dirty : dirtyBefore.size > 0,
+    ci    : Boolean(process.env.CI),
+    update: opts.update,
+    ms    : Date.now() - start,
+    exitCode,
+    steps: runs,
+    views,
+    restored,
+    changed,
+    rewritten: opts.update
+      ? lineCounts(root, changedFiles(hashesBefore, fileHashes(root, TEST_DIRS)))
+      : [],
+    portLeft,
+    blocked,
+    logDir: RUN_DIR,
+  };
+  const shell = currentShell();
+  console.log(reportText(result, shell));
+  fs.writeFileSync(
+    path.join(root, RUN_DIR, "last-run.json"),
+    JSON.stringify(reportJSON(result, shell), null, 1) + "\n"
+  );
+  return exitCode;
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -133,18 +186,6 @@ async function main(argv: readonly string[]): Promise<number> {
     return 3;
   }
 
-  // a run killed hard leaves Playwright's server behind once Playwright itself has gone
-  const left = lock.replaced?.port;
-  if (left !== undefined && (await servesCheckout(root, RUN_DIR, left))) {
-    const pids = listeningPids(left);
-    console.error(
-      `uxmodel: an earlier run's server still listens on port ${left}` +
-        (pids.length ? `; stop it with ${pids.map(killCommand).join("; ")}, then run again` : "")
-    );
-    lock.restoreReplaced();
-    return 3;
-  }
-
   // Ctrl-C reaches the children on Windows by itself; elsewhere they are in their own group
   const onInterrupt = () => {
     interrupts++;
@@ -155,11 +196,7 @@ async function main(argv: readonly string[]): Promise<number> {
   };
   process.on("SIGINT", onInterrupt);
   try {
-    return await run(opts, lock);
-  } catch (e) {
-    if (!(e instanceof CannotRun)) throw e;
-    console.error(`uxmodel: ${e.message}`);
-    return 3;
+    return await run(opts, lock, argv);
   } finally {
     lock.release();
     process.off("SIGINT", onInterrupt);

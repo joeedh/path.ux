@@ -424,8 +424,7 @@ Status: done.
 - Checked: default 5 m 31 s, exit 0, tree clean; `--only desktop` with `paint/dist/` deleted
   2 m 13 s; `--only touch` 4 m 55 s; `--only unit` 4 m 20 s. Ctrl-C (a console event sent to a
   run in its own console) exited 130 with the lock gone and nothing on the port. `Stop-Process`
-  mid-Playwright made the next run exit 3 naming the orphaned server. `--serial` is timed in
-  stage 5.
+  mid-Playwright made the next run exit 3 naming the orphaned server. (`404d1697`)
 
 - Wire § Default steps and § Ctrl-C and hard kills. Restore runs in a `finally`.
 - Tests: the Playwright and vitest JSON readers, on trimmed real reports saved as fixtures.
@@ -437,7 +436,16 @@ Status: done.
 
 ### Stage 5. The report
 
-Status: todo
+Status: done.
+
+- A failure's error is its first error that is not a stale view, so a test that failed only on
+  views is listed with the views, not under other failures.
+- The headline is `PASS`, `FAIL`, `BLOCKED` (exit 3) or `INTERRUPTED`.
+- Checked, on scratch edits since reverted: a changed `paint.schema.txt` plus a failing
+  `expect` in the claims spec gave FAIL, listed the view, skipped the notification test, and gave
+  a rerun command that reproduced the failure pasted into Git Bash and PowerShell. A generated
+  vitest rerun with parentheses in the name ran that one test in both. `--only desktop --update`
+  rewrote the view and left `git status` clean; then a plain `--serial` run passed in 9 m 01 s.
 
 - `report.ts` formats a `RunResult` with pure functions; `views.ts` compares fresh copies with
   the working tree and counts lines.

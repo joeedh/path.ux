@@ -20,6 +20,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:37.526Z",
          "duration": 14436,
          "errors": [],
          "retry": 0
@@ -50,6 +51,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:40.356Z",
          "duration": 4480,
          "errors": [],
          "retry": 0
@@ -80,6 +82,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:38.418Z",
          "duration": 3302,
          "errors": [],
          "retry": 0
@@ -110,6 +113,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:37.504Z",
          "duration": 13893,
          "errors": [],
          "retry": 0
@@ -140,6 +144,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:37.667Z",
          "duration": 32142,
          "errors": [],
          "retry": 0
@@ -162,6 +167,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:39.446Z",
          "duration": 6019,
          "errors": [],
          "retry": 0
@@ -192,6 +198,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:38.005Z",
          "duration": 116510,
          "errors": [],
          "retry": 0
@@ -222,6 +229,7 @@
        "results": [
         {
          "status": "skipped",
+         "startTime": "2026-12-22T22:06:41.324Z",
          "duration": 749,
          "errors": [],
          "retry": 0
@@ -244,6 +252,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:06:53.219Z",
          "duration": 297814,
          "errors": [],
          "retry": 0
@@ -274,6 +283,7 @@
        "results": [
         {
          "status": "skipped",
+         "startTime": "2026-12-22T22:06:43.101Z",
          "duration": 517,
          "errors": [],
          "retry": 0
@@ -296,6 +306,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:07:05.369Z",
          "duration": 83545,
          "errors": [],
          "retry": 0
@@ -326,6 +337,7 @@
        "results": [
         {
          "status": "skipped",
+         "startTime": "2026-12-22T22:06:44.872Z",
          "duration": 320,
          "errors": [],
          "retry": 0
@@ -348,6 +360,7 @@
        "results": [
         {
          "status": "skipped",
+         "startTime": "2026-12-22T22:06:44.100Z",
          "duration": 452,
          "errors": [],
          "retry": 0
@@ -370,6 +383,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:07:05.607Z",
          "duration": 6629,
          "errors": [],
          "retry": 0
@@ -392,6 +406,7 @@
        "results": [
         {
          "status": "passed",
+         "startTime": "2026-12-22T22:07:13.953Z",
          "duration": 3912,
          "errors": [],
          "retry": 0

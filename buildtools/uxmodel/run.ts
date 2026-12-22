@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { Lock } from "./lock.ts";
-import { PAINT_BUNDLES, VIEWS_OUT, type Step } from "./plan.ts";
+import { PAINT_BUNDLES, SCHEMA_SPEC, VIEWS_OUT, type Step } from "./plan.ts";
+import { duration } from "./report.ts";
 import { readPlaywright, readVitest, type PlaywrightResult, type VitestResult } from "./results.ts";
 import { killTree, liveChildren, logTail, runChild } from "./spawn.ts";
 
@@ -31,12 +32,6 @@ export interface RunContext {
   /** Whether Ctrl-C was pressed; no step starts after it. */
   readonly interrupted: () => boolean;
   readonly say: (line: string) => void;
-}
-
-/** "2 s", "4 m 08 s". */
-export function duration(ms: number): string {
-  const s = Math.round(ms / 1000);
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} m ${String(s % 60).padStart(2, "0")} s`;
 }
 
 const unCR = (text: string) => text.replace(/\r\n/g, "\n");
@@ -140,9 +135,17 @@ export async function runSteps(steps: readonly Step[], ctx: RunContext): Promise
         continue;
       }
       ctx.say(`${step.name} started`);
+      // a schema spec that failed before writing its view leaves its staleness unknown
+      const unchecked =
+        step.skipWhenStale && !ctx.update && steps.some((s) => s.args.includes(SCHEMA_SPEC))
+          ? !fs.existsSync(path.join(ctx.root, VIEWS_OUT, path.basename(step.skipWhenStale)))
+          : false;
       running.set(
         step.name,
-        runStep(step, ctx).then((run) => {
+        runStep(step, ctx).then((ran) => {
+          const run = unchecked
+            ? { ...ran, reason: `${path.basename(step.skipWhenStale ?? "")} was not checked` }
+            : ran;
           done.set(step.name, run);
           running.delete(step.name);
           if (step.kind === "build" && run.status === "fail") buildFailed = true;

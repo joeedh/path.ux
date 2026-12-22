@@ -72,3 +72,29 @@ export function changedFiles(before: Map<string, string>, after: Map<string, str
   const keys = new Set([...before.keys(), ...after.keys()]);
   return [...keys].filter((k) => before.get(k) !== after.get(k)).sort();
 }
+
+/** Lines added and removed in each file against the index; a file that matches it is left out. */
+export function lineCounts(
+  root: string,
+  files: readonly string[]
+): { file: string; added: number; removed: number }[] {
+  if (files.length === 0) return [];
+  const counts = new Map<string, [number, number]>();
+  for (const line of git(root, ["diff", "--numstat", "--", ...files]).split(/\r?\n/)) {
+    const [added, removed, file] = line.split("\t");
+    if (file) counts.set(file, [Number(added) || 0, Number(removed) || 0]);
+  }
+  const tracked = new Set(
+    git(root, ["ls-files", "--", ...files])
+      .split(/\r?\n/)
+      .filter(Boolean)
+  );
+  return files.flatMap((file) => {
+    const known = counts.get(file);
+    if (known) return [{ file, added: known[0], removed: known[1] }];
+    if (tracked.has(file)) return [];
+    const abs = path.join(root, file);
+    const added = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8").split(/\r?\n/).length - 1 : 0;
+    return [{ file, added, removed: 0 }];
+  });
+}

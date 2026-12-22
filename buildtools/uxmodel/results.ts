@@ -11,9 +11,9 @@ export interface Failure {
   /** The Playwright project, or null for vitest. */
   readonly project: string | null;
   readonly title: string;
-  /** The first line of the error, colour codes removed. */
+  /** The first line of the first error that is not a stale view, or "" when every error is. */
   readonly error: string;
-  /** Whether it is a saved view that went stale (a view message, or a vitest file snapshot). */
+  /** Whether a saved view went stale (a view message, or a vitest file snapshot). */
   readonly staleView: boolean;
 }
 
@@ -28,6 +28,8 @@ export interface Counts {
 /** What a Playwright report says, per project. */
 export interface PlaywrightResult {
   readonly projects: ReadonlyMap<string, Counts>;
+  /** Each project's wall time, from its first test's start to its last test's end. */
+  readonly projectMs: ReadonlyMap<string, number>;
   readonly failures: readonly Failure[];
   /** Errors outside any test, such as a config error or a failed global setup. */
   readonly errors: readonly string[];
@@ -66,10 +68,18 @@ const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
 
 const empty = (): Counts => ({ passed: 0, failed: 0, skipped: 0, flaky: 0 });
 
+/** The error a failure shows: the first that is not a stale view, "" if all are, else `none`. */
+function shownError(messages: readonly string[], none: string): string {
+  const other = messages.find((m) => !STALE.test(m));
+  if (other !== undefined) return firstLine(other) || none;
+  return messages.length > 0 ? "" : none;
+}
+
 /** Reads Playwright's json reporter; `testDir` is where its paths start, relative to the root. */
 export function readPlaywright(text: string, testDir = "playwright"): PlaywrightResult {
   const report = obj(JSON.parse(text) as unknown);
   const projects = new Map<string, Counts>();
+  const spans = new Map<string, { start: number; end: number }>();
   const failures: Failure[] = [];
 
   const visit = (suite: Json, titles: string[]) => {
@@ -80,22 +90,32 @@ export function readPlaywright(text: string, testDir = "playwright"): Playwright
         const project = str(t.projectName);
         const counts = projects.get(project) ?? empty();
         projects.set(project, counts);
+        const results = arr(t.results).map(obj);
+        for (const r of results) {
+          const start = Date.parse(str(r.startTime));
+          const ms = num(r.duration);
+          if (Number.isNaN(start) || ms === null) continue;
+          const span = spans.get(project) ?? { start, end: start + ms };
+          spans.set(project, {
+            start: Math.min(span.start, start),
+            end  : Math.max(span.end, start + ms),
+          });
+        }
         const status = str(t.status);
         if (status === "expected") counts.passed++;
         else if (status === "skipped") counts.skipped++;
         else if (status === "flaky") counts.flaky++;
         else {
           counts.failed++;
-          const results = arr(t.results).map(obj);
           const last = results[results.length - 1] ?? {};
-          const messages = arr(last.errors).map((e) => str(obj(e).message));
-          const message = messages[0] ?? str(obj(last.error).message);
+          const errors = arr(last.errors).map((e) => str(obj(e).message));
+          const messages = errors.length ? errors : [str(obj(last.error).message)].filter(Boolean);
           failures.push({
             file: `${testDir}/${str(spec.file).replace(/\\/g, "/")}`,
             line: num(spec.line),
             project,
             title    : [...here, str(spec.title)].join(" > "),
-            error    : firstLine(message) || status,
+            error    : shownError(messages, status),
             staleView: messages.some((m) => STALE.test(m)),
           });
         }
@@ -105,7 +125,8 @@ export function readPlaywright(text: string, testDir = "playwright"): Playwright
   };
   for (const suite of arr(report.suites).map(obj)) visit(suite, []);
   const errors = arr(report.errors).map((e) => firstLine(str(obj(e).message)));
-  return { projects, failures, errors };
+  const projectMs = new Map([...spans].map(([p, { start, end }]) => [p, end - start]));
+  return { projects, projectMs, failures, errors };
 }
 
 /** Reads vitest's json reporter; its file names are absolute, and are made relative to `root`. */
@@ -128,7 +149,7 @@ export function readVitest(text: string, root: string): VitestResult {
           line     : num(obj(t.location).line),
           project  : null,
           title    : str(t.fullName) || str(t.title),
-          error    : firstLine(messages[0] ?? "") || "failed",
+          error    : shownError(messages, "failed"),
           staleView: messages.some((m) => STALE.test(m)),
         });
       } else counts.skipped++;

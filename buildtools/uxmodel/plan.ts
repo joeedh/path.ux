@@ -20,6 +20,9 @@ export const TOUCH_PROJECT = "Mobile Chrome";
 
 const spec = (name: string) => `playwright/paint/${name}.spec.ts`;
 
+/** The spec that writes the schema view the notification test reads. */
+export const SCHEMA_SPEC = spec("uxmodel_schema");
+
 /** The desktop gate specs, then the fast single-declaration specs that join them. */
 export const DESKTOP_SPECS = [
   "uxmodel_schema",
@@ -46,6 +49,8 @@ export type StepKind = "build" | "playwright" | "vitest";
 /** One child process of a run. */
 export interface Step {
   readonly name: string;
+  /** How the report names the step. */
+  readonly label: string;
   readonly kind: StepKind;
   /** The arguments after `node`, the tool's entry file first, relative to the checkout root. */
   readonly args: readonly string[];
@@ -72,6 +77,9 @@ export interface PlanContext {
 
 const posix = (p: string) => p.split(path.sep).join("/");
 
+const LABELS: Record<string, string> = { unit: "unit (vitest)", "trace-run": "trace run" };
+const label = (name: string) => LABELS[name] ?? name;
+
 /** The steps of a run, in the order they start. */
 export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
   const has = (p: Part) => opts.parts.includes(p);
@@ -96,7 +104,8 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     env: Record<string, string> = {}
   ): Step => ({
     name,
-    kind: "playwright",
+    label: label(name),
+    kind : "playwright",
     args: [
       PLAYWRIGHT,
       "test",
@@ -105,9 +114,9 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
       "--reporter=list,json",
       `--output=${runDir}/${name}-results`,
     ],
-    env : { ...playwrightEnv(name), ...env },
-    log : `${runDir}/${name}.log`,
-    json: `${runDir}/${name}.json`,
+    env  : { ...playwrightEnv(name), ...env },
+    log  : `${runDir}/${name}.log`,
+    json : `${runDir}/${name}.json`,
     after,
     projects,
   });
@@ -118,7 +127,8 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     extra: Partial<Step> = {}
   ): Step => ({
     name,
-    kind: "vitest",
+    label: label(name),
+    kind : "vitest",
     args: [
       VITEST,
       "run",
@@ -131,9 +141,9 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
       `--outputFile.json=${runDir}/${name}.json`,
       ...(opts.update ? ["-u"] : []),
     ],
-    env : { UXMODEL_VIEWS_OUT: viewsOut, ...update },
-    log : `${runDir}/${name}.log`,
-    json: `${runDir}/${name}.json`,
+    env  : { UXMODEL_VIEWS_OUT: viewsOut, ...update },
+    log  : `${runDir}/${name}.log`,
+    json : `${runDir}/${name}.json`,
     after,
     ...extra,
   });
@@ -142,6 +152,7 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
   if (needsBuild) {
     steps.push({
       name : "build",
+      label: "build",
       kind : "build",
       args : [ESBUILD, "--paint"],
       env  : {},

@@ -20,6 +20,7 @@
        "results": [
         {
          "status": "failed",
+         "startTime": "2026-12-22T22:01:46.421Z",
          "duration": 2287,
          "error": {
           "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
@@ -62,6 +63,7 @@
        "results": [
         {
          "status": "failed",
+         "startTime": "2026-12-22T22:01:47.966Z",
          "duration": 1863,
          "error": {
           "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
@@ -104,6 +106,7 @@
        "results": [
         {
          "status": "failed",
+         "startTime": "2026-12-22T22:01:46.021Z",
          "duration": 2430,
          "error": {
           "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
