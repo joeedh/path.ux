@@ -346,7 +346,7 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
   `activeLayer.*` (kind, flags, place and shapes of the active layer, and whether the selection
   can move up or down), `toolstack.canUndo` and `canRedo`, `brushAtLargest`, `brushAtSmallest`
   and `saveRunning`.
-- `playwright/paint/uxmodel_requires.spec.ts` drives 23 states, among them a loaded file with
+- `playwright/paint/uxmodel_requires.spec.ts` drives 25 states, among them a loaded file with
   no layers, and compares three answers for each closed command: a table written by hand from
   the ops' source, what `canRun` answers, and the `requires` evaluated with the model's own
   evaluator. Each `requires` must be seen both true and false, or the spec names why one side
@@ -373,9 +373,9 @@ here too: a snapshot may leave a fact out, and must not record one the app did n
 
 ### Snapshots of the paint app, and the first run of slice A
 
-- `playwright/paint/uxmodel_snapshots.spec.ts` takes 47 snapshots, each about 17 KB:
+- `playwright/paint/uxmodel_snapshots.spec.ts` takes 52 snapshots, each about 17 KB:
   - the adapter's four states;
-  - the requires spec's 23 states, which live in `playwright/paint/uxmodel_states.ts`;
+  - the requires spec's 25 states, which live in `playwright/paint/uxmodel_states.ts`;
   - one state for each entry of `side.brokenByLoading`, which is a loaded file with no brushes;
   - the Properties editor's Document page, which no other state opens;
   - the shape panel built for an active shape and hidden once none is active, with the
