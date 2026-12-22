@@ -492,7 +492,13 @@ Status: done.
 
 ### Stage 8. Documentation
 
-Status: todo
+Status: done.
+
+- `running.md` opens on the command, with new sections for the report and for running a spec by
+  hand; the root `CLAUDE.md` lists the three forms and the agent timeout; `debugging.md` has the
+  unsafe port and the orphaned server.
+- `findings.md` and `uxadapter.md` describe a spec's own `UPDATE_VIEWS=1`, which still holds.
+- No brief for paint agents is in the repo; that rule lives in the owner's own notes.
 
 - Rewrite running.md's opening and § On every commit to paint around the command, keeping the
   raw commands, labelled, for debugging one spec.

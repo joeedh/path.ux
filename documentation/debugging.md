@@ -637,3 +637,21 @@ Expected ID, not COMMA`.
   second one, and resolved `tools.mode =`. The desktop never met it: `prop()` turns undo off for
   a `noUndo` path, and the icon strips it builds inherit that.
 - **Fix.** The cut steps back over a second `=` (path-controller, controller_ops.ts).
+
+## A Playwright run on port 5060 fails every test with `ERR_UNSAFE_PORT`
+
+- **Symptom.** Every spec fails at its first `goto` with `net::ERR_UNSAFE_PORT`, while the server
+  answers on that port from Node.
+- **Cause.** Chromium refuses ports it treats as belonging to other protocols, such as 5060 and
+  5061 (SIP), whatever is listening.
+- **Fix.** `pnpm run uxmodel` searches from 5070 and skips Chromium's blocked ports, and refuses a
+  blocked `--port`.
+
+## Killing `pnpm run uxmodel` leaves its server running
+
+- **Symptom.** After the command is killed from Task Manager or with `Stop-Process`, the next run
+  exits 3, naming a `node serv.js` that is still listening.
+- **Cause.** On Windows, Node puts its children in a job object that dies with it, so Playwright
+  goes too, but Playwright's webServer runs under `cmd.exe` and escapes the job.
+- **Fix.** None in the command: the lock records the port, and the next run names the pid to stop.
+  Ctrl-C stops everything cleanly.

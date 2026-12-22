@@ -57,7 +57,7 @@ rather than `npm`.
 
 ```bash
 pnpm run build             # esbuild → dist/pathux.js, paint/dist/app.js
-pnpm run typecheck         # two passes: the library, then paint/
+pnpm run typecheck         # three passes: the library, paint/, then buildtools/uxmodel/
 pnpm run test              # vitest
 pnpm run format            # prettier --write
 pnpm run format:check      # prettier --check
@@ -66,7 +66,14 @@ pnpm run lint:eslint:check # pnpm exec @pathtx/eslint-dispatcher
 pnpm run lint:prose        # commentlint prose style linter
 pnpm run lint              # pnpm run lint:eslint && pnpm run lint:prose
 pnpm run lint:check        # pnpm run lint:eslint:check && pnpm run lint:prose
+pnpm run uxmodel           # the UX model checker's gate: build, specs on both projects, unit tests
+pnpm run uxmodel --update  # rewrite stale views, then read the diff
+pnpm run uxmodel --traces  # the rule run over recorded traces, about 17 minutes
 ```
+
+`pnpm run uxmodel` runs on every commit to paint and takes about five and a half minutes. An agent
+gives it a 600000 ms timeout, and runs `--traces` in the background. See
+[documentation/uxmodel/running.md](documentation/uxmodel/running.md).
 
 `format` and `format:check` cover `{scripts,paint}/**/*.{ts,js}`, `tests/support/` and
 `playwright/host/` plus the markdown in
@@ -462,7 +469,7 @@ leaving the old callback in place and `@deprecated`.
 
 [The UX model guide](documentation/uxmodel/index.md) explains how to describe an app's UX in the
 model (`scripts/uxmodel/`), declare what the adapter (`scripts/uxadapter/`) cannot read, run the
-checker through the `uxmodel_*` Playwright specs, and read and fix or waive its findings, with
+checker with `pnpm run uxmodel`, and read and fix or waive its findings, with
 paint as the worked example.
 
 ## Context

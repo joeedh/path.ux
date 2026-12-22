@@ -3,15 +3,17 @@
 The specs that run the checker, the commands to run on each commit, the saved views and when to
 regenerate them, and traces. This page is part of [the UX model guide](index.md).
 
-There is no single command. The checker runs inside Playwright specs and vitest tests, which read
-the app, run `check`, and compare the findings with a committed view.
+The checker runs inside Playwright specs and vitest tests, which read the app, run `check`, and
+compare the findings with a committed view. `pnpm run uxmodel` runs all of them in the right order
+and prints one report.
 
 ## Contents
 
 <!-- toc -->
 
-- [Before any Playwright run](#before-any-playwright-run)
 - [On every commit to paint](#on-every-commit-to-paint)
+- [Reading the report](#reading-the-report)
+- [Running a spec by hand](#running-a-spec-by-hand)
 - [The rule run over traces](#the-rule-run-over-traces)
 - [In Node, without Playwright](#in-node-without-playwright)
 - [The mock apps](#the-mock-apps)
@@ -22,9 +24,47 @@ the app, run `check`, and compare the findings with a committed view.
 
 <!-- tocstop -->
 
-## Before any Playwright run
+## On every commit to paint
 
-- Run `pnpm run build`. The specs load `paint/dist/uxmodel.js`, which only the build writes.
+```bash
+pnpm run uxmodel
+```
+
+- It builds paint, runs the gate specs on both projects, the checker's vitest files and
+  `tests/paint/notification.test.ts`, and takes about five and a half minutes on a clean tree.
+- It picks its own port and starts its own server, holds a lock so two runs in one checkout cannot
+  overlap, and restores the tracked `dist/` and `playwright/screenshots/` files it touched.
+- `--only desktop`, `--only touch` or `--only unit` runs one part. `--serial` runs the parts one
+  after another, for a loaded machine (about nine minutes).
+- `--update` rewrites the stale views and the mock apps' snapshots; read the diff afterwards, as
+  [Saved views](#saved-views) says.
+- `--dry-run` prints the steps and their commands without running them.
+- The exit code is 0 for a pass, 1 for a failure or a stale view, 3 when the run could not start
+  (a busy lock, a port another program holds), and 130 after Ctrl-C.
+- An agent should give the command a 600000 ms timeout.
+
+Then the usual gate: `pnpm run typecheck`, `pnpm run lint:eslint:check`, `pnpm run lint:prose`,
+and `pnpm run test` for a library change.
+
+## Reading the report
+
+The report starts with `== uxmodel: PASS ==`, `FAIL`, `BLOCKED` or `INTERRUPTED`, then a row per
+step. Below that:
+
+- **Stale views** lists each view whose fresh copy differs from the file, with its line counts and
+  the change in the `distinct findings by status` header.
+- **Other failures** lists each failing test with its first error and a command that reruns that
+  test alone, written for the shell the command was started from.
+- **Next** says what to do, in order.
+
+Logs for each step and `last-run.json`, which holds all of the report, are in
+`paint/artifacts/uxmodel/run/`.
+
+## Running a spec by hand
+
+- Run `pnpm run build` first. Each paint spec fails at once if `paint/dist/uxmodel.js` or
+  `paint/dist/app.js` is older than the source under `paint/` or `scripts/`, or if the server on
+  the port belongs to another checkout.
 - Run one Playwright command at a time. Two at once compete for the server and write the same
   views and artifacts.
 - `PLAYWRIGHT_PORT=<n>` moves the server off a port another checkout uses. The config starts
@@ -33,19 +73,7 @@ the app, run `check`, and compare the findings with a committed view.
   `playwright/screenshots/`. Restore them with `git checkout -- dist playwright/screenshots` if you
   are not committing them.
 
-## On every commit to paint
-
-This is the gate paint's builders run, from
-[the stage 7 plan](../plans/2026-12-20-paint-stage-7-mobile-rules.md) § The gate:
-
-```bash
-pnpm run build
-pnpm exec playwright test playwright/paint/uxmodel_schema.spec.ts playwright/paint/uxmodel_snapshots.spec.ts --project=chromium
-pnpm exec playwright test playwright/paint/uxmodel_touch.spec.ts playwright/paint/uxmodel_touch_sessions.spec.ts playwright/paint/uxmodel_two_shells.spec.ts --project="Mobile Chrome"
-```
-
-Then the usual gate: `pnpm run typecheck`, `pnpm run lint:eslint:check`, `pnpm run lint:prose`,
-and `pnpm exec vitest run tests/paint` (or `pnpm run test` for a library change).
+The gate specs:
 
 | Spec                             | Project       | What it checks                                                                                           | View it holds                                                                 |
 | -------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -56,7 +84,7 @@ and `pnpm exec vitest run tests/paint` (or `pnpm run test` for a library change)
 | `uxmodel_two_shells.spec.ts`     | Mobile Chrome | that one model serves both shells                                                                        | none                                                                          |
 
 The views are in `tests/uxadapter/views/`. On a clean tree the two chromium specs take about two
-minutes together, and the three Mobile Chrome specs about five.
+minutes together, and the three Mobile Chrome specs about five; the command runs them side by side.
 
 Other `uxmodel_*` specs hold single declarations to the app, and run with the rest of
 `playwright/paint`: `uxmodel_writes.spec.ts` (each command changes only what it declares,
@@ -64,14 +92,20 @@ Other `uxmodel_*` specs hold single declarations to the app, and run with the re
 states of `uxmodel_states.ts`), `uxmodel_claims.spec.ts`, `uxmodel_presence.spec.ts`, `uxmodel_canrun_reads.spec.ts`
 (`paint.canrun_reads.txt`), and the recorder specs.
 
-`tests/paint/notification.test.ts` (vitest) reads `paint.schema.txt`, so a schema change needs it
-rerun too: `pnpm exec vitest run tests/paint/notification.test.ts`.
+`tests/paint/notification.test.ts` (vitest) reads `paint.schema.txt`, so the command runs it after
+the schema spec, and skips it when that view is stale.
 
 ## The rule run over traces
 
 The full desktop rule set, with the rules written from paint's UX review, runs over traces. It
 takes about 17 minutes, so it runs at the end of a piece of work, and on any commit that changes
 the rule set or its waivers:
+
+```bash
+pnpm run uxmodel --traces
+```
+
+An agent should run it in the background. It runs the unit tests, then two Playwright runs:
 
 ```bash
 UXMODEL_RECORD_SPECS=1 pnpm exec playwright test playwright/paint --project=chromium
@@ -84,8 +118,10 @@ UXMODEL_TRACE_RUN=1 pnpm exec playwright test playwright/paint/uxmodel_trace_run
   `paint.trace_findings.txt` (the library's rules), `paint.review_findings.txt` (the full desktop
   set, `paintDesktopRules` in `playwright/paint/uxmodel_rules.ts`), `paint.touch-transform.txt` and
   `paint.touch-before.txt`, and writes `run-report.txt` and `review-report.txt` beside the traces.
-- The same pair on `Mobile Chrome`, with `uxmodel_touch_trace_run.spec.ts` in place of the second,
-  holds `paint.touch-trace-run.txt`.
+- The first run also holds the chromium gate views; the touch gate specs run as their own step.
+- `--traces=all` runs the same pair on `Mobile Chrome` too, with `uxmodel_touch_trace_run.spec.ts`
+  in place of the second, which holds `paint.touch-trace-run.txt`.
+- A paint spec that fails while recording is listed apart, since its trace is partial.
 - [The recorder's page](../uxrecorder.md) § Recording the paint specs has the details.
 
 ## In Node, without Playwright
@@ -137,14 +173,14 @@ console.log(reportText(findings));
 `scripts/uxmodel/mockapps/` holds small apps (`notes.ts`, `diagram.ts` and its split and touch
 forms) built on a mock host (`scripts/uxmodel/mockhost/`). Their views are vitest file snapshots in
 `tests/uxmodel/views/`. Read them for compact examples of every declaration. Regenerate them
-with `pnpm exec vitest run tests/uxmodel -u`, then read the diff.
+with `pnpm run uxmodel --only unit --update`, then read the diff.
 
 ## Saved views
 
 A view is the text form of a result, committed under `tests/uxadapter/views/`. A spec writes the
-result, compares it with the file, and fails when they differ. Most say
-`<file> is stale; rerun with UPDATE_VIEWS=1`; the schema spec fails on the bare comparison. The
-comparison ignores CRLF in the committed file.
+result, compares it with the file, and fails when they differ. Each says
+`<file> is stale; rerun with UPDATE_VIEWS=1, or pnpm run uxmodel --update`. The comparison ignores
+CRLF.
 
 - `paint.findings.txt` lists each finding once as `status | rule | subject | message | given | in`,
   where `in` names the snapshots it came from (`s01` to `s52`, listed in the header) or `all`.
@@ -153,17 +189,16 @@ comparison ignores CRLF in the committed file.
 
 When a view goes stale:
 
-1. Read the diff (`git diff tests/uxadapter/views/`) before regenerating anything. Run the spec
-   with `UPDATE_VIEWS=1` to write the new view, then read `git diff` again.
+1. Read the diff the report gives before regenerating anything. Rerun with
+   `pnpm run uxmodel --update` to write the new views, then read `git diff tests/uxadapter/views/`.
 2. For each changed line, say whether you meant it. A new `violated` line is a finding to fix. A
    finding that went from `proved` to `unverified`, or vanished, may mean a rule stopped checking
    something.
-3. If a view differs only in line endings, restore it with `git checkout --`. `UPDATE_VIEWS=1`
-   writes LF, and a checkout with `core.autocrlf` set holds the views as CRLF.
-4. Commit the view with the change that caused it, and say in the commit message why it changed.
+3. Commit the view with the change that caused it, and say in the commit message why it changed.
 
-The touch, trace and review views regenerate with the same variable on their own specs, the
-trace ones as `UXMODEL_TRACE_RUN=1 UPDATE_VIEWS=1`.
+The trace and review views regenerate with `pnpm run uxmodel --update --traces`. By hand, a spec
+rewrites its views under `UPDATE_VIEWS=1`. The views are LF in every checkout
+(`.gitattributes`), and a rewrite leaves a file alone when only its line endings differ.
 
 ## Traces and recordings
 
