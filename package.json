@@ -20,15 +20,16 @@
     "gen:themes": "node buildtools/gen-themes.mjs",
     "typecheck:themes": "npx tsgo --noEmit -p tsconfig.themes.json",
     "watch": "node buildtools/esbuild.mjs --watch",
-    "typecheck": "npx tsgo --noEmit && npx tsgo --noEmit -p paint/tsconfig.json",
+    "typecheck": "npx tsgo --noEmit && npx tsgo --noEmit -p paint/tsconfig.json && npx tsgo --noEmit -p buildtools/uxmodel/tsconfig.json",
+    "uxmodel": "node buildtools/uxmodel/main.ts",
     "emitTypes": "npx tsgo --project tsconfigDecl.json",
     "buildPackage": "bash buildtools/build_package_new.sh",
     "test": "vitest run",
     "test:tracked": "vitest run --config vitest.tracked.config.ts",
     "test:watch": "vitest",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "format": "node node_modules/@pathtx/prettier/bin/prettier.cjs --log-level warn --cache --write \"{scripts,paint}/**/*.{ts,js}\" \"tests/support/**/*.ts\" \"playwright/host/**/*.{ts,tsx}\" \"{documentation,specs}/**/*.md\" \"*.md\"",
-    "format:check": "node node_modules/@pathtx/prettier/bin/prettier.cjs --log-level warn --cache --check \"{scripts,paint}/**/*.{ts,js}\" \"tests/support/**/*.ts\" \"playwright/host/**/*.{ts,tsx}\" \"{documentation,specs}/**/*.md\" \"*.md\"",
+    "format": "node node_modules/@pathtx/prettier/bin/prettier.cjs --log-level warn --cache --write \"{scripts,paint}/**/*.{ts,js}\" \"tests/support/**/*.ts\" \"buildtools/uxmodel/**/*.ts\" \"tests/buildtools/**/*.ts\" \"playwright/host/**/*.{ts,tsx}\" \"{documentation,specs}/**/*.md\" \"*.md\"",
+    "format:check": "node node_modules/@pathtx/prettier/bin/prettier.cjs --log-level warn --cache --check \"{scripts,paint}/**/*.{ts,js}\" \"tests/support/**/*.ts\" \"buildtools/uxmodel/**/*.ts\" \"tests/buildtools/**/*.ts\" \"playwright/host/**/*.{ts,tsx}\" \"{documentation,specs}/**/*.md\" \"*.md\"",
     "render-icons": "bash buildtools/render_icons.sh",
     "markdown-toc": "bash run_markdown_toc.sh",
     "serv": "node serv.js",
@@ -83,6 +84,9 @@
     "url": "https://github.com/joeedh/path.ux/issues"
   },
   "homepage": "https://github.com/joeedh/path.ux#readme",
+  "engines": {
+    "node": ">=22.18"
+  },
   "packageManager": "pnpm@10.30.3",
   "pnpm": {
     "onlyBuiltDependencies": [

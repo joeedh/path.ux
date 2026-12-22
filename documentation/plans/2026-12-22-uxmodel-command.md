@@ -359,7 +359,7 @@ Status: done (`edd2af70`).
 ### Stage 2. A paint-only build
 
 Status: done. With `paint/dist/` deleted, the build wrote both bundles, left `git status`
-clean, and the gate specs passed on them.
+clean, and the gate specs passed on them (`9b8e82d5`).
 
 - Add `--paint` to `buildtools/esbuild.mjs`: build `paint/app.ts` (into the ignored
   `dist/paint/`, copied to `paint/dist/`) and `paint/uxmodel/page.ts` (into `paint/dist/`), and
@@ -371,7 +371,12 @@ clean, and the gate specs passed on them.
 
 ### Stage 3. The command's frame
 
-Status: todo
+Status: done.
+
+- `git.ts` also hashes the test folders, and `spawn.ts` keeps the live children for Ctrl-C.
+- Checked: both dry runs print the expected commands; a lock held by a live pid, and one left by
+  a dead run with a live child, both exit 3 with the pids; a 404 server on `--port` exits 3, and
+  this checkout's `pnpm serv` goes ahead without `UXMODEL_OWN_PORT`.
 
 - Files in `buildtools/uxmodel/`, TypeScript run by Node's type stripping:
   - `main.ts`, the entry; `args.ts`, arguments into a typed `RunOptions` plus the usage text;

@@ -74,6 +74,8 @@ export default defineConfig({
   webServer: {
     command            : `pnpm serv ${PLAYWRIGHT_PORT}`,
     url                : PLAYWRIGHT_HOST,
-    reuseExistingServer: !process.env.CI,
+    // pnpm run uxmodel sets UXMODEL_OWN_PORT when it chose the port, so a server another checkout
+    // started there in the meantime fails the run instead of being tested
+    reuseExistingServer: !process.env.CI && !process.env.UXMODEL_OWN_PORT,
   },
 });

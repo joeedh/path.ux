@@ -127,7 +127,7 @@ export default defineConfig([
   },
   {
     // Build-tool CLIs run under Node, not the browser.
-    files          : ["buildtools/**/*.mjs"],
+    files          : ["buildtools/**/*.mjs", "buildtools/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
   {
