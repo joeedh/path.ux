@@ -26,31 +26,37 @@ export function runChild(
   const start = Date.now();
   const logFile = path.join(root, step.log);
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
-  const log = fs.createWriteStream(logFile);
+  // without --verbose the child writes to the log itself, so a hard kill of the command leaves
+  // it running to the end, where the next run's lock finds it, rather than dying on a broken pipe
+  const fd = fs.openSync(logFile, "w");
   return new Promise((resolve) => {
     // detached children get their own process group to kill; on Windows a detached child would
     // open a console window, and Ctrl-C reaches every process on the console anyway
     const child = spawn(process.execPath, step.args, {
       cwd        : root,
       env        : { ...process.env, ...step.env },
-      stdio      : ["ignore", "pipe", "pipe"],
+      stdio      : opts.verbose ? ["ignore", "pipe", "pipe"] : ["ignore", fd, fd],
       detached   : process.platform !== "win32",
       windowsHide: true,
     });
     liveChildren.add(child);
     if (child.pid !== undefined) opts.onStart?.(child.pid);
     const write = (chunk: Buffer) => {
-      log.write(chunk);
-      if (opts.verbose) process.stdout.write(chunk);
+      fs.writeSync(fd, chunk);
+      process.stdout.write(chunk);
     };
     child.stdout?.on("data", write);
     child.stderr?.on("data", write);
+    let finished = false;
     const finish = (code: number | null) => {
+      if (finished) return;
+      finished = true;
       liveChildren.delete(child);
-      log.end(() => resolve({ code, ms: Date.now() - start }));
+      fs.closeSync(fd);
+      resolve({ code, ms: Date.now() - start });
     };
     child.once("error", (e) => {
-      log.write(`could not start: ${e.message}\n`);
+      fs.writeSync(fd, `could not start: ${e.message}\n`);
       finish(127);
     });
     child.once("close", (code) => finish(code));

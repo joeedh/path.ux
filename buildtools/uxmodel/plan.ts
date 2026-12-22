@@ -12,6 +12,9 @@ export const PLAYWRIGHT = "node_modules/@playwright/test/cli.js";
 export const VITEST = "node_modules/vitest/vitest.mjs";
 export const ESBUILD = "buildtools/esbuild.mjs";
 
+/** The bundles the specs load; a build must leave both newer than its start. */
+export const PAINT_BUNDLES = ["paint/dist/uxmodel.js", "paint/dist/app.js"];
+
 export const DESKTOP_PROJECT = "chromium";
 export const TOUCH_PROJECT = "Mobile Chrome";
 

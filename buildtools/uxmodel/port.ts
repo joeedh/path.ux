@@ -9,7 +9,19 @@ import path from "node:path";
 // localhost, which resolves to ::1 here, so a bind test alone passes while it holds the port
 
 /** The first port searched when no --port is given. */
-export const FIRST_PORT = 5060;
+export const FIRST_PORT = 5070;
+
+// the ports Chromium refuses to load from (net/base/port_util.cc) at 1024 and above; 5060 and
+// 5061 are SIP's, which is why the search starts at 5070
+const CHROMIUM_UNSAFE = new Set([
+  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669,
+  6679, 6697, 10080,
+]);
+
+/** Whether Chromium would refuse to load a page from the port (ERR_UNSAFE_PORT). */
+export function chromiumRefuses(port: number): boolean {
+  return port < 1024 || CHROMIUM_UNSAFE.has(port);
+}
 
 /** Resolves true when something accepts a connection on host:port. */
 function answers(host: string, port: number): Promise<boolean> {
@@ -51,7 +63,7 @@ export async function portAnswers(port: number): Promise<boolean> {
 /** The first free port from `start`, searching `count` ports. */
 export async function findFreePort(start = FIRST_PORT, count = 100): Promise<number | null> {
   for (let port = start; port < start + count; port++) {
-    if (await portFree(port)) return port;
+    if (!chromiumRefuses(port) && (await portFree(port))) return port;
   }
   return null;
 }

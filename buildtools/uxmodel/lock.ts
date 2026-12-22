@@ -9,6 +9,8 @@ export interface LockRecord {
   /** When the run started, in ms since the epoch. */
   readonly started: number;
   readonly children: readonly number[];
+  /** The port the run serves on, once chosen. */
+  readonly port?: number;
 }
 
 /** A lock older than this is stale whatever its pids say, since Windows reuses pids. */
@@ -44,6 +46,7 @@ function readLock(file: string): LockRecord | null {
       children: Array.isArray(rec.children)
         ? rec.children.filter((c) => typeof c === "number")
         : [],
+      ...(typeof rec.port === "number" ? { port: rec.port } : {}),
     };
   } catch {
     return null;
@@ -53,11 +56,14 @@ function readLock(file: string): LockRecord | null {
 /** The lock of a running command, written with `wx` and released by `release`. */
 export class Lock {
   readonly file: string;
+  /** The stale lock this one replaced, whose server may still be running. */
+  readonly replaced: LockRecord | null;
   private rec: LockRecord;
 
-  private constructor(file: string, rec: LockRecord) {
+  private constructor(file: string, rec: LockRecord, replaced: LockRecord | null) {
     this.file = file;
     this.rec = rec;
+    this.replaced = replaced;
   }
 
   /**
@@ -71,10 +77,11 @@ export class Lock {
     alive: (pid: number) => boolean = pidAlive
   ): Lock {
     const rec: LockRecord = { pid: process.pid, started: now, children: [] };
+    let replaced: LockRecord | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         fs.writeFileSync(file, JSON.stringify(rec), { flag: "wx" });
-        return new Lock(file, rec);
+        return new Lock(file, rec, replaced);
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
       }
@@ -97,6 +104,7 @@ export class Lock {
       } else {
         warn(`removing a stale lock (pid ${held?.pid ?? "unknown"}, started ${since})`);
       }
+      replaced = held;
       fs.rmSync(file, { force: true });
     }
     throw new LockHeld(`could not take the lock ${file}`);
@@ -106,6 +114,18 @@ export class Lock {
   addChild(pid: number) {
     this.rec = { ...this.rec, children: [...this.rec.children, pid] };
     fs.writeFileSync(this.file, JSON.stringify(this.rec));
+  }
+
+  /** Records the port, so a later run can find a server a hard kill left behind. */
+  setPort(port: number) {
+    this.rec = { ...this.rec, port };
+    fs.writeFileSync(this.file, JSON.stringify(this.rec));
+  }
+
+  /** Puts back the stale lock this one replaced, so later runs keep refusing as this one did. */
+  restoreReplaced() {
+    if (this.replaced) fs.writeFileSync(this.file, JSON.stringify(this.replaced));
+    else this.release();
   }
 
   release() {

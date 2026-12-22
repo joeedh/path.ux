@@ -41,9 +41,19 @@ describe("Lock", () => {
   });
 
   test("a dead holder's lock is stale, and is taken over with a warning", () => {
-    write({ pid: 77, started: now - 1000, children: [78] });
+    write({ pid: 77, started: now - 1000, children: [78], port: 5070 });
     const lock = Lock.acquire(file, warn, now, () => false);
     expect(warnings[0]).toMatch(/removing a stale lock \(pid 77/);
+    expect(lock.replaced).toEqual({ pid: 77, started: now - 1000, children: [78], port: 5070 });
+    lock.restoreReplaced();
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toMatchObject({ pid: 77, port: 5070 });
+  });
+
+  test("the port is recorded, and a fresh lock replaced nothing", () => {
+    const lock = Lock.acquire(file, warn, now, () => false);
+    expect(lock.replaced).toBe(null);
+    lock.setPort(5071);
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toMatchObject({ port: 5071 });
     lock.release();
   });
 

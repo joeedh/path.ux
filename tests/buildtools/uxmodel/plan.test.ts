@@ -10,7 +10,7 @@ import {
   type Step,
 } from "../../../buildtools/uxmodel/plan.ts";
 
-const ctx = { root: "C:/dev/checkout", port: 5060, ownPort: true };
+const ctx = { root: "C:/dev/checkout", port: 5070, ownPort: true };
 const plan = (...argv: string[]) => planRun(parseArgs(argv), ctx);
 const byName = (steps: Step[], name: string) => {
   const step = steps.find((s) => s.name === name);
@@ -35,7 +35,7 @@ describe("planRun", () => {
     expect(specs.args).toContain("--reporter=list,json");
     expect(specs.args).toContain("--output=paint/artifacts/uxmodel/run/specs-results");
     expect(specs.env).toMatchObject({
-      PLAYWRIGHT_PORT            : "5060",
+      PLAYWRIGHT_PORT            : "5070",
       UXMODEL_OWN_PORT           : "1",
       PLAYWRIGHT_HTML_OPEN       : "never",
       PLAYWRIGHT_JSON_OUTPUT_FILE: "paint/artifacts/uxmodel/run/specs.json",

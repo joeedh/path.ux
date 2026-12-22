@@ -168,7 +168,9 @@ all passing on a clean tree.
   - A lock older than 60 minutes is stale with a warning, since Windows reuses pids. The longest
     run is under 30 minutes.
   - Removed in a `finally` and on `SIGINT`. Hand-typed Playwright runs do not take it.
-- **The port.** Without `--port`, search up from 5060 for a port nothing answers on.
+- **The port.** Without `--port`, search up from 5070 for a port nothing answers on. Chromium
+  refuses 5060 and 5061 (SIP) with `ERR_UNSAFE_PORT`, found on the first real run; the search
+  skips its blocked ports, and a blocked `--port` exits 3.
   - A bind test is not enough. `pnpm serv` listens on `localhost`, which resolves to `::1`
     here, and a bind to the default address or `127.0.0.1` succeeds while it holds the port
     (measured). The probe connects to `::1` and `127.0.0.1`, and the port is free only when both
@@ -376,7 +378,7 @@ Status: done.
 - `git.ts` also hashes the test folders, and `spawn.ts` keeps the live children for Ctrl-C.
 - Checked: both dry runs print the expected commands; a lock held by a live pid, and one left by
   a dead run with a live child, both exit 3 with the pids; a 404 server on `--port` exits 3, and
-  this checkout's `pnpm serv` goes ahead without `UXMODEL_OWN_PORT`.
+  this checkout's `pnpm serv` goes ahead without `UXMODEL_OWN_PORT`. (`63d1c435`)
 
 - Files in `buildtools/uxmodel/`, TypeScript run by Node's type stripping:
   - `main.ts`, the entry; `args.ts`, arguments into a typed `RunOptions` plus the usage text;
@@ -413,7 +415,17 @@ Status: done.
 
 ### Stage 4. The default run
 
-Status: todo
+Status: done.
+
+- Without `--verbose` a child writes to its log file directly, not through a pipe.
+- On Windows a hard kill takes Playwright with it (libuv's kill-on-close job), but its `pnpm serv`
+  survives. So the lock also records the port: a run that finds a stale lock whose port this
+  checkout still serves exits 3 naming the server's pid, and puts the stale lock back.
+- Checked: default 5 m 31 s, exit 0, tree clean; `--only desktop` with `paint/dist/` deleted
+  2 m 13 s; `--only touch` 4 m 55 s; `--only unit` 4 m 20 s. Ctrl-C (a console event sent to a
+  run in its own console) exited 130 with the lock gone and nothing on the port. `Stop-Process`
+  mid-Playwright made the next run exit 3 naming the orphaned server. `--serial` is timed in
+  stage 5.
 
 - Wire § Default steps and § Ctrl-C and hard kills. Restore runs in a `finally`.
 - Tests: the Playwright and vitest JSON readers, on trimmed real reports saved as fixtures.
@@ -500,50 +512,20 @@ finding is folded into the sections above.
 
 ## Questions for the owner
 
-- The owner accepted every recommendation below on 2026-12-22.
+The owner accepted every recommendation on 2026-12-22:
 
-1. **The name**: `uxmodel`, `uxmodel:check`, or `check:ux`?
-   - Recommendation: `uxmodel`. It matches the folder and the docs; the flags carry the variants.
-2. **Run vitest beside Playwright by default?** One sample showed no slowdown or failure, and it
-   saves about 4 minutes of 11.
-   - Recommendation: yes, with `--serial` as the fallback. If a touch session fails under load
-     even once, make serial the default.
-3. **TypeScript or `.mjs`?** `buildtools/` is all `.mjs` and `checkJs` is off, so an `.mjs`
-   command would not be type-checked. TypeScript needs `.ts` specifiers, a third `typecheck`
-   pass, `allowImportingTsExtensions` in the root tsconfig, and Node 22.18 or later.
-   - Recommendation: TypeScript. Parsing two reporters' JSON into a report is where types catch
-     mistakes.
-4. **A lock per checkout, or per machine?** Separate ports keep checkouts apart, but they share
-   the CPU and the touch sessions are timing-sensitive.
-   - Recommendation: per checkout. A machine lock would make agents in parallel worktrees wait
-     5 to 20 minutes on each other. Revisit if load failures show up.
-5. **Should `--traces` drop the separate gate step?** The record run runs the gate specs anyway.
-   - Recommendation: yes, once stage 6 confirms the views match under recording.
-6. **Should a failing non-checker spec in the record run fail `--traces`?**
-   - Recommendation: yes (exit 1), listed as a recording failure, since its trace is partial.
-7. **Add the `eol=lf` line for `tests/uxadapter/views/`?** Existing checkouts need no step; LF
-   working copies need the delete-then-checkout from stage 1.
-   - Recommendation: yes. The helper already avoids LF-only rewrites, but the attribute keeps
-     hand edits and other tools consistent.
-8. **Include the rest of `tests/paint` in the default run?**
-   - Recommendation: no. Keep "uxmodel passed" meaning the checker; the usual gate stays.
-9. **Build stage 7's guard now?** It changes every hand-typed paint spec run.
-   - Recommendation: yes. As a paint fixture it leaves other specs alone, and it catches the two
-     silent failures that cost the most time.
-10. **Add the fast single-declaration specs to `desktop`?** `uxmodel_canrun_reads`,
-    `uxmodel_requires`, `uxmodel_claims` and `uxmodel_presence` take 2 to 9 seconds each, inside
-    the touch sessions' time, and `canrun_reads` holds a view nothing else checks.
-    `uxmodel_writes` takes 8.1 minutes.
-    - Recommendation: add the four, and leave `uxmodel_writes` to `--traces`, whose record run
-      includes it. That matches the end-of-work cadence running.md already gives it.
-11. **Accept `allowImportingTsExtensions` in the root tsconfig?** It would also let `scripts/`
-    use `.ts` specifiers, which a package consumer's tooling might reject.
-    - Recommendation: accept it. Nothing in `scripts/` writes them, and a lint rule can forbid
-      them there if that ever changes.
-12. **After a hard kill, should the next run stop the orphans itself?**
-    - Recommendation: no. Refuse and print the `taskkill` command, since Windows reuses pids and
-      killing the wrong tree is worse than a manual step.
-13. **Should `--update` pass `-u` to vitest**, given it also rewrites inline snapshots in test
-    source?
-    - Recommendation: yes, with every rewritten file reported. Without it, `--update` would leave
-      the mock-app views stale.
+1. Name: `uxmodel`, matching the folder and the docs.
+2. Vitest beside Playwright by default, `--serial` as the fallback; serial becomes the default if
+   a touch session fails under load even once.
+3. TypeScript rather than `.mjs`, so the report code is type-checked.
+4. A lock per checkout, not per machine; revisit if load failures show up.
+5. `--traces` drops the separate gate step once stage 6 shows the views match under recording.
+6. A non-checker spec failing in the record run fails `--traces` (exit 1), listed apart.
+7. Add `eol=lf` for `tests/uxadapter/views/`.
+8. Leave the rest of `tests/paint` out of the default run.
+9. Build stage 7's guard now, as a paint fixture.
+10. Add `uxmodel_canrun_reads`, `uxmodel_requires`, `uxmodel_claims` and `uxmodel_presence` to
+    `desktop`; leave `uxmodel_writes` (8.1 minutes) to `--traces`.
+11. Accept `allowImportingTsExtensions` in the root tsconfig.
+12. After a hard kill, refuse and print the `taskkill` command rather than stop orphans.
+13. `--update` passes `-u` to vitest, with every rewritten file reported.

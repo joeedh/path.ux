@@ -1,0 +1,682 @@
+{
+ "numTotalTestSuites": 534,
+ "numPassedTestSuites": 534,
+ "numFailedTestSuites": 0,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 1597,
+ "numPassedTests": 1597,
+ "numFailedTests": 0,
+ "numPendingTests": 0,
+ "numTodoTests": 0,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 17,
+  "total": 17,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0,
+  "didUpdate": false
+ },
+ "startTime": 1797976899069,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "availability"
+     ],
+     "fullName": "availability a requires is the command's closed precondition, and the command is not opaque",
+     "status": "passed",
+     "title": "a requires is the command's closed precondition, and the command is not opaque",
+     "duration": 32.11670000000004,
+     "failureMessages": [],
+     "location": {
+      "line": 29,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "availability"
+     ],
+     "fullName": "availability an opaque command keeps its reason in the side table",
+     "status": "passed",
+     "title": "an opaque command keeps its reason in the side table",
+     "duration": 5.615699999999833,
+     "failureMessages": [],
+     "location": {
+      "line": 42,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "availability"
+     ],
+     "fullName": "availability a canRun with no declaration is an issue, and the command stays opaque",
+     "status": "passed",
+     "title": "a canRun with no declaration is an issue, and the command stays opaque",
+     "duration": 4.08580000000029,
+     "failureMessages": [],
+     "location": {
+      "line": 53,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "availability"
+     ],
+     "fullName": "availability a declaration for a tool with no canRun, or for no command, fails the read",
+     "status": "passed",
+     "title": "a declaration for a tool with no canRun, or for no command, fails the read",
+     "duration": 3.114400000000387,
+     "failureMessages": [],
+     "location": {
+      "line": 62,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "availability"
+     ],
+     "fullName": "availability a requires that reads a path the model lacks fails the read",
+     "status": "passed",
+     "title": "a requires that reads a path the model lacks fails the read",
+     "duration": 1.5693999999998596,
+     "failureMessages": [],
+     "location": {
+      "line": 79,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "writes"
+     ],
+     "fullName": "writes a command's writes are its terms, and what no term holds goes in its note",
+     "status": "passed",
+     "title": "a command's writes are its terms, and what no term holds goes in its note",
+     "duration": 4.0925000000002,
+     "failureMessages": [],
+     "location": {
+      "line": 91,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "writes"
+     ],
+     "fullName": "writes a tool with no canRun may declare its writes alone, and a command with none says nothing",
+     "status": "passed",
+     "title": "a tool with no canRun may declare its writes alone, and a command with none says nothing",
+     "duration": 1.250300000000152,
+     "failureMessages": [],
+     "location": {
+      "line": 109,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "writes"
+     ],
+     "fullName": "writes writes alone for a tool with a canRun leave its precondition undeclared",
+     "status": "passed",
+     "title": "writes alone for a tool with a canRun leave its precondition undeclared",
+     "duration": 3.968199999999797,
+     "failureMessages": [],
+     "location": {
+      "line": 123,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "writes"
+     ],
+     "fullName": "writes a write of a path the model lacks, or an outside with no writes, fails the read",
+     "status": "passed",
+     "title": "a write of a path the model lacks, or an outside with no writes, fails the read",
+     "duration": 1.6332000000002154,
+     "failureMessages": [],
+     "location": {
+      "line": 135,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "claims"
+     ],
+     "fullName": "claims a claim binds the model's own terms and kind, and its rules expand",
+     "status": "passed",
+     "title": "a claim binds the model's own terms and kind, and its rules expand",
+     "duration": 8.789899999999761,
+     "failureMessages": [],
+     "location": {
+      "line": 164,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "claims"
+     ],
+     "fullName": "claims a claim that names what the model lacks fails the read",
+     "status": "passed",
+     "title": "a claim that names what the model lacks fails the read",
+     "duration": 0.9470000000001164,
+     "failureMessages": [],
+     "location": {
+      "line": 180,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "side tables of what is not claimed, and what a loaded file breaks"
+     ],
+     "fullName": "side tables of what is not claimed, and what a loaded file breaks each goes in its side table as declared",
+     "status": "passed",
+     "title": "each goes in its side table as declared",
+     "duration": 2.224999999999909,
+     "failureMessages": [],
+     "location": {
+      "line": 194,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    }
+   ],
+   "startTime": 1797976937641,
+   "endTime": 1797976937717.225,
+   "status": "passed",
+   "message": "",
+   "name": "/checkout/tests/uxadapter/availability.test.ts"
+  },
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "merging controls over states"
+     ],
+     "fullName": "merging controls over states a control records the states it was built and shown in, and the areas it was in",
+     "status": "passed",
+     "title": "a control records the states it was built and shown in, and the areas it was in",
+     "duration": 4.422900000000027,
+     "failureMessages": [],
+     "location": {
+      "line": 18,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "merging controls over states"
+     ],
+     "fullName": "merging controls over states two controls with one key in one area are told apart by number",
+     "status": "passed",
+     "title": "two controls with one key in one area are told apart by number",
+     "duration": 0.7127999999997883,
+     "failureMessages": [],
+     "location": {
+      "line": 38,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "merging controls over states"
+     ],
+     "fullName": "merging controls over states a control bound by a member's id is one control over every member",
+     "status": "passed",
+     "title": "a control bound by a member's id is one control over every member",
+     "duration": 0.7231999999999061,
+     "failureMessages": [],
+     "location": {
+      "line": 43,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "merging controls over states"
+     ],
+     "fullName": "merging controls over states keymap orders merge into one that keeps each",
+     "status": "passed",
+     "title": "keymap orders merge into one that keeps each",
+     "duration": 0.6200000000003456,
+     "failureMessages": [],
+     "location": {
+      "line": 54,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model every route of a command is in it, and each unrouted tool carries its sort",
+     "status": "passed",
+     "title": "every route of a command is in it, and each unrouted tool carries its sort",
+     "duration": 11.598799999999756,
+     "failureMessages": [],
+     "location": {
+      "line": 69,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model an unsorted tool with no route is an issue",
+     "status": "passed",
+     "title": "an unsorted tool with no route is an issue",
+     "duration": 2.280899999999747,
+     "failureMessages": [],
+     "location": {
+      "line": 85,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a control on a read-only property writes nothing",
+     "status": "passed",
+     "title": "a control on a read-only property writes nothing",
+     "duration": 3.5883999999996377,
+     "failureMessages": [],
+     "location": {
+      "line": 95,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a control declared by hand to write nothing keeps its empty list",
+     "status": "passed",
+     "title": "a control declared by hand to write nothing keeps its empty list",
+     "duration": 8.232700000000023,
+     "failureMessages": [],
+     "location": {
+      "line": 107,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a keyed or unfit bound control declares no writes, not an empty list",
+     "status": "passed",
+     "title": "a keyed or unfit bound control declares no writes, not an empty list",
+     "duration": 5.911200000000008,
+     "failureMessages": [],
+     "location": {
+      "line": 117,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a write of a selecting term also writes the terms read through it",
+     "status": "passed",
+     "title": "a write of a selecting term also writes the terms read through it",
+     "duration": 1.8544000000001688,
+     "failureMessages": [],
+     "location": {
+      "line": 138,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a side write is added to every control that writes, and to no other",
+     "status": "passed",
+     "title": "a side write is added to every control that writes, and to no other",
+     "duration": 3.958900000000085,
+     "failureMessages": [],
+     "location": {
+      "line": 147,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model how each bound control's write reaches the app is recorded",
+     "status": "passed",
+     "title": "how each bound control's write reaches the app is recorded",
+     "duration": 6.110999999999876,
+     "failureMessages": [],
+     "location": {
+      "line": 167,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a family runs its tool by class path, with the member's input beside it",
+     "status": "passed",
+     "title": "a family runs its tool by class path, with the member's input beside it",
+     "duration": 2.456000000000131,
+     "failureMessages": [],
+     "location": {
+      "line": 182,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model a family whose press has a condition the model cannot hold gets no command",
+     "status": "passed",
+     "title": "a family whose press has a condition the model cannot hold gets no command",
+     "duration": 4.3366000000000895,
+     "failureMessages": [],
+     "location": {
+      "line": 194,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "building the model"
+     ],
+     "fullName": "building the model an undescribed control stays out of the model and is listed",
+     "status": "passed",
+     "title": "an undescribed control stays out of the model and is listed",
+     "duration": 3.6244000000001506,
+     "failureMessages": [],
+     "location": {
+      "line": 212,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "keymaps returned in only some states"
+     ],
+     "fullName": "keymaps returned in only some states a condition that agrees with every state is the keymap's when",
+     "status": "passed",
+     "title": "a condition that agrees with every state is the keymap's when",
+     "duration": 1.184400000000096,
+     "failureMessages": [],
+     "location": {
+      "line": 236,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "keymaps returned in only some states"
+     ],
+     "fullName": "keymaps returned in only some states a condition that disagrees with what a state returned fails",
+     "status": "passed",
+     "title": "a condition that disagrees with what a state returned fails",
+     "duration": 2.0023000000001048,
+     "failureMessages": [],
+     "location": {
+      "line": 244,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "keymaps returned in only some states"
+     ],
+     "fullName": "keymaps returned in only some states a condition for a keymap no editor returned fails",
+     "status": "passed",
+     "title": "a condition for a keymap no editor returned fails",
+     "duration": 1.0781999999999243,
+     "failureMessages": [],
+     "location": {
+      "line": 256,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "keymaps returned in only some states"
+     ],
+     "fullName": "keymaps returned in only some states a keymap with no condition fails rather than reading as always live",
+     "status": "passed",
+     "title": "a keymap with no condition fails rather than reading as always live",
+     "duration": 2.9945000000002437,
+     "failureMessages": [],
+     "location": {
+      "line": 272,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "a machine's unreadable notes"
+     ],
+     "fullName": "a machine's unreadable notes go to the side table, each named by its machine",
+     "status": "passed",
+     "title": "go to the side table, each named by its machine",
+     "duration": 1.8524999999999636,
+     "failureMessages": [],
+     "location": {
+      "line": 284,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    }
+   ],
+   "startTime": 1797976946613,
+   "endTime": 1797976946683.8525,
+   "status": "passed",
+   "message": "",
+   "name": "/checkout/tests/uxadapter/build.test.ts"
+  },
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "a command id"
+     ],
+     "fullName": "a command id keeps the arguments and drops the label and hotkey suffixes",
+     "status": "passed",
+     "title": "keeps the arguments and drops the label and hotkey suffixes",
+     "duration": 4.29300000000012,
+     "failureMessages": [],
+     "location": {
+      "line": 54,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "a command id"
+     ],
+     "fullName": "a command id names its tool class's path",
+     "status": "passed",
+     "title": "names its tool class's path",
+     "duration": 0.4654000000000451,
+     "failureMessages": [],
+     "location": {
+      "line": 63,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "what the registry says about a command"
+     ],
+     "fullName": "what the registry says about a command two commands of one class share its name and attributes",
+     "status": "passed",
+     "title": "two commands of one class share its name and attributes",
+     "duration": 2.6033000000002176,
+     "failureMessages": [],
+     "location": {
+      "line": 71,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "what the registry says about a command"
+     ],
+     "fullName": "what the registry says about a command a modal tool that cannot be undone, with no canRun of its own",
+     "status": "passed",
+     "title": "a modal tool that cannot be undone, with no canRun of its own",
+     "duration": 0.6898000000001048,
+     "failureMessages": [],
+     "location": {
+      "line": 90,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "what the registry says about a command"
+     ],
+     "fullName": "what the registry says about a command an async exec finishes later",
+     "status": "passed",
+     "title": "an async exec finishes later",
+     "duration": 1.8458000000000538,
+     "failureMessages": [],
+     "location": {
+      "line": 98,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "what the registry says about a command"
+     ],
+     "fullName": "what the registry says about a command a path no registry holds is reported as unregistered",
+     "status": "passed",
+     "title": "a path no registry holds is reported as unregistered",
+     "duration": 3.9879000000000815,
+     "failureMessages": [],
+     "location": {
+      "line": 102,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "what the registry says about a command"
+     ],
+     "fullName": "what the registry says about a command the registered tools are listed by class path",
+     "status": "passed",
+     "title": "the registered tools are listed by class path",
+     "duration": 0.8327999999996791,
+     "failureMessages": [],
+     "location": {
+      "line": 110,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    }
+   ],
+   "startTime": 1797976950835,
+   "endTime": 1797976950849.8328,
+   "status": "passed",
+   "message": "",
+   "name": "/checkout/tests/uxadapter/commands.test.ts"
+  }
+ ]
+}

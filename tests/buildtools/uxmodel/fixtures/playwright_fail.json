@@ -1,0 +1,139 @@
+{
+ "suites": [
+  {
+   "title": "paint\\uxmodel_canrun_reads.spec.ts",
+   "file": "paint/uxmodel_canrun_reads.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "what each closed canRun reads, against the terms its requires names",
+     "ok": false,
+     "file": "paint/uxmodel_canrun_reads.spec.ts",
+     "line": 80,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "unexpected",
+       "results": [
+        {
+         "status": "failed",
+         "duration": 2287,
+         "error": {
+          "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
+         },
+         "errors": [
+          {
+           "location": {
+            "file": "/checkout\\playwright\\paint\\spec_traces.ts",
+            "column": 16,
+            "line": 145
+           },
+           "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
+          }
+         ],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_claims.spec.ts",
+   "file": "paint/uxmodel_claims.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "the paint app's claims hold their bindings under the checker's static rules",
+     "ok": false,
+     "file": "paint/uxmodel_claims.spec.ts",
+     "line": 35,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "unexpected",
+       "results": [
+        {
+         "status": "failed",
+         "duration": 1863,
+         "error": {
+          "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
+         },
+         "errors": [
+          {
+           "location": {
+            "file": "/checkout\\playwright\\paint\\spec_traces.ts",
+            "column": 16,
+            "line": 145
+           },
+           "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
+          }
+         ],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_presence.spec.ts",
+   "file": "paint/uxmodel_presence.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "the shape panel shows exactly while a shape is active in shape mode",
+     "ok": false,
+     "file": "paint/uxmodel_presence.spec.ts",
+     "line": 47,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "unexpected",
+       "results": [
+        {
+         "status": "failed",
+         "duration": 2430,
+         "error": {
+          "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
+         },
+         "errors": [
+          {
+           "location": {
+            "file": "/checkout\\playwright\\paint\\spec_traces.ts",
+            "column": 16,
+            "line": 145
+           },
+           "message": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:5060/paint/uxmodel/index.html\nCall log:\n\u001b[2m  - navigating to \"http://localhost:5060/paint/uxmodel/index.html\", waiting until \"load\"\u001b[22m"
+          }
+         ],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "startTime": "2026-12-22T22:01:39.516Z",
+  "duration": 60514.975,
+  "expected": 0,
+  "skipped": 4,
+  "unexpected": 11,
+  "flaky": 0
+ }
+}

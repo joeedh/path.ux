@@ -1,0 +1,415 @@
+{
+ "suites": [
+  {
+   "title": "paint\\uxmodel_canrun_reads.spec.ts",
+   "file": "paint/uxmodel_canrun_reads.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "what each closed canRun reads, against the terms its requires names",
+     "ok": true,
+     "file": "paint/uxmodel_canrun_reads.spec.ts",
+     "line": 80,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 14436,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_claims.spec.ts",
+   "file": "paint/uxmodel_claims.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "the paint app's claims hold their bindings under the checker's static rules",
+     "ok": true,
+     "file": "paint/uxmodel_claims.spec.ts",
+     "line": 35,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 4480,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_presence.spec.ts",
+   "file": "paint/uxmodel_presence.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "the shape panel shows exactly while a shape is active in shape mode",
+     "ok": true,
+     "file": "paint/uxmodel_presence.spec.ts",
+     "line": 47,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 3302,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_requires.spec.ts",
+   "file": "paint/uxmodel_requires.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "each closed precondition agrees with canRun in every driven state",
+     "ok": true,
+     "file": "paint/uxmodel_requires.spec.ts",
+     "line": 55,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 13893,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_schema.spec.ts",
+   "file": "paint/uxmodel_schema.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "the paint app's UX model holds what the app shows and its source says",
+     "ok": true,
+     "file": "paint/uxmodel_schema.spec.ts",
+     "line": 396,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 32142,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "a type pick with Undo brush changes off changes only the terms it writes (J90 kept unrecorded)",
+     "ok": true,
+     "file": "paint/uxmodel_schema.spec.ts",
+     "line": 625,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 6019,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_snapshots.spec.ts",
+   "file": "paint/uxmodel_snapshots.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "snapshots of the paint app, and the first run of slice A on them",
+     "ok": true,
+     "file": "paint/uxmodel_snapshots.spec.ts",
+     "line": 255,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "chromium",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 116510,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_touch_sessions.spec.ts",
+   "file": "paint/uxmodel_touch_sessions.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "touch sessions: scrolls, gestures and lost fingers, under the touch rules",
+     "ok": true,
+     "file": "paint/uxmodel_touch_sessions.spec.ts",
+     "line": 85,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "skipped",
+       "projectName": "chromium",
+       "status": "skipped",
+       "results": [
+        {
+         "status": "skipped",
+         "duration": 749,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "touch sessions: scrolls, gestures and lost fingers, under the touch rules",
+     "ok": true,
+     "file": "paint/uxmodel_touch_sessions.spec.ts",
+     "line": 85,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "Mobile Chrome",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 297814,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_touch.spec.ts",
+   "file": "paint/uxmodel_touch.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "the touch shell's model, its sizes and the touch rules on them",
+     "ok": true,
+     "file": "paint/uxmodel_touch.spec.ts",
+     "line": 147,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "skipped",
+       "projectName": "chromium",
+       "status": "skipped",
+       "results": [
+        {
+         "status": "skipped",
+         "duration": 517,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "the touch shell's model, its sizes and the touch rules on them",
+     "ok": true,
+     "file": "paint/uxmodel_touch.spec.ts",
+     "line": 147,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "Mobile Chrome",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 83545,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "paint\\uxmodel_two_shells.spec.ts",
+   "file": "paint/uxmodel_two_shells.spec.ts",
+   "line": 0,
+   "column": 0,
+   "specs": [
+    {
+     "title": "one model describes the desktop shell and the touch shell",
+     "ok": true,
+     "file": "paint/uxmodel_two_shells.spec.ts",
+     "line": 73,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "skipped",
+       "projectName": "chromium",
+       "status": "skipped",
+       "results": [
+        {
+         "status": "skipped",
+         "duration": 320,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "the touch model has every route that routes.ts gives a finger",
+     "ok": true,
+     "file": "paint/uxmodel_two_shells.spec.ts",
+     "line": 100,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "skipped",
+       "projectName": "chromium",
+       "status": "skipped",
+       "results": [
+        {
+         "status": "skipped",
+         "duration": 452,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "one model describes the desktop shell and the touch shell",
+     "ok": true,
+     "file": "paint/uxmodel_two_shells.spec.ts",
+     "line": 73,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "Mobile Chrome",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 6629,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "the touch model has every route that routes.ts gives a finger",
+     "ok": true,
+     "file": "paint/uxmodel_two_shells.spec.ts",
+     "line": 100,
+     "column": 1,
+     "tests": [
+      {
+       "expectedStatus": "passed",
+       "projectName": "Mobile Chrome",
+       "status": "expected",
+       "results": [
+        {
+         "status": "passed",
+         "duration": 3912,
+         "errors": [],
+         "retry": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "startTime": "2026-12-22T22:06:33.250Z",
+  "duration": 318697.462,
+  "expected": 11,
+  "skipped": 4,
+  "unexpected": 0,
+  "flaky": 0
+ }
+}

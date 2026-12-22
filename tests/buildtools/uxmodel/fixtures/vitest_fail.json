@@ -1,0 +1,92 @@
+{
+ "numTotalTestSuites": 2,
+ "numPassedTestSuites": 0,
+ "numFailedTestSuites": 2,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 3,
+ "numPassedTests": 1,
+ "numFailedTests": 2,
+ "numPendingTests": 0,
+ "numTodoTests": 0,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 1,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 1,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 1,
+  "updated": 0,
+  "didUpdate": false
+ },
+ "startTime": 1797977585054,
+ "success": false,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "a group"
+     ],
+     "fullName": "a group a plain failure",
+     "status": "failed",
+     "title": "a plain failure",
+     "duration": 6.868099999999913,
+     "failureMessages": [
+      "AssertionError: expected 2 to be 3 // Object.is equality\n    at /checkout/tests/buildtools/uxmodel/tmp_fixture.test.ts:4:19\n    at file:////checkout/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:////checkout/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26"
+     ],
+     "location": {
+      "line": 3,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "a group"
+     ],
+     "fullName": "a group a stale file snapshot",
+     "status": "failed",
+     "title": "a stale file snapshot",
+     "duration": 7.066000000000031,
+     "failureMessages": [
+      "Error: Snapshot `a group > a stale file snapshot 1` mismatched\n    at assertMatchResult (file:////checkout/node_modules/.pnpm/vitest@4.1.11_@types+node@2_bd08d83c83a26720e07aeb7bd9573c57/node_modules/vitest/dist/chunks/test.DNmyFkvJ.js:4027:23)\n    at file:////checkout/node_modules/.pnpm/vitest@4.1.11_@types+node@2_bd08d83c83a26720e07aeb7bd9573c57/node_modules/vitest/dist/chunks/test.DNmyFkvJ.js:3899:23\n    at /checkout/tests/buildtools/uxmodel/tmp_fixture.test.ts:7:5"
+     ],
+     "location": {
+      "line": 6,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    },
+    {
+     "ancestorTitles": [
+      "a group"
+     ],
+     "fullName": "a group a pass",
+     "status": "passed",
+     "title": "a pass",
+     "duration": 0.49670000000014625,
+     "failureMessages": [],
+     "location": {
+      "line": 9,
+      "column": 3
+     },
+     "meta": {},
+     "tags": []
+    }
+   ],
+   "startTime": 1797977586185,
+   "endTime": 1797977586199.4966,
+   "status": "failed",
+   "message": "",
+   "name": "/checkout/tests/buildtools/uxmodel/tmp_fixture.test.ts"
+  }
+ ]
+}
