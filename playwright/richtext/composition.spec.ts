@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { PLAYWRIGHT_HOST } from "../location";
+import { openHost } from "../host/open";
 import {
   compose,
   describeEvents,
@@ -200,7 +200,7 @@ const ORIGINAL = ["Hello, world.", "A second paragraph to edit.", ""];
 const CARET = 6;
 
 async function openEditor(page: Page): Promise<Locator> {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-richtext").click();
 
   const editor = page.locator('[data-testid="richtext-editor"]');

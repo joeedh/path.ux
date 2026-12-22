@@ -48,28 +48,20 @@ The stage 8 write-up's list was checked again, and corrected or extended where i
 - **Four** unit test files import from example/editors/properties, not five: formAdapters, formControl, forms and textarea. They hold 127 tests.
 - Four Playwright fixtures import from the same folder: external_fixture, forms_fixture, inline_fixture and plugins_fixture. Their specs run in chromium and firefox.
 - The richtext fixture specs bundle their fixture with esbuild inside the spec and serve it through `page.route`. The test host copies that pattern.
-- Before this plan, `npx playwright test --list` reports 931 tests in 76 files.
 
 ### What the root-page specs need from the page
 
-- **basic.spec.ts** checks the title "Path.UX", then clicks five tabs (`tab-tab`, `tab-graph-packing`, `tab-curve-mapping`, `tab-last-command`, `tab-theme`) and three menus (`menu-file`, `menu-edit`, `menu-session`).
-- **gallery.spec.ts** needs the Gallery tab: a 200-item grid, a list-mode gallery, a pick button, three popup-mode buttons, and `window.galleryEvents` and `window.rowCalls`.
-- **theme_vars.spec.ts** needs a theme editor loaded with `setVarTheme(theme, themeVars)`, and a `base` class that binds `BoxHighlight` to `vars.accent`.
-  - Its first test expects exactly four variables in the order accent, background, radius, bodyFont (theme_vars.spec.ts:62), and its comment at :61 says the example theme authors four.
-  - example/theme.ts has six. `borderColor` and `borderRadius` were added in 1525760d (2026-09-02), and `getThemeVars` copies every key (scripts/widgets/theme_editor.ts:454-462). So this test most likely fails today. A four-variable host theme would make it pass without anyone deciding that, so Q4 decides it.
-- **richtext.spec.ts** and **richtext/composition.spec.ts** need the Rich Text tab: two editors sharing a document on their own toolstack, a third on the app's toolstack, and a field bound to `data.text` through the container. They read `window._appstate.toolstack` and `window._appstate.viewctx.data.text`, through the global type richtext.spec.ts:34-42 declares.
-- One richtext test hovers `tab-theme` and presses Ctrl+Z. It checks that the document's own undo runs and the app's does not.
-- **richtext/markdown.spec.ts** needs the Markdown tab: the sample document, wikilinks, the note plugin, the forms and external-data dialogs, a read-only view, a second view, the source view, an outline, `window.__loadMarkdown`, and a field bound to `data.markdown`.
+- **basic** checks the title "Path.UX", then clicks the tabs and the menus `menu-file`, `menu-edit` and `menu-session`.
+- **gallery** needs the Gallery tab and reads `window.galleryEvents` and `window.rowCalls`.
+- **theme_vars** needs a theme editor loaded with `setVarTheme(theme, themeVars)`, with `base.BoxHighlight` bound to `vars.accent`. It expected four variables; example/theme.ts gained two more in 1525760d, so Q4 decides the count.
+- **richtext** and **composition** need the Rich Text tab and read `window._appstate.toolstack` and `window._appstate.viewctx.data.text`. One test hovers `tab-theme` and presses Ctrl+Z, and checks that only the document's own undo runs.
+- **markdown** needs the Markdown tab, with its dialogs, views, outline, `window.__loadMarkdown` and a field bound to `data.markdown`.
 
 ### Documents
 
 - Nine documents outside documentation/plans name `example/`: debugging, dock_panels, GettingStarted, jsx, jsx-plan, listbox, NodeEditor, richtext and richtext_plugins.
 - Others that name it: the root CLAUDE.md (Build, the NW.js and Electron section, Theming), Readme.MD (a GitHub Pages demo link, "Running the example app", the typecheck comment), paint/CLAUDE.md, buildtools doc comments and specs/multiline-tab-bars.md.
 - This plan leaves the historical records alone: documentation/plans, documentation/research and .port-scratch/.
-
-### Prose lint
-
-- `pnpm run lint:prose` reports 5 findings, none under `example/`, so deleting it does not change the count.
 
 ### Icons
 
@@ -139,7 +131,14 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 2: build the test host and move the six specs onto it
 
-- **Status:** todo
+- **Status:** done, in one commit, "Run the root-page specs on a test host". Stage 1 landed as 52018735.
+  - The 112 tests of the six specs keep their baseline status, test by test, except theme_vars' first test, which now passes (Q4).
+  - example's properties editor now calls the builders in playwright/host/tabs/, so they moved rather than being copied.
+  - **The host passes `useNativeToolTips: false`** to `start`, as example's constants did. markdown.spec's tooltip test reads path.ux's own tooltip element, which native tooltips never make.
+  - **gallery.spec changed one locator.** The dismissal test found the popup as the last child of body. Once the popup closed, that locator fell through to the screen. Example's screen measured 0×0 and counted as hidden; the host's screen does not. The popup is now named by its tag, `pathux-screen-popup-x`. The assertions are unchanged.
+  - The Ctrl+Z test over the tab bar passes on `simple.AppState` without a keymap of the host's own, so Q10 did not arise.
+  - No spec's result depends on example's theme, so the host loads none (Q11).
+  - playwright/screenshots/tab-graph-packing.png is tracked and no spec writes it any more. It is left in place for the owner.
 - Possibly two commits: 2a for the host with basic, theme_vars and gallery, and 2b for the rich text tabs with richtext, composition and markdown.
 - Write playwright/host/ as described above, and add its build to buildtools/esbuild.mjs with `outdir: "playwright/host/dist"`. Add `playwright/host/dist/` to .gitignore, and add `playwright/**/*.tsx` to the root tsconfig.json.
 - In each of the six specs, replace `page.goto(PLAYWRIGHT_HOST)` with the host helper. Change no assertion. The only expected spec edit beyond the helper is basic.spec's tab list, if Q2 drops Graph Packing.

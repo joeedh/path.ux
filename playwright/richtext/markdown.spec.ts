@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { PLAYWRIGHT_HOST } from "../location";
+import { openHost } from "../host/open";
 
 interface Pos {
   block: string;
@@ -119,7 +119,7 @@ test("application external data demo protects drafts and submits explicitly", as
 });
 
 async function openMarkdown(page: Page, text?: string): Promise<Locator> {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-markdown").click();
 
   const editor = page.locator('[data-testid="markdown-editor"]');
@@ -923,7 +923,7 @@ test("the Read-only toggle keeps the scroll position, Save downloads the source,
 test("a markdown property bound through the container edits its source and undoes with the app", async ({
   page,
 }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-markdown").click();
 
   const field = page.locator('[data-testid="markdown-field"]');

@@ -24,6 +24,7 @@
     "scripts/**/*.tsx",
     "scripts/**/*.js",
     "playwright/**/*.ts",
+    "playwright/**/*.tsx",
     "simple_example/**/*.js",
     "simple_example/**/*.ts",
     "servers/**/*.ts",

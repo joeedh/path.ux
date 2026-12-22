@@ -23,6 +23,8 @@ const apps = [
   { name: "example", entry: "example/core/app.ts", out: "app" },
   { name: "paint", entry: "paint/app.ts", out: "app" },
   { name: "paint", entry: "paint/uxmodel/page.ts", out: "uxmodel", outdir: "paint/dist" },
+  // the Playwright test host, for opening by hand; its specs bundle it themselves
+  { name: "host", entry: "playwright/host/host.ts", out: "host", outdir: "playwright/host/dist" },
 ];
 
 function copyAppPlugin(name, out) {

@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { PLAYWRIGHT_HOST, SCEENSHOTS } from "./location";
+import { SCEENSHOTS } from "./location";
+import { openHost } from "./host/open";
 
 test("has title", async ({ page }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
 
   // Expect a title "to contain" a substring.
   await expect(page).toHaveTitle("Path.UX");
@@ -10,9 +11,9 @@ test("has title", async ({ page }) => {
 });
 
 test("click tabs", async ({ page }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
 
-  const tabs = ["tab", "graph-packing", "curve-mapping", "last-command", "theme"];
+  const tabs = ["tab", "curve-mapping", "last-command", "theme"];
   for (const tab of tabs) {
     await page.getByTestId(`tab-${tab}`).click();
     await page.screenshot({ path: `${SCEENSHOTS}/tab-${tab}.png` });
@@ -20,7 +21,7 @@ test("click tabs", async ({ page }) => {
 });
 
 test("click menus", async ({ page }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
 
   const menus = ["file", "edit", "session"];
   for (const menu of menus) {

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { PLAYWRIGHT_HOST, SCEENSHOTS } from "./location";
+import { SCEENSHOTS } from "./location";
+import { openHost } from "./host/open";
 
 /**
  * Opens a panel of the theme editor by its label and returns whether one was
@@ -53,19 +54,26 @@ async function varNames(page: import("@playwright/test").Page) {
 }
 
 test("the theme editor lists its variables", async ({ page }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-theme").click();
 
   expect(await openPanel(page, "Variables")).toBe(true);
 
-  // the example theme authors four, and the panel shows a row for each
-  expect(await varNames(page)).toEqual(["accent", "background", "radius", "bodyFont"]);
+  // the host theme authors six, and the panel shows a row for each
+  expect(await varNames(page)).toEqual([
+    "accent",
+    "background",
+    "radius",
+    "bodyFont",
+    "borderColor",
+    "borderRadius",
+  ]);
 
   await page.screenshot({ path: `${SCEENSHOTS}/theme-variables.png` });
 });
 
 test("a bound slot names the variable it follows", async ({ page }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-theme").click();
 
   expect(await openPanel(page, "base")).toBe(true);

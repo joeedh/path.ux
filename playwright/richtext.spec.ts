@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { PLAYWRIGHT_HOST } from "./location";
+import { openHost } from "./host/open";
 
 interface Pos {
   block: string;
@@ -45,7 +45,7 @@ declare global {
 const ORIGINAL = ["Hello, world.", "A second paragraph to edit.", ""];
 
 async function openEditor(page: Page): Promise<Locator> {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-richtext").click();
 
   const editor = page.locator('[data-testid="richtext-editor"]');
@@ -402,7 +402,7 @@ test("Ctrl+Z with the pointer over the tab bar undoes the document, not the app"
 test("a rich text property bound through the container writes the model and undoes with the app", async ({
   page,
 }) => {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-richtext").click();
 
   const field = page.locator('[data-testid="richtext-field"]');

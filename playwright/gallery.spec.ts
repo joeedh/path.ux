@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { PLAYWRIGHT_HOST, SCEENSHOTS } from "./location";
+import { SCEENSHOTS } from "./location";
+import { openHost } from "./host/open";
 
 /** The subset of `AssetGalleryGrid` the specs read back out of the page. */
 interface GridProbe extends HTMLElement {
@@ -12,7 +13,7 @@ interface GridProbe extends HTMLElement {
 }
 
 async function openGallery(page: Page): Promise<Locator> {
-  await page.goto(PLAYWRIGHT_HOST);
+  await openHost(page);
   await page.getByTestId("tab-gallery").click();
 
   const grid = page.locator('[data-testid="gallery-grid"]');
@@ -213,7 +214,8 @@ test("the popup cancels on a press outside it, but not on the pointer leaving", 
   await openGallery(page);
 
   await page.getByTestId("gallery-pick").click();
-  const popup = page.locator("body > *").last();
+  // named by its tag: once it closes, the last child of body is the screen, which is visible
+  const popup = page.locator("body > pathux-screen-popup-x");
   await expect(popup).toBeVisible();
 
   await popup.screenshot({ path: `${SCEENSHOTS}/gallery-popup.png` });
