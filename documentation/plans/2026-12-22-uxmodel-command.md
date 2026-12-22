@@ -316,7 +316,7 @@ the command's own unit step, because vitest's file filters match by substring.
 
 ### Stage 1. One view helper, and LF views
 
-Status: done.
+Status: done (`edd2af70`).
 
 - `view` (snapshots, touch) and `holdView` stay as two-line wrappers over `viewResult`, so callers
   did not change. `ViewRun` gained a `hint`; the touch sessions pass the default run's.
@@ -358,7 +358,8 @@ Status: done.
 
 ### Stage 2. A paint-only build
 
-Status: todo
+Status: done. With `paint/dist/` deleted, the build wrote both bundles, left `git status`
+clean, and the gate specs passed on them.
 
 - Add `--paint` to `buildtools/esbuild.mjs`: build `paint/app.ts` (into the ignored
   `dist/paint/`, copied to `paint/dist/`) and `paint/uxmodel/page.ts` (into `paint/dist/`), and

@@ -3,6 +3,9 @@ import fs from "fs";
 import path from "path";
 
 const watch = process.argv.includes("--watch");
+// --paint builds only paint's two bundles, which bundle the library from source, and leaves the
+// tracked dist/pathux.* files alone; pnpm run uxmodel builds this way
+const paintOnly = process.argv.includes("--paint");
 
 const external = ["fs", "path", "electron"];
 
@@ -24,7 +27,7 @@ const apps = [
   { name: "paint", entry: "paint/uxmodel/page.ts", out: "uxmodel", outdir: "paint/dist" },
   // the Playwright test host, for opening by hand; its specs bundle it themselves
   { name: "host", entry: "playwright/host/host.ts", out: "host", outdir: "playwright/host/dist" },
-];
+].filter((app) => !paintOnly || app.name === "paint");
 
 function copyAppPlugin(name, out) {
   return {
@@ -45,21 +48,23 @@ function copyAppPlugin(name, out) {
   };
 }
 
-const libCtx = await esbuild.context({
-  entryPoints: ["scripts/pathux.ts"],
-  outdir     : "dist",
-  sourcemap  : "linked",
-  bundle     : true,
-  target     : "es2022",
-  format     : "esm",
-  jsx        : "transform",
-  jsxFactory : "jsx",
-  jsxFragment: "Fragment",
-  external,
-  treeShaking: false,
-  metafile   : true,
-  plugins    : [onEndPlugin],
-});
+const libCtx = paintOnly
+  ? undefined
+  : await esbuild.context({
+      entryPoints: ["scripts/pathux.ts"],
+      outdir     : "dist",
+      sourcemap  : "linked",
+      bundle     : true,
+      target     : "es2022",
+      format     : "esm",
+      jsx        : "transform",
+      jsxFactory : "jsx",
+      jsxFragment: "Fragment",
+      external,
+      treeShaking: false,
+      metafile   : true,
+      plugins    : [onEndPlugin],
+    });
 
 const appCtxs = [];
 
@@ -83,13 +88,13 @@ for (const app of apps) {
 }
 
 if (watch) {
-  await libCtx.watch();
+  await libCtx?.watch();
   for (const ctx of appCtxs) {
     await ctx.watch();
   }
 } else {
-  await libCtx.rebuild();
-  libCtx.dispose();
+  await libCtx?.rebuild();
+  libCtx?.dispose();
 
   for (const ctx of appCtxs) {
     await ctx.rebuild();
