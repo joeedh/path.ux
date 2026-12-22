@@ -123,8 +123,8 @@ exports instead of importing a nonexistent internal JavaScript module.
 
 Struct helper tokens extend to the end of their line. Put fixture fields and the closing
 brace on separate lines when checking helper diagnostics; otherwise a parser failure can hide
-the adapter behavior being tested. The example YAML codec expects complete front-matter
-separators, even in isolated projection tests.
+the adapter behavior being tested. The YAML codec in tests/support/richtext/form_yaml.ts
+expects complete front-matter separators, even in isolated projection tests.
 
 Schema migration must settle drafts before capturing its source snapshot. A document operation
 can replace the schema and answers together, but the application must also invalidate views

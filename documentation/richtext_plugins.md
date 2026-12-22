@@ -21,7 +21,7 @@ await host.insert(
 );
 ```
 
-The [note plugin](../example/editors/properties/note_plugin.ts) demonstrates a native text
+The [note plugin](../tests/support/richtext/note_plugin.ts) demonstrates a native text
 input, local drafts, conflict detection, and one undo entry per commit. The Markdown example
 provides an Insert note widget button and two views of the same document. Its external-action
 policy denies every action. Ordinary editors with no document host retain inert placeholders

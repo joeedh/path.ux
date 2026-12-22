@@ -17,7 +17,7 @@ import {
   encodeInlineWidget,
   WIDGET_CLIPBOARD_MIME,
 } from "../../scripts/widgets/richtext/widget_codec";
-import { notePlugin } from "../../example/editors/properties/note_plugin";
+import { notePlugin } from "../../tests/support/richtext/note_plugin";
 
 for (const sheet of (iconmanager as unknown as { iconsheets: { image: unknown }[] }).iconsheets)
   sheet.image ||= { src: "" };

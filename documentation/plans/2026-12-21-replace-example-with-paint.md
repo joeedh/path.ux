@@ -3,7 +3,7 @@
 - **Decided by:** the owner, 2026-12-21. "Replace example with the test app, add an item to todos.md to create a replacement showcase app that's written from scratch."
 - **Branch:** `replace-example`, in the worktree C:\dev\path.ux-replace-example. It starts one commit ahead of master (adc1948b, the stage 8 write-up).
 - **The todos item** for the from-scratch showcase is already the last line of todos.md.
-- **Status of the plan:** the owner accepted every recommendation on 2026-12-21. Every stage below is "todo".
+- **Status of the plan:** the owner accepted every recommendation on 2026-12-21. Stages are marked as they land.
 
 ## What this plan does
 
@@ -119,7 +119,7 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 0: record the baseline
 
-- **Status:** todo
+- **Status:** done. The numbers are under "Baseline" below.
 - No commit. The numbers go into this plan, under "Baseline" at the end.
 - Run `pnpm exec vitest run` and record the counts of files and tests.
 - Run `npx playwright test --list` and record the total (931 tests in 76 files when this plan was written). Record the per-file counts for the ten affected specs: basic, gallery, richtext, theme_vars, and richtext/composition, markdown, external, forms, inline and plugins.
@@ -129,7 +129,7 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 1: move the rich text test-support modules
 
-- **Status:** todo
+- **Status:** done, in the commit "Move the rich text test-support modules out of example/". The 182 tests of the six specs have the same status as at baseline, test by test, and the four unit files hold 127 tests.
 - `git mv` the nine modules listed above into tests/support/richtext/.
 - Repoint the imports in tests/richtext/formAdapters, formControl, forms and textarea, in the four playwright/richtext fixtures, and inside the moved modules.
 - Repoint example/editors/properties/properties.ts at the new folder, so `example/` keeps building until stage 5.
@@ -232,52 +232,41 @@ The risks below are the ones not already handled by a rule or a stage above.
 
 ## Questions for the owner
 
-- **Q1. Is one test host under playwright/host/ built on `simple.AppState` the right shape?**
-  - Per-spec pages would each repeat the app toolstack, screen keymap and bound fields that three of the specs need.
-  - Recommendation: one host page, test-only, undocumented except in richtext.md's manual checks.
-- **Q2. What does basic.spec click on the host?**
-  - The host keeps the widget sampler, Curve Mapping, Last Command and Theme tabs, which are each a few lines over library widgets.
-  - The Graph Packing tab is about 240 lines of example code that animates the library's graphpack solver. The solver keeps its coverage through the node editor's auto-arrange unit test.
-  - Recommendation: drop the Graph Packing and ListBox tabs, and keep basic.spec's three tests with one tab fewer. The menus keep the ids `menu-file`, `menu-edit` and `menu-session`.
-- **Q3. May `pnpm run build` build a test-only bundle?**
-  - The test host is built so that people can open it by hand, which richtext.md's console snippet and Android check need.
-  - Recommendation: yes, into the git-ignored playwright/host/dist/. The alternative is a separate `build:host` script.
-- **Q4. theme_vars.spec expects four variables and example's theme has six. Which is right?**
-  - The spec was written when the theme had four. `borderColor` and `borderRadius` were added later without updating it. Stage 0 confirms whether the test fails today.
-  - Recommendation: the spec is stale. The host's theme authors six variables (the same six names, written fresh), and the spec's expected list and its comment at :61 are updated to six in stage 2. The changed assertion is recorded in this plan.
-- **Q5. What should `node buildtools/gen-datapaths.mjs` do with no factory argument?**
-  - Today it defaults to example/api/api_define.js. A consumer running it always passes their own factory.
-  - Recommendation: the CLI requires the factory and prints its usage when none is given. The `gen:paths` package script passes paint's factory and `--out generated/paint` explicitly, and `gen:paths:paint` stays as an alias. The CLI's output default stays generated/.
-- **Q6. What happens to the Readme's Demo link and the root page in a fresh clone?**
-  - paint/dist/app.js is git-ignored. GitHub Pages cannot serve paint without tracking it, and a fresh clone's root page needs `pnpm run build` first.
-  - Recommendation: remove the Demo link until the showcase exists, do not track paint's bundle, and have the Readme say to build first.
-- **Q7. Should tsconfig.structcatalog.json be kept?**
-  - No script uses it. It exists to check the typed `updateFrom<T>()` catalog against a real app.
-  - Recommendation: retarget it to paint in stage 3. If it does not pass against paint without app changes, delete it and add a todos.md line.
-- **Q8. What happens to the icon sheet source and the icon render scripts?**
-  - The library ships its sheet as the SVG string in scripts/simple/iconsheet.ts. example/assets/iconsheet.svg is the editable Inkscape file, and the nine PNGs are renders that nothing else loads.
-  - buildtools/render_icons.sh works only from buildtools/, and the `render-icons` package script points at a root render_icons.sh that does not exist.
-  - Recommendation: move iconsheet.svg to assets/iconsheet.svg and delete the PNGs. Fix `render-icons` to run `bash buildtools/render_icons.sh` from the root, with the script rendering assets/ by a path relative to the repo root.
-- **Q9. Should the moved modules keep their `example` names?**
-  - These are `exampleYamlCodec` and the record type `"example.note"`.
-  - Recommendation: keep them on this branch, so the move shows as a rename in git and no fixture data changes. A rename can come later, on its own.
-- **Q10. What happens if the host needs a library change?**
-  - None is planned. The likely place is scripts/simple's undo keymap, if the Ctrl+Z test fails on the host.
-  - Recommendation: try a host-level keymap first. Any change under scripts/ waits for the owner's approval, because other apps built on `simple` may rely on today's behaviour.
-- **Q11. Should the host load a theme with `setTheme`?**
-  - Recommendation: no `setTheme`, unless stage 2 finds a spec whose result depends on example's theme. In that case the host sets only the keys that spec needs, and the plan lists them.
-- **Q12. dist/paint/ ships in the package.**
-  - build_package_new.sh copies all of dist/, so the published bundle carries paint's app build, as it carried the example's. This predates the plan.
-  - Recommendation: leave it for now and add a todos.md line to exclude app bundles from the package.
+The owner accepted every recommendation on 2026-12-21. Each question is kept with its answer.
 
-## Not settled here
-
-- The exact Playwright pass and fail list at baseline has not been recorded yet. Stage 0 records it.
-- Whether DefaultTheme changes any of the six specs' results has not been tried. Stage 2 finds out.
+- **Q1. One test host or a page per spec?** One host page under playwright/host/, built on `simple.AppState`, test-only, and documented only in richtext.md's manual checks.
+- **Q2. What does basic.spec click?** The Graph Packing and ListBox tabs are dropped. basic.spec keeps its three tests and clicks one tab fewer. The graphpack solver keeps its coverage through the node editor's auto-arrange test. The menu ids stay `menu-file`, `menu-edit` and `menu-session`.
+- **Q3. May `pnpm run build` build a test-only bundle?** Yes, into the git-ignored playwright/host/dist/, so the page can be opened by hand.
+- **Q4. theme_vars.spec expects four variables and example's theme has six.** The spec is stale. The host's theme authors the same six names, written fresh, and stage 2 updates the spec's expected list and its comment to six.
+- **Q5. What does `gen-datapaths.mjs` do with no factory?** It requires the factory and prints its usage. `gen:paths` passes paint's factory and `--out generated/paint`, and `gen:paths:paint` stays as an alias. The output default stays generated/.
+- **Q6. The Readme's Demo link and the root page.** Remove the Demo link until the showcase exists, do not track paint's bundle, and have the Readme say to build first.
+- **Q7. tsconfig.structcatalog.json.** Retarget it to paint in stage 3. If it does not pass without app changes, delete it and add a todos.md line.
+- **Q8. The icon sheet source and render scripts.** Move example/assets/iconsheet.svg to assets/iconsheet.svg and delete the nine PNG renders. `render-icons` runs `bash buildtools/render_icons.sh` from the root, and the script renders assets/ by a path from the repo root.
+- **Q9. The `example` names in the moved modules.** `exampleYamlCodec` and `"example.note"` stay on this branch, so the move shows as a rename and no fixture data changes.
+- **Q10. A library change for the host.** Try a host-level keymap first. Any change under scripts/ waits for the owner.
+- **Q11. Should the host call `setTheme`?** No, unless stage 2 finds a spec whose result depends on example's theme. Then the host sets only the keys that spec needs, and the plan lists them.
+- **Q12. App bundles ship in the package.** build_package_new.sh copies all of dist/, including dist/paint/. Leave it, and add a todos.md line.
 
 ## Baseline
 
-- To be filled in by stage 0.
+Recorded 2026-12-21 on 3a2b3151 after `pnpm run build`; the per-test lists are kept outside the repo.
+
+- **vitest:** 389 files, 4385 passed and 1 skipped (4386).
+- **Playwright `--list`:** 931 tests in 76 files.
+- **Full Playwright run:** chromium 712 passed, 9 failed, 9 skipped; Mobile Chrome 94 passed, 2 skipped; firefox 105 failed.
+  - **Firefox does not run on this machine.** Every firefox test fails at launch, because the Playwright firefox build (firefox-1543) is not installed. The firefox half of each count below is therefore launch failures, at baseline and after.
+  - paint/canvas_in_use.spec.ts failed one test in the full run and passed alone; it is a flake under load.
+- **The ten affected specs, per file (chromium unless named):**
+  - basic 3 passed; gallery 14 passed; richtext 25 passed; richtext/composition 14 passed.
+  - theme_vars 1 passed, 1 failed. The failure is "the theme editor lists its variables": the editor lists six variables and the spec expects four, as Q4 predicted.
+  - richtext/markdown 26 passed, 1 failed ("the image handle resizes with Escape restoring…", expects 51 and reads 124), firefox 27.
+  - richtext/forms 20 passed, 6 failed (each reports `unencodable` where it expects `ready` or `applied`), firefox 26.
+  - richtext/external 15 passed, firefox 15; richtext/inline 9 passed, firefox 9; richtext/plugins 7 passed, firefox 7.
+  - The 7 chromium failures in markdown and forms also fail when rerun alone, so they predate this plan.
+- **UX model checker:** uxmodel_schema (2) and uxmodel_snapshots (1) pass on chromium; uxmodel_touch, uxmodel_touch_sessions and uxmodel_two_shells (4) pass on Mobile Chrome. tests/uxadapter/views/ has no diff.
+- **Lint:** `lint:eslint:check` exits 0 with 18 warnings. `lint:prose` reports 5 findings.
+- **The tracked dist/ is stale.** `pnpm run build` on the unchanged source rewrites dist/pathux.js, so stage 5 compares the build with a stage 0 build rather than with the tracked file.
+- **The tracked screenshots change on every run.** basic, gallery and theme_vars write into playwright/screenshots/, which git tracks. They are restored before each commit.
 
 ## After
 
@@ -285,12 +274,4 @@ The risks below are the ones not already handled by a rule or a stage above.
 
 ## Pressure test
 
-A fresh-context review of the first draft (2026-12-21) led to these changes, each checked first.
-
-- theme_vars.spec expects four variables and example's theme has six; stage 0 checks the failure, and Q4 asks which is right.
-- The host must not redeclare `Window._appstate` or `Window.__loadMarkdown`, and open.ts needs the JSX options of buildtools/esbuild.mjs.
-- The host theme has one location, playwright/host/tabs/theme.ts.
-- Facts corrected: the `tests/*.ts` exclude, counts taken from `--list`, the tag prefix scope, the menu ids (settled through `.playwrightId`), and graphpack's library coverage.
-- Dependents added: the broken `render-icons` script, richtext_plugins.md l. 25-26, the theme_vars.spec comment, the generated names in the root CLAUDE.md, and the root page needing a build.
-- Coverage is compared test by test from JSON results.
-- Decisions added: `gen:paths:paint` stays as an alias, the host bundle in `pnpm run build` (Q3), no `setTheme` (Q11), `registerSaveOpenOps: false`, and a todos.md line for the published package's missing gen-datapaths.mjs.
+- A fresh-context review of the first draft (2026-12-21) was folded into the sections above: the theme_vars variable count (Q4), the global declarations and JSX options the host needs, corrected facts, extra dependents, test-by-test comparison, and the decisions behind Q3, Q11 and the `gen:paths:paint` alias.

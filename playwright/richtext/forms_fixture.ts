@@ -1,5 +1,5 @@
 import { iconmanager, ToolStack } from "../../scripts/pathux";
-import { createFormsDemo } from "../../example/editors/properties/forms_demo";
+import { createFormsDemo } from "../../tests/support/richtext/forms_demo";
 
 for (const sheet of (iconmanager as unknown as { iconsheets: { image: unknown }[] }).iconsheets)
   sheet.image ||= { src: "" };

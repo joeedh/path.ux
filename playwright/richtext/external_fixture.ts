@@ -1,5 +1,5 @@
 import { iconmanager, ToolStack } from "../../scripts/pathux";
-import { createExternalDemo } from "../../example/editors/properties/external_demo";
+import { createExternalDemo } from "../../tests/support/richtext/external_demo";
 for (const sheet of (iconmanager as unknown as { iconsheets: { image: unknown }[] }).iconsheets)
   sheet.image ||= { src: "" };
 const context = {

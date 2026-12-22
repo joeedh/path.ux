@@ -18,7 +18,7 @@ import {
 } from "../../scripts/widgets/richtext/markdown";
 import { TextArea } from "../../scripts/widgets/ui_textarea";
 import { DocumentWidgetHost, WidgetRegistry } from "../../scripts/widgets/richtext/plugins";
-import { notePlugin } from "../../example/editors/properties/note_plugin";
+import { notePlugin } from "../support/richtext/note_plugin";
 /* used only as a type above, so the element registration it performs on import needs
  * naming explicitly or the import is elided */
 import "../../scripts/core/ui_containers";

@@ -9,7 +9,7 @@ import type {
 } from "../../scripts/widgets/richtext/form_schema";
 import type { DraftController } from "../../scripts/widgets/richtext/drafts";
 import type { TextBox } from "../../scripts/widgets/ui_textbox";
-import { exampleYamlCodec as yaml } from "../../example/editors/properties/form_yaml";
+import { exampleYamlCodec as yaml } from "../support/richtext/form_yaml";
 import { markdownSourceDoc } from "../../scripts/widgets/richtext/providers/markdown_source";
 import { MarkdownProvider } from "../../scripts/widgets/richtext/providers/markdown_provider";
 import { DocumentSession } from "../../scripts/widgets/richtext/context";

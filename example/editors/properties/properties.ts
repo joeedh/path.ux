@@ -1,7 +1,7 @@
-import { createExternalDemo } from "./external_demo";
+import { createExternalDemo } from "../../../tests/support/richtext/external_demo";
 import { DocumentWidgetHost, WidgetRegistry } from "../../../scripts/widgets/richtext/plugins";
-import { notePlugin } from "./note_plugin";
-import { createFormsDemo } from "./forms_demo";
+import { notePlugin } from "../../../tests/support/richtext/note_plugin";
+import { createFormsDemo } from "../../../tests/support/richtext/forms_demo";
 import {
   UIBase,
   nstructjs,
@@ -49,7 +49,7 @@ import type { MdDoc, WikilinkStart } from "../../../scripts/widgets/richtext/mar
 import { Editor } from "../editor_base.js";
 import { PropsPage } from "../../page.js";
 import { theme, themeVars } from "../../theme.js";
-import { MARKDOWN_SAMPLE } from "./markdown_sample.js";
+import { MARKDOWN_SAMPLE } from "../../../tests/support/richtext/markdown_sample";
 
 // graphpack's PackNodeVertex tracks which side of a node a socket sits on; this
 // app sets it when laying out the demo graph. It is not part of the library type.

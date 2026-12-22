@@ -2,11 +2,8 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { zodFormSchema } from "../../scripts/widgets/richtext/form_zod";
 import { decodeFormField } from "../../scripts/widgets/richtext/form_schema";
-import {
-  characterFormSchema,
-  locationFormSchema,
-} from "../../example/editors/properties/form_schemas";
-import { exampleYamlCodec as yaml } from "../../example/editors/properties/form_yaml";
+import { characterFormSchema, locationFormSchema } from "../support/richtext/form_schemas";
+import { exampleYamlCodec as yaml } from "../support/richtext/form_yaml";
 import {
   markdownSourceDoc,
   markdownSourceCommand,

@@ -7,17 +7,13 @@ import { declarativeFormSchema } from "../../scripts/widgets/richtext/form_decla
 import { createFormPlugin } from "../../scripts/widgets/richtext/form_plugin";
 import { createDeclarativeFormPlugin } from "../../scripts/widgets/richtext/form_embedded";
 import { decodeFormField, encodeFormField } from "../../scripts/widgets/richtext/form_schema";
-import {
-  intakeDescription,
-  intakeSchemas,
-  intakeValues,
-} from "../../example/editors/properties/form_adapters";
+import { intakeDescription, intakeSchemas, intakeValues } from "../support/richtext/form_adapters";
 import {
   widgetJson,
   encodeWidgetFence,
   decodeWidgetFence,
 } from "../../scripts/widgets/richtext/widget_codec";
-import { exampleYamlCodec } from "../../example/editors/properties/form_yaml";
+import { exampleYamlCodec } from "../support/richtext/form_yaml";
 import { markdownSourceDoc } from "../../scripts/widgets/richtext/providers/markdown_source";
 import { markdownText } from "../../scripts/widgets/richtext/providers/markdown_serialize";
 
