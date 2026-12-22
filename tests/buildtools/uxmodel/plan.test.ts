@@ -111,6 +111,56 @@ describe("planRun", () => {
   });
 });
 
+describe("planRun with --traces", () => {
+  test("--traces: build, unit, record and trace run on chromium, then the touch gate", () => {
+    const steps = plan("--traces");
+    expect(steps.map((s) => [s.name, s.after])).toEqual([
+      ["build", []],
+      ["unit", ["build"]],
+      ["record", ["unit"]],
+      ["trace-run", ["record"]],
+      ["touch-specs", ["trace-run"]],
+      ["notification", ["record"]],
+    ]);
+    const record = byName(steps, "record");
+    expect(record.args).toContain("playwright/paint");
+    expect(projects(record)).toEqual(["--project=chromium"]);
+    expect(record.env.UXMODEL_RECORD_SPECS).toBe("1");
+    expect(record.emptyFirst).toBe("playwright/paint/spec-traces");
+    const traceRun = byName(steps, "trace-run");
+    expect(files(traceRun)).toEqual(["playwright/paint/uxmodel_trace_run.spec.ts"]);
+    expect(traceRun.env.UXMODEL_TRACE_RUN).toBe("1");
+    expect(projects(byName(steps, "touch-specs"))).toEqual(["--project=Mobile Chrome"]);
+    expect(steps.some((s) => s.name === "specs")).toBe(false);
+  });
+
+  test("--traces=all adds the Mobile Chrome pair, which covers the touch gate", () => {
+    const steps = plan("--traces=all");
+    expect(steps.map((s) => s.name)).toEqual([
+      "build",
+      "unit",
+      "record",
+      "trace-run",
+      "notification",
+    ]);
+    expect(projects(byName(steps, "record"))).toEqual([
+      "--project=chromium",
+      "--project=Mobile Chrome",
+    ]);
+    expect(files(byName(steps, "trace-run"))).toEqual([
+      "playwright/paint/uxmodel_trace_run.spec.ts",
+      "playwright/paint/uxmodel_touch_trace_run.spec.ts",
+    ]);
+  });
+
+  test("--traces --update sets UPDATE_VIEWS on the record and trace runs", () => {
+    const steps = plan("--traces", "--update");
+    expect(byName(steps, "record").env.UPDATE_VIEWS).toBe("1");
+    expect(byName(steps, "trace-run").env.UPDATE_VIEWS).toBe("1");
+    expect(byName(steps, "unit").args).toContain("-u");
+  });
+});
+
 describe("printed commands", () => {
   test("Git Bash form puts the environment in front", () => {
     expect(commandLine("node", ["a.js", "--project=Mobile Chrome"], { X: "1" }, "bash")).toBe(

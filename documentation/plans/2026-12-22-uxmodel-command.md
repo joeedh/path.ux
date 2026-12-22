@@ -41,21 +41,16 @@ specs and tests, and reports which views changed and what to do next. Nothing he
 ## Why
 
 - The checker runs inside five Playwright specs on two projects and about 170 vitest files.
-  Running it by hand takes four commands, each with a pitfall that fails silently.
-- [Running the UX model checker](../uxmodel/running.md) says "There is no single command", and
-  newcomers and agents copy its commands and hit the same problems:
+  Running it by hand took four commands, each with a pitfall that fails silently:
   - Two Playwright runs at once compete for the dev server and write the same views.
-  - `reuseExistingServer` is on outside CI, so a run can test another checkout's server on the
-    same port without saying so.
+  - `reuseExistingServer` can test another checkout's server on the same port without saying so.
   - `pnpm run build` rewrites the tracked `dist/pathux.*` files.
-  - `UPDATE_VIEWS=1` writes LF while a `core.autocrlf=true` checkout holds the views as CRLF, so
-    a regeneration that changes nothing still marks the file modified.
-  - `tests/paint/notification.test.ts` reads the committed `paint.schema.txt`, so it can pass
-    against a schema the app no longer has.
+  - `UPDATE_VIEWS=1` wrote LF over CRLF views, marking unchanged files modified.
+  - `tests/paint/notification.test.ts` can pass against a stale committed `paint.schema.txt`.
   - vitest started from the wrong directory runs another checkout's tests.
   - Without a build, the specs load an old `paint/dist/uxmodel.js`.
-  - The configured `html` reporter opens a browser on failure, and an agent's shell waits on it.
-  - The specs print JSON blobs of several kilobytes to stdout, which buries the result.
+  - The `html` reporter opens a browser on failure, and an agent's shell waits on it.
+  - The specs print several kilobytes of JSON to stdout, which buries the result.
 
 ## Measurements
 
@@ -446,6 +441,7 @@ Status: done.
   a rerun command that reproduced the failure pasted into Git Bash and PowerShell. A generated
   vitest rerun with parentheses in the name ran that one test in both. `--only desktop --update`
   rewrote the view and left `git status` clean; then a plain `--serial` run passed in 9 m 01 s.
+  (`820b8074`)
 
 - `report.ts` formats a `RunResult` with pure functions; `views.ts` compares fresh copies with
   the working tree and counts lines.
@@ -458,7 +454,14 @@ Status: done.
 
 ### Stage 6. `--traces`
 
-Status: todo
+Status: done, except the timed run.
+
+- With `--traces` (desktop) the record run covers only chromium, so the touch gate specs run as
+  their own step after the trace run. `--traces=all` records them on Mobile Chrome instead.
+- Checked: the nine gate specs, on both projects with `UXMODEL_RECORD_SPECS=1`, wrote all eight
+  gate views identical to the committed ones (5.0 m), which settles question 5.
+- Not run: `--traces` itself (about 17 minutes) and `--traces=all`. The brief for this work asked
+  for `--dry-run --traces` only, so the acceptance timing and a clean-tree pass are still open.
 
 - Wire § `--traces`. Tests: the `plan` cases for `--traces`, `--traces=all`, `--traces --update`.
 - Acceptance: `--traces` on a clean tree exits 0 in about 17 minutes, keeps today's views, and

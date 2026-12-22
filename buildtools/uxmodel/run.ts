@@ -52,6 +52,9 @@ function staleReason(step: Step, ctx: RunContext): string | null {
 async function runStep(step: Step, ctx: RunContext): Promise<StepRun> {
   const start = Date.now();
   if (step.json) fs.rmSync(path.join(ctx.root, step.json), { force: true });
+  if (step.emptyFirst) {
+    fs.rmSync(path.join(ctx.root, step.emptyFirst), { recursive: true, force: true });
+  }
   const child = await runChild(step, ctx.root, {
     verbose: ctx.verbose,
     onStart: (pid) => ctx.lock.addChild(pid),

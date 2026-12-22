@@ -250,6 +250,42 @@ describe("reportText", () => {
   });
 });
 
+test("a non-checker spec failing in the record run is listed apart, with its environment", () => {
+  const record = planRun(parseArgs(["--traces"]), {
+    root   : "/checkout",
+    port   : 5070,
+    ownPort: true,
+  }).find((s) => s.name === "record") as Step;
+  const failure = {
+    file     : "playwright/paint/layers.spec.ts",
+    line     : 12,
+    project  : "chromium",
+    title    : "a layer",
+    error    : "Error: boom",
+    staleView: false,
+  };
+  const playwright = {
+    projects : new Map([["chromium", { passed: 60, failed: 1, skipped: 0, flaky: 0 }]]),
+    projectMs: new Map([["chromium", 900_000]]),
+    failures : [failure],
+    errors   : [],
+  };
+  const r: RunResult = {
+    ...base,
+    exitCode: 1,
+    steps   : [pass.build, { step: record, status: "fail", ms: 900_000, reason: "", playwright }],
+  };
+  const text = reportText(r, "bash");
+  expect(text).toMatch(/desktop record \(chromium\) +FAIL +15 m 00 s +1 of 61 tests failed/);
+  expect(text).toContain(
+    "Failed while recording (their traces are partial):\n  playwright/paint/layers.spec.ts:12 [chromium]  a layer"
+  );
+  expect(text).toContain(
+    "rerun: PLAYWRIGHT_PORT=5070 UXMODEL_RECORD_SPECS=1 pnpm exec playwright test playwright/paint/layers.spec.ts:12"
+  );
+  expect(text).not.toContain("Other failures:\n");
+});
+
 describe("rerunCommand", () => {
   const fail = readVitest(fixture("vitest_fail.json"), "/checkout").failures[0];
 

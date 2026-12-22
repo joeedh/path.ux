@@ -48,10 +48,15 @@ interface Row {
 }
 
 const PROJECT_LABEL: Record<string, string> = {
-  specs      : "specs",
-  record     : "record",
-  "trace-run": "trace run",
+  specs        : "specs",
+  record       : "record",
+  "trace-run"  : "trace run",
+  "touch-specs": "specs",
 };
+
+/** A spec the record run fails on that is not the checker's own: its trace is partial. */
+export const isRecording = (run: StepRun, f: Failure) =>
+  run.step.name === "record" && !/\/uxmodel_[^/]*$/.test(f.file);
 
 /** The rows of one step: one per Playwright project, or one. */
 function rows(run: StepRun): Row[] {
@@ -168,16 +173,25 @@ export function reportText(r: RunResult, shell: Shell): string {
     }
   }
 
-  const others = otherFailures(r.steps);
+  const all = otherFailures(r.steps);
+  const recording = all.filter(({ run, failure }) => isRecording(run, failure));
+  const others = all.filter((x) => !recording.includes(x));
   const silent = r.steps.filter((run) => run.tail?.length);
+  const list = (items: typeof all) => {
+    for (const { run, failure: f } of items) {
+      const where = f.line === null ? f.file : `${f.file}:${f.line}`;
+      out.push(`  ${where}${f.project ? ` [${f.project}]` : ""}  ${f.title}`);
+      out.push(`    ${f.error}`);
+      out.push(`    rerun: ${rerunCommand(run, f, shell, r.port)}`);
+    }
+  };
+  if (recording.length) {
+    out.push("", "Failed while recording (their traces are partial):");
+    list(recording);
+  }
   if (others.length) out.push("", "Other failures:");
   else if (r.steps.length && !silent.length) out.push("", "Other failures: none");
-  for (const { run, failure: f } of others) {
-    const where = f.line === null ? f.file : `${f.file}:${f.line}`;
-    out.push(`  ${where}${f.project ? ` [${f.project}]` : ""}  ${f.title}`);
-    out.push(`    ${f.error}`);
-    out.push(`    rerun: ${rerunCommand(run, f, shell, r.port)}`);
-  }
+  list(others);
 
   if (r.restored.length) {
     out.push("", "Restored (the run should not have touched these):");

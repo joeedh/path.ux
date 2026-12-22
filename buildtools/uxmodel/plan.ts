@@ -37,6 +37,9 @@ export const TOUCH_SPECS = ["uxmodel_touch", "uxmodel_touch_sessions", "uxmodel_
   spec
 );
 
+export const TRACE_RUN_SPEC = spec("uxmodel_trace_run");
+export const TOUCH_TRACE_RUN_SPEC = spec("uxmodel_touch_trace_run");
+
 export const UNIT_FILTERS = ["tests/uxmodel", "tests/uxadapter"];
 export const NOTIFICATION = "tests/paint/notification.test.ts";
 
@@ -65,6 +68,8 @@ export interface Step {
   readonly projects?: readonly string[];
   /** Skip the step when this view's fresh copy differs from the working tree. */
   readonly skipWhenStale?: string;
+  /** A folder emptied before the step starts. */
+  readonly emptyFirst?: string;
 }
 
 /** What a plan needs beyond the options. */
@@ -77,7 +82,11 @@ export interface PlanContext {
 
 const posix = (p: string) => p.split(path.sep).join("/");
 
-const LABELS: Record<string, string> = { unit: "unit (vitest)", "trace-run": "trace run" };
+const LABELS: Record<string, string> = {
+  unit         : "unit (vitest)",
+  "trace-run"  : "trace run",
+  "touch-specs": "touch specs",
+};
 const label = (name: string) => LABELS[name] ?? name;
 
 /** The steps of a run, in the order they start. */
@@ -167,7 +176,8 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     ...(has("desktop") ? [DESKTOP_PROJECT] : []),
     ...(has("touch") ? [TOUCH_PROJECT] : []),
   ];
-  if (opts.traces === "none" && files.length > 0) {
+  if (opts.traces !== "none") return [...steps, ...traceSteps(opts, playwright, vitest)];
+  if (files.length > 0) {
     steps.push(playwright("specs", files, projects, afterBuild));
   }
   const specs = steps.some((s) => s.name === "specs") ? ["specs"] : [];
@@ -180,6 +190,48 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     const before = specs.length ? specs : has("unit") ? ["unit"] : afterBuild;
     steps.push(vitest("notification", [NOTIFICATION], before, { skipWhenStale: SCHEMA_VIEW }));
   }
+  return steps;
+}
+
+/**
+ * The steps after the build under --traces: the unit tests, then the record run over every paint
+ * spec, which also holds the gate views, then the rule run over what it recorded.
+ */
+function traceSteps(
+  opts: RunOptions,
+  playwright: (
+    name: string,
+    files: readonly string[],
+    projects: readonly string[],
+    after: readonly string[],
+    env?: Record<string, string>
+  ) => Step,
+  vitest: (
+    name: string,
+    files: readonly string[],
+    after: readonly string[],
+    extra?: Partial<Step>
+  ) => Step
+): Step[] {
+  const all = opts.traces === "all";
+  const projects = all ? [DESKTOP_PROJECT, TOUCH_PROJECT] : [DESKTOP_PROJECT];
+  const record = {
+    ...playwright("record", ["playwright/paint"], projects, ["unit"], {
+      UXMODEL_RECORD_SPECS: "1",
+    }),
+    emptyFirst: SPEC_TRACES,
+  };
+  const traceRun = playwright(
+    "trace-run",
+    [TRACE_RUN_SPEC, ...(all ? [TOUCH_TRACE_RUN_SPEC] : [])],
+    projects,
+    ["record"],
+    { UXMODEL_TRACE_RUN: "1" }
+  );
+  const steps = [vitest("unit", UNIT_FILTERS, ["build"]), record, traceRun];
+  // the phone pair records the touch gate specs too; the desktop pair leaves them to their own run
+  if (!all) steps.push(playwright("touch-specs", TOUCH_SPECS, [TOUCH_PROJECT], ["trace-run"]));
+  steps.push(vitest("notification", [NOTIFICATION], ["record"], { skipWhenStale: SCHEMA_VIEW }));
   return steps;
 }
 
