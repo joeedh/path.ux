@@ -294,7 +294,9 @@ which searches the widget's own style class (from `define().style`), then
   TypeScript module holding a `themeVars` block and a `theme` record referencing
   those variables through `getVars`, loaded with
   `setTheme(instanceThemeVars(theme, themeVars))`.
-  `example/theme.ts` is a working one; `example/core/app.ts` loads it.
+  `paint/core/theme.ts` is a working one; `paint/app.ts` loads it through
+  `simple.AppState.start({ theme })`. paint has no theme editor or export button;
+  `playwright/host/tabs/theme.ts` loads the editor with a variable theme.
 - The variable system lives in `scripts/core/ui_theme_utils.ts`
   (`getVars`, `instanceThemeVars`, `createThemeFile`, `parseVarComments`), the
   color and export helpers in `scripts/core/ui_theme.ts`, and the editor widget

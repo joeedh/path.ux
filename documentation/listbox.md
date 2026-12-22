@@ -269,5 +269,4 @@ class ListBoxChangeEvent extends Event {
 
 See [`tests/ui_listbox.test.ts`](../tests/ui_listbox.test.ts) and
 [`tests/ui_listbox_datalist.test.ts`](../tests/ui_listbox_datalist.test.ts) for
-worked examples, and the **ListBox** tab in the example app
-([`example/page.xml`](../example/page.xml)) for a live data-bound listbox.
+worked examples. A live data-bound listbox waits for the showcase app in todos.md.

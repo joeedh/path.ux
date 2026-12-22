@@ -585,7 +585,7 @@ Expected ID, not COMMA`.
   tests/curveWidget.test.ts holds that no label wrapper appears inside the widget.
 - **How it was found.** The stage 4 commit was checked out detached, with
   `git submodule update`, and built. A scratch spec then listed the tag, datapath and rectangle of
-  every control inside `CURVE-WIDGET-X` on both builds. Restore `dist/` and `example/dist/` before
+  every control inside `CURVE-WIDGET-X` on both builds. Restore `dist/` before
   checking the branch out again, because a build changes them.
 
 ## `window.visualViewport.addEventListener is not a function` in a unit test

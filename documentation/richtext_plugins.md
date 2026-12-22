@@ -22,7 +22,8 @@ await host.insert(
 ```
 
 The [note plugin](../tests/support/richtext/note_plugin.ts) demonstrates a native text
-input, local drafts, conflict detection, and one undo entry per commit. The Markdown example
+input, local drafts, conflict detection, and one undo entry per commit. The Markdown tab of the
+Playwright test host ([playwright/host/tabs/markdown.ts](../playwright/host/tabs/markdown.ts))
 provides an Insert note widget button and two views of the same document. Its external-action
 policy denies every action. Ordinary editors with no document host retain inert placeholders
 for plugin records and preserve their source.

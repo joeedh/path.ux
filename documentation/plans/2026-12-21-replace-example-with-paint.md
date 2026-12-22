@@ -162,7 +162,8 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 4: rewrite the documents that point at `example/`
 
-- **Status:** todo
+- **Status:** done, in "Point the documents at paint, the test host and the tests". Stage 3 landed as 387c4137.
+  - jsx.md's codemod command uses placeholder paths under `src/`, and NodeEditor.md's struct name in the sketch became `app.ModelData`.
 - It lands before the deletion, so every new link resolves. A document points at paint where paint shows the feature, and otherwise says the showcase is pending (todos.md) and points at the library source and tests.
 - **documentation/debugging.md (l. 588).** "Restore dist/ and example/dist/" becomes "Restore dist/".
 - **documentation/dock_panels.md (l. 10-11).** paint has no dock panels. Replace the WorkspaceEditor pointer with tests/dock_panels.test.ts and scripts/screen/dock_panels.ts, and say the showcase will hold a converted editor.

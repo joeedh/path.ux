@@ -1,5 +1,8 @@
 # Plan: Typed JSX layer for path.ux UI construction
 
+> `example/` was removed on 2026-12-21. The `example/` files this finished plan names are gone;
+> see [jsx.md](jsx.md) for the current worked examples.
+
 A compile-checked JSX front end that lowers onto the **existing** `Container`
 builder API, sharing dispatch logic with `scripts/xmlpage/xmlpage.ts`. JSX is a
 one-shot builder (no vdom/reconciler); path.ux's own reactivity (`dependsOn`,

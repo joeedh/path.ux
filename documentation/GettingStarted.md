@@ -52,7 +52,9 @@ node. The factory module must export either:
 - a `DataAPI` instance directly.
 
 The returned API must have its root set (`api.setRoot(...)`), i.e. `api.rootContextStruct`
-must be defined. See `example/api/api_define.ts` for a reference:
+must be defined. paint is a working reference: `paint/core/api_define.ts` is its factory, and
+the `defineAPI` it reaches is in `paint/core/context.ts` (with `paint/core/settings.ts` and the
+canvas editor). A factory written from scratch looks like this:
 
 ```js
 export function defineAPI() {

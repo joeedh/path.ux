@@ -400,8 +400,9 @@ Its one default, in edit mode only, is the link popup (`link-popup-x`, `openLink
 render-only mode has no default at all. A plain click places the caret first, as in any editor,
 and the popup opens on the same click. The popup applies its result as the provider's
 `setLink` op through `setLinkOp`: Apply or Enter commits, Remove clears the link, Escape
-closes. The example's Markdown tab shows the shape: it listens for `kind === "wiki"`, prevents
-the default and shows the target in a status line, and leaves a url link to the popup.
+closes. The test host's Markdown tab (playwright/host/tabs/markdown.ts) shows the shape: it
+listens for `kind === "wiki"`, prevents the default and shows the target in a status line, and
+leaves a url link to the popup.
 
 ## Hearing about changes
 
@@ -461,7 +462,7 @@ explicit `isRichEdit`; a plain multi-line property still gets `TextArea`.
 `markdownText` serializes. All of it is reached through `scripts/widgets/richtext/markdown.ts`
 (`path.ux/scripts/widgets/richtext/markdown`), never the barrel, because it bundles the mdast
 chain; importing the module also registers the `markdown` format on `RichTextArea`. The
-Markdown tab of the example app (`example/editors/properties/properties.ts`) shows it running:
+Markdown tab of the Playwright test host (`playwright/host/tabs/markdown.ts`) shows it running:
 an editor on its own toolstack with a Read-only toggle, a Save button over `emitDocFile`, an
 outline built from `headings()` that selects a heading on click, a status line fed by
 `linkclick`, and a bound field over a `setRichText("markdown")` property.
@@ -537,7 +538,7 @@ does not supply.
   `handleKey` as the second `[` of a `[[` is typed, with the block, the offset the caret will
   have once the key lands, and the event; the key still inserts. The app opens whatever
   completion it has and lands the pick through `insertWikilink` over the `[[` and the query
-  typed after it. The example's Markdown tab offers the document's headings in a popup.
+  typed after it. The test host's Markdown tab offers the document's headings in a popup.
 - The clipboard carries one markdown entry per block (an item with its marker and indent, a
   fence whole), so a paste re-parses into blocks; a paste into a fence takes the text verbatim,
   and a paste into an empty paragraph adopts the first block's kind. `text/html` from
@@ -611,7 +612,8 @@ adding a language and its keyboard:
 - English (United States): add the United States-International keyboard for dead keys, where
   `'` then `e` composes `é`. It sits under the language's keyboard list, not the language list.
 
-Open the example app's Rich Text tab, then paste this into the browser console. It prints one
+Run `pnpm run build` and `pnpm serv`, open the test host's Rich Text tab at
+/playwright/host/index.html, then paste this into the browser console. It prints one
 line per event on the first editor, in the format the Playwright recorder uses, so a manual run
 and a CDP run read alike. The text it prints is the editable root's, read before the editor's
 own handler runs. A keydown that arrives during a composition is stopped before the editor's
@@ -684,10 +686,11 @@ sending a delete, and the composition may cover the token before the caret. The 
 own. Gboard specifically and macOS have not been recorded; the steps, for whoever has the
 device:
 
-- Android, Chrome, with Gboard: serve the example (`node serv.js 5050` from the repo root),
-  open `chrome://inspect` on the desktop with the phone over USB, and paste the snippet into
-  the inspected page's console. Then in the first editor: type a word and a space; type a word
-  and press Backspace inside it before the space; tap into a word that is already committed
+- Android, Chrome, with Gboard: run `pnpm run build`, serve the repo (`node serv.js 5050` from
+  the repo root) and open /playwright/host/index.html on the phone. Open `chrome://inspect` on
+  the desktop with the phone over USB, and paste the snippet into the inspected page's console.
+  Then in the first editor: type a word and a space; type a word and press Backspace inside it
+  before the space; tap into a word that is already committed
   and change a letter. What matters is whether the word stays in one composition until the
   space, whether Backspace arrives as a cancelable `beforeinput` inside the composition, and
   whether tapping into committed text re-opens a composition over it.
@@ -720,8 +723,9 @@ selection state in each view. Opening a table does not rewrite its source.
 Drafts conflict at table granularity. Two pending views of the same table must be resolved
 before save, even if their edited cells differ. A stale draft remains visible and recoverable
 until copied or discarded. Deletion or view disposal retains pending data through
-`session.recoverDraft()`. Serialization reads only committed source. The example Markdown tab
-provides a second view and committed-source display, and its Save button uses the draft barrier.
+`session.recoverDraft()`. Serialization reads only committed source. The test host's Markdown
+tab (playwright/host/tabs/markdown.ts) provides a second view and committed-source display, and
+its Save button uses the draft barrier.
 
 HTML tables, HTML/image cell content, and rows wider than their header retain their source
 and static rendering. Missing body cells become empty cells on edit. Nested block content,

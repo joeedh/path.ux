@@ -1,5 +1,7 @@
 # Multiline tab bars
 
+> `example/`, whose tab bars this spec was verified against, was removed on 2026-12-21.
+
 Wrap a tab bar's tabs onto additional rows when they do not fit the extent available to
 the bar — width for a horizontal bar, height for a vertical one — so every tab stays
 reachable without scrolling. Opt-in, off by default, switched on for the screen-area tab

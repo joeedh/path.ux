@@ -113,8 +113,8 @@ error. Regenerate after adding new widgets.
 `.tsx` component:
 
 ```bash
-node buildtools/xml-to-tsx.mjs example/page.xml \
-  --name PropsPage --import "./pathux.js" --out example/page.tsx
+node buildtools/xml-to-tsx.mjs src/page.xml \
+  --name MyPage --import "path.ux" --out src/page.tsx
 ```
 
 It uses a case-preserving XML parser (so `toolPanel`, `useIcons`, `massSetPath`
@@ -132,5 +132,7 @@ needs to be added via `ref`.
 - `<Fragment>` groups siblings without a wrapper container.
 - Custom registered widgets (`*-x` tags) are accepted via a loose intrinsic
   entry and fall back to `UIBase.createElement`.
-- Reference port: [`example/page.tsx`](../example/page.tsx) is a JSX port of
-  [`example/page.xml`](../example/page.xml); both still build.
+- Worked examples: [`tests/xml_to_tsx.test.ts`](../tests/xml_to_tsx.test.ts) and
+  [`tests/jsx_compile.test.ts`](../tests/jsx_compile.test.ts) cover the codemod and the
+  compiler, and [`playwright/host/page.tsx`](../playwright/host/page.tsx) is JSX that runs in a
+  browser under the Playwright specs.

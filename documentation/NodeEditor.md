@@ -340,8 +340,8 @@ def.subgraph.connect(someNode.outputs.out, innerOut);
   - `graph.newGroupRef = () => string` names a definition about to be created by
     grouping. The library allocates no ref of its own: with neither the seam nor a `ref` on
     the edit, `createGroup` is refused by sentence.
-- The example app backs all three with an in-memory `Map`, counting `group_1`, `group_2`
-  against it.
+- An app with no store of its own can back all three with an in-memory `Map`, counting
+  `group_1`, `group_2` against it.
 - `definitionOfSubgraph(graph)` answers the `GroupDef` a definition's subgraph belongs to,
   and `undefined` for a root graph or an instance's copy. The definition ops and the
   delegate use it to refuse a definition edit aimed anywhere else.
@@ -638,8 +638,8 @@ For large graphs, set `view.lazyEditors = true` before the view has nodes:
   `view.openAddMenu(local)` starts the picker as a popup in search mode (a filter textbox
   above the list), adding at that point on pick. `addGroupMenuTemplate(refs, onPick)` is
   the picker for instances of existing definitions; the host supplies the refs, since only
-  it can list its store, and `view.addGroupAt(ref, at?)` adds one. The example app puts an
-  Add dropdown in its editor header, with a Group ▸ submenu built on every open.
+  it can list its store, and `view.addGroupAt(ref, at?)` adds one. An app can put an Add
+  dropdown in its editor header, with a Group ▸ submenu built on every open.
   - A host that only allows some node types sets `view.nodeItems`, which `openAddMenu` and the
     node menu's Replace call each time they open. It can look at `view.currentLevel()`. The
     default lists every type, and the delegate's check still decides.
@@ -821,16 +821,14 @@ interface NodeGraphDelegate {
 
 ## Registering it in an app
 
-- The example app's tab (`example/editors/nodeeditor/`) is the worked example of
-  consumer-side registration.
-- `demo_nodes.ts` defines the node types (using `FloatSocket`, `Vec3Socket` and
-  `StringSocket`; `DemoValue` and `DemoText` show output-only defaults in practice —
-  `DemoValue.outputs.str` and `DemoText.outputs.text` are configurable constants with no
-  input driving them), a group definition in an in-memory `Map` behind the three store
-  seams, and a `makeDemoGraph()` factory.
-- `nodeeditor_tab.ts` subclasses the editor and registers it. Its Add dropdown lists the
-  node types and a Group ▸ submenu of the store's refs, rebuilt on every open because
-  Ctrl+G adds to the store:
+- The showcase app in todos.md will carry a worked registration. Until it exists, the unit
+  tests named under [API reference](#api-reference) build the editor without an app, and
+  the sketch below shows the pattern.
+- An app defines its node types (with `FloatSocket`, `Vec3Socket`, `StringSocket` and the
+  rest), a store behind the three group seams, and a factory for its starting graph.
+- It subclasses the editor and registers it. The Add dropdown below lists the node types
+  and a Group ▸ submenu of the store's refs, rebuilt on every open because Ctrl+G adds to
+  the store:
 
 ```ts
 export class NodeEditorTab extends NodeEditor {
@@ -878,12 +876,11 @@ export class NodeEditorTab extends NodeEditor {
 Area.register(NodeEditorTab);
 ```
 
-- The app's data API mounts the graph struct at the one path the tab uses
-  (`example/api/api_define.ts`); a definition level is addressed beneath it through
-  `nodes[id].definition`, so no second mount is needed. The context resolves the graph from
-  the active `model_data` block (`example/core/context.ts`), and the block owns it as a
-  real serialized field (`example/core/state.ts`) rather than a module-level singleton, so
-  each document gets its own graph and it saves and loads with the rest of the document:
+- The app's data API mounts the graph struct at the one path the tab uses; a definition
+  level is addressed beneath it through `nodes[id].definition`, so no second mount is
+  needed. The context resolves the graph from the app's document, and the document owns it
+  as a real serialized field rather than a module-level singleton, so each document gets
+  its own graph and it saves and loads with the rest of the document:
 
 ```ts
 // api_define.ts
@@ -895,7 +892,7 @@ class ModelData extends DataBlock {
   demoNodeGraph = makeDemoGraph();
   // ...
 }
-ModelData.STRUCT = nstructjs.inherit(ModelData, DataBlock, "example.ModelData") + `
+ModelData.STRUCT = nstructjs.inherit(ModelData, DataBlock, "app.ModelData") + `
   demoNodeGraph : pathux.Graph;
 }
 `;
@@ -904,14 +901,14 @@ ModelData.STRUCT = nstructjs.inherit(ModelData, DataBlock, "example.ModelData") 
 get nodegraph() { return this.data?.demoNodeGraph; }
 ```
 
-- Because `nodegraph` can be `undefined` before the model data block exists, the tab's
+- Because `nodegraph` can be `undefined` before the document exists, the tab's
   `fetchGraph()` polls rather than assuming it is ready in `init()`.
-- The store seams are functions, so a graph loaded from a saved document has none;
-  `ModelData.loadSTRUCT` wires them again with `wireDemoStore`. A host with its own store
-  does the same wherever it deserializes a root graph.
-- The app menu's Edit entries — Create Group, Ungroup, Edit Group, Exit Group — reach the
-  last-active `NodeEditorTab` through `Area.getActiveArea(NodeEditorTab)` and report
-  through `ctx.report` when no node editor is open (`example/editors/menu/menu.ts`).
+- The store seams are functions, so a graph loaded from a saved document has none. The
+  app wires them again wherever it deserializes a root graph, such as its document's
+  `loadSTRUCT`.
+- App menu entries such as Create Group, Ungroup, Edit Group and Exit Group reach the
+  last-active `NodeEditorTab` through `Area.getActiveArea(NodeEditorTab)`, and report
+  something when no node editor is open.
 - STRUCT registration follows the usual `Area` pattern (`STRUCT.inherit` plus
   `nstructjs.register`).
 
@@ -1258,6 +1255,5 @@ class TerminalDot<CTX> extends HTMLElement {
   (the last one runs in plain Node, stating the no-DOM contract).
 - [`tests/nodeeditor_view.test.ts`](../tests/nodeeditor_view.test.ts) and
   [`tests/nodeeditor_edit.test.ts`](../tests/nodeeditor_edit.test.ts) for the editor.
-- The **Node Editor** tab in the example app
-  ([`example/editors/nodeeditor/`](../example/editors/nodeeditor/)) is a live,
-  group-carrying instance.
+- No live instance ships while the showcase app in todos.md is pending. The `nodeeditor_*`
+  and `graph_*` tests in tests/ cover the editor and the graph.
