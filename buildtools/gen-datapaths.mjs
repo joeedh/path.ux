@@ -5,10 +5,10 @@
  *   - generated/datapaths.ts     KnownDataPath string-literal union (compile-time typo check)
  *
  * Usage:
- *   node buildtools/gen-datapaths.mjs [factoryModule] [exportName] [--out dir]
+ *   node buildtools/gen-datapaths.mjs <factoryModule> [exportName] [--out dir]
  *
- * Defaults: factoryModule=example/api/api_define.js exportName=defineAPI out=generated
- * The paint app: `pnpm run gen:paths:paint` passes paint/core/api_define.ts and generated/paint
+ * The factory module is required. Defaults: exportName=defineAPI out=generated
+ * The paint app: `pnpm run gen:paths` passes paint/core/api_define.ts and generated/paint
  *
  * The factory module is bundled with esbuild (platform=node) and its export is
  * invoked to obtain a DataAPI. A DataAPI instance may also be exported directly.
@@ -345,7 +345,14 @@ async function main(argv) {
       positional.push(argv[i]);
     }
   }
-  const factoryModule = positional[0] ?? "example/api/api_define.js";
+  const factoryModule = positional[0];
+  if (factoryModule === undefined) {
+    console.error(
+      "usage: node buildtools/gen-datapaths.mjs <factoryModule> [exportName] [--out dir] [--module name]"
+    );
+    process.exitCode = 1;
+    return;
+  }
   const exportName = positional[1] ?? "defineAPI";
 
   let api;

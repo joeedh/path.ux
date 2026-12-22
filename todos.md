@@ -187,6 +187,10 @@ neither has the view marker `ViewOp.changesOnlyTheView`, which keeps the view co
 `doc.unsaved` off the tools in `NOT_EDITS`. Check whether `lastRefusal` should stay on them: the
 function's comment says every attempt clears the refusal. Agreed by the owner on 2026-12-21 as a
 change of its own (task K12 in documentation/plans/ux-model-lint-tasklist-stage7.md).
+[ ]: the typed `updateFrom<T>()` catalog has no app to check it against. tsconfig.structcatalog.json
+checked it against example/, and was deleted on 2026-12-21: paint's factory (paint/core/api_define.ts)
+maps no struct itself, so gen-datapaths.mjs writes no struct-catalog.ts for it. Bring the check back
+with an app whose api-define module maps its own structs.
 [ ]: write a showcase app from scratch to replace what `example/` showed before paint replaced it: the
 node editor, asset gallery, rich text with forms and markdown, theme editor, dock panels, xmlpage and
 JSX pages, event graph, log editor and workspace editor. Do not copy `example/`'s code (owner,

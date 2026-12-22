@@ -16,9 +16,9 @@ pnpm install
 pnpm run build
 ```
 
-# Running the example app
+# Running paint
 
-The example app under `example/` is the reference consumer. Launch it in NW.js or
+The paint app under `paint/` is the reference consumer. Launch it in NW.js or
 Electron, each with the Chrome DevTools Protocol on port 9222:
 
 ```bash
@@ -26,9 +26,11 @@ pnpm nwjs
 pnpm electron
 ```
 
-Or serve it over http and open <http://localhost:5002>:
+Or serve it over http and open <http://localhost:5002>. The server's root page opens paint,
+whose bundle is not tracked, so run `pnpm run build` first:
 
 ```bash
+pnpm run build
 node serv.js
 ```
 

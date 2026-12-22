@@ -21,8 +21,8 @@ While the desktop app was written, this list also held `scripts/uxmodel/`, `test
 
 ```bash
 pnpm run build                               # the library and both apps
-pnpm nwjs --app=paint --port=9333            # run in NW.js with CDP on that port
-pnpm electron --app=paint --port=9333        # run in Electron
+pnpm nwjs --port=9333                        # run in NW.js with CDP on that port
+pnpm electron --port=9333                    # run in Electron
 pnpm cdp --port=9333 eval "document.title"   # drive the running app
 pnpm serv 5050                               # then open /paint/index.html
 pnpm run typecheck                           # the library, example/ and paint/

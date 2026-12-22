@@ -1,5 +1,5 @@
 /**
- * Drives a running example app — NW.js (`pnpm nwjs`) or Electron
+ * Drives a running app — NW.js (`pnpm nwjs`) or Electron
  * (`pnpm electron`) — over the Chrome DevTools Protocol, via Playwright's
  * connectOverCDP.
  *
@@ -23,7 +23,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
 /**
- * Connect to the app's CDP endpoint and locate the example app's page.
+ * Connect to the app's CDP endpoint and locate the app's page.
  * `browser.close()` disconnects without killing the app.
  */
 export async function connectApp({ port = 9222 } = {}) {

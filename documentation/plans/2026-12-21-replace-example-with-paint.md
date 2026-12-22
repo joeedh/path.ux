@@ -69,22 +69,15 @@ The stage 8 write-up's list was checked again, and corrected or extended where i
 
 ## The test host
 
-The test host is one test-only page for the six root-page specs, with no file format, icons, document or docs of its own.
+One test-only page for the six root-page specs, with no file format, icons or document of its own.
 
-- **Where it lives.** playwright/host/: index.html, host.ts (the entry), page.tsx (the tab layout), open.ts (the spec helper), and tabs/ with one module per tab. The host's theme lives in tabs/theme.ts, beside the Theme tab that loads it.
-- **What it is built on.** It uses `simple.AppState`, the library's own app framework (documentation/simple.md), with a context class whose static `defineAPI` maps one data struct. That struct holds `text` (a rich text string), `markdown` (a markdown string, with the same starting text as today), `curvemap` (a Curve1D), and a few numbers and a vector for the widget tab.
-- **How specs load it.** A helper, playwright/host/open.ts, bundles host.ts with esbuild once per worker. It routes `**/playwright/host/dist/host.js` to the bundle and opens `/playwright/host/index.html`. The six specs call it in place of `page.goto(PLAYWRIGHT_HOST)`.
-  - The bundle options match buildtools/esbuild.mjs, including `jsx: "transform"`, `jsxFactory: "jsx"` and `jsxFragment: "Fragment"`, because page.tsx is JSX. The richtext fixture specs (external.spec.ts:7-15) set none of these, so open.ts does not copy their options.
-- **For people.** buildtools/esbuild.mjs also builds the host to playwright/host/dist/host.js, which .gitignore excludes. With `pnpm run build` and `pnpm serv`, the page opens at /playwright/host/index.html, which is what richtext.md's console snippet and its Android check need.
-- **The page head.** It copies what example/index.html sets: the `pathux-tag-prefix` script and the body styles. The prefix renames only widgets registered with `UIBase.internalRegister`, such as ThemeEditor (theme_editor.ts:1251). Button uses `UIBase.register` (ui_button.ts:403), so `button-x[...]` locators do not depend on it.
-- **Window names.** The host sets `window._appstate` to an object with `toolstack` and `viewctx` (the context), so the specs' reads stay as they are.
-  - host.ts does not redeclare `Window._appstate` or `Window.__loadMarkdown`. Both are already declared by specs in the same program, and a second declaration with a different type fails with TS2717.
-  - The value host.ts assigns must fit richtext.spec.ts's declared type, and `__loadMarkdown` must be `(text: string) => void`.
-- **Theme.** The host does not call `setTheme`, so its widgets draw with path.ux's DefaultTheme. example/theme.ts changed the `richtext` and `popup` classes among others. Stage 2 compares those classes with DefaultTheme before moving the specs, and lists any spec whose result changes.
-- **Start arguments.** The host calls `start` with `registerSaveOpenOps: false`, so its screen gets no Ctrl+S or Ctrl+O bindings (scripts/simple/app.ts:285-290).
-- **Tabs.** The `data-testid` values match today's: `tab-theme`, `tab-tab` (a widget sampler over the host's struct), `tab-curve-mapping`, `tab-gallery`, `tab-richtext`, `tab-markdown` and `tab-last-command`. Graph Packing and ListBox are dropped; see Q2.
-- **Menus.** The host registers three menus through `simple.Editor.registerAppMenu`, whose callback receives a container (scripts/simple/editor.ts:225). Each menu gets its id with `.playwrightId("menu-file")` and so on, as example/editors/menu/menu.ts:50 does today.
-- **The page uses JSX.** page.tsx mounts `<tabs>` with `mount()`, as example/page.tsx does, so a browser test still runs the JSX front end. The root tsconfig.json gains `playwright/**/*.tsx` in `include`, so the first typecheck pass covers it.
+- **Files.** playwright/host/: index.html, host.ts (the entry, the context and the data struct), page.tsx (the tab layout, mounted with `mount()` so a browser test runs the JSX front end), open.ts (the spec helper), and tabs/ with gallery, richtext, markdown and theme.
+- **Framework.** `simple.AppState`, with a context class whose static `defineAPI` maps one struct, `data`: `text`, `markdown` (the old starting text), `curvemap`, two angles, a vector, a bool and a colour.
+- **Loading.** open.ts bundles host.ts with esbuild once per worker, with the JSX options of buildtools/esbuild.mjs, routes `**/playwright/host/dist/host.js` to it and opens `/playwright/host/index.html`. `pnpm run build` also writes playwright/host/dist/host.js for people (Q3).
+- **Page head.** The `pathux-tag-prefix` script and the body styles of example/index.html, and the title "Path.UX".
+- **Globals.** `window._appstate` holds `toolstack` and `viewctx`. host.ts declares neither it nor `__loadMarkdown`, since the specs already do in the same program (TS2717 otherwise).
+- **Start.** `registerSaveOpenOps: false`, `mobile: false`, no `setTheme` (Q11).
+- **Tabs and menus.** `tab-theme`, `tab-tab`, `tab-curve-mapping`, `tab-gallery`, `tab-richtext`, `tab-markdown` and `tab-last-command`. Three menus through `simple.Editor.registerAppMenu`, ids set with `.playwrightId`.
 
 ## Where each `example/` module goes
 
@@ -150,7 +143,11 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 3: point the tools at paint
 
-- **Status:** todo
+- **Status:** done, in "Point the launchers, the server root and gen:paths at paint". Stage 2 landed as 5b9462e2.
+  - `pnpm nwjs` and `pnpm electron` start paint with no `--app`, and `pnpm cdp eval "document.title"` prints "Paint" in both.
+  - `node buildtools/gen-datapaths.mjs` with no factory prints its usage and exits 1. `pnpm run gen:paths` writes 416 paths to generated/paint/.
+  - **tsconfig.structcatalog.json was deleted (Q7).** paint/core/api_define.ts maps no struct itself, so the generator writes no struct-catalog.ts for paint and the config had nothing to check. todos.md has a line for it.
+  - eslint, run without its cache, gives the same 18 warnings with generated/paint/ present and with generated/ absent, none of them from valid-datapath.
 - Set the default in buildtools/nwjs.mjs and electron.mjs to `appName = "paint"`, and update their usage comments. Change "example app" in cdp.mjs's comments to "the app".
 - Change servers/index.html to redirect to /paint/index.html.
 - `gen:paths` runs the paint factory with `--out generated/paint`. `gen:paths:paint` stays as an alias with the same command, because paint/core/api_define.ts:3 names it, and removing it would mean editing paint's source. The CLI's own default factory follows Q5.

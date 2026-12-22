@@ -87,25 +87,22 @@ In `package.json`:
 Run it, pointing at your factory:
 
 ```bash
-# defaults: factory=example/api/api_define.js  export=defineAPI  out=generated
-pnpm run gen:paths
-
-# your own app:
+# the factory is required; with none, the CLI prints its usage
 pnpm run gen:paths -- src/api/define_api.ts defineAPI
 ```
 
 ### CLI arguments
 
 ```
-gen-datapaths.mjs [factoryModule] [exportName] [--out dir] [--module name]
+gen-datapaths.mjs <factoryModule> [exportName] [--out dir] [--module name]
 ```
 
-| Arg             | Default                     | Meaning                                                                       |
-| --------------- | --------------------------- | ----------------------------------------------------------------------------- |
-| `factoryModule` | `example/api/api_define.js` | Path (relative to repo root) to your factory module                           |
-| `exportName`    | `defineAPI`                 | Named export to invoke; falls back to the default export                      |
-| `--out dir`     | `generated`                 | Output directory for the generated artifacts                                  |
-| `--module name` | `path.ux`                   | Module name used in the `declare module "..."` augmentation in `datapaths.ts` |
+| Arg             | Default     | Meaning                                                                       |
+| --------------- | ----------- | ----------------------------------------------------------------------------- |
+| `factoryModule` | required    | Path (relative to repo root) to your factory module                           |
+| `exportName`    | `defineAPI` | Named export to invoke; falls back to the default export                      |
+| `--out dir`     | `generated` | Output directory for the generated artifacts                                  |
+| `--module name` | `path.ux`   | Module name used in the `declare module "..."` augmentation in `datapaths.ts` |
 
 On success it prints `wrote N paths to generated/`. If your factory can't load, it prints
 the error and exits non-zero (so it's safe to gate CI on).

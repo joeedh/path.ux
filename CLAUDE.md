@@ -86,18 +86,19 @@ to `scripts/path-controller/controller/pathwatch.ts`, or to widget code that run
 the unit suite with tool-activity tracking on; see
 [documentation/toolsystem.md](documentation/toolsystem.md) § Watching the tool system.
 
-## Running the example app (NW.js / Electron)
+## Running paint (NW.js / Electron)
 
-`pnpm nwjs` and `pnpm electron` launch the `example/` app in NW.js (SDK
+`pnpm nwjs` and `pnpm electron` launch the `paint/` app in NW.js (SDK
 flavor, from the `nw` devDependency) or Electron respectively, with the
 Chrome DevTools Protocol enabled on port 9222 (override with `--port=<n>`).
-Both build `example/dist/app.js` first if missing. `pnpm nwjs` also opens the
-DevTools window automatically (pass `--no-devtools` to suppress it).
+Both build `paint/dist/app.js` first if missing. `pnpm nwjs` also opens the
+DevTools window automatically (pass `--no-devtools` to suppress it). Pass
+`--app=<folder>` to launch another app folder.
 
-`example/package.json` doubles as the NW.js manifest: its `main` is
+`paint/package.json` doubles as the NW.js manifest: its `main` is
 `nwjs_app.html`, which sets `window.haveNwjs` so the app picks the NW.js
 platform backend (`scripts/platforms/nwjs/`). Electron ignores that field —
-`pnpm electron` runs `electron_app.cjs` directly, whose `electron_app.html`
+`pnpm electron` runs `paint/electron_app.cjs` directly, whose `electron_app.html`
 sets `window.haveElectron`.
 
 Drive the running app (either runtime) over CDP with `pnpm cdp` (each
@@ -188,13 +189,13 @@ paths. Note: many pathux widgets will modify the data model through an undoable
 DataPathSetOp unless you explicitly disable this.
 
 Valid `path` strings for `container.prop("...")`, related widget methods, and
-`<prop path="...">` xmlpage tags are catalogued in `generated/API_PATHS.md`
-(human/LLM-readable) and `generated/api-paths.json` (machine-readable), with each
-path's type, UI name, range, unit, and enum items. `generated/datapaths.ts` exports
+`<prop path="...">` xmlpage tags are catalogued in `generated/paint/API_PATHS.md`
+(human/LLM-readable) and `generated/paint/api-paths.json` (machine-readable), with each
+path's type, UI name, range, unit, and enum items. `generated/paint/datapaths.ts` exports
 a `KnownDataPath` union of the valid non-indexed paths, plus an
 `IndexedDataPathRegistry` holding the `foo[n].bar` ones that a data-path prefix
 needs. Regenerate after changing any `api_define` with `pnpm run gen:paths`
-(walks the app's `defineAPI()`).
+(walks paint's `defineAPI()` in `paint/core/api_define.ts`).
 
 ### Data-path prefixes
 

@@ -1,8 +1,8 @@
 /**
- * Launches an app folder (example/ by default) under NW.js with the Chrome DevTools Protocol
+ * Launches an app folder (paint/ by default) under NW.js with the Chrome DevTools Protocol
  * enabled, for use via `pnpm nwjs`.
  *
- *   pnpm nwjs [--app=example] [--port=9222] [--no-wait] [--no-devtools] [-- <extra chromium args>]
+ *   pnpm nwjs [--app=paint] [--port=9222] [--no-wait] [--no-devtools] [-- <extra chromium args>]
  *
  * DevTools opens automatically alongside the app window; pass --no-devtools
  * to suppress it.
@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-let appName = "example";
+let appName = "paint";
 
 let port = 9222;
 let wait = true;
