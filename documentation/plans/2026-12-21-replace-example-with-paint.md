@@ -207,7 +207,7 @@ Each stage is one commit unless it says otherwise. Each commit passes `pnpm run 
 
 ### Stage 6: close out
 
-- **Status:** todo
+- **Status:** done, in "Close out the plan to replace example/ with paint", except the landing, which waits for the owner. Stage 5 landed as fdaee552. No `CLAUDENOTE:` comment was committed.
 - Mark each stage done, fill in "Baseline" and "After", and note any test whose status or count changed, with the reason.
 - Add todos.md lines for what this plan found but did not fix: GettingStarted's node_modules/path.ux/buildtools/gen-datapaths.mjs path, missing from the published package, and Q12's app bundles in the package.
 - Leave the todos.md showcase item unchecked. This branch does not build the showcase.
@@ -273,7 +273,18 @@ Recorded 2026-12-21 on 3a2b3151 after `pnpm run build`; the per-test lists are k
 
 ## After
 
-- To be filled in by stage 6.
+Recorded 2026-12-21 on fdaee552, after `pnpm run build`.
+
+- **vitest:** 389 files, 4385 passed and 1 skipped (4386), as at baseline. The four moved-module test files hold 127 tests, as before.
+- **Playwright `--list`:** 931 tests in 76 files, as at baseline.
+- **Full Playwright run:** chromium 714 passed, 7 failed, 9 skipped; Mobile Chrome 94 passed, 2 skipped; firefox 105 failed at launch, as at baseline.
+- **Tests whose status changed, test by test against baseline:**
+  - theme_vars "the theme editor lists its variables" now passes, because the spec expects the six variables the host theme authors (Q4).
+  - paint/canvas_in_use.spec.ts's "a closed canvas in use…" passed; it was the baseline's load flake.
+- **The ten affected specs** keep their per-file counts. The seven chromium failures in markdown and forms are the baseline's own.
+- **UX model checker:** the five specs pass, with no diff in tests/uxadapter/views/.
+- **Lint:** eslint exits 0 with 18 warnings; prose lint reports 5 findings.
+- **Flakes rerun alone during the work:** tests/nodeeditor_lazy.test.ts (5 s timeout under load, at stage 1) and paint/canvas_in_use.spec.ts (baseline).
 
 ## Pressure test
 

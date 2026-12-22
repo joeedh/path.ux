@@ -191,6 +191,12 @@ change of its own (task K12 in documentation/plans/ux-model-lint-tasklist-stage7
 checked it against example/, and was deleted on 2026-12-21: paint's factory (paint/core/api_define.ts)
 maps no struct itself, so gen-datapaths.mjs writes no struct-catalog.ts for it. Bring the check back
 with an app whose api-define module maps its own structs.
+[ ]: documentation/GettingStarted.md tells consumers to run
+node_modules/path.ux/buildtools/gen-datapaths.mjs, but buildtools/build_package_new.sh ships only
+buildtools/eslint-rules, so that path is missing from the published package. Ship the generator (and
+the modules it imports) or change the instructions.
+[ ]: buildtools/build_package_new.sh copies all of dist/ into the package, so a local build ships
+paint's app bundle in dist/paint/. Exclude app bundles from the package.
 [ ]: write a showcase app from scratch to replace what `example/` showed before paint replaced it: the
 node editor, asset gallery, rich text with forms and markdown, theme editor, dock panels, xmlpage and
 JSX pages, event graph, log editor and workspace editor. Do not copy `example/`'s code (owner,
