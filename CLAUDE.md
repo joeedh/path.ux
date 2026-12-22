@@ -458,6 +458,13 @@ leaving the old callback in place and `@deprecated`.
   `NodeGraphView` is a hostable graph widget, and `NodeEditor` is an Area
   shell shipped unregistered for the consumer to `Area.register`.
 
+## The UX model
+
+[The UX model guide](documentation/uxmodel/index.md) explains how to describe an app's UX in the
+model (`scripts/uxmodel/`), declare what the adapter (`scripts/uxadapter/`) cannot read, run the
+checker through the `uxmodel_*` Playwright specs, and read and fix or waive its findings, with
+paint as the worked example.
+
 ## Context
 
 Children of `UIBase` should all take a `CTX` generic parameter that extends

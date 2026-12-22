@@ -8,6 +8,9 @@ export it.
 A description may leave a fact out and say so in `side`, but it must not state something false.
 Where the adapter cannot tell, it fails the read or records an issue rather than guess.
 
+For how to use the model and its checker as a whole (the language, running the specs, and reading
+the findings), start with [the UX model guide](uxmodel/index.md).
+
 ## What it reads, and from where
 
 - **Commands** (`commands.ts`)
