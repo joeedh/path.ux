@@ -503,6 +503,8 @@ A fresh read on 2026-12-22 against the code, Playwright 1.63, vitest 4.1.11 and 
 
 ## Questions for the owner
 
+- The owner accepted every recommendation below on 2026-12-22.
+
 1. **The name**: `uxmodel`, `uxmodel:check`, or `check:ux`?
    - Recommendation: `uxmodel`. It matches the folder and the docs; the flags carry the variants.
 2. **Run vitest beside Playwright by default?** One sample showed no slowdown or failure, and it
