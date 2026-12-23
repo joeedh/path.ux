@@ -1,341 +1,575 @@
 # Tool handlers
 
-A modal tool today is two things fused into one object: a headless `ToolOp` (inputs,
-`exec`, `undo`) and an event handler that rewrites the op's inputs and re-runs it. This
-plan makes the split explicit. `ToolOp` goes headless; `ToolHandler` is the event side; a
-handler may or may not be bound to an op, and may or may not be pushed on the event modal
-stack, which gives four kinds of handler that today are four different hacks. A macro's
-modal steps become handler composition, and a toolmode — an app's resting event handler
-that dispatches arbitrary commands — is the resting, op-less kind.
+A modal tool today is one object with two jobs. It is a headless `ToolOp` (inputs, `exec`, `undo`),
+and it is an event handler that rewrites the op's inputs and runs it again. This plan separates
+them. `ToolOp` goes headless, and a new class, `ToolHandler`, receives the events. A handler may be
+bound to an op or have none. A macro's modal steps become a handler that starts its members'
+handlers in turn.
 
-Depends on [`migration-records.md`](migration-records.md) stages 1 and 3 (a record is
-opened in stage 1 here; `migration plan` runs in stage 6). Lands after
-[`property-categories.md`](property-categories.md) has closed its record, since one
+Depends on [`migration-records.md`](migration-records.md) stages 1 to 3: stage 1 here opens a
+record, and stage 6 runs `migration plan`. Lands after
+[`property-categories.md`](property-categories.md) has closed its record, since one structural
 record is open at a time and both plans edit `toolop.ts`.
+
+Reworked on 2026-12-23 against `b18da7de`. § Review against the code lists what changed from the
+version of 2026-09-19. In this plan `pc` stands for `scripts/path-controller`.
 
 ## Context
 
-- `ToolOp` (`toolsys/toolop.ts:346`) `extends events.EventHandler` (`:352`).
-  `modalStart` pushes the op itself onto the event modal stack
-  (`simple_events.pushModalLight` via `EventHandler.pushModal`/`pushPointerModal`,
-  `util/events.ts`); the op receives `on_pointermove` and friends, writes
-  `this.inputs.*`, and re-runs itself.
-- Modal-only state carried by every `ToolOp`: `is_modal`, `modal_ctx`, `modalRunning`,
-  the `ModalCTX` generic parameter (`ModalContextCls` on `ToolStack`), `_pointerId`,
-  `_overdraw`, `drawlines`, `makeTempLine`, `resetTempGeom`, `getOverdraw`,
-  `_promise`/`_accept`/`_reject`/`_on_cancel`, the default `on_keydown` (Enter and Space
-  end, Escape cancels), `pushModal`/`popModal` stubs that throw, `toolCancel()` ("XXX
-  fix", unused), `on_tick`, and the module-level `modalstack` that `ToolOp.onTick`
-  iterates (`:168, 726–730`; driven by webgl-app-framework's `editor_base.ts:1308`). The
-  header rule (`:16–18`): an op may hold pointers to app state only while modal.
-- `ToolStack.execTool` (`toolstack.ts:377–460`) runs two programs. Headless:
-  `execPre`/`exec`/`execPost`, then `saveDefaultInputs`. Modal: `undoPre` once, install
-  `_on_cancel` (undo `this[this.cur]` and pop it, skipped under `NO_UNDO`, `:427–437`),
-  record the pointer id, call `modalStart` _inside_ the lock (`:447`, under `protect`,
-  `:190–214`), and release the lock at once so a gesture can commit another tool before
-  it ends. The lock's watchdog reports a region held past 5 s (`:52, 217–237`).
-- **Every existing re-run is `exec` alone over cached start data.** webgl's
-  `TranslateOp.on_pointermove` writes `inputs.value` and calls `this.exec(ctx)`
-  (`transform_ops.ts:832–834`); `applyTransform` computes `td.start * mat`, so it is
-  idempotent without an undo. The identity → `genTransData` → `undoPre(ctx, false)`
-  sequence (`:419–426`) is `updateTransData`, reached only from a proportional-radius
-  change (`:409–417`), and it _re-runs `undoPre` mid-gesture_ to widen the snapshot.
-  Incremental ops are the other shape: webgl `SculptPaintOp.exec` replays every sample in
-  `inputs.samples` and its `undo` is `meshLog.undo` (`sculptcore_ops.ts:225–229, 906`);
-  path.ux's `example/draw/draw_ops.ts` appends a point per move and runs `execPoints` for
-  the new segment only (`:246–298`) while `undo` deletes everything since `idgen`
-  (`:204–244`). fairmotion's default `undo` is a whole-file reload
-  (`toolops_api.ts:112–127`). Many `exec` bodies branch on `this.modalRunning` to tell
-  first run from re-run (webgl `transform_ops.ts:98`, `sculptcore_ops.ts:910`,
-  `stroke_paint_op.ts:247`; fairmotion `transform.ts` ×8, `dopesheet_ops.ts` ×2,
-  `view2d_spline_ops.ts` ×2, `spline_editops.ts:452`).
-- **path.ux's own modal ops are op-less previews.** All seven are `NO_UNDO` with empty
-  inputs, holding app pointers from their constructor: `gesture_ops.ts` ×3
-  (`:37–56, 164–179, 267–277`), `PanZoomPanOp` (`ui_panzoom.ts:260–293`),
-  `markdown_image.ts` ×2 (`:239–268, 327–360`), and `AsyncGateOp` (`delegate.ts:161–216`),
-  an input lock with no pointer, started by calling `gate.modalStart()` directly
-  (`nodegraphview.ts:1177`) so it never enters the undo stack. The gesture ops commit by
-  running a second tool before `modalEnd` (`gesture_ops.ts:127–128, 302–303`,
-  `markdown_image.ts:283–284, 450–451`). The five `FrameManager_ops.ts` tools never touch
-  the toolstack: `ToolBase.start` → `toolModalStart` → `pushModalLight` with a handler
-  dict (`:46–112`, started via `tool.start()` at `FrameManager.ts:2568–2602`; the file's
-  line 16 says so). fairmotion's `RenderAnimOp`/`PlayAnimOp` are the same shape
-  (`view2d_spline_ops.ts:89–108, 208–227`).
-- The one in-library modal op with inputs, `exec`, `undo` and a hand-rolled re-run is
-  `BSplineTransformOp` (`pc/curve/curve1d_bspline.ts:541–603`). It undoes twice on
-  cancel (`modalEnd(true)` → `_on_cancel` → stack undo, then `this.undo(ctx)`,
-  `:543, 551`), is started without the event from a `mousedown` (`:1928`), and ends on
-  the _next_ `on_pointerdown` (`:605`) — a deliberate no-capture modal.
-- `DataPathSetOp` (`pc/controller/controller_ops.ts:355–376`) is `is_modal` but not a
-  gesture: `modalStart` runs `exec` and `modalEnd(false)` synchronously. The flag is used
-  to skip `execPre`/`execPost` and to receive the unlocked context.
-- `ToolMacro.modalStart` (`toolmacro.ts:453–508`) runs headless members inline
-  (`undoPre`/`execPre`/`exec`/`execPost`, then `_do_connections`), starts a modal member
-  by calling its `modalStart` directly, and continues on its promise. A cancelled modal
-  member therefore does not cancel the macro: it has no `_on_cancel`, its promise
-  resolves, `on_modal_end` runs and the remaining members execute (`:477–497`).
-  `ToolMacro.undo` reverses _every_ member, executed or not (`:552–556`). Membership is
-  per instance (`add`, `:412–431`), so a static `tooldef()` cannot know whether a macro is
-  modal; `_getTypeClass` reads the first member's `is_modal` (`:249`). `modalStart` also
-  calls `loadDefaults(false)` (`:456`; `documentation/toolsystem.md:127`). webgl's
-  extrude-then-grab macros (`leafmesh/src/modeling_ops.ts:167–181`,
-  `litemesh/src/litemesh_modeling_ops.ts:1053–1071`) and fairmotion's
-  `DuplicateTransformMacro` (`view2d_spline_ops.ts:57–87`) depend on the executed
-  members surviving a cancelled grab.
-- Hotkeys start tools with no event: `HotKey.exec` (`simple_events.ts:926–938`) calls
-  `ctx.api.execTool(ctx, "path(...)")`, and `api.execTool`
-  (`controller_abstract.ts:283–332`) passes an event through only when given one. Whether
-  a tool goes modal is decided by `tooldef().is_modal` alone, and the toolstack reads the
-  _instance_ field (`toolstack.ts:421`), which `modalEnd` clears (`toolop.ts:1041`),
-  `ToolMacro.add` sets (`:413–414`) and webgl sets to `false` per instance
-  (`sculptcore_ops.ts:1529`). `pushModalLight` resolves handler names as `k`, `on` + k
-  and `on_` + k (`simple_events.ts:619–621`), so `DrawOp.pointermove` and
-  `PanOp.onmousemove` in `example/` are real handlers. webgl passes the event to
-  `OrbitTool` only, not `PanTool`/`ZoomTool`/`TouchViewTool` (`view3d.ts:1186–1200`).
-- Other readers of the modal state: `ui_lasttool.ts:127–134` suppresses re-runs while
-  `tool.modalRunning` or `toolstack.locked`; webgl `autosave.ts:126–127` reads
-  `toolstack.modal_running`; webgl sets `tool.modal_ctx = ctx` on non-modal runs
-  (`sculptcore_ops.ts:1475, 1586`); fairmotion wraps `start_modal`/`end_modal`
-  (`toolops_api.ts:129–135`); `tests/toolstack_lock.test.ts:78–112, 277–309` drives
-  `modalStart`/`modalEnd`/`_on_cancel`/`modal_running`; `example/draw/draw_ops.ts:51`
-  and `example/editors/workspace/workspace_ops.ts:20` are modal, and `example/` is the
-  second half of `pnpm run typecheck`.
-- Nothing modal is serialized: `ToolOp.STRUCT` is inputs and outputs
-  (`toolop.ts:1097–1102`), `ToolMacro.STRUCT` adds `tools` and `connectLinks`
-  (`toolmacro.ts:559–569`).
-- Consumers, excluding vendored copies and build output: webgl-app-framework 13 files
-  with `is_modal: true`, 32 `modalStart` references, 13 `makeTempLine`/`resetTempGeom`,
-  1 `makeTempText`; fairmotion 12 / 14 / 4; noise_fractal_stuff 2 / 2 / 0; visualnovel
-  none. fairmotion and noise_fractal_stuff are pinned to a pre-split path.ux (one
-  `toolsys/toolsys.ts`, no `toolstack.ts`), so their per-op rewrite sits on top of a
-  much larger gap this plan does not cover.
-- webgl's `ToolMode` (`view3d_toolmode.ts`) extends `Node` — saved in the scene, undoable
-  — owns widgets and a `KeyMap`, has `on_drawstart`/`on_drawend`, and receives
-  `on_mousedown/move/up(e, x, y, was_touch)` from `View3D.doEvent` (`view3d.ts:917–960`),
-  which calls the toolmode _first_, the widgets second, passes a `docontrols` flag, and
-  uses the boolean return to stop propagation. `selecttool.ts:139` dispatches
-  `ctx.api.execTool(ctx, "object.selectone(...)")` on click.
-- The node editor's pointer dispatch is per-element DOM listeners in
-  `nodegraphview.ts:318, 798–800, 1027, 1575` and `nodeframe.ts:115, 770`. `delegate.ts`
-  is `NodeGraphDelegate`, a data seam (`GraphEdit` → `ToolOp`, `check`/`perform`,
-  `:115–133, 228–532`) with no pointer methods.
-- `CLAUDE.md` § Modal drag gestures names `gesture_ops.ts` and `PanZoomPanOp` as the
-  reference implementations and cites `toolsys/toolsys.ts` for the pointer rule, which
-  lives at `toolop.ts:16–18`.
+### The modal core
 
-## Decisions already made
+- `ToolOp` (`pc/toolsys/toolop.ts`) extends `events.EventHandler`. `modalStart` pushes the op itself
+  onto the event modal stack, through `pushPointerModal` when it has a pointer id and `pushModal`
+  when it has none.
+- Every `ToolOp` carries modal-only state: `is_modal`, `modal_ctx`, `modalRunning`, the `ModalCTX`
+  generic parameter, `_pointerId`, `_pointerType`, `_extraPointerIds`, `_overdraw`, `drawlines`,
+  `makeTempLine`, `resetTempGeom`, `getOverdraw`, `_promise`, `_accept`, `_reject`, `_on_cancel`,
+  default `on_keydown`, `on_cancel` and `on_tick` methods, `pushModal` and `popModal` stubs that
+  throw, and an unused `toolCancel`. A module-level `modalstack` serves the static `ToolOp.onTick`.
+- `ToolStack._execTool` pushes the op (unless `NO_UNDO`), runs `undoPre`, and branches on the
+  instance's `is_modal`. The modal branch installs `_on_cancel`, copies the pointer id and type from
+  the event and calls `modalStart` inside the lock, without awaiting the promise it returns. The
+  lock is released as soon as `modalStart` returns, so a gesture can commit another tool before it
+  ends.
+  - `execTool` therefore resolves when the gesture has started, not when it ends.
+  - A synchronous throw from `modalStart` is reported to `onExecError`, rolls the push back and
+    rejects `execTool`. Paint uses this to refuse a stroke.
+  - A cancel queues an undo. It runs only if the op is still at the head, and it restores the redo
+    entries that the push displaced.
+- `modalEnd` always calls `saveDefaultInputs`, including for a cancelled gesture.
+- `ToolStack.handOver` cancels one modal op and starts another with the same pointers. It waits for
+  the cancel's undo and handles a finger that lifts in between.
+- `ToolStack.modal_running` is the live flag. `ToolStack.modalRunning` is a number that is only ever
+  set to 0. `modal_running` is one boolean, so an inner gesture that ends clears it while an outer
+  one still runs.
+- `pushModalLight` (`pc/util/simple_events.ts`) looks each event name up as `k`, `on` + k and `on_`
+  - k, and tests whether the method exists.
+  * An existing handler makes it call `preventDefault` and `stopPropagation`, so a base class that
+    defined empty `on_*` methods would swallow events.
+  * A cancelled pointer goes to `on_pointercancel`, then `on_touchcancel`, then `on_cancel`.
+  * It also reads `letTouchScroll` and the `on_extrapointer*` callbacks (`extra_pointers.ts`).
+- Tool-activity tracking (`pc/toolsys/activity.ts`) reports each tool's start, stage and end,
+  whether it is modal, and which tool holds the input. The UX recorder and `whenSettled` depend on
+  it.
+- `ToolMacro.modalStart` runs its headless members inline and chains each later step on the previous
+  modal member's promise.
+  - Its members' steps run without the toolstack's lock.
+  - Cancelling a modal member does not stop the macro, and the remaining members run.
+  - `undo` reverses every member and `redo` runs every member, whether or not they ran the first
+    time.
+  - Two faults leave a macro running for good (`documentation/toolsystem.md` § A macro that never
+    ends, pinned by `tests/toolMacroFaults_pinned.test.ts`).
+- Nothing modal is serialized. `ToolOp.STRUCT` holds inputs and outputs, and `ToolMacro.STRUCT` adds
+  `tools` and `connectLinks`.
+
+### The modal ops there are
+
+- **One bound, undoable gesture in this repository**: `StrokeOp` (`paint/ops/stroke.ts`).
+  - It draws incrementally. Each move appends to `inputs.points` and places dabs for the new points
+    only.
+  - `exec` runs the whole stroke at once, and only tests use it. `redo` restores tiles.
+  - It places the first dab from `modalStart`, which is also where it refuses.
+- **Previews with a toolpath and `NO_UNDO`**, which commit through a second op:
+  - Library: `gesture_ops.ts` (three), `PanZoomPanOp`, `PinchViewOp`, `markdown_image.ts` (two),
+    `BSplineTransformOp` (`curve1d_bspline_ops.ts`), `SliderRulerOp` and `SliderTrackOp`
+    (`numslider/ops.ts`), `MarkingMenuOp`.
+  - Paint: `ViewPanOp`, `CornerDragOp`, and `CreateShapeOp`, `PickDragOp` and `BoxSelectOp` with
+    their bases in `shape_gestures.ts`.
+- **Tools that never touch the toolstack**: the four modal tools in `FrameManager_ops.ts` and
+  `ToolTipViewer`, which start through `ToolBase` and `toolModalStart`; and `AsyncGateOp`
+  (`delegate.ts`), an input lock that `nodegraphview.ts` starts by calling `modalStart` itself.
+- **Not a gesture**: `DataPathSetOp` (`controller_ops.ts`) is `is_modal` with a `modalStart` that
+  runs `exec` and ends at once.
+- Hotkeys and scripts start tools with no event, by toolpath. `ViewPanOp` is one that supports it.
+
+### What reads a gesture's toolpath or its op
+
+- Paint's `NOT_EDITS` (`paint/core/toolstack.ts`) lists `panzoom.pinch`, `numslider.ruler`,
+  `numslider.track` and `ui.marking_menu` by toolpath. The view commands are marked by a static on
+  the op class.
+- Paint's `toolSorts` (`paint/uxmodel/declarations.ts`) names every gesture's toolpath and says why
+  it is registered.
+- Tool-activity events and the recorder name the running gesture by toolpath.
+- `canRun` belongs to the op class. Some implementations read the instance: `ViewPanOp` reads
+  `host`, `PickDragOp` reads `shape` and `CornerDragOp` reads `target`.
+- `markEdits` (`paint/core/toolstack.ts`) replaces `exec`, `modalStart` and `modalEnd` on each op
+  instance, so that a withdrawn gesture puts back the document's edited flag.
+- `paint/uxmodel/gesture_probe.ts` replaces `StrokeOp.prototype.modalStart`, `on_pointermove` and
+  `on_keydown`, and `BoxSelectOp.prototype.releaseFacts`, to plant faults.
+
+### Consumers
+
+- webgl-app-framework (checked at `ce62982e`) has 13 files with `is_modal: true` outside vendored
+  copies, 7 of them under `addons/`. Its shapes are the ones this plan has to serve:
+  - `TranslateOp` writes one input and calls `exec`, which computes from cached start data, so
+    running it again needs no undo. When the proportional radius changes, `updateTransData` puts the
+    points back, rebuilds the start data and calls `undoPre` again. The op's drawing code reads the
+    same data.
+  - The sculpt and paint strokes are incremental, as `StrokeOp` is.
+  - The litemesh and leafmesh extrude tools build a macro of a geometry op and a `TranslateOp`. They
+    depend on the geometry op surviving a cancelled grab.
+  - `exec` bodies branch on `modalRunning` to tell a gesture's re-run from a headless run.
+  - `editor_base.ts` calls `ToolOp.onTick()`, and `autosave.ts` reads `toolstack.modal_running`.
+- fairmotion and noise_fractal_stuff are pinned to a path.ux from before `toolstack.ts` existed.
+  Their move to this version is a larger job that this plan does not cover. visualnovel has no modal
+  tools.
+
+## Goals
+
+- `ToolOp` holds no event state and no pointers to app state.
+- One class receives gesture events, whether or not an op or an undo entry stands behind it.
+- An op can be driven by a gesture, a hotkey, a macro or a test through the same inputs.
+- A cancelled or failed macro step leaves an undo entry that matches what ran.
+
+## Non-goals
+
+- Widget modals that are not tools, such as the ones in `ui_textbox.ts`, `ui_listbox.ts`,
+  `dragbox.ts`, `dock_panels.ts` and `ModalTabMove`. They keep using `events.EventHandler` and
+  `pushModal`, which stay.
+- Toolmodes. The library gets no base class for them: paint has its own layer, and
+  webgl-app-framework does not need one (the owner, 2026-12-23).
+- Changing the node editor's DOM listeners.
+- The race in which a quick tap lifts before the gesture starts. `MarkingMenuOp` and the slider ops
+  handle it with `liftedEarly`, which moves to their handlers unchanged.
+- Compatibility shims.
+
+## Decisions
+
+Decisions kept from the first version:
 
 - `ToolOp` holds no event state and no pointers to app state, ever.
-- A handler reaches its op through `inputs` (to write) and `apply()` (to re-run), and
-  through nothing else. The toolstack, not the handler, tells the op when the gesture
-  ended, through an optional `op.finish(ctx, cancelled)`.
-- **`apply()` defaults to `exec` alone** — today's contract, which every existing re-run
-  already satisfies. An op that needs its partial effect reversed before a re-run
-  overrides `reexec(ctx)` (`undo` then `exec`, or something cheaper). Undo-first as the
-  default would make an incremental op O(N²) per stroke and is the expensive door to walk
-  back through; exec-only is free to walk back from.
-- Whether a tool starts its handler is decided by `op.handlerClass()`, an instance method
-  defaulting to `tooldef().modal`; `{ modal: false }` on the call runs it headless. "Event
-  present" is not the trigger, because hotkeys start gestures with no event. An op with
-  no handler class cannot be started modally.
-- Four kinds of handler, all one class: bound or op-less, pushed on the event modal stack
-  or resting. A pushed op-less handler (`toolstack.startHandler`) puts nothing on the undo
-  stack — the shape of every in-library gesture today. A resting op-less handler is a
-  toolmode.
-- A pushed handler that is bound to an op on the undo stack may not commit another tool
-  (`exec`/`gesture` throw); only op-less and `NO_UNDO` handlers may, which is what every
-  committing gesture is today.
-- **Macro cancel is per member**: cancelling a modal member reverses that member through
-  its own `finish(ctx, true)`, ends the macro there, and leaves the executed members on
-  the stack. Today's behaviour — the remaining members run anyway — is a bug for a
-  `[modal pick, geomOp, grab]` macro and is changed; the executed members surviving is
-  what the extrude-then-grab macros depend on, and is kept.
-- `ToolHandler` and the toolstack changes live in path-controller; the temp geometry
-  (overdraw, `makeTempLine`, `makeTempText`) is a path.ux mixin.
-- Toolmodes get an interface and two helpers from path.ux, and nothing else. No registry,
-  no widgets, no keymap ownership, no rewrite of the node editor's input layer.
-- No compatibility shims.
+- A handler changes the model only by writing its op's `inputs` and calling `apply()`. It may read
+  the op's public state, which webgl's transform handlers need for drawing. The toolstack tells the
+  op when the gesture ended, through an optional `finish(ctx, cancelled)`.
+- `apply()` defaults to `exec` alone. An op that needs something else for a repeated run overrides
+  `reexec(ctx)`.
+- `op.handlerClass()` decides whether a tool starts a gesture. It is an instance method that returns
+  `tooldef().modal` by default. An event being present does not decide it, because hotkeys start
+  gestures with no event.
+- A gesture bound to an op on the undo stack may not commit another tool. An op-less gesture or one
+  whose op is `NO_UNDO` may.
+- Cancelling a modal member of a macro reverses that member and ends the macro there. The members
+  that ran before it stay applied, as one undo entry.
+- The temp geometry (`makeTempLine`, `makeTempText`, the overdraw) moves to a path.ux mixin. The
+  rest lives in path-controller.
+
+Decisions changed or added by the rework:
+
+- **A gesture that has a toolpath keeps a `ToolOp`.** The first version turned every library preview
+  into an op-less handler. That would drop its toolpath, and § What reads a gesture's toolpath or
+  its op lists what needs one. Each preview becomes a small `NO_UNDO` op (toolpath, `uiname`,
+  `canRun`, `modal`) and a handler with the gesture's code.
+- **Op-less handlers start themselves.** The tools that never touch the toolstack have no toolpath
+  that anything reads, and some run where there is no toolstack. `handler.start(ctx, …)` starts one,
+  so the toolstack gets no `startHandler`.
+- **`apply()` is synchronous when the toolstack is free.** A stroke must show its dab in the frame
+  of the move that made it, and existing tests read the model straight after a move.
+- **`start` runs inside the lock and is awaited there**, so that a refusal still rolls the push back
+  and rejects `execTool`. Today only the synchronous part of `modalStart` runs inside it.
+- **A cancelled gesture does not save its inputs as defaults.**
 
 ## Design
 
-### `ToolOp`, headless
+### `ToolOp`
 
-- Loses: the `EventHandler` base, every member in the Context list, `ModalCTX`, and the
-  module-level `modalstack`. `ToolStack` loses `ModalContextCls`, `modalRunning` and
-  `modal_running`, gaining `activeHandler` and `onTick()`.
-- Keeps: inputs, outputs, `canRun`, `undoPre`/`undo`/`redo`, `execPre`/`exec`/`execPost`,
-  `onExecError`, STRUCT, defaults.
-- Gains: `reexec(ctx)`, default `exec(ctx)`; `finish?(ctx, cancelled)`, called by the
-  toolstack when a gesture ends, for op-side cleanup that is not a re-run (webgl's
-  `clearModalFlag` and `invalidate(POSITIONS)` at `transform_ops.ts:345–362`);
-  `handlerClass()`, default `tooldef().modal`.
-- `exec` bodies that branch on `this.modalRunning` split: the first-run half stays in
-  `exec`, the re-run half becomes `reexec`.
-- `tooldef().is_modal` becomes `tooldef().modal?: typeof ToolHandler`.
+- Loses the `EventHandler` base, every modal member listed in § The modal core, the `ModalCTX`
+  parameter and the module-level `modalstack`.
+- `tooldef().is_modal` becomes `tooldef().modal?: ToolHandlerClass`. `toolop.ts` imports the handler
+  type with `import type` only, so the two modules form no runtime cycle.
+- Gains three methods:
+  - `handlerClass()` returns the handler class to start, or `undefined` for a headless op.
+  - `reexec(ctx)` defaults to `exec(ctx)`.
+  - `finish?(ctx, cancelled)` cleans up or completes the op when a gesture ends. It may return a
+    promise, which holds the lock until it settles.
+- **The contract of `reexec`**: make the model match the current inputs, given that earlier values
+  of the inputs may already have been applied in this gesture. After `finish(ctx, false)`, the model
+  is the same as one `exec` over the final inputs would give. The three known shapes meet it like
+  this:
+  - An op that computes from cached start data uses the default. `TranslateOp` overrides `reexec`
+    for one case: when the proportional radius differs from the one it last ran with, it puts the
+    points back, rebuilds the start data and takes its undo snapshot again before it runs.
+  - An incremental op, such as `StrokeOp`, overrides `reexec` to begin once and then place the
+    points not yet placed. Its `exec` begins, places every point and finishes. Its `finish`
+    completes the undo tiles when the gesture was not cancelled.
+  - An op that must reverse its partial effect first overrides `reexec` to undo and then run.
+- `reexec` and `finish` receive the gesture's unlocked context, as gesture re-runs do now. `undoPre`
+  receives the locked one.
 
 ### `ToolHandler`
 
 ```ts
+interface GestureStart {
+  event?: PointerEvent;
+  /** The pointers the gesture holds; the first is its own. Overrides `event`. */
+  pointers?: HandedPointer[];
+  /** The element that captures the pointer. Defaults to the screen. */
+  elem?: Element;
+}
+
+interface GestureResult {
+  cancelled: boolean;
+  error?: unknown;
+}
+
 class ToolHandler<
   Op extends ToolOpAny | undefined = undefined,
   CTX extends ContextLike = ContextLike,
 >
   extends events.EventHandler
 {
-  readonly ctx: CTX;
-  readonly op: Op;
-  readonly pushed: boolean; // on the event modal stack, or resting
-  get inputs(): NonNullable<Op>["inputs"]; // throws when op-less
-  apply(): void; // latest-wins re-run of the bound op; throws when op-less
+  ctx: CTX | undefined; // set from start to end
+  op: Op;
+  readonly running: boolean; // from start until the last ending step
+  readonly cancelled: boolean;
+  readonly done: Promise<GestureResult>; // never rejects
+  ownPointer: { id: number; type: string } | undefined;
+  extraPointerIds: number[];
+
+  get inputs(): NonNullable<Op>["inputs"]; // throws without an op
+  start(ctx: CTX, how?: GestureStart): void | Promise<void>;
+  apply(): void; // throws without an op
   end(cancelled?: boolean): void;
-  start(ctx: CTX, event?: PointerEvent): void; // overridable; super captures the pointer when given one
-  on_pointerdown(e): boolean | void; // and move, up, cancel, keydown, keyup, wheel, tick
-  exec(path: string | ToolOpAny): Promise<void>; // dispatch a command
-  gesture(op: ToolOpAny, event?: PointerEvent): Promise<void>; // start op's handler
+
+  on_keydown(e: KeyboardEvent): void; // Enter and Space end, Escape cancels
+  on_cancel(e?: Event): void; // ends as cancelled
 }
 ```
 
-- The `on_*` methods return `boolean | void`; `true` means consumed. That is what a
-  resting handler needs (webgl's `doEvent` stops propagation on it) and costs a pushed one
-  nothing.
-- Default `on_keydown` is today's: Enter and Space end, Escape cancels.
-- `exec` and `gesture` are `ctx.api.execTool` / `ctx.toolstack.execTool` with the
-  handler's context. They throw when the handler is bound to an op on the undo stack.
-- The temp-geometry mixin in path.ux adds `makeTempLine`, `makeTempText`,
-  `resetTempGeom` and the overdraw, cleared in `end`.
-- One handler class serves any op whose inputs it knows how to write; several ops'
-  `tooldef().modal` may name the same class.
+- It lives in a new module, `pc/toolsys/toolhandler.ts`. `toolop.ts` and `toolstack.ts` are 34 KB
+  and 31 KB, close to the 35 KB limit, so the code that starts and ends a gesture for the toolstack
+  goes in a second new module that the barrel does not export.
+- **The other `on_*` methods are declared as optional types only**, by interface merging, along with
+  `ExtraPointerHandlers` and `letTouchScroll`. The base class defines no empty methods, because
+  `pushModalLight` treats a defined method as one that consumes the event.
+- An `on_*` method may return a promise, which tracking counts as it does now. Any other return
+  value is ignored, except that `on_extrapointerdown` returns `true` to claim a pointer.
+- **`start`** in the base class sets `running`, pushes the handler on the event modal stack and
+  captures the pointers. A subclass does its checks before calling `super.start` and its first
+  `apply()` after. `StrokeOp`'s handler, for example, asks whether the stroke is refused before
+  `super.start`, so that a refusal comes before the press is reported and the input is taken.
+- **`end`** may be overridden. It gives the input back at once, and § The toolstack lists the steps
+  that follow. A second call does nothing. A call from within `start` is allowed, and `end(true)`
+  before `super.start` is how a handler declines to start without an error.
+- The handler's pointer fields must not have names that start with `pointer`. When a capture fails,
+  `pushModalLight` renames every such key of the handler to `mouse…` and clears the original.
+- `onTick` is a static on `ToolHandler` that calls `on_tick` on every running handler that has one.
+  It replaces `ToolOp.onTick`.
+- **App pointers live on the handler.** `ctx` is dropped after the last ending step. A handler that
+  runs a command after `end` returns keeps its own reference first, as `shape_gestures.ts` does now.
+  A subclass clears its own app pointers in its `end`, which is the rule that `toolop.ts` states for
+  ops today.
+- **A handler class can be constructed with no arguments**, since a hotkey starts a gesture by
+  toolpath. Its `start` then finds the host through `ctx`, or refuses by throwing.
+- A handler that needs its host passed in is built by the caller and given in the options (§ The
+  toolstack).
+- A handler commits another tool with `ctx.toolstack.execTool`, before it calls `end(false)`, as the
+  previews do now. Nothing stops a gesture bound to an op on the undo stack from doing so, but its
+  cancel then finds another op at the head and only warns, as today.
 
 ### The toolstack
 
-- `execTool(ctx, op, eventOrOptions?)`. `options.modal === false` or no handler class →
-  headless, as today's non-modal branch. Otherwise: push the op unless `NO_UNDO`,
-  `undoPre`, construct the handler (`options.handler ?? op.handlerClass()`), push it on
-  the event modal stack (pointer-captured when an event is given), release the lock, and
-  _then_ call `handler.start(ctx, event)`. Starting inside the lock would deadlock the
-  first `apply()`. The returned promise resolves when the handler ends.
-- `startHandler(ctx, handler, event?)`: the op-less form. Pushes the event modal stack,
-  nothing on the undo stack, resolves on `end`. `AsyncGateOp`, the gesture ops,
-  `PanZoomPanOp`, the `markdown_image.ts` ops and the `FrameManager_ops.ts` tools become
-  handlers started this way; `ToolBase` and `toolModalStart` go.
-- `apply()` is latest-wins: the handler marks the op dirty; the toolstack runs
-  `op.reexec(ctx)` under `protect` once, after any region in flight, and a second `apply`
-  before that run does nothing more (the inputs already hold the latest values). This
-  keeps the browser's pointer-move coalescing, which today's synchronous `exec` gets for
-  free. `end()` stamps a generation; a re-run queued before it is dropped, so Escape on a
-  preview cannot be followed by a stale re-apply.
-- For a macro member, `reexec` runs on the member while the macro is the stack entry;
-  `reapply` takes the op explicitly and does not check it against the head.
-- End uncancelled → `op.finish?.(ctx, false)`, `saveDefaultInputs`, resolve. If
-  `apply()` never ran, the entry is popped: a step whose `undoPre` ran and `exec` never
-  did is a no-op undo step. Cancelled → `op.finish?.(ctx, true)`, then undo and pop the
-  op _by identity_, not by `cur`, unless `NO_UNDO`. Both paths pop the event modal
-  stack and run the mixin's cleanup.
-- `activeHandler` is the one pushed handler, or `undefined`; it replaces `modal_running`
-  for `autosave.ts` and `ui_lasttool.ts`'s guard, and `toolstack.onTick()` drives its
-  `on_tick`, replacing `ToolOp.onTick` over the module `modalstack`.
+- `execTool(ctx, op, event?, options?)` with `options: { handler?, pointers?, modal? }`. The first
+  three parameters are unchanged, so existing calls still compile.
+  - `modal: false` runs the op headless. It replaces the `op.is_modal = false` that tests and webgl
+    write.
+  - `handler` is a constructed handler to use in place of `new (op.handlerClass())()`. Passing one
+    for an op with no handler class throws.
+- **The lock can be claimed synchronously.** `locked` alone does not say that the toolstack is free,
+  because a waiter owns the next turn before it sets the label. Free means `!locked` and
+  `lockQueueLength === 0`. An internal `claim(label)` succeeds only then, and sets `_lockTail`, the
+  label and the activity lock count together. If the work it covers returns no promise, the claim is
+  released before anything else can run. If it returns one, the claim holds until that settles.
+- **Starting**: push the op unless `NO_UNDO`, run `undoPre`, make the handler and set its `op`, call
+  `onGestureStart`, then await `handler.start` with the gesture's unlocked context. All of this is
+  inside the lock. `execTool` resolves when `start` has finished.
+  - If `start` throws, the toolstack gives the input back if it was taken, reports the error to
+    `onExecError` with the phase `modalStart`, rolls the push back, calls `onGestureEnd` as
+    cancelled and rejects.
+  - If `start` declined, the push is rolled back, `onGestureEnd` is called as cancelled and
+    `execTool` resolves.
+  - An `end` from inside `start` queues its ending steps behind `execTool`'s region, unless they
+    need no lock.
+  - `start` may not await a toolstack call, which would wait on the lock it is inside. The same goes
+    for a macro's members up to its first gesture.
+- **`apply()`** asks the toolstack to run `op.reexec(ctx)`.
+  - Inside `start` it runs at once under the lock that `execTool` holds, which then also waits for a
+    promise it returns.
+  - Otherwise it runs at once if the lock can be claimed. A claim for `apply` does not move
+    `revision`, so `canRun` buttons are not asked again on every move.
+  - If the lock cannot be claimed, the op is marked as due, and `reexec` runs once when the lock is
+    free. Later `apply()` calls before then add nothing, since the inputs already hold the newest
+    values.
+  - A throw inside `start` passes to `start`'s caller. A later throw is reported to `onExecError`
+    and ends the gesture as cancelled, with the error in `done`. Today such a throw goes to the
+    console and the gesture continues with a half-applied change.
+  - If the undo entry is no longer at the head, `reexec` is skipped with a warning, so that it
+    cannot change the model underneath a newer step.
+- **Ending** has two parts. `end` gives the input back and records `cancelled`. Then the ending
+  steps run in one region: at once if the lock can be claimed, and queued under the lock if not. The
+  steps for a `NO_UNDO` op with no `apply` due need no lock and always run at once, so a preview
+  that has just dispatched its commit does not wait for it.
+  - Until the last step the handler is still `running`, and `gestureOf` still returns it. An input
+    that `finish` or a due `reexec` writes therefore does not make the last-tool panel rerun the op.
+  - Steps when not cancelled: run a due `apply`; `finish(ctx, false)`; `saveDefaultInputs`; clear
+    `__memsize`; report the activity end; `touch()`. If `apply` never ran, the entry is popped and
+    the redo entries it displaced are restored, provided it is still at the head, because its undo
+    step would do nothing.
+  - Steps when cancelled: drop a due `apply`; `finish(ctx, true)`; report the activity end; undo and
+    pop the entry and restore the redo entries, only if it is still at the head. A `NO_UNDO` op has
+    nothing undone, so its handler puts its own preview back.
+  - A throw from a due `apply` or from `finish(ctx, false)` switches to the cancelled steps, and the
+    activity event ends as `threw`. A throw from `finish(ctx, true)` is reported and the undo still
+    runs.
+  - `onGestureEnd` is called and `done` settles after the last step, the cancel's undo included.
+- **Two overridable hooks** replace paint's patching of op instances: `onGestureStart(op, handler)`
+  and `onGestureEnd(op, handler, cancelled)`. The second is called once for every call of the first.
+  During the cancel's undo, `gestureOf(op).cancelled` is true, which is how paint's patched `undo`
+  knows not to count that undo as an edit.
+- **State**: the toolstack keeps the handlers it started, innermost last. `activeHandler` is the
+  last of them, and `gestureOf(op)` returns the running handler of one op. They replace
+  `modal_running` and `ToolOp.modalRunning`. `reset()` forgets the running handlers and does not end
+  them, as now. Op-less handlers do not appear, as their ops did not set `modal_running`.
+  - `ui_lasttool.ts` uses `gestureOf(tool)`. Asking `activeHandler` there would be wrong, because
+    dragging a slider in that panel is itself a gesture.
+- `handOver(ctx, from, next, handler, pointers)`: `from` is the running handler, `next` the op to
+  start and `handler` the handler for it. The rest is as today. It answers false if a finger lifted
+  before `handler` had the pointers, and otherwise `handler.running`. `claimSecondTouch`, in the
+  library and in paint, takes a handler in place of an op.
+
+### Tool activity
+
+- An event's `modal` is true when a handler will be started: the op has a handler class and
+  `options.modal` is not false.
+- `toolHoldsInput` is called when a bound handler takes and gives back the input,
+  `toolStage(id, "modal")` when its handler is made, and `toolEnd` or `toolThrew` as one of the
+  ending steps, before a cancel's undo, as today.
+- A pending asynchronous `reexec` keeps `whenSettled` waiting.
+- A cancelled macro member is reported as `cancelled`. Today it is reported as `ran`.
+- `commandFacts` (`scripts/uxadapter/commands.ts`) reads `tooldef().modal`.
+- `DataPathSetOp` runs headless, so `app.prop_set` events carry `modal: false`.
 
 ### Macros
 
-- `ToolMacro` is headless; its `exec` runs members in order with `_do_connections`, as
-  its non-modal `exec` does today. `handlerClass()` returns `MacroHandler` when any member
-  has one, computed per instance where `_getTypeClass` reads the first member today.
-  `undo` reverses only the members that executed, tracked by count.
-- `MacroHandler.start`: `loadDefaults(false)` (moved from `modalStart`), then run members
-  headless up to the first with a handler class; construct that member's handler bound to
-  the member, start it with the same event, continue when it ends. Uncancelled →
-  `_do_connections`, the following headless members, the next handler; after the last
-  member, `end(false)`. Cancelled → the member's `finish(ctx, true)` has reversed it;
-  `end(false)` on the macro with the executed count as it stands.
+- `ToolMacro.handlerClass()` returns `MacroHandler` if any member has a handler class. The generated
+  type class (`_getTypeClass`) sets `modal` by the same rule, where it reads only the first member
+  now.
+- **`MacroHandler` takes no input itself.** Its `start` does not call `super.start`, and only sets
+  `running`. If it captured the pointer as well, the end of a member's gesture would release that
+  capture and cancel the macro.
+- **`MacroHandler.start`** calls `loadDefaults(false)`, runs headless members up to the first one
+  with a handler class, runs that member's `undoPre` and starts its handler. It awaits each step,
+  inside the lock that `execTool` holds. Members' handlers start with no pointer of their own and
+  hear every pointer, as today, because the press may have lifted while an earlier member ran.
+- `gestureOf(macro)` returns the `MacroHandler`, `gestureOf(member)` the member's handler, and
+  `activeHandler` the member's handler while one runs.
+- When a member's gesture ends uncancelled, the macro makes the member's connections and runs the
+  following steps in a protected region of the toolstack, up to the next member with a handler or
+  the end.
+- When a member's gesture is cancelled, the toolstack calls the member's `finish(ctx, true)` and
+  then its `undo`, unless it is `NO_UNDO`. The macro ends there and is not cancelled itself.
+- A member's handler applies, finishes and undoes through the member op, and the macro is the entry
+  on the undo stack. The toolstack's head check uses the macro.
+- **The macro counts the members that ran.** `undo`, `redo`, `rerun` and `replay` cover only those
+  members. If none ran, the entry is popped. A gesture member that ended uncancelled counts as run
+  even if it never applied, such as a pick that only sets up the next member. The rule that pops an
+  entry that never applied is not used for macros. The count is not saved, since `STRUCT` output
+  does not change; a macro loaded from a file runs in full, as now.
+- The last-tool panel leaves out the inputs of members that did not run, since a rerun skips them.
+- **A member that throws ends the macro.** `done` carries the error and the activity event ends as
+  `threw`. Members that ran before it stay on the stack as the macro's entry, and a throw during
+  `start` still rejects `execTool`. This fixes both faults that `toolMacroFaults_pinned.test.ts`
+  pins, and the test then asserts the fixed behaviour.
+- A headless macro whose member throws is unchanged: the toolstack drops it.
 - `ToolMacro.modalStart`, `has_modal` and `curtool` go.
 
-### Toolmodes
+### Converting an op
 
-- path.ux exports `ToolHandler` with `pushed: false` and no op as the toolmode base, and
-  that is all. `exec` and `gesture` are the two helpers a toolmode uses that a gesture
-  does not.
-- webgl's `ToolMode extends Node` composes a resting handler or implements the interface;
-  its widgets, keymap, draw hooks, scene storage and undo stay where they are, and
-  `View3D.doEvent`'s toolmode-first ordering and `docontrols` flag are app-side. The
-  `(e, x, y, was_touch)` vocabulary maps onto the handler's pointer methods at that seam.
-- The node editor is not rewritten. Its DOM-targeted listeners stay; where it starts a
-  gesture it uses `startHandler`.
+- `is_modal: true` becomes `modal: XHandler`.
+- The `on_*` methods, the `modalStart` and `modalEnd` overrides and the app pointers move to
+  `XHandler`. It writes `this.inputs` and calls `this.apply()`. `modal_ctx` becomes the handler's
+  `ctx`.
+- The part of `exec` that ran only when `modalRunning` was true becomes `reexec`, and op-side
+  cleanup in `modalEnd` becomes `finish`.
+- Instance data that `canRun` reads becomes an input marked `ignoreLastValue()`, such as the shape
+  ids of `PickDragOp` and `CornerDragOp`. App pointers that it reads are looked up through `ctx`,
+  such as `ViewPanOp`'s host through `ctx.canvas`.
+- A tool with no toolpath that anything reads becomes an op-less handler. One whose caller needs a
+  result keeps it in a field, since `done` carries only how the gesture ended. `AsyncGateOp` is one.
+- A headless run that sets `modal_ctx` on the op, as webgl's sculpt op does in two places, uses the
+  context that `exec` receives.
 
 ### Migration record
 
-- `documentation/migrations/tool-handlers.md`. Surfaces: `api`, `behaviour`, `modules`
-  if `toolop.ts` is split. Not `struct`; the record's **Save files** section says nothing
-  modal was ever serialized.
-- `behaviour` entries: `reexec` replaces the `modalRunning` branch in `exec`; a tool with
-  no handler class cannot be started modally; `DataPathSetOp` runs headless, so
-  `execPre`/`execPost` now run for it and a throw is reported as `exec`; macro cancel
-  ends the macro after the cancelled member; a pushed gesture that never applied is
-  popped; a bound, pushed handler cannot commit another tool.
+- `documentation/migrations/tool-handlers.md`. Surfaces: `api`, `modules` and `behaviour`. `struct`
+  is not one, because nothing modal was ever serialized. New names go in `additions.md` by the rule
+  in `migration-records.md`.
+- `behaviour` entries:
+  - `reexec` replaces the `modalRunning` branch in `exec`.
+  - A tool with no handler class cannot be started as a gesture.
+  - A cancelled gesture no longer saves its inputs as defaults.
+  - A gesture that ends without ever applying leaves no undo entry.
+  - A throw from a re-run cancels the gesture.
+  - A macro's members run inside the toolstack's lock when it has a modal member too, so they may
+    not await a toolstack call.
+  - Cancelling a macro member ends the macro, and undo and redo cover only the members that ran.
+  - `DataPathSetOp` runs headless, so `execPre` and `execPost` run for it and a throw is reported
+    with the phase `exec`.
 - Searches: `is_modal`, `\bmodalStart\b`, `\bmodalEnd\b`, `modal_ctx`, `modalRunning`,
-  `modal_running`, `makeTempLine`, `makeTempText`, `resetTempGeom`, `getOverdraw`,
-  `drawlines`, `ModalCTX`, `ModalContextCls`, `_on_cancel`, `toolCancel`, `has_modal`,
-  `ToolOp\.onTick`, `start_modal|end_modal`, `toolModalStart`, `ToolBase\b`,
-  `\.modal_ctx\s*=`, and inside a class that `extends ToolOp`:
-  `\b(on_?)?(pointer|mouse)(move|up|down|cancel)\(`, `\bon_?keydown\(`, `\bon_?tick\(`.
-- What a consumer rewrites, per modal op: `is_modal: true` → `modal: XHandler`; the
-  `modalStart`/`modalEnd` overrides and the `on_*` methods → an `XHandler` whose `on_*`
-  write `this.inputs` and call `this.apply()`; the `if (!this.modalRunning)` branch in
-  `exec` → `reexec`; `modalEnd`'s op-side cleanup → `finish`; `modal_ctx` → the handler's
-  `ctx`; a preview op with no inputs → an op-less handler through `startHandler`. webgl's
-  transform ops keep their trans-data cache and `updateTransData` becomes their `reexec`.
+  `modal_running`, `makeTempLine`, `makeTempText`, `resetTempGeom`, `getOverdraw`, `drawlines`,
+  `ModalCTX`, `ModalContextCls`, `_on_cancel`, `_pointerId`, `_pointerType`, `_extraPointerIds`,
+  `toolCancel`, `has_modal`, `ToolOp\.onTick`, `start_modal|end_modal`, `toolModalStart`,
+  `ToolBase\b`, `handOver`, `claimSecondTouch`, and inside a class that extends `ToolOp`:
+  `\b(on_?)?(pointer|mouse|touch)(move|up|down|cancel)\(`, `\bon_?(keydown|tick|cancel)\(` and
+  `\bon_extrapointer`.
 
-### Cost to undo
+### Reverting
 
-- Dropping the `EventHandler` base and `is_modal` are the irreversible parts, and both
-  are deferred to stage 4, so stages 1–3 can be reverted by deleting additions.
-- The expensive door is the `apply()` contract. Exec-only is what every op already does,
-  so landing it commits nobody to anything new; undo-first would have.
+- Stages 1 to 3 keep `is_modal` and `modalStart` working for ops, so each can be reverted while the
+  later ones have not landed. Stage 3 ends support for old-form modal members inside a macro. Stage
+  4 removes the old form.
+- The rule for `apply()` is the hardest to change once consumers have written to it. Running `exec`
+  alone is what existing gestures do. Undoing first by default would make an incremental op repeat
+  the whole stroke on every move.
 
 ## Stages
 
-Each stage is one path-controller commit plus the path.ux commit that bumps and adapts,
-green under path.ux's `typecheck`, `test` and `lint:check`. `example/` and
-`tests/toolstack_lock.test.ts` are updated in the stage that changes what they use.
+- Each stage is a path-controller commit and the path.ux commit that bumps and adapts to it. Both
+  pass `typecheck`, `test`, `test:tracked` and `lint:check`.
+- A stage that touches paint also passes `pnpm run uxmodel` and `playwright/paint`. Whoever does it
+  reads the UX model guide first.
+- Tests that use a changed surface are updated in the stage that changes it.
 
-1. **Open the record; `ToolHandler`; `startHandler`; `reexec`.** `ToolHandler` in
-   path-controller; `reexec`, `finish` and `handlerClass` on `ToolOp`; `startHandler`,
-   `reapply`, `activeHandler` and `onTick` on the toolstack; the branch in `_execTool`
-   reads `handlerClass()` first and falls back to the instance `is_modal`; `ToolMacro.add`
-   sees `modal` as well as `is_modal`. The temp-geometry mixin in path.ux.
-   `BSplineTransformOp` converted as the first bound user (its double undo goes with it);
-   `PanZoomPanOp` as the first op-less one. Record opened.
-2. **In-library gestures.** `gesture_ops.ts`, `AsyncGateOp`, `markdown_image.ts`,
-   `FrameManager_ops.ts` (`ToolBase` and `toolModalStart` removed) as op-less handlers;
-   `DataPathSetOp` headless; `example/draw/draw_ops.ts` and
-   `example/editors/workspace/workspace_ops.ts` converted; `CLAUDE.md` § Modal drag
-   gestures rewritten to name the handler and to cite `toolop.ts` for the pointer rule.
-3. **Macros.** `MacroHandler`; executed-count undo; `handlerClass` on `ToolMacro`;
-   `modalStart`, `has_modal`, `curtool` removed; `toolsystem.md:127` updated.
-4. **`ToolOp` headless.** Every member in the Context list removed; `EventHandler` base
-   dropped; `ModalCTX`/`ModalContextCls` removed; `is_modal` removed from `tooldef` and
-   from the toolstack branch; `ToolOp.onTick` and the module `modalstack` removed;
-   `ui_lasttool.ts` on `activeHandler`; `tests/toolstack_lock.test.ts` rewritten against
-   the handler; `toolop.ts`'s header rule rewritten. Barrel fixture regenerated.
-5. **Toolmode interface and docs.** The resting, op-less form documented as a section of
-   `toolsystem.md`, with the webgl `doEvent` seam as the worked example; nothing in the
-   node editor changes.
-6. **Close the record; acceptance.** The record's prose from the consumer's seat;
-   `migration check` green. Acceptance is webgl-app-framework converting its transform
-   ops and composing a toolmode with the base, through `migration plan`, once its pin has
-   reached this plan's base through the earlier records.
+1. **The handler and its first users.** Opens the record.
+   - `BSplineTransformOp.finish(cancel)` is renamed first, since it does not fit the new
+     `ToolOp.finish`.
+   - `ToolHandler`; `handlerClass`, `reexec` and `finish` on `ToolOp`; the start options, `apply`,
+     `activeHandler`, `gestureOf`, the two hooks and the new `handOver` on the toolstack; tool
+     activity for handlers; the temp-geometry mixin in path.ux.
+   - `_execTool` asks `handlerClass()` first and falls back to the instance's `is_modal`. The fourth
+     parameter is added to `IToolStack.execTool` too. `modal_running` covers both kinds until
+     stage 4. `handOver` and `claimSecondTouch` accept either kind until then.
+   - `ToolMacro.add` refuses a member with a handler class until stage 3. No macro in this
+     repository has a modal member outside the tests.
+   - Converted: `StrokeOp`, the bound incremental case; `PinchViewOp`, for `pointers` and
+     `handOver`; `PanZoomPanOp`, the plain preview.
+   - Paint's `markEdits` uses the hooks for a handler gesture. The `exec` it patches must not count
+     a mark when it runs as part of the op's own gesture, or a withdrawn gesture would not put the
+     flag back. The `StrokeOp` faults that `gesture_probe.ts` plants move to the handler. Three of
+     them delay the start, and will hold the lock while they wait.
+   - What `StrokeOp` needs with it: `runTool` and `runGesture` in `canvas_editor.ts` and `GestureOp`
+     in `toolmode.ts` accept a handler beside the op, `paint_mode.ts` sets `host` and `press` on the
+     handler, `buildtools/paint-desktop-files.mjs` and the tests that set `is_modal = false` pass
+     `{ modal: false }`.
+   - `ui_lasttool.ts` asks `gestureOf(tool)` as well as `tool.modalRunning`.
+   - New tests use small ops for what no op here has: a re-run computed from start data, an override
+     that undoes first, a `reexec` that returns a promise, one that throws, an `apply` while the
+     lock is held followed by an end and by a cancel, an end and a hand-over while a `reexec` is
+     pending, a `finish` that writes an input, one that throws, a `start` that declines, and a
+     gesture that never applies.
+2. **The remaining gestures.**
+   - Library previews: `gesture_ops.ts`, `markdown_image.ts`, `BSplineTransformOp`, the slider ops
+     and `MarkingMenuOp`. `numslider/panel.ts` and `marking_menu.ts` set `liftedEarly` on the
+     handler, and read `handler.running` to decide it. `MarkingMenuOp`'s private `start` field needs
+     another name on its handler.
+   - Op-less: `AsyncGateOp`, `ToolTipViewer` and the `FrameManager_ops.ts` tools. `ToolBase` and
+     `toolModalStart` go.
+   - Paint: `ViewPanOp`, `CornerDragOp` and the `shape_gestures.ts` ops.
+   - `DataPathSetOp` headless, in a commit of its own. `modalStart` keeps a locked context in
+     `__ctx`, which `foldFrom`, `undoPre`, `undo` and `exec` read. `undoPre` keeps the locked
+     context it receives there instead, since `foldOrExec` passes `foldFrom` an unlocked one.
+     `pnpm run uxmodel --traces` runs after it.
+3. **Macros.** `MacroHandler`, the count of members that ran, and `_getTypeClass`; `modalStart`,
+   `has_modal` and `curtool` removed; `toolMacroFaults_pinned.test.ts` asserts the fixed behaviour;
+   the modal members in it, `toolActivitySweep.test.ts` and `toolActivityTicks.test.ts` converted;
+   `ui_lasttool.ts` leaves out members that did not run; `toolsystem.md` § A macro that never ends
+   removed.
+4. **`ToolOp` headless.** The modal members, the `EventHandler` base, `is_modal`, `ModalCTX`,
+   `ModalContextCls`, `modalRunning` and `modal_running` removed.
+   - Readers moved: `tool_can_run.ts`, `ui_lasttool.ts`, `ui_panzoom.ts`, `numslider/ops.ts`,
+     `marking_menu.ts` and `uxadapter/commands.ts`; paint's `appstate.ts`, `canvas_editor.ts` and
+     `gesture_probe.ts`. `ToolOpIface` in `controller_base.ts` loses `is_modal`.
+   - Tests that call `modalStart`, `modalEnd` or `_on_cancel`, or set `is_modal`, are rewritten. The
+     search list of the record finds them.
+   - The barrel fixture is regenerated.
+5. **Documentation.**
+   - `toolsystem.md`: the sample at the top, § Modal tools, § A second pointer, the slider drags and
+     the sections on watching.
+   - Root `CLAUDE.md` § Modal drag gestures, which also cites `toolsys.ts` for a rule that is in
+     `toolop.ts`, and `paint/CLAUDE.md` rule 3. `documentation/uxrecorder.md` where it names
+     `modalStart`.
+6. **Close the record; acceptance.** The record's prose is written for a consumer, and
+   `migration check` passes. Acceptance is webgl-app-framework converting its transform ops and one
+   sculpt stroke through `migration plan`, once its pin has reached this plan's base through the
+   earlier records.
 
 ## Status
 
-- [ ] Plan written
-- [ ] Pressure-tested; findings folded in below
-- [ ] Stage 1: record opened; `ToolHandler`; `startHandler`; `reexec`
-- [ ] Stage 2: in-library gestures
+- [x] Plan written
+- [x] First version pressure-tested; findings folded in below
+- [x] Reworked against `b18da7de` (2026-12-23)
+- [x] Rework pressure-tested; findings folded in below
+- [ ] Stage 1: the handler and its first users
+- [ ] Stage 2: the remaining gestures
 - [ ] Stage 3: macros
 - [ ] Stage 4: `ToolOp` headless
-- [ ] Stage 5: toolmode interface and docs
+- [ ] Stage 5: documentation
 - [ ] Stage 6: record closed; acceptance
 
-## Pressure test
+## Review against the code
+
+A review on 2026-12-23 found that the version of 2026-09-19 no longer matched the code. What
+changed:
+
+1. `BSplineTransformOp`, the first bound user in stage 1, had become a `NO_UNDO` preview. `StrokeOp`
+   takes its place. It is incremental, so `reexec` now has a stated contract that covers it.
+2. The handler had no equivalent for `on_cancel`, the extra pointers, `handOver` or
+   `letTouchScroll`. All four are in the design.
+3. Tool-activity tracking was not mentioned. § Tool activity covers it, and each stage runs
+   `test:tracked`.
+4. The list of ops predated paint and the touch widgets, and `example/` is gone. § The modal ops
+   there are and the stages list the current ones.
+5. The first version said that `execTool` resolves when the gesture ends and that `start` runs after
+   the lock is released. The code does the opposite on both, and paint's refusals depend on it.
+6. `end` dropped a queued `apply` in both cases, which would lose the last move of a gesture that
+   was not cancelled. It now runs it.
+7. Making the library's previews op-less would have removed toolpaths that paint, the UX model and
+   the recorder read.
+8. `MacroHandler` relied on `finish(ctx, true)` to reverse a cancelled member, which it does not do.
+   The toolstack now calls the member's `undo`.
+
+## Pressure test of the rework
+
+A fresh-context review checked the rework against the code on 2026-12-23. What each finding changed:
+
+1. The end of a gesture had no defined state: `finish` could make the last-tool panel rerun the op,
+   a throw had nowhere to go, and a cancel could run in the middle of a pending `reexec`. The ending
+   steps are now listed in order, run in one region, and leave the handler `running` until the last.
+2. The rule that pops an entry that never applied would have popped every macro, and a
+   `MacroHandler` that captured the pointer would have cancelled itself. Macros are exempt from the
+   first and take no input. How members get pointers and what `gestureOf` answers for them is
+   stated.
+3. Only the synchronous part of `modalStart` runs in the lock today. The plan said all of it did.
+   The new restriction on `start` and on macro members is a `behaviour` entry.
+4. `locked` does not show a waiter that owns the next turn, and nothing could claim the lock
+   synchronously. `claim` is added.
+5. The transform ops did not fit a handler limited to `inputs` and `apply()`. A handler may read its
+   op, and `TranslateOp` overrides `reexec` for the radius change.
+6. A stroke's refusal would have come after the press was reported. Its handler checks first.
+7. A withdrawn gesture would have left paint's edited flag set, because the cancel's undo counted as
+   an edit. `gestureOf(op).cancelled` is readable during that undo.
+8. A failed pointer capture would have erased fields named `pointerId` and `pointerType`. They are
+   now `ownPointer`.
+9. Stage 1 left out the callers that start a stroke, `ui_lasttool.ts`, a build script and a name
+   clash in `BSplineTransformOp`. Stage 3 left out two tests, and stage 2 the two places that set
+   `liftedEarly`.
+10. Smaller facts: the count of consumer files under `addons/`, the capture element, a promise from
+    `finish`, `IToolStack` and `ToolOpIface`, the context `DataPathSetOp` keeps, `CornerDragOp`'s
+    `canRun`, a `start` that declines, the result of `AsyncGateOp`, `reset()`, and commands that run
+    after `end`.
+
+## Pressure test of the first version
+
+Some of the fixes named here were replaced by the rework, as the section above says.
 
 A fresh-context review returned fifteen findings. What each changed:
 

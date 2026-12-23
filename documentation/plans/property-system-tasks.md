@@ -5,7 +5,8 @@ tasks 3 and 4 are named by task 2 and not yet written. Each plan records its own
 status; this file records only whether the plan is written and whether it has landed.
 
 Status: none landed. Tasks 1, 2 and 5 written; tasks 3 and 4 to be written. Tasks 1 and 2
-were brought up to date with `fb9c959a` on 2026-12-23. Task 5 needs rework before it starts.
+were brought up to date with `fb9c959a` on 2026-12-23, and task 5 was reworked against
+`b18da7de` the same day.
 
 <!-- toc -->
 
@@ -98,25 +99,18 @@ Plan: not yet written. Named in `property-categories.md` § Decisions.
 
 ## Task 5 — tool handlers
 
-Plan: [`tool-handlers.md`](tool-handlers.md). Written, pressure-tested. Needs rework, from
-a review against `fb9c959a` on 2026-12-23:
+Plan: [`tool-handlers.md`](tool-handlers.md). Written, pressure-tested, and reworked against
+`b18da7de` on 2026-12-23.
 
-- `BSplineTransformOp`, the first bound op in stage 1, is now a `NO_UNDO` preview that
-  commits through a separate op. `StrokeOp` (`paint/ops/stroke.ts`) is a bound, undoable
-  modal op, but it draws incrementally, so the plan has to say how re-running works for it.
-- The handler API has no equivalent for `on_cancel`, the `on_extrapointer*` callbacks,
-  `ToolStack.handOver` or `letTouchScroll`.
-- No stage carries over tool-activity tracking (`toolsys/activity.ts`), and the list of ops
-  to convert predates paint and the touch widgets.
-
-What the plan does:
-
-- `ToolOp` goes headless; `ToolHandler` is the event side, bound or op-less, pushed on the
-  event modal stack or resting — four kinds that are four different hacks today. A
-  handler reaches its op only through `inputs` and `apply()`, which defaults to `exec`
-  alone. `startHandler` for op-less gestures; `MacroHandler` for a macro's modal steps,
-  with per-member cancel; the resting op-less form is a toolmode.
-- Removes `is_modal`, `modalStart`/`modalEnd`, `modal_ctx`, the `ModalCTX` generics,
-  `ToolOp`'s `EventHandler` base and the module-level `modalstack`.
-- Acceptance is webgl-app-framework converting its transform ops and composing a
-  toolmode with the base.
+- `ToolOp` goes headless. A new class, `ToolHandler`, receives a gesture's events. It reaches its
+  op only through `inputs` and `apply()`, which runs `reexec`, and `reexec` runs `exec` unless the
+  op overrides it.
+- A gesture with a toolpath keeps a small `ToolOp`, since hotkeys, `canRun`, tool activity and
+  paint read the toolpath. Tools that never touch the toolstack become handlers with no op.
+- `MacroHandler` runs a macro's modal steps. Cancelling a member ends the macro there, and undo and
+  redo cover only the members that ran.
+- Removes `is_modal`, `modalStart`/`modalEnd`, `modal_ctx`, the `ModalCTX` generics, `ToolOp`'s
+  `EventHandler` base and the module-level `modalstack`.
+- Adds no base class for toolmodes: paint has its own layer, and webgl-app-framework does not need
+  one.
+- Acceptance is webgl-app-framework converting its transform ops and one sculpt stroke.
