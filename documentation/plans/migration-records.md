@@ -9,12 +9,14 @@ them.
 ## Context
 
 - path.ux is consumed by four superprojects, every one of them as a git submodule pin:
-  `visualnovel` (`vendor/path.ux`, tracks HEAD closely), `webgl-app-framework`
-  (`scripts/path.ux`, 41 first-parent commits behind at the time of writing),
-  `fairmotion` (`src/path.ux`, 282 behind) and `noise_fractal_stuff` (`app/path.ux`, 342
-  behind). All four pins sit on first-parent `master` today; nothing guarantees that a
-  future pin does (a consumer that pulled `origin/master` at `df8fa7d7`, before
-  `e39b9afa` merged it, is pinned off the line).
+  `visualnovel` (`vendor/path.ux`), `webgl-app-framework` (`scripts/path.ux`),
+  `fairmotion` (`src/path.ux`) and `noise_fractal_stuff` (`app/path.ux`). On 2026-12-23,
+  against `fb9c959a`:
+  - `webgl-app-framework` pins `6d174730` (2026-12-02), 613 first-parent commits behind.
+  - `visualnovel` pins `c91767d7`, which is not on `master`. It is one commit on
+    `origin/visualnovel-pin` above `a08be953`, which is 603 behind.
+  - `fairmotion` (988 behind) and `noise_fractal_stuff` (1048 behind) pin commits older
+    than the barrel fixture.
 - Consumers import deep module paths far more than the barrel. `webgl-app-framework` has
   133 imports of `path.ux/scripts/pathux` and about 220 of `path.ux/scripts/<module>/…`
   (`util`, `path-controller`, `core`, `widgets`, `screen`); `fairmotion` is similar.
@@ -32,15 +34,22 @@ them.
   `tests/barrelSurface.test.ts` fails when the barrel drifts from it. Reading that file
   with `git show` at any two commits is therefore an exact, zero-cost oracle for
   name-level API change, for every commit since the fixture landed.
-  Between `7f252764` and HEAD (52 first-parent commits) it shows 45 names added (17
-  values, 28 types) and 2 removed (`RichEditor`, `Refusal`).
-- `example/` imports the library the way a consumer does and is the only thing that
-  type-checks the public surface (`CLAUDE.md`, Build). A diff of `example/` over a
-  record's range is a ready-made seed for the mechanical-rewrite part of the record.
-- `master` is linear from the `## Git history` section of `CLAUDE.md` onward. That
-  section is written but uncommitted at the time of writing; stage 1 lands it. Existing
-  merge commits stay (33 of them, one inside the fixture window), so ranges are read along
-  a first-parent line.
+  Between `7f252764` and `fb9c959a` (758 first-parent commits) it shows 96 names added
+  (42 values, 54 types), the value `RichEditor` removed, and `Refusal` moved from a type
+  to a value.
+- Most surface changes only add. Between `60a2605c` (2026-09-19) and `fb9c959a`, 678
+  commits, 18 of them changed the barrel and none removed a name. Two commits removed
+  files under `scripts/`: `f2ffa13f` (`core/ui_visualviewport.ts`) and `78098d5a`
+  (`widgets/tab_theme.ts`, `widgets/tab_touch.ts`, both added three days earlier). No
+  file was removed from `path-controller`. The 18 changes came from many small plans
+  whose work overlapped in time.
+- `paint/` imports the library the way a consumer does, and it and `playwright/host/` are
+  what use the public surface inside this repo (`example/`, which did so before, was
+  deleted in `fdaee552`). A diff of the two over a record's range is a seed for the
+  mechanical-rewrite part of the record.
+- `master` is linear from the `## Git history` section of `CLAUDE.md` onward, which landed
+  with this plan in `96a36bb9`. Existing merge commits stay (33 of them, one inside the
+  fixture window), so ranges are read along a first-parent line.
 - Plans already carry their own lifecycle (`documentation/plans/`, pressure test on
   creation, status tracked in the file). A record hooks onto that lifecycle rather than
   adding a new one.
@@ -50,8 +59,10 @@ them.
 - A consumer's agent, given `old = gitlink` and `new = target`, gets the ordered list of
   records that intersect the range and a report of where each one touches the consumer's
   tree, without reading path.ux's git history.
-- A plan that changes the public surface cannot land on `master` without a record: the
+- A plan that removes something from the public surface cannot land on `master` without a
+  record, and one that adds a name cannot land without an entry in `additions.md`: the
   lint says so, on the commit that makes the change.
+- Plans that only add to the surface can land side by side, in any order.
 - The record is written by the agent implementing the plan, at the moment it knows why
   each change was made, and from the consumer's perspective.
 
@@ -59,8 +70,9 @@ them.
 
 - Executable codemods. The front matter and search patterns carry the machine-readable
   part; rewrites stay prose until a pattern has recurred often enough to be worth code.
-- Records for history before `7f252764`. A consumer pinned earlier than that bumps to
-  `7f252764` the old way first.
+- Records for history before `6d174730`. A consumer pinned earlier than that bumps to
+  `6d174730` the old way first. `plan` still prints exact deltas back to `7f252764`, where
+  the fixture starts.
 - Records in `path-controller` itself. Nothing pins it directly today; if something does,
   the same design applies there.
 - Signature-level API diffs. See "What `check` cannot catch".
@@ -69,8 +81,11 @@ them.
 
 ### Where a record lives
 
-- `documentation/migrations/<plan-name>.md`, one per plan that changes any consumer-visible
-  surface. The name matches the plan file's name in `documentation/plans/`.
+- `documentation/migrations/<plan-name>.md`, one per plan that makes a structural change
+  (defined below) to any consumer-visible surface. The name matches the plan file's name
+  in `documentation/plans/`.
+- `documentation/migrations/additions.md`, one standing file that lists every name added
+  to the barrel outside a record.
 - A multi-stage plan whose stages land on `master` separately gets one record with a
   sub-section per stage that changed the surface, in landing order. A consumer bumps across
   a whole plan far more often than across one stage, and one record composes more cheaply
@@ -81,6 +96,48 @@ them.
   record file's own git history (below), so a committed list of SHAs would go stale on
   every rebase. `plan` and `check` build the manifest in memory from the records at the
   commit they are reading.
+
+### Additions and structural changes
+
+- A barrel name can mean a value, a type, or both (a class is both). An **addition** is a new
+  name, or a name that gains a meaning and keeps the one it had. Code that compiled before
+  still compiles.
+- A **structural change** is everything else a consumer can see:
+  - a barrel name removed, or one that loses its value or its type meaning;
+  - a file under `scripts/` deleted or renamed;
+  - an export moved out of a file that still exists, which breaks a deep import of it;
+  - any `behaviour`, `dom`, `theme` or `struct` change that existing consumer code can
+    notice.
+- `tests/fixtures/barrel-surface.json` lists a class under `values` only, so today a class
+  that becomes a plain `const`, or an interface that becomes one, does not show as a loss.
+  Stage 1 changes the fixture to list a name under both headings when it has both meanings,
+  and marks the new format with `"version": 2`. Between two version 2 fixtures the tool
+  compares meanings. When either side is older it compares names, and reports a value that
+  is gone from `values`.
+- A new file under `scripts/` needs neither a record nor an entry. The barrel is what
+  announces a new feature.
+
+An addition gets an entry in `additions.md` in the commit that adds the name. The file is
+never opened or closed and has no range, so any number of plans can add to it at once:
+
+```markdown
+- `CommandSheet` — an app's commands as a list for a finger.
+- `MarkingMenu`, `MarkingMenuOp`, `MarkingSlot` — a fan of commands around a button.
+```
+
+- Only a new name needs an entry. A name that gains a meaning does not.
+- An entry is one list item: one or more backticked names before the first dash, then one
+  or two sentences on what they are for. `check` and `plan` read the names from that
+  position only.
+- Every name in the file is in the barrel at the commit being read. A record that removes
+  a name deletes the name's entry in the same commit.
+- An addition made by the plan whose record is open belongs in that record. Another plan
+  that lands an addition while the record is open still adds its own entry.
+
+A structural change that fits in one commit can add its record already closed in that
+commit. `base` is then the commit's parent and `result` is the commit itself. This is the
+form a file split or a small behaviour fix uses. Such a change often has no plan, so its
+record leaves out the `plan` field and is named for the change.
 
 ### A record's range is derived, not written
 
@@ -93,6 +150,11 @@ A record carries no SHAs. Its range comes from the history of the file itself:
   closing commit may also carry the plan's last code change.
 - The **epoch** is the first-parent parent of the commit that added
   `documentation/migrations/README.md`, found the same way. Nothing hand-copies a SHA.
+- Two kinds of record write their range down instead, in explicit `base` and `result`
+  fields: `pre-epoch`, and a **repair record** for a structural change that reached
+  `origin/master` without one. A repair record carries `"repair": true`, and `check` accepts
+  it only when both SHAs are ancestors of `origin/master`, so that no rebase can change
+  them. Its range splits the gap it falls in.
 - Every SHA is resolved on the first-parent line of whatever commit the tool is reading
   (`--first-parent HEAD` in `check`, `--first-parent <to>` in `plan`), never the `master`
   ref, so the tool means the same thing on a feature branch, after rebase-landing, and in
@@ -109,9 +171,11 @@ moment it landed. A record that is _added_ by a commit moves with that commit.
   sections may be stubs at that point; the front matter may not.
 - The plan's last stage closes it: fills in the prose, pastes in the generated **Barrel
   delta** and **Module delta** sections, flips `status`.
-- At most one record is open at a time. Two plans that both change a surface land
-  sequentially, not interleaved. This is a real constraint on the workflow and is stated
-  in `CLAUDE.md` so a reviewer of the next plan knows it.
+- At most one record is open at a time, and a one-commit record cannot land while another
+  record is open. `pre-epoch` and repair records are exempt, because their ranges do not
+  depend on when they land. Two plans that both make structural changes land sequentially, not
+  interleaved. This is a real constraint on the workflow and is stated in `CLAUDE.md` so a
+  reviewer of the next plan knows it. Additions are not subject to it.
 
 ### Surfaces
 
@@ -120,8 +184,12 @@ the author's declaration, and the pressure-test reviewer's job to doubt.
 
 - `api` — names reachable from the `pathux` barrel. Verified against the fixture.
 - `modules` — files under `scripts/` that were deleted or renamed, which is what a
-  consumer's deep import breaks on. Verified with
-  `git diff --name-status --diff-filter=DR <base> <result> -- scripts/`.
+  consumer's deep import breaks on. Verified in two parts, because a diff in path.ux shows
+  the `path-controller` submodule only as a changed gitlink:
+  - `git diff --name-status --diff-filter=DR <base> <result> -- scripts/` in path.ux;
+  - the same diff inside `scripts/path-controller`, between the gitlinks that
+    `git ls-tree <base>` and `git ls-tree <result>` report, with each path prefixed by
+    `scripts/path-controller/`.
 - `behaviour` — same signature, different semantics ("type ids can no longer be ORed").
 - `dom` — element structure, custom-element tag names and CSS class names a consumer's
   stylesheet or `querySelector` can reach.
@@ -133,8 +201,8 @@ the author's declaration, and the pressure-test reviewer's job to doubt.
 ### Record shape
 
 The file opens with a fenced `json` block, then a fixed set of headings. The fenced
-block is the machine-readable part; `JSON.parse` reads it and prettier formats it the same
-way the tool writes it (two-space indent), so `format:check` and the tool agree.
+block is the machine-readable part. `JSON.parse` reads it, and the tool never writes it, so
+`pnpm run format` alone decides its layout.
 
 ````markdown
 ```json
@@ -169,8 +237,8 @@ knows it was considered rather than forgotten.
 - **What changed** — the change as a consumer sees it, in one paragraph per change.
   OLD/NEW pairs for anything with a direct replacement.
 - **Mechanical rewrites** — the substitutions that can be done without reading the
-  surrounding code, as a list of `from` → `to`. `git diff <base> <result> -- example/`
-  is the seed.
+  surrounding code, as a list of `from` → `to`.
+  `git diff <base> <result> -- paint/ playwright/host/` is the seed.
 - **Semantic changes** — what a rewrite cannot express: an invariant that stopped
   holding, a call that now does something different, an ordering that changed.
 - **Save files** — present when `struct` is a surface: what an old file contains, whether
@@ -195,40 +263,80 @@ throwaway repository.
   (default: the working tree, so an author closing a record can diff against the commit
   they are about to make) and prints the fenced block the record pastes in. Refuses when
   `a` predates the fixture.
-- `module-diff <a> [<b>]` — the same for `scripts/` deletions and renames.
+- `module-diff <a> [<b>]` — the same for `scripts/` deletions and renames, in path.ux and
+  in `scripts/path-controller`. It passes `-M` to git itself, so the result does not depend
+  on the user's `diff.renames` setting.
 - `manifest` — resolves every record's `base`, `result` and `status` from the file
   history along `--first-parent HEAD`, and prints them as JSON. `check` and `plan` call
-  it; nobody commits its output.
-- `check` — the enforcement, run from `lint:check`:
-  - every record's fenced block parses and names a plan file that exists;
+  it; nobody commits its output. `README.md` and `additions.md` are not records and are
+  skipped by name.
+- Every subcommand that reads history needs all of it, in path.ux and in the submodule. In
+  a shallow clone (`git rev-parse --is-shallow-repository`), or when the submodule is not
+  initialised or lacks a commit that a gitlink names, the tool exits non-zero and prints
+  the command that fixes it. It does not skip the check, because a skipped check would read
+  as a pass.
+  - For a missing gitlink the command is
+    `git -C scripts/path-controller fetch origin <sha>`. `git submodule update` fetches only
+    the current one. A gitlink has to be on a pushed `path-controller` branch before
+    `master` is pushed. Two older ones, `6942b396` and `d01562a9`, are on no branch there,
+    and both predate the epoch.
+  - Before any command in the submodule the tool compares `git rev-parse --show-toplevel`
+    with the path it expects. In an uninitialised submodule, git would otherwise answer from
+    path.ux without an error.
+- `check` — the enforcement, run from `lint:check`. It treats the working tree, with the
+  submodule's checked-out commit, as one more commit on top of `HEAD`, so running it before
+  a commit reports what that commit would break. Where the rules below say `HEAD`, they mean
+  that last state:
+  - every record's fenced block parses, and its plan file exists when it names one;
   - `base` and `result` are on the first-parent line and `base` is an ancestor of
     `result`; ranges do not overlap; at most one record is open;
   - a closed record's **Barrel delta** and **Module delta** equal a regeneration over its
     range;
-  - the barrel and the `scripts/` file set are invariant across every gap: from the epoch
-    to the first `base`, from each `result` to the next `base`, and from the last
-    `result` (or the epoch, when there are no records) to `HEAD` — unless a record is
-    open, in which case the last gap runs to that record's `base` and the open range is
-    exempt.
+  - nothing is lost across a gap. The gaps run from the epoch to the first `base`, from
+    each `result` to the next `base`, and from the last `result` (or the epoch, when there
+    are no records) to `HEAD`. When a record is open, the last gap ends at that record's
+    `base` and the open range is exempt. Every barrel name present at any first-parent
+    commit of a gap is still present, as the same kind, at the gap's end, except that a
+    type may have become a value. Every file under `scripts/` that existed at any commit
+    of the gap still exists at its end, in path.ux and in `path-controller`;
+  - every name added in a gap and still in the barrel at `HEAD` has an entry in
+    `additions.md`, and every name in `additions.md` is in the barrel at `HEAD`.
 
-  The last rule is the one that makes a record mandatory, and it is sound at every commit
-  of a plan: a surface change with no open record is a change inside a gap, and it fails
-  on the commit that introduces it. It cannot be laundered by a later record, because the
-  gap before that record is checked too.
+  The gap rule makes a record mandatory for a removal, and it is sound at every commit of
+  a plan: a removal with no open record is inside a gap, and it fails on the commit that
+  introduces it. It cannot be laundered by a later record, because the gap before that
+  record is checked too. Comparing only the two ends of a gap would miss a name that was
+  added and then removed inside it, which a consumer pinned between the two commits has
+  lost.
+
+  While a gap is still open, restoring what was removed makes the check pass again. Once
+  the next record has opened, the gap's end is fixed and restoring no longer helps. If the
+  removal has been published by then, a repair record covers it. If it has not, the branch
+  is fixed before it lands.
+
+  The walk is cheap. The barrel is read only at commits that touch the fixture, and the
+  submodule only at the gitlinks the gap names. Run by hand over
+  `60a2605c..fb9c959a` on 2026-12-23, it reported no lost name and the three files named in
+  Context.
 
 - `plan <from> <to> [consumer-dir]` — the consumer's entry point, run with the submodule
   checked out at `<to>` so the tool and the records are in the working tree:
   - resolves `from` to the nearest commit on `<to>`'s first-parent line that is an
-    ancestor of it (`git merge-base`), and says which commit it chose when that differs
+    ancestor of it, by walking `git rev-list --first-parent <to>` (`git merge-base` can
+    return the side parent of a merge, which is off the line), and says which commit it chose when that differs
     from what was given; refuses only when no such commit exists after `7f252764`;
-  - lists the records whose range intersects `(from, to]`, in order, and names any part
-    of the range no record covers — including everything before the epoch;
+  - lists the records whose range intersects `(from, to]`, in order, treating a record that
+    is still open as ending at `<to>`, and names any part
+    of the range before `6d174730`, which no record covers;
   - prints the barrel and module deltas for `(from, to]` itself, not the records'
     stored deltas, so a consumer whose pin sits inside a record's range is not told about
     names it already has;
+  - prints the entries of `additions.md` whose names are in that barrel delta, so a
+    consumer reads about new features only when they are new to it;
   - with a `consumer-dir`, runs each record's `searches` over `git ls-files` there, with
     the path.ux submodule path excluded and any `--exclude <pathspec>` honoured, and
-    prints per record whether it applies and the hit count per file;
+    prints per record whether it applies and the hit count per file. Each pattern is matched
+    one line at a time, so `$` means the end of a line;
   - prints the applicable records' bodies in order, so the output is one document the
     consumer's agent can work from.
 
@@ -239,6 +347,13 @@ fairmotion's tracked PhoneGap bundles) is what `--exclude` is for.
 
 ### What `check` cannot catch
 
+- An addition by another plan while a record is open. The open range is exempt, so a
+  missing `additions.md` entry is reported only once the record closes, as a name in the
+  closed record's **Barrel delta** that the record's prose does not explain. The author
+  closing the record reads the delta and asks for the entry.
+- An export that moves between two files that both still exist. The barrel keeps the name
+  and no file is gone, so nothing moves in either oracle, but a deep import of the old path
+  breaks. The author declares it under `modules`.
 - A `behaviour`, `dom`, `theme` or `struct` change with no record. Neither oracle moves,
   so the lint passes. The plan author owns the decision, and the pressure-test reviewer
   for the plan reads the record (or its absence) as part of what they attack. This is
@@ -254,42 +369,64 @@ fairmotion's tracked PhoneGap bundles) is what `--exclude` is for.
 
 Added to the `## Plans` section:
 
-- A plan that changes any consumer-visible surface — `api`, `modules`, `behaviour`,
-  `dom`, `theme` or `struct` — opens a record in `documentation/migrations/` before its
-  first surface-changing commit and closes it in its last stage. Closing the record is
-  one of the plan's tracked stages. The lint enforces `api` and `modules`; the author
+- A commit that adds a name to the `pathux` barrel adds an entry for it to
+  `documentation/migrations/additions.md`. This needs no record, and any number of plans
+  can do it at once.
+- A plan that makes a structural change to a consumer-visible surface (a barrel name
+  removed, a file under `scripts/` deleted or renamed, an export moved to another file, or a
+  `behaviour`, `dom`, `theme` or
+  `struct` change that consumer code can notice) opens a record in
+  `documentation/migrations/` before its first such commit and closes it in its last
+  stage. Closing the record is one of the plan's tracked stages. A change that fits in one
+  commit adds its record already closed. The lint enforces the first two; the author
   decides the rest.
-- At most one record is open at a time, so two surface-changing plans land one after the
-  other.
+- Run `pnpm run lint:check` before committing, not only after. It checks the working tree, and
+  a removal is easy to undo at that point.
+- At most one record is open at a time, so two plans that make structural changes land one
+  after the other.
 - The record is written from the consumer's perspective: what the change means to code
   that uses path.ux, not a summary of the diff.
 - The fresh-context pressure test of the plan reads the record too.
 - A shim is introduced only when the alternative is an atomic change across repos, and
   it names the record that removes it.
 
-`## Git history` already says a range is read along a first-parent line; stage 1 lands
-that section and this one together.
+`## Git history` already says a range is read along a first-parent line, and names
+`documentation/migrations/`, which stage 1 creates.
 
 ### Epoch and the retrospective record
 
 - The epoch is the parent of the commit that adds `README.md` (stage 1). Records cover
   `master` from there forward.
-- One retrospective record, `pre-epoch`, covers `7f252764..<epoch>` — the 52 commits
-  since the fixture landed. It is added and closed in the same commit, which is the one
-  case where `base` is not the file's own add-parent: its fenced block carries
-  `"base": "7f252764…"` explicitly, and `check` honours an explicit `base` only on a
-  record whose add-parent is the epoch. Its **Barrel delta** and **Module delta** are
-  exact; its prose is written from what actually landed in that window:
-  - the meta-tag plan, stages 2/8 through 8/8;
-  - the removal of the typedoc docs, `DocsBrowser`, the docs RPC endpoint,
-    `simple_docsys` and both tinymce trees (`96285aeb`, `9e4fdeb7`, `73cd2196`);
-  - the rich-text provider (`d40f8b5d` … `9ca76021`, which deletes `RichEditor`), the
-    rich-text IME plan, and the rich-text markdown plan, stages 1–7;
-  - the loose commits: the pen/touch menu click-through fix (`1d7438b3`), the clipboard
-    polling guard (`229f1754`), and the `DropBox` search-mode and label changes.
-- Nothing before `7f252764` is covered. `plan` names the uncovered part of a range, and
-  `fairmotion` and `noise_fractal_stuff` bump to `7f252764` the old way before the records
-  take over.
+- One retrospective record, `pre-epoch`, covers `6d174730..<epoch>`. `6d174730` is
+  `webgl-app-framework`'s pin and an ancestor of `visualnovel`'s, so one record serves both
+  consumers that are recent enough to use it. Starting at `7f252764` instead would add 145
+  commits that no pinned consumer would read about.
+- It is the one record whose range is written down. Its fenced block carries
+  `"base": "6d174730…"` and `"result": "epoch"`, and its range is left out of the gap
+  rules, which start at the epoch. It can land while another record is open.
+- Its **Barrel delta** and **Module delta** are exact. At `fb9c959a` they are 38 names
+  added (25 values, 13 types), none removed, and one file deleted
+  (`scripts/core/ui_visualviewport.ts`).
+- Its prose is written from what landed in that window, and most of it is `behaviour` and
+  `dom`:
+  - a cancelled pointer ends its modal and commits nothing (`65479117`, `9a8d1720`,
+    `1cf4a7f8`);
+  - each discrete user action is its own undo step (`461afd76`, `c793521b`);
+  - sliders round what they write only when the property set `decimalPlaces`;
+  - curves are written through datapaths (`9a95b11e`, `7ad53cb9`);
+  - models can be mounted under a path prefix (`96585d69`, `de0aa9f6`);
+  - touch sliders, sheets, the back stack and `MarkingMenu`;
+  - the splits of `ui_tabs.ts` and `ui_numsliders.ts` into subdirectories, and
+    `tab_theme.ts` and `tab_touch.ts`, which came and went inside the window;
+  - exports that moved: the B-spline tool ops from `curve/curve1d_bspline.ts` to
+    `curve1d_bspline_ops.ts` (`051d2c8` in path-controller), and `ToolTipViewer` from
+    `screen/FrameManager_ops.ts` to `tooltip_viewer.ts` (`1102557f`).
+- Work on `paint/`, `scripts/uxmodel/` and `buildtools/uxmodel/` is left out except where
+  it changed the library.
+- Nothing before `6d174730` is covered. `plan` names the uncovered part of a range, and
+  `fairmotion` and `noise_fractal_stuff` bump to `6d174730` the old way before the records
+  take over. The changes they cross on the way include the removal of `RichEditor`,
+  `DocsBrowser`, `simple_docsys` and both tinymce trees.
 
 ### Consumer side
 
@@ -313,12 +450,12 @@ that section and this one together.
 
 - The directory, the script, the lint line and the `CLAUDE.md` sections are all
   reversible in one commit each.
-- SHAs are never written into a record except `pre-epoch`'s explicit `base`, so a
+- No SHA is written into a record except in `pre-epoch` and repair records, so a
   history rewrite before publication costs nothing; after publication `## Git history`
   already forbids it.
-- The real cost is the workflow: surface-changing plans land sequentially, and a plan
-  cannot make its first surface change before it has opened a record. Relaxing either
-  later means allowing several open records and losing the ability to attribute a gap
+- The real cost is the workflow: plans that make structural changes land sequentially, and
+  such a plan cannot make its first structural change before it has opened a record.
+  Relaxing either later means allowing several open records and losing the ability to attribute a gap
   change to one of them; that is the one decision here that is expensive to reverse.
 
 ### Deferred
@@ -334,33 +471,52 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
 `lint:check`.
 
 1. **Directory, template, rules.** `documentation/migrations/README.md` with the
-   template; `documentation/index.md` entry; the `## Git history` section and the
-   `## Plans` additions to `CLAUDE.md`. The parent of this commit is the epoch.
+   template; an empty `additions.md` with its heading and entry format;
+   `documentation/index.md` entry; the `## Plans` additions to `CLAUDE.md`; the version 2
+   barrel fixture and the change to `tests/barrelSurface.test.ts` that writes it. The parent
+   of this commit is the epoch. `pnpm run lint:check` has to pass on `master` first: on
+   2026-12-23 `lint:prose` reports five older findings.
 2. **`barrel-diff`, `module-diff`, `manifest`, `check`.** `buildtools/migration.mjs`
    with those subcommands and `check` wired into `lint:check`. A vitest test,
-   `tests/migrationRecords.test.ts`, builds a throwaway git repository under `tmpdir`
-   (`git init`, a README commit, two fixture commits, one record opened and closed, one
-   unrecorded barrel change) and runs each subcommand against it with `--root`, so the
-   test depends on no live history and `check` runs in one gate only.
+   `tests/migrationRecords.test.ts`, builds a throwaway git repository with a submodule
+   under `tmpdir` and runs each subcommand against it with `--root`, so the test depends on
+   no live history and `check` runs in one gate only. Its cases are:
+   - one record opened and closed across several commits, and one added closed;
+   - an unrecorded removal, and a name added and then removed inside one gap;
+   - an unrecorded file deletion in the parent, and one in the submodule;
+   - an addition with an entry, one without, and an entry whose name is gone;
+   - a shallow clone, and a submodule that is not initialised.
+
+   `.github/workflows/claude.yml` checks out with `fetch-depth: 1` and allows
+   `pnpm run lint:check`, so this stage sets it to `fetch-depth: 0`, which
+   `actions/checkout` applies to the submodule too. Any name added to the barrel between
+   stage 1 and this stage gets its entry here, and any file deleted in between gets a
+   one-commit record or is restored. Landing the two stages back to back avoids both. The
+   test adds its submodule with `git -c protocol.file.allow=always`, since git refuses a
+   local path otherwise.
+
 3. **`plan`.** The `plan` subcommand with the `git ls-files` search and the composed
    output, tested against a synthetic consumer tree added to the same throwaway
    repository.
 4. **The `pre-epoch` record.** Written from the plans and commits listed above, checked
-   by `check`.
-5. **Acceptance: `webgl-app-framework`.** In that repo, bump to the epoch: run `plan`,
-   act on its output, land the bump. The expected output is "nothing applies" — its range
-   crosses only the `RichEditor` and `Refusal` removals, which it does not use — so this
-   stage tests the applicability filter, the range trimming and the uncovered-range
-   report, not the prose. It is a weak test and is named as one; the first real test of a
-   record's prose is the first surface-changing plan that lands after this one, and that
-   plan's acceptance is a consumer crossing it. Anything this stage finds wrong goes back
-   into `pre-epoch` and the template.
+   by `check`. The list is a starting point: the author reads the first-parent log of the
+   window for the rest.
+5. **Acceptance: `webgl-app-framework`.** In that repo, bump to stage 4's commit, which is
+   the first to hold both the tool and the record: run `plan`, act on its output, land the
+   bump. Its pin is `pre-epoch`'s `base`, so the bump crosses that record and anything
+   recorded since. The deltas alone should ask for nothing: they remove no name, and
+   nothing there imports `ui_visualviewport`. The `behaviour` entries should apply, since
+   the repo has modal tools and sliders of its own, so this stage tests the searches and
+   the prose. The uncovered-range report is tested by running `plan` with
+   `7f252764` as `from`, since `plan` refuses the older pins. Anything this stage finds wrong goes back into
+   `pre-epoch` and the template.
 6. **Consumer-side line in `visualnovel`.** One bullet beside its gitlink-bump guidance.
 
 ## Status
 
 - [x] Plan written
 - [x] Pressure-tested; findings folded in below
+- [x] Reviewed against `fb9c959a` on 2026-12-23; findings folded in below
 - [ ] Stage 1: directory, template, rules
 - [ ] Stage 2: `barrel-diff`, `module-diff`, `manifest`, `check`
 - [ ] Stage 3: `plan`
@@ -409,3 +565,46 @@ A fresh-context review returned fifteen findings. What each changed:
 14. `example/` is an unused oracle. Added as the seed for **Mechanical rewrites**; the
     signature diff stays deferred, with the `ToolProperty` plan told to decide for itself.
 15. Cost to undo was not stated. Added.
+
+## Review against the code, 2026-12-23
+
+The plan was three months old and 678 commits behind. A second review checked it against
+`fb9c959a`. What changed:
+
+1. `module-diff` could not see files deleted in `path-controller`, where the property plan
+   makes all of its deletions. It now diffs the submodule between the two gitlinks.
+2. One open record at a time would have queued 18 barrel changes from overlapping plans, all
+   of them additions. Joe chose to list additions in a standing file and to keep the rule for
+   structural changes.
+3. Allowing additions without a record meant that comparing the ends of a gap was no longer
+   enough. The gap rule now covers every commit inside the gap.
+4. `check` was undefined in a shallow clone, which is what the Claude workflow uses. It now
+   fails there with the command that fixes it, and stage 2 changes the workflow.
+5. `pre-epoch` would have covered 758 commits. It now starts at `webgl-app-framework`'s pin,
+   which leaves 613.
+6. `example/` was deleted. `paint/` and `playwright/host/` replace it as the rewrite seed.
+7. The `## Git history` section had already landed, so stage 1 no longer includes it.
+8. The acceptance stage expected "nothing applies" because of a pin that has since moved. Its
+   expected result is restated.
+
+## Second pressure test, 2026-12-23
+
+A fresh-context review attacked the revised design. What each finding changed:
+
+1. A removal that was published before the next record opened would have kept `check` red
+   for good. `check` now reads the working tree, and a repair record covers a removal that
+   got through.
+2. Stage 5 bumped to the epoch, a commit with neither the tool nor the records. It now bumps
+   to stage 4's commit.
+3. An export that moves between two files that both survive is invisible to both oracles, and
+   it happened twice in the `pre-epoch` window. It is now a declared structural change, and
+   both moves are listed.
+4. "A type that becomes a value still compiles" was false. The fixture now records both
+   meanings of a name.
+5. Small fixes have no plan file, so `plan` is optional. `pre-epoch` may land while another
+   record is open. An open record ends at `<to>` in `plan`.
+6. `git merge-base` can return a commit off the first-parent line. Replaced by a walk.
+7. The command printed for a missing gitlink would not have fetched it. Corrected, with a
+   check that the submodule is initialised.
+8. Smaller corrections: the 96-name count, `-M`, the JSON layout, the local submodule in the
+   test, and matching line by line.

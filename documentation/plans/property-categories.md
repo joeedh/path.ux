@@ -2,8 +2,8 @@
 
 A `ToolProperty` becomes a value slot plus a set of _categories_: small objects that each own
 their fields, their flags as named booleans, their presentation hints and their attribute
-names. `IntProperty` is `Access + Numeric + Integer + Units`; `Vec3Property` is
-`Access + Numeric + Vector + Units`; `FlagProperty` is `Access + Enum + Bitfield`.
+names. `IntProperty` is `Access + Numeric + Integer + UnitSpec`; `Vec3Property` is
+`Access + Numeric + Vector + UnitSpec`; `FlagProperty` is `Access + Enum + Bitfield`.
 `PropTypes`, `PropFlags`, `subtype`, the positional constructors, the `setXXX` setters and
 the intermediate base classes go. The on-disk STRUCT format does not change.
 
@@ -13,7 +13,7 @@ Colour as a unit dimension is a separate plan that follows this one.
 
 ## Context
 
-- `scripts/path-controller/toolsys/props/` is 2,743 lines over ten files; `base.ts` is 740
+- `scripts/path-controller/toolsys/props/` is 2,817 lines over ten files; `base.ts` is 740
   of them. The base class carries number-only configuration (`range`, `uiRange`, `step`,
   `stepIsRelative`, `expRate`, `radix`, `decimalPlaces`, `baseUnit`, `displayUnit`) in its
   fields and its STRUCT, so a `BoolProperty` serializes a range. `_NumberPropertyBase`
@@ -21,8 +21,8 @@ Colour as a unit dimension is a separate plan that follows this one.
   `sliderDisplayExp`.
 - Seventeen concrete classes carry a `PROP_TYPE_ID`: `Int`, `Float`, `String`, `Report`,
   `Bool`, `Enum`, `Flag`, `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4`, `FloatArray`,
-  `ArrayBuffer`, `List`, `StringSet`, and `Curve1D` (`toolsys/curve/curve1d_toolprop.ts`,
-  read at `container_prop.ts:83` and `controller_abstract.ts:434`).
+  `ArrayBuffer`, `List`, `StringSet`, and `Curve1D` (`curve/curve1d_toolprop.ts`,
+  read at `container_prop.ts:112` and `controller_abstract.ts:455`).
 - `toolsys/allprops.ts` (`isVecProperty`, `ToolPropertyTypes`) is an existing category-test
   layer; this plan absorbs it.
 - `PropTypes` is a bit-per-type table. `ToolProperty.register` allocates custom ids from
@@ -31,23 +31,50 @@ Colour as a unit dimension is a separate plan that follows this one.
   after fourteen more the shift wraps. Every bitmask test in path.ux (20 sites) is a
   category test — numeric, vector, enum-like — and the other 77 type tests are equality
   or `instanceof`. Several of the numeric tests distinguish scalar from vector
-  (`ui.ts:220`, `ui_textbox.ts:356–361`, `controller_abstract.ts:438–442`), and two
-  include `QUAT` where a third does not (`controller.ts:1606`, `controller_abstract.ts:607`
-  against `:442`).
+  (`ui.ts:240`, `ui_textbox.ts:424–427`, `controller_abstract.ts:459–463`), and two
+  include `QUAT` where a third does not (`controller.ts:1689`, `controller_abstract.ts:629`
+  against `:463`).
+- `PropTypes` is also used as data in four places. `getTempProp` (`controller_base.ts:67`)
+  is one, as a cache key. The others are:
+  - `controller/property_structs.ts` keeps a `Map<number, PropertyStructBuilder>` keyed by
+    type id, so that a path can continue past a property into its value.
+    `curve/curve1d_api.ts:245` registers `PropTypes.CURVE` in it, and
+    `DataAPI.propertyStruct` (`controller.ts:784`) reads it.
+  - `DataPathSetOp` declares `destType: new EnumProperty(PropTypes.INT, PropTypes)`
+    (`controller_ops.ts:403`), so the table is an enum definition inside a saved tool
+    input. It is written at `:89` and compared with `PropTypes.FLAG` at `:357`.
+  - `propType()` in `scripts/uxadapter/terms.ts:39` switches on a numeric `prop.type`
+    through a structural `PropLike`, so a string tag falls to its `default` branch
+    without a type error at the call.
 - `PropFlags` mixes semantics (`PRIVATE`, `READ_ONLY`, `NO_UNDO`, `OPTIONAL`,
   `SAVE_LAST_VALUE`, `NO_DEFAULT`, `NO_REALTIME`) with presentation (`LABEL`, `USE_ICONS`,
   `SIMPLE_SLIDER`, `FORCE_ROLLER_SLIDER`, `FORCE_ENUM_CHECKBOXES`, `MULTILINE_STRING`,
   `RICH_TEXT_STRING`, `EDIT_AS_BASE_UNIT`) and three controller internals that are live:
-  `USE_CUSTOM_GETSET` (`controller.ts:1566`, `controller_abstract.ts:398,599`,
-  `ui_widgets2.ts:479`), `USE_BASE_UNDO` (`controller_ops.ts:89`) and
-  `USE_CUSTOM_PROP_GETTER` (`controller.ts:1217,1409`). `DataPath.customGetSet`,
-  `customPropCallback` and `fullSaveUndo` set the same bits on `DataFlags`
-  (`controller_base.ts:259–280,461`), so those three have a home on the path already.
-  `SELECT` and `LABEL` have no reader.
+  `USE_CUSTOM_GETSET` (`controller.ts:1649`, `controller_abstract.ts:418,621`,
+  `ui_widgets2.ts:629`), `USE_BASE_UNDO` (`controller_ops.ts:91`) and
+  `USE_CUSTOM_PROP_GETTER`, whose readers (`controller.ts:1281,1474`) already use the
+  `DataFlags` bit. `DataPath.customGetSet`, `customPropCallback` and `fullSaveUndo` set a
+  matching bit on `DataFlags` (`controller_base.ts:259–280,459–461`; for `USE_BASE_UNDO`
+  it is named `USE_FULL_UNDO`), so those three have a home on the path already. `SELECT`
+  and `LABEL` have no reader.
+- A read-only or no-undo test now often covers two properties. When a path continues past a
+  property, `rdef.enclosing.prop` is the property it passed through, and
+  `ui_base_datapath.ts:27` and `container_prop.ts:56,69` combine its `flag` with
+  `rdef.prop.flag`.
+- Two saved fields record whether the app gave a value, and the schema version stayed at 2
+  when they were added on 2026-12-13:
+  - `FloatPropertyBase.decimalPlacesSet` (`number.ts:281,306`, `801acab`) is true once
+    `setDecimalPlaces` has been called. A slider rounds what it writes only then
+    (`scripts/widgets/slider_round.ts:30`). `FloatProperty` and the three vector classes
+    inherit it; `IntProperty` does not have it.
+  - `EnumPropertyBase._given` (`enum.ts:135`, `b34588f`) saves `givenDescriptions`, the
+    keys whose description the app gave. The other descriptions are names made from the
+    key. `hasDescription` reads it for tooltips, and `loadSTRUCT` rebuilds it for a file
+    saved without it.
 - `subtype` has one value, `COLOR`; `PropSubTypes` is defined twice (`props/base.ts`,
-  `toolprop_abstract.ts`). Outside `props/` it is written at `controller.ts:284,296`
-  (and passed, unused, at `:345,349`) and read at `container_prop.ts:160` and
-  `theme_editor.ts:1175–1183`.
+  `toolprop_abstract.ts`). Outside `props/` it is written at `controller.ts:289,301`
+  (and passed, unused, at `:350,354`) and read at `container_prop.ts:190`,
+  `theme_editor.ts:1175–1183` and `editors/nodeeditor/nodeframe.ts:692`.
 - Four surfaces express the same vocabulary and none derives from another:
   1. `ToolProperty.setXXX()` chained setters: 38 sites in path.ux outside `props/`;
      fairmotion 10, visualnovel 7, webgl-app-framework 0 in its own code.
@@ -60,13 +87,13 @@ Colour as a unit dimension is a separate plan that follows this one.
   3. DOM attributes on widgets. `loadNumConstraints` (`core/base/ui_base_datapath.ts`)
      copies the prop's numeric fields onto the widget, then lets attributes override them
      (`min`/`max` → `range`, `integer` → `isInt`, the rest by the same name), iterating the
-     hand-maintained `NumberConstraints` set. `ui_textbox.ts:371–382,461–467` reads
-     `decimalPlaces`/`baseUnit`/`displayUnit` by hand again, and `:367` prefers
+     hand-maintained `NumberConstraints` set. `ui_textbox.ts:443–454,539–546` reads
+     `decimalPlaces`/`baseUnit`/`displayUnit` by hand again, and `:442` prefers
      `this.decimalPlaces` when a caller set it programmatically, which
-     `container_prop.ts`'s `sliderImpl` does. Callers: `core/ui_base.ts:910` and
-     `widgets/ui_numsliders.ts`.
+     `container_prop.ts`'s `sliderImpl` does. Callers: `core/ui_base.ts:980` and
+     `widgets/numslider/` (`roller.ts`, `simple.ts`, `shared.ts`).
   4. Seven positional constructor parameters, repeated by every subclass; `Enum` and
-     `Flag` take their definition positionally too (`enum.ts:142–161`).
+     `Flag` take their definition positionally too (`enum.ts:167–176`).
 - Readers of `prop.range/step/decimalPlaces/baseUnit/displayUnit/radix/expRate` outside
   `props/`: `ui_base_datapath.ts`, `ui.ts`, `controller_abstract.ts`, `ui_textbox.ts`,
   `ui_widgets2.ts`, `richtext/providers/markdown_provider.ts`, and — untyped —
@@ -83,21 +110,22 @@ Colour as a unit dimension is a separate plan that follows this one.
   `ToolProperty.getClass`.
 - Units (`path-controller/units/units.ts`) already carry a category as a loose string:
   `UnitDefinition.type` is `"distance"`, `"angle"`, and so on.
-- **What persists property STRUCTs.** `scripts/graph/node.ts:135`
-  (`props: array(abstract(ToolProperty))`), `toolstack.ts:752`, `toolmacro.ts:566`,
-  `props/list.ts:16`; in consumers, fairmotion `brush_types.ts:423` and `animdata.ts:197`
+- **What persists property STRUCTs.** `scripts/graph/node.ts:148`
+  (`props: array(abstract(ToolProperty))`), `scripts/graph/socket.ts:63`, a tool's inputs
+  (`toolop.ts:1156`) through `toolstack.ts:1027` and `toolmacro.ts:641`,
+  `props/list.ts:15–16`; in consumers, fairmotion `brush_types.ts:423` and `animdata.ts:197`
   (binary `.fmo` files), webgl-app-framework `lib_api.ts:1112` (`DataRefProperty`'s STRUCT
   inherits the base fields) and `legacy_struct_migration.ts:68,86` (maps saved schema
   names to `toolprop.NumProperty` and `toolprop._NumberPropertyBase`), and visualnovel's
   committed `vngen/work/graphs/*.json` through `@vn/gengraph`. gengraph is a
-  migrate-then-validate reader: `migrate.ts:43` runs nstructjs `migrateJSON` on the raw
+  migrate-then-validate reader: `migrate.ts:58` runs nstructjs `migrateJSON` on the raw
   JSON, which dispatches through `STRUCT`, `TSTRUCT` and array fields and so reaches a
   property's `migrateSTRUCT` inside `node.props`, and `graphfile.ts:141` validates the
   migrated result. A format change with a JSON-shape `migrateSTRUCT` therefore loads
   there. `SavedToolDefaults` and `ToolPropertyCache` (`toolsys/tooldefaults.ts`) hold
   plain values in memory and are never serialized.
 - nstructjs facts, verified: `array(abstract(…))` over a heterogeneous list works
-  (`ui_meta_tags.ts:126`, `node.ts:135`); `inlineRegister` flattens parent fields into each
+  (`ui_meta_tags.ts:126`, `node.ts:148`); `inlineRegister` flattens parent fields into each
   concrete STRUCT, so deleting an intermediate base changes nothing about what
   `toolprop.IntProperty` writes; binary `migrateSTRUCT` runs post-order on the loaded
   object, JSON `migrateSTRUCT` runs pre-read on raw JSON. gengraph content hashes use
@@ -115,6 +143,14 @@ Colour as a unit dimension is a separate plan that follows this one.
 - `migration-records.md` has not landed. Its stages 1–3 (`README.md` and the authoring
   rule; `check`; `plan`) must land before this plan's stage 1, which opens a record, and
   before stage 8, which runs `migration plan`.
+- `visualnovel` pins `c91767d7`, a commit that is only on `origin/visualnovel-pin`. It stops
+  a long menu from staying on the menu stack after it closes: `pushMenu` ignores a menu
+  already on the stack, and `startSearch` clears `closed`. `master` does not have it
+  (`scripts/menu/wrangler.ts:100` pushes unconditionally), so bumping `visualnovel` to
+  `master` today would bring the fault back. The fix must be on `master` before stage 8.
+- `visualnovel` uses the removed names itself: `packages/gengraph/src/edit.ts:838–843`
+  switches on `PropTypes`, and `PropFlags` or `PropTypes` appears in `nodes/sockets.ts`,
+  `nodes/types.ts` and two test files beside them.
 
 ## Decisions already made
 
@@ -144,7 +180,7 @@ Recorded so the plan carries them without the conversation that produced them.
   whose category list disagrees with the class, and category names frozen as file
   content before they have settled. That is a plan of its own, after this one.
 - Colour as a unit dimension is out of this plan. `subtype === COLOR` becomes
-  `units.dimension === "color"` here, with `dimension` a plain field on `Units`; making
+  `units.dimension === "color"` here, with `dimension` a plain field on `UnitSpec`; making
   colour spaces real units, with vector-aware conversion, is the follow-up plan.
 - Constructors take `(value, options?)`. The base constructor takes `(options?)` only;
   each concrete class owns `value`. Metadata arrives through the options object or by
@@ -153,14 +189,14 @@ Recorded so the plan carries them without the conversation that produced them.
 - Built-in properties carry a string literal type tag. The class is
   `ToolPropertyBase<VALUE, TYPE extends string, C>`, each built-in fixes `TYPE` to a
   literal (`"float"`, `"vec3"`, `"enum"`, …), and `ToolProperty` is exported as the union
-  of the built-ins plus `ToolPropertyBase<unknown, string>` for consumer classes. So
-  `prop.type === "vec3"` narrows to `Vec3Property` for a built-in, and `has()` narrows to
+  of the built-ins. Code that also accepts consumer classes is typed `ToolPropertyBase`. So
+  `prop.type === "vec3"` narrows a `ToolProperty` to `Vec3Property`, and `has()` narrows to
   the base with a category — two mechanisms, each explicit about what it resolves to.
 - No custom property base class. `ToolPropertyIF` was the seam for one; nothing uses it
   and nothing is planned to, so it goes rather than being carried forward.
 - No compatibility shims. Every consumer is agent-maintained and pinned; the migration
   record carries the rewrite.
-- No signature-level API diff for this plan. `example/` and each consumer's typecheck are
+- No signature-level API diff for this plan. `paint/` and each consumer's typecheck are
   the oracle for deleted or reshaped members; the record's searches exist for what a
   typecheck cannot see (`.js` files, `any`-typed properties).
 
@@ -191,9 +227,24 @@ abstract class Category<V = unknown> {
   `merge` walks. The STRUCT script stays hand-written, as it is today, because it is the
   on-disk format and this plan does not change it. `NumberConstraints`,
   `IntegerConstraints`, `FloatConstrinats` and their sets are deleted.
+- Every category field is an accessor pair. Assigning through it adds the field's name to
+  `explicit`, on a property's category as well as a widget's. An option passed to a
+  property's constructor is assigned the same way. Class defaults (`decimalPlaces = 4` on
+  a float) and values read by `loadSTRUCT` or `loadJSON` are written underneath the
+  accessor and leave `explicit` alone.
+- Today only `setDecimalPlaces` sets `decimalPlacesSet`. Under this rule a plain assignment
+  does too, so code that copies fields from one property to another by hand starts marking
+  them. fairmotion's `load_ui_data` (`src/core/toolprops.ts:192`) does this for
+  `decimalPlaces`, and its sliders would begin to round. The record lists it under
+  **Semantic changes**, and `copy` or `merge` is the replacement.
+- On a property, `numeric.explicit.has("decimalPlaces")` replaces `decimalPlacesSet`, and
+  `slider_round.ts` reads it there. `merge` copies values and never copies `explicit`, so a
+  widget cannot mistake its property's choice for its own. `copy` does copy it.
 - Categories are per-instance objects: every tool's `range` differs, and a `ToolOp` copies
   its properties per invocation. `ToolProperty.copy` copies each category. A `DataPath`'s
   property and a `ToolOp`'s copy of it never share a category instance.
+- The units category is `UnitSpec`, with the member name `units`. `Units` is already a value in
+  the barrel (`units/units.ts:81`).
 - Names avoid shadowing globals: `Numeric` not `Number`, `Text` not `String`, `StringSet`
   not `Set`. Categories are not nstructjs structs in this plan, so the names are not yet
   file content and can still change.
@@ -205,33 +256,50 @@ abstract class Category<V = unknown> {
 | `Access`     | any                    | `readOnly`, `private`, `optional`, `undo`, `saveLastValue`, `realtime`, `noDefault`                        | —                                                              | `PropFlags` semantic bits                                                           |
 | `Numeric`    | `number \| VectorLike` | `range`, `uiRange`, `step`, `stepIsRelative`, `expRate`, `slideSpeed`, `sliderDisplayExp`, `decimalPlaces` | `sliderStyle: "auto" \| "simple" \| "roller"`, `uniformSlider` | base-class number fields, `_NumberPropertyBase`, `NumProperty`, `FloatPropertyBase` |
 | `Integer`    | `number`               | `radix`                                                                                                    | —                                                              | `IntProperty`'s constraint set; `elem.isInt`                                        |
-| `Vector`     | `VectorLike`           | `arity`                                                                                                    | —                                                              | `VecPropertyBase`, `allprops.isVecProperty`                                         |
+| `Vector`     | `VectorLike`           | `arity`, `descriptions`, `icons`                                                                           | —                                                              | `VecPropertyBase`, `allprops.isVecProperty`                                         |
 | `Quaternion` | `Quat`                 | —                                                                                                          | —                                                              | `QuatProperty`'s special-casing                                                     |
-| `Units`      | `number \| VectorLike` | `dimension`, `base`, `display`                                                                             | `editAsBaseUnit`                                               | `baseUnit`, `displayUnit`, `subtype`, `EDIT_AS_BASE_UNIT`                           |
-| `Text`       | `string`               | —                                                                                                          | `multiline`, `richText`                                        | `StringPropertyBase`, the two string flags                                          |
-| `Enum`       | `string \| number`     | `keys`, `values`, `uiNames`, `descriptions`, `icons`, `icons2`                                             | `useIcons`, `checkboxes`                                       | `EnumPropertyBase`, `USE_ICONS`, `FORCE_ENUM_CHECKBOXES`                            |
+| `UnitSpec`   | `number \| VectorLike` | `dimension`, `base`, `display`                                                                             | `editAsBaseUnit`                                               | `baseUnit`, `displayUnit`, `subtype`, `EDIT_AS_BASE_UNIT`                           |
+| `Text`       | `string`               | `richTextFormat`, `idleTimeout`                                                                            | `multiline`, `richText`                                        | `StringPropertyBase`, the two string flags                                          |
+| `Enum`       | `string \| number`     | `keys`, `values`, `uiNames`, `descriptions`, `given`, `icons`, `icons2`                                    | `useIcons`, `checkboxes`                                       | `EnumPropertyBase`, `USE_ICONS`, `FORCE_ENUM_CHECKBOXES`                            |
 | `Bitfield`   | `number`               | —                                                                                                          | —                                                              | `FlagProperty`'s special-casing                                                     |
 | `Elements`   | list-like              | `template: ToolProperty`                                                                                   | —                                                              | `ListProperty`'s `prop` and its `PropTypes` constructor input                       |
 | `StringSet`  | `Set<string>`          | as today                                                                                                   | —                                                              | `StringSetProperty` internals                                                       |
 | `Buffer`     | typed array            | as today                                                                                                   | —                                                              | `FloatArrayProperty`, `ArrayBufferProperty` internals                               |
 | `Curve`      | `Curve1D`              | as today                                                                                                   | —                                                              | `Curve1DProperty` internals                                                         |
 
+- `Vector.descriptions` and `Vector.icons` are per component. `VecPropertyBase` keeps both
+  today and saves only the descriptions: its script writes `this.iconmap`, but the field is
+  called `icons`, so every file holds an empty list. This plan keeps writing the empty list,
+  and task 3 decides whether to save the icons.
+- `QuatProperty` extends the base class directly today. Its default step stays 0.05, passed as
+  a class default, since `Numeric`'s own default is 0.1.
+- `Enum.given` is the set of keys whose description the app gave. `Enum.describe(map)`
+  writes descriptions and adds their keys to `given`. The constructor's `descriptions`
+  option and the builder's `descriptions()` both go through it. Filling a description from
+  the key's name does not add to `given`, and `hasDescription(key)` moves to `Enum`.
+- `Enum` runs `stripEnumReverseMapping` on any definition it is given as an object, both in
+  the constructor and in `updateDefinition`, so an app can still pass a numeric TypeScript
+  enum.
 - `LABEL` and `SELECT` are deleted; nothing reads them. `USE_CUSTOM_GETSET`,
-  `USE_BASE_UNDO` and `USE_CUSTOM_PROP_GETTER` are not categories: their property-side
-  reads move to `dpath.flag`, where `DataFlags` already carries them.
+  `USE_BASE_UNDO` and `USE_CUSTOM_PROP_GETTER` are not categories: any property-side
+  reads move to `dpath.flag`, where `DataFlags` already carries them (`USE_BASE_UNDO` as
+  `USE_FULL_UNDO`).
+- A read-only or no-undo test that covers the enclosing property reads `access` on both
+  `rdef.prop` and `rdef.enclosing?.prop`. The copies of that test become one helper beside
+  `rdef`'s type.
 - `Access.undo` and `Access.realtime` are the positive forms of `NO_UNDO` and
   `NO_REALTIME`; a default of `true` reads as today's default of the flag being clear.
 - Scalar-versus-vector tests are `has(Numeric) && !has(Vector)`. `Quaternion` implies
-  `Vector`. The `QUAT` inconsistency at `controller_abstract.ts:442` is resolved toward
+  `Vector`. The `QUAT` inconsistency at `controller_abstract.ts:463` is resolved toward
   including it, and recorded in the record's **Semantic changes**.
 
 ### Concrete classes and their sets
 
 | Class                                          | Categories                                  |
 | ---------------------------------------------- | ------------------------------------------- |
-| `IntProperty`                                  | `Access`, `Numeric`, `Integer`, `Units`     |
-| `FloatProperty`                                | `Access`, `Numeric`, `Units`                |
-| `Vec2Property`, `Vec3Property`, `Vec4Property` | `Access`, `Numeric`, `Vector`, `Units`      |
+| `IntProperty`                                  | `Access`, `Numeric`, `Integer`, `UnitSpec`  |
+| `FloatProperty`                                | `Access`, `Numeric`, `UnitSpec`             |
+| `Vec2Property`, `Vec3Property`, `Vec4Property` | `Access`, `Numeric`, `Vector`, `UnitSpec`   |
 | `QuatProperty`                                 | `Access`, `Numeric`, `Vector`, `Quaternion` |
 | `Mat4Property`                                 | `Access`                                    |
 | `BoolProperty`                                 | `Access`                                    |
@@ -243,30 +311,37 @@ abstract class Category<V = unknown> {
 | `FloatArrayProperty`, `ArrayBufferProperty`    | `Access`, `Buffer`                          |
 | `Curve1DProperty`                              | `Access`, `Curve`                           |
 
-- `IntProperty` keeps `Units` because it carries `baseUnit = displayUnit = "none"` today
-  (`number.ts:234`) and `ui.ts:220` formats ints through `units.buildString`.
+- `IntProperty` keeps `UnitSpec` because it carries `baseUnit = displayUnit = "none"` today
+  (`number.ts:234`) and `ui.ts:240` formats ints through `units.buildString`.
 - Each class is a declaration of its set, its type tag and a value type:
 
   ```ts
   class FloatProperty extends ToolPropertyBase<number, "float", typeof FloatProperty.categories> {
     static readonly type = "float";
-    static categories = [Access, Numeric, Units] as const;
+    static categories = [Access, Numeric, UnitSpec] as const;
     declare access: Access;
     declare numeric: Numeric;
-    declare units: Units;
+    declare units: UnitSpec;
     constructor(value = 0, options?: OptionsOf<typeof FloatProperty.categories>) { … }
   }
   ```
 
 ### Type tags and the `ToolProperty` union
 
-- `ToolPropertyBase<VALUE, TYPE extends string, C>` is the class. `type` is a readonly
+- `ToolPropertyBase<VALUE, TYPE extends string, C>` is the class. It declares
+  `static categories: readonly CategoryClass[]`, because a subclass's `as const` tuple does
+  not extend a base typed as `[Access]`. `type` is a readonly
   instance field mirroring the class's `static type`, so it discriminates at the type
   level.
-- `ToolProperty` becomes a type alias: the union of the seventeen built-ins, plus
-  `ToolPropertyBase<unknown, string>` so a consumer class is a member. `prop.type ===
-"float"` narrows a `ToolProperty` to `FloatProperty`; a consumer's own tag falls into
-  the catch-all and narrows with `instanceof`, or through a union the consumer declares.
+- `ToolProperty` becomes a type alias: the union of the seventeen built-ins. A test of
+  `prop.type` against `"float"` narrows it to `FloatProperty`.
+- `ToolPropertyBase<unknown, string>` cannot be a member of that union. `string` includes
+  `"float"`, so the test would leave the base class in, and `prop.numeric` would not compile
+  (checked with `tsgo`).
+- A property that may be a consumer's, such as `rdef.prop`, is typed `ToolPropertyBase`. It
+  narrows with `has()`, with `instanceof`, or with `isBuiltin(prop)`, a type guard that
+  returns `prop is ToolProperty`. A consumer that wants tags of its own to narrow declares its
+  own union.
 - The union lives in one module beside the class list nstructjs registers, so a class
   cannot be registered without being in the union.
 - Internal constraints that mean "any property" — `PropertySlots`, `DataPath`'s
@@ -289,7 +364,12 @@ abstract class Category<V = unknown> {
   `ToolProperty.register`, `ToolProperty.getClass`, `ToolProperty.internalRegister`,
   `PROP_TYPE_ID`, `subtype`, the `setXXX` setters, `TYPE extends number` (replaced by
   `TYPE extends string`), `defaultRadix`/`defaultDecimalPlaces` as module `var`s (they become `Numeric.defaults`),
-  `SliderDefaults` in `ui_numsliders.ts`.
+  `SliderDefaults` in `widgets/numslider/defaults.ts`.
+- `registerPropertyStruct` and `DataAPI.propertyStruct` take a string tag, so `Curve1D`
+  registers under `"curve"`.
+- `getTempProp` (`controller_base.ts:67`) keeps a ring of scratch properties per type id and
+  builds them through `getClass`. It takes the class instead (`prop.constructor`) and keys
+  its rings by it.
 - A consumer's custom property becomes `extends ToolPropertyBase<X, "myapp.thing">`,
   declares `static categories` (or inherits `[Access]`) and no longer calls
   `ToolProperty.register`. Its tag is any string; dotted with the app's name by
@@ -316,7 +396,7 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 - Runtime: `this.constructor.categories.includes(c)`.
 - The 20 bitmask sites become `has(Numeric)`, `has(Vector)`, `has(Enum)`; equality and
   `instanceof` sites become `has(Integer)` and the like. `prop instanceof IntProperty` at
-  `ui_base_datapath.ts:131` and `instanceof EnumPropertyBase` at `theme_editor.ts:1185`
+  `ui_base_datapath.ts:304` and `instanceof EnumPropertyBase` at `theme_editor.ts:1185`
   are the first two.
 
 ### Serialization
@@ -324,18 +404,49 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 - Unchanged on disk. The base STRUCT keeps its version-2 fields, each written through an
   expression that reads the category that now owns it, and `loadSTRUCT` unpacks them.
   Concrete STRUCTs keep `data` and whatever they add today.
+- The base script is written for every class, including those without the category, such as
+  `BoolProperty`. Each expression therefore falls back to a private `structDefaults` table that
+  holds the value the base class writes today.
+- nstructjs assigns every field it reads to the instance. `loadSTRUCT` moves each value into
+  its category, deletes the field from the instance, and puts the string tag back in `type`,
+  which the reader has overwritten with the old id. `loadJSON` ignores `type`.
 
   ```
-  range : array(float) | this.numeric.range;
+  range : array(float) | this.numeric?.range ?? structDefaults.range;
   flag  : int          | this.packFlags();
   type  : int          | this.legacyTypeId();
+
+  decimalPlacesSet : bool          | this.numeric.explicit.has("decimalPlaces");
+  _given           : array(string) | Array.from(this.enum.given);
   ```
+
+- `decimalPlacesSet` is written by `FloatProperty` and the three vector classes, which list
+  it in their own scripts once `FloatPropertyBase` is gone. On load, `true` adds
+  `"decimalPlaces"` to `explicit` and `false` removes it. A file or JSON object without the
+  field leaves `explicit` as it was, which is what `loadJSON` does today.
+- `_given` fills `Enum.given`. When a file has no `_given`, the rebuild that
+  `EnumPropertyBase.loadSTRUCT` does today moves over unchanged.
+- The vector classes also keep writing `hasUniformSlider`, `descriptions` and `iconmap`.
+- `slideSpeed` and `sliderDisplayExp` are only in `_NumberPropertyBase`'s script today, so
+  `Int`, `Float` and the three vector classes list both in theirs. The string classes list
+  `multiLineIdleTimeout` and `richTextFormat`.
+- Stages 2 and 3 are gated on a fixture test written in stage 1: one saved property of each
+  class, in binary and in JSON, with every field set away from its default. Each must load,
+  and must write the same bytes as before.
+- `tests/floatSavedDecimalPlaces.test.ts`, `tests/enumSavedDescriptions.test.ts` and
+  `tests/sliderDecimalPlaces.test.ts` cover these fields, including files saved before they
+  existed. They are ported to the new constructors and keep their expected results.
 
 - `type : int` stays in the file. `legacyTypeId()` maps a built-in's string tag to the
   old `PropTypes` value through a private table that outlives `PropTypes` itself, and
   writes `0` for a consumer class, whose old id was allocated at runtime and was never
   stable across runs anyway. Reading ignores the field; the class is known from the STRUCT
   name.
+- The private table keeps the old key names (`INT`, `FLOAT`, …), because `DataPathSetOp`'s
+  `destType` input is declared as an enum over it and its definition is saved with the
+  tool. The op writes `prop.legacyTypeId()` to `destType` and skips the write when the id
+  is `0`, which is not in the enum. The test for a flag at `controller_ops.ts:357` compares
+  with the table's `FLAG`.
 
 - `packFlags()` derives the old bits from `Access` and the `ui` fields; `unpackFlags()`
   does the reverse. Bits a consumer added above path.ux's (`TPropFlags`) pass through
@@ -344,6 +455,20 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 - `TOOLPROP_SCHEMA_VERSION` stays 2. `datapath-walker.mjs` is updated to read through the
   categories, and `gen:paths` output is diffed against a pre-change generation in the
   stage that moves the fields.
+
+### Copying
+
+- `copyTo(target)` writes into the target's existing category objects, because
+  `getPropOverride` copies onto an instance that is already in use. `copy()` makes a new
+  instance and calls it.
+- Three results differ from today, and the record lists each under **Semantic changes**:
+  - `decimalPlaces`, `stepIsRelative` and `radix` survive a copy. Today they fall back to
+    the default, although `decimalPlacesSet` is copied, so a tool input set to two decimal
+    places rounds its slider to four.
+  - An enum's UI names, descriptions and icons are copied. Today the copy shares those
+    objects with the original, so an edit to one shows in the other.
+  - `decimalPlaces` passed to `Container.slider` wins over the property. Today a bound slider
+    replaces it with the property's value.
 
 ### The builder
 
@@ -363,7 +488,7 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 ### Widgets
 
 - A widget that reads property configuration holds category instances: `NumSlider` has
-  `numeric: Numeric`, `integer?: Integer`, `units: Units`. `loadNumConstraints` becomes
+  `numeric: Numeric`, `integer?: Integer`, `units: UnitSpec`. `loadNumConstraints` becomes
   one merge per declared category: `this.numeric.merge(prop.numeric)` takes the
   property's value for every field not in `this.numeric.explicit`.
 - `explicit` is filled two ways: `readAttrs` adds every field it read, and a widget's
@@ -371,7 +496,7 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   `sliderImpl`'s `ret.decimalPlaces = n` becomes `ret.numeric.decimalPlaces = n` and is
   explicit without further ceremony.
 - `elem.range`, `elem.isInt`, `elem.step` and the rest go. `ui_textbox.ts`'s by-hand
-  attribute reads, `container_prop.ts`'s widget choice, `dropbox.ts:314`, `ui.ts:220`,
+  attribute reads, `container_prop.ts`'s widget choice, `dropbox.ts:310`, `ui.ts:240`,
   `ui_widgets2.ts`, `markdown_provider.ts`, `theme_editor.ts:1175–1185` and the
   `controller.ts` colour writes all move to `has()` and category fields.
 
@@ -380,7 +505,8 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 - `documentation/migrations/property-categories.md`, opened in stage 1, closed in stage 8. Surfaces: `api`, `modules`, `behaviour`, `dom` (attribute vocabulary is unchanged;
   widget public fields are not). Not `struct`: the format is unchanged, and the record
   says so in **Save files** so a consumer does not go looking.
-- Searches: `PropTypes\.`, `PropFlags\.`, `PropSubTypes`, `PROP_TYPE_ID`,
+- Searches: `\.decimalPlaces\s*=`, `getTempProp\(`, `decimalPlacesSet`, `givenDescriptions`, `registerPropertyStruct`,
+  `PropTypes\.`, `PropFlags\.`, `PropSubTypes`, `PROP_TYPE_ID`,
   `ToolProperty\.register\(`, `getClass\(`, `setPropTypes\(`, `\.subtype\b`,
   `\.flag\s*(=|&|\|)`, `super\(\s*PropTypes`, `Property\(\s*$` (a multi-line
   constructor), `new (Int|Float|Vec[234]|Quat|String|Bool|Enum|Flag|List|StringSet|FloatArray|ArrayBuffer|Mat4|Report|Curve1D)Property\(`,
@@ -399,6 +525,8 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   names, so `barrelSurface.test.ts` fails on the stage that deletes each; the fixture is
   regenerated in that stage with `UPDATE_BARREL_FIXTURE=1` after the diff is read, and
   the same diff is the record's **Barrel delta** at closing.
+- Every file this plan deletes is in `path-controller`, so the **Module delta** depends on
+  `module-diff` reading the submodule (`migration-records.md`, Surfaces).
 
 ## Repositories and landing
 
@@ -410,8 +538,13 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   under `typecheck`, `test` and `lint:check`; a path-controller commit is green under its
   own checks. A path-controller change that path.ux cannot compile against is not landed
   in path-controller's `master` until the path.ux side is ready to bump.
-- `example/` is updated in every stage that touches something it uses, since it is the
-  only consumer-shaped typecheck.
+- `paint/`, `playwright/host/` and `tests/support/` are updated in every stage that
+  touches something they use. `paint/` is the consumer-shaped typecheck.
+- Every stage gate also runs:
+  - `pnpm run uxmodel`, when the stage changes `paint/`, `scripts/uxmodel/` or
+    `scripts/uxadapter/`;
+  - `pnpm run test:tracked`, when it changes `toolsys/`, `pathwatch.ts` or a widget that
+    runs tools, which every stage from 1 to 6 does.
 
 ## Stages
 
@@ -422,47 +555,79 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
    (`packFlags`/`unpackFlags`), so every existing `flag` reader still works. The base
    constructor becomes `(options?)`; every subclass's `super(...)` call is rewritten to
    pass an options object while its own public signature is untouched. `customPropTypeBase`
-   bumped to 18. The record opened with front matter and stubs.
-2. **Numeric categories.** `Numeric`, `Integer`, `Vector`, `Quaternion`, `Units`; fields
+   bumped to 18. The record opened with front matter and stubs. The saved-file fixture test
+   from Serialization is written first, against the classes as they are before this stage.
+2. **Numeric categories.** `Numeric`, `Integer`, `Vector`, `Quaternion`, `UnitSpec`; fields
    off the base, written through STRUCT expressions; `_NumberPropertyBase`,
    `NumProperty`, `FloatPropertyBase`, `VecPropertyBase`, `allprops.ts` deleted;
-   `Int`/`Float`/`Vec2`/`Vec3`/`Vec4`/`Quat`/`Mat4` public constructors converted.
-   path.ux side: `loadNumConstraints` becomes the merge; `NumSlider`, `TextBox` hold
-   category instances; `container_prop.ts`, `ui.ts`, `ui_widgets2.ts`,
-   `markdown_provider.ts`, `datapath-walker.mjs` read through categories; `gen:paths`
-   output diffed. Barrel fixture regenerated.
+   `Int`/`Float`/`Vec2`/`Vec3`/`Vec4`/`Quat`/`Mat4` public constructors converted;
+   `decimalPlacesSet` kept through `explicit`.
+   path.ux side: `loadNumConstraints` becomes the merge; the sliders in
+   `widgets/numslider/` and `TextBox` hold category instances; `slider_round.ts`,
+   `container_prop.ts`, `ui.ts`, `ui_widgets2.ts`, `theme_base_types.ts:79`,
+   `theme_editor.ts:1188`, `markdown_provider.ts`, `datapath-walker.mjs` read through
+   categories; `gen:paths`
+   output diffed. Constructor calls converted in `paint/ops/`, `scripts/` and `tests/`.
+   Gate: `floatSavedDecimalPlaces` and `sliderDecimalPlaces` tests. Barrel fixture
+   regenerated.
 3. **Remaining categories.** `Text`, `Enum`, `Bitfield`, `Elements`, `StringSet`,
    `Buffer`, `Curve`; `StringPropertyBase`, `EnumPropertyBase` deleted; remaining
-   constructors converted, `Enum`/`Flag` taking their definition in the options object.
+   constructors converted, `Enum`/`Flag` taking their definition in the options object;
+   `given` and `stripEnumReverseMapping` moved into `Enum`.
    path.ux side: `dropbox.ts`, `container_prop.ts` enum branches, `theme_editor.ts:1185`,
-   the string widgets. Barrel fixture regenerated.
+   the string widgets, and `propType()` in `uxadapter/terms.ts`, which reads `prop.values`
+   and moves to `has(Enum)` with `PropLike` replaced by `ToolPropertyBase`. The enum readers in
+   `container_enum.ts`, `AreaDocker.ts:433–449`, `ui_widgets.ts:1032`, `curve1d_api.ts:60` and
+   `theme_base_types.ts:73–85` move too, as does `datapath-walker.mjs:64`, which reads
+   `prop.values` untyped; `gen:paths` output is diffed again so that a lost `enumItems`
+   shows. Gate:
+   `enumSavedDescriptions`, `iconEnumDescription` and `toolprop_enum_reverse` tests.
+   Barrel fixture regenerated.
 4. **`PropFlags` and `subtype` removed.** `flag` accessor and `packFlags` stay (the STRUCT
    needs them) but no code reads bits: every reader on `Access` or a `ui` field, the three
    controller internals on `dpath.flag`, `LABEL`/`SELECT` gone; `subtype` replaced by
-   `units.dimension === "color"`; `PropSubTypes` deleted from both files. path.ux side:
-   `theme_editor.ts:1175–1183`, `controller.ts` colour writes and the unused `:345,349`
-   arguments.
+   `units.dimension === "color"`; `PropSubTypes` deleted from both files. In
+   path-controller: `path_model.ts:181`, `tooldefaults.ts`, `toolmacro.ts`, `toolop.ts`,
+   `toolregistry.ts`, `curve1d_bspline_ops.ts:40`, the `controller.ts` colour writes and
+   the unused `:350,354` arguments. path.ux side: the enclosing-property tests in
+   `ui_base_datapath.ts` and `container_prop.ts`, `ui_base.ts:328`, `container_menu.ts`,
+   `container_widgets.ts`, `graph/socket.ts:102`, `nodeframe.ts:692`, `ui_curvewidget.ts`,
+   `ui_lasttool.ts`, `ui_widgets.ts` and `theme_editor.ts:1036,1175–1183`. Tests:
+   `modelhook/` (`text.test.ts` and `drag.test.ts` set property fields with `Object.assign`)
+   and `paint/settings.test.ts`.
 5. **`PropTypes` removed.** All bitmask and equality sites on `has()`; `PropTypes`,
    `setPropTypes`, `PropClasses`, `customPropertyTypes`, `register`, `getClass`,
    `internalRegister`, `PROP_TYPE_ID` deleted; `TYPE extends number` becomes the string
    tag, the class is renamed `ToolPropertyBase` and `ToolProperty` becomes the union;
-   `legacyTypeId()` takes over the STRUCT's `type` field; `ListProperty` constructed only
-   from a template instance. Barrel fixture regenerated.
+   `legacyTypeId()` takes over the STRUCT's `type` field and `DataPathSetOp`'s
+   `destType`; `property_structs.ts` keyed by string tag;
+   `getTempProp` keyed by class; `ListProperty` constructed only
+   from a template instance. `curveDatapath.test.ts` and `tooldefaults.test.ts`
+   updated. The equality sites include `path_model.ts:185`,
+   `curve1d_api.ts:245`, `nodeframe.ts:696`, `colorpicker/button.ts:421` and
+   `colorpicker/picker.ts:326,367`. Before the stage closes, a search for
+   `PropTypes|PropFlags|PropSubTypes` over `scripts`, `paint`, `playwright`, `tests` and
+   `buildtools` (leaving out `paint/dist`) comes back empty, since a structural type can
+   hide a reader from the typecheck. Barrel fixture regenerated.
 6. **Builder.** `DataPath` typed by property class; methods rewritten as category
    assignments; `DataPathToolProperty` deleted; `setXXX` deleted from the property
    classes.
 7. **Docs.** `toolprop.md`, `container.md`, `controller.md`, `toolsystem.md`, the
    `CLAUDE.md` ToolOp section's examples.
-8. **Close the record; acceptance.** The record's prose written from the consumer's seat;
-   `migration check` green. Acceptance: bump `visualnovel`'s gitlink through
+8. **Close the record; acceptance.** Prerequisite: `c91767d7`, the long-menu fix that
+   `visualnovel` is pinned to, is on `master` with its test. It is independent of this plan
+   and can land at any time before this stage. The record's prose written from the
+   consumer's seat; `migration check` green. Acceptance: bump `visualnovel`'s gitlink through
    `migration plan`, write its local plan from the output alone, land it, and load a
    committed `vngen/work/graphs/*.json` written before the change. Anything the record
    failed to say goes back into the record before it closes.
 
 ## Status
 
-- [ ] Plan written
-- [ ] Pressure-tested; findings folded in below
+- [x] Plan written
+- [x] Pressure-tested; findings folded in below
+- [x] Reviewed against `fb9c959a` on 2026-12-23; findings folded in below
+- [ ] Prerequisite for stage 8: the long-menu fix `c91767d7` on `master`
 - [ ] Stage 1: record opened; `Category`; `Access`; base constructor
 - [ ] Stage 2: numeric categories
 - [ ] Stage 3: remaining categories
@@ -525,3 +690,41 @@ A fresh-context review returned seventeen findings. What each changed:
     follow-up plan; `dimension` stays as a plain field so `subtype` can still go.
 17. Count and reader-list corrections, `theme_editor.ts:1185` in stage 3, `allprops.ts`
     absorbed, `datapath-walker.mjs` handled. Fixed throughout.
+
+## Review against the code, 2026-12-23
+
+The plan was three months old and 678 commits behind. A second review checked it against
+`fb9c959a`. What changed:
+
+1. Two saved fields had been added since, `decimalPlacesSet` and `_given`, and assigning
+   category fields directly would have lost both facts. `explicit` now covers a property's
+   fields as well as a widget's, and `Enum` has `given`.
+2. `Vector` had no place for the per-component `descriptions` and `icons` that
+   `VecPropertyBase` keeps. Added.
+3. `PropTypes` is used as data in `property_structs.ts`, `DataPathSetOp.destType` and
+   `uxadapter/terms.ts`. Each has a replacement and a stage.
+4. Stages 2 to 5 name the readers added since, and stage 5 ends with a search.
+5. `USE_BASE_UNDO`'s counterpart on `DataFlags` is called `USE_FULL_UNDO`, and
+   `USE_CUSTOM_PROP_GETTER`'s readers already use `DataFlags`. Corrected.
+6. `visualnovel` is pinned to a fix that is not on `master`. Made a prerequisite of stage 8.
+7. `example/` was deleted. `paint/` and `playwright/host/` replace it, and the stage gates
+   include `uxmodel` and `test:tracked`.
+8. Line references were brought up to date. The site counts in Context (20 bitmask tests, 77
+   other type tests, 38 setter calls) and the consumer counts were not recounted. Stage 5's
+   search is what decides completeness.
+
+## Second pressure test, 2026-12-23
+
+A fresh-context review attacked the revised design. What each finding changed:
+
+1. The `ToolProperty` union did not narrow with `ToolPropertyBase<unknown, string>` in it. The
+   union now holds the built-ins only, and `isBuiltin()` reaches it from the base class.
+2. The STRUCT expressions threw for a class without the category, and the reader would have
+   overwritten the string tag. Both are handled in Serialization, with a byte-for-byte test.
+3. `slideSpeed`, `sliderDisplayExp`, `richTextFormat` and `multiLineIdleTimeout` would have
+   dropped out of saved files. Each has a place.
+4. Copying, direct assignment of `decimalPlaces`, and a slider's own `decimalPlaces` argument
+   all behave differently after this plan. Each is now written down for the record.
+5. `getTempProp` was a fourth use of the type ids as data. It is keyed by class.
+6. `Units` clashed with a barrel export. The category is `UnitSpec`.
+7. Readers that no stage named were added to stages 2 to 5.
