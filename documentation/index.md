@@ -3,6 +3,7 @@
 - [Introduction](#introduction)
 - [Architecture](#architecture)
 - [Widgets](#widgets)
+- [Upgrading](#upgrading)
 
 <!-- regenerate with pnpm markdown-toc -->
 
@@ -37,3 +38,7 @@ Blender, a 3D animation/modeling/visualization app.
 - [Asset gallery](gallery.md)
 - [Dock panels](dock_panels.md)
 - [Node editor](NodeEditor.md)
+
+# Upgrading
+
+- [Migration records](migrations/README.md): what changed for an app that pins an older path.ux

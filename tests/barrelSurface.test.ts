@@ -9,14 +9,16 @@ const ENTRY = join(HERE, "../scripts/pathux.ts");
 const FIXTURE = join(HERE, "fixtures/barrel-surface.json");
 
 interface BarrelSurface {
+  /** 2 since a name with both meanings is listed under both headings. */
+  version: number;
   values: string[];
   types: string[];
 }
 
 /**
- * Every name `pathux.ts` exports, split by whether it survives to runtime. The checker resolves
- * the `export *` chain, so a name added to any module in it lands here without the barrel
- * changing.
+ * Every name `pathux.ts` exports, by what it can mean: a value, a type, or both, as a class is.
+ * The checker resolves the `export *` chain, so a name added to any module in it lands here
+ * without the barrel changing.
  */
 function barrelSurface(): BarrelSurface {
   const program = ts.createProgram([ENTRY], {
@@ -47,10 +49,17 @@ function barrelSurface(): BarrelSurface {
     const target =
       exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
 
-    (target.flags & ts.SymbolFlags.Value ? values : types).push(exported.name);
+    const isValue = (target.flags & ts.SymbolFlags.Value) !== 0;
+    if (isValue) {
+      values.push(exported.name);
+    }
+    // a namespace that holds only types is neither, and it is erased as a type is
+    if (!isValue || target.flags & ts.SymbolFlags.Type) {
+      types.push(exported.name);
+    }
   }
 
-  return { values: values.sort(), types: types.sort() };
+  return { version: 2, values: values.sort(), types: types.sort() };
 }
 
 describe("the pathux barrel", () => {
@@ -64,6 +73,7 @@ describe("the pathux barrel", () => {
 
     const baseline = JSON.parse(readFileSync(FIXTURE, "utf8")) as BarrelSurface;
 
+    expect(surface.version).toBe(baseline.version);
     // Both halves are checked: a type export is erased from the bundle, so a runtime-only
     // check cannot see one arriving through an `export * from "…"` line
     expect(surface.values).toEqual(baseline.values);

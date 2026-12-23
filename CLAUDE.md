@@ -22,6 +22,31 @@ HTML5 UI library with Blender RNA-style data binding.
 - **DO NOT use any pre-existing 'house style' for plans**. Do not read files simply to try
   and match their prose style or structure.
 
+### Migration records
+
+Apps pin path.ux as a submodule, and `documentation/migrations/` tells them what changed between two
+pins. [Its README](documentation/migrations/README.md) has the template.
+
+- A commit that adds a name to the `pathux` barrel adds an entry for it to
+  `documentation/migrations/additions.md`. This needs no record, and any number of plans can do it at
+  once.
+- A plan that makes a structural change to a consumer-visible surface opens a record in
+  `documentation/migrations/` before its first such commit and closes it in its last stage. Closing the
+  record is one of the plan's tracked stages. A change that fits in one commit adds its record already
+  closed. These are structural changes:
+  - a barrel name removed, or one that loses its value or its type meaning;
+  - a file under `scripts/` deleted or renamed, or an export moved to another file;
+  - a `behaviour`, `dom`, `theme` or `struct` change that consumer code can notice.
+- At most one record is open at a time, so two plans that make structural changes land one after the
+  other.
+- The record is written from the consumer's perspective: what the change means to code that uses
+  path.ux, not a summary of the diff.
+- The fresh-context pressure test of a plan reads its record too, and asks whether a missing one is
+  needed.
+- A shim is introduced only when the alternative is an atomic change across repos, and it names the
+  record that removes it.
+- Run `pnpm run lint:check` before committing, not only after.
+
 ## ToDos
 
 - A todos list lives in `todos.md` and is committed to the repo. Check items off

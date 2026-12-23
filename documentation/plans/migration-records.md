@@ -487,6 +487,9 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
    - an addition with an entry, one without, and an entry whose name is gone;
    - a shallow clone, and a submodule that is not initialised.
 
+   This stage also says in `CLAUDE.md` and the records' `README.md` that the lint enforces the
+   entries and the records, which stage 1 leaves out because nothing does yet.
+
    `.github/workflows/claude.yml` checks out with `fetch-depth: 1` and allows
    `pnpm run lint:check`, so this stage sets it to `fetch-depth: 0`, which
    `actions/checkout` applies to the submodule too. Any name added to the barrel between
@@ -517,7 +520,7 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
 - [x] Plan written
 - [x] Pressure-tested; findings folded in below
 - [x] Reviewed against `fb9c959a` on 2026-12-23; findings folded in below
-- [ ] Stage 1: directory, template, rules
+- [x] Stage 1: directory, template, rules (2026-12-23)
 - [ ] Stage 2: `barrel-diff`, `module-diff`, `manifest`, `check`
 - [ ] Stage 3: `plan`
 - [ ] Stage 4: `pre-epoch` record
