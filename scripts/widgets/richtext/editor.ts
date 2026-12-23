@@ -495,7 +495,7 @@ export class RichTextEditor<CTX extends IContextBase = IContextBase, Doc = unkno
     }
 
     this.endRun();
-    // a draft's own change is the freshest thing to reverse, and it is not in the history
+    // an open draft's changes are not in the history, so undo reverses them first
     if (session.undoDraft()) return;
     await session.toolstack.undo(this.richCtx);
     this.endRun();

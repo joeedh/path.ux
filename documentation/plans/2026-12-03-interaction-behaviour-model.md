@@ -38,7 +38,7 @@ Home of the code is open (section 10). Nothing here commits an implementation.
   3. _Engine_: stateful gesture machines (pick, box, lasso, drag, radial) implemented once in code, parameterised by decisions. This is where "consistent across editors" comes from.
   4. _Adapters_: what an app or editor supplies so the engine can act on its data (hit-test, enumerate, read/write selection). Declared as capabilities (4.2.2).
   5. _Trace_: every decision records the rule id, the facts it read and the action taken (section 7).
-- **Interpretation, not code generation.** The model is data the engine reads. A rule that is not in the model cannot run, which is what makes coverage and checks honest.
+- **Interpretation, not code generation.** The engine reads the model when it runs, and nothing is generated from it. A rule that is missing from the model cannot run, so the coverage report and the checks see every rule there is.
 - **Snapshot semantics.** An interaction in progress keeps the model snapshot it started with; a model swap applies to the next interaction (matches the authoring report's requirement).
 - **Escape hatch.** App-specific behaviour is a registered primitive with a declared contract (inputs, effects, cancel behaviour). Opaque callbacks are allowed only as primitives or adapter methods, never inside predicates, and are reported as uncovered.
 

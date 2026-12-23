@@ -302,8 +302,9 @@ export class FormControl<Output = unknown> implements WidgetView {
   }
 
   /**
-   * Keeps the answers as they are before a change. A change to `key` within `DRAFT_RUN_MS` of
-   * the last one to it joins that step; an omit, or a change elsewhere, starts a new one.
+   * Saves the current answers as an undo step before they change. A change to `key` within
+   * `DRAFT_RUN_MS` of the last change to the same key joins the step before it. Every other change
+   * starts a new step, and so does an omit.
    */
   private record(key?: string): void {
     const now = Date.now();
