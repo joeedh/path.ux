@@ -13,6 +13,7 @@
 - [Typed theme lookups](#typed-theme-lookups)
 - [The touch slider record](#the-touch-slider-record)
 - [The checkbox record](#the-checkbox-record)
+- [The textbox record](#the-textbox-record)
 - [The tabs record](#the-tabs-record)
 
 <!-- regenerate with pnpm markdown-toc -->

@@ -52,6 +52,8 @@ Stage status is recorded under each stage as it lands.
 - [Findings](#findings)
 - [Decisions](#decisions)
 
+<!-- regenerate with pnpm markdown-toc -->
+
 <!-- tocstop -->
 
 ## Goals

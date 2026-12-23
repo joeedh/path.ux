@@ -16,6 +16,9 @@
   - [Serialization](#serialization)
   - [Dockable panels](#dockable-panels)
   - [Popups and utilities](#popups-and-utilities)
+    - [Sheet areas](#sheet-areas)
+    - [Closing with Back](#closing-with-back)
+    - [Finding elements](#finding-elements)
   - [Debugging aids](#debugging-aids)
 
 <!-- regenerate with pnpm markdown-toc -->

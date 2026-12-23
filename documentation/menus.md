@@ -28,6 +28,7 @@ imports.
 - [The menu wrangler](#the-menu-wrangler)
 - [Search mode](#search-mode)
 - [A command sheet for a finger](#a-command-sheet-for-a-finger)
+- [A marking menu](#a-marking-menu)
 - [Tooltips](#tooltips)
 - [Theming](#theming)
 - [Which editors a menu offers](#which-editors-a-menu-offers)
