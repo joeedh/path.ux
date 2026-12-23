@@ -9,8 +9,7 @@ record's range starts at the parent of the commit that added its file. It ends a
 its `status` to `closed`. Both are on the line that `git log --first-parent` prints.
 
 History from before this file was added has no records yet. [The plan](../plans/migration-records.md)
-covers that, and it holds the design of the tool that will check the records and find the ones an app
-needs.
+covers that, and it holds the design.
 
 ## When to write one
 
@@ -27,6 +26,21 @@ needs.
 - A change that fits in one commit adds its record already closed. If it has no plan, the record
   leaves out `plan` and is named for the change.
 - At most one record is open at a time.
+- A record keeps its file name, even when its plan is renamed. The range is read from the history of that
+  file name, so a renamed record no longer covers its own changes.
+
+`pnpm run lint:check` enforces the entries, the records for a removed name or file, and the generated
+sections. It checks the working tree as well as the history, so run it before you commit. It cannot see
+an export that moves between two files or any change under the last four surfaces below, so the author has
+to record those unprompted.
+
+## Commands
+
+- `pnpm run lint:migrations` runs the check alone.
+- `node buildtools/migration.mjs barrel-diff <commit>` prints the **Barrel delta** block from that commit to
+  the working tree, and `module-diff <commit>` prints the **Module delta** block. When a record is ready to
+  close, the check names the commit to pass.
+- `node buildtools/migration.mjs manifest` lists every record with its range, and the shims still in place.
 
 ## Surfaces
 
@@ -67,12 +81,12 @@ in one line.
 
 ## Barrel delta
 
-Names added and removed, split into values and types, in a `text` block. Generated, then pasted in
-unedited. Notes go below the block.
+The output of `barrel-diff`, pasted in unedited: the names added and removed, split into values and
+types. Notes go below the block.
 
 ## Module delta
 
-Files under `scripts/` deleted or renamed, in the same form.
+The output of `module-diff`: the files under `scripts/` that were deleted or renamed.
 
 ## What changed
 

@@ -45,7 +45,11 @@ pins. [Its README](documentation/migrations/README.md) has the template.
   needed.
 - A shim is introduced only when the alternative is an atomic change across repos, and it names the
   record that removes it.
-- Run `pnpm run lint:check` before committing, not only after.
+- `pnpm run lint:check` fails on a barrel name or a file under `scripts/` that is gone with no record,
+  and on a new barrel name with no entry. It cannot see an export that moved between two files, or a
+  `behaviour`, `dom`, `theme` or `struct` change, so the author decides those.
+- Run `pnpm run lint:check` before committing, not only after. It checks the working tree, and a removal
+  is easy to undo at that point.
 
 ## ToDos
 
@@ -89,8 +93,9 @@ pnpm run format:check      # prettier --check
 pnpm run lint:eslint       # pnpm exec @pathtx/eslint-dispatcher --fix
 pnpm run lint:eslint:check # pnpm exec @pathtx/eslint-dispatcher
 pnpm run lint:prose        # commentlint prose style linter
-pnpm run lint              # pnpm run lint:eslint && pnpm run lint:prose
-pnpm run lint:check        # pnpm run lint:eslint:check && pnpm run lint:prose
+pnpm run lint:migrations   # checks documentation/migrations/ against the git history
+pnpm run lint              # lint:eslint, lint:prose, then lint:migrations
+pnpm run lint:check        # lint:eslint:check, lint:prose, then lint:migrations
 pnpm run uxmodel           # the UX model checker's gate: build, specs on both projects, unit tests
 pnpm run uxmodel --update  # rewrite stale views, then read the diff
 pnpm run uxmodel --traces  # the rule run over recorded traces, about 17 minutes

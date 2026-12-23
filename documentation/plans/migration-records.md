@@ -111,9 +111,9 @@ them.
 - `tests/fixtures/barrel-surface.json` lists a class under `values` only, so today a class
   that becomes a plain `const`, or an interface that becomes one, does not show as a loss.
   Stage 1 changes the fixture to list a name under both headings when it has both meanings,
-  and marks the new format with `"version": 2`. Between two version 2 fixtures the tool
-  compares meanings. When either side is older it compares names, and reports a value that
-  is gone from `values`.
+  and marks the new format with `"version": 2`. The tool
+  compares meanings. A version 1 fixture says nothing about whether a value is also a type,
+  so the tool does not report a type meaning that only a version 1 side leaves open.
 - A new file under `scripts/` needs neither a record nor an entry. The barrel is what
   announces a new feature.
 
@@ -255,6 +255,10 @@ like a commit message is sent back.
 
 ### The tool: `buildtools/migration.mjs`
 
+The script holds the command line, and the modules beside it in `buildtools/migration/` do the
+work: `history.mjs` reads git, `delta.mjs` builds the two delta blocks, `records.mjs` derives the
+ranges and `check.mjs` holds the rules.
+
 Plain `node`, no dependencies beyond `node:` and `git`. Every subcommand takes
 `--root <dir>` (default: the repo containing the script) so the tests can point it at a
 throwaway repository.
@@ -296,10 +300,9 @@ throwaway repository.
     each `result` to the next `base`, and from the last `result` (or the epoch, when there
     are no records) to `HEAD`. When a record is open, the last gap ends at that record's
     `base` and the open range is exempt. Every barrel name present at any first-parent
-    commit of a gap is still present, as the same kind, at the gap's end, except that a
-    type may have become a value. Every file under `scripts/` that existed at any commit
+    commit of a gap is still present at the gap's end with every meaning it had. Every file under `scripts/` that existed at any commit
     of the gap still exists at its end, in path.ux and in `path-controller`;
-  - every name added in a gap and still in the barrel at `HEAD` has an entry in
+  - every name added in a gap and in the barrel from then until `HEAD` has an entry in
     `additions.md`, and every name in `additions.md` is in the barrel at `HEAD`.
 
   The gap rule makes a record mandatory for a removal, and it is sound at every commit of
@@ -358,6 +361,10 @@ fairmotion's tracked PhoneGap bundles) is what `--exclude` is for.
   so the lint passes. The plan author owns the decision, and the pressure-test reviewer
   for the plan reads the record (or its absence) as part of what they attack. This is
   stated in `CLAUDE.md` rather than hidden.
+- A record renamed after it landed. Its range is read from the history of the file name, so the
+  check reports its changes as uncovered. The `README.md` says to keep the name.
+- A type meaning lost while the fixture is rewritten in the version 1 format and back, which no
+  current code does.
 - A signature change. The fixture holds names only. `emitTypes` (`tsconfigDecl.json`)
   gives signatures, but only for a checked-out tree, so a signature diff means two
   temporary worktrees and two `tsgo` runs. Deferred here; the `ToolProperty` rewrite
@@ -521,7 +528,8 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
 - [x] Pressure-tested; findings folded in below
 - [x] Reviewed against `fb9c959a` on 2026-12-23; findings folded in below
 - [x] Stage 1: directory, template, rules (2026-12-23)
-- [ ] Stage 2: `barrel-diff`, `module-diff`, `manifest`, `check`
+- [x] Stage 2: `barrel-diff`, `module-diff`, `manifest`, `check` (2026-12-23). `pnpm run lint:migrations`
+      runs `check` alone. Over `60a2605c..fb9c959a` the tool gives the result found by hand
 - [ ] Stage 3: `plan`
 - [ ] Stage 4: `pre-epoch` record
 - [ ] Stage 5: acceptance against `webgl-app-framework`
