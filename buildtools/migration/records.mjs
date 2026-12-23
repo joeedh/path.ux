@@ -42,7 +42,7 @@ export function findEpoch(history) {
     "--no-renames",
     "--diff-filter=A",
     "--format=%H",
-    "HEAD",
+    history.points[history.head],
   ];
   const added = lines(git(history.root, [...args, "--", README])).at(-1);
   if (added === undefined) {
@@ -148,7 +148,7 @@ function writtenRange(history, name, front, epoch) {
   return { base, result, problems };
 }
 
-/** Reads every record in the working tree and works out its range. */
+/** Reads every record at the end of the history and works out its range. */
 export function readRecords(history) {
   const epoch = findEpoch(history);
   history.load(epoch);

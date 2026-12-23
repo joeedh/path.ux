@@ -17,7 +17,7 @@ import { PRE_EPOCH, readRecords } from "./records.mjs";
 // the mode git gives a submodule
 const GITLINK = "160000";
 
-/** The names each entry of additions.md lists, and the entries that could not be read. */
+/** The entries of additions.md, every name they list, and the entries that could not be read. */
 export function parseAdditions(text) {
   const items = [];
   let inItem = false;
@@ -32,7 +32,7 @@ export function parseAdditions(text) {
     }
   }
 
-  const names = new Set();
+  const entries = [];
   const unreadable = [];
   for (const item of items) {
     const entry = /^(`[\w$]+`(?:,\s*`[\w$]+`)*)\s+[—–-]+\s+\S/.exec(item);
@@ -40,11 +40,10 @@ export function parseAdditions(text) {
       unreadable.push(item);
       continue;
     }
-    for (const [, name] of entry[1].matchAll(/`([\w$]+)`/g)) {
-      names.add(name);
-    }
+    const names = [...entry[1].matchAll(/`([\w$]+)`/g)].map((match) => match[1]);
+    entries.push({ names, text: item });
   }
-  return { names, unreadable };
+  return { entries, names: new Set(entries.flatMap((e) => e.names)), unreadable };
 }
 
 /** Names that some commit in a gap exports and its last one does not, and names the gap adds. */

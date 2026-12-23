@@ -3,9 +3,25 @@
 These files are for an app that pins path.ux as a submodule. They say what changed between its old pin
 and its new one.
 
-To bring an app forward, find the records whose range overlaps the commits it crosses and read them
-oldest first. Then read the entries in [additions.md](additions.md) for names that are new to it. A
-record's range starts at the parent of the commit that added its file. It ends at the commit that set
+To bring an app forward, fetch path.ux, check out the new commit in the submodule, and run this from the
+root of the app:
+
+```bash
+node <path.ux>/buildtools/migration.mjs plan <old commit> HEAD .
+```
+
+It needs the full history of path.ux and of `scripts/path-controller`, and nothing installed. It prints one
+document with:
+
+- the names and files that changed between the two commits;
+- the entries of [additions.md](additions.md) for names that are new to the app;
+- each record that applies, oldest first, and the files in the app that its searches match. It searches the
+  files git tracks in the app, without path.ux. `--exclude <pathspec>` leaves out more, such as vendored
+  code;
+- any part of the range that no record covers.
+
+A record applies when its range overlaps the commits the app crosses and one of its searches matches. The
+range starts at the parent of the commit that added its file. It ends at the commit that set
 its `status` to `closed`. Both are on the line that `git log --first-parent` prints.
 
 History from before this file was added has no records yet. [The plan](../plans/migration-records.md)

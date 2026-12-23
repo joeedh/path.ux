@@ -74,6 +74,16 @@ export function canonical(dir) {
   return process.platform === "win32" ? real.toLowerCase() : real;
 }
 
+/** The commit that a command-line argument names. */
+export function resolveCommit(root, rev) {
+  const args = ["rev-parse", "--verify", "--quiet", "--end-of-options", rev + "^{commit}"];
+  const sha = tryGit(root, args)?.trim();
+  if (!sha) {
+    throw new MigrationError("path.ux has no commit named " + rev + ". Run git fetch in " + root);
+  }
+  return sha;
+}
+
 /** The answers git gives about the repository that `dir` is in. */
 function describeRepo(dir) {
   const args = [
@@ -105,10 +115,11 @@ function shallowError(dir, fix) {
 
 /**
  * The history the tool reads: the first-parent line of `HEAD`, oldest first, and then the working
- * tree. A point on it is an index into `points`, and each point is a commit or a tree.
+ * tree. A point on it is an index into `points`, and each point is a commit or a tree. When `tip`
+ * is given, the line ends at that commit and the working tree is left out.
  */
 export class History {
-  constructor(root) {
+  constructor(root, tip) {
     this.root = root;
     this.sub = path.join(root, SUBMODULE);
     this.texts = new Map();
@@ -117,12 +128,16 @@ export class History {
     if (repo.shallow) {
       throw shallowError(root, "git fetch --unshallow");
     }
-    this.points = lines(git(root, ["rev-list", "--first-parent", "--reverse", "HEAD"]));
+    const end = resolveCommit(root, tip ?? "HEAD");
+    this.points = lines(git(root, ["rev-list", "--first-parent", "--reverse", end]));
     this.head = this.points.length - 1;
     this.index = new Map(this.points.map((sha, i) => [sha, i]));
 
-    const link = this.gitlink("HEAD") && this.requireSubmodule();
-    this.points.push(this.writeWorkingTree(repo.index, link));
+    const link = this.gitlink(end) && this.requireSubmodule();
+    this.hasWorkingTree = tip === undefined;
+    if (this.hasWorkingTree) {
+      this.points.push(this.writeWorkingTree(repo.index, link));
+    }
     this.last = this.points.length - 1;
   }
 
@@ -170,13 +185,17 @@ export class History {
     }
   }
 
+  isWorkingTree(point) {
+    return this.hasWorkingTree && point === this.last;
+  }
+
   label(point) {
-    return point === this.last ? "the working tree" : short(this.points[point]);
+    return this.isWorkingTree(point) ? "the working tree" : short(this.points[point]);
   }
 
   /** The id a manifest shows for a point, which is null for the working tree. */
   sha(point) {
-    return point === this.last ? null : this.points[point];
+    return this.isWorkingTree(point) ? null : this.points[point];
   }
 
   /** The text of a file at a commit or tree, or undefined when it is not there. */
@@ -236,9 +255,11 @@ export class History {
       const point = this.index.get(block.slice(0, end));
       this.changes.unshift({ point, files: parseRaw(block.slice(end)) });
     }
-    const trees = [this.points[this.head], this.points[this.last]];
-    const files = parseRaw(git(this.root, ["diff", ...flags, ...trees, ...paths]));
-    this.changes.push({ point: this.last, files });
+    if (this.hasWorkingTree) {
+      const trees = [this.points[this.head], this.points[this.last]];
+      const files = parseRaw(git(this.root, ["diff", ...flags, ...trees, ...paths]));
+      this.changes.push({ point: this.last, files });
+    }
   }
 
   /** Every file changed after `from`, up to and including `to`, oldest first. */
@@ -304,15 +325,5 @@ export class History {
       }
     }
     return bumps;
-  }
-
-  /** The commit that a command-line argument names. */
-  resolve(rev) {
-    const args = ["rev-parse", "--verify", "--quiet", "--end-of-options", rev + "^{commit}"];
-    const sha = tryGit(this.root, args)?.trim();
-    if (!sha) {
-      throw new MigrationError("no commit is named " + rev);
-    }
-    return sha;
   }
 }

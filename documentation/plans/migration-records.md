@@ -257,7 +257,7 @@ like a commit message is sent back.
 
 The script holds the command line, and the modules beside it in `buildtools/migration/` do the
 work: `history.mjs` reads git, `delta.mjs` builds the two delta blocks, `records.mjs` derives the
-ranges and `check.mjs` holds the rules.
+ranges, `check.mjs` holds the rules and `plan.mjs` writes the consumer's document.
 
 Plain `node`, no dependencies beyond `node:` and `git`. Every subcommand takes
 `--root <dir>` (default: the repo containing the script) so the tests can point it at a
@@ -327,18 +327,21 @@ throwaway repository.
   - resolves `from` to the nearest commit on `<to>`'s first-parent line that is an
     ancestor of it, by walking `git rev-list --first-parent <to>` (`git merge-base` can
     return the side parent of a merge, which is off the line), and says which commit it chose when that differs
-    from what was given; refuses only when no such commit exists after `7f252764`;
+    from what was given; refuses only when that commit is older than the barrel fixture, which
+    `7f252764` added;
   - lists the records whose range intersects `(from, to]`, in order, treating a record that
     is still open as ending at `<to>`, and names any part
-    of the range before `6d174730`, which no record covers;
-  - prints the barrel and module deltas for `(from, to]` itself, not the records'
+    of the range that no record covers, which is what comes before `pre-epoch` (or before the
+    epoch, until that record exists);
+  - prints the barrel and module deltas between the given `from` and `to`, not the records'
     stored deltas, so a consumer whose pin sits inside a record's range is not told about
     names it already has;
   - prints the entries of `additions.md` whose names are in that barrel delta, so a
     consumer reads about new features only when they are new to it;
   - with a `consumer-dir`, runs each record's `searches` over `git ls-files` there, with
     the path.ux submodule path excluded and any `--exclude <pathspec>` honoured, and
-    prints per record whether it applies and the hit count per file. Each pattern is matched
+    prints per record whether it applies and the number of matching lines per file. A record with
+    no searches is always printed. Each pattern is matched
     one line at a time, so `$` means the end of a line;
   - prints the applicable records' bodies in order, so the output is one document the
     consumer's agent can work from.
@@ -530,7 +533,7 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
 - [x] Stage 1: directory, template, rules (2026-12-23)
 - [x] Stage 2: `barrel-diff`, `module-diff`, `manifest`, `check` (2026-12-23). `pnpm run lint:migrations`
       runs `check` alone. Over `60a2605c..fb9c959a` the tool gives the result found by hand
-- [ ] Stage 3: `plan`
+- [x] Stage 3: `plan` (2026-12-23), tried against `webgl-app-framework` with a stand-in record
 - [ ] Stage 4: `pre-epoch` record
 - [ ] Stage 5: acceptance against `webgl-app-framework`
 - [ ] Stage 6: consumer-side line in `visualnovel`
