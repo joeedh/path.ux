@@ -133,7 +133,9 @@ Deleted:
 - `ui_tabs.ts`, `ui_numsliders.ts` and `ui_colorpicker2.ts` were split into folders, but still export the
   same names. Imports of them need no change.
 - Outside `scripts/`:
-  - `example/` is deleted, and `paint/` is now the example app.
+  - `example/` is deleted, and `paint/` is now the example app. Git leaves untracked files behind, such as
+    `example/node_modules`, so the submodule may show `example/` and `dist/example/` as untracked. Both
+    can be deleted.
   - `package.json` asks for Node 22.18 or later.
 
 ## What changed
@@ -270,11 +272,37 @@ as a release, so the drag was committed.
 
 - A cancel now ends the modal it started. The modal's `on_pointercancel`, `on_touchcancel` or `on_cancel`
   is called. A handler set with none of them is popped, and nothing else happens.
+- `on_touchcancel` is not called for a lost capture. Define `on_cancel` as well to handle one.
 - If the app has to clean up after a cancel, for example to remove an overlay, add `on_cancel` to the
   handler set. Once there is a handler, the modal is not popped for it, so it must call `popModal()` or
   `popModalLight(state)` itself.
 - A `ToolOp` with no handler of its own ends with `modalEnd(true)`, and the toolstack undoes it. An op
   marked `UndoFlags.NO_UNDO` is not undone, so it has to restore what its preview changed.
+- Look for tools whose Escape handler does something before `modalEnd(true)`, such as removing an overlay
+  or closing a step it left open in the app's own undo log. A cancel skips that work unless the tool does
+  it in `on_cancel` too:
+
+  ```ts
+  // OLD
+  on_keydown(e) {
+    if (e.code === "Escape") {
+      this.removeOverlay();
+      this.modalEnd(true);
+    }
+  }
+
+  // NEW
+  on_keydown(e) {
+    if (e.code === "Escape") {
+      this.on_cancel();
+    }
+  }
+  on_cancel() {
+    this.removeOverlay();
+    this.modalEnd(true);
+  }
+  ```
+
 - A `ToolOp` whose `on_pointercancel` calls `on_pointerup` commits the drag. Change it to restore instead:
 
   ```ts
@@ -340,7 +368,7 @@ return true from it. The pointer's later events go to `on_extrapointermove` and 
 ### Tool buttons and refused tools
 
 - A button from `container.tool()` is disabled while the tool's `canRun` refuses, and its tooltip gives
-  the reason. This applies to a tool class that declares its own `canRun`.
+  the reason. This applies to a tool class that declares its own static `canRun`.
 - Each check builds the op, so both `invoke` and `canRun` run often. They must be cheap and change
   nothing.
 - The button checks again after a datapath write, a change to the undo stack or the end of a modal. After
@@ -394,6 +422,8 @@ return true from it. The pointer's later events go to `on_extrapointermove` and 
 
 - `IconButton` and `IconCheck` now draw the border width their theme sets. It used to be ignored, so a
   border may appear in any state whose record sets a `border-style`. Set `"border-width"` to 0 to hide it.
+  The border adds to the size of the button. If only the `depressed` record sets a `border-style`, the
+  button grows when it is pressed or checked, and moves the ones beside it.
 - `mobileTextSizeMultiplier` is gone. Nothing read it.
 - On a phone or tablet, a size key that the theme does not set reads as `undefined`. It used to read as
   `NaN`.

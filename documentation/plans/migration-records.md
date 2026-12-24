@@ -536,7 +536,16 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
 - [x] Stage 3: `plan` (2026-12-23), tried against `webgl-app-framework` with a stand-in record
 - [x] Stage 4: `pre-epoch` record (2026-12-23). A fresh-context agent checked its claims against the code
       at both ends of the range, and the corrections are folded in
-- [ ] Stage 5: acceptance against `webgl-app-framework`
+- [x] Stage 5: acceptance against `webgl-app-framework` (2026-12-23). The bump and its edits are left
+      uncommitted in that repo, since its submodule commit has to be pushed here first. What it found:
+  - The deltas asked for nothing, and the app built and passed its unit tests before any edit.
+  - The record led to four changes: a `catch` on five file dialogs, `on_cancel` in seven modal tools, an
+    undo step for each drag of the app's own direction widget, and two theme values.
+  - The record did not say that a tool which cleans up on Escape has to do the same in `on_cancel`, that
+    `on_touchcancel` misses a lost capture, that the new icon button border changes the button's size,
+    that only a static `canRun` is followed, or that git leaves parts of `example/` behind. It does now.
+  - Many places the searches find need no change. The template now asks the author to say which do.
+  - `plan` with `7f252764` as `from` reports `7f252764..6d174730` as covered by no record.
 - [ ] Stage 6: consumer-side line in `visualnovel`
 
 ## Pressure test

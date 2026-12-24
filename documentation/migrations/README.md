@@ -77,7 +77,8 @@ in one line.
 
 - The `json` block comes first in the file. `status` is `open` or `closed`.
 - `searches` are regular expressions that JavaScript and `git grep -E` read the same way. An app whose
-  files match none of them is not affected.
+  files match none of them is not affected. A search shows where to look, so say in the text which of
+  the places it finds need a change.
 - `until` names the record that removes the shim, or is `unscheduled`.
 - A record holds no commit SHAs. The exceptions are `pre-epoch` and a repair record, which the plan
   describes.
