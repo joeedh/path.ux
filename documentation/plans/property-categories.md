@@ -140,9 +140,8 @@ Colour as a unit dimension is a separate plan that follows this one.
   `userSetData`/`userGetData`.
 - JSX intrinsics do not type these attributes today, so a typed attribute map is a
   follow-up, not part of this plan.
-- `migration-records.md` has not landed. Its stages 1–3 (`README.md` and the authoring
-  rule; `check`; `plan`) must land before this plan's stage 1, which opens a record, and
-  before stage 8, which runs `migration plan`.
+- `migration-records.md` landed on 2026-12-24, so stage 1 can open a record and stage 8 can run
+  `migration plan`.
 - `visualnovel` pins `c91767d7`, a commit that is only on `origin/visualnovel-pin`. It stops
   a long menu from staying on the menu stack after it closes: `pushMenu` ignores a menu
   already on the stack, and `startSearch` clears `closed`. `master` does not have it
@@ -208,18 +207,37 @@ Recorded so the plan carries them without the conversation that produced them.
 abstract class Category<V = unknown> {
   static readonly key: string; // "numeric", "units", …: the member name on the property
   static readonly fields: FieldTable; // name → { type, default, attrs? }
-  static readAttrs(dom: Element): Partial<Record<keyof Fields, unknown>>;
+  // the fields that attributes set; `from` completes one that sets a part of a field
+  static readAttrs(dom: Element, from?: this): Partial<Fields>;
   explicit: Set<string>; // fields set on this instance by an attribute or by code
+  assign(values: Partial<Fields>): this; // sets fields and adds them to `explicit`
+  load(values: Partial<Fields>): this; // sets fields and leaves `explicit` alone
   merge(from: this): void; // takes `from`'s value for every field not in `explicit`
+  copyTo(target: this): void;
   copy(): this;
   ui: object; // presentation hints; shape is per category
 }
+
+class Access extends Category {
+  static readonly key = "access";
+  static readonly fields: FieldsOf<Access> = { readOnly: { type: "bool", default: false } /* … */ };
+  declare readOnly: boolean;
+}
 ```
+
+- A category declares its members with `declare`, and `FieldsOf` makes its table name every one of
+  them with the right type. The accessors are put on the class's prototype when its first instance
+  is made.
+- `ui` is not in the base class yet. Stage 2 adds it with `Numeric`, the first category that has
+  presentation hints.
 
 - `V` is the value-type constraint. `Numeric` is `Category<number | VectorLike>`, `Text`
   is `Category<string>`, `Enum` is `Category<string | number>`.
-- `fields[].attrs` is a reader, `(dom) => Partial<Fields>`, not a name: `range` reads
-  `min` and `max`; most fields read the attribute of the same name. Category
+- `fields[].attrs` is `true` for a field that reads the attribute of its own name, or a reader,
+  `(dom, from) => value | undefined`: `range` reads `min` and `max`. A widget may set `min` alone
+  and take the other end from the property, so `from` is the value the field has without the
+  attributes. A widget calls `merge(prop.numeric)`, then `readAttrs(dom, prop.numeric)`, then
+  `assign`. Category
   _membership_ is not a field, so `integer` is read by the widget, not by a table: a
   widget that declares `integer?: Integer` sets it when the attribute is present or the
   property `has(Integer)`.
@@ -449,8 +467,10 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   with the table's `FLAG`.
 
 - `packFlags()` derives the old bits from `Access` and the `ui` fields; `unpackFlags()`
-  does the reverse. Bits a consumer added above path.ux's (`TPropFlags`) pass through
-  untouched in a `flag` field the consumer's own category reads.
+  does the reverse. Until stage 4 the `flag` accessor does both, through `packAccess` and
+  `unpackAccess` in `props/access.ts`, and the STRUCT script needs no expression for it. Bits a
+  consumer added above path.ux's (`TPropFlags`) pass through untouched in a `flag` field the
+  consumer's own category reads.
 - `toJSON`/`loadJSON` follow the same rule.
 - `TOOLPROP_SCHEMA_VERSION` stays 2. `datapath-walker.mjs` is updated to read through the
   categories, and `gen:paths` output is diffed against a pre-change generation in the
@@ -628,7 +648,7 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 - [x] Pressure-tested; findings folded in below
 - [x] Reviewed against `fb9c959a` on 2026-12-23; findings folded in below
 - [ ] Prerequisite for stage 8: the long-menu fix `c91767d7` on `master`
-- [ ] Stage 1: record opened; `Category`; `Access`; base constructor
+- [x] Stage 1: record opened; `Category`; `Access`; base constructor
 - [ ] Stage 2: numeric categories
 - [ ] Stage 3: remaining categories
 - [ ] Stage 4: `PropFlags`, `subtype` removed

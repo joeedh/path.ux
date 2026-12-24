@@ -1,0 +1,3290 @@
+{
+ "schema": "Object id=1705927899 {\n}\nIDGen id=2026474282 {\ncur : int;\n}\nToolProperty id=1336940151 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\n}\ntoolprop.FloatArrayProperty id=249808902 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nvalue : array(float);\n}\ntoolprop.ArrayBufferProperty id=1327056326 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : arraybuffer(byte);\n}\nStringPropertyBase id=1706069261 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\nStringProperty id=1611894210 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\nReportProperty id=877349651 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\ntoolprop.NumProperty id=854211646 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\ndata : float;\n}\ntoolprop._NumberPropertyBase id=111804153 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\ndata : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\n}\ntoolprop.IntProperty id=321702712 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndata : int;\n}\nFloatPropertyBase id=1671575533 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndata : float;\ndecimalPlacesSet : bool;\n}\nFloatProperty id=937288456 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndata : float;\ndecimalPlacesSet : bool;\n}\ntoolprop.BoolProperty id=1358983078 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : bool;\n}\nEnumKeyPair id=195761936 {\nkey : string;\nval : string;\nkey_is_int : bool;\nval_is_int : bool;\n}\nEnumPropertyBase id=522260501 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\nEnumProperty id=522985513 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\nFlagProperty id=151239239 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\nvec2 id=740246133 {\n0 : double;\n1 : double;\n}\nvec3 id=723468514 {\n0 : double;\n1 : double;\n2 : double;\n}\nvec4 id=639580419 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nquat id=1470834718 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nmat4 id=580447083 {\nmat : array(float);\nisPersp : int;\n}\nVecPropertyBase id=2029613901 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndata : float;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\n}\ntoolprop.Vec2Property id=1810704382 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec2;\n}\ntoolprop.Vec3Property id=1240300335 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec3;\n}\ntoolprop.Vec4Property id=234038164 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec4;\n}\ntoolprop.QuatProperty id=323232763 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : vec4;\n}\ntoolprop.Mat4Property id=1315913475 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : mat4;\n}\ntoolprop.ListProperty id=809466917 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nprop : abstract(ToolProperty);\nvalue : array(abstract(ToolProperty));\n}\ntoolprop.StringSetProperty id=923624962 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nvalue : iter(string);\nvalues : iterkeys(string);\n}\nCurveTypeData id=2044404420 {\ntype : string;\n}\nCurve1DPoint id=825806366 {\nco : vec2;\nrco : vec2;\nsco : vec2;\nstartco : vec2;\neid : int;\nflag : int;\ntangent : int;\n}\ncurve1d.BSplineCurve id=466931103 {\ntype : string;\npoints : array(Curve1DPoint);\nhighlightPoint : int;\ndeg : int;\neidgen : IDGen;\ninterpolating : bool;\n}\nCurve1D id=1341524610 {\ngenerators : array(abstract(CurveTypeData));\n_active : string;\nVERSION : float;\nuiZoom : float;\nxRange : vec2;\nyRange : vec2;\nclipToRange : bool;\n}\ncurve1d.EquationCurve id=1202324187 {\ntype : string;\nequation : string;\n}\ncurve1d.GuassianCurve id=790736682 {\ntype : string;\nheight : float;\noffset : float;\ndeviation : float;\n}\ntoolsys.Refusal id=1515114203 {\nreason : string;\ndescription : optional(string);\n}\ntoolsys.ToolOp id=1819589535 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\ntoolsys.PropKey id=1316178679 {\nkey : string;\nval : abstract(ToolProperty);\n}\nParamKey id=86468569 {\nkey : string;\nval : float;\n}\ncurve1d.SimpleCurveBase id=986025164 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.BounceCurve id=1949461189 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.ElasticCurve id=738396428 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.EaseCurve id=1673922230 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.RandCurve id=1150209169 {\ntype : string;\nparams : array(ParamKey);\n}\nCurve1DProperty id=2080356476 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : Curve1D;\n}\n",
+ "properties": {
+  "BoolProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAQAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 4,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": false
+   },
+   "toJSON": {
+    "type": 4,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": false,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 4,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": false,
+    "step": 0.05
+   }
+  },
+  "BoolProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lBAAAAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAAB",
+   "json": {
+    "apiname": "api_name",
+    "type": 4,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": true
+   },
+   "toJSON": {
+    "type": 4,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": true,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 4,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": true,
+    "step": 0.05
+   }
+  },
+  "IntProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAEAAAAAAQAAAQAAAAAAAAD//////////wQAAABub25lBAAAAG5vbmUCAAAAvKKx27yisVsAAAAAAAAAIEEEAAAAAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwAAAAA=",
+   "json": {
+    "apiname": "undefined",
+    "type": 1,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "none",
+    "displayUnit": "none",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "data": 0
+   },
+   "toJSON": {
+    "type": 1,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": 0,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "radix": 10
+   },
+   "reloaded": {
+    "type": 1,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": 0,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "radix": 10
+   }
+  },
+  "IntProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAQAAAAJmJgABAAAAAAAAAAsAAAAMAAAABQAAAG1ldGVyBAAAAGZvb3QCAAAAAAAAwAAAwEAOAAAAV2hhdCBpdCBpcyBmb3IBAACAQQIAAAAKAAAAU2hvd24gTmFtZQECAAAAAgAAAAAAAMEAAMBBAADgPwAAgD4AACBAAABAQAcAAAA=",
+   "json": {
+    "apiname": "api_name",
+    "type": 1,
+    "flag": 2516482,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "meter",
+    "displayUnit": "foot",
+    "uiRange": [
+     -2,
+     6
+    ],
+    "description": "What it is for",
+    "stepIsRelative": true,
+    "radix": 16,
+    "decimalPlaces": 2,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "range": [
+     -8,
+     24
+    ],
+    "expRate": 1.75,
+    "step": 0.25,
+    "slideSpeed": 2.5,
+    "sliderDisplayExp": 3,
+    "data": 7
+   },
+   "toJSON": {
+    "type": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2516482,
+    "icon": 11,
+    "data": 7,
+    "range": [
+     -8,
+     24
+    ],
+    "uiRange": [
+     -2,
+     6
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "radix": 16
+   },
+   "reloaded": {
+    "type": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2516482,
+    "icon": 11,
+    "data": 7,
+    "range": [
+     -8,
+     24
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "radix": 16
+   }
+  },
+  "FloatProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 32,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "decimalPlaces": 4,
+    "data": 0,
+    "decimalPlacesSet": false
+   },
+   "toJSON": {
+    "type": 32,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": 0,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   },
+   "reloaded": {
+    "type": 32,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": 0,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   }
+  },
+  "FloatProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lIAAAAAJmJgABAAAAAAAAAAsAAAAMAAAABQAAAG1ldGVyBAAAAGZvb3QCAAAAAAAAwAAAwEAOAAAAV2hhdCBpdCBpcyBmb3IBAAAgQQoAAABTaG93biBOYW1lAQIAAAACAAAAAAAAwQAAwEEAAOA/AACAPgAAIEAAAEBAAgAAAAAAQD8B",
+   "json": {
+    "apiname": "api_name",
+    "type": 32,
+    "flag": 2516482,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "meter",
+    "displayUnit": "foot",
+    "uiRange": [
+     -2,
+     6
+    ],
+    "description": "What it is for",
+    "stepIsRelative": true,
+    "radix": 10,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "range": [
+     -8,
+     24
+    ],
+    "expRate": 1.75,
+    "step": 0.25,
+    "slideSpeed": 2.5,
+    "sliderDisplayExp": 3,
+    "decimalPlaces": 2,
+    "data": 0.75,
+    "decimalPlacesSet": true
+   },
+   "toJSON": {
+    "type": 32,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2516482,
+    "icon": 11,
+    "data": 0.75,
+    "range": [
+     -8,
+     24
+    ],
+    "uiRange": [
+     -2,
+     6
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   },
+   "reloaded": {
+    "type": 32,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2516482,
+    "icon": 11,
+    "data": 0.75,
+    "range": [
+     -8,
+     24
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   }
+  },
+  "StringProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAIAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAECAAAAAAAAAAAAAAAAAAAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 2,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": "",
+    "multiLineIdleTimeout": null,
+    "richTextFormat": null
+   },
+   "toJSON": {
+    "type": 2,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": "",
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 2,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": "",
+    "step": 0.05
+   }
+  },
+  "StringProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAgAAAAJCPgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAAJAAAAc29tZSB0ZXh0AQAAAO4CAAABAAAACAAAAG1hcmtkb3du",
+   "json": {
+    "apiname": "api_name",
+    "type": 2,
+    "flag": 4080130,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": "some text",
+    "multiLineIdleTimeout": 750,
+    "richTextFormat": "markdown"
+   },
+   "toJSON": {
+    "type": 2,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 4080130,
+    "icon": 11,
+    "data": "some text",
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 2,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 4080130,
+    "icon": 11,
+    "data": "some text",
+    "step": 0.05
+   }
+  },
+  "ReportProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAQAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAECAAAAAAAAAAAAAAAAAAAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 65536,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": "",
+    "multiLineIdleTimeout": null,
+    "richTextFormat": null
+   },
+   "toJSON": {
+    "type": 65536,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": "",
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 65536,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": "",
+    "step": 0.05
+   }
+  },
+  "ReportProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAAABAAJCPgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAAIAAAAYSByZXBvcnQBAAAA7gIAAAEAAAAIAAAAbWFya2Rvd24=",
+   "json": {
+    "apiname": "api_name",
+    "type": 65536,
+    "flag": 4080130,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": "a report",
+    "multiLineIdleTimeout": 750,
+    "richTextFormat": "markdown"
+   },
+   "toJSON": {
+    "type": 65536,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 4080130,
+    "icon": 11,
+    "data": "a report",
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 65536,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 4080130,
+    "icon": 11,
+    "data": "a report",
+    "step": 0.05
+   }
+  },
+  "EnumProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAgAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAACQAAAHVuZGVmaW5lZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 8,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": "undefined",
+    "data_is_int": false,
+    "_keys": [],
+    "_values": [],
+    "_ui_value_names": [],
+    "_iconmap": [],
+    "_iconmap2": [],
+    "_descriptions": [],
+    "_given": []
+   },
+   "toJSON": {
+    "type": 8,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 8,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   }
+  },
+  "EnumProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lCAAAAEJCJwABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAADAAAAVFdPAAMAAAABAAAAMQMAAABPTkUAAAEAAAAyAwAAAFRXTwAAAQAAADQEAAAARk9VUgAAAwAAAAMAAABPTkUBAAAAMQABAwAAAFRXTwEAAAAyAAEEAAAARk9VUgEAAAA0AAEDAAAAAwAAAE9ORQUAAABGaXJzdAAAAwAAAFRXTwMAAABUd28AAAQAAABGT1VSBAAAAEZvdXIAAAIAAAADAAAAT05FAQAAADMAAQMAAABUV08BAAAANAABAgAAAAMAAABPTkUBAAAANQABAwAAAFRXTwEAAAA2AAEDAAAAAwAAAE9ORQMAAABPbmUAAAMAAABUV08OAAAAVGhlIHNlY29uZCBvbmUAAAQAAABGT1VSBAAAAEZvdXIAAAEAAAADAAAAVFdP",
+   "json": {
+    "apiname": "api_name",
+    "type": 8,
+    "flag": 2572866,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": "TWO",
+    "data_is_int": false,
+    "_keys": [
+     {
+      "key": "1",
+      "val": "ONE",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "2",
+      "val": "TWO",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "4",
+      "val": "FOUR",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_values": [
+     {
+      "key": "ONE",
+      "val": "1",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "TWO",
+      "val": "2",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "FOUR",
+      "val": "4",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_ui_value_names": [
+     {
+      "key": "ONE",
+      "val": "First",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "TWO",
+      "val": "Two",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "FOUR",
+      "val": "Four",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_iconmap": [
+     {
+      "key": "ONE",
+      "val": "3",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "TWO",
+      "val": "4",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_iconmap2": [
+     {
+      "key": "ONE",
+      "val": "5",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "TWO",
+      "val": "6",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_descriptions": [
+     {
+      "key": "ONE",
+      "val": "One",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "TWO",
+      "val": "The second one",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "FOUR",
+      "val": "Four",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_given": [
+     "TWO"
+    ]
+   },
+   "toJSON": {
+    "type": 8,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2572866,
+    "icon": 11,
+    "data": "TWO",
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 8,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2572866,
+    "icon": 11,
+    "data": "TWO",
+    "step": 0.05
+   }
+  },
+  "FlagProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZBAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAACQAAAHVuZGVmaW5lZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 16,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": "undefined",
+    "data_is_int": false,
+    "_keys": [],
+    "_values": [],
+    "_ui_value_names": [],
+    "_iconmap": [],
+    "_iconmap2": [],
+    "_descriptions": [],
+    "_given": []
+   },
+   "toJSON": {
+    "type": 16,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 16,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   }
+  },
+  "FlagProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lEAAAAEJCJwABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAABAAAANQEDAAAAAQAAADEDAAAAT05FAAABAAAAMgMAAABUV08AAAEAAAA0BAAAAEZPVVIAAAMAAAADAAAAT05FAQAAADEAAQMAAABUV08BAAAAMgABBAAAAEZPVVIBAAAANAABAwAAAAMAAABPTkUFAAAARmlyc3QAAAMAAABUV08DAAAAVHdvAAAEAAAARk9VUgQAAABGb3VyAAACAAAAAwAAAE9ORQEAAAAzAAEDAAAAVFdPAQAAADQAAQIAAAADAAAAT05FAQAAADUAAQMAAABUV08BAAAANgABAwAAAAMAAABPTkUDAAAAT25lAAADAAAAVFdPDgAAAFRoZSBzZWNvbmQgb25lAAAEAAAARk9VUgQAAABGb3VyAAABAAAAAwAAAFRXTw==",
+   "json": {
+    "apiname": "api_name",
+    "type": 16,
+    "flag": 2572866,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": "5",
+    "data_is_int": true,
+    "_keys": [
+     {
+      "key": "1",
+      "val": "ONE",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "2",
+      "val": "TWO",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "4",
+      "val": "FOUR",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_values": [
+     {
+      "key": "ONE",
+      "val": "1",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "TWO",
+      "val": "2",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "FOUR",
+      "val": "4",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_ui_value_names": [
+     {
+      "key": "ONE",
+      "val": "First",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "TWO",
+      "val": "Two",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "FOUR",
+      "val": "Four",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_iconmap": [
+     {
+      "key": "ONE",
+      "val": "3",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "TWO",
+      "val": "4",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_iconmap2": [
+     {
+      "key": "ONE",
+      "val": "5",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "TWO",
+      "val": "6",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_descriptions": [
+     {
+      "key": "ONE",
+      "val": "One",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "TWO",
+      "val": "The second one",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "FOUR",
+      "val": "Four",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_given": [
+     "TWO"
+    ]
+   },
+   "toJSON": {
+    "type": 16,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2572866,
+    "icon": 11,
+    "data": 5,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 16,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2572866,
+    "icon": 11,
+    "data": 5,
+    "step": 0.05
+   }
+  },
+  "Vec2Property, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZEAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 64,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false,
+    "hasUniformSlider": false,
+    "descriptions": [],
+    "iconmap": [],
+    "data": {
+     "0": 0,
+     "1": 0
+    }
+   },
+   "toJSON": {
+    "type": 64,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0
+    ],
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   },
+   "reloaded": {
+    "type": 64,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0
+    ],
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   }
+  },
+  "Vec2Property, changed": {
+   "binary": "CAAAAGFwaV9uYW1lQAAAAAJqJgABAAAAAQAAAAsAAAAMAAAABQAAAG1ldGVyBAAAAGZvb3QCAAAAAAAAwAAAwEAOAAAAV2hhdCBpdCBpcyBmb3IBAAAgQQoAAABTaG93biBOYW1lAQIAAAACAAAAAAAAwQAAwEEAAOA/AACAPgAAIEAAAEBAAgAAAAEBAgAAAAEAAAAwBgAAAEFjcm9zcwAAAQAAADECAAAAVXAAAAAAAAAAAAAAAADwPwAAAAAAAABA",
+   "json": {
+    "apiname": "api_name",
+    "type": 64,
+    "flag": 2517506,
+    "subtype": 1,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "meter",
+    "displayUnit": "foot",
+    "uiRange": [
+     -2,
+     6
+    ],
+    "description": "What it is for",
+    "stepIsRelative": true,
+    "radix": 10,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "range": [
+     -8,
+     24
+    ],
+    "expRate": 1.75,
+    "step": 0.25,
+    "slideSpeed": 2.5,
+    "sliderDisplayExp": 3,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true,
+    "hasUniformSlider": true,
+    "descriptions": [
+     {
+      "key": "0",
+      "val": "Across",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "1",
+      "val": "Up",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "iconmap": [],
+    "data": {
+     "0": 1,
+     "1": 2
+    }
+   },
+   "toJSON": {
+    "type": 64,
+    "subtype": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2517506,
+    "icon": 11,
+    "data": [
+     1,
+     2
+    ],
+    "range": [
+     -8,
+     24
+    ],
+    "uiRange": [
+     -2,
+     6
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   },
+   "reloaded": {
+    "type": 64,
+    "subtype": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2517506,
+    "icon": 11,
+    "data": [
+     1,
+     2
+    ],
+    "range": [
+     -8,
+     24
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   }
+  },
+  "Vec3Property, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZIAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 128,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false,
+    "hasUniformSlider": false,
+    "descriptions": [],
+    "iconmap": [],
+    "data": {
+     "0": 0,
+     "1": 0,
+     "2": 0
+    }
+   },
+   "toJSON": {
+    "type": 128,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0,
+     0
+    ],
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   },
+   "reloaded": {
+    "type": 128,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0,
+     0
+    ],
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   }
+  },
+  "Vec3Property, changed": {
+   "binary": "CAAAAGFwaV9uYW1lgAAAAAJqJgABAAAAAQAAAAsAAAAMAAAABQAAAG1ldGVyBAAAAGZvb3QCAAAAAAAAwAAAwEAOAAAAV2hhdCBpdCBpcyBmb3IBAAAgQQoAAABTaG93biBOYW1lAQIAAAACAAAAAAAAwQAAwEEAAOA/AACAPgAAIEAAAEBAAgAAAAEBAgAAAAEAAAAwBgAAAEFjcm9zcwAAAQAAADECAAAAVXAAAAAAAAAAAAAAAADwPwAAAAAAAABAAAAAAAAACEA=",
+   "json": {
+    "apiname": "api_name",
+    "type": 128,
+    "flag": 2517506,
+    "subtype": 1,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "meter",
+    "displayUnit": "foot",
+    "uiRange": [
+     -2,
+     6
+    ],
+    "description": "What it is for",
+    "stepIsRelative": true,
+    "radix": 10,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "range": [
+     -8,
+     24
+    ],
+    "expRate": 1.75,
+    "step": 0.25,
+    "slideSpeed": 2.5,
+    "sliderDisplayExp": 3,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true,
+    "hasUniformSlider": true,
+    "descriptions": [
+     {
+      "key": "0",
+      "val": "Across",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "1",
+      "val": "Up",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "iconmap": [],
+    "data": {
+     "0": 1,
+     "1": 2,
+     "2": 3
+    }
+   },
+   "toJSON": {
+    "type": 128,
+    "subtype": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2517506,
+    "icon": 11,
+    "data": [
+     1,
+     2,
+     3
+    ],
+    "range": [
+     -8,
+     24
+    ],
+    "uiRange": [
+     -2,
+     6
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   },
+   "reloaded": {
+    "type": 128,
+    "subtype": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2517506,
+    "icon": 11,
+    "data": [
+     1,
+     2,
+     3
+    ],
+    "range": [
+     -8,
+     24
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   }
+  },
+  "Vec4Property, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAABAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+   "json": {
+    "apiname": "undefined",
+    "type": 256,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false,
+    "hasUniformSlider": false,
+    "descriptions": [],
+    "iconmap": [],
+    "data": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0
+    }
+   },
+   "toJSON": {
+    "type": 256,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   },
+   "reloaded": {
+    "type": 256,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "step": 0.1,
+    "expRate": 1.33,
+    "decimalPlaces": 4,
+    "decimalPlacesSet": false
+   }
+  },
+  "Vec4Property, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAAEAAAJqJgABAAAAAQAAAAsAAAAMAAAABQAAAG1ldGVyBAAAAGZvb3QCAAAAAAAAwAAAwEAOAAAAV2hhdCBpdCBpcyBmb3IBAAAgQQoAAABTaG93biBOYW1lAQIAAAACAAAAAAAAwQAAwEEAAOA/AACAPgAAIEAAAEBAAgAAAAEBAgAAAAEAAAAwBgAAAEFjcm9zcwAAAQAAADECAAAAVXAAAAAAAAAAAAAAAADwPwAAAAAAAABAAAAAAAAACEAAAAAAAAAQQA==",
+   "json": {
+    "apiname": "api_name",
+    "type": 256,
+    "flag": 2517506,
+    "subtype": 1,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "meter",
+    "displayUnit": "foot",
+    "uiRange": [
+     -2,
+     6
+    ],
+    "description": "What it is for",
+    "stepIsRelative": true,
+    "radix": 10,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "range": [
+     -8,
+     24
+    ],
+    "expRate": 1.75,
+    "step": 0.25,
+    "slideSpeed": 2.5,
+    "sliderDisplayExp": 3,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true,
+    "hasUniformSlider": true,
+    "descriptions": [
+     {
+      "key": "0",
+      "val": "Across",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "1",
+      "val": "Up",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "iconmap": [],
+    "data": {
+     "0": 1,
+     "1": 2,
+     "2": 3,
+     "3": 4
+    }
+   },
+   "toJSON": {
+    "type": 256,
+    "subtype": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2517506,
+    "icon": 11,
+    "data": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "range": [
+     -8,
+     24
+    ],
+    "uiRange": [
+     -2,
+     6
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   },
+   "reloaded": {
+    "type": 256,
+    "subtype": 1,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2517506,
+    "icon": 11,
+    "data": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "range": [
+     -8,
+     24
+    ],
+    "step": 0.25,
+    "expRate": 1.75,
+    "decimalPlaces": 2,
+    "decimalPlacesSet": true
+   }
+  },
+  "QuatProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAAEAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+   "json": {
+    "apiname": "undefined",
+    "type": 1024,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0
+    }
+   },
+   "toJSON": {
+    "type": 1024,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 1024,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "step": 0.05
+   }
+  },
+  "QuatProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAAQAAAJGJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAAACAvwAAgD8CAAAAAAAAvwAAAD8OAAAAV2hhdCBpdCBpcyBmb3IBAACAPgAA4D8AACBBAgAAAAoAAABTaG93biBOYW1lAQIAAAAAAAAAAADgPwAAAAAAAOA/AAAAAAAA4D8AAAAAAADgPw==",
+   "json": {
+    "apiname": "api_name",
+    "type": 1024,
+    "flag": 2508290,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -1,
+     1
+    ],
+    "uiRange": [
+     -0.5,
+     0.5
+    ],
+    "description": "What it is for",
+    "stepIsRelative": true,
+    "step": 0.25,
+    "expRate": 1.75,
+    "radix": 10,
+    "decimalPlaces": 2,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": {
+     "0": 0.5,
+     "1": 0.5,
+     "2": 0.5,
+     "3": 0.5
+    }
+   },
+   "toJSON": {
+    "type": 1024,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2508290,
+    "icon": 11,
+    "data": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "range": [
+     -1,
+     1
+    ],
+    "uiRange": [
+     -0.5,
+     0.5
+    ],
+    "step": 0.25
+   },
+   "reloaded": {
+    "type": 1024,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2508290,
+    "icon": 11,
+    "data": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "step": 0.05
+   }
+  },
+  "Mat4Property, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAACAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAEAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 512,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": {
+     "mat": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+     ],
+     "isPersp": false
+    }
+   },
+   "toJSON": {
+    "type": 512,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": {
+     "isPersp": false,
+     "items": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 512,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": {
+     "isPersp": false,
+     "items": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "step": 0.05
+   }
+  },
+  "Mat4Property, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAAIAAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAAQAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAAEAAAEBAAACAPwAAAAA=",
+   "json": {
+    "apiname": "api_name",
+    "type": 512,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": {
+     "mat": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      2,
+      3,
+      1
+     ],
+     "isPersp": false
+    }
+   },
+   "toJSON": {
+    "type": 512,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": {
+     "isPersp": false,
+     "items": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      2,
+      3,
+      1
+     ]
+    },
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 512,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": {
+     "isPersp": false,
+     "items": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      2,
+      3,
+      1
+     ]
+    },
+    "step": 0.05
+   }
+  },
+  "FloatArrayProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZACAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAAAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 32768,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "value": []
+   },
+   "toJSON": {
+    "type": 32768,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 32768,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   }
+  },
+  "FloatArrayProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAIAAAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAADAAAAAACAPwAAIEAAAEDA",
+   "json": {
+    "apiname": "api_name",
+    "type": 32768,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "value": [
+     1,
+     2.5,
+     -3
+    ]
+   },
+   "toJSON": {
+    "type": 32768,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 32768,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "step": 0.05
+   }
+  },
+  "ArrayBufferProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAgAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAAAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 131072,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": []
+   },
+   "toJSON": {
+    "type": 131072,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": {},
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 131072,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": {},
+    "step": 0.05
+   }
+  },
+  "ArrayBufferProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAAACAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAADAAAAAQL6",
+   "json": {
+    "apiname": "api_name",
+    "type": 131072,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": [
+     1,
+     2,
+     250
+    ]
+   },
+   "toJSON": {
+    "type": 131072,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": {},
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 131072,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": {},
+    "step": 0.05
+   }
+  },
+  "ListProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAAQAAAAAAAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAAAAgAAAAIAAAC8orHbvKKxW3E9qj/NzMw9AACAPwAAgD8AAAAAAAAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 4096,
+    "flag": 0,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "prop": {
+     "apiname": "undefined",
+     "type": 1,
+     "flag": 256,
+     "subtype": 0,
+     "icon": -1,
+     "icon2": -1,
+     "baseUnit": "none",
+     "displayUnit": "none",
+     "uiRange": [
+      -100000000000000000,
+      100000000000000000
+     ],
+     "description": "",
+     "stepIsRelative": false,
+     "radix": 10,
+     "decimalPlaces": 4,
+     "uiname": "",
+     "wasSet": false,
+     "schemaVersion": 2,
+     "range": [
+      -100000000000000000,
+      100000000000000000
+     ],
+     "expRate": 1.33,
+     "step": 0.1,
+     "slideSpeed": 1,
+     "sliderDisplayExp": 1,
+     "data": 0,
+     "_structName": "toolprop.IntProperty"
+    },
+    "value": []
+   },
+   "toJSON": {
+    "type": 4096,
+    "uiname": "",
+    "description": "",
+    "flag": 0,
+    "icon": -1,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 4096,
+    "uiname": "",
+    "description": "",
+    "flag": 0,
+    "icon": -1,
+    "step": 0.05
+   }
+  },
+  "ListProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lABAAAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAA4yywTCQAAAHVuZGVmaW5lZAEAAAAAAQAAAQAAAAAAAAD//////////wQAAABub25lBAAAAG5vbmUCAAAAvKKx27yisVsAAAAAAAAAIEEEAAAAAAAAAAACAAAAAgAAAAAAAMEAAMBBcT2qP83MzD0AAIA/AACAPwEAAAACAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAABAgAAAAIAAAAAAADBAADAQXE9qj/NzMw9AACAPwAAgD8CAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAABAgAAAAIAAAAAAADBAADAQXE9qj/NzMw9AACAPwAAgD8DAAAA",
+   "json": {
+    "apiname": "api_name",
+    "type": 4096,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "prop": {
+     "apiname": "undefined",
+     "type": 1,
+     "flag": 256,
+     "subtype": 0,
+     "icon": -1,
+     "icon2": -1,
+     "baseUnit": "none",
+     "displayUnit": "none",
+     "uiRange": [
+      -100000000000000000,
+      100000000000000000
+     ],
+     "description": "",
+     "stepIsRelative": false,
+     "radix": 10,
+     "decimalPlaces": 4,
+     "uiname": "",
+     "wasSet": false,
+     "schemaVersion": 2,
+     "range": [
+      -8,
+      24
+     ],
+     "expRate": 1.33,
+     "step": 0.1,
+     "slideSpeed": 1,
+     "sliderDisplayExp": 1,
+     "data": 1,
+     "_structName": "toolprop.IntProperty"
+    },
+    "value": [
+     {
+      "apiname": "undefined",
+      "type": 1,
+      "flag": 256,
+      "subtype": 0,
+      "icon": -1,
+      "icon2": -1,
+      "baseUnit": "none",
+      "displayUnit": "none",
+      "uiRange": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "description": "",
+      "stepIsRelative": false,
+      "radix": 10,
+      "decimalPlaces": 4,
+      "uiname": "",
+      "wasSet": true,
+      "schemaVersion": 2,
+      "range": [
+       -8,
+       24
+      ],
+      "expRate": 1.33,
+      "step": 0.1,
+      "slideSpeed": 1,
+      "sliderDisplayExp": 1,
+      "data": 2,
+      "_structName": "toolprop.IntProperty"
+     },
+     {
+      "apiname": "undefined",
+      "type": 1,
+      "flag": 256,
+      "subtype": 0,
+      "icon": -1,
+      "icon2": -1,
+      "baseUnit": "none",
+      "displayUnit": "none",
+      "uiRange": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "description": "",
+      "stepIsRelative": false,
+      "radix": 10,
+      "decimalPlaces": 4,
+      "uiname": "",
+      "wasSet": true,
+      "schemaVersion": 2,
+      "range": [
+       -8,
+       24
+      ],
+      "expRate": 1.33,
+      "step": 0.1,
+      "slideSpeed": 1,
+      "sliderDisplayExp": 1,
+      "data": 3,
+      "_structName": "toolprop.IntProperty"
+     }
+    ]
+   },
+   "toJSON": {
+    "type": 4096,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 4096,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "step": 0.05
+   }
+  },
+  "StringSetProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZAAgAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAAAAAAAAAAA=",
+   "json": {
+    "apiname": "undefined",
+    "type": 8192,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "value": [],
+    "values": []
+   },
+   "toJSON": {
+    "type": 8192,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 8192,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "step": 0.05
+   }
+  },
+  "StringSetProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lACAAAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAACAAAAAQAAAGEBAAAAYwMAAAABAAAAYQEAAABiAQAAAGM=",
+   "json": {
+    "apiname": "api_name",
+    "type": 8192,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "value": [
+     "a",
+     "c"
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ]
+   },
+   "toJSON": {
+    "type": 8192,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 8192,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "step": 0.05
+   }
+  },
+  "Curve1DProperty, fresh": {
+   "binary": "CQAAAHVuZGVmaW5lZABAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAABwAAAJ/N1BsMAAAAQlNwbGluZUN1cnZlAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAADwPwAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/AAAAAAAA8D8AAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAABAAAA/////wYAAAADAAAAANsCqkcNAAAARXF1YXRpb25DdXJ2ZQEAAAB4Kq8hLw0AAABHdWFzc2lhbkN1cnZlAACAPwAAgD+amZk+xWoydAsAAABCb3VuY2VDdXJ2ZQUAAAAFAAAAZGVjYXkAAIA/BQAAAHNjYWxlAACAPwQAAABmcmVxAACAPwUAAABwaGFzZQAAAAAGAAAAb2Zmc2V0AAAAAAwJAywMAAAARWxhc3RpY0N1cnZlAwAAAAQAAABtb2RlAAAAAAkAAABhbXBsaXR1ZGUAAIA/BgAAAHBlcmlvZAAAgD+2BsZjCQAAAEVhc2VDdXJ2ZQMAAAAHAAAAbW9kZV9pbgAAgD8IAAAAbW9kZV9vdXQAAIA/CQAAAGFtcGxpdHVkZQAAgD+RzI5ECQAAAFJhbmRDdXJ2ZQMAAAAJAAAAYW1wbGl0dWRlAACAPwUAAABkZWNheQAAgD8HAAAAaW5fbW9kZQAAgD8MAAAAQlNwbGluZUN1cnZlzcyMPwAAgD8AAAAAAAAAAAAAAAAAAPA/AAAAAAAAAAAAAAAAAADwPwA=",
+   "json": {
+    "apiname": "undefined",
+    "type": 16384,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": {
+     "generators": [
+      {
+       "type": "BSplineCurve",
+       "points": [
+        {
+         "co": {
+          "0": 0,
+          "1": 0
+         },
+         "rco": {
+          "0": 0,
+          "1": 0
+         },
+         "sco": {
+          "0": 0,
+          "1": 0
+         },
+         "startco": {
+          "0": 0,
+          "1": 0
+         },
+         "eid": 1,
+         "flag": 0,
+         "tangent": 1
+        },
+        {
+         "co": {
+          "0": 1,
+          "1": 1
+         },
+         "rco": {
+          "0": 1,
+          "1": 1
+         },
+         "sco": {
+          "0": 1,
+          "1": 1
+         },
+         "startco": {
+          "0": 0,
+          "1": 0
+         },
+         "eid": 2,
+         "flag": 0,
+         "tangent": 1
+        }
+       ],
+       "highlightPoint": -1,
+       "deg": 6,
+       "eidgen": {
+        "cur": 3
+       },
+       "interpolating": false,
+       "_structName": "curve1d.BSplineCurve"
+      },
+      {
+       "type": "EquationCurve",
+       "equation": "x",
+       "_structName": "curve1d.EquationCurve"
+      },
+      {
+       "type": "GuassianCurve",
+       "height": 1,
+       "offset": 1,
+       "deviation": 0.3,
+       "_structName": "curve1d.GuassianCurve"
+      },
+      {
+       "type": "BounceCurve",
+       "params": [
+        {
+         "key": "decay",
+         "val": 1
+        },
+        {
+         "key": "scale",
+         "val": 1
+        },
+        {
+         "key": "freq",
+         "val": 1
+        },
+        {
+         "key": "phase",
+         "val": 0
+        },
+        {
+         "key": "offset",
+         "val": 0
+        }
+       ],
+       "_structName": "curve1d.BounceCurve"
+      },
+      {
+       "type": "ElasticCurve",
+       "params": [
+        {
+         "key": "mode",
+         "val": 0
+        },
+        {
+         "key": "amplitude",
+         "val": 1
+        },
+        {
+         "key": "period",
+         "val": 1
+        }
+       ],
+       "_structName": "curve1d.ElasticCurve"
+      },
+      {
+       "type": "EaseCurve",
+       "params": [
+        {
+         "key": "mode_in",
+         "val": 1
+        },
+        {
+         "key": "mode_out",
+         "val": 1
+        },
+        {
+         "key": "amplitude",
+         "val": 1
+        }
+       ],
+       "_structName": "curve1d.EaseCurve"
+      },
+      {
+       "type": "RandCurve",
+       "params": [
+        {
+         "key": "amplitude",
+         "val": 1
+        },
+        {
+         "key": "decay",
+         "val": 1
+        },
+        {
+         "key": "in_mode",
+         "val": 1
+        }
+       ],
+       "_structName": "curve1d.RandCurve"
+      }
+     ],
+     "_active": "BSplineCurve",
+     "VERSION": 1.1,
+     "uiZoom": 1,
+     "xRange": {
+      "0": 0,
+      "1": 1
+     },
+     "yRange": {
+      "0": 0,
+      "1": 1
+     },
+     "clipToRange": false
+    }
+   },
+   "toJSON": {
+    "type": 16384,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": {
+     "generators": [
+      {
+       "type": "BounceCurve",
+       "params": {
+        "decay": 1,
+        "scale": 1,
+        "freq": 1,
+        "phase": 0,
+        "offset": 0
+       }
+      },
+      {
+       "type": "BSplineCurve",
+       "points": [
+        {
+         "co": [
+          0,
+          0
+         ],
+         "eid": 1,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          0,
+          0
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        },
+        {
+         "co": [
+          1,
+          1
+         ],
+         "eid": 2,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          1,
+          1
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        }
+       ],
+       "deg": 6,
+       "interpolating": false,
+       "eidgen": {
+        "cur": 3
+       }
+      },
+      {
+       "type": "EaseCurve",
+       "params": {
+        "mode_in": 1,
+        "mode_out": 1,
+        "amplitude": 1
+       }
+      },
+      {
+       "type": "ElasticCurve",
+       "params": {
+        "mode": 0,
+        "amplitude": 1,
+        "period": 1
+       }
+      },
+      {
+       "type": "EquationCurve",
+       "equation": "x"
+      },
+      {
+       "type": "GuassianCurve",
+       "height": 1,
+       "offset": 1,
+       "deviation": 0.3
+      },
+      {
+       "type": "RandCurve",
+       "params": {
+        "amplitude": 1,
+        "decay": 1,
+        "in_mode": 1
+       }
+      }
+     ],
+     "uiZoom": 1,
+     "VERSION": 1.1,
+     "active_generator": "BSplineCurve",
+     "xRange": [
+      0,
+      1
+     ],
+     "yRange": [
+      0,
+      1
+     ],
+     "clipToRange": false
+    },
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 16384,
+    "uiname": "",
+    "description": "",
+    "flag": 256,
+    "icon": -1,
+    "data": {
+     "generators": [
+      {
+       "type": "BounceCurve",
+       "params": {
+        "decay": 1,
+        "scale": 1,
+        "freq": 1,
+        "phase": 0,
+        "offset": 0
+       }
+      },
+      {
+       "type": "BSplineCurve",
+       "points": [
+        {
+         "co": [
+          0,
+          0
+         ],
+         "eid": 1,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          0,
+          0
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        },
+        {
+         "co": [
+          1,
+          1
+         ],
+         "eid": 2,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          1,
+          1
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        }
+       ],
+       "deg": 6,
+       "interpolating": false,
+       "eidgen": {
+        "cur": 3
+       }
+      },
+      {
+       "type": "EaseCurve",
+       "params": {
+        "mode_in": 1,
+        "mode_out": 1,
+        "amplitude": 1
+       }
+      },
+      {
+       "type": "ElasticCurve",
+       "params": {
+        "mode": 0,
+        "amplitude": 1,
+        "period": 1
+       }
+      },
+      {
+       "type": "EquationCurve",
+       "equation": "x"
+      },
+      {
+       "type": "GuassianCurve",
+       "height": 1,
+       "offset": 1,
+       "deviation": 0.3
+      },
+      {
+       "type": "RandCurve",
+       "params": {
+        "amplitude": 1,
+        "decay": 1,
+        "in_mode": 1
+       }
+      }
+     ],
+     "uiZoom": 1,
+     "VERSION": 1.1,
+     "active_generator": "BSplineCurve",
+     "xRange": [
+      0,
+      1
+     ],
+     "yRange": [
+      0,
+      1
+     ],
+     "clipToRange": false
+    },
+    "step": 0.05
+   }
+  },
+  "Curve1DProperty, changed": {
+   "binary": "CAAAAGFwaV9uYW1lAEAAAAJCJgABAAAAAAAAAAsAAAAMAAAACQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsCAAAAvKKx27yisVsOAAAAV2hhdCBpdCBpcyBmb3IAzcxMPXE9qj8AACBBBAAAAAoAAABTaG93biBOYW1lAQIAAAAHAAAAn83UGwwAAABCU3BsaW5lQ3VydmUCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAEAAAD/////BgAAAAMAAAAA2wKqRw0AAABFcXVhdGlvbkN1cnZlAQAAAHgqryEvDQAAAEd1YXNzaWFuQ3VydmUAAIA/AACAP5qZmT7FajJ0CwAAAEJvdW5jZUN1cnZlBQAAAAUAAABkZWNheQAAgD8FAAAAc2NhbGUAAIA/BAAAAGZyZXEAAIA/BQAAAHBoYXNlAAAAAAYAAABvZmZzZXQAAAAADAkDLAwAAABFbGFzdGljQ3VydmUDAAAABAAAAG1vZGUAAAAACQAAAGFtcGxpdHVkZQAAgD8GAAAAcGVyaW9kAACAP7YGxmMJAAAARWFzZUN1cnZlAwAAAAcAAABtb2RlX2luAACAPwgAAABtb2RlX291dAAAgD8JAAAAYW1wbGl0dWRlAACAP5HMjkQJAAAAUmFuZEN1cnZlAwAAAAkAAABhbXBsaXR1ZGUAAIA/BQAAAGRlY2F5AACAPwcAAABpbl9tb2RlAACAPw0AAABFcXVhdGlvbkN1cnZlzcyMPwAAgD8AAAAAAAAAAAAAAAAAAPA/AAAAAAAAAAAAAAAAAADwPwA=",
+   "json": {
+    "apiname": "api_name",
+    "type": 16384,
+    "flag": 2507266,
+    "subtype": 0,
+    "icon": 11,
+    "icon2": 12,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "What it is for",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Shown Name",
+    "wasSet": true,
+    "schemaVersion": 2,
+    "data": {
+     "generators": [
+      {
+       "type": "BSplineCurve",
+       "points": [
+        {
+         "co": {
+          "0": 0,
+          "1": 0
+         },
+         "rco": {
+          "0": 0,
+          "1": 0
+         },
+         "sco": {
+          "0": 0,
+          "1": 0
+         },
+         "startco": {
+          "0": 0,
+          "1": 0
+         },
+         "eid": 1,
+         "flag": 0,
+         "tangent": 1
+        },
+        {
+         "co": {
+          "0": 1,
+          "1": 1
+         },
+         "rco": {
+          "0": 1,
+          "1": 1
+         },
+         "sco": {
+          "0": 1,
+          "1": 1
+         },
+         "startco": {
+          "0": 0,
+          "1": 0
+         },
+         "eid": 2,
+         "flag": 0,
+         "tangent": 1
+        }
+       ],
+       "highlightPoint": -1,
+       "deg": 6,
+       "eidgen": {
+        "cur": 3
+       },
+       "interpolating": false,
+       "_structName": "curve1d.BSplineCurve"
+      },
+      {
+       "type": "EquationCurve",
+       "equation": "x",
+       "_structName": "curve1d.EquationCurve"
+      },
+      {
+       "type": "GuassianCurve",
+       "height": 1,
+       "offset": 1,
+       "deviation": 0.3,
+       "_structName": "curve1d.GuassianCurve"
+      },
+      {
+       "type": "BounceCurve",
+       "params": [
+        {
+         "key": "decay",
+         "val": 1
+        },
+        {
+         "key": "scale",
+         "val": 1
+        },
+        {
+         "key": "freq",
+         "val": 1
+        },
+        {
+         "key": "phase",
+         "val": 0
+        },
+        {
+         "key": "offset",
+         "val": 0
+        }
+       ],
+       "_structName": "curve1d.BounceCurve"
+      },
+      {
+       "type": "ElasticCurve",
+       "params": [
+        {
+         "key": "mode",
+         "val": 0
+        },
+        {
+         "key": "amplitude",
+         "val": 1
+        },
+        {
+         "key": "period",
+         "val": 1
+        }
+       ],
+       "_structName": "curve1d.ElasticCurve"
+      },
+      {
+       "type": "EaseCurve",
+       "params": [
+        {
+         "key": "mode_in",
+         "val": 1
+        },
+        {
+         "key": "mode_out",
+         "val": 1
+        },
+        {
+         "key": "amplitude",
+         "val": 1
+        }
+       ],
+       "_structName": "curve1d.EaseCurve"
+      },
+      {
+       "type": "RandCurve",
+       "params": [
+        {
+         "key": "amplitude",
+         "val": 1
+        },
+        {
+         "key": "decay",
+         "val": 1
+        },
+        {
+         "key": "in_mode",
+         "val": 1
+        }
+       ],
+       "_structName": "curve1d.RandCurve"
+      }
+     ],
+     "_active": "EquationCurve",
+     "VERSION": 1.1,
+     "uiZoom": 1,
+     "xRange": {
+      "0": 0,
+      "1": 1
+     },
+     "yRange": {
+      "0": 0,
+      "1": 1
+     },
+     "clipToRange": false
+    }
+   },
+   "toJSON": {
+    "type": 16384,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": {
+     "generators": [
+      {
+       "type": "BounceCurve",
+       "params": {
+        "decay": 1,
+        "scale": 1,
+        "freq": 1,
+        "phase": 0,
+        "offset": 0
+       }
+      },
+      {
+       "type": "BSplineCurve",
+       "points": [
+        {
+         "co": [
+          0,
+          0
+         ],
+         "eid": 1,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          0,
+          0
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        },
+        {
+         "co": [
+          1,
+          1
+         ],
+         "eid": 2,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          1,
+          1
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        }
+       ],
+       "deg": 6,
+       "interpolating": false,
+       "eidgen": {
+        "cur": 3
+       }
+      },
+      {
+       "type": "EaseCurve",
+       "params": {
+        "mode_in": 1,
+        "mode_out": 1,
+        "amplitude": 1
+       }
+      },
+      {
+       "type": "ElasticCurve",
+       "params": {
+        "mode": 0,
+        "amplitude": 1,
+        "period": 1
+       }
+      },
+      {
+       "type": "EquationCurve",
+       "equation": "x"
+      },
+      {
+       "type": "GuassianCurve",
+       "height": 1,
+       "offset": 1,
+       "deviation": 0.3
+      },
+      {
+       "type": "RandCurve",
+       "params": {
+        "amplitude": 1,
+        "decay": 1,
+        "in_mode": 1
+       }
+      }
+     ],
+     "uiZoom": 1,
+     "VERSION": 1.1,
+     "active_generator": "EquationCurve",
+     "xRange": [
+      0,
+      1
+     ],
+     "yRange": [
+      0,
+      1
+     ],
+     "clipToRange": false
+    },
+    "step": 0.05
+   },
+   "reloaded": {
+    "type": 16384,
+    "apiname": "api_name",
+    "uiname": "Shown Name",
+    "description": "What it is for",
+    "flag": 2507266,
+    "icon": 11,
+    "data": {
+     "generators": [
+      {
+       "type": "BounceCurve",
+       "params": {
+        "decay": 1,
+        "scale": 1,
+        "freq": 1,
+        "phase": 0,
+        "offset": 0
+       }
+      },
+      {
+       "type": "BSplineCurve",
+       "points": [
+        {
+         "co": [
+          0,
+          0
+         ],
+         "eid": 1,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          0,
+          0
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        },
+        {
+         "co": [
+          1,
+          1
+         ],
+         "eid": 2,
+         "flag": 0,
+         "tangent": 1,
+         "rco": [
+          1,
+          1
+         ],
+         "startco": [
+          0,
+          0
+         ]
+        }
+       ],
+       "deg": 6,
+       "interpolating": false,
+       "eidgen": {
+        "cur": 3
+       }
+      },
+      {
+       "type": "EaseCurve",
+       "params": {
+        "mode_in": 1,
+        "mode_out": 1,
+        "amplitude": 1
+       }
+      },
+      {
+       "type": "ElasticCurve",
+       "params": {
+        "mode": 0,
+        "amplitude": 1,
+        "period": 1
+       }
+      },
+      {
+       "type": "EquationCurve",
+       "equation": "x"
+      },
+      {
+       "type": "GuassianCurve",
+       "height": 1,
+       "offset": 1,
+       "deviation": 0.3
+      },
+      {
+       "type": "RandCurve",
+       "params": {
+        "amplitude": 1,
+        "decay": 1,
+        "in_mode": 1
+       }
+      }
+     ],
+     "uiZoom": 1,
+     "VERSION": 1.1,
+     "active_generator": "EquationCurve",
+     "xRange": [
+      0,
+      1
+     ],
+     "yRange": [
+      0,
+      1
+     ],
+     "clipToRange": false
+    },
+    "step": 0.05
+   }
+  }
+ }
+}
