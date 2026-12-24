@@ -534,7 +534,8 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
 - [x] Stage 2: `barrel-diff`, `module-diff`, `manifest`, `check` (2026-12-23). `pnpm run lint:migrations`
       runs `check` alone. Over `60a2605c..fb9c959a` the tool gives the result found by hand
 - [x] Stage 3: `plan` (2026-12-23), tried against `webgl-app-framework` with a stand-in record
-- [ ] Stage 4: `pre-epoch` record
+- [x] Stage 4: `pre-epoch` record (2026-12-23). A fresh-context agent checked its claims against the code
+      at both ends of the range, and the corrections are folded in
 - [ ] Stage 5: acceptance against `webgl-app-framework`
 - [ ] Stage 6: consumer-side line in `visualnovel`
 

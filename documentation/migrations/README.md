@@ -24,8 +24,9 @@ A record applies when its range overlaps the commits the app crosses and one of 
 range starts at the parent of the commit that added its file. It ends at the commit that set
 its `status` to `closed`. Both are on the line that `git log --first-parent` prints.
 
-History from before this file was added has no records yet. [The plan](../plans/migration-records.md)
-covers that, and it holds the design.
+[pre-epoch.md](pre-epoch.md) covers the history from `6d174730` to the commit before the records began. An
+app pinned to an older commit updates to `6d174730` first, the way it did before there were records.
+[The plan](../plans/migration-records.md) holds the design.
 
 ## When to write one
 
