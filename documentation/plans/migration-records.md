@@ -546,7 +546,8 @@ Each stage lands as one commit on `master`, green under `typecheck`, `test` and
     that only a static `canRun` is followed, or that git leaves parts of `example/` behind. It does now.
   - Many places the searches find need no change. The template now asks the author to say which do.
   - `plan` with `7f252764` as `from` reports `7f252764..6d174730` as covered by no record.
-- [ ] Stage 6: consumer-side line in `visualnovel`
+- [x] Stage 6: consumer-side line in `visualnovel` (2026-12-23), in the Setup section of its `CLAUDE.md`,
+      left uncommitted there
 
 ## Pressure test
 
