@@ -129,7 +129,7 @@ about one rather than escaping it.
 
 The policy is that **macro inputs are macro-scoped**, seeded from the individual toolpath:
 
-- `add()` **aliases**. Every member input without `PropFlags.PRIVATE` goes into the macro's
+- `add()` **aliases**. Every member input whose `access.private` is false goes into the macro's
   `inputs` as the member's own property object, so the macro's inputs _are_ its members'.
 - A member reads its **own** toolpath's saved value when it is constructed, which seeds the
   macro.
@@ -139,7 +139,7 @@ The policy is that **macro inputs are macro-scoped**, seeded from the individual
 - The save goes to the macro key: `saveDefaultInputs` writes every aliased property there,
   leaving the members' own toolpaths untouched.
 
-`PropFlags.PRIVATE` and `connect()` are the two opt-outs. `PRIVATE` keeps a property out of
+`access.private` and `connect()` are the two opt-outs. `access.private` keeps a property out of
 `add()`'s aliasing; `connect()` deletes a linked property from `inputs`, which takes it back
 out of macro-scoped defaults and out of the generated key.
 

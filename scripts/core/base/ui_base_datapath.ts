@@ -8,8 +8,7 @@ import type {
   DataPathWatcherOpts,
   PathWatchCallback,
 } from "../../path-controller/controller/controller";
-import { ContextLike } from "../../path-controller/controller/controller_abstract";
-import { PropFlags } from "../../path-controller/toolsys/toolprop";
+import { ContextLike, pathAccess } from "../../path-controller/controller/controller_abstract";
 import * as util from "../../path-controller/util/util";
 import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import type { IContextBase } from "../context_base";
@@ -18,13 +17,11 @@ import type { AnyUIBase } from "./ui_base_model";
 import { lastModelRun, mountedAt, ownedPath, writeModelPath, writtenModel } from "./ui_base_model";
 
 /**
- * Whether `path` resolves to a property flagged `READ_ONLY`, or walks through one (a read-only
+ * Whether `path` resolves to a read-only property, or walks through one (a read-only
  * curve's `active.deg`). A widget's edit of one builds no step and writes nothing.
  */
 export function isReadOnlyPath<CTX extends ContextLike>(ctx: CTX, path: string): boolean {
-  const rdef = ctx.api.resolvePath(ctx, path);
-  const flag = (rdef?.prop?.flag ?? 0) | (rdef?.enclosing?.prop.flag ?? 0);
-  return (flag & PropFlags.READ_ONLY) !== 0;
+  return pathAccess(ctx.api.resolvePath(ctx, path)).readOnly;
 }
 
 /** The id of `elem`'s current undo run, which its next undoable write carries and folds by. */

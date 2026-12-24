@@ -29,25 +29,17 @@ export class Root {
 
 type Value = number | string | number[];
 
-const { PropFlags, PropSubTypes, PropTypes } = toolprop;
+const { PropTypes } = toolprop;
 
 const makers: Record<string, () => toolprop.ToolProperty> = {
   x     : () => new toolprop.FloatProperty(0),
   count : () => new toolprop.IntProperty(0),
   loc   : () => new toolprop.Vec3Property(new Vector3()),
-  color: () => {
-    const prop = new toolprop.Vec3Property(new Vector3());
-    prop.subtype = PropSubTypes.COLOR as never;
-    return prop;
-  },
+  color : () => new toolprop.Vec3Property(new Vector3(), { dimension: "color" }),
   mode  : () => new toolprop.EnumProperty(0, { enum: { A: 0, B: 1, C: 2 } as never }),
   flags : () => new toolprop.FlagProperty(0, { enum: { P: 1, Q: 2 } as never }),
   title : () => new toolprop.StringProperty(""),
-  locked: () => {
-    const prop = new toolprop.FloatProperty(0);
-    prop.flag |= PropFlags.READ_ONLY;
-    return prop;
-  },
+  locked: () => new toolprop.FloatProperty(0, { readOnly: true }),
 };
 
 function withFields(prop: toolprop.ToolProperty, fields: Record<string, unknown>) {

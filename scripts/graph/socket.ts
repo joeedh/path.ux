@@ -1,6 +1,6 @@
 import * as nstructjs from "../path-controller/util/nstructjs";
 import type { StructReader } from "../path-controller/util/nstructjs";
-import { PropFlags, ToolProperty } from "../path-controller/toolsys/toolprop";
+import { ToolProperty } from "../path-controller/toolsys/toolprop";
 import type { DataAPI, DataStruct } from "../path-controller/controller/controller";
 import type { IContextBase } from "../core/context_base";
 import type { Container } from "../core/ui";
@@ -99,7 +99,7 @@ pathux.NodeSocketBase {
 
   /** Is the default value editable. */
   get defaultIsEditable(): boolean {
-    return this.useDefaultValue && !(this.defaultProp.flag & PropFlags.READ_ONLY);
+    return this.useDefaultValue && !this.defaultProp.access.readOnly;
   }
   useDefaultValue = true;
 

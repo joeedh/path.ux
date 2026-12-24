@@ -7,10 +7,10 @@ import {
   IntProperty,
   ListProperty,
   type OptionsOf,
-  PropFlags,
   PropTypes,
   ToolProperty,
 } from "../scripts/path-controller/toolsys/toolprop";
+import { FLAG_BITS } from "../scripts/path-controller/toolsys/props/flag_bits";
 
 type Span = [number, number];
 
@@ -188,9 +188,9 @@ describe("a property's categories", () => {
   });
 });
 
-describe("the flag bits", () => {
+describe("the bits of a saved flag", () => {
   const bits: [
-    keyof typeof PropFlags,
+    keyof typeof FLAG_BITS,
     "readOnly" | "private" | "optional" | "undo" | "saveLastValue" | "realtime" | "noDefault",
     boolean,
   ][] = [
@@ -205,26 +205,26 @@ describe("the flag bits", () => {
 
   test.each(bits)("%s is access.%s", (bit, field, whenSet) => {
     const prop = new IntProperty();
-    prop.flag |= PropFlags[bit];
+    prop.flag |= FLAG_BITS[bit];
     expect(prop.access[field]).toBe(whenSet);
-    prop.flag &= ~PropFlags[bit];
+    prop.flag &= ~FLAG_BITS[bit];
     expect(prop.access[field]).toBe(!whenSet);
     prop.access[field] = whenSet;
-    expect(prop.flag & PropFlags[bit]).toBe(PropFlags[bit]);
+    expect(prop.flag & FLAG_BITS[bit]).toBe(FLAG_BITS[bit]);
   });
 
   test("a new property only saves its last value", () => {
-    expect(new FloatProperty().flag).toBe(PropFlags.SAVE_LAST_VALUE);
+    expect(new FloatProperty().flag).toBe(FLAG_BITS.SAVE_LAST_VALUE);
     expect(new ListProperty(new IntProperty()).flag).toBe(0);
   });
 
   test("bits that no category holds are kept, an app's own among them", () => {
     const mine = 1 << 25;
     const prop = new FloatProperty(0, {
-      flag: mine | PropFlags.USE_CUSTOM_PROP_GETTER | PropFlags.NO_UNDO,
+      flag: mine | FLAG_BITS.NO_UNDO,
     });
     prop.access.undo = true;
-    const kept = mine | PropFlags.USE_CUSTOM_PROP_GETTER | PropFlags.SAVE_LAST_VALUE;
+    const kept = mine | FLAG_BITS.SAVE_LAST_VALUE;
     expect(prop.flag).toBe(kept);
     expect(prop.copy().flag).toBe(kept);
     prop.flag = 0;

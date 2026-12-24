@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { PropFlags, type ContextLike } from "path.ux";
+import type { ContextLike } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
@@ -145,7 +145,7 @@ describe("settings.brushUndo on the app state", () => {
     const ctx = state.ctx as unknown as ContextLike;
 
     const resolved = state.api.resolvePath(ctx, "settings.brushUndo");
-    expect((resolved?.prop?.flag ?? 0) & PropFlags.NO_UNDO).toBeTruthy();
+    expect(resolved?.prop?.access.undo).toBe(false);
 
     state.api.setValue(ctx, "settings.brushUndo", true);
     expect(state.api.getValue(ctx, "settings.brushUndo")).toBe(true);

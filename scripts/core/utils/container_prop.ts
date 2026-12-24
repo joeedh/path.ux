@@ -2,15 +2,13 @@ import { Check } from "../../widgets/ui_widgets";
 import { UIBase, PackFlags } from "../ui_base";
 import type { IContextBase } from "../context_base";
 import type { KnownDataPath } from "../datapath_registry";
-import {
-  ToolProperty,
-  PropFlags,
-  PropSubTypes,
-  ToolPropertyTypes,
-} from "../../path-controller/toolsys";
-import { PropTypes } from "../../path-controller/toolsys/toolprop";
+import { ToolProperty, ToolPropertyTypes } from "../../path-controller/toolsys";
+import { Numeric, PropTypes, type Vec4Property } from "../../path-controller/toolsys/toolprop";
 import { DataPathError } from "../../path-controller/controller/controller_base";
-import type { ResolvePathResult } from "../../path-controller/controller/controller_abstract";
+import {
+  pathAccess,
+  type ResolvePathResult,
+} from "../../path-controller/controller/controller_abstract";
 import type { NumSliderTypes } from "../../widgets/ui_numsliders";
 import type { Curve1DWidget } from "../../widgets/ui_curvewidget";
 import cconst from "../../config/const";
@@ -52,10 +50,8 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
     throw new DataPathError(`Unknown property at path "${fullpath}"${detail}`);
   }
   const prop = rdef.prop as ToolPropertyTypes;
-  // a path below a property (a curve's degree) makes no step where the property makes none
-  const enclosingNoUndo = (rdef.enclosing?.prop.flag ?? 0) & PropFlags.NO_UNDO;
-  const useDataPathUndo =
-    self.useDataPathUndo && !(prop.flag & PropFlags.NO_UNDO) && !enclosingNoUndo;
+  const access = pathAccess(rdef);
+  const useDataPathUndo = self.useDataPathUndo && access.undo;
 
   const uiName = prop.uiname ?? ToolProperty.makeUIName(prop.apiname ?? inpath);
 
@@ -66,9 +62,7 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
 
   // every type but a string keeps its own widget when read-only, disabled; a string gets a label
   const readOnly =
-    ((prop.flag | (rdef.enclosing?.prop.flag ?? 0)) & PropFlags.READ_ONLY) !== 0 &&
-    prop.type !== PropTypes.STRING &&
-    prop.type !== PropTypes.REPORT;
+    access.readOnly && prop.type !== PropTypes.STRING && prop.type !== PropTypes.REPORT;
   const ret = buildPropWidget(self, inpath, packflag, mass_set_path, rdef, uiName, useDataPathUndo);
   if (readOnly) {
     ret.disabled = true;
@@ -91,9 +85,10 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
   if (prop.type === PropTypes.REPORT) {
     return self.pathlabel(inpath, uiName, packflag);
   } else if (prop.type === PropTypes.STRING) {
+    const { readOnly } = pathAccess(rdef);
     let ret: UIBase<CTX>;
 
-    if (prop.flag & PropFlags.READ_ONLY) {
+    if (readOnly) {
       ret = self.pathlabel(inpath, uiName, packflag);
     } else if (prop.text.ui.multiline) {
       ret = self.textarea(inpath, rdef.value as string, packflag, mass_set_path);
@@ -101,7 +96,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       ret = self.textbox(inpath, undefined, undefined, packflag) as UIBase<CTX>;
     }
 
-    if (!(prop.flag & PropFlags.READ_ONLY)) {
+    if (!readOnly) {
       ret.useDataPathUndo = useDataPathUndo;
       mass_set_path = self._getMassPath(self.ctx, inpath, mass_set_path);
       if (mass_set_path) {
@@ -185,7 +180,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       }
 
       return ret.setUndo(useDataPathUndo);
-    } else if ((prop.subtype as number) === PropSubTypes.COLOR) {
+    } else if ((prop as Vec4Property).units.dimension === "color") {
       return self.colorbutton(inpath, packflag, mass_set_path).setUndo(useDataPathUndo);
       //return self.colorPicker(inpath, packflag, mass_set_path);
     } else {
@@ -467,11 +462,14 @@ export function sliderImpl<CTX extends IContextBase, SELF extends string>(
     datapath = self._joinPrefix(datapath)!;
 
     const rdef = self.ctx.api.resolvePath(self.ctx, datapath, true);
-    if (rdef?.prop && rdef.prop.flag & PropFlags.SIMPLE_SLIDER) {
-      packflag |= PackFlags.SIMPLE_NUMSLIDERS;
-    }
-    if (rdef?.prop && rdef.prop.flag & PropFlags.FORCE_ROLLER_SLIDER) {
-      packflag |= PackFlags.FORCE_ROLLER_SLIDER;
+    const prop: unknown = rdef?.prop;
+    if (prop instanceof ToolProperty && prop.has(Numeric)) {
+      const { sliderStyle } = prop.numeric.ui;
+      if (sliderStyle === "simple") {
+        packflag |= PackFlags.SIMPLE_NUMSLIDERS;
+      } else if (sliderStyle === "roller") {
+        packflag |= PackFlags.FORCE_ROLLER_SLIDER;
+      }
     }
   }
 

@@ -454,7 +454,7 @@ leaving the old callback in place and `@deprecated`.
 - [Containers and property binding](documentation/container.md) — how `Container.prop`
   and the other build methods (`slider`, `check`, `listenum`, `colorbutton`, …) turn a
   `ToolProperty`-typed datapath into a widget: which widget each property type gets, the
-  `PropFlags` and `PackFlags` that steer the choice, the three slider styles, path
+  category fields and `PackFlags` that steer the choice, the three slider styles, path
   prefixes, virtualized panels (`PanelContents.virtualize` / `rebuild`), mass set,
   and undo.
 - [Menus](documentation/menus.md) — `Menu`, `DropBox` and the menu wrangler
@@ -473,7 +473,7 @@ leaving the old callback in place and `@deprecated`.
   and the per-document or shared toolstack, the editing loop over `beforeinput`, sessions and
   history engines, render-only mode, link clicks, and composition (IME), which is diffed at
   `compositionend` into an ordinary edit. `RichTextArea` is the datapath-bound form that
-  `Container.textarea` builds for a `RICH_TEXT_STRING` property, with a `plain` format built
+  `Container.textarea` builds for a string property with `text.ui.richText`, with a `plain` format built
   in and `markdown` registered by importing `scripts/widgets/richtext/markdown.ts`.
   [Markdown syntax](documentation/markdown_syntax.md) is the reference for the markdown
   format: what `MarkdownProvider` reads, what it writes back and what it drops; every sample

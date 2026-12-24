@@ -670,7 +670,19 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
     `prop.values` through types of their own. The plan did not list them, and the typecheck did not find
     them.
   - `checkStrip` and `simpleSlider` in `controller_base.ts` still write flag bits, for stage 4.
-- [ ] Stage 4: `PropFlags`, `subtype` removed
+- [x] Stage 4: `PropFlags`, `subtype` removed
+  - The bits are in `props/flag_bits.ts`, which only the code that packs `flag` imports, and which the
+    barrel does not export.
+  - The helper for the enclosing property is `pathAccess(rdef)`, in `controller_abstract.ts`. It is a
+    new barrel name. `IconCheck` and the curve widget use it too, where they read one property
+    before.
+  - `flag` stays as a constructor option, for the bits an app adds.
+  - The vector panel's call of a custom getter is gone, because the watcher's value already comes from
+    that getter.
+  - The sections of the docs that named the removed flags are rewritten here. Stage 7 keeps the rest.
+  - A path with both `customGetSet` and `customPropCallback` reads a default and drops writes in
+    `DataAPI.getValue` and `setValue`, because the copied property lacks the app's getter and setter.
+    It did before this plan too, and it is not fixed here.
 - [ ] Stage 5: `PropTypes` removed
 - [ ] Stage 6: builder
 - [ ] Stage 7: docs

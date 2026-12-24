@@ -42,7 +42,7 @@ The caller does not choose the widget:
 | -------------------------------- | ------------------------------------------------------------------ |
 | `REPORT`                         | `pathlabel` (read-only text)                                       |
 | `STRING`                         | textbox in a labeled strip; `textarea` when `text.ui.multiline`    |
-| `STRING` with `READ_ONLY`        | `pathlabel`                                                        |
+| a read-only `STRING`             | `pathlabel`                                                        |
 | `INT`, `FLOAT`                   | `slider` (or `simpleslider`, see below)                            |
 | `BOOL`                           | `check`                                                            |
 | `ENUM`                           | `listenum` dropdown, or a `checkenum` strip when icons are in play |
@@ -50,7 +50,7 @@ The caller does not choose the widget:
 | `FLAG`                           | a strip of checkboxes, one per flag value                          |
 | `FLAG` with a subkey in the path | a single `check` for that one bit                                  |
 | `VEC2`/`VEC3`/`VEC4`             | `vector-panel-x` (one slider per component)                        |
-| a vector with `COLOR` subtype    | `colorbutton`                                                      |
+| a vector that is a color         | `colorbutton`                                                      |
 | a vector with a subkey           | a single slider for that component                                 |
 | `CURVE`                          | `curve1d` curve widget                                             |
 
@@ -68,20 +68,26 @@ panel.prop("scene.tool.brush.mode"); // enum → dropdown, with the property's i
 panel.prop("scene.tool.brush.flags"); // flag → checkbox strip
 ```
 
-### Property flags that steer `prop()`
+### Property fields that steer `prop()`
 
-Flags set on the `ToolProperty` (`PropFlags`, in
-`scripts/path-controller/toolsys/toolprop_abstract.ts`) change what gets built, so the
-choice lives with the property definition rather than at each call site:
+Fields of the `ToolProperty`'s categories change what gets built, so the choice lives with the
+property definition rather than at each call site:
 
-- `READ_ONLY` — a string renders as a label instead of a textbox.
-- `NO_UNDO` — the widget is built with `useDataPathUndo` off, so edits do not push an undo
-  step.
-- `USE_ICONS` — an enum or flag renders as an icon strip rather than a dropdown.
-- `FORCE_ENUM_CHECKBOXES` — an enum renders as a strip of checkboxes without icons. Set it
-  from the `DataPath` builder with `.checkStrip()`.
-- `SIMPLE_SLIDER` / `FORCE_ROLLER_SLIDER` — pick the slider style (see below). Set from the
-  `DataPath` builder with `.simpleSlider()` / `.rollerSlider()`.
+- `access.readOnly`: a string renders as a label instead of a textbox, and any other type gets its
+  own widget, disabled. The `DataPath` builder sets it with `.readOnly()`.
+- `access.undo`: when it is false, the widget is built with `useDataPathUndo` off, so edits do not
+  push an undo step. The builder clears it with `.noUndo()`.
+- `enum.ui.useIcons`: an enum or flag renders as an icon strip rather than a dropdown.
+- `enum.ui.checkboxes`: an enum renders as a strip of checkboxes without icons. The builder sets it
+  with `.checkStrip()`.
+- `numeric.ui.sliderStyle`: `"simple"` or `"roller"` picks the slider style (see below), and `"auto"`
+  leaves it to the pack flags. The builder sets it with `.simpleSlider()` and `.rollerSlider()`.
+- `units.dimension`: a vector whose dimension is `"color"` gets a color button. `.color3()` and
+  `.color4()` set it.
+
+A path can continue past a property, as `brush.falloff.active.deg` does past a curve. The first two
+fields are then read from both properties, and `pathAccess(rdef)` gives the result for what
+`api.resolvePath` returned.
 
 The builder's full set of modifiers — range, step, units, icons, per-value enum names,
 custom get/set, and the rest — is in
@@ -148,8 +154,8 @@ Four elements can come out of the call:
 `slider()` decides, and the decision happens there rather than in `prop()`. Tracing
 `prop()` alone is misleading: its `INT`/`FLOAT` branch tests only
 `PackFlags.SIMPLE_NUMSLIDERS` to pick between `slider` and `simpleslider`, and both calls
-converge on `slider()`, which re-resolves the path and folds the property's own
-`SIMPLE_SLIDER` and `FORCE_ROLLER_SLIDER` flags into `packflag` there. From that merged
+converge on `slider()`, which re-resolves the path and folds the property's
+`numeric.ui.sliderStyle` into `packflag` there. From that merged
 value: `FORCE_ROLLER_SLIDER` overrides `SIMPLE_NUMSLIDERS`; `cconst.simpleNumSliders`
 supplies the app-wide default when neither flag is present; and
 `cconst.useNumSliderTextboxes` (minus `NO_NUMSLIDER_TEXTBOX`) decides whether the roller
@@ -245,7 +251,7 @@ name, tooltip and value type:
 - `textbox(path, text?, cb?, packflag?)` — single-line text. An explicit `text` argument
   overrides the bound value; leave it out to let the binding supply it.
 - `textarea(path, value?, packflag?, mass_set_path?)` — multi-line text: `TextArea`, or the
-  bound `RichTextArea` when the property has `RICH_TEXT_STRING` set or `isRichEdit` is passed
+  bound `RichTextArea` when the property has `text.ui.richText` set or `isRichEdit` is passed
   (see [richtext.md](richtext.md) § Binding a string property).
 - `viewer(path, value?, packflag?, mass_set_path?)` — read-only HTML view.
 - `pathlabel(path, label?, packflag?)` — a label showing the value, with the property's UI
@@ -453,7 +459,7 @@ build method derives the mass path from the property's own name via `_getMassPat
 ## Undo
 
 `Container.useDataPathUndo` (inherited by children) decides whether widgets push undo
-steps for their edits. `prop()` clears it per widget for a property flagged `NO_UNDO`, and
+steps for their edits. `prop()` clears it per widget for a property whose `access.undo` is false, and
 every build method returns a widget on which `.setUndo(bool)` overrides it. Under the hood
 an edit runs as a `DataPathToolOp`; consecutive edits to the same path from the same widget
 coalesce into one undo step rather than one step per drag frame.
@@ -463,8 +469,8 @@ frame and the stack either pushes it or merges it into the head, which has two
 consequences for a consumer app:
 
 - **A folded frame re-runs `exec` without an intervening `undo`.** The written value is
-  absolute, so this is the same result for an ordinary property. A path flagged
-  `USE_CUSTOM_GETSET` runs the app's own setter, which nothing constrains to be
+  absolute, so this is the same result for an ordinary property. A path with
+  `customGetSet` runs the app's own setter, which nothing constrains to be
   idempotent — it used to see the pre-drag state restored before each write, and no
   longer does. Call `undoBreakPoint()` on the widget to end a run wherever that matters.
 - **A failed write throws.** `DataPathSetOp` used to catch, log and carry on, which also

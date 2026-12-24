@@ -5,7 +5,6 @@ import * as util from "../path-controller/util/util";
 import * as ui_base from "../core/ui_base";
 import { Vector2, Vector3, Vector4, Quat } from "../path-controller/util/vectormath";
 import { RowFrame, ColumnFrame } from "../core/ui_containers";
-import { PropFlags } from "../path-controller/toolsys";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
 
 import "./ui_widgets";
@@ -545,21 +544,7 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
 
     this.internalDisabled = false;
 
-    let length = (val as any)?.length ?? 0;
-
-    if (meta !== undefined && meta.flag & PropFlags.USE_CUSTOM_GETSET) {
-      const rdef = this.ctx.api.resolvePath(this.ctx, path);
-
-      if (rdef !== undefined) {
-        // set up context for getValue
-        using ctx = meta.execWithContext();
-        ctx.ctx = this.ctx;
-        ctx.dataref = rdef.obj;
-        ctx.datapath = path;
-
-        length = meta.getValue().length;
-      }
-    }
+    const { length } = val;
 
     if (this.value.length !== length) {
       let newVal: Vector2 | Vector3 | Vector4 | Quat;

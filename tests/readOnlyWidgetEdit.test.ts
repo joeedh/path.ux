@@ -7,7 +7,7 @@ import { setPathValue, setPathValueUndo } from "../scripts/core/base/ui_base_dat
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import type { UIBase } from "../scripts/core/ui_base";
 
-// A widget's edit of a property flagged READ_ONLY builds no step and writes nothing: no
+// A widget's edit of a read-only property builds no step and writes nothing: no
 // DataPathSetOp, no toolstack run, and no DataPathError thrown through the toolstack
 
 /** Doubles as the data-api root, since path resolution starts at the context. */

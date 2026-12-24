@@ -2,7 +2,7 @@ import { UIBase, Icons, PackFlags, saveUIData, loadUIData } from "../core/ui_bas
 import type { Container } from "../core/ui";
 import { ColumnFrame } from "../core/ui_containers";
 import { Curve1D } from "../path-controller/curve/curve1d";
-import { PropFlags } from "../path-controller/toolsys/toolprop_abstract";
+import { pathAccess } from "../path-controller/controller/controller_abstract";
 import type { CurveTypeData } from "../path-controller/curve/curve1d_base";
 import { IContextBase } from "../core/context_base";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
@@ -138,8 +138,7 @@ export class Curve1DWidget<CTX extends IContextBase = IContextBase> extends Colu
       return false;
     }
     try {
-      const prop = ctx.api.resolvePath(ctx, this.curvePath)?.prop;
-      return prop !== undefined && (prop.flag & PropFlags.NO_UNDO) !== 0;
+      return !pathAccess(ctx.api.resolvePath(ctx, this.curvePath)).undo;
     } catch {
       return false;
     }

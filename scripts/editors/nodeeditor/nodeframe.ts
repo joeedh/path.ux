@@ -5,7 +5,7 @@ import { IContextBase } from "../../core/context_base";
 import { t } from "../../core/theme_schema";
 import { CSSFont } from "../../core/cssfont";
 import { Vector2 } from "../../path-controller/util/vectormath";
-import { PropTypes, ToolProperty } from "../../path-controller/toolsys/toolprop";
+import { PropTypes, ToolProperty, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import { Node as GraphNode, NodePropName, nodePropSocket, nodePropTarget } from "../../graph/node";
 import { GroupInputNode, GroupNode, GroupOutputNode } from "../../graph/group";
 import { NodeSocketBase } from "../../graph/socket";
@@ -689,7 +689,7 @@ export class NodeFrame<CTX extends IContextBase = IContextBase> extends Containe
     const parts = isList ? (value as ArrayLike<unknown>).length : 1;
     const heightKey = custom
       ? `${this.node.def.typeName}|${String(key)}`
-      : `${String(target?.type)}|${String(target?.subtype)}|${parts}`;
+      : `${String(target?.type)}|${target?.has(UnitSpec) ? target.units.dimension : ""}|${parts}`;
 
     const uniform = this.getDefault("SocketRowHeight") as number;
     // a checkbox, a label over one slider, or a label over a column of labeled sliders

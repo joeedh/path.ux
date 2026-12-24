@@ -514,7 +514,7 @@ describe("the registry a class belongs to", () => {
 /* ------------------------------------------------------------------ */
 
 /* Macro inputs are macro-scoped by default, seeded from the individual toolpath at
-   construction, with PropFlags.PRIVATE and connect() as the two opt-outs. The member
+   construction, with access.private and connect() as the two opt-outs. The member
    tools below need names no other test reuses, since nothing clears an accessor. */
 
 class SeedStep extends ToolOp<{ count: IntProperty }> {

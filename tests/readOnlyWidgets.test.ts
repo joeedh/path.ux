@@ -16,7 +16,7 @@ import { color2css } from "../scripts/core/ui_theme";
 // registers every widget the container builds
 import "../scripts/pathux";
 
-// A property flagged READ_ONLY gets the widget its type normally gets, disabled; a string keeps
+// A read-only property gets the widget its type normally gets, disabled; a string keeps
 // its label. A press or a key on the disabled widget writes nothing
 
 /** Doubles as the data-api root, since path resolution starts at the context. */

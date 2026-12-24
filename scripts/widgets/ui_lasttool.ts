@@ -1,6 +1,6 @@
 import { PackFlags, UIBase } from "../core/ui_base";
 import { ColumnFrame } from "../core/ui_containers";
-import { ListProperty, PropFlags, StringSetProperty } from "../path-controller/toolsys/toolprop";
+import { ListProperty, Numeric, StringSetProperty } from "../path-controller/toolsys/toolprop";
 import { UndoFlags, ToolFlags, ToolOp } from "../path-controller/toolsys/toolop";
 
 import { ToolProperty } from "../path-controller/toolsys/toolprop";
@@ -185,7 +185,7 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
         continue;
       }
 
-      if (prop.flag & (PropFlags.PRIVATE | PropFlags.READ_ONLY)) {
+      if (prop.access.private || prop.access.readOnly) {
         continue;
       }
 
@@ -203,7 +203,7 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
       let packflag = 0;
 
       /* Default to roller number sliders. */
-      if (!(prop.flag & PropFlags.SIMPLE_SLIDER)) {
+      if (!(prop.has(Numeric) && prop.numeric.ui.sliderStyle === "simple")) {
         packflag |= PackFlags.FORCE_ROLLER_SLIDER;
       }
 

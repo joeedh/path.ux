@@ -432,7 +432,7 @@ pending, so fast typing lands in order even when the stack is busy.
 The editor itself binds no datapath: binding a whole document to a string path would make
 every keystroke a `DataPathSetOp`. `RichTextArea` (`rich-text-area-x`,
 `scripts/widgets/richtext/textarea.ts`) is the bound form, and what `Container.textarea`
-builds for a `StringProperty` with `RICH_TEXT_STRING` set (`setRichText(true)`) or an
+builds for a `StringProperty` with `text.ui.richText` set (`setRichText(true)`) or an
 explicit `isRichEdit`; a plain multi-line property still gets `TextArea`.
 
 - The widget holds a document and a `DocumentSession` over the format's provider on the

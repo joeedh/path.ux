@@ -8,8 +8,6 @@ import {
   IntProperty,
   ListProperty,
   Mat4Property,
-  PropFlags,
-  PropSubTypes,
   QuatProperty,
   ReportProperty,
   StringProperty,
@@ -31,24 +29,22 @@ interface PropertyCase {
   changed: () => AnyProperty;
 }
 
-const { PRIVATE, READ_ONLY, NO_UNDO, NO_DEFAULT, NO_REALTIME, OPTIONAL } = PropFlags;
-
-/** The flags any property may carry, with `SAVE_LAST_VALUE` cleared. */
-const ANY_FLAGS = PRIVATE | READ_ONLY | NO_UNDO | NO_DEFAULT | NO_REALTIME | OPTIONAL;
-
-function common<P extends AnyProperty>(prop: P, flags = 0): P {
+function common<P extends AnyProperty>(prop: P): P {
   prop.apiname = "api_name";
   prop.setUIName("Shown Name").setDescription("What it is for");
   prop.setIcon(11).setIcon2(12);
-  prop.setFlag(ANY_FLAGS | flags);
+  prop.access.assign({ private: true, readOnly: true, optional: true, noDefault: true });
+  prop.access.assign({ undo: false, saveLastValue: false, realtime: false });
   prop.wasSet = true;
   return prop;
 }
 
 type NumericProperty = IntProperty | FloatProperty | Vec2Property | Vec3Property | Vec4Property;
 
-function numeric<P extends NumericProperty>(prop: P, flags: number = PropFlags.SIMPLE_SLIDER): P {
-  common(prop, flags | PropFlags.EDIT_AS_BASE_UNIT);
+function numeric<P extends NumericProperty>(prop: P): P {
+  common(prop);
+  prop.numeric.ui.sliderStyle = "simple";
+  prop.units.ui.editAsBaseUnit = true;
   prop.setRange(-8, 24).setUIRange(-2, 6);
   prop.setBaseUnit("meter").setDisplayUnit("foot");
   prop.setRelativeStep(0.25).setExpRate(1.75).setSlideSpeed(2.5).setSliderDisplayExp(3);
@@ -56,14 +52,16 @@ function numeric<P extends NumericProperty>(prop: P, flags: number = PropFlags.S
 }
 
 function vector<P extends Vec2Property | Vec3Property | Vec4Property>(prop: P): P {
-  numeric(prop, PropFlags.FORCE_ROLLER_SLIDER).setDecimalPlaces(2);
+  numeric(prop).setDecimalPlaces(2);
+  prop.numeric.ui.sliderStyle = "roller";
   prop.uniformSlider().addDescriptions({ 0: "Across", 1: "Up" });
-  prop.subtype = PropSubTypes.COLOR;
+  prop.units.dimension = "color";
   return prop;
 }
 
 function enumLike<P extends EnumProperty | FlagProperty>(prop: P): P {
-  common(prop, PropFlags.USE_ICONS | PropFlags.FORCE_ENUM_CHECKBOXES);
+  common(prop);
+  prop.enum.ui.assign({ useIcons: true, checkboxes: true });
   prop.addUINames({ ONE: "First" }).addDescriptions({ TWO: "The second one" });
   prop.addIcons({ ONE: 3, TWO: 4 }).addIcons2({ ONE: 5, TWO: 6 });
   return prop;
@@ -131,7 +129,8 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
   QuatProperty: {
     fresh  : () => new QuatProperty(),
     changed: () => {
-      const prop = common(new QuatProperty([0.5, 0.5, 0.5, 0.5]), PropFlags.SIMPLE_SLIDER);
+      const prop = common(new QuatProperty([0.5, 0.5, 0.5, 0.5]));
+      prop.numeric.ui.sliderStyle = "simple";
       prop.setRange(-1, 1).setUIRange(-0.5, 0.5).setRelativeStep(0.25);
       prop.numeric.assign({ expRate: 1.75, decimalPlaces: 2 });
       return prop;

@@ -303,11 +303,11 @@ export class UIBase<
         return false;
       }
 
-      // do we have a no_realtime flag on the datapath prop's flags?
+      // does the property at the datapath ask for it?
       const datapath = this.getAttribute("datapath");
       if (datapath) {
         const prop = this.getPathMeta(this.ctx, datapath);
-        if (prop && prop.flag & toolprop.PropFlags.NO_REALTIME) {
+        if (prop?.access?.realtime === false) {
           return false;
         }
       }

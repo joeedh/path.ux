@@ -9,13 +9,13 @@ import {
   Integer,
   IntProperty,
   Numeric,
-  PropFlags,
   QuatProperty,
   StringProperty,
   UnitSpec,
   Vec3Property,
   Vector,
 } from "../scripts/path-controller/toolsys/toolprop";
+import { FLAG_BITS } from "../scripts/path-controller/toolsys/props/flag_bits";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { Vector3 } from "../scripts/path-controller/util/vectormath";
@@ -48,9 +48,9 @@ describe("the numeric categories of a property", () => {
     const prop = new FloatProperty(0);
     prop.numeric.ui.sliderStyle = "simple";
     prop.units.ui.editAsBaseUnit = true;
-    expect(prop.flag & PropFlags.SIMPLE_SLIDER).toBeTruthy();
-    expect(prop.flag & PropFlags.EDIT_AS_BASE_UNIT).toBeTruthy();
-    prop.flag |= PropFlags.FORCE_ROLLER_SLIDER;
+    expect(prop.flag & FLAG_BITS.SIMPLE_SLIDER).toBeTruthy();
+    expect(prop.flag & FLAG_BITS.EDIT_AS_BASE_UNIT).toBeTruthy();
+    prop.flag |= FLAG_BITS.FORCE_ROLLER_SLIDER;
     expect(prop.numeric.ui.sliderStyle).toBe("roller");
     prop.flag = 0;
     expect(prop.numeric.ui.sliderStyle).toBe("auto");

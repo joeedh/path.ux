@@ -6,7 +6,7 @@ import * as events from "../path-controller/util/events";
 import * as toolprop from "../path-controller/toolsys/toolprop";
 import { DataPathError } from "../path-controller/controller/controller";
 import type { PathWatchInfo } from "../path-controller/controller/controller";
-import { PropFlags } from "../path-controller/toolsys/toolprop";
+import { pathAccess } from "../path-controller/controller/controller_abstract";
 
 const keymap = events.keymap;
 
@@ -1016,11 +1016,7 @@ export class IconCheck<CTX extends IContextBase = IContextBase> extends IconButt
         let icon2: number | undefined;
         let title: string | undefined;
 
-        if (rdef.prop.flag & PropFlags.NO_UNDO) {
-          this.setUndo(false);
-        } else {
-          this.setUndo(true);
-        }
+        this.setUndo(pathAccess(rdef).undo);
 
         if (
           rdef.subkey &&

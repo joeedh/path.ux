@@ -13,7 +13,7 @@ import {
 } from "./types";
 
 const WIDGET_UNDO =
-  "the widget's useDataPathUndo, cleared for a NO_UNDO property (scripts/core/utils/container_prop.ts:53), read at scripts/core/base/ui_base_datapath.ts:258";
+  "the widget's useDataPathUndo, cleared for a property without undo (scripts/core/utils/container_prop.ts:54), read at scripts/core/base/ui_base_datapath.ts:298";
 const LISTBOX_UNDO = "the list box's useActiveUndo (scripts/widgets/ui_listbox.ts:658)";
 
 /** The terms each declared view widens a write of its selecting term to. */

@@ -8,7 +8,6 @@ import { InheritFlag, ToolOp } from "../../path-controller/toolsys/toolop";
 import { reportIfRefused } from "../../path-controller/toolsys/refusal";
 import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import * as util from "../../path-controller/util/util";
-import { PropFlags } from "../../path-controller/toolsys";
 import { ToolOpAny } from "../../path-controller/controller/controller_abstract";
 import type { Button, IconButton } from "../../widgets/ui_widgets";
 import { UIBase } from "../ui_base";
@@ -101,7 +100,7 @@ export function toolPanelImpl<CTX extends IContextBase, SELF extends string>(
   for (const k in inputs) {
     const prop = inputs[k];
 
-    if (prop.flag & PropFlags.PRIVATE) {
+    if (prop.access.private) {
       continue;
     }
 

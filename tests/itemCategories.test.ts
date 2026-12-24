@@ -9,13 +9,13 @@ import {
   FloatArrayProperty,
   IntProperty,
   ListProperty,
-  PropFlags,
   ReportProperty,
   StringProperty,
   StringSetProperty,
   Text,
   ToolProperty,
 } from "../scripts/path-controller/toolsys/toolprop";
+import { FLAG_BITS } from "../scripts/path-controller/toolsys/props/flag_bits";
 import { Curve1DProperty } from "../scripts/path-controller/curve/curve1d_toolprop";
 
 enum Mode {
@@ -49,10 +49,10 @@ describe("a string's text category", () => {
 
   test("has its hints in the flag", () => {
     const prop = new StringProperty().setMultiline(true).setRichText("markdown");
-    expect(prop.flag & PropFlags.MULTILINE_STRING).toBeTruthy();
-    expect(prop.flag & PropFlags.RICH_TEXT_STRING).toBeTruthy();
+    expect(prop.flag & FLAG_BITS.MULTILINE_STRING).toBeTruthy();
+    expect(prop.flag & FLAG_BITS.RICH_TEXT_STRING).toBeTruthy();
     prop.setRichText(false);
-    expect(prop.flag & PropFlags.RICH_TEXT_STRING).toBe(0);
+    expect(prop.flag & FLAG_BITS.RICH_TEXT_STRING).toBe(0);
     expect(prop.text.richTextFormat).toBeUndefined();
     prop.flag = 0;
     expect(prop.text.ui.multiline).toBe(false);
@@ -97,8 +97,8 @@ describe("an enum's category", () => {
     const prop = new EnumProperty(0, { enum: Mode });
     prop.enum.ui.useIcons = true;
     prop.enum.ui.checkboxes = true;
-    expect(prop.flag & PropFlags.USE_ICONS).toBeTruthy();
-    expect(prop.flag & PropFlags.FORCE_ENUM_CHECKBOXES).toBeTruthy();
+    expect(prop.flag & FLAG_BITS.USE_ICONS).toBeTruthy();
+    expect(prop.flag & FLAG_BITS.FORCE_ENUM_CHECKBOXES).toBeTruthy();
   });
 
   test("a copy, a new definition and a new property share nothing with the first", () => {

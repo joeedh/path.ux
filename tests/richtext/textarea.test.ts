@@ -204,7 +204,7 @@ const insertAt = (field: RichTextArea, index: number, offset: number, text: stri
   return { type: "insertText", at: { anchor: { block, offset }, head: { block, offset } }, text };
 };
 
-test("a RICH_TEXT_STRING property gets the rich field, a plain one the textarea", () => {
+test("a rich text property gets the rich field, a plain one the textarea", () => {
   const ctx = makeCtx();
   const container = makeContainer(ctx);
 

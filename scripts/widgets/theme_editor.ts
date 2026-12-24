@@ -41,7 +41,6 @@ import {
   BoolProperty,
   Numeric,
 } from "../path-controller/toolsys/toolprop";
-import { PropFlags, PropSubTypes } from "../path-controller/toolsys/toolprop_abstract";
 
 interface CatKey {
   key: string;
@@ -1033,7 +1032,7 @@ export class ThemeEditor<CTX extends IContextBase = IContextBase> extends Contai
         widget.refreshPathWatches();
       });
 
-      if (!(props[propKey].flag & PropFlags.OPTIONAL)) {
+      if (!props[propKey].access.optional) {
         return;
       }
       // button to toggle between unset/clear and set/0
@@ -1172,15 +1171,16 @@ export class ThemeEditor<CTX extends IContextBase = IContextBase> extends Contai
         defaultval = "";
         makeBridge(propKey);
       } else if (prop instanceof Vec3Property || prop instanceof Vec4Property) {
-        if (prop.subtype === PropSubTypes.COLOR) {
+        const isColor = prop.units.dimension === "color";
+        if (isColor) {
           makeColorBridge(propKey);
         } else {
           makeBridge(propKey);
         }
         if (prop instanceof Vec3Property) {
-          defaultval = prop.subtype === PropSubTypes.COLOR ? "black" : [0, 0, 0];
+          defaultval = isColor ? "black" : [0, 0, 0];
         } else {
-          defaultval = prop.subtype === PropSubTypes.COLOR ? "black" : [0, 0, 0, 1];
+          defaultval = isColor ? "black" : [0, 0, 0, 1];
         }
       } else if (prop.has(Enum)) {
         defaultval = prop.getValue();

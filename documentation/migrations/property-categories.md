@@ -106,8 +106,8 @@ class ThingProperty extends ToolProperty<Thing> {
 `PROP_TYPE_ID`.
 
 Every property has `access`, with one boolean for each of the flags that say what may be done with it.
-`flag` still works and gives the same bits, but it is now an accessor over `access`. Bits above
-path.ux's own are kept as they are.
+`PropFlags` is deleted, and nothing in path.ux reads a bit of `flag`. These are the fields that replace
+the bits:
 
 | Flag bit          | Field                       |
 | ----------------- | --------------------------- |
@@ -118,6 +118,24 @@ path.ux's own are kept as they are.
 | `NO_DEFAULT`      | `access.noDefault`          |
 | `NO_UNDO`         | `access.undo`, inverted     |
 | `NO_REALTIME`     | `access.realtime`, inverted |
+
+The bits that say how a widget shows a value went to the `ui` of the other categories, as
+[Mechanical rewrites](#mechanical-rewrites) lists.
+
+`prop.flag` is still there, because a file holds these facts as one number. It is an accessor over the
+categories, and it keeps the bits an app has added above path.ux's own, which end at `1 << 21`. The
+constructor option `flag` and `setFlag` are for those bits.
+
+`USE_CUSTOM_GETSET`, `USE_CUSTOM_PROP_GETTER` and `USE_BASE_UNDO` were set by `DataPath` on its
+property as well as on itself. They are now only on the path, as `USE_CUSTOM_GETSET`,
+`USE_CUSTOM_PROP_GETTER` and `USE_FULL_UNDO` in `DataFlags`.
+
+`subtype` and `PropSubTypes` are deleted. A property that is a color has `units.dimension` set to
+`"color"`, which `isColor()`, `.color3()` and `.color4()` still do.
+
+`pathAccess(rdef)` is new. It takes what `api.resolvePath` returned and gives `readOnly` and `undo` for
+it. Where the path continues past a property, as `brush.falloff.active.deg` does past a curve, it
+counts that property as well.
 
 `ToolProperty` has a third type parameter, the class's categories. A module augmentation of the class
 has to declare the same parameters:
@@ -152,9 +170,9 @@ that have them, and `prop.has(Numeric)` says whether one does:
 - `numeric.ui` and `units.ui` hold what a widget needs to know to show the value.
 - The setters, such as `setRange`, and the builder methods, such as `.range()`, still work.
 - The constructors of the number, vector, quaternion and matrix properties take `(value, options)`.
-  The options are `apiname`, `uiname`, `description`, `flag`, `icon` and the fields of the class's categories:
-  `new FloatProperty(1, { range: [0, 5], decimalPlaces: 2, base: "meter" })`. A call with only a value
-  is unaffected.
+  The options are `apiname`, `uiname`, `description`, `icon` and the fields of the class's categories,
+  which include those of `access`: `new FloatProperty(1, { range: [0, 5], base: "meter", readOnly: true })`.
+  A call with only a value is unaffected.
 - `NumProperty`, `_NumberPropertyBase`, `FloatPropertyBase`, `VecPropertyBase`, `isNumProperty`,
   `isVecProperty` and the `NumberConstraints` sets are deleted, and so is `toolsys/allprops.ts`.
 
@@ -203,6 +221,15 @@ takes from its property every field that was not assigned on the widget, and the
 
 ## Mechanical rewrites
 
+- `prop.flag & PropFlags.X` and `prop.flag |= PropFlags.X` → the field in the table under
+  [What changed](#what-changed), such as `prop.access.readOnly` and `prop.access.readOnly = true`. For a
+  bit that says how a widget shows a value, see the table below.
+- A `flag` argument of path.ux's bits → options: `new IntProperty(0, { flag: PropFlags.PRIVATE })` →
+  `new IntProperty(0, { private: true })`. The rewrites below keep `flag` for an app's own bits.
+- `rdef.prop.flag & PropFlags.USE_CUSTOM_GETSET` → `rdef.dpath.flag & DataFlags.USE_CUSTOM_GETSET`, and
+  `prop.flag & PropFlags.USE_BASE_UNDO` → `rdef.dpath.flag & DataFlags.USE_FULL_UNDO`.
+- `prop.subtype = PropSubTypes.COLOR` → `prop.units.dimension = "color"`, and a test of `prop.subtype`
+  → `prop.units.dimension === "color"`, on a property that has `units`.
 - `super(TYPE, undefined, apiname, uiname, description, flag, icon)` →
   `super({ type: TYPE, apiname, uiname, description, flag, icon })`, in a class that extends
   `ToolProperty` directly.
@@ -221,27 +248,27 @@ takes from its property every field that was not assigned on the widget, and the
   `prop.has(Text)`.
 - On a property that has the category:
 
-  | Old                                                                                                             | New                                                                |
-  | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-  | `prop.range`, `uiRange`, `step`, `stepIsRelative`, `expRate`, `slideSpeed`, `sliderDisplayExp`, `decimalPlaces` | `prop.numeric.range` and so on                                     |
-  | `prop.decimalPlacesSet`                                                                                         | `prop.numeric.explicit.has("decimalPlaces")`                       |
-  | `prop.radix`                                                                                                    | `prop.integer.radix`                                               |
-  | `prop.baseUnit`, `prop.displayUnit`                                                                             | `prop.units.base`, `prop.units.display`                            |
-  | `prop.hasUniformSlider`                                                                                         | `prop.numeric.ui.uniformSlider`                                    |
-  | `SIMPLE_SLIDER`, `FORCE_ROLLER_SLIDER` in `prop.flag`                                                           | `prop.numeric.ui.sliderStyle` (the bits work)                      |
-  | `EDIT_AS_BASE_UNIT` in `prop.flag`                                                                              | `prop.units.ui.editAsBaseUnit` (the bit works)                     |
-  | `prop.descriptions`, `prop.icons` of a vector                                                                   | `prop.vector.descriptions`, `prop.vector.icons`                    |
-  | `prop.values`, `prop.keys`, `prop.descriptions` of an enum or a flag                                            | `prop.enum.values`, `prop.enum.keys`, `prop.enum.descriptions`     |
-  | `prop.ui_value_names`                                                                                           | `prop.enum.uiNames`                                                |
-  | `prop.iconmap`, `prop.iconmap2`                                                                                 | `prop.enum.icons`, `prop.enum.icons2`                              |
-  | `prop.givenDescriptions`, `prop.hasDescription(key)`                                                            | `prop.enum.given`, `prop.enum.hasDescription(key)`                 |
-  | `USE_ICONS`, `FORCE_ENUM_CHECKBOXES` in `prop.flag`                                                             | `prop.enum.ui.useIcons`, `prop.enum.ui.checkboxes` (the bits work) |
-  | the same maps of a string set                                                                                   | `prop.stringSet.values` and so on                                  |
-  | `prop.multiLine`, or `MULTILINE_STRING` in `prop.flag`                                                          | `prop.text.ui.multiline` (the bit works)                           |
-  | `RICH_TEXT_STRING` in `prop.flag`                                                                               | `prop.text.ui.richText` (the bit works)                            |
-  | `prop.multiLineIdleTimeout`                                                                                     | `prop.text.idleTimeout`                                            |
-  | `prop.richTextFormat`                                                                                           | `prop.text.richTextFormat`                                         |
-  | `prop.prop` of a list                                                                                           | `prop.elements.template`                                           |
+  | Old                                                                                                             | New                                                            |
+  | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+  | `prop.range`, `uiRange`, `step`, `stepIsRelative`, `expRate`, `slideSpeed`, `sliderDisplayExp`, `decimalPlaces` | `prop.numeric.range` and so on                                 |
+  | `prop.decimalPlacesSet`                                                                                         | `prop.numeric.explicit.has("decimalPlaces")`                   |
+  | `prop.radix`                                                                                                    | `prop.integer.radix`                                           |
+  | `prop.baseUnit`, `prop.displayUnit`                                                                             | `prop.units.base`, `prop.units.display`                        |
+  | `prop.hasUniformSlider`                                                                                         | `prop.numeric.ui.uniformSlider`                                |
+  | `SIMPLE_SLIDER`, `FORCE_ROLLER_SLIDER` in `prop.flag`                                                           | `prop.numeric.ui.sliderStyle`                                  |
+  | `EDIT_AS_BASE_UNIT` in `prop.flag`                                                                              | `prop.units.ui.editAsBaseUnit`                                 |
+  | `prop.descriptions`, `prop.icons` of a vector                                                                   | `prop.vector.descriptions`, `prop.vector.icons`                |
+  | `prop.values`, `prop.keys`, `prop.descriptions` of an enum or a flag                                            | `prop.enum.values`, `prop.enum.keys`, `prop.enum.descriptions` |
+  | `prop.ui_value_names`                                                                                           | `prop.enum.uiNames`                                            |
+  | `prop.iconmap`, `prop.iconmap2`                                                                                 | `prop.enum.icons`, `prop.enum.icons2`                          |
+  | `prop.givenDescriptions`, `prop.hasDescription(key)`                                                            | `prop.enum.given`, `prop.enum.hasDescription(key)`             |
+  | `USE_ICONS`, `FORCE_ENUM_CHECKBOXES` in `prop.flag`                                                             | `prop.enum.ui.useIcons`, `prop.enum.ui.checkboxes`             |
+  | the same maps of a string set                                                                                   | `prop.stringSet.values` and so on                              |
+  | `prop.multiLine`, or `MULTILINE_STRING` in `prop.flag`                                                          | `prop.text.ui.multiline`                                       |
+  | `RICH_TEXT_STRING` in `prop.flag`                                                                               | `prop.text.ui.richText`                                        |
+  | `prop.multiLineIdleTimeout`                                                                                     | `prop.text.idleTimeout`                                        |
+  | `prop.richTextFormat`                                                                                           | `prop.text.richTextFormat`                                     |
+  | `prop.prop` of a list                                                                                           | `prop.elements.template`                                       |
 
 - On a slider, a `TextBox` or a `VectorPanel`: `widget.range` → `widget.numeric.range`, and the same for
   the other fields of the first row; `widget.baseUnit` → `widget.units.base`; `widget.displayUnit` →
@@ -299,11 +326,21 @@ takes from its property every field that was not assigned on the widget, and the
 - A copy of an enum or a flag property has names, descriptions and icons of its own. The copy used to
   share them with the original, so that a change to one showed on the other.
 - A string set read from a file has a name for every string. It used to have none.
+- A property that sets the `USE_CUSTOM_GETSET` bit itself, so that the data API calls its `getValue`
+  and `setValue`, is now read and written as an ordinary field. Call `customGetSet` on its `DataPath`,
+  or set `DataFlags.USE_CUSTOM_GETSET` in `dpath.flag`.
+- `prop.subtype = 1` still runs in JavaScript or on a value typed `any`, and does nothing.
+- `LABEL` and `SELECT` are gone with `PropFlags`. Nothing read them.
+- `DataStruct.vectorList` no longer has its last parameter, `subtype`, which it ignored.
+- An icon checkbox (`IconCheck`) bound below a property marked `noUndo` leaves no undo step. It used to
+  leave one.
+- A string below a read-only property gets a label from `Container.prop`, as a read-only string does.
 - The path catalogue, `api-paths.json`, gives `decimalPlaces` and `step` only for numbers.
 
 ## Save files
 
-The format does not change. Old files load, and a property writes the bytes it wrote before.
+The format does not change. Old files load, and a property writes the bytes it wrote before. `flag` and
+`subtype` are still in the file, and the categories are read from them.
 
 ## Compatibility
 

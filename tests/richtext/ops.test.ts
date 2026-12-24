@@ -182,12 +182,12 @@ describe("DocumentSession", () => {
 });
 
 describe("DocEditOp", () => {
-  test("is registered under richtext.edit with both inputs cleared of SAVE_LAST_VALUE", () => {
+  test("is registered under richtext.edit with both inputs set not to save their last value", () => {
     expect(defaultRegistry.ensurePaths()["richtext.edit"]).toBe(DocEditOp);
 
     const op = new DocEditOp();
-    expect(op.inputs.op.flag & 256).toBe(0);
-    expect(op.inputs.inverse.flag & 256).toBe(0);
+    expect(op.inputs.op.access.saveLastValue).toBe(false);
+    expect(op.inputs.inverse.access.saveLastValue).toBe(false);
   });
 
   test("exec applies the edit, answers the submitter and names it to the listeners", async () => {
