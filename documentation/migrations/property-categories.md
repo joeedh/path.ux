@@ -9,6 +9,11 @@
     "getTempProp\\(",
     "decimalPlacesSet",
     "givenDescriptions",
+    "\\.(ui_value_names|iconmap2?)\\b",
+    "\\b[pP]rop\\??\\.(values|keys|descriptions)\\b",
+    "\\.multiLine(IdleTimeout)?\\b",
+    "\\.richTextFormat\\b",
+    "\\.hasDescription\\(",
     "registerPropertyStruct",
     "PropTypes\\.",
     "PropFlags\\.",
@@ -66,9 +71,8 @@ Filled in when the record closes.
 ## What changed
 
 The `ToolProperty` constructor takes one options object in place of its seven arguments. This affects a
-class of your own that extends `ToolProperty` directly. The number, vector, quaternion and matrix
-classes changed too, as [Numbers](#numbers) says. The other built-in classes, and the bases such as
-`EnumPropertyBase`, still take the arguments they did.
+class of your own that extends `ToolProperty` directly. The constructors of the built-in classes changed
+too, as [Numbers](#numbers) and [Strings, enums and the rest](#strings-enums-and-the-rest) say.
 
 ```ts
 // OLD
@@ -154,6 +158,42 @@ that have them, and `prop.has(Numeric)` says whether one does:
 - `NumProperty`, `_NumberPropertyBase`, `FloatPropertyBase`, `VecPropertyBase`, `isNumProperty`,
   `isVecProperty` and the `NumberConstraints` sets are deleted, and so is `toolsys/allprops.ts`.
 
+### Strings, enums and the rest
+
+The other built-in classes keep their fields in categories too:
+
+| Category    | Member      | On                          | Holds                                                                      |
+| ----------- | ----------- | --------------------------- | -------------------------------------------------------------------------- |
+| `Text`      | `text`      | `String`, `Report`          | `richTextFormat`, `idleTimeout`                                            |
+| `Enum`      | `enum`      | `Enum`, `Flag`              | `values`, `keys`, `uiNames`, `descriptions`, `given`, `icons`, `icons2`    |
+| `Bitfield`  | `bitfield`  | `Flag`                      | nothing; it says that the value is any number of the enum's items, as bits |
+| `StringSet` | `stringSet` | `StringSet`                 | `values`, `uiNames`, `descriptions`, `icons`, `icons2`                     |
+| `Elements`  | `elements`  | `List`                      | `template`, the property that a new element is a copy of                   |
+| `Buffer`    | `buffer`    | `FloatArray`, `ArrayBuffer` | nothing                                                                    |
+| `Curve`     | `curve`     | `Curve1D`                   | nothing                                                                    |
+
+- `prop.has(Enum)` is true of a flag property as well. Test `prop.has(Bitfield)` first, or both, where
+  the two differ.
+- `text.ui` has `multiline` and `richText`, and `enum.ui` has `useIcons` and `checkboxes`.
+- The constructors take `(value, options)`, and the items of an enum are in the options:
+
+  ```ts
+  // OLD
+  new EnumProperty(Mode.DRAW, Mode, "mode", "Mode").addIcons({ DRAW: Icons.DRAW });
+
+  // NEW
+  new EnumProperty(Mode.DRAW, { enum: Mode, uiname: "Mode", icons: { DRAW: Icons.DRAW } });
+  ```
+
+  `uiNames`, `descriptions`, `icons` and `icons2` can be given there. The items can also be a list of
+  keys, as before.
+
+- `ListProperty` still takes its template first, then the value and the options.
+- `addIcons`, `addIcons2`, `addUINames`, `addDescriptions`, `updateDefinition`, `setMultiline`,
+  `setRichText` and `setIdleTimeout` still work, and so do the builder methods.
+- `EnumPropertyBase` and `StringPropertyBase` are deleted. A class that extended one extends
+  `EnumProperty` or `StringProperty`, or `ToolProperty` with `static categories`.
+
 ### Widgets that show a number
 
 A slider, a `TextBox` and a `VectorPanel` hold categories of their own: `numeric`, `units`, and
@@ -169,18 +209,39 @@ takes from its property every field that was not assigned on the widget, and the
 - `new FloatProperty(value, apiname, uiname, description, flag)` →
   `new FloatProperty(value, { apiname, uiname, description, flag })`, and the same for `Int`, `Vec2`,
   `Vec3`, `Vec4`, `Quat` and `Mat4`.
+- `new StringProperty(value, apiname, uiname, description, flag)` →
+  `new StringProperty(value, { apiname, uiname, description, flag })`, and the same for `Report`,
+  `Bool`, `FloatArray`, `ArrayBuffer` and `Curve1D`.
+- `new EnumProperty(value, items, apiname, uiname, description, flag)` →
+  `new EnumProperty(value, { enum: items, apiname, uiname, description, flag })`, and the same for
+  `Flag`.
+- `new ListProperty(template, value, uiname)` → `new ListProperty(template, value, { uiname })`.
+- `new StringSetProperty(value, strings)` → `new StringSetProperty(value, { values: strings })`.
+- `prop instanceof EnumPropertyBase` → `prop.has(Enum)`; `prop instanceof StringPropertyBase` →
+  `prop.has(Text)`.
 - On a property that has the category:
 
-  | Old                                                                                                             | New                                             |
-  | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-  | `prop.range`, `uiRange`, `step`, `stepIsRelative`, `expRate`, `slideSpeed`, `sliderDisplayExp`, `decimalPlaces` | `prop.numeric.range` and so on                  |
-  | `prop.decimalPlacesSet`                                                                                         | `prop.numeric.explicit.has("decimalPlaces")`    |
-  | `prop.radix`                                                                                                    | `prop.integer.radix`                            |
-  | `prop.baseUnit`, `prop.displayUnit`                                                                             | `prop.units.base`, `prop.units.display`         |
-  | `prop.hasUniformSlider`                                                                                         | `prop.numeric.ui.uniformSlider`                 |
-  | `SIMPLE_SLIDER`, `FORCE_ROLLER_SLIDER` in `prop.flag`                                                           | `prop.numeric.ui.sliderStyle` (the bits work)   |
-  | `EDIT_AS_BASE_UNIT` in `prop.flag`                                                                              | `prop.units.ui.editAsBaseUnit` (the bit works)  |
-  | `prop.descriptions`, `prop.icons` of a vector                                                                   | `prop.vector.descriptions`, `prop.vector.icons` |
+  | Old                                                                                                             | New                                                                |
+  | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+  | `prop.range`, `uiRange`, `step`, `stepIsRelative`, `expRate`, `slideSpeed`, `sliderDisplayExp`, `decimalPlaces` | `prop.numeric.range` and so on                                     |
+  | `prop.decimalPlacesSet`                                                                                         | `prop.numeric.explicit.has("decimalPlaces")`                       |
+  | `prop.radix`                                                                                                    | `prop.integer.radix`                                               |
+  | `prop.baseUnit`, `prop.displayUnit`                                                                             | `prop.units.base`, `prop.units.display`                            |
+  | `prop.hasUniformSlider`                                                                                         | `prop.numeric.ui.uniformSlider`                                    |
+  | `SIMPLE_SLIDER`, `FORCE_ROLLER_SLIDER` in `prop.flag`                                                           | `prop.numeric.ui.sliderStyle` (the bits work)                      |
+  | `EDIT_AS_BASE_UNIT` in `prop.flag`                                                                              | `prop.units.ui.editAsBaseUnit` (the bit works)                     |
+  | `prop.descriptions`, `prop.icons` of a vector                                                                   | `prop.vector.descriptions`, `prop.vector.icons`                    |
+  | `prop.values`, `prop.keys`, `prop.descriptions` of an enum or a flag                                            | `prop.enum.values`, `prop.enum.keys`, `prop.enum.descriptions`     |
+  | `prop.ui_value_names`                                                                                           | `prop.enum.uiNames`                                                |
+  | `prop.iconmap`, `prop.iconmap2`                                                                                 | `prop.enum.icons`, `prop.enum.icons2`                              |
+  | `prop.givenDescriptions`, `prop.hasDescription(key)`                                                            | `prop.enum.given`, `prop.enum.hasDescription(key)`                 |
+  | `USE_ICONS`, `FORCE_ENUM_CHECKBOXES` in `prop.flag`                                                             | `prop.enum.ui.useIcons`, `prop.enum.ui.checkboxes` (the bits work) |
+  | the same maps of a string set                                                                                   | `prop.stringSet.values` and so on                                  |
+  | `prop.multiLine`, or `MULTILINE_STRING` in `prop.flag`                                                          | `prop.text.ui.multiline` (the bit works)                           |
+  | `RICH_TEXT_STRING` in `prop.flag`                                                                               | `prop.text.ui.richText` (the bit works)                            |
+  | `prop.multiLineIdleTimeout`                                                                                     | `prop.text.idleTimeout`                                            |
+  | `prop.richTextFormat`                                                                                           | `prop.text.richTextFormat`                                         |
+  | `prop.prop` of a list                                                                                           | `prop.elements.template`                                           |
 
 - On a slider, a `TextBox` or a `VectorPanel`: `widget.range` → `widget.numeric.range`, and the same for
   the other fields of the first row; `widget.baseUnit` → `widget.units.base`; `widget.displayUnit` →
@@ -231,6 +292,13 @@ takes from its property every field that was not assigned on the widget, and the
   category. List `Numeric` or `UnitSpec` in `static categories` and read the field there.
 - `toolprop.NumProperty` and `toolprop._NumberPropertyBase` are no longer registered structs. No file
   holds an instance of either, but a table that maps old struct names to them needs a new target.
+- The second argument of a constructor is no longer the items or the `apiname`. In JavaScript, or with a
+  value typed `any`, `new EnumProperty(0, Mode)` runs and gives an enum with no items.
+- A read of a field that moved, such as `prop.values`, gives `undefined` where the property is typed
+  `any` or by a structural type of your own. Nothing is reported, so use the searches.
+- A copy of an enum or a flag property has names, descriptions and icons of its own. The copy used to
+  share them with the original, so that a change to one showed on the other.
+- A string set read from a file has a name for every string. It used to have none.
 - The path catalogue, `api-paths.json`, gives `decimalPlaces` and `step` only for numbers.
 
 ## Save files

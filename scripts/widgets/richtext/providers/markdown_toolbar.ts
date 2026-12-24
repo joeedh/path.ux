@@ -84,12 +84,11 @@ export function buildMarkdownToolbar(
     );
   };
 
-  const kindProp = new EnumProperty(
-    "paragraph",
-    Object.fromEntries(KIND_CHOICES.map((c) => [c.key, c.key])),
-    undefined,
-    "Block"
-  ).addUINames(Object.fromEntries(KIND_CHOICES.map((c) => [c.key, c.label])));
+  const kindProp = new EnumProperty("paragraph", {
+    enum   : KIND_CHOICES.map((c) => c.key),
+    uiNames: Object.fromEntries(KIND_CHOICES.map((c) => [c.key, c.label])),
+    uiname : "Block",
+  });
   const kinds = row.listenum(undefined, {
     enumDef : kindProp,
     callback: (id) => {

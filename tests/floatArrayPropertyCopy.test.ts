@@ -5,7 +5,7 @@ import { FloatArrayProperty } from "../scripts/path-controller/toolsys/props/arr
 
 describe("FloatArrayProperty copy", () => {
   test("copy() keeps the values", () => {
-    const prop = new FloatArrayProperty([1, 2.5, 3], "points", "Points");
+    const prop = new FloatArrayProperty([1, 2.5, 3], { apiname: "points", uiname: "Points" });
     const copy = prop.copy() as FloatArrayProperty;
 
     expect(copy.getValue()).toEqual([1, 2.5, 3]);

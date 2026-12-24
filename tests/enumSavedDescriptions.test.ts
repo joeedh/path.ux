@@ -22,7 +22,7 @@ function oldManager(line: RegExp) {
 }
 
 function iconEnum() {
-  const prop = new EnumProperty("draw", { draw: 0, erase: 1, smear: 2 });
+  const prop = new EnumProperty("draw", { enum: { draw: 0, erase: 1, smear: 2 } });
   // "Erase" is the name made from its key, given as a description all the same
   prop.addDescriptions({ draw: "Paint strokes", erase: "Erase" });
   return prop;
@@ -31,18 +31,18 @@ function iconEnum() {
 describe("EnumProperty's given descriptions", () => {
   test("survive a binary save and load, including one equal to the made name", () => {
     const loaded = roundTrip(iconEnum(), EnumProperty);
-    expect(loaded.hasDescription("draw")).toBe(true);
-    expect(loaded.hasDescription("erase")).toBe(true);
-    expect(loaded.hasDescription("smear")).toBe(false);
-    expect(loaded.descriptions.smear).toBe("Smear");
+    expect(loaded.enum.hasDescription("draw")).toBe(true);
+    expect(loaded.enum.hasDescription("erase")).toBe(true);
+    expect(loaded.enum.hasDescription("smear")).toBe(false);
+    expect(loaded.enum.descriptions.smear).toBe("Smear");
   });
 
   test("a file saved before the marks were kept loads, telling them apart by text", () => {
     const manager = oldManager(/_given\s*:[^;]*;/g);
     const loaded = roundTrip(iconEnum(), EnumProperty, manager);
-    expect(loaded.hasDescription("draw")).toBe(true);
+    expect(loaded.enum.hasDescription("draw")).toBe(true);
     // the limit of an old file: a given description equal to the made name reads as filled
-    expect(loaded.hasDescription("erase")).toBe(false);
-    expect(loaded.hasDescription("smear")).toBe(false);
+    expect(loaded.enum.hasDescription("erase")).toBe(false);
+    expect(loaded.enum.hasDescription("smear")).toBe(false);
   });
 });

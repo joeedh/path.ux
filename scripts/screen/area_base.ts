@@ -91,8 +91,5 @@ export function makeAreasEnum(filter?: AreaMenuFilter) {
     icons[uiname] = def.icon !== undefined ? def.icon : -1;
   }
 
-  const prop = new EnumProperty(undefined, areas);
-  prop.addIcons(icons);
-
-  return prop;
+  return new EnumProperty(undefined, { enum: areas, icons });
 }

@@ -267,7 +267,7 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
     }
 
     if (enumValue && !(enumValue instanceof toolprop.EnumProperty)) {
-      enumValue = new toolprop.EnumProperty(undefined, enumValue);
+      enumValue = new toolprop.EnumProperty(undefined, { enum: enumValue });
     }
     return enumValue;
   }
@@ -308,7 +308,8 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
     let name: string | null;
 
     if (prop!.type & (PropTypes.ENUM | PropTypes.FLAG)) {
-      name = prop!.ui_value_names[prop!.keys[val as string | number]];
+      const { keys, uiNames } = prop.enum;
+      name = uiNames[keys[val as string | number]];
     } else {
       name = "" + val;
     }
@@ -375,26 +376,18 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
     menu._dropbox = this;
 
     const valmap: Record<string | number, string> = {};
-    const enummap = prop.values;
-    const iconmap = prop.iconmap;
-    const uimap = prop.ui_value_names;
-    const desr = prop.descriptions || {};
+    const { values, icons, uiNames, descriptions } = prop.enum;
 
-    for (const k in enummap) {
-      let uk = k;
+    for (const k in values) {
+      const uiName = uiNames[k] ?? k;
+      const tooltip = descriptions[k];
 
-      valmap[enummap[k]] = k;
+      valmap[values[k]] = k;
 
-      if (uimap !== undefined && k in uimap) {
-        uk = uimap[k];
-      }
-
-      const tooltip = desr[k];
-
-      if (iconmap?.[k]) {
-        menu.addItemExtra(uk, enummap[k], undefined, iconmap[k], undefined, tooltip);
+      if (icons[k]) {
+        menu.addItemExtra(uiName, values[k], undefined, icons[k], undefined, tooltip);
       } else {
-        menu.addItem(uk, enummap[k], undefined, tooltip);
+        menu.addItem(uiName, values[k], undefined, tooltip);
       }
     }
 
@@ -422,7 +415,7 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
         prop.setValue(id);
       }
 
-      this.setAttribute("name", prop!.ui_value_names[valmap[id]]);
+      this.setAttribute("name", prop.enum.uiNames[valmap[id]]);
       if (this.on_select) {
         this.on_select(id);
       }
@@ -634,10 +627,11 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
 
   _convertVal(val: string | number, prop: toolprop.EnumProperty) {
     if (typeof val === "string" && prop) {
-      if (val in prop.values) {
-        return prop.values[val];
-      } else if (val in prop.keys) {
-        return prop.keys[val];
+      const { keys, values } = prop.enum;
+      if (val in values) {
+        return values[val];
+      } else if (val in keys) {
+        return keys[val];
       } else {
         return undefined;
       }
@@ -668,12 +662,12 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
 
     const fromPropLabel = (prop: toolprop.EnumProperty, val: string | number) => {
       // fetch value for this key
-      if (val in prop.keys) {
-        // deal with number vs string flakiness in objects
-        val = prop.keys[val] ?? prop.keys["" + val];
+      const { keys, uiNames } = prop.enum;
+      if (val in keys) {
+        val = keys[val];
       }
       // fetch ui name
-      const label = prop.ui_value_names[val] ?? "" + val;
+      const label = uiNames[val] ?? "" + val;
       this.setAttribute("name", label);
       this._name = label;
     };

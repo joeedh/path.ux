@@ -99,7 +99,7 @@ export class AddShapeOp extends DocOp<AddInputs> {
       toolpath   : "shape.add",
       description: "Add a shape to the active vector layer",
       inputs: {
-        type       : new EnumProperty<number>(ShapeTypes.RECT, ShapeTypes).ignoreLastValue(),
+        type: new EnumProperty<number>(ShapeTypes.RECT, { enum: ShapeTypes }).ignoreLastValue(),
         x1         : new FloatProperty(0).ignoreLastValue(),
         y1         : new FloatProperty(0).ignoreLastValue(),
         x2         : new FloatProperty(100).ignoreLastValue(),
@@ -199,7 +199,7 @@ export class TranslateShapesOp extends DocOp<{
         ids : new FloatArrayProperty().ignoreLastValue(),
         dx  : new FloatProperty(0).ignoreLastValue(),
         dy  : new FloatProperty(0).ignoreLastValue(),
-        part: new EnumProperty<number>(MovedParts.ALL, MovedParts).ignoreLastValue(),
+        part: new EnumProperty<number>(MovedParts.ALL, { enum: MovedParts }).ignoreLastValue(),
       },
       outputs    : {},
     };
@@ -308,7 +308,7 @@ export class SelectShapesOp extends DocOp<{ ids: FloatArrayProperty; mode: EnumP
       undoflag   : UndoFlags.NO_UNDO,
       inputs: {
         ids : new FloatArrayProperty().ignoreLastValue(),
-        mode: new EnumProperty<number>(SelectModes.SET, SelectModes).ignoreLastValue(),
+        mode: new EnumProperty<number>(SelectModes.SET, { enum: SelectModes }).ignoreLastValue(),
       },
       outputs    : {},
     };

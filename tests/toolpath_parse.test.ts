@@ -28,7 +28,7 @@ class SelectTool extends ToolOp<{
       uiname  : "Select Tool",
       toolpath: "test.select",
       inputs: {
-        mode  : new EnumProperty<number>(0, { ADD: 0, SUB: 1, SET: 2 }),
+        mode  : new EnumProperty<number>(0, { enum: { ADD: 0, SUB: 1, SET: 2 } }),
         count : new IntProperty(1),
         factor: new FloatProperty(0.5),
         label : new StringProperty("x"),
@@ -59,7 +59,7 @@ class FlagTool extends ToolOp<{ flags: FlagProperty }> {
     return {
       toolpath: "test.flag",
       inputs: {
-        flags: new FlagProperty(0, { A: 1, B: 2, C: 4 }),
+        flags: new FlagProperty(0, { enum: { A: 1, B: 2, C: 4 } }),
       },
       outputs : {},
     };
@@ -116,26 +116,26 @@ describe("ToolProperty.parseArg", () => {
   });
 
   test("enum property maps a string key to its numeric value", () => {
-    const en = new EnumProperty<number>(0, { ADD: 0, SUB: 1, SET: 2 });
+    const en = new EnumProperty<number>(0, { enum: { ADD: 0, SUB: 1, SET: 2 } });
     expect(en.parseArg("ADD")).toBe(0);
     expect(en.parseArg("SUB")).toBe(1);
     expect(en.parseArg("SET")).toBe(2);
   });
 
   test("enum property throws on an unknown key", () => {
-    const en = new EnumProperty<number>(0, { ADD: 0, SUB: 1, SET: 2 });
+    const en = new EnumProperty<number>(0, { enum: { ADD: 0, SUB: 1, SET: 2 } });
     expect(() => en.parseArg("NOPE")).toThrow(/unknown key NOPE/);
   });
 
   test("enum property passes non-string values through unchanged", () => {
-    const en = new EnumProperty<number>(0, { ADD: 0, SUB: 1, SET: 2 });
+    const en = new EnumProperty<number>(0, { enum: { ADD: 0, SUB: 1, SET: 2 } });
     // already-numeric values bypass key validation
     expect(en.parseArg(2)).toBe(2);
     expect(en.parseArg(99)).toBe(99);
   });
 
   test("flag property reuses the enum key→value parsing", () => {
-    const fl = new FlagProperty(0, { A: 1, B: 2, C: 4 });
+    const fl = new FlagProperty(0, { enum: { A: 1, B: 2, C: 4 } });
     expect(fl.parseArg("A")).toBe(1);
     expect(fl.parseArg("C")).toBe(4);
     expect(fl.parseArg(3)).toBe(3);

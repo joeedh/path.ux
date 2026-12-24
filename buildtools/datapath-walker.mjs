@@ -33,8 +33,8 @@ function readPropMeta(prop) {
     meta.description = String(prop.description);
   }
 
-  // the property's categories, which only a number has
-  const { numeric, units } = prop;
+  // the property's categories, each of which only some properties have
+  const { numeric, units, enum: choices, stringSet } = prop;
   if (numeric) {
     for (const key of ["range", "uiRange"]) {
       const range = numeric[key];
@@ -51,12 +51,9 @@ function readPropMeta(prop) {
     meta.step = numeric.step;
   }
 
-  // EnumProperty / FlagProperty expose a name->value map in `.values`.
-  if (prop.values && typeof prop.values === "object" && !Array.isArray(prop.values)) {
-    const items = Object.keys(prop.values);
-    if (items.length) {
-      meta.enumItems = items;
-    }
+  const items = Object.keys((choices ?? stringSet)?.values ?? {});
+  if (items.length) {
+    meta.enumItems = items;
   }
 
   return meta;

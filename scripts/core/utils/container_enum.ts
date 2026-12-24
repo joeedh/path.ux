@@ -9,7 +9,8 @@ import type { Container } from "../ui";
 
 /** The tooltip of `key`'s button: the description the app gave, or else the item's UI name. */
 function itemDescription(prop: FlagProperty | EnumProperty, key: string): string {
-  return prop.hasDescription(key) ? prop.descriptions[key] : "" + prop.ui_value_names[key];
+  const items = prop.enum;
+  return items.hasDescription(key) ? items.descriptions[key] : "" + items.uiNames[key];
 }
 
 /* Style coercion: CSSStyleDeclaration doesn't allow arbitrary string indexing. */
@@ -155,7 +156,7 @@ export function checkenumImpl<CTX extends IContextBase, SELF extends string>(
 
       check.packflag |= PackFlags.HIDE_CHECK_MARKS;
 
-      check.icon = prop.iconmap[key];
+      check.icon = prop.enum.icons[key];
       check.drawCheck = false;
 
       check.style["padding"] = "0px";
@@ -167,7 +168,7 @@ export function checkenumImpl<CTX extends IContextBase, SELF extends string>(
       return check;
     };
     const makeCheck = (key: string) => {
-      return frame!.check(`${inpath}[${key}]`, prop.ui_value_names[key]);
+      return frame!.check(`${inpath}[${key}]`, prop.enum.uiNames[key]);
     };
 
     const useIcons = packflag & PackFlags.USE_ICONS;
@@ -199,7 +200,7 @@ export function checkenumImpl<CTX extends IContextBase, SELF extends string>(
       };
     }
 
-    for (const key in prop.values) {
+    for (const key in prop.enum.values) {
       const check = useIcons ? makeIconCheck(key) : makeCheck(key);
       checks[key] = check;
 
@@ -250,14 +251,14 @@ export function checkenumPanelImpl<CTX extends IContextBase, SELF extends string
     frame.setCSSAfter(() => (frame!.background = self.getDefault("BoxSub2BG") as string));
 
     if (packflag & PackFlags.USE_ICONS) {
-      for (const key in prop.values) {
+      for (const key in prop.enum.values) {
         const check = frame.check(
-          inpath + " == " + prop.values[key],
+          inpath + " == " + prop.enum.values[key],
           "",
           packflag
         ) as IconCheck<CTX>;
 
-        check.icon = prop.iconmap[key];
+        check.icon = prop.enum.icons[key];
         check.drawCheck = false;
 
         check.style["padding"] = "0px";
@@ -297,8 +298,8 @@ export function checkenumPanelImpl<CTX extends IContextBase, SELF extends string
         };
       }
 
-      for (const key in prop.values) {
-        const check = frame.check(inpath + " = " + prop.values[key], prop.ui_value_names[key]);
+      for (const key in prop.enum.values) {
+        const check = frame.check(inpath + " = " + prop.enum.values[key], prop.enum.uiNames[key]);
         checks[key] = check;
 
         if (mass_set_path) {
@@ -388,7 +389,7 @@ export function listenumImpl<CTX extends IContextBase, SELF extends string>(
     if (typeof enumDef === "function") {
       const def = enumDef();
       if (!(def instanceof EnumProperty) && !(def instanceof Promise)) {
-        enumDef = () => new EnumProperty(undefined, def);
+        enumDef = () => new EnumProperty(undefined, { enum: def });
       }
 
       ret.uiProp = enumDef;
@@ -397,7 +398,11 @@ export function listenumImpl<CTX extends IContextBase, SELF extends string>(
       ret.uiProp = enumDef;
       label ??= enumDef.getUIName();
     } else {
-      ret.uiProp = new EnumProperty(defaultval, enumDef as EnumDef, path, name as string);
+      ret.uiProp = new EnumProperty(defaultval, {
+        enum   : enumDef as EnumDef,
+        apiname: path,
+        uiname : name as string,
+      });
     }
 
     if (iconmap && typeof ret.uiProp === "object") {

@@ -5,7 +5,7 @@ import {
   type DataPath,
 } from "../path-controller/controller/controller_base";
 import { type DataAPI, type DataStruct } from "../path-controller/controller/controller";
-import { PropTypes } from "../path-controller/toolsys/toolprop_abstract";
+import { Bitfield, Enum, PropTypes, type ToolProperty } from "../path-controller/toolsys/toolprop";
 import { bool, enumOf, num, orderedSet, ref, setOf, str, type Kind } from "../uxmodel/types";
 import { type StateType } from "../uxmodel/types";
 import { type TermRead } from "./types";
@@ -16,13 +16,6 @@ export interface TermOptions {
   /** The kind of the members of each list, by the list's path. */
   readonly listKinds?: ReadonlyMap<string, Kind>;
   readonly maxDepth?: number;
-}
-
-/** A property as the walker reads it, by duck type, since its class differs by type. */
-interface PropLike {
-  readonly type?: number;
-  readonly values?: Readonly<Record<string, unknown>>;
-  readonly constructor: { readonly name: string };
 }
 
 /** Names an enum type after the path that holds it: `tools.mode` gives `ToolsMode`. */
@@ -38,8 +31,19 @@ export function typeNameOf(path: string): string {
 /** Gives the state type a property holds, or a reason none fits. */
 export function propType(
   path: string,
-  prop: PropLike
+  prop: ToolProperty
 ): { type?: StateType; enumValues?: Record<string, number>; why?: string } {
+  if (prop.has(Enum)) {
+    const values: Record<string, number> = {};
+    for (const [name, value] of Object.entries(prop.enum.values)) {
+      if (typeof value === "number") {
+        values[name] = value;
+      }
+    }
+    const type = enumOf(typeNameOf(path), ...Object.keys(values));
+    return { type: prop.has(Bitfield) ? setOf(type) : type, enumValues: values };
+  }
+
   switch (prop.type) {
     case PropTypes.INT:
     case PropTypes.FLOAT:
@@ -48,17 +52,6 @@ export function propType(
       return { type: bool };
     case PropTypes.STRING:
       return { type: str };
-    case PropTypes.ENUM:
-    case PropTypes.FLAG: {
-      const values: Record<string, number> = {};
-      for (const [name, value] of Object.entries(prop.values ?? {})) {
-        if (typeof value === "number") {
-          values[name] = value;
-        }
-      }
-      const type = enumOf(typeNameOf(path), ...Object.keys(values));
-      return { type: prop.type === PropTypes.FLAG ? setOf(type) : type, enumValues: values };
-    }
     default:
       return { why: `a ${prop.constructor.name}, which no state type holds` };
   }
@@ -100,7 +93,7 @@ export function readTerms(api: DataAPI, options: TermOptions = {}): TermRead[] {
       const keyed = prefix.includes("[");
       const readOnly = (dpath.flag & DataFlags.READ_ONLY) !== 0;
       if (dpath.type === DataTypes.PROP) {
-        const prop = dpath.data as unknown as PropLike;
+        const prop = dpath.data as unknown as ToolProperty;
         out.set(path, {
           path,
           keyed,

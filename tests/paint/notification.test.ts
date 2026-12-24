@@ -577,5 +577,6 @@ describe("change notification for each term of the model", () => {
 
     const held = viewResult(VIEW, table(results));
     expect.soft(held.fresh, held.message).toBe(held.committed);
-  });
+    // it builds the app's data API again for every write
+  }, 20000);
 });

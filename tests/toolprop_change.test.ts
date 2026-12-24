@@ -92,14 +92,14 @@ const cases: Case[] = [
   ),
   propCase(
     "EnumProperty",
-    new EnumProperty(0, { a: 0, b: 1 }),
+    new EnumProperty(0, { enum: { a: 0, b: 1 } }),
     (p) => p.setValue(1),
     (p) => p.getValue(),
     1
   ),
   propCase(
     "FlagProperty",
-    new FlagProperty(0, { A: 1, B: 2 }),
+    new FlagProperty(0, { enum: { A: 1, B: 2 } }),
     (p) => p.setValue(3),
     (p) => p.getValue(),
     3
@@ -163,7 +163,7 @@ const cases: Case[] = [
   ),
   propCase(
     "StringSetProperty",
-    new StringSetProperty("a", ["a", "b"]),
+    new StringSetProperty("a", { values: ["a", "b"] }),
     (p) => p.setValue("b"),
     (p) => [...p.getValue()],
     ["b"]
@@ -210,7 +210,7 @@ test("a number property refuses null without firing", () => {
 });
 
 test("an enum refuses a value outside its items without firing", () => {
-  const prop = new EnumProperty<number>(0, { a: 0, b: 1 });
+  const prop = new EnumProperty<number>(0, { enum: { a: 0, b: 1 } });
   const fired: unknown[] = [];
 
   prop.on("change", (arg) => fired.push(arg));

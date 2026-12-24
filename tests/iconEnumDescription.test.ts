@@ -104,45 +104,45 @@ describe("an enum's buttons take the description the app gave", () => {
 
 describe("EnumProperty tells a given description from a filled one", () => {
   test("a filled description is not given; one added is", () => {
-    const prop = new EnumProperty(0, { A: 0, B: 1 });
-    expect(prop.descriptions.A).toBe("A");
-    expect(prop.hasDescription("A")).toBe(false);
+    const prop = new EnumProperty(0, { enum: { A: 0, B: 1 } });
+    expect(prop.enum.descriptions.A).toBe("A");
+    expect(prop.enum.hasDescription("A")).toBe(false);
     prop.addDescriptions({ A: "The first" });
-    expect(prop.hasDescription("A")).toBe(true);
-    expect(prop.hasDescription("B")).toBe(false);
+    expect(prop.enum.hasDescription("A")).toBe(true);
+    expect(prop.enum.hasDescription("B")).toBe(false);
   });
 
   test("a description equal to the filled name still counts as given", () => {
-    const prop = new EnumProperty(0, { A: 0, B: 1 });
+    const prop = new EnumProperty(0, { enum: { A: 0, B: 1 } });
     prop.addDescriptions({ A: "A" });
-    expect(prop.hasDescription("A")).toBe(true);
+    expect(prop.enum.hasDescription("A")).toBe(true);
   });
 
   test("updateDefinition keeps the marks of the keys it keeps", () => {
-    const prop = new EnumProperty(0, { A: 0, B: 1 });
+    const prop = new EnumProperty(0, { enum: { A: 0, B: 1 } });
     prop.addDescriptions({ A: "The first", B: "The second" });
     prop.updateDefinition({ A: 0, C: 2 });
-    expect(prop.hasDescription("A")).toBe(true);
-    expect(prop.hasDescription("B")).toBe(false);
-    expect(prop.hasDescription("C")).toBe(false);
+    expect(prop.enum.hasDescription("A")).toBe(true);
+    expect(prop.enum.hasDescription("B")).toBe(false);
+    expect(prop.enum.hasDescription("C")).toBe(false);
 
-    const other = new EnumProperty(0, { X: 0, Y: 1 });
+    const other = new EnumProperty(0, { enum: { X: 0, Y: 1 } });
     other.addDescriptions({ Y: "Why" });
     prop.updateDefinition(other);
-    expect(prop.hasDescription("X")).toBe(false);
-    expect(prop.hasDescription("Y")).toBe(true);
+    expect(prop.enum.hasDescription("X")).toBe(false);
+    expect(prop.enum.hasDescription("Y")).toBe(true);
   });
 
   test("a copy keeps the marks, and so does a flag property", () => {
-    const prop = new EnumProperty(0, { A: 0, B: 1 });
+    const prop = new EnumProperty(0, { enum: { A: 0, B: 1 } });
     prop.addDescriptions({ B: "The second" });
     const copy = prop.copy();
-    expect(copy.hasDescription("B")).toBe(true);
-    expect(copy.hasDescription("A")).toBe(false);
+    expect(copy.enum.hasDescription("B")).toBe(true);
+    expect(copy.enum.hasDescription("A")).toBe(false);
 
-    const flags = new FlagProperty(0, { ONE: 1, TWO: 2 });
+    const flags = new FlagProperty(0, { enum: { ONE: 1, TWO: 2 } });
     flags.addDescriptions({ TWO: "Two of them" });
-    expect(flags.hasDescription("TWO")).toBe(true);
-    expect(flags.hasDescription("ONE")).toBe(false);
+    expect(flags.enum.hasDescription("TWO")).toBe(true);
+    expect(flags.enum.hasDescription("ONE")).toBe(false);
   });
 });

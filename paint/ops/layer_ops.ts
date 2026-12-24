@@ -51,7 +51,7 @@ export class AddLayerOp extends DocOp<{ type: EnumProperty }> {
       toolpath   : "layer.add",
       description: "Add a layer above the active one",
       inputs: {
-        type: new EnumProperty(LayerTypes.RASTER, LayerTypes).ignoreLastValue(),
+        type: new EnumProperty(LayerTypes.RASTER, { enum: LayerTypes }).ignoreLastValue(),
       },
       outputs    : {},
     };

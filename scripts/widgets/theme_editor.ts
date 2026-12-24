@@ -34,11 +34,11 @@ import { TypedThemeObject, TypedThemeObjectConstructor } from "../core/theme_bas
 import { DataAPI, DataPath, DataStruct } from "../path-controller/controller/controller";
 import { DataTypes } from "../path-controller/controller/controller_base";
 import {
-  StringProperty,
+  Enum,
+  Text,
   Vec3Property,
   Vec4Property,
   BoolProperty,
-  EnumPropertyBase,
   Numeric,
 } from "../path-controller/toolsys/toolprop";
 import { PropFlags, PropSubTypes } from "../path-controller/toolsys/toolprop_abstract";
@@ -1168,7 +1168,7 @@ export class ThemeEditor<CTX extends IContextBase = IContextBase> extends Contai
       microCtx.widgets[propKey] = widget;
 
       let defaultval: unknown;
-      if (prop instanceof StringProperty) {
+      if (prop.has(Text)) {
         defaultval = "";
         makeBridge(propKey);
       } else if (prop instanceof Vec3Property || prop instanceof Vec4Property) {
@@ -1182,7 +1182,7 @@ export class ThemeEditor<CTX extends IContextBase = IContextBase> extends Contai
         } else {
           defaultval = prop.subtype === PropSubTypes.COLOR ? "black" : [0, 0, 0, 1];
         }
-      } else if (prop instanceof EnumPropertyBase) {
+      } else if (prop.has(Enum)) {
         defaultval = prop.getValue();
         makeBridge(propKey);
       } else if (prop.has(Numeric)) {

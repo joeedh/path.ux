@@ -661,7 +661,15 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   - The setters stay on the base class until stage 6. One does nothing on a property without the
     category it writes to.
   - `ToolPropertyTypes`, the union of the built-ins, is in `props/builtin.ts` until stage 5.
-- [ ] Stage 3: remaining categories
+- [x] Stage 3: remaining categories
+  - `ListProperty` keeps its template as the first argument, before the value, since an element cannot
+    be made without it.
+  - `Buffer`, `Curve` and `Bitfield` have no fields. They are there for `has()`.
+  - `PropLike` in `uxadapter/terms.ts` became `ToolProperty`, which stage 5 renames.
+  - `uxadapter/snapshot.ts`, `paint/uxmodel/gesture_probe.ts` and two test helpers also read
+    `prop.values` through types of their own. The plan did not list them, and the typecheck did not find
+    them.
+  - `checkStrip` and `simpleSlider` in `controller_base.ts` still write flag bits, for stage 4.
 - [ ] Stage 4: `PropFlags`, `subtype` removed
 - [ ] Stage 5: `PropTypes` removed
 - [ ] Stage 6: builder

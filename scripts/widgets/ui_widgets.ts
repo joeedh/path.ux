@@ -18,7 +18,6 @@ const PackFlags = ui_base.PackFlags;
 import { OldButton } from "./ui_button";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
-import type { EnumPropertyBase } from "../path-controller/toolsys/toolprop";
 import { dropClicksWhileDisabled } from "./button_click";
 import { explainDisabledTouch, releaseDisabledPress } from "./disabled_touch";
 
@@ -1023,17 +1022,15 @@ export class IconCheck<CTX extends IContextBase = IContextBase> extends IconButt
           this.setUndo(true);
         }
 
-        //console.log("SUBKEY", rdef.subkey, rdef.prop.iconmap);
-
         if (
           rdef.subkey &&
           (rdef.prop.type === PropTypes.FLAG || rdef.prop.type === PropTypes.ENUM)
         ) {
-          const enumProp = rdef.prop as unknown as EnumPropertyBase<number, number>;
+          const items = rdef.prop.enum;
           const subkey = rdef.subkey as string;
-          icon = enumProp.iconmap[subkey];
-          icon2 = enumProp.iconmap2[subkey];
-          title = rdef.prop.descriptions[subkey];
+          icon = items.icons[subkey];
+          icon2 = items.icons2[subkey];
+          title = items.descriptions[subkey];
 
           if (!title && subkey.length > 0) {
             title = subkey;

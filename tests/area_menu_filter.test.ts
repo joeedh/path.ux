@@ -11,7 +11,7 @@ import {
 
 /** The names `makeAreasEnum` offers, as a set — the enum's values are the area names. */
 function offered(prop: EnumProperty): Set<string> {
-  return new Set(Object.values(prop.values as Record<string, string>));
+  return new Set(Object.values(prop.enum.values as Record<string, string>));
 }
 
 /**

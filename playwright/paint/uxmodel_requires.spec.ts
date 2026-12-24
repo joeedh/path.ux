@@ -32,9 +32,11 @@ async function envOf(page: Page, terms: readonly Term[]) {
   );
   const enums = await page.evaluate(
     (paths) => {
-      type Api = { resolvePath(ctx: unknown, path: string): { prop?: { values?: object } } };
+      type Api = {
+        resolvePath(ctx: unknown, path: string): { prop?: { enum?: { values: object } } };
+      };
       const C = (window as unknown as { C: { api: Api } }).C;
-      return paths.map((path) => (C.api.resolvePath(C, path).prop?.values ?? {}) as object);
+      return paths.map((path) => (C.api.resolvePath(C, path).prop?.enum?.values ?? {}) as object);
     },
     terms.filter((t) => t.type.t === "enum").map((t) => t.path)
   );

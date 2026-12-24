@@ -45,21 +45,21 @@ test("other definitions keep every entry", () => {
 });
 
 test("EnumProperty and FlagProperty take a numeric enum as it is", () => {
-  const mode = new EnumProperty(undefined, Mode);
-  expect(mode.values).toEqual({ PREVIEW: 0, PATH_TRACE: 1 });
-  expect(Object.keys(mode.ui_value_names)).toEqual(["PREVIEW", "PATH_TRACE"]);
-  expect(mode.keys[1]).toBe("PATH_TRACE");
+  const mode = new EnumProperty(undefined, { enum: Mode });
+  expect(mode.enum.values).toEqual({ PREVIEW: 0, PATH_TRACE: 1 });
+  expect(Object.keys(mode.enum.uiNames)).toEqual(["PREVIEW", "PATH_TRACE"]);
+  expect(mode.enum.keys[1]).toBe("PATH_TRACE");
   mode.setValue(1);
   expect(mode.getValue()).toBe(1);
 
-  const bits = new FlagProperty(Bits.A, Bits);
-  expect(bits.values).toEqual({ A: 1, B: 2 });
+  const bits = new FlagProperty(Bits.A, { enum: Bits });
+  expect(bits.enum.values).toEqual({ A: 1, B: 2 });
 
   // a definition given later is stripped the same way
-  const later = new EnumProperty(0, { X: 0 });
+  const later = new EnumProperty(0, { enum: { X: 0 } });
   later.updateDefinition(Mode);
-  expect(later.values).toEqual({ PREVIEW: 0, PATH_TRACE: 1 });
-  expect(Object.keys(later.ui_value_names)).toEqual(["PREVIEW", "PATH_TRACE"]);
+  expect(later.enum.values).toEqual({ PREVIEW: 0, PATH_TRACE: 1 });
+  expect(Object.keys(later.enum.uiNames)).toEqual(["PREVIEW", "PATH_TRACE"]);
 });
 
 beforeAll(() => {

@@ -110,11 +110,11 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
   },
   EnumProperty: {
     fresh  : () => new EnumProperty(),
-    changed: () => enumLike(new EnumProperty("TWO", { ONE: 1, TWO: 2, FOUR: 4 })),
+    changed: () => enumLike(new EnumProperty("TWO", { enum: { ONE: 1, TWO: 2, FOUR: 4 } })),
   },
   FlagProperty: {
     fresh  : () => new FlagProperty(),
-    changed: () => enumLike(new FlagProperty(5, { ONE: 1, TWO: 2, FOUR: 4 })),
+    changed: () => enumLike(new FlagProperty(5, { enum: { ONE: 1, TWO: 2, FOUR: 4 } })),
   },
   Vec2Property: {
     fresh  : () => new Vec2Property(),
@@ -155,7 +155,7 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
   },
   StringSetProperty: {
     fresh  : () => new StringSetProperty(),
-    changed: () => common(new StringSetProperty(["a", "c"], ["a", "b", "c"])),
+    changed: () => common(new StringSetProperty(["a", "c"], { values: ["a", "b", "c"] })),
   },
   Curve1DProperty: {
     fresh  : () => new Curve1DProperty(),

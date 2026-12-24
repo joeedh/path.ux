@@ -8,7 +8,7 @@ const keymap = events.keymap;
 import { UIBase } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
-import { StringPropertyBase } from "../path-controller/toolsys/toolprop";
+import { Text, ToolProperty } from "../path-controller/toolsys/toolprop";
 
 export class TextArea<CTX extends IContextBase = IContextBase> extends UIBase<CTX, string> {
   dom: HTMLTextAreaElement;
@@ -150,14 +150,14 @@ export class TextArea<CTX extends IContextBase = IContextBase> extends UIBase<CT
       this.internalDisabled = false;
     }
 
-    const prop = info.prop ?? this.getPathMeta(this.ctx, datapath);
+    const prop: unknown = info.prop ?? this.getPathMeta(this.ctx, datapath);
     if (!prop) {
       console.error("datapath error " + datapath, val);
       return;
     }
 
-    if (prop instanceof StringPropertyBase && prop.multiLineIdleTimeout !== undefined) {
-      this.idleTimeout = prop.multiLineIdleTimeout;
+    if (prop instanceof ToolProperty && prop.has(Text) && prop.text.idleTimeout !== undefined) {
+      this.idleTimeout = prop.text.idleTimeout;
     }
 
     if ("" + val !== this.value) {

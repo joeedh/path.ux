@@ -13,7 +13,7 @@ export class SetToolModeOp extends ToolOp<{ mode: EnumProperty<number> }, {}, Co
       description: "Change the tool mode",
       undoflag   : UndoFlags.NO_UNDO,
       inputs: {
-        mode: new EnumProperty<number>(ToolModes.PAINT, ToolModes).ignoreLastValue(),
+        mode: new EnumProperty<number>(ToolModes.PAINT, { enum: ToolModes }).ignoreLastValue(),
       },
       outputs    : {},
     };
@@ -39,7 +39,7 @@ export class SetShapeToolOp extends ToolOp<{ tool: EnumProperty<number> }, {}, C
       description: "Change the shape tool",
       undoflag   : UndoFlags.NO_UNDO,
       inputs: {
-        tool: new EnumProperty<number>(ShapeTools.SELECT, ShapeTools).ignoreLastValue(),
+        tool: new EnumProperty<number>(ShapeTools.SELECT, { enum: ShapeTools }).ignoreLastValue(),
       },
       outputs    : {},
     };

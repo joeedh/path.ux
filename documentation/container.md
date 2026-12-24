@@ -41,7 +41,7 @@ The caller does not choose the widget:
 | Property type                    | Widget built                                                       |
 | -------------------------------- | ------------------------------------------------------------------ |
 | `REPORT`                         | `pathlabel` (read-only text)                                       |
-| `STRING`                         | textbox in a labeled strip; `textarea` when `multiLine`            |
+| `STRING`                         | textbox in a labeled strip; `textarea` when `text.ui.multiline`    |
 | `STRING` with `READ_ONLY`        | `pathlabel`                                                        |
 | `INT`, `FLOAT`                   | `slider` (or `simpleslider`, see below)                            |
 | `BOOL`                           | `check`                                                            |

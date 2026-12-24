@@ -1404,7 +1404,7 @@ export class Container<
           value?: string;
           massSetPath?: string;
           isRichEdit?: boolean;
-          /** The rich text format the field edits as; defaults to the property's `richTextFormat`. */
+          /** The rich text format the field edits as; defaults to the property's `text.richTextFormat`. */
           format?: string;
           label?: string;
         },

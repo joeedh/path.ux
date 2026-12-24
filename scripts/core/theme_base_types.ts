@@ -1,11 +1,11 @@
 import {
-  StringPropertyBase,
-  EnumProperty,
-  FlagProperty,
-  IntProperty,
-  FloatProperty,
-  ToolProperty,
+  Bitfield,
   BoolProperty,
+  Enum,
+  Integer,
+  Numeric,
+  Text,
+  ToolProperty,
   Vec4Property,
   Vec3Property,
 } from "../path-controller/toolsys/toolprop";
@@ -70,21 +70,19 @@ export abstract class TypedThemeObject<
           continue;
         }
 
-        if (prop instanceof StringPropertyBase) {
+        if (prop.has(Text)) {
           check(typeof value === "string", key, value);
-        } else if (prop instanceof EnumProperty) {
+        } else if (prop instanceof BoolProperty || prop.has(Bitfield)) {
+          check(typeof value === "boolean", key, value);
+        } else if (prop.has(Enum)) {
           check(typeof value === typeof prop.getValue(), key, value);
-        } else if (prop instanceof FlagProperty) {
-          check(typeof value === "boolean", key, value);
-        } else if (prop instanceof IntProperty) {
-          check(typeof value === "number" && Number.isInteger(value), key, value);
-        } else if (prop instanceof FloatProperty) {
-          check(typeof value === "number" && !isNaN(value) && isFinite(value), key, value);
-        } else if (prop instanceof BoolProperty) {
-          check(typeof value === "boolean", key, value);
         } else if (prop instanceof Vec4Property || prop instanceof Vec3Property) {
           // we don't actually store Vec4 values here
           check(typeof value === "string", key, value);
+        } else if (prop.has(Integer)) {
+          check(Number.isInteger(value), key, value);
+        } else if (prop.has(Numeric)) {
+          check(Number.isFinite(value), key, value);
         } else {
           console.warn(
             `Warning: unsupported property type for "${key} in ${this.constructor.name}"`

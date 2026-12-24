@@ -1,4 +1,4 @@
-import type { CanRunResult, ContextLike } from "path.ux";
+import { Enum, ToolProperty, type CanRunResult, type ContextLike } from "path.ux";
 import { onToolEvent, setActivityTracking, type ToolEvent } from "path.ux/uxadapter";
 
 import { addGestureListener, type GestureFacts, type GestureReport } from "../core/gesture_report";
@@ -50,7 +50,7 @@ type ProbeApi = {
   resolvePath(
     ctx: unknown,
     path: string
-  ): { value: unknown; prop?: { values?: Record<string, unknown> }; dpath?: { data: unknown } };
+  ): { value: unknown; prop?: unknown; dpath?: { data: unknown } };
 };
 type ToolStackLike = { modal_running: boolean; locked: boolean; lockQueueLength: number };
 type ListData = {
@@ -144,7 +144,8 @@ function termValue(path: string): unknown {
     );
   }
   const raw = api.getValue(ctx, path);
-  const names = found.prop?.values ?? {};
+  const names: Record<string, unknown> =
+    found.prop instanceof ToolProperty && found.prop.has(Enum) ? found.prop.enum.values : {};
   return Object.keys(names).find((name) => names[name] === raw) ?? raw;
 }
 

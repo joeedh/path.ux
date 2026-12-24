@@ -445,7 +445,7 @@ explicit `isRichEdit`; a plain multi-line property still gets `TextArea`.
   `scripts/widgets/richtext/markdown.ts` registers `markdown`, so the parser only reaches an
   app that asks for it: `value` is the markdown source, and marks round-trip through it.
 - `field.format` names the format. `Container.textarea` sets it from the property's
-  `richTextFormat`, which `setRichText("markdown")` records (`setRichText(true)` is plain), or
+  `text.richTextFormat`, which `setRichText("markdown")` records (`setRichText(true)` is plain), or
   from an explicit `format` option; setting it later re-parses the value into a fresh session,
   and a name nothing has registered throws. A write to the path re-parses the field through
   `replaceContentsOp` as an external change, outside the stack, so the editor keeps its

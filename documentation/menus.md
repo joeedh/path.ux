@@ -176,7 +176,8 @@ elem.addEventListener("contextmenu", (e) => e.preventDefault());
 
 `Container.listenum(path, name?, enumDef?, defaultval?, callback?, iconmap?)`
 returns a `DropBox` that builds its items from an `EnumProperty` — its
-`ui_value_names` for labels, `iconmap` for icons and `descriptions` for tooltips.
+`enum` category gives the labels (`uiNames`), the icons (`icons`) and the tooltips
+(`descriptions`).
 Bound to a datapath, it writes the picked value back through `setPathValue`; with
 `enumDef` and no path, it reports through the property and `on_select`.
 

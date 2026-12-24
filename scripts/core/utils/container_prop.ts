@@ -95,7 +95,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
 
     if (prop.flag & PropFlags.READ_ONLY) {
       ret = self.pathlabel(inpath, uiName, packflag);
-    } else if (prop.multiLine) {
+    } else if (prop.text.ui.multiline) {
       ret = self.textarea(inpath, rdef.value as string, packflag, mass_set_path);
     } else {
       ret = self.textbox(inpath, undefined, undefined, packflag) as UIBase<CTX>;
@@ -139,33 +139,31 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
   } else if (prop.type === PropTypes.ENUM) {
     if (rdef.subkey !== undefined) {
       const subkey = rdef.subkey as string;
-      let name = prop.ui_value_names[rdef.subkey as string];
+      let name = prop.enum.uiNames[rdef.subkey as string];
 
       if (name === undefined) {
         name = ToolProperty.makeUIName("" + rdef.subkey);
       }
 
       const check = self.check(inpath, name, packflag, mass_set_path);
-      const tooltip = prop.descriptions[subkey];
+      const tooltip = prop.enum.descriptions[subkey];
 
       check.useDataPathUndo = useDataPathUndo;
 
-      check.description = tooltip ?? prop.ui_value_names[subkey] ?? ToolProperty.makeUIName(subkey);
+      check.description = tooltip ?? prop.enum.uiNames[subkey] ?? ToolProperty.makeUIName(subkey);
       if (check instanceof Check) {
-        check.icon = prop.iconmap[rdef.subkey as string];
+        check.icon = prop.enum.icons[rdef.subkey as string];
       }
       return check;
     }
 
-    if (
-      !(packflag & PackFlags.USE_ICONS) &&
-      !(prop.flag & (PropFlags.USE_ICONS | PropFlags.FORCE_ENUM_CHECKBOXES))
-    ) {
+    const { useIcons, checkboxes } = prop.enum.ui;
+    if (!(packflag & PackFlags.USE_ICONS) && !useIcons && !checkboxes) {
       return self.listenum(inpath, { packflag, mass_set_path }).setUndo(useDataPathUndo);
     } else {
-      if (prop.flag & PropFlags.USE_ICONS) {
+      if (useIcons) {
         packflag |= PackFlags.USE_ICONS;
-      } else if (prop.flag & PropFlags.FORCE_ENUM_CHECKBOXES) {
+      } else if (checkboxes) {
         packflag &= ~PackFlags.USE_ICONS;
       }
 
@@ -214,13 +212,13 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
     }
   } else if (prop.type === PropTypes.FLAG) {
     if (rdef.subkey !== undefined) {
-      const tooltip = prop.descriptions[rdef.subkey as string];
-      let name = prop.ui_value_names[rdef.subkey as string];
+      const tooltip = prop.enum.descriptions[rdef.subkey as string];
+      let name = prop.enum.uiNames[rdef.subkey as string];
 
       if (typeof rdef.subkey === "number") {
-        name = prop.keys[rdef.subkey] as string;
-        if (name && name in prop.ui_value_names) {
-          name = prop.ui_value_names[name];
+        name = prop.enum.keys[rdef.subkey] as string;
+        if (name && name in prop.enum.uiNames) {
+          name = prop.enum.uiNames[name];
         } else {
           name = ToolProperty.makeUIName(name ? name : "(error)");
         }
@@ -231,7 +229,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       }
 
       const ret = self.check(inpath, name, packflag, mass_set_path);
-      ret.icon = prop.iconmap[rdef.subkey as string];
+      ret.icon = prop.enum.icons[rdef.subkey as string];
 
       if (tooltip) {
         ret.description = tooltip;
@@ -263,9 +261,9 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
         const col1 = row.col();
         const col2 = row.col();
 
-        for (const k in prop.values) {
-          let name = prop.ui_value_names[k];
-          const tooltip = prop.descriptions[k];
+        for (const k in prop.enum.values) {
+          let name = prop.enum.uiNames[k];
+          const tooltip = prop.enum.descriptions[k];
 
           if (name === undefined) {
             name = ToolProperty.makeUIName(k);
@@ -314,9 +312,9 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
         let x = 0;
         let y = 0;
 
-        for (const k in prop.values) {
-          let name = prop.ui_value_names[k];
-          const tooltip = prop.descriptions[k];
+        for (const k in prop.enum.values) {
+          let name = prop.enum.uiNames[k];
+          const tooltip = prop.enum.descriptions[k];
 
           if (name === undefined) {
             name = ToolProperty.makeUIName(k);
@@ -351,9 +349,9 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       const rebuild = () => {
         con.clear();
 
-        for (const k in prop.values) {
-          let name = prop.ui_value_names[k];
-          const tooltip = prop.descriptions[k];
+        for (const k in prop.enum.values) {
+          let name = prop.enum.uiNames[k];
+          const tooltip = prop.enum.descriptions[k];
 
           if (name === undefined) {
             name = ToolProperty.makeUIName(k);

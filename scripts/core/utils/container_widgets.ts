@@ -3,6 +3,7 @@ import { Button, IconButton } from "../../widgets/ui_widgets";
 import { UIBase, iconSheetFromPackFlag, PackFlags, Icons } from "../ui_base";
 import type { IContextBase } from "../context_base";
 import type { KnownDataPath } from "../datapath_registry";
+import { Text, ToolProperty } from "../../path-controller/toolsys/toolprop";
 import type { RichViewer } from "../../widgets/ui_richedit";
 import type { RichTextArea } from "../../widgets/richtext/textarea";
 import type { ColorPicker, ColorPickerButton } from "../../widgets/ui_colorpicker2";
@@ -334,12 +335,10 @@ export function textareaImpl<CTX extends IContextBase, SELF extends string>(
 
   mass_set_path = self._getMassPath(self.ctx, datapath, mass_set_path);
 
-  const prop = datapath ? self.getPathMeta(self.ctx, datapath) : undefined;
-  if (prop !== undefined) {
-    isRichText = isRichText ?? Boolean(prop.flag & PropFlags.RICH_TEXT_STRING);
-    if (prop instanceof StringPropertyBase) {
-      format ??= prop.richTextFormat;
-    }
+  const prop: unknown = datapath ? self.getPathMeta(self.ctx, datapath) : undefined;
+  if (prop instanceof ToolProperty && prop.has(Text)) {
+    isRichText ??= prop.text.ui.richText;
+    format ??= prop.text.richTextFormat;
   }
 
   const ret = UIBase.createElement(isRichText ? "rich-text-area-x" : "text-area-x") as
@@ -393,4 +392,3 @@ export function viewerImpl<CTX extends IContextBase, SELF extends string>(
 }
 
 import "../../widgets/ui_textarea";
-import { PropFlags, StringPropertyBase } from "../../path-controller/toolsys/toolprop";

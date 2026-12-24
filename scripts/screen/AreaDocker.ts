@@ -430,7 +430,7 @@ Right-click the tab to close it.`;
       return;
     }
 
-    for (const k in Object.assign({}, prop.values)) {
+    for (const k in { ...prop.enum.values }) {
       // An editor is "already shown" only if it exists and is not currently
       // closed — closed editors should appear in the add menu so the user can
       // bring them back via the existing switchEditor flow.
@@ -445,8 +445,8 @@ Right-click the tab to close it.`;
         continue;
       }
 
-      const icon = prop.iconmap[k];
-      menu.addItemExtra(k, prop.values[k], undefined, icon);
+      const icon = prop.enum.icons[k];
+      menu.addItemExtra(k, prop.enum.values[k], undefined, icon);
     }
 
     if (!rect) {

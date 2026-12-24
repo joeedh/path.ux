@@ -5,6 +5,7 @@ import { type Menu } from "../menu/menu";
 import { type MenuItem } from "../menu/menu_types";
 import { menuWrangler } from "../menu/wrangler";
 import { DataTypes } from "../path-controller/controller/controller_base";
+import { Enum, ToolProperty } from "../path-controller/toolsys/toolprop";
 import { MenuBarEditor } from "../simple/menubar";
 import { ListBox, ListItem } from "../widgets/ui_listbox";
 import { PanelFrame } from "../widgets/ui_panel";
@@ -101,7 +102,9 @@ function typedValue(ctx: AdapterContext, term: Term): { value: unknown } | undef
     return { value: type.t === "set" && !type.ordered ? new Set(keys) : keys };
   }
   const raw: unknown = ctx.api.getValue(ctx as never, term.path);
-  const names = (found.prop as { values?: Record<string, unknown> } | undefined)?.values ?? {};
+  const prop: unknown = found.prop;
+  const names: Record<string, unknown> =
+    prop instanceof ToolProperty && prop.has(Enum) ? prop.enum.values : {};
   const nameOf = (n: unknown) => Object.keys(names).find((name) => names[name] === n);
   if (type.t === "enum") {
     // a number with no name is outside the type, and is kept for the valid-state rule

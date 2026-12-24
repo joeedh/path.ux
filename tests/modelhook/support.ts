@@ -40,8 +40,8 @@ const makers: Record<string, () => toolprop.ToolProperty> = {
     prop.subtype = PropSubTypes.COLOR as never;
     return prop;
   },
-  mode  : () => new toolprop.EnumProperty(0, { A: 0, B: 1, C: 2 } as never),
-  flags : () => new toolprop.FlagProperty(0, { P: 1, Q: 2 } as never),
+  mode  : () => new toolprop.EnumProperty(0, { enum: { A: 0, B: 1, C: 2 } as never }),
+  flags : () => new toolprop.FlagProperty(0, { enum: { P: 1, Q: 2 } as never }),
   title : () => new toolprop.StringProperty(""),
   locked: () => {
     const prop = new toolprop.FloatProperty(0);
@@ -97,7 +97,8 @@ export class FakeModel implements PathModel<never> {
 
   private enumValue(name: string, key: string): number {
     this.describe(undefined as never, name);
-    return (this.props[name] as unknown as { values: Record<string, number> }).values[key];
+    const prop = this.props[name] as toolprop.ToolProperty;
+    return prop.has(toolprop.Enum) ? (prop.enum.values[key] as number) : NaN;
   }
 
   describe(_ctx: never, path: string): ModelPathInfo | undefined {
