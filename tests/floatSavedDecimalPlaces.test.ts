@@ -11,6 +11,8 @@ function roundTrip<T>(obj: T, cls: new () => T, manager = nstructjs.manager): T 
   return manager.readObject(new DataView(new Uint8Array(data).buffer), cls);
 }
 
+const chosen = (prop: FloatProperty) => prop.numeric.explicit.has("decimalPlaces");
+
 /** A manager with every `line` taken out of today's schema, as a file saved before it. */
 function oldManager(line: RegExp) {
   // with code, so the getters that compute a written field come along
@@ -25,29 +27,29 @@ describe("FloatProperty's decimalPlacesSet", () => {
   test("survives a binary save and load, set or not", () => {
     const set = new FloatProperty(0.5).setDecimalPlaces(2);
     const loaded = roundTrip(set, FloatProperty);
-    expect(loaded.decimalPlaces).toBe(2);
-    expect(loaded.decimalPlacesSet).toBe(true);
-    expect(roundTrip(new FloatProperty(0.5), FloatProperty).decimalPlacesSet).toBe(false);
+    expect(loaded.numeric.decimalPlaces).toBe(2);
+    expect(chosen(loaded)).toBe(true);
+    expect(chosen(roundTrip(new FloatProperty(0.5), FloatProperty))).toBe(false);
   });
 
   test("survives toJSON and loadJSON", () => {
     const json = new FloatProperty(0.5).setDecimalPlaces(2).toJSON() as Record<string, unknown>;
     const loaded = new FloatProperty(0).loadJSON(json);
-    expect(loaded.decimalPlacesSet).toBe(true);
+    expect(chosen(loaded)).toBe(true);
   });
 
   test("JSON saved before the flag existed keeps the property's own", () => {
     const json = new FloatProperty(0.5).setDecimalPlaces(2).toJSON() as Record<string, unknown>;
     delete json.decimalPlacesSet;
-    expect(new FloatProperty(0).loadJSON(json).decimalPlacesSet).toBe(false);
-    expect(new FloatProperty(0).setDecimalPlaces(3).loadJSON(json).decimalPlacesSet).toBe(true);
+    expect(chosen(new FloatProperty(0).loadJSON(json))).toBe(false);
+    expect(chosen(new FloatProperty(0).setDecimalPlaces(3).loadJSON(json))).toBe(true);
   });
 
   test("a file saved before the flag existed loads, unflagged", () => {
-    const manager = oldManager(/decimalPlacesSet\s*:\s*bool;/g);
+    const manager = oldManager(/decimalPlacesSet\s*:\s*bool[^;]*;/g);
     const loaded = roundTrip(new FloatProperty(0.25).setDecimalPlaces(2), FloatProperty, manager);
     expect(loaded.getValue()).toBe(0.25);
-    expect(loaded.decimalPlaces).toBe(2);
-    expect(loaded.decimalPlacesSet).toBeFalsy();
+    expect(loaded.numeric.decimalPlaces).toBe(2);
+    expect(chosen(loaded)).toBe(false);
   });
 });

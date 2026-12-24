@@ -2,7 +2,6 @@ import { UIBase } from "../../core/ui_base";
 import { ValueButtonBase } from "../ui_widgets";
 import cconst from "../../config/const";
 import * as ui_base from "../../core/ui_base";
-import * as units from "../../core/units";
 import { Vector2 } from "../../path-controller/util/vectormath";
 import * as util from "../../path-controller/util/util";
 import { eventWasTouch } from "../../path-controller/util/simple_events";
@@ -13,17 +12,18 @@ import { TextBox } from "../ui_textbox";
 import {
   exactNumberText,
   parsePathNumber,
+  parseTyped,
   pathNumberText,
 } from "../../core/base/ui_base_number_text";
-import { ToolPropertyTypes } from "../../path-controller/toolsys";
+import type { ToolProperty } from "../../path-controller/toolsys/toolprop";
+import { Integer, Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
+import { copyNumber, integerAttr } from "../../core/base/ui_base_numeric";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { roundInRange, shownStep, writePlaces } from "../slider_round";
-import { SliderDefaults } from "./defaults";
 import {
   endRemovedDrag,
   hasProvenLayout,
   hostListen,
-  loadNumConstraints,
   unwatchSliderCanvas,
   updateSliderFromDom,
   watchSliderCanvas,
@@ -73,9 +73,14 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   _name: string;
   _value: number;
 
+  declare numeric: Numeric;
+  declare integer?: Integer;
+  declare units: UnitSpec;
+
   constructor() {
     super();
-    loadNumConstraints(this);
+    this.numeric = new Numeric().load({ expRate: 4 / 3 });
+    this.units = new UnitSpec().load({ base: "none", display: "none" });
 
     this._last_label = undefined;
 
@@ -89,7 +94,6 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
     this._name = "";
     this._value = 0.0;
-    this.expRate = SliderDefaults.expRate;
 
     this.vertical = false;
     this._last_disabled = false;
@@ -98,9 +102,6 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     this._on_click = undefined;
     this.__pressed = false;
 
-    this.range = [-1e17, 1e17];
-    this.isInt = false;
-    this.editAsBaseUnit = undefined;
     this.touch = new TouchPresenter(this as never, "roller", () => this.dom);
   }
 
@@ -108,7 +109,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   touch: TouchPresenter;
 
   loadNumConstraints(
-    prop?: ToolPropertyTypes | undefined,
+    prop?: ToolProperty,
     dom?: HTMLElement | UIBase<CTX, unknown>,
     onModifiedCallback?: (this: UIBase) => void
   ): void {
@@ -229,8 +230,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
     const data: string | undefined = typeof clipEntry === "object" ? clipEntry?.data : clipEntry;
 
-    const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
-    const val = parsePathNumber(this, data!, { baseUnit: this.baseUnit, displayUnit });
+    const val = parsePathNumber(this, data!, this.units);
 
     if (typeof val === "number" && !isNaN(val)) {
       this.beginUndoStep();
@@ -253,14 +253,13 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     tbox.pathOwner = { widget: this };
     tbox.checkInit();
 
-    tbox.decimalPlaces = this.decimalPlaces;
-    tbox.isInt = this.isInt;
-    tbox.editAsBaseUnit = this.editAsBaseUnit;
+    copyNumber(this, tbox);
 
-    if (this.isInt && this.radix != 10) {
-      let text = (this.value as number).toString(this.radix);
-      if (this.radix === 2) text = "0b" + text;
-      else if (this.radix === 16) text += "h";
+    const radix = this.integer?.radix ?? 10;
+    if (radix !== 10) {
+      let text = (this.value as number).toString(radix);
+      if (radix === 2) text = "0b" + text;
+      else if (radix === 16) text += "h";
 
       (tbox as unknown as { text: string }).text = text;
     } else {
@@ -274,7 +273,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     //this.dom.hidden = true;
 
     const finish = (ok: boolean) => {
-      const ownRadix = this.isInt && this.radix !== 10;
+      const ownRadix = (this.integer?.radix ?? 10) !== 10;
       // removing the box ends its edit, so the model reads the text first
       const apply = ok && !tbox.showsUneditedNumber;
       const typed = apply && !ownRadix ? tbox.modelNumber(tbox.text.trim()) : undefined;
@@ -288,9 +287,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         if (ownRadix) {
           val = parseInt(val as string);
         } else {
-          const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
-
-          val = typed ?? (units.parseValue(val as string, this.baseUnit, displayUnit) as number);
+          val = typed ?? parseTyped(val as string, this.units);
         }
 
         if (isNaN(val as number)) {
@@ -298,7 +295,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
             "Text input error",
             val,
             (tbox as unknown as { text: string }).text.trim(),
-            this.isInt
+            !!this.integer
           );
           this.flash(ui_base.ErrorColors.ERROR);
         } else {
@@ -317,7 +314,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   }
 
   bindEvents() {
-    const dir = this.range && this.range[0] > this.range[1] ? -1 : 1;
+    const { range } = this.numeric;
+    const dir = range[0] > range[1] ? -1 : 1;
 
     hostListen(this, "keydown", (e) => {
       switch (e.keyCode) {
@@ -325,14 +323,14 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         case keymap["Down"]:
           this.beginUndoStep();
           this.setValue(
-            this.value - shownStep(dir * 5 * (this.step ?? 0.1), writePlaces(this), this)
+            this.value - shownStep(dir * 5 * this.numeric.step, writePlaces(this), this)
           );
           break;
         case keymap["Up"]:
         case keymap["Right"]:
           this.beginUndoStep();
           this.setValue(
-            this.value + shownStep(dir * 5 * (this.step ?? 0.1), writePlaces(this), this)
+            this.value + shownStep(dir * 5 * this.numeric.step, writePlaces(this), this)
           );
           break;
       }
@@ -498,16 +496,16 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
 
     const szmargin = sz + cconst.numSliderArrowLimit;
 
-    let step = this.step || 0.01;
+    let step = this.numeric.step || 0.01;
 
-    if (this.isInt) {
+    if (this.integer) {
       step = Math.max(step, 1);
     }
 
     if (isNaN(step)) {
-      console.error("NaN step size", "step:", this.step, "numslider:", this._id);
+      console.error("NaN step size", "step:", this.numeric.step, "numslider:", this._id);
       this.flash("red");
-      step = this.isInt ? 1 : 0.1;
+      step = this.integer ? 1 : 0.1;
     }
 
     if (x < szmargin) {
@@ -531,15 +529,14 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     checkConstraints = true,
     round = true
   ) {
-    value = Math.min(Math.max(value, this.range![0]), this.range![1]);
+    const [min, max] = this.numeric.range;
+    this._value = Math.min(Math.max(value, min), max);
 
-    this._value = value;
-
-    if (this.hasAttribute("integer")) {
-      this.isInt = true;
+    if (integerAttr(this)) {
+      this.integer ??= new Integer();
     }
 
-    if (this.isInt) {
+    if (this.integer) {
       this._value = Math.floor(this._value);
     }
 
@@ -550,13 +547,8 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     if (setDataPath && this.ctx && this.hasAttribute("datapath")) {
       // a slider writes the value it shows (J101), except the start value Escape puts back
       if (round) {
-        this._value = roundInRange(
-          this._value,
-          writePlaces(this),
-          this,
-          this.range![0],
-          this.range![1]
-        );
+        const [min, max] = this.numeric.range;
+        this._value = roundInRange(this._value, writePlaces(this), this, min, max);
       }
       this.setPathValue(this.ctx, this.getAttribute("datapath")!, this._value);
     }
@@ -737,12 +729,12 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
         }
 
         dx *= this.vertical ? -1 : 1;
-        value += dx * (this.step ?? 0.1) * 0.1 * (this.slideSpeed ?? 1.0);
+        value += dx * this.numeric.step * 0.1 * this.numeric.slideSpeed;
 
         let dvalue = value - startvalue;
         const dsign = Math.sign(dvalue);
 
-        const expRate = this.expRate ?? 1.0;
+        const { expRate } = this.numeric;
 
         //if (eventWasTouch(e)) {
         //  expRate = (1 + expRate)*0.5;
@@ -925,7 +917,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     } else {
       let numVal = val === undefined ? 0.0 : val;
 
-      if (this.isInt) {
+      if (this.integer) {
         numVal = Math.floor(numVal);
       }
 

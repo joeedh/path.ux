@@ -6,10 +6,11 @@ import * as util from "../../path-controller/util/util";
 import { eventWasTouch } from "../../path-controller/util/simple_events";
 import { keymap } from "../../path-controller/util/simple_events";
 import { IContextBase } from "../../core/context_base";
-import { ToolPropertyTypes } from "../../path-controller/toolsys";
+import type { Integer, ToolProperty } from "../../path-controller/toolsys/toolprop";
+import { Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { roundInRange, shownStep, writePlaces } from "../slider_round";
-import { endRemovedDrag, hostListen, loadNumConstraints, updateSliderFromDom } from "./shared";
+import { endRemovedDrag, hostListen, updateSliderFromDom } from "./shared";
 import { TouchPresenter } from "./touch_host";
 import { sliderEvent } from "./touch_mode";
 
@@ -32,14 +33,15 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   // @ts-expect-error narrows UIBase's (val: VALUE) parameter, which sliders never pass
   declare on_change: ((slider: NumSliderSimpleBase<CTX>) => void) | null;
 
+  declare numeric: Numeric;
+  declare integer?: Integer;
+  declare units: UnitSpec;
+
   constructor() {
     super();
 
-    loadNumConstraints(this);
-    this.baseUnit = undefined;
-    this.displayUnit = undefined;
-    this.editAsBaseUnit = undefined;
-    this.sliderDisplayExp = undefined;
+    this.numeric = new Numeric().load({ range: [0, 1] });
+    this.units = new UnitSpec();
 
     this.canvas = document.createElement("canvas");
     this.g = widgetContext2D(this.canvas);
@@ -47,16 +49,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this.canvas.style["pointerEvents"] = "none";
 
     this.highlight = false;
-    this.isInt = false;
 
     this.shadow.appendChild(this.canvas);
     this.touch = new TouchPresenter(this as never, "simple", () => this.canvas);
-    this.range = [0, 1];
-
-    /** if not undefined defines subrange of visible slider */
-    this.uiRange = undefined;
-
-    this.step = 0.1;
     this._value = 0.5;
     this.ma = undefined;
     this._focus = false;
@@ -67,7 +62,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   loadNumConstraints(
-    prop?: ToolPropertyTypes | undefined,
+    prop?: ToolProperty,
     dom?: HTMLElement | UIBase<CTX, unknown>,
     onModifiedCallback?: (this: UIBase) => void
   ): void {
@@ -96,15 +91,16 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   setValue(val: number, fire_onchange = true, setDataPath = true, force = false, round = true) {
-    val = Math.min(Math.max(val, this.range![0]), this.range![1]);
+    const [min, max] = this.numeric.range;
+    val = Math.min(Math.max(val, min), max);
 
-    if (this.isInt) {
+    if (this.integer) {
       val = Math.floor(val);
     }
 
     if (round && setDataPath && this.getAttribute("datapath")) {
       // a slider writes the value it shows (J101), except the start value Escape puts back
-      val = roundInRange(val, writePlaces(this), this, this.range![0], this.range![1]);
+      val = roundInRange(val, writePlaces(this), this, min, max);
     }
 
     if (force || this._value !== val) {
@@ -145,7 +141,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
 
     let val = value as number;
 
-    if (this.isInt) {
+    if (this.integer) {
       val = Math.floor(val);
     }
 
@@ -300,18 +296,19 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this.updateSize();
 
     hostListen(this, "keydown", (e: KeyboardEvent) => {
-      const dt = this.range![1] > this.range![0] ? 1 : -1;
+      const { range, step } = this.numeric;
+      const dt = range[1] > range[0] ? 1 : -1;
 
       switch (e.keyCode) {
         case keymap["Left"]:
         case keymap["Right"]: {
-          let fac = this.step ?? 0.1;
+          let fac = step;
 
           if (e.shiftKey) {
             fac *= 0.1;
           }
 
-          if (this.isInt) {
+          if (this.integer) {
             fac = Math.max(fac, 1);
           }
 
@@ -405,7 +402,8 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     ui_base.drawRoundBox(this, this.canvas, g!, w, sh, r, "stroke", bcolor, undefined, true);
     g!.translate(0, -y);
 
-    if (this.sliderDisplayExp && this.sliderDisplayExp !== 1.0) {
+    const displayExp = this.numeric.sliderDisplayExp;
+    if (displayExp && displayExp !== 1.0) {
       g!.strokeStyle = ((this.getDefault("SliderDivColor") as unknown as string) ||
         this.getDefault("border-color") ||
         "grey") as unknown as string;
@@ -416,7 +414,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
 
       g!.beginPath();
       for (let i = 0; i < steps; i++, t += dt) {
-        const t2 = Math.pow(t, this.sliderDisplayExp!);
+        const t2 = Math.pow(t, displayExp);
 
         const x = t2 * w;
         g!.moveTo(x, y);
@@ -490,12 +488,13 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     const boxw = this.canvas.height - 4;
     const w2 = w - boxw;
 
-    const range = this.uiRange || this.range!;
+    const { sliderDisplayExp } = this.numeric;
+    const range = this.numeric.uiRange ?? this.numeric.range;
 
     x = (x - boxw * 0.5) / w2;
-    if (this.sliderDisplayExp) {
+    if (sliderDisplayExp) {
       x = Math.max(x, 0.0);
-      x = Math.pow(x, 1.0 / this.sliderDisplayExp);
+      x = Math.pow(x, 1.0 / sliderDisplayExp);
     }
     x = x * (range[1] - range[0]) + range[0];
 
@@ -506,12 +505,13 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     const w = this.canvas.width;
     let x = this._value;
 
-    const range = this.uiRange || this.range!;
+    const { sliderDisplayExp } = this.numeric;
+    const range = this.numeric.uiRange ?? this.numeric.range;
 
     x = (x - range[0]) / (range[1] - range[0]);
 
-    if (this.sliderDisplayExp) {
-      x = Math.pow(x, this.sliderDisplayExp);
+    if (sliderDisplayExp) {
+      x = Math.pow(x, sliderDisplayExp);
     }
 
     const boxw = this.canvas.height - 4;

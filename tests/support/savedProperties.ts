@@ -91,7 +91,7 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
     fresh  : () => new IntProperty(),
     changed: () => {
       const prop = numeric(new IntProperty(7));
-      prop.decimalPlaces = 2;
+      prop.numeric.decimalPlaces = 2;
       prop.setRadix(16);
       return prop;
     },
@@ -133,8 +133,7 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
     changed: () => {
       const prop = common(new QuatProperty([0.5, 0.5, 0.5, 0.5]), PropFlags.SIMPLE_SLIDER);
       prop.setRange(-1, 1).setUIRange(-0.5, 0.5).setRelativeStep(0.25);
-      prop.expRate = 1.75;
-      prop.decimalPlaces = 2;
+      prop.numeric.assign({ expRate: 1.75, decimalPlaces: 2 });
       return prop;
     },
   },

@@ -2,31 +2,11 @@
 
 import type { UIBase } from "../../core/ui_base";
 import type { IContextBase } from "../../core/context_base";
-import type { ToolProperty } from "../../path-controller/toolsys/toolprop";
-import { NumberConstraints } from "../../path-controller/toolsys/toolprop";
-import { SliderDefaults } from "./defaults";
 import type { NumSlider } from "./roller";
 
+/** Reloads `slider`'s number constraints, with the attributes read from `dom`. */
 export function updateSliderFromDom(dom: UIBase, slider: UIBase = dom) {
-  slider.loadNumConstraints(undefined as unknown as ToolProperty, dom);
-}
-
-export function loadNumConstraints(
-  self: any,
-  defaults: any = SliderDefaults,
-  skip = new Set<string>()
-) {
-  for (const key of NumberConstraints) {
-    if (skip.has(key)) {
-      continue;
-    }
-
-    if (key in defaults) {
-      self[key] = defaults[key];
-    } else {
-      self[key] = undefined;
-    }
-  }
+  slider.loadNumConstraints(undefined, dom);
 }
 
 // Drawing on a canvas that has never been styled forces a style update, and sliders are

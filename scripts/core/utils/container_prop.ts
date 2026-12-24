@@ -525,7 +525,7 @@ export function sliderImpl<CTX extends IContextBase, SELF extends string>(
   }
 
   if (decimalPlaces !== undefined) {
-    ret.decimalPlaces = decimalPlaces;
+    ret.numeric.decimalPlaces = decimalPlaces;
   }
 
   if (step) {

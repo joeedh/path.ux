@@ -5,14 +5,16 @@ import * as util from "../path-controller/util/util";
 import * as ui_base from "../core/ui_base";
 import { Vector2, Vector3, Vector4, Quat } from "../path-controller/util/vectormath";
 import { RowFrame, ColumnFrame } from "../core/ui_containers";
-import { isVecProperty, PropFlags } from "../path-controller/toolsys";
+import { PropFlags } from "../path-controller/toolsys";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
 
 import "./ui_widgets";
 
 import { UIBase, PackFlags } from "../core/ui_base";
 
-import { ToolProperty } from "../path-controller/toolsys/toolprop";
+import type { Integer } from "../path-controller/toolsys/toolprop";
+import { Numeric, ToolProperty, UnitSpec, Vector } from "../path-controller/toolsys/toolprop";
+import { copyNumber, numberKey, type NumberWidget } from "../core/base/ui_base_numeric";
 import { Button } from "./ui_button";
 import { IContextBase } from "../core/context_base";
 import type { PopupContainer } from "../screen/FrameManager_popup";
@@ -21,7 +23,7 @@ import type { CSSFont } from "../core/cssfont";
 import { SliderTarget, sliderPresentation, type ValueSlider } from "./numslider/touch_mode";
 import { SliderPanel } from "./numslider/panel";
 
-type AnySlider = UIBase & Record<string, unknown>;
+type AnySlider = UIBase & NumberWidget & Record<string, unknown>;
 
 export class VectorPopupButton<CTX extends IContextBase = IContextBase> extends Button<
   CTX,
@@ -210,9 +212,12 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
   /** Whether rebuild() has run; a datapath-bound panel waits for its first value. */
   _built = false;
   hasUniformSlider: boolean;
-  __range: [number, number];
-  _range: [number, number];
   uslider: AnySlider | undefined;
+  declare numeric: Numeric;
+  declare integer?: Integer;
+  declare units: UnitSpec;
+  /** The constraints that the sliders were last given. */
+  private _lastNumberKey = "";
 
   private castValue<V extends Vector2 | Vector3 | Vector4 | Quat>() {
     return this._value as V;
@@ -228,7 +233,8 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
   constructor() {
     super();
 
-    this.range = [-1e17, 1e17];
+    this.numeric = new Numeric().load({ step: 0.001 });
+    this.units = new UnitSpec();
 
     this.name = "";
 
@@ -238,40 +244,6 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
     this.hasUniformSlider = false;
 
     this.packflag |= PackFlags.FORCE_ROLLER_SLIDER;
-
-    const makeParam = (key: string) => {
-      Object.defineProperty(this, key, {
-        get: function () {
-          return (this as VectorPanel)._getNumParam(key);
-        },
-
-        set: function (val: unknown) {
-          (this as VectorPanel)._setNumParam(key, val);
-        },
-      });
-    };
-
-    this.__range = [-1e17, 1e17];
-    this._range = new Array(2) as [number, number];
-
-    Object.defineProperty(this._range, 0, {
-      get: () => this.__range[0],
-      set: (val: number) => (this.__range[0] = val),
-    });
-    Object.defineProperty(this._range, 1, {
-      get: () => this.__range[1],
-      set: (val: number) => (this.__range[1] = val),
-    });
-
-    makeParam("isInt");
-    makeParam("radix");
-    makeParam("decimalPlaces");
-    makeParam("baseUnit");
-    makeParam("displayUnit");
-    makeParam("step");
-    makeParam("slideSpeed");
-    makeParam("expRate");
-    makeParam("stepIsRelative");
 
     window.vp = this;
   }
@@ -288,23 +260,15 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
     this.background = this.getDefault("InnerPanelBG");
   }
 
-  _getNumParam(key: string): unknown {
-    return (this as unknown as Record<string, unknown>)["_" + key];
-  }
-
-  _setNumParam(key: string, val: unknown) {
-    if (key === "range") {
-      const v = val as [number, number];
-      this.__range[0] = v[0];
-      this.__range[1] = v[1];
-
+  /** Gives the sliders the panel's constraints, if they have changed or `force` is set. */
+  private _syncSliders(force = false) {
+    const key = numberKey(this);
+    if (key === this._lastNumberKey && !force) {
       return;
     }
-
-    (this as unknown as Record<string, unknown>)["_" + key] = val;
-
+    this._lastNumberKey = key;
     for (const slider of this.sliders) {
-      slider[key] = val;
+      copyNumber(this, slider);
     }
   }
 
@@ -334,17 +298,18 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
     }
 
     this.sliders = [];
+    const { range, step, stepIsRelative } = this.numeric;
 
     for (let i = 0; i < this.value.length; i++) {
       const vArr = this.value as unknown as number[];
       const slider = (frame as ColumnFrame<CTX>).slider(undefined, {
         name      : this.axes[i],
         defaultval: vArr[i],
-        min       : this.range![0],
-        max       : this.range![1],
-        step      : this.step ?? 0.001,
-        is_int    : this.isInt,
-        packflag  : this.packflag,
+        min       : range[0],
+        max       : range[1],
+        step,
+        is_int  : !!this.integer,
+        packflag: this.packflag,
       }) as unknown as AnySlider;
 
       slider["addLabel"] = false;
@@ -354,19 +319,9 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       const this2 = this;
       slider.pathOwner = { widget: this, sub: `[${i}]` };
 
-      slider["baseUnit"] = this.baseUnit;
-      slider["slideSpeed"] = this.slideSpeed;
-      slider["decimalPlaces"] = this.decimalPlaces;
-      slider["displayUnit"] = this.displayUnit;
-      slider["isInt"] = this.isInt;
-      slider["range"] = this.__range;
-      slider["radix"] = this.radix;
-      slider["step"] = this.step;
-      slider["expRate"] = this.expRate;
-      slider["stepIsRelative"] = this.stepIsRelative;
-
-      if (this.stepIsRelative) {
-        slider["step"] = ToolProperty.calcRelativeStep(this.step ?? 0, vArr[i]);
+      copyNumber(this, slider);
+      if (stepIsRelative) {
+        slider.numeric.load({ step: ToolProperty.calcRelativeStep(step, vArr[i]) });
       }
 
       slider["on_change"] = function (this: AnySlider) {
@@ -404,17 +359,7 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       // it drags the whole vector, and shows its number the way the first component does
       uslider.pathOwner = { widget: this, sub: "[0]" };
 
-      uslider["range"] = this.range;
-      uslider["baseUnit"] = this.baseUnit;
-      uslider["slideSpeed"] = this.slideSpeed;
-      uslider["decimalPlaces"] = this.decimalPlaces;
-      uslider["displayUnit"] = this.displayUnit;
-      uslider["expRate"] = this.expRate;
-      uslider["step"] = this.step;
-      uslider["isInt"] = this.isInt;
-      uslider["radix"] = this.radix;
-      uslider["stepIsRelative"] = this.stepIsRelative;
-
+      copyNumber(this, uslider);
       uslider["vertical"] = true;
       (uslider as unknown as { setValue(v: number, b: boolean): void }).setValue(
         this.uniformValue,
@@ -564,8 +509,8 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       return;
     }
 
-    const meta = this.getPathMeta(this.ctx, path);
-    if (!isVecProperty(meta)) {
+    const meta: ToolProperty | undefined = this.getPathMeta(this.ctx, path);
+    if (!(meta instanceof ToolProperty) || !meta.has(Vector) || !meta.has(Numeric)) {
       if (!this._built) {
         this.rebuild();
       }
@@ -583,43 +528,19 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       this.rebuild();
     }
 
-    const loadNumParam = (k: string, do_rebuild = false) => {
-      const self = this as unknown as Record<string, unknown>;
-      const m = meta as unknown as Record<string, unknown> | undefined;
-      if (m?.[k] !== undefined && self[k] === undefined) {
-        self[k] = m[k];
-
-        if (self[k] !== m[k] && do_rebuild) {
-          this.doOnce(this.rebuild);
-        }
-      }
-    };
-
-    loadNumParam("decimalPlaces");
-    loadNumParam("baseUnit");
-    loadNumParam("slideSpeed");
-    loadNumParam("displayUnit");
-    loadNumParam("decimalPlaces");
-    loadNumParam("isInt");
-    loadNumParam("radix");
-    loadNumParam("step");
-    loadNumParam("expRate");
-    loadNumParam("stepIsRelative");
-
-    if (meta?.hasUniformSlider !== undefined && meta.hasUniformSlider !== this.hasUniformSlider) {
-      this.hasUniformSlider = meta.hasUniformSlider;
+    const { uniformSlider } = meta.numeric.ui;
+    if (uniformSlider !== this.hasUniformSlider) {
+      this.hasUniformSlider = uniformSlider;
       this.doOnce(this.rebuild);
     }
 
-    if (meta?.range) {
-      const update = this.range![0] !== meta.range[0] || this.range![1] !== meta.range[1];
+    const [min, max] = this.numeric.range;
+    this.loadNumConstraints(meta);
+    this._syncSliders();
 
-      this.range![0] = meta.range[0];
-      this.range![1] = meta.range[1];
-
-      if (update) {
-        this.doOnce(this.rebuild);
-      }
+    const { range } = this.numeric;
+    if (range[0] !== min || range[1] !== max) {
+      this.doOnce(this.rebuild);
     }
 
     this.internalDisabled = false;
@@ -705,19 +626,14 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       this.rebuild();
     }
 
-    if (this.stepIsRelative) {
-      for (const slider of this.sliders) {
-        slider["step"] = ToolProperty.calcRelativeStep(
-          this.step ?? 0,
-          (slider as unknown as { value: number }).value
-        );
-      }
-    }
+    this._syncSliders();
 
-    if (this.uslider) {
-      this.uslider["step"] = this.step;
-      if (this.stepIsRelative) {
-        this.uslider["step"] = ToolProperty.calcRelativeStep(this.step ?? 0, this.uniformValue);
+    const { step, stepIsRelative } = this.numeric;
+    if (stepIsRelative) {
+      for (const slider of this.sliders) {
+        // the uniform slider's own value lags behind the vector's
+        const value = slider === this.uslider ? this.uniformValue : (slider.value as number);
+        slider.numeric.load({ step: ToolProperty.calcRelativeStep(step, value) });
       }
     }
   }

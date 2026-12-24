@@ -33,31 +33,22 @@ function readPropMeta(prop) {
     meta.description = String(prop.description);
   }
 
-  if (
-    Array.isArray(prop.range) &&
-    Math.abs(prop.range[0]) < RANGE_SENTINEL &&
-    Math.abs(prop.range[1]) < RANGE_SENTINEL
-  ) {
-    meta.range = [prop.range[0], prop.range[1]];
+  // the property's categories, which only a number has
+  const { numeric, units } = prop;
+  if (numeric) {
+    for (const key of ["range", "uiRange"]) {
+      const range = numeric[key];
+      if (range?.every((end) => Math.abs(end) < RANGE_SENTINEL)) {
+        meta[key] = [range[0], range[1]];
+      }
+    }
   }
-  if (
-    Array.isArray(prop.uiRange) &&
-    Math.abs(prop.uiRange[0]) < RANGE_SENTINEL &&
-    Math.abs(prop.uiRange[1]) < RANGE_SENTINEL
-  ) {
-    meta.uiRange = [prop.uiRange[0], prop.uiRange[1]];
+  if (units?.base && units.base !== "none") {
+    meta.unit = String(units.base);
   }
-
-  const unit = prop.baseUnit;
-  if (unit && unit !== "none" && unit !== "undefined") {
-    meta.unit = String(unit);
-  }
-
-  if (typeof prop.decimalPlaces === "number") {
-    meta.decimalPlaces = prop.decimalPlaces;
-  }
-  if (typeof prop.step === "number") {
-    meta.step = prop.step;
+  if (numeric) {
+    meta.decimalPlaces = numeric.decimalPlaces;
+    meta.step = numeric.step;
   }
 
   // EnumProperty / FlagProperty expose a name->value map in `.values`.

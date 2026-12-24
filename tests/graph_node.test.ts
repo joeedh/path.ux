@@ -111,7 +111,7 @@ test("a props key that contradicts its property's apiname is refused", () => {
     static override graphDef(): NodeDef {
       return {
         typeName: "BadPropsNode",
-        props   : { mode: new IntProperty(0, "other_name") },
+        props   : { mode: new IntProperty(0, { apiname: "other_name" }) },
       };
     }
   }
@@ -257,7 +257,7 @@ test("a file socket absent from the definition is kept, flagged orphaned", () =>
 test("garbage subobjects are dropped with a warning on load", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-  const goodProp = new IntProperty(5, "mode");
+  const goodProp = new IntProperty(5, { apiname: "mode" });
   const fakeReader = ((obj: MathNode) => {
     const o = obj as unknown as Record<string, unknown>;
     o.id = "9";

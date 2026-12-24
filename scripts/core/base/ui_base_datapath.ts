@@ -9,8 +9,7 @@ import type {
   PathWatchCallback,
 } from "../../path-controller/controller/controller";
 import { ContextLike } from "../../path-controller/controller/controller_abstract";
-import * as toolprop from "../../path-controller/toolsys/toolprop";
-import { IntProperty, NumberConstraints, PropFlags } from "../../path-controller/toolsys/toolprop";
+import { PropFlags } from "../../path-controller/toolsys/toolprop";
 import * as util from "../../path-controller/util/util";
 import { activityOn, clearToolRoute, setToolRoute } from "../../path-controller/toolsys/activity";
 import type { IContextBase } from "../context_base";
@@ -218,119 +217,6 @@ export function endPathInteractive<CTX extends ContextLike = ContextLike>(
   }
 }
 
-export function loadNumConstraints<CTX extends ContextLike = ContextLike>(
-  elem: AnyUIBase<CTX>,
-  prop: toolprop.ToolProperty | undefined,
-  dom: HTMLElement | AnyUIBase<CTX> = elem,
-  onModifiedCallback?: (this: AnyUIBase<CTX>) => void
-): void {
-  let modified = false;
-
-  if (!prop) {
-    let path;
-
-    if (dom.hasAttribute("datapath")) {
-      path = dom.getAttribute("datapath");
-    }
-
-    if (path === undefined && elem.hasAttribute("datapath")) {
-      path = elem.getAttribute("datapath");
-    }
-
-    if (typeof path === "string") {
-      prop = elem.getPathMeta(elem.ctx, path) ?? prop;
-    }
-  }
-
-  const loadAttr = (propkey: string, domkey: string, thiskey: string) => {
-    const anyElem = elem as any;
-    const old = anyElem[thiskey];
-
-    if (dom.hasAttribute(domkey)) {
-      anyElem[thiskey] = parseFloat(dom.getAttribute(domkey)!);
-    } else if (prop) {
-      anyElem[thiskey] = prop[propkey as keyof typeof prop];
-    }
-
-    if (anyElem[thiskey] !== old) {
-      modified = true;
-    }
-  };
-
-  for (const key of NumberConstraints) {
-    const thiskey = key;
-    const domkey = key;
-
-    if (key === "range") {
-      //handled later
-      continue;
-    }
-
-    loadAttr(key, domkey, thiskey);
-  }
-
-  if (elem.range === undefined) {
-    elem.range = [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
-  }
-
-  const oldmin = elem.range[0];
-  const oldmax = elem.range[1];
-
-  const range = prop ? prop.range : undefined;
-  if (range && !dom.hasAttribute("min")) {
-    elem.range[0] = range[0];
-  } else if (dom.hasAttribute("min")) {
-    elem.range[0] = parseFloat(dom.getAttribute("min")!);
-  }
-
-  if (range && !dom.hasAttribute("max")) {
-    elem.range[1] = range[1];
-  } else if (dom.hasAttribute("max")) {
-    elem.range[1] = parseFloat(dom.getAttribute("max")!);
-  }
-
-  if (elem.range[0] !== oldmin || elem.range[1] !== oldmax) {
-    modified = true;
-  }
-
-  const oldint = elem.isInt;
-
-  if (dom.getAttribute("integer")) {
-    let val = dom.getAttribute("integer");
-    val = ("" + val).toLowerCase();
-
-    //handles anonymouse <numslider-x integer> case
-    elem.isInt = val === "null" || val === "true" || val === "yes" || val === "1";
-  } else if (prop && prop instanceof IntProperty) {
-    elem.isInt = true;
-  }
-
-  if (!elem.isInt !== !oldint) {
-    modified = true;
-  }
-
-  const oldedit = elem.editAsBaseUnit;
-
-  if (elem.editAsBaseUnit === undefined) {
-    if (prop && prop.flag & PropFlags.EDIT_AS_BASE_UNIT) {
-      elem.editAsBaseUnit = true;
-    } else {
-      elem.editAsBaseUnit = false;
-    }
-  }
-
-  if (!elem.editAsBaseUnit !== !oldedit) {
-    modified = true;
-  }
-
-  if (modified) {
-    elem.setCSS();
-
-    if (onModifiedCallback) {
-      onModifiedCallback.call(elem);
-    }
-  }
-}
 export function pushReportContext<CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
   key: string

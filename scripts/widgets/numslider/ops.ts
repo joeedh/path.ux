@@ -159,7 +159,7 @@ export class SliderRulerOp extends SliderDragOp {
     }
 
     const target = host.target;
-    const slide = target.slider.slideSpeed ?? 1;
+    const slide = target.slider.numeric.slideSpeed;
     const travel = this.travel + dx * this.step * 0.1 * slide;
     const [lo, hi] = target.range;
     const value = this.pressValue + this.shape(travel);
@@ -179,7 +179,7 @@ export class SliderRulerOp extends SliderDragOp {
 
   private exp(): number {
     const host = this.host;
-    return host === undefined || host.target.linear ? 1 : (host.target.slider.expRate ?? 1);
+    return host === undefined || host.target.linear ? 1 : host.target.slider.numeric.expRate;
   }
 
   /** The roller's curve: the travel raised to `expRate`, keeping its sign. */

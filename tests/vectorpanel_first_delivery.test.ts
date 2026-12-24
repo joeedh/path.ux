@@ -65,9 +65,8 @@ test("the first delivery loads the value and unit params, not just the name", ()
   expect([...panel.value]).toEqual([0.45, 0.8, 0.35]);
   expect(panel.sliders.length).toBe(3);
   for (const slider of panel.sliders) {
-    const s = slider as unknown as { decimalPlaces: number; displayUnit: string };
-    expect(s.decimalPlaces).toBe(3);
-    expect(s.displayUnit).toBe("none");
+    expect(slider.numeric.decimalPlaces).toBe(3);
+    expect(slider.units.display).toBe("none");
   }
 });
 

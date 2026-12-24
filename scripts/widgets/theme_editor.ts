@@ -39,7 +39,7 @@ import {
   Vec4Property,
   BoolProperty,
   EnumPropertyBase,
-  _NumberPropertyBase,
+  Numeric,
 } from "../path-controller/toolsys/toolprop";
 import { PropFlags, PropSubTypes } from "../path-controller/toolsys/toolprop_abstract";
 
@@ -977,7 +977,7 @@ export class ThemeEditor<CTX extends IContextBase = IContextBase> extends Contai
   private numberRow(col: ColumnFrame<CTX>, key: string, slot: ValueSlot): UIBase<CTX> {
     const slider = col.slider(undefined, key, Number(slot.get() ?? 0), 0, 256, 0.01, false);
 
-    slider.baseUnit = slider.displayUnit = "none";
+    slider.units.assign({ base: "none", display: "none" });
 
     slider.on_change = () => this.setSlot(slot, slider.value, slider);
     this.onRefresh(slider, slot, () => {
@@ -1185,7 +1185,7 @@ export class ThemeEditor<CTX extends IContextBase = IContextBase> extends Contai
       } else if (prop instanceof EnumPropertyBase) {
         defaultval = prop.getValue();
         makeBridge(propKey);
-      } else if (prop instanceof _NumberPropertyBase) {
+      } else if (prop.has(Numeric)) {
         defaultval = 0;
         makeBridge(propKey);
       } else if (prop instanceof BoolProperty) {

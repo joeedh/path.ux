@@ -209,7 +209,7 @@ abstract class Category<V = unknown> {
   static readonly fields: FieldTable; // name → { type, default, attrs? }
   // the fields that attributes set; `from` completes one that sets a part of a field
   static readAttrs(dom: Element, from?: this): Partial<Fields>;
-  explicit: Set<string>; // fields set on this instance by an attribute or by code
+  explicit: Set<string>; // fields assigned on this instance by code
   assign(values: Partial<Fields>): this; // sets fields and adds them to `explicit`
   load(values: Partial<Fields>): this; // sets fields and leaves `explicit` alone
   merge(from: this): void; // takes `from`'s value for every field not in `explicit`
@@ -228,8 +228,10 @@ class Access extends Category {
 - A category declares its members with `declare`, and `FieldsOf` makes its table name every one of
   them with the right type. The accessors are put on the class's prototype when its first instance
   is made.
-- `ui` is not in the base class yet. Stage 2 adds it with `Numeric`, the first category that has
-  presentation hints.
+- `Category` extends `FieldSet`, which holds the fields and `explicit`. `ui` is a `FieldSet` of its
+  own, made from the class that the category names in `static hints`, and `merge` and `copyTo` cover it.
+- A property class gives defaults that differ from its category's in `static categoryDefaults`, such as
+  `{ numeric: { step: 0.05 } }` for `QuatProperty`.
 
 - `V` is the value-type constraint. `Numeric` is `Category<number | VectorLike>`, `Text`
   is `Category<string>`, `Enum` is `Category<string | number>`.
@@ -237,7 +239,7 @@ class Access extends Category {
   `(dom, from) => value | undefined`: `range` reads `min` and `max`. A widget may set `min` alone
   and take the other end from the property, so `from` is the value the field has without the
   attributes. A widget calls `merge(prop.numeric)`, then `readAttrs(dom, prop.numeric)`, then
-  `assign`. Category
+  `load`, so the property's value comes back when an attribute is removed. Category
   _membership_ is not a field, so `integer` is read by the widget, not by a table: a
   widget that declares `integer?: Integer` sets it when the attribute is present or the
   property `has(Integer)`.
@@ -511,10 +513,13 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   `numeric: Numeric`, `integer?: Integer`, `units: UnitSpec`. `loadNumConstraints` becomes
   one merge per declared category: `this.numeric.merge(prop.numeric)` takes the
   property's value for every field not in `this.numeric.explicit`.
-- `explicit` is filled two ways: `readAttrs` adds every field it read, and a widget's
-  category fields are accessors that add the field on assignment, so
-  `sliderImpl`'s `ret.decimalPlaces = n` becomes `ret.numeric.decimalPlaces = n` and is
-  explicit without further ceremony.
+- A widget's category fields are accessors that add the field to `explicit` on assignment, so
+  `sliderImpl`'s `ret.decimalPlaces = n` becomes `ret.numeric.decimalPlaces = n` and is a choice.
+- An attribute is read again after each merge and is not added to `explicit`. It wins over the
+  property and over a value set by code.
+- `UIBase` declares none of these members, because the slider with a text box forwards them with
+  getters, which TypeScript refuses over a declared field. The shared code in
+  `core/base/ui_base_numeric.ts` takes a `NumberWidget`.
 - `elem.range`, `elem.isInt`, `elem.step` and the rest go. `ui_textbox.ts`'s by-hand
   attribute reads, `container_prop.ts`'s widget choice, `dropbox.ts:310`, `ui.ts:240`,
   `ui_widgets2.ts`, `markdown_provider.ts`, `theme_editor.ts:1175–1185` and the
@@ -649,7 +654,13 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
 - [x] Reviewed against `fb9c959a` on 2026-12-23; findings folded in below
 - [ ] Prerequisite for stage 8: the long-menu fix `c91767d7` on `master`
 - [x] Stage 1: record opened; `Category`; `Access`; base constructor
-- [ ] Stage 2: numeric categories
+- [x] Stage 2: numeric categories
+  - `UnitSpec.dimension` moves to stage 4, which replaces `subtype` with it.
+  - The type check in `theme_base_types.ts` moves to stage 3, since its string and enum branches
+    change there. `markdown_provider.ts` reads no property fields and needed nothing.
+  - The setters stay on the base class until stage 6. One does nothing on a property without the
+    category it writes to.
+  - `ToolPropertyTypes`, the union of the built-ins, is in `props/builtin.ts` until stage 5.
 - [ ] Stage 3: remaining categories
 - [ ] Stage 4: `PropFlags`, `subtype` removed
 - [ ] Stage 5: `PropTypes` removed

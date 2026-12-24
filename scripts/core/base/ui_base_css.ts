@@ -1,6 +1,7 @@
 import { Vector2 } from "../../path-controller/util/vectormath";
 import * as units from "../units";
 import { PackFlags, type FormatNumberArgs, type TotalRect } from "./ui_base_types";
+import type { NumberFormat } from "./ui_base_numeric";
 import { BoxBorder, UIBase } from "../ui_base";
 
 type AnyUIBase = UIBase<any, any, any>;
@@ -83,8 +84,8 @@ export function parseNumber(
 ): number {
   let str = ("" + value).trim().toLowerCase();
 
-  const baseUnit = args.baseUnit || elem.baseUnit;
-  const isInt = args.isInt || elem.isInt;
+  const baseUnit = args.baseUnit || (elem as NumberFormat).units?.base;
+  const isInt = args.isInt || (elem as NumberFormat).integer;
 
   let sign = 1.0;
 
@@ -117,11 +118,12 @@ export function parseNumber(
 }
 
 export function formatNumber(elem: AnyUIBase, value: number, args: FormatNumberArgs = {}): string {
-  const baseUnit = args.baseUnit || elem.baseUnit;
-  const displayUnit = args.displayUnit || elem.displayUnit;
-  const isInt = args.isInt || elem.isInt;
-  const radix = args.radix || elem.radix || 10;
-  const decimalPlaces = args.decimalPlaces || elem.decimalPlaces;
+  const { numeric, integer, units: spec } = elem as NumberFormat;
+  const baseUnit = args.baseUnit || spec?.base;
+  const displayUnit = args.displayUnit || spec?.display;
+  const isInt = args.isInt || integer;
+  const radix = args.radix || integer?.radix || 10;
+  const decimalPlaces = args.decimalPlaces || numeric?.decimalPlaces;
 
   if (isInt && radix !== 10) {
     const ret = Math.floor(value).toString(radix);

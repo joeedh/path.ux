@@ -57,7 +57,7 @@ export function drawRoller<CTX extends IContextBase>(slider: NumSlider<CTX>, fro
   };
 
   let r = getDefault<number>("border-radius");
-  if (slider.isInt) {
+  if (slider.integer) {
     r *= 0.25;
   }
 

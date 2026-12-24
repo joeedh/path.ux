@@ -103,7 +103,7 @@ function compact(n: number): string {
  * characters, else the bare sign. `plain` gives the unsigned step, for a screen reader.
  */
 export function stepLabel(step: number, target: SliderTarget, plain = false): string {
-  const shown = target.slider.isInt ? Math.round(Math.abs(step)) : Math.abs(step);
+  const shown = target.slider.integer ? Math.round(Math.abs(step)) : Math.abs(step);
   const text = compact(shown);
   if (plain) {
     return text;

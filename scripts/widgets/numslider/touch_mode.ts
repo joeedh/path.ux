@@ -6,8 +6,10 @@ import type { UIBase } from "../../core/ui_base";
 import type { IContextBase } from "../../core/context_base";
 import { isReadOnlyPath } from "../../core/base/ui_base_datapath";
 import { getSliderPopup } from "../../core/base/ui_base_props";
-import { modelNumber, pathNumberText } from "../../core/base/ui_base_number_text";
+import { parsePathNumber, pathNumberText } from "../../core/base/ui_base_number_text";
 import * as units from "../../core/units";
+import type { NumberWidget } from "../../core/base/ui_base_numeric";
+import type { Integer, Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import { ToolProperty } from "../../path-controller/toolsys/toolprop";
 import { shownStep, writePlaces } from "../slider_round";
 
@@ -35,7 +37,10 @@ export function sliderPresentation(widget: UIBase): SliderPresentation {
 }
 
 /** The slider members the touch parts read and write: `NumSlider` and `NumSliderSimpleBase`. */
-export interface ValueSlider extends UIBase<IContextBase> {
+export interface ValueSlider extends UIBase<IContextBase>, NumberWidget {
+  numeric: Numeric;
+  integer?: Integer;
+  units: UnitSpec;
   readonly value: number;
   setValue(value: number, fire?: boolean, write?: boolean, check?: boolean, round?: boolean): void;
 }
@@ -77,13 +82,13 @@ export class SliderTarget {
 
   /** The hard range. */
   get range(): [number, number] {
-    const r = this.slider.range;
-    return r ? [Math.min(r[0], r[1]), Math.max(r[0], r[1])] : [-1e17, 1e17];
+    const [a, b] = this.slider.numeric.range;
+    return [Math.min(a, b), Math.max(a, b)];
   }
 
   /** The range a track spans: `uiRange` where the slider has one, else the hard range. */
   get visibleRange(): [number, number] {
-    const r = this.style === "simple" ? this.slider.uiRange : undefined;
+    const r = this.style === "simple" ? this.slider.numeric.uiRange : undefined;
     return r ? [Math.min(r[0], r[1]), Math.max(r[0], r[1])] : this.range;
   }
 
@@ -99,15 +104,16 @@ export class SliderTarget {
 
   /** The step, at least 1 for an integer, worked out from the value when relative. */
   get step(): number {
-    let step = this.slider.step || 0.01;
-    if (this.slider.stepIsRelative) {
+    const { numeric, integer } = this.slider;
+    let step = numeric.step || 0.01;
+    if (numeric.stepIsRelative) {
       step = ToolProperty.calcRelativeStep(step, this.value);
     }
-    if (this.slider.isInt) {
+    if (integer) {
       step = Math.max(step, 1);
     }
     if (!Number.isFinite(step) || step <= 0) {
-      step = this.slider.isInt ? 1 : 0.1;
+      step = integer ? 1 : 0.1;
     }
     return step;
   }
@@ -152,23 +158,26 @@ export class SliderTarget {
     return this.slider.hasAttribute("linear");
   }
 
+  /** The radix the number is written in, which is 10 unless it is an integer. */
+  get radix(): number {
+    return this.slider.integer?.radix ?? 10;
+  }
+
   /** The value as the slider writes it, with its unit. */
   text(value = this.value): string {
     const s = this.slider;
-    if (s.isInt && (s.radix ?? 10) !== 10) {
-      return radixText(Math.floor(value), s.radix!);
+    if (this.radix !== 10) {
+      return radixText(Math.floor(value), this.radix);
     }
-    return pathNumberText(s, s.isInt ? Math.floor(value) : value);
+    return pathNumberText(s, s.integer ? Math.floor(value) : value);
   }
 
   /** The text to edit: the number with no base-unit conversion when `editAsBaseUnit`. */
   editText(value = this.value): string {
     const s = this.slider;
-    if (s.isInt && (s.radix ?? 10) !== 10) {
-      return radixText(Math.floor(value), s.radix!);
-    }
-    if (s.editAsBaseUnit) {
-      return units.buildString(value, s.baseUnit, s.decimalPlaces, s.baseUnit);
+    if (this.radix === 10 && s.units.ui.editAsBaseUnit) {
+      const { base } = s.units;
+      return units.buildString(value, base, s.numeric.decimalPlaces, base);
     }
     return this.text(value);
   }
@@ -177,22 +186,14 @@ export class SliderTarget {
   parse(text: string): number {
     const s = this.slider;
     text = text.trim();
-    if (s.isInt && (s.radix ?? 10) !== 10) {
-      return parseRadix(text, s.radix!);
-    }
-    const typed = modelNumber(s, text);
-    if (typed !== undefined) {
-      return typed;
-    }
-    const displayUnit = s.editAsBaseUnit ? undefined : s.displayUnit;
-    return units.parseValue(text, s.baseUnit, displayUnit) as number;
+    return this.radix !== 10 ? parseRadix(text, this.radix) : parsePathNumber(s, text, s.units);
   }
 
   /** Keeps `value` inside the hard range, as an integer for an integer slider. */
   clamp(value: number): number {
     const [lo, hi] = this.range;
     value = Math.min(Math.max(value, lo), hi);
-    return this.slider.isInt ? Math.floor(value) : value;
+    return this.slider.integer ? Math.floor(value) : value;
   }
 
   /** Writes `value` through the slider. `round` false writes it exactly, as a restore does. */
@@ -257,7 +258,7 @@ export interface SliderDragHost {
 export function trackValue(target: SliderTarget, fraction: number): number {
   const [lo, hi] = target.visibleRange;
   let t = Math.min(Math.max(fraction, 0), 1);
-  const exp = target.slider.sliderDisplayExp;
+  const exp = target.slider.numeric.sliderDisplayExp;
   if (exp && exp !== 1) {
     t = Math.pow(t, 1 / exp);
   }
@@ -270,7 +271,7 @@ export function trackFractionOf(target: SliderTarget, value: number) {
   let t = hi > lo ? (value - lo) / (hi - lo) : 0;
   const past = t > 1 || t < 0;
   t = Math.min(Math.max(t, 0), 1);
-  const exp = target.slider.sliderDisplayExp;
+  const exp = target.slider.numeric.sliderDisplayExp;
   if (exp && exp !== 1) {
     t = Math.pow(t, exp);
   }

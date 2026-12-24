@@ -38,7 +38,12 @@
     "interface ToolProperty<",
     "extends ToolProperty\\b",
     "declare module .*toolprop",
-    "SliderDefaults"
+    "SliderDefaults",
+    "isNumProperty",
+    "default(Radix|DecimalPlaces)\\b",
+    "FloatConstrinats|IntegerConstraints",
+    "toolsys/allprops",
+    "\\.(range|uiRange|step|stepIsRelative|expRate|slideSpeed|radix|baseUnit|displayUnit|editAsBaseUnit)\\s*="
   ],
   "shims"   : []
 }
@@ -61,7 +66,8 @@ Filled in when the record closes.
 ## What changed
 
 The `ToolProperty` constructor takes one options object in place of its seven arguments. This affects a
-class of your own that extends `ToolProperty` directly. The built-in classes, and the bases such as
+class of your own that extends `ToolProperty` directly. The number, vector, quaternion and matrix
+classes changed too, as [Numbers](#numbers) says. The other built-in classes, and the bases such as
 `EnumPropertyBase`, still take the arguments they did.
 
 ```ts
@@ -123,11 +129,69 @@ interface ToolProperty<T, TYPE, C> {}
 `ToolPropertyIF` and the other classes of `toolprop_abstract` whose names end in `PropertyIF` are
 deleted. `ToolProperty` is the base class.
 
+### Numbers
+
+The fields of a number are no longer on every property. They are in the categories of the properties
+that have them, and `prop.has(Numeric)` says whether one does:
+
+| Category     | Member       | On                                    |
+| ------------ | ------------ | ------------------------------------- |
+| `Numeric`    | `numeric`    | `Int`, `Float`, `Vec2`–`Vec4`, `Quat` |
+| `Integer`    | `integer`    | `Int`                                 |
+| `Vector`     | `vector`     | `Vec2`–`Vec4`, `Quat`                 |
+| `Quaternion` | `quaternion` | `Quat`                                |
+| `UnitSpec`   | `units`      | `Int`, `Float`, `Vec2`–`Vec4`         |
+
+- A category has `explicit`, the set of the fields that were assigned on it. Defaults and values read
+  from a file are not in it. `prop.numeric.explicit.has("decimalPlaces")` replaces
+  `decimalPlacesSet`.
+- `numeric.ui` and `units.ui` hold what a widget needs to know to show the value.
+- The setters, such as `setRange`, and the builder methods, such as `.range()`, still work.
+- The constructors of the number, vector, quaternion and matrix properties take `(value, options)`.
+  The options are `apiname`, `uiname`, `description`, `flag`, `icon` and the fields of the class's categories:
+  `new FloatProperty(1, { range: [0, 5], decimalPlaces: 2, base: "meter" })`. A call with only a value
+  is unaffected.
+- `NumProperty`, `_NumberPropertyBase`, `FloatPropertyBase`, `VecPropertyBase`, `isNumProperty`,
+  `isVecProperty` and the `NumberConstraints` sets are deleted, and so is `toolsys/allprops.ts`.
+
+### Widgets that show a number
+
+A slider, a `TextBox` and a `VectorPanel` hold categories of their own: `numeric`, `units`, and
+`integer` when they show whole numbers. The loose fields are gone from them and from `UIBase`. A widget
+takes from its property every field that was not assigned on the widget, and the attributes (`min`,
+`max`, `step`, `baseUnit` and the rest) go on top.
+
 ## Mechanical rewrites
 
 - `super(TYPE, undefined, apiname, uiname, description, flag, icon)` →
   `super({ type: TYPE, apiname, uiname, description, flag, icon })`, in a class that extends
   `ToolProperty` directly.
+- `new FloatProperty(value, apiname, uiname, description, flag)` →
+  `new FloatProperty(value, { apiname, uiname, description, flag })`, and the same for `Int`, `Vec2`,
+  `Vec3`, `Vec4`, `Quat` and `Mat4`.
+- On a property that has the category:
+
+  | Old                                                                                                             | New                                             |
+  | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+  | `prop.range`, `uiRange`, `step`, `stepIsRelative`, `expRate`, `slideSpeed`, `sliderDisplayExp`, `decimalPlaces` | `prop.numeric.range` and so on                  |
+  | `prop.decimalPlacesSet`                                                                                         | `prop.numeric.explicit.has("decimalPlaces")`    |
+  | `prop.radix`                                                                                                    | `prop.integer.radix`                            |
+  | `prop.baseUnit`, `prop.displayUnit`                                                                             | `prop.units.base`, `prop.units.display`         |
+  | `prop.hasUniformSlider`                                                                                         | `prop.numeric.ui.uniformSlider`                 |
+  | `SIMPLE_SLIDER`, `FORCE_ROLLER_SLIDER` in `prop.flag`                                                           | `prop.numeric.ui.sliderStyle` (the bits work)   |
+  | `EDIT_AS_BASE_UNIT` in `prop.flag`                                                                              | `prop.units.ui.editAsBaseUnit` (the bit works)  |
+  | `prop.descriptions`, `prop.icons` of a vector                                                                   | `prop.vector.descriptions`, `prop.vector.icons` |
+
+- On a slider, a `TextBox` or a `VectorPanel`: `widget.range` → `widget.numeric.range`, and the same for
+  the other fields of the first row; `widget.baseUnit` → `widget.units.base`; `widget.displayUnit` →
+  `widget.units.display`; `widget.editAsBaseUnit` → `widget.units.ui.editAsBaseUnit`;
+  `widget.isInt = true` → `widget.integer = new Integer()`; `widget.radix` → `widget.integer.radix`.
+- `isNumProperty(prop)` → `prop.has(Numeric)`; `isVecProperty(prop)` → `prop.has(Vector)`. The `prop` of
+  a resolved path can be a `DataList`, which has no `has`, so test `prop instanceof ToolProperty` first
+  there.
+- `prop instanceof NumProperty` → `prop.has(Numeric)`.
+- A loop over `NumberConstraints` that copies fields from one object to another →
+  `to.numeric.merge(from.numeric)`, or `copyTo` to take everything.
 
 ## Semantic changes
 
@@ -142,6 +206,32 @@ deleted. `ToolProperty` is the base class.
 - A `StringSetProperty` read from a file now goes through the base class's `loadSTRUCT`, as the other
   classes do. A name that was never set loads as `undefined`, where it used to load as the text
   `"undefined"`.
+- `decimalPlaces`, `stepIsRelative` and `radix` survive a copy. They used to fall back to the default,
+  so a tool input set to two places had a slider that rounded to four.
+- Assigning `decimalPlaces` on a property now counts as choosing it, so a slider bound to that property
+  rounds what it writes. Only `setDecimalPlaces` did before. Code that copies the fields of one property
+  to another by hand should use `merge` or `copyTo`, which do not add choices.
+- A value assigned on a widget wins over the property's, and so does `decimalPlaces` given to
+  `Container.slider`. The property's value used to replace them.
+- Assign a range whole. After `widget.numeric.range[0] = 1` the widget has not chosen a range, and the
+  next update brings back the property's.
+- A slider reads its `baseUnit` and `displayUnit` attributes, which it used to parse as numbers.
+  `stepIsRelative="true"` and an empty `integer` attribute are read too.
+- The first component of a vector is clamped to the range when it is written by path, as the others
+  were. The components of a quaternion are clamped if its range was set, and have descriptions of their
+  own.
+- A setter or a builder method for a category does nothing on a property without it. A unit or a range
+  given to a string property was kept before, and is not now.
+- `setDefaultRadix` and `setDefaultDecimalPlaces` are gone, with the variables they set. There is no
+  app-wide default; give the property a value.
+- A text box with no property shows a number to four places, where it used to show three.
+- A `VectorPanel` follows a later change of its property's constraints.
+- A property class of your own whose STRUCT script has a field named `range`, `step`, `radix`, `baseUnit`
+  or the like has that field moved into the category when it loads, and dropped if the class lacks the
+  category. List `Numeric` or `UnitSpec` in `static categories` and read the field there.
+- `toolprop.NumProperty` and `toolprop._NumberPropertyBase` are no longer registered structs. No file
+  holds an instance of either, but a table that maps old struct names to them needs a new target.
+- The path catalogue, `api-paths.json`, gives `decimalPlaces` and `step` only for numbers.
 
 ## Save files
 
@@ -153,5 +243,9 @@ No shims.
 
 ## Validation
 
-- The app's own typecheck. It finds the constructor calls, except where the argument is `any` or the
-  file is JavaScript.
+- The app's own typecheck. It finds the constructor calls and the fields that moved, except where the
+  value is `any` or the file is JavaScript.
+- The searches for `.range =` and its neighbours find assignments on a widget typed `any`. Such an
+  assignment still runs and does nothing.
+- Drag a slider and type in a text box, for one property with `decimalPlaces`, one with units and one
+  integer.

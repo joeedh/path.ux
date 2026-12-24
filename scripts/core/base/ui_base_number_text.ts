@@ -3,15 +3,10 @@ import * as units from "../units";
 import { getPathNotifyGen } from "../../path-controller/controller/notify_gen";
 import type { MountedPath } from "../../path-controller/controller/path_model";
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
+import type { UnitSpec } from "../../path-controller/toolsys/toolprop";
+import type { NumberFormat } from "./ui_base_numeric";
 import type { AnyUIBase } from "./ui_base_model";
 import { mountedAt, ownedPath } from "./ui_base_model";
-
-/** Says how path.ux writes a number that no model has text for. */
-interface NumberUnits {
-  baseUnit?: string;
-  displayUnit?: string;
-  decimalPlaces?: number;
-}
 
 /**
  * Keeps the last text a widget got, since a slider asks for its label on each update and redraw.
@@ -76,15 +71,16 @@ function formatWith<CTX extends ContextLike>(
   }
 }
 
-/** Returns `value` as a user sees it, in the model's text or else in path.ux's with `u`. */
+/** Returns `value` as a user sees it, in the model's text or else in path.ux's with `format`. */
 export function pathNumberText<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
   value: number,
-  u: NumberUnits = elem
+  format: NumberFormat = elem as NumberFormat
 ): string {
+  const { numeric, units: spec } = format;
   return (
     modelNumberText(elem, value) ??
-    units.buildString(value, u.baseUnit, u.decimalPlaces, u.displayUnit)
+    units.buildString(value, spec?.base, numeric?.decimalPlaces, spec?.display)
   );
 }
 
@@ -104,13 +100,18 @@ export function modelNumber<CTX extends ContextLike>(
   }
 }
 
+/** Returns the number that text typed in a widget with `spec`'s units means, or NaN. */
+export function parseTyped(text: string, spec: UnitSpec): number {
+  return units.parseValue(text, spec.base, spec.ui.editAsBaseUnit ? undefined : spec.display);
+}
+
 /** Returns the number typed text means, or NaN. A model's path reads its own units. */
 export function parsePathNumber<CTX extends ContextLike>(
   elem: AnyUIBase<CTX>,
   text: string,
-  u: NumberUnits = elem
+  spec: UnitSpec
 ): number {
-  return modelNumber(elem, text) ?? units.parseValue(text, u.baseUnit, u.displayUnit);
+  return modelNumber(elem, text) ?? parseTyped(text, spec);
 }
 
 /**

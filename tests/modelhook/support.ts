@@ -4,6 +4,7 @@ import { iconmanager, UIBase } from "../../scripts/core/ui_base";
 import "../../scripts/pathux";
 import { DataAPI, DataPathError } from "../../scripts/path-controller/controller/controller";
 import { flushPathNotifications } from "../../scripts/path-controller/controller/pathwatch";
+import type { NumberWidget } from "../../scripts/core/base/ui_base_numeric";
 import type { ModelPathInfo, PathModel } from "../../scripts/path-controller/controller/path_model";
 import * as toolprop from "../../scripts/path-controller/toolsys/toolprop";
 import { ToolStack } from "../../scripts/path-controller/toolsys/toolstack";
@@ -49,6 +50,14 @@ const makers: Record<string, () => toolprop.ToolProperty> = {
   },
 };
 
+function withFields(prop: toolprop.ToolProperty, fields: Record<string, unknown>) {
+  const { numeric, integer } = prop as Partial<NumberWidget>;
+  for (const set of [numeric, numeric?.ui, integer]) {
+    set?.assign(fields);
+  }
+  return prop;
+}
+
 const copyOf = (v: unknown) =>
   (typeof v === "object" ? Array.from(v as ArrayLike<number>) : v) as Value;
 
@@ -68,7 +77,7 @@ export class FakeModel implements PathModel<never> {
   };
   /** Set to make every write throw it. */
   refuse: Error | undefined;
-  /** What `describe` sets on a property it makes. */
+  /** The category fields that `describe` sets on a property it makes. */
   extra: Record<string, unknown> = { range: [-1e6, 1e6] };
   /** Whether a cancelled drag puts the old value back, as a real model does. */
   restores = true;
@@ -97,7 +106,7 @@ export class FakeModel implements PathModel<never> {
       return undefined;
     }
     const { name, key } = this.split(path);
-    const prop = (this.props[name] ??= Object.assign(makers[name](), this.extra));
+    const prop = (this.props[name] ??= withFields(makers[name](), this.extra));
     if (key === undefined) {
       return { prop };
     }

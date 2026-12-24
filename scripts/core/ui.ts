@@ -4,7 +4,7 @@
 //module refs, in such cases do not use these vars.
 import type { PanelContents } from "../widgets/ui_panel";
 import * as util from "../path-controller/util/util";
-import { FlagProperty, EnumProperty, isVecProperty } from "../path-controller/toolsys";
+import { FlagProperty, EnumProperty } from "../path-controller/toolsys";
 import "../path-controller/util/html5_fileapi";
 import { CSSFont } from "./cssfont";
 import { theme, UIBase, PackFlags } from "./ui_base";
@@ -12,7 +12,8 @@ import { modelNumberText, pathNumberText } from "./base/ui_base_number_text";
 import type { UIBaseDefinition } from "./ui_base";
 import { t } from "./theme_schema";
 import type { PathsUnderPrefix } from "./datapath_registry";
-import { EnumDef, IconMap, PropTypes } from "../path-controller/toolsys/toolprop";
+import { Numeric, ToolProperty, Vector } from "../path-controller/toolsys/toolprop";
+import type { EnumDef, IconMap } from "../path-controller/toolsys/toolprop";
 import type { DropBox } from "../menu/dropbox";
 import type { MenuTemplate } from "../menu/menu_types";
 import { IsRowFrameTag } from "./ui_consts";
@@ -233,15 +234,16 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
       return;
     }
 
-    const prop = info.prop ?? this.getPathMeta(this.ctx, info.path);
+    const prop: unknown = info.prop ?? this.getPathMeta(this.ctx, info.path);
     let val: unknown = value;
 
     this._modelNumber = undefined;
-    const isNumber = prop && prop.type & (PropTypes.INT | PropTypes.FLOAT);
-    if (isNumber || (typeof value === "number" && isVecProperty(prop))) {
+    const number = prop instanceof ToolProperty && prop.has(Numeric) ? prop : undefined;
+    const isVector = number?.has(Vector);
+    if (number && (!isVector || typeof value === "number")) {
       const text = modelNumberText(this, value as number);
       this._modelNumber = text === undefined ? undefined : { value: value as number, text };
-      val = text ?? (isNumber ? pathNumberText(this, value as number, prop) : value);
+      val = text ?? (isVector ? value : pathNumberText(this, value as number, number));
     }
 
     const valStr = "" + this._label + " " + val;

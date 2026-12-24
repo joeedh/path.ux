@@ -53,6 +53,7 @@ import * as modal from "./base/ui_base_modal";
 import * as anims from "./base/ui_base_anim";
 import * as css from "./base/ui_base_css";
 import * as datapath from "./base/ui_base_datapath";
+import * as numeric from "./base/ui_base_numeric";
 import type { PathOwner } from "./base/ui_base_model";
 import * as pick from "./base/ui_base_pick";
 import * as dom from "./base/ui_base_dom";
@@ -267,25 +268,6 @@ export class UIBase<
 
   /* EventNode mixin fields */
   graphNode?: EventNode;
-
-  /*
-   * Dynamic property UX fields set by subclasses (numslider, etc),
-   * these are often mapped to DOM attributes.
-   */
-
-  accessor baseUnit: string | undefined = undefined;
-  accessor displayUnit: string | undefined;
-  accessor isInt: boolean | undefined;
-  accessor radix: number | undefined;
-  accessor decimalPlaces: number | undefined;
-  accessor editAsBaseUnit: boolean | undefined;
-  accessor range: [number, number] | undefined;
-  accessor step: number | undefined;
-  accessor slideSpeed: number | undefined;
-  accessor expRate: number | undefined;
-  accessor stepIsRelative: boolean | undefined;
-  accessor sliderDisplayExp: number | undefined;
-  accessor uiRange: [number, number] | undefined;
 
   get value(): VALUE {
     throw new Error("implement me");
@@ -982,7 +964,7 @@ export class UIBase<
     dom: HTMLElement | UIBase<CTX> = this,
     onModifiedCallback?: (this: UIBase) => void
   ): void {
-    datapath.loadNumConstraints(this, prop, dom, onModifiedCallback as () => void);
+    numeric.loadNumConstraints(this, prop, dom, onModifiedCallback as () => void);
   }
 
   pushReportContext(key: string): void {

@@ -8,15 +8,16 @@ import { PropTypes } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import type { IContextBase } from "../../core/context_base";
 import { TextBox } from "../ui_textbox";
+import type { UnitSpec } from "../../path-controller/toolsys/toolprop";
 import { ColorField } from "./colorfield";
 import { colorClipboardCopy, colorClipboardPaste } from "./shared";
 
 const _update_temp = new Vector4();
+const NO_UNITS = { base: "none", display: "none" };
 
 interface SliderWidget extends UIBase {
   setValue(val: number, fire_onchange?: boolean): void;
-  baseUnit: string | undefined;
-  displayUnit: string | undefined;
+  units: UnitSpec;
   text?: string;
 }
 
@@ -138,10 +139,10 @@ export class ColorPicker<CTX extends IContextBase = IContextBase> extends Column
       node.setHSVA(hsva[0], hsva[1], hsva[2], e.value);
     });
 
-    node.h.baseUnit = node.h.displayUnit = "none";
-    node.s.baseUnit = node.s.displayUnit = "none";
-    node.v.baseUnit = node.v.displayUnit = "none";
-    node.a.baseUnit = node.a.displayUnit = "none";
+    node.h.units.assign(NO_UNITS);
+    node.s.units.assign(NO_UNITS);
+    node.v.units.assign(NO_UNITS);
+    node.a.units.assign(NO_UNITS);
 
     tab = tabs.tab("RGB");
 
@@ -162,10 +163,10 @@ export class ColorPicker<CTX extends IContextBase = IContextBase> extends Column
       node.setRGBA(rgba[0], rgba[1], rgba[2], e.value);
     });
 
-    node.r.baseUnit = node.r.displayUnit = "none";
-    node.g.baseUnit = node.g.displayUnit = "none";
-    node.b.baseUnit = node.b.displayUnit = "none";
-    node.a2.baseUnit = node.a2.displayUnit = "none";
+    node.r.units.assign(NO_UNITS);
+    node.g.units.assign(NO_UNITS);
+    node.b.units.assign(NO_UNITS);
+    node.a2.units.assign(NO_UNITS);
 
     if (!node.getDefault("noCMYK")) {
       tab = tabs.tab("CMYK");
@@ -186,7 +187,7 @@ export class ColorPicker<CTX extends IContextBase = IContextBase> extends Column
           step      : 0.001,
         });
 
-        slider.baseUnit = slider.displayUnit = "none";
+        slider.units.assign(NO_UNITS);
         return slider;
       };
 

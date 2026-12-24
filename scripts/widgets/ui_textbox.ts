@@ -3,7 +3,14 @@
 import * as units from "../core/units";
 
 import * as events from "../path-controller/util/events";
-import { PropTypes } from "../path-controller/toolsys/toolprop";
+import type { Integer } from "../path-controller/toolsys/toolprop";
+import {
+  Numeric,
+  PropTypes,
+  ToolProperty,
+  UnitSpec,
+  Vector,
+} from "../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../path-controller/controller/pathwatch";
 
 const keymap = events.keymap;
@@ -20,6 +27,15 @@ import { ownedPath } from "../core/base/ui_base_model";
 import { _setTextboxClass, ErrorColors } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
+
+/** Whether `value`, of `prop`, is one number, as a component of a vector is. */
+function showsNumber(prop: ToolProperty, value: unknown): boolean {
+  return (
+    prop instanceof ToolProperty &&
+    prop.has(Numeric) &&
+    (!prop.has(Vector) || typeof value === "number")
+  );
+}
 
 export class TextBoxBase<
   CTX extends IContextBase = IContextBase,
@@ -52,7 +68,9 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
   /** While the field has the focus and shows a mounted model's number. */
   _numberEdit: NumberEdit<CTX> | undefined;
   onend?: (ok: boolean) => void;
-  accessor radix = 16;
+  declare numeric: Numeric;
+  declare integer?: Integer;
+  declare units: UnitSpec;
 
   constructor() {
     super();
@@ -66,10 +84,8 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
 
     this._had_error = false;
 
-    this.decimalPlaces = undefined;
-
-    this.baseUnit = undefined;
-    this.displayUnit = undefined;
+    this.numeric = new Numeric();
+    this.units = new UnitSpec();
 
     this.dom = document.createElement("input");
 
@@ -85,8 +101,6 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
       this._markEdited();
       this._change(this.dom.value);
     };
-
-    this.radix = 16;
 
     this.dom.oninput = (e: Event) => {
       this._markEdited();
@@ -421,46 +435,20 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
       return;
     }
 
-    let is_num: number = prop.type & (PropTypes.FLOAT | PropTypes.INT);
-    if (
-      typeof val === "number" &&
-      prop.type & (PropTypes.VEC2 | PropTypes.VEC3 | PropTypes.VEC4 | PropTypes.QUAT)
-    ) {
-      is_num = 1;
+    const isNumber = showsNumber(prop, val);
+    if (isNumber) {
+      this._loadConstraints(prop);
     }
 
     this._modelText = undefined;
+    const ownRadix = isNumber && this._ownRadix;
     // a number field asks an on-screen keyboard for digits, unless it is written in hex or binary
-    const decimal = is_num && prop.radix !== 2 && prop.radix !== 16;
-    this.dom.inputMode = decimal ? "decimal" : "text";
-    if (is_num) {
-      const is_int = prop.type === PropTypes.INT;
-
-      this.radix = prop.radix;
-
-      let decimalPlaces =
-        this.decimalPlaces !== undefined ? this.decimalPlaces : prop.decimalPlaces;
-      if (this.hasAttribute("decimalPlaces")) {
-        decimalPlaces = parseInt(this.getAttribute("decimalPlaces")!);
-      }
-
-      let baseUnit: string | undefined = this.baseUnit ?? prop.baseUnit;
-      if (this.hasAttribute("baseUnit")) {
-        baseUnit = this.getAttribute("baseUnit") ?? undefined;
-      }
-
-      let displayUnit: string | undefined = this.displayUnit ?? prop.displayUnit;
-      if (this.hasAttribute("displayUnit")) {
-        displayUnit = this.getAttribute("displayUnit") ?? undefined;
-      }
-
-      if (is_int && this.radix === 2) {
-        text = (val as number).toString(this.radix);
-        text = "0b" + text;
-      } else if (is_int && this.radix === 16) {
-        text += "h";
+    this.dom.inputMode = isNumber && !ownRadix ? "decimal" : "text";
+    if (isNumber) {
+      if (ownRadix) {
+        text = this.formatNumber(val as number);
       } else {
-        text = pathNumberText(this, val as number, { baseUnit, decimalPlaces, displayUnit });
+        text = pathNumberText(this, val as number);
         this._modelText = modelNumberText(this, val as number);
       }
       this._shownNumber = val as number;
@@ -471,6 +459,17 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     if (this.text !== text) {
       this.text = text;
     }
+  }
+
+  /** Takes the constraints of `prop` and of the attributes, which a slider's own box has on it. */
+  private _loadConstraints(prop: ToolProperty) {
+    this.loadNumConstraints(prop, this.pathOwner?.widget ?? this);
+  }
+
+  /** Whether the number is written in hex or binary, whose text is path.ux's own. */
+  private get _ownRadix() {
+    const radix = this.integer?.radix;
+    return radix === 2 || radix === 16;
   }
 
   update() {
@@ -518,37 +517,17 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     this.dom.value = value;
   }
 
-  _prop_update(prop: any, text: string) {
-    let is_num: number = prop.type & (PropTypes.FLOAT | PropTypes.INT);
+  _prop_update(prop: ToolProperty, text: string) {
     const val = this.getPathValue(this.ctx, this.getAttribute("datapath")!);
 
-    if (
-      typeof val === "number" &&
-      prop.type & (PropTypes.VEC2 | PropTypes.VEC3 | PropTypes.VEC4 | PropTypes.QUAT)
-    ) {
-      is_num = 1;
-    }
-
-    if (is_num) {
+    if (showsNumber(prop, val)) {
       if (this.showsUneditedNumber) {
         return;
       }
 
-      this.radix = prop.radix;
+      this._loadConstraints(prop);
 
-      let baseUnit: string | undefined = this.baseUnit ?? prop.baseUnit;
-      if (this.hasAttribute("baseUnit")) {
-        baseUnit = this.getAttribute("baseUnit") ?? undefined;
-      }
-
-      let displayUnit: string | undefined = this.displayUnit ?? prop.displayUnit;
-      if (this.hasAttribute("displayUnit")) {
-        displayUnit = this.getAttribute("displayUnit") ?? undefined;
-      }
-
-      // text in another radix is path.ux's own
-      const ownRadix = prop.type === PropTypes.INT && (prop.radix === 2 || prop.radix === 16);
-      const typed = ownRadix ? undefined : this.modelNumber(text);
+      const typed = this._ownRadix ? undefined : this.modelNumber(text);
       if (typed === undefined ? !units.isNumber(text.trim()) : isNaN(typed)) {
         this.flash(ErrorColors.ERROR, this.dom, undefined, false);
         if (this._endingEdit) {
@@ -560,7 +539,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
           this._had_error = true;
         }
       } else {
-        const val = typed ?? units.parseValue(text, baseUnit, displayUnit);
+        const val = typed ?? units.parseValue(text, this.units.base, this.units.display);
 
         if (this._had_error) {
           this.flash(ErrorColors.OK, this.dom, undefined, false);

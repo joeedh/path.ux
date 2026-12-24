@@ -1,37 +1,39 @@
 import * as units from "../core/units";
-import type { ToolProperty } from "../path-controller/toolsys/toolprop";
+import type { ToolProperty, UnitSpec } from "../path-controller/toolsys/toolprop";
 import type { UIBase } from "../core/ui_base";
 import { modelNumberText } from "../core/base/ui_base_number_text";
+import type { NumberWidget } from "../core/base/ui_base_numeric";
 
 /** The members of a slider that the rounding reads. */
-interface RoundingSlider {
+interface RoundingSlider extends NumberWidget {
   ctx: unknown;
-  decimalPlaces?: number;
-  isInt?: boolean;
-  baseUnit?: string;
-  displayUnit?: string;
   getAttribute(name: string): string | null;
   getPathMeta(ctx: never, path: string): ToolProperty<unknown> | undefined;
 }
 
 /**
  * The decimal places a bound slider rounds its writes to, or undefined when it does not round.
- * A slider rounds only when its property set `decimalPlaces` itself, so a property left at the
+ * A slider rounds only when `decimalPlaces` was chosen for its property, so a property left at the
  * default keeps every digit a drag gives it (J101). Nor does it round when a mounted model makes
  * the number's text, whose units path.ux doesn't know.
  */
 export function writePlaces(slider: RoundingSlider): number | undefined {
   const path = slider.getAttribute("datapath");
-  if (slider.isInt || !path || !slider.ctx || slider.decimalPlaces === undefined) {
+  if (slider.integer || !path || !slider.ctx) {
     return undefined;
   }
-  const prop = slider.getPathMeta(slider.ctx as never, path) as
-    { decimalPlacesSet?: boolean } | undefined;
-  if (!prop?.decimalPlacesSet) {
+  const prop = slider.getPathMeta(slider.ctx as never, path) as Partial<NumberWidget> | undefined;
+  if (!prop?.numeric?.explicit.has("decimalPlaces")) {
     return undefined;
   }
   const widget = slider as unknown as UIBase;
-  return modelNumberText(widget, widget.value) === undefined ? slider.decimalPlaces : undefined;
+  return modelNumberText(widget, widget.value) === undefined
+    ? slider.numeric.decimalPlaces
+    : undefined;
+}
+
+function showsOtherUnit({ base, display }: UnitSpec): boolean {
+  return display !== base && display !== undefined && display !== "none";
 }
 
 /**
@@ -47,14 +49,14 @@ export function roundToShown(
     return value;
   }
 
-  const { baseUnit, displayUnit } = slider;
-  const converts = displayUnit !== baseUnit && displayUnit !== undefined && displayUnit !== "none";
+  const { base, display } = slider.units;
+  const converts = showsOtherUnit(slider.units);
   if (!converts) {
     return Number(value.toFixed(places));
   }
 
-  const shown = Number(units.convert(value, baseUnit, displayUnit).toFixed(places));
-  return units.convert(shown, displayUnit, baseUnit);
+  const shown = Number(units.convert(value, base, display).toFixed(places));
+  return units.convert(shown, display, base);
 }
 
 /**
@@ -69,11 +71,11 @@ export function shownStep(
   if (places === undefined) {
     return step;
   }
-  const { baseUnit, displayUnit } = slider;
+  const { base, display } = slider.units;
   const unit = 10 ** -places;
-  const converts = displayUnit !== baseUnit && displayUnit !== undefined && displayUnit !== "none";
+  const converts = showsOtherUnit(slider.units);
   const least = converts
-    ? Math.abs(units.convert(unit, displayUnit, baseUnit) - units.convert(0, displayUnit, baseUnit))
+    ? Math.abs(units.convert(unit, display, base) - units.convert(0, display, base))
     : unit;
   return Math.sign(step) * Math.max(Math.abs(step), least);
 }
@@ -111,14 +113,14 @@ function toGrid(
   slider: RoundingSlider,
   snap: (x: number) => number
 ): number {
-  const { baseUnit, displayUnit } = slider;
-  const converts = displayUnit !== baseUnit && displayUnit !== undefined && displayUnit !== "none";
+  const { base, display } = slider.units;
+  const converts = showsOtherUnit(slider.units);
   const scale = 10 ** places;
   // the epsilon keeps a bound already on the grid, such as 0.29, from snapping a whole unit
   const eps = snap === Math.floor ? 1e-9 : -1e-9;
   if (!converts) {
     return snap(value * scale + eps) / scale;
   }
-  const shown = snap(units.convert(value, baseUnit, displayUnit) * scale + eps) / scale;
-  return units.convert(shown, displayUnit, baseUnit);
+  const shown = snap(units.convert(value, base, display) * scale + eps) / scale;
+  return units.convert(shown, display, base);
 }

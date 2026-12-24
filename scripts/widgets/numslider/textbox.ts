@@ -7,7 +7,9 @@ import * as util from "../../path-controller/util/util";
 import { IContextBase } from "../../core/context_base";
 import { TextBox } from "../ui_textbox";
 import { continueKeyRunOnPress } from "../../core/base/ui_base_datapath";
-import { modelNumberText } from "../../core/base/ui_base_number_text";
+import { modelNumberText, parseTyped } from "../../core/base/ui_base_number_text";
+import { copyNumber, numberKey } from "../../core/base/ui_base_numeric";
+import type { Integer } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { updateSliderFromDom } from "./shared";
 import { sliderPresentation } from "./touch_mode";
@@ -28,6 +30,8 @@ export class SliderWithTextbox<
   container: Container<CTX>;
   declare _numslider: NumSlider<CTX>;
   _last_value: number | undefined;
+  /** The constraints that the text box was last given. */
+  _lastNumberKey = "";
   declare l: Label<CTX>;
   _textbox: TextBox<CTX>;
 
@@ -128,116 +132,23 @@ export class SliderWithTextbox<
   set numslider(v: this["_numslider"]) {
     this._numslider = v;
     this._numslider.pathOwner = { widget: this };
-    this._textbox.range = this._numslider.range;
   }
 
-  get editAsBaseUnit() {
-    return this._numslider.editAsBaseUnit;
+  // the slider's own, so that a value set on either is one choice
+  get numeric() {
+    return this._numslider.numeric;
   }
 
-  set editAsBaseUnit(v: boolean | undefined) {
-    this.numslider.editAsBaseUnit = v;
+  get units() {
+    return this._numslider.units;
   }
 
-  get range() {
-    return this.numslider.range;
+  get integer() {
+    return this._numslider.integer;
   }
 
-  set range(v: [number, number] | undefined) {
-    this.numslider.range = v as [number, number];
-  }
-
-  get step() {
-    return this.numslider.step;
-  }
-
-  set step(v: number | undefined) {
-    this.numslider.step = v;
-  }
-
-  get expRate() {
-    return this.numslider.expRate;
-  }
-
-  set expRate(v: number | undefined) {
-    this.numslider.expRate = v;
-  }
-
-  get decimalPlaces() {
-    return this.numslider.decimalPlaces;
-  }
-
-  set decimalPlaces(v: number | undefined) {
-    this.numslider.decimalPlaces = v;
-  }
-
-  get isInt() {
-    return this.numslider.isInt;
-  }
-
-  set isInt(v: boolean | undefined) {
-    this.numslider.isInt = v;
-  }
-
-  get slideSpeed() {
-    return this.numslider.slideSpeed;
-  }
-
-  set slideSpeed(v: number | undefined) {
-    this.numslider.slideSpeed = v;
-  }
-
-  get sliderDisplayExp() {
-    return this.numslider.sliderDisplayExp;
-  }
-
-  set sliderDisplayExp(v: number | undefined) {
-    this.numslider.sliderDisplayExp = v;
-  }
-
-  get radix() {
-    return this.numslider.radix;
-  }
-
-  set radix(v: number | undefined) {
-    this.numslider.radix = v;
-  }
-
-  get stepIsRelative() {
-    return this.numslider.stepIsRelative;
-  }
-
-  set stepIsRelative(v: boolean | undefined) {
-    this.numslider.stepIsRelative = v;
-  }
-
-  get displayUnit() {
-    return this.numslider.displayUnit;
-  }
-
-  set displayUnit(val: string | undefined) {
-    const update = val !== this.displayUnit;
-
-    this.numslider.displayUnit = this._textbox.displayUnit = val;
-
-    if (update) {
-      //this.numslider._redraw();
-      this.updateTextBox();
-    }
-  }
-
-  get baseUnit() {
-    return this._textbox.baseUnit;
-  }
-
-  set baseUnit(val: string | undefined) {
-    const update = val !== this.baseUnit;
-    this.numslider.baseUnit = this._textbox.baseUnit = val;
-
-    if (update) {
-      //this.slider._redraw();
-      this.updateTextBox();
-    }
+  set integer(v: Integer | undefined) {
+    this._numslider.integer = v;
   }
 
   /** @deprecated use realtime instead */
@@ -300,17 +211,15 @@ export class SliderWithTextbox<
       } else {
         textbox.flash?.("green");
 
-        const displayUnit = this.editAsBaseUnit ? undefined : this.displayUnit;
+        let f = typed ?? parseTyped(text, this.units);
 
-        let f = typed ?? units.parseValue(text as string, this.baseUnit, displayUnit);
-
-        if (isNaN(f as unknown as number)) {
+        if (isNaN(f)) {
           this.flash("red");
           return;
         }
 
-        if (this.isInt) {
-          f = Math.floor(f as unknown as number);
+        if (this.integer) {
+          f = Math.floor(f);
         }
 
         this._lock_textbox = true;
@@ -384,7 +293,7 @@ export class SliderWithTextbox<
 
   /** An integer in another radix, whose text is path.ux's own on a mounted path too. */
   get _showsRadix() {
-    return !!this.isInt && (this.radix ?? 10) !== 10;
+    return (this.integer?.radix ?? 10) !== 10;
   }
 
   updateTextBox() {
@@ -398,6 +307,7 @@ export class SliderWithTextbox<
     if (this._textbox.realtime) {
       this._textbox.realtime = false;
     }
+    this._syncTextBox();
     const modelText = this._showsRadix ? undefined : modelNumberText(this, this._value);
     this._textbox.text = modelText ?? this.formatNumber(this._value);
     this._textbox._shownNumber = this._value;
@@ -405,6 +315,17 @@ export class SliderWithTextbox<
     this._textbox.update();
 
     updateSliderFromDom(this, this.numslider);
+  }
+
+  /** Gives the text box the slider's constraints, and returns whether they had changed. */
+  private _syncTextBox(): boolean {
+    const key = numberKey(this);
+    if (key === this._lastNumberKey) {
+      return false;
+    }
+    this._lastNumberKey = key;
+    copyNumber(this, this._textbox);
+    return true;
   }
 
   linkTextBox() {
@@ -497,7 +418,9 @@ export class SliderWithTextbox<
     const redraw = false;
 
     updateSliderFromDom(this, this.numslider);
-    updateSliderFromDom(this, this._textbox);
+    if (this._syncTextBox()) {
+      this.updateTextBox();
+    }
 
     // propagate pack flags
     this.numslider.packflag = this.packflag & ~ui_base.PackFlags.NO_UPDATE;

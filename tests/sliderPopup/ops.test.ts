@@ -70,7 +70,7 @@ describe("the ruler op", () => {
     const op = new SliderRulerOp(h, pointer("pointerdown", 0));
     moveTo(op, 100);
     await settle();
-    const exp = target.slider.expRate ?? 1;
+    const exp = target.slider.numeric.expRate;
     expect(env.model.x).toBeCloseTo(5 + Math.pow(10, exp), 3);
   });
 
@@ -139,7 +139,7 @@ describe("the track op", () => {
 
   test("sliderDisplayExp bends the track", () => {
     const target = simple();
-    target.slider.sliderDisplayExp = 2;
+    target.slider.numeric.sliderDisplayExp = 2;
     expect(trackFractionOf(target, 0.25).fraction).toBeCloseTo(0.0625);
   });
 

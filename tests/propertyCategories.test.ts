@@ -220,15 +220,11 @@ describe("the flag bits", () => {
 
   test("bits that no category holds are kept, an app's own among them", () => {
     const mine = 1 << 25;
-    const prop = new FloatProperty(
-      0,
-      "",
-      "",
-      "",
-      mine | PropFlags.SIMPLE_SLIDER | PropFlags.NO_UNDO
-    );
+    const prop = new FloatProperty(0, {
+      flag: mine | PropFlags.USE_CUSTOM_PROP_GETTER | PropFlags.NO_UNDO,
+    });
     prop.access.undo = true;
-    const kept = mine | PropFlags.SIMPLE_SLIDER | PropFlags.SAVE_LAST_VALUE;
+    const kept = mine | PropFlags.USE_CUSTOM_PROP_GETTER | PropFlags.SAVE_LAST_VALUE;
     expect(prop.flag).toBe(kept);
     expect(prop.copy().flag).toBe(kept);
     prop.flag = 0;

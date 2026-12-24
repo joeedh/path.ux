@@ -111,7 +111,7 @@ for (const textboxes of [true, false]) {
 
 describe("a uniform slider", () => {
   async function openUniform() {
-    model.extra.hasUniformSlider = true;
+    model.extra.uniformSlider = true;
     const panel = await mount<VectorPanel<never>>(ctx, "vector-panel-x", "doc.loc");
     const slider = panel.uslider as unknown as NumSlider<never>;
     giveRect(slider);

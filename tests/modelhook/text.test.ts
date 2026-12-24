@@ -266,7 +266,7 @@ describe("what path.ux still formats", () => {
 
 describe("rounding", () => {
   test("a drag isn't rounded to a property's decimal places", async () => {
-    Object.assign(model.extra, { decimalPlaces: 2, decimalPlacesSet: true });
+    Object.assign(model.extra, { decimalPlaces: 2 });
     const slider = await mount<NumSlider<never>>(ctx, "numslider-x", "doc.x");
     giveRect(slider);
     const modal = captureModal(slider);

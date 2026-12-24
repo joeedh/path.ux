@@ -569,7 +569,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
       const { fraction, past } = trackFractionOf(target, value);
       this.track.fraction = fraction;
       this.track.past = past;
-      const exp = target.slider.sliderDisplayExp;
+      const exp = target.slider.numeric.sliderDisplayExp;
       this.track.divisions =
         exp && exp !== 1 ? Array.from({ length: 8 }, (_v, i) => Math.pow(i / 7, exp)) : [];
     }
@@ -879,11 +879,11 @@ function setDisabled(node: HTMLElement, disabled: boolean) {
 
 /** The on-screen keyboard a slider's field asks for, by its radix. */
 function inputModeFor(target: SliderTarget): string {
-  const radix = target.slider.isInt ? (target.slider.radix ?? 10) : 10;
+  const { radix } = target;
   if (radix === 16) {
     return "text";
   }
-  return radix === 2 || target.slider.isInt ? "numeric" : "decimal";
+  return radix === 2 || target.slider.integer ? "numeric" : "decimal";
 }
 
 function keyboardGlyph(): SVGSVGElement {
