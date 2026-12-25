@@ -10,7 +10,7 @@ import { Icons } from "../core/ui_base";
 
 import type { Menu } from "../menu/menu";
 import { startMenu } from "../menu/menu_ops";
-import { ToolProperty } from "../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import type { IContextBase } from "../core/context_base";
 import type { TabContainer, TabItem } from "../widgets/ui_tabs";
 import { areaclasses, getAreaConstructor, makeAreasEnum } from "./area_base";
@@ -112,7 +112,7 @@ export class AreaDocker<CTX extends IContextBase = IContextBase> extends Contain
 
       if (!name) {
         name = def.areaname || def.tagname.replace(/-x/, "");
-        name = ToolProperty.makeUIName(name);
+        name = ToolPropertyBase.makeUIName(name);
       }
 
       // An editor that says what it shows gets that sentence; the rest get what the tab does,

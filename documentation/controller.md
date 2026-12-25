@@ -333,15 +333,15 @@ container.prop("doc.scene.objects[0].transform.location");
 
 The model implements `PathModel` (`scripts/path-controller/controller/path_model.ts`):
 
-| Method                                     | What it does                                                      |
-| ------------------------------------------ | ----------------------------------------------------------------- |
-| `describe(ctx, path)`                      | returns the path's `ToolProperty` and last selector, or undefined |
-| `getValue(ctx, path)`                      | reads the value                                                   |
-| `setValue(ctx, path, value, run?)`         | makes one undoable write, and throws to refuse it                 |
-| `beginInteractive?(ctx, path)`             | hears that a drag starts, and returns a token for its end         |
-| `endInteractive?(ctx, token, cancelled)`   | hears that the drag ended, after its last write                   |
-| `formatNumber?(ctx, path, value, {exact})` | returns a number as text in the model's own units                 |
-| `parseNumber?(ctx, path, text)`            | returns the number that typed text means, or NaN                  |
+| Method                                     | What it does                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| `describe(ctx, path)`                      | returns the path's `ToolPropertyBase` and last selector, or undefined |
+| `getValue(ctx, path)`                      | reads the value                                                       |
+| `setValue(ctx, path, value, run?)`         | makes one undoable write, and throws to refuse it                     |
+| `beginInteractive?(ctx, path)`             | hears that a drag starts, and returns a token for its end             |
+| `endInteractive?(ctx, token, cancelled)`   | hears that the drag ended, after its last write                       |
+| `formatNumber?(ctx, path, value, {exact})` | returns a number as text in the model's own units                     |
+| `parseNumber?(ctx, path, text)`            | returns the number that typed text means, or NaN                      |
 
 **Values.** A component's path ends in its number (`loc[0]`), and an enum's or flag's key ends the
 path in brackets (`flags[HIDDEN]`) and takes a boolean. `setValue` must copy the value, because the

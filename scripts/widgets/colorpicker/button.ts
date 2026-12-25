@@ -3,7 +3,6 @@
 import type { CSSFont } from "../../core/cssfont";
 import { Vector3, Vector4 } from "../../path-controller/util/vectormath";
 import { PackFlags, UIBase, drawRoundBox, getFont, color2css } from "../../core/ui_base";
-import { PropTypes } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import cconst from "../../config/const";
 import { widgetContext2D } from "../../core/base/ui_canvas";
@@ -418,7 +417,7 @@ export class ColorPickerButton<CTX extends IContextBase = IContextBase> extends 
       }
 
       if (dis > 0.0001) {
-        if (prop.type === PropTypes.VEC3) {
+        if (prop.type === "vec3") {
           this.rgba.load(val as Vector4);
           this.rgba[3] = 1.0;
         } else {

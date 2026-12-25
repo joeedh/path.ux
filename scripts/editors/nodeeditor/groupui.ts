@@ -32,7 +32,7 @@ import {
 import type { ExposeRequest } from "../../graph/grouping";
 import type { SocketDir } from "../../graph/graph_types";
 import type { GraphContext, GraphEdit, NodeGraphDelegate } from "./delegate";
-import { ToolProperty } from "../../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import type { MenuTemplate } from "../../menu/menu_types";
 import { createMenu } from "../../menu/menu_ops";
 
@@ -245,7 +245,7 @@ export function propEditRow<CTX extends IContextBase>(
   row.inherit_packflag |= PackFlags.FORCE_PROP_LABELS | PackFlags.LABEL_ON_TOP;
 
   // ensure we have nice looking name that's capitalized
-  label = ToolProperty.makeUIName(label);
+  label = ToolPropertyBase.makeUIName(label);
 
   try {
     if (createUI !== undefined) {

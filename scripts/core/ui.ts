@@ -12,7 +12,7 @@ import { modelNumberText, pathNumberText } from "./base/ui_base_number_text";
 import type { UIBaseDefinition } from "./ui_base";
 import { t } from "./theme_schema";
 import type { PathsUnderPrefix } from "./datapath_registry";
-import { Numeric, ToolProperty, Vector } from "../path-controller/toolsys/toolprop";
+import { Numeric, ToolPropertyBase, Vector } from "../path-controller/toolsys/toolprop";
 import type { EnumDef, IconMap } from "../path-controller/toolsys/toolprop";
 import type { DropBox } from "../menu/dropbox";
 import type { MenuTemplate } from "../menu/menu_types";
@@ -238,7 +238,7 @@ export class Label<CTX extends IContextBase = IContextBase> extends UIBase<CTX, 
     let val: unknown = value;
 
     this._modelNumber = undefined;
-    const number = prop instanceof ToolProperty && prop.has(Numeric) ? prop : undefined;
+    const number = prop instanceof ToolPropertyBase && prop.has(Numeric) ? prop : undefined;
     const isVector = number?.has(Vector);
     if (number && (!isVector || typeof value === "number")) {
       const text = modelNumberText(this, value as number);

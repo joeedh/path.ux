@@ -12,7 +12,7 @@ import "./ui_widgets";
 import { UIBase, PackFlags } from "../core/ui_base";
 
 import type { Integer } from "../path-controller/toolsys/toolprop";
-import { Numeric, ToolProperty, UnitSpec, Vector } from "../path-controller/toolsys/toolprop";
+import { Numeric, ToolPropertyBase, UnitSpec, Vector } from "../path-controller/toolsys/toolprop";
 import { copyNumber, numberKey, type NumberWidget } from "../core/base/ui_base_numeric";
 import { Button } from "./ui_button";
 import { IContextBase } from "../core/context_base";
@@ -320,7 +320,7 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
 
       copyNumber(this, slider);
       if (stepIsRelative) {
-        slider.numeric.load({ step: ToolProperty.calcRelativeStep(step, vArr[i]) });
+        slider.numeric.load({ step: ToolPropertyBase.calcRelativeStep(step, vArr[i]) });
       }
 
       slider["on_change"] = function (this: AnySlider) {
@@ -508,8 +508,8 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       return;
     }
 
-    const meta: ToolProperty | undefined = this.getPathMeta(this.ctx, path);
-    if (!(meta instanceof ToolProperty) || !meta.has(Vector) || !meta.has(Numeric)) {
+    const meta: ToolPropertyBase | undefined = this.getPathMeta(this.ctx, path);
+    if (!(meta instanceof ToolPropertyBase) || !meta.has(Vector) || !meta.has(Numeric)) {
       if (!this._built) {
         this.rebuild();
       }
@@ -618,7 +618,7 @@ export class VectorPanel<CTX extends IContextBase = IContextBase> extends Column
       for (const slider of this.sliders) {
         // the uniform slider's own value lags behind the vector's
         const value = slider === this.uslider ? this.uniformValue : (slider.value as number);
-        slider.numeric.load({ step: ToolProperty.calcRelativeStep(step, value) });
+        slider.numeric.load({ step: ToolPropertyBase.calcRelativeStep(step, value) });
       }
     }
   }

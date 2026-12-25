@@ -10,8 +10,6 @@ import { pathAccess } from "../path-controller/controller/controller_abstract";
 
 const keymap = events.keymap;
 
-const PropTypes = toolprop.PropTypes;
-
 const UIBase = ui_base.UIBase;
 const PackFlags = ui_base.PackFlags;
 
@@ -1018,11 +1016,9 @@ export class IconCheck<CTX extends IContextBase = IContextBase> extends IconButt
 
         this.setUndo(pathAccess(rdef).undo);
 
-        if (
-          rdef.subkey &&
-          (rdef.prop.type === PropTypes.FLAG || rdef.prop.type === PropTypes.ENUM)
-        ) {
-          const items = rdef.prop.enum;
+        const { prop } = rdef;
+        if (rdef.subkey && prop instanceof toolprop.ToolPropertyBase && prop.has(toolprop.Enum)) {
+          const items = prop.enum;
           const subkey = rdef.subkey as string;
           icon = items.icons[subkey];
           icon2 = items.icons2[subkey];

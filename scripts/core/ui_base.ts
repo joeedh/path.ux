@@ -960,7 +960,7 @@ export class UIBase<
   }
 
   loadNumConstraints(
-    prop: toolprop.ToolProperty | undefined,
+    prop: toolprop.ToolPropertyBase | undefined,
     dom: HTMLElement | UIBase<CTX> = this,
     onModifiedCallback?: (this: UIBase) => void
   ): void {

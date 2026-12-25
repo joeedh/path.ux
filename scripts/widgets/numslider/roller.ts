@@ -15,7 +15,7 @@ import {
   parseTyped,
   pathNumberText,
 } from "../../core/base/ui_base_number_text";
-import type { ToolProperty } from "../../path-controller/toolsys/toolprop";
+import type { ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import { Integer, Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import { copyNumber, integerAttr } from "../../core/base/ui_base_numeric";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
@@ -109,7 +109,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
   touch: TouchPresenter;
 
   loadNumConstraints(
-    prop?: ToolProperty,
+    prop?: ToolPropertyBase,
     dom?: HTMLElement | UIBase<CTX, unknown>,
     onModifiedCallback?: (this: UIBase) => void
   ): void {

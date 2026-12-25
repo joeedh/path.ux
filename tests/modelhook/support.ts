@@ -29,9 +29,7 @@ export class Root {
 
 type Value = number | string | number[];
 
-const { PropTypes } = toolprop;
-
-const makers: Record<string, () => toolprop.ToolProperty> = {
+const makers: Record<string, () => toolprop.ToolPropertyBase> = {
   x     : () => new toolprop.FloatProperty(0),
   count : () => new toolprop.IntProperty(0),
   loc   : () => new toolprop.Vec3Property(new Vector3()),
@@ -42,7 +40,7 @@ const makers: Record<string, () => toolprop.ToolProperty> = {
   locked: () => new toolprop.FloatProperty(0, { readOnly: true }),
 };
 
-function withFields(prop: toolprop.ToolProperty, fields: Record<string, unknown>) {
+function withFields(prop: toolprop.ToolPropertyBase, fields: Record<string, unknown>) {
   const { numeric, integer } = prop as Partial<NumberWidget>;
   for (const set of [numeric, numeric?.ui, integer]) {
     set?.assign(fields);
@@ -73,7 +71,7 @@ export class FakeModel implements PathModel<never> {
   extra: Record<string, unknown> = { range: [-1e6, 1e6] };
   /** Whether a cancelled drag puts the old value back, as a real model does. */
   restores = true;
-  private props: Record<string, toolprop.ToolProperty> = {};
+  private props: Record<string, toolprop.ToolPropertyBase> = {};
 
   private count(name: string) {
     this.calls[name] = (this.calls[name] ?? 0) + 1;
@@ -89,7 +87,7 @@ export class FakeModel implements PathModel<never> {
 
   private enumValue(name: string, key: string): number {
     this.describe(undefined as never, name);
-    const prop = this.props[name] as toolprop.ToolProperty;
+    const prop = this.props[name] as toolprop.ToolPropertyBase;
     return prop.has(toolprop.Enum) ? (prop.enum.values[key] as number) : NaN;
   }
 
@@ -321,5 +319,3 @@ export async function type(dom: HTMLInputElement, ...texts: string[]) {
     await settle();
   }
 }
-
-export { PropTypes };

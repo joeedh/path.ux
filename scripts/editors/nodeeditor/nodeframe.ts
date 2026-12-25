@@ -5,7 +5,7 @@ import { IContextBase } from "../../core/context_base";
 import { t } from "../../core/theme_schema";
 import { CSSFont } from "../../core/cssfont";
 import { Vector2 } from "../../path-controller/util/vectormath";
-import { PropTypes, ToolProperty, UnitSpec } from "../../path-controller/toolsys/toolprop";
+import { ToolPropertyBase, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import { Node as GraphNode, NodePropName, nodePropSocket, nodePropTarget } from "../../graph/node";
 import { GroupInputNode, GroupNode, GroupOutputNode } from "../../graph/group";
 import { NodeSocketBase } from "../../graph/socket";
@@ -693,10 +693,10 @@ export class NodeFrame<CTX extends IContextBase = IContextBase> extends Containe
 
     const uniform = this.getDefault("SocketRowHeight") as number;
     // a checkbox, a label over one slider, or a label over a column of labeled sliders
-    const lines = target?.type === PropTypes.BOOL ? 1.1 : parts === 1 ? 2 : 2 + parts * 1.6;
+    const lines = target?.type === "bool" ? 1.1 : parts === 1 ? 2 : 2 + parts * 1.6;
 
     const { name } = GraphNode.decomposePropName(key);
-    const label = ToolProperty.makeUIName(name);
+    const label = ToolPropertyBase.makeUIName(name);
     const pending: PendingEditor = {
       heightKey,
       placeholder: this._placeholder(

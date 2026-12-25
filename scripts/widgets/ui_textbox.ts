@@ -6,8 +6,8 @@ import * as events from "../path-controller/util/events";
 import type { Integer } from "../path-controller/toolsys/toolprop";
 import {
   Numeric,
-  PropTypes,
-  ToolProperty,
+  Text,
+  ToolPropertyBase,
   UnitSpec,
   Vector,
 } from "../path-controller/toolsys/toolprop";
@@ -29,13 +29,17 @@ import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
 
 /** Whether `value`, of `prop`, is one number, as a component of a vector is. */
-function showsNumber(prop: ToolProperty, value: unknown): boolean {
+function showsNumber(prop: ToolPropertyBase, value: unknown): boolean {
   return (
-    prop instanceof ToolProperty &&
+    prop instanceof ToolPropertyBase &&
     prop.has(Numeric) &&
     (!prop.has(Vector) || typeof value === "number")
   );
 }
+
+/** Whether a text box edits the string of `prop`. A report is only shown, by a label. */
+const isText = (prop: ToolPropertyBase) =>
+  prop instanceof ToolPropertyBase && prop.has(Text) && prop.type !== "report";
 
 export class TextBoxBase<
   CTX extends IContextBase = IContextBase,
@@ -452,7 +456,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
         this._modelText = modelNumberText(this, val as number);
       }
       this._shownNumber = val as number;
-    } else if (prop?.type === PropTypes.STRING) {
+    } else if (isText(prop)) {
       text = val as string;
     }
 
@@ -462,7 +466,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
   }
 
   /** Takes the constraints of `prop` and of the attributes, which a slider's own box has on it. */
-  private _loadConstraints(prop: ToolProperty) {
+  private _loadConstraints(prop: ToolPropertyBase) {
     this.loadNumConstraints(prop, this.pathOwner?.widget ?? this);
   }
 
@@ -517,7 +521,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
     this.dom.value = value;
   }
 
-  _prop_update(prop: ToolProperty, text: string) {
+  _prop_update(prop: ToolPropertyBase, text: string) {
     const val = this.getPathValue(this.ctx, this.getAttribute("datapath")!);
 
     if (showsNumber(prop, val)) {
@@ -548,7 +552,7 @@ export class TextBox<CTX extends IContextBase = IContextBase> extends TextBoxBas
         this._had_error = false;
         this.setPathValue(this.ctx, this.getAttribute("datapath")!, val);
       }
-    } else if (prop.type === PropTypes.STRING) {
+    } else if (isText(prop)) {
       try {
         this.setPathValue(this.ctx, this.getAttribute("datapath")!, this.text);
 

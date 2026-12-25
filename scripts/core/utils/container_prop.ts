@@ -2,8 +2,17 @@ import { Check } from "../../widgets/ui_widgets";
 import { UIBase, PackFlags } from "../ui_base";
 import type { IContextBase } from "../context_base";
 import type { KnownDataPath } from "../datapath_registry";
-import { ToolProperty, ToolPropertyTypes } from "../../path-controller/toolsys";
-import { Numeric, PropTypes, type Vec4Property } from "../../path-controller/toolsys/toolprop";
+import {
+  Bitfield,
+  Curve,
+  Enum,
+  Numeric,
+  Quaternion,
+  Text,
+  ToolPropertyBase,
+  UnitSpec,
+  Vector,
+} from "../../path-controller/toolsys/toolprop";
 import { DataPathError } from "../../path-controller/controller/controller_base";
 import {
   pathAccess,
@@ -49,11 +58,15 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
     console.warn("Unknown property at path", fullpath, detail);
     throw new DataPathError(`Unknown property at path "${fullpath}"${detail}`);
   }
-  const prop = rdef.prop as ToolPropertyTypes;
+  const { prop } = rdef;
+  if (!(prop instanceof ToolPropertyBase)) {
+    // a list
+    throw new DataPathError(`Unsupported property: ${inpath}`);
+  }
   const access = pathAccess(rdef);
   const useDataPathUndo = self.useDataPathUndo && access.undo;
 
-  const uiName = prop.uiname ?? ToolProperty.makeUIName(prop.apiname ?? inpath);
+  const uiName = prop.uiname ?? ToolPropertyBase.makeUIName(prop.apiname ?? inpath);
 
   // always show prop names when widgets are created from .prop()
   packflag |=
@@ -61,9 +74,17 @@ export function propImpl<CTX extends IContextBase, SELF extends string>(
     (packflag & (PackFlags.LABEL_ON_TOP | PackFlags.LABEL_ON_LEFT | PackFlags.LABEL_ON_RIGHT));
 
   // every type but a string keeps its own widget when read-only, disabled; a string gets a label
-  const readOnly =
-    access.readOnly && prop.type !== PropTypes.STRING && prop.type !== PropTypes.REPORT;
-  const ret = buildPropWidget(self, inpath, packflag, mass_set_path, rdef, uiName, useDataPathUndo);
+  const readOnly = access.readOnly && !prop.has(Text);
+  const ret = buildPropWidget(
+    self,
+    inpath,
+    packflag,
+    mass_set_path,
+    rdef,
+    prop,
+    uiName,
+    useDataPathUndo
+  );
   if (readOnly) {
     ret.disabled = true;
   }
@@ -77,14 +98,13 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
   packflag: number,
   mass_set_path: string | undefined,
   rdef: ResolvePathResult,
+  prop: ToolPropertyBase,
   uiName: string,
   useDataPathUndo: boolean
 ): UIBase<CTX> {
-  const prop = rdef.prop as ToolPropertyTypes;
-
-  if (prop.type === PropTypes.REPORT) {
+  if (prop.type === "report") {
     return self.pathlabel(inpath, uiName, packflag);
-  } else if (prop.type === PropTypes.STRING) {
+  } else if (prop.has(Text)) {
     const { readOnly } = pathAccess(rdef);
     let ret: UIBase<CTX>;
 
@@ -104,12 +124,12 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       }
     }
     return ret;
-  } else if (prop.type === PropTypes.CURVE) {
+  } else if (prop.has(Curve)) {
     const ret = self.curve1d(inpath, packflag, mass_set_path) as Curve1DWidget<CTX>;
     ret.useDataPathUndo = useDataPathUndo;
     ret.toolUndo = useDataPathUndo;
     return ret;
-  } else if (prop.type === PropTypes.INT || prop.type === PropTypes.FLOAT) {
+  } else if (prop.has(Numeric) && !prop.has(Vector)) {
     let ret: UIBase<CTX>;
     if (packflag & PackFlags.SIMPLE_NUMSLIDERS) {
       ret = self.simpleslider(inpath, { packflag: packflag });
@@ -127,17 +147,17 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
     }
 
     return ret;
-  } else if (prop.type === PropTypes.BOOL) {
+  } else if (prop.type === "bool") {
     const ret = self.check(inpath, uiName, packflag, mass_set_path);
     ret.useDataPathUndo = useDataPathUndo;
     return ret;
-  } else if (prop.type === PropTypes.ENUM) {
+  } else if (prop.has(Enum) && !prop.has(Bitfield)) {
     if (rdef.subkey !== undefined) {
       const subkey = rdef.subkey as string;
       let name = prop.enum.uiNames[rdef.subkey as string];
 
       if (name === undefined) {
-        name = ToolProperty.makeUIName("" + rdef.subkey);
+        name = ToolPropertyBase.makeUIName("" + rdef.subkey);
       }
 
       const check = self.check(inpath, name, packflag, mass_set_path);
@@ -145,7 +165,8 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
 
       check.useDataPathUndo = useDataPathUndo;
 
-      check.description = tooltip ?? prop.enum.uiNames[subkey] ?? ToolProperty.makeUIName(subkey);
+      check.description =
+        tooltip ?? prop.enum.uiNames[subkey] ?? ToolPropertyBase.makeUIName(subkey);
       if (check instanceof Check) {
         check.icon = prop.enum.icons[rdef.subkey as string];
       }
@@ -164,7 +185,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
 
       return self.checkenum(inpath, undefined, packflag).setUndo(useDataPathUndo);
     }
-  } else if (prop.type & (PropTypes.VEC2 | PropTypes.VEC3 | PropTypes.VEC4)) {
+  } else if (prop.has(Vector) && !prop.has(Quaternion)) {
     if (rdef.subkey !== undefined) {
       let ret: UIBase<CTX>;
 
@@ -180,7 +201,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       }
 
       return ret.setUndo(useDataPathUndo);
-    } else if ((prop as Vec4Property).units.dimension === "color") {
+    } else if (prop.has(UnitSpec) && prop.units.dimension === "color") {
       return self.colorbutton(inpath, packflag, mass_set_path).setUndo(useDataPathUndo);
       //return self.colorPicker(inpath, packflag, mass_set_path);
     } else {
@@ -205,7 +226,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       self.add(ret as UIBase<CTX>);
       return (ret as UIBase<CTX>).setUndo(useDataPathUndo);
     }
-  } else if (prop.type === PropTypes.FLAG) {
+  } else if (prop.has(Enum)) {
     if (rdef.subkey !== undefined) {
       const tooltip = prop.enum.descriptions[rdef.subkey as string];
       let name = prop.enum.uiNames[rdef.subkey as string];
@@ -215,7 +236,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
         if (name && name in prop.enum.uiNames) {
           name = prop.enum.uiNames[name];
         } else {
-          name = ToolProperty.makeUIName(name ? name : "(error)");
+          name = ToolPropertyBase.makeUIName(name ? name : "(error)");
         }
       }
 
@@ -261,7 +282,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
           const tooltip = prop.enum.descriptions[k];
 
           if (name === undefined) {
-            name = ToolProperty.makeUIName(k);
+            name = ToolPropertyBase.makeUIName(k);
           }
 
           const con2 = i & 1 ? col2 : col1;
@@ -312,7 +333,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
           const tooltip = prop.enum.descriptions[k];
 
           if (name === undefined) {
-            name = ToolProperty.makeUIName(k);
+            name = ToolPropertyBase.makeUIName(k);
           }
 
           const check = con2.check(`${inpath}[${k}]`, name, packflag, mass_set_path);
@@ -349,7 +370,7 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
           const tooltip = prop.enum.descriptions[k];
 
           if (name === undefined) {
-            name = ToolProperty.makeUIName(k);
+            name = ToolPropertyBase.makeUIName(k);
           }
 
           const check = con.check(`${inpath}[${k}]`, name, packflag, mass_set_path);
@@ -364,10 +385,15 @@ function buildPropWidget<CTX extends IContextBase, SELF extends string>(
       };
 
       rebuild();
-      let last_hash = prop.calcHash();
+      const itemHash = () => {
+        // brings the items up to date, as EnumProperty.checkMeta does
+        prop._fire("meta", prop);
+        return prop.enum.calcHash();
+      };
+      let last_hash = itemHash();
 
       con.updateAfter(() => {
-        const hash = prop.calcHash();
+        const hash = itemHash();
 
         if (last_hash !== hash) {
           last_hash = hash;
@@ -463,7 +489,7 @@ export function sliderImpl<CTX extends IContextBase, SELF extends string>(
 
     const rdef = self.ctx.api.resolvePath(self.ctx, datapath, true);
     const prop: unknown = rdef?.prop;
-    if (prop instanceof ToolProperty && prop.has(Numeric)) {
+    if (prop instanceof ToolPropertyBase && prop.has(Numeric)) {
       const { sliderStyle } = prop.numeric.ui;
       if (sliderStyle === "simple") {
         packflag |= PackFlags.SIMPLE_NUMSLIDERS;

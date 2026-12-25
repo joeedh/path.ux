@@ -4,7 +4,6 @@ import { TabContainer } from "../ui_tabs";
 import { Number4, Vector3, Vector4 } from "../../path-controller/util/vectormath";
 import { UIBase, color2web, web2color, validateWebColor } from "../../core/ui_base";
 import { ColumnFrame } from "../../core/ui_containers";
-import { PropTypes } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import type { IContextBase } from "../../core/context_base";
 import { TextBox } from "../ui_textbox";
@@ -324,7 +323,7 @@ export class ColorPicker<CTX extends IContextBase = IContextBase> extends Column
 
     _update_temp.load(val as number[]);
 
-    if (prop?.type === PropTypes.VEC3) {
+    if (prop?.type === "vec3") {
       _update_temp[3] = 1.0;
     }
 
@@ -365,7 +364,7 @@ export class ColorPicker<CTX extends IContextBase = IContextBase> extends Column
       }
 
       let val: Vector4 | Vector3 = this.field.rgba;
-      if (prop?.type === PropTypes.VEC3) {
+      if (prop?.type === "vec3") {
         val = new Vector3();
         (val as Vector3).load(this.field.rgba);
       }

@@ -91,7 +91,7 @@ function silenceWarn<T>(fn: () => T): T {
 /*  ToolProperty.parseArg                                             */
 /* ------------------------------------------------------------------ */
 
-describe("ToolProperty.parseArg", () => {
+describe("ToolPropertyBase.parseArg", () => {
   test("base property returns its argument unchanged", () => {
     const str = new StringProperty("x");
     expect(str.parseArg("hello")).toBe("hello");

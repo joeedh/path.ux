@@ -12,7 +12,7 @@ import {
   QuatProperty,
   StringProperty,
   StringSetProperty,
-  ToolProperty,
+  ToolPropertyBase,
   Vec2Property,
   Vec3Property,
   Vec4Property,
@@ -32,7 +32,7 @@ type Case = {
   expected: unknown;
 };
 
-function propCase<P extends ToolProperty>(
+function propCase<P extends ToolPropertyBase>(
   name: string,
   prop: P,
   set: (p: P) => void,

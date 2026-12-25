@@ -5,7 +5,7 @@ import {
   Integer,
   Numeric,
   Text,
-  ToolProperty,
+  ToolPropertyBase,
   Vec4Property,
   Vec3Property,
 } from "../path-controller/toolsys/toolprop";
@@ -18,7 +18,7 @@ export interface TypedThemeObjectConstructor<T> {
   _cachedDataAPI?: DataAPI<IContextBase>;
 
   new (args?: { [k: string]: unknown }, validate?: boolean): T;
-  Props: Record<string, ToolProperty<unknown>>;
+  Props: Record<string, ToolPropertyBase<unknown>>;
 }
 
 export type ThemeTypeArgsWithVars<T extends {}> = {
@@ -27,12 +27,12 @@ export type ThemeTypeArgsWithVars<T extends {}> = {
 
 export abstract class TypedThemeObject<
   Child,
-  Props extends { [k: string]: ToolProperty<unknown> },
+  Props extends { [k: string]: ToolPropertyBase<unknown> },
 > {
   // Note: Props is *not* used to create default values!
   // values of the toolproperties are however used for
   // validating arguments passed to constructors
-  declare static Props: Record<string, ToolProperty<unknown>>;
+  declare static Props: Record<string, ToolPropertyBase<unknown>>;
 
   abstract copyTo(b: Child): void;
   abstract copy(): Child;

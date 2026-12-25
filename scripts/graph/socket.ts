@@ -1,6 +1,6 @@
 import * as nstructjs from "../path-controller/util/nstructjs";
 import type { StructReader } from "../path-controller/util/nstructjs";
-import { ToolProperty } from "../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import type { DataAPI, DataStruct } from "../path-controller/controller/controller";
 import type { IContextBase } from "../core/context_base";
 import type { Container } from "../core/ui";
@@ -49,7 +49,7 @@ function sourceValue(src: NodeSocketBase): unknown {
 export class NodeSocketBase<
   Type extends string = string,
   Value = unknown,
-  Prop extends ToolProperty<Value> = ToolProperty<Value>,
+  Prop extends ToolPropertyBase<Value> = ToolPropertyBase<Value>,
 > {
   static STRUCT = nstructjs.inlineRegister(
     this,
@@ -292,7 +292,7 @@ pathux.NodeSocketBase {
    * The socket or default an input's value comes from, without resolving the value.
    * An output socket is its own source.
    */
-  resolveSource(): NodeSocketBase | ToolProperty | undefined {
+  resolveSource(): NodeSocketBase | ToolPropertyBase | undefined {
     if (this.dir === "out") {
       return this;
     }
@@ -399,7 +399,7 @@ pathux.NodeSocketBase {
     }
 
     if (jsonOrObj.VERSION <= 2) {
-      jsonOrObj.defaultProp.uiname = ToolProperty.makeUIName(jsonOrObj.name);
+      jsonOrObj.defaultProp.uiname = ToolPropertyBase.makeUIName(jsonOrObj.name);
       jsonOrObj.defaultProp.apiname = jsonOrObj.name;
     }
 

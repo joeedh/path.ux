@@ -683,7 +683,17 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   - A path with both `customGetSet` and `customPropCallback` reads a default and drops writes in
     `DataAPI.getValue` and `setValue`, because the copied property lacks the app's getter and setter.
     It did before this plan too, and it is not fixed here.
-- [ ] Stage 5: `PropTypes` removed
+- [x] Stage 5: `PropTypes` removed
+  - The number table is `props/type_ids.ts`, which the barrel does not export. `legacyTypeId()` is a
+    function there, `savedTypeId(type)`, and not a method.
+  - `type` is not a constructor option. It always comes from the class.
+  - The table has an entry for every member of the union, which the typecheck enforces. A test lists the
+    seventeen classes, because nothing holds the class list that nstructjs registers.
+  - `Container.prop` chooses by category, so it builds a widget for an app's own class. It still refuses
+    a quaternion, as it did.
+  - The hash of an enum's items moved to `Enum.calcHash`, so that it works for an app's class.
+  - `rdef.prop` can be a `DataList`, which has no `has`. `controller/item_props.ts` holds the two tests
+    that allow for one.
 - [ ] Stage 6: builder
 - [ ] Stage 7: docs
 - [ ] Stage 8: record closed; `visualnovel` acceptance

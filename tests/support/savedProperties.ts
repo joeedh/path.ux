@@ -12,7 +12,7 @@ import {
   ReportProperty,
   StringProperty,
   StringSetProperty,
-  type ToolProperty,
+  type ToolPropertyBase,
   Vec2Property,
   Vec3Property,
   Vec4Property,
@@ -21,7 +21,7 @@ import { Curve1D } from "../../scripts/path-controller/curve/curve1d";
 import { Curve1DProperty } from "../../scripts/path-controller/curve/curve1d_toolprop";
 import { Matrix4 } from "../../scripts/path-controller/util/vectormath";
 
-type AnyProperty = ToolProperty<any>;
+type AnyProperty = ToolPropertyBase<any>;
 
 /** One property class, as its constructor leaves it and with every field it uses changed. */
 interface PropertyCase {

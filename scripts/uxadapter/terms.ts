@@ -5,7 +5,7 @@ import {
   type DataPath,
 } from "../path-controller/controller/controller_base";
 import { type DataAPI, type DataStruct } from "../path-controller/controller/controller";
-import { Bitfield, Enum, PropTypes, type ToolProperty } from "../path-controller/toolsys/toolprop";
+import { Bitfield, Enum, type ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import { bool, enumOf, num, orderedSet, ref, setOf, str, type Kind } from "../uxmodel/types";
 import { type StateType } from "../uxmodel/types";
 import { type TermRead } from "./types";
@@ -31,7 +31,7 @@ export function typeNameOf(path: string): string {
 /** Gives the state type a property holds, or a reason none fits. */
 export function propType(
   path: string,
-  prop: ToolProperty
+  prop: ToolPropertyBase
 ): { type?: StateType; enumValues?: Record<string, number>; why?: string } {
   if (prop.has(Enum)) {
     const values: Record<string, number> = {};
@@ -45,12 +45,12 @@ export function propType(
   }
 
   switch (prop.type) {
-    case PropTypes.INT:
-    case PropTypes.FLOAT:
+    case "int":
+    case "float":
       return { type: num };
-    case PropTypes.BOOL:
+    case "bool":
       return { type: bool };
-    case PropTypes.STRING:
+    case "string":
       return { type: str };
     default:
       return { why: `a ${prop.constructor.name}, which no state type holds` };
@@ -93,7 +93,7 @@ export function readTerms(api: DataAPI, options: TermOptions = {}): TermRead[] {
       const keyed = prefix.includes("[");
       const readOnly = (dpath.flag & DataFlags.READ_ONLY) !== 0;
       if (dpath.type === DataTypes.PROP) {
-        const prop = dpath.data as unknown as ToolProperty;
+        const prop = dpath.data as unknown as ToolPropertyBase;
         out.set(path, {
           path,
           keyed,

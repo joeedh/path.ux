@@ -1,7 +1,7 @@
 import * as nstructjs from "../path-controller/util/nstructjs";
 import type { StructReader } from "../path-controller/util/nstructjs";
 import { CreateSnapshot } from "../path-controller/controller/pathwatch";
-import { ToolProperty } from "../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import { Vector2 } from "../path-controller/util/vectormath";
 import { DataStruct } from "../path-controller/controller/controller";
 import type { DataAPI } from "../path-controller/controller/controller";
@@ -34,7 +34,7 @@ export interface NodeDef {
   size?: Vector2;
   inputs?: Sockets;
   outputs?: Sockets;
-  props?: Record<string, ToolProperty>;
+  props?: Record<string, ToolPropertyBase>;
   /** Bumped when the type changes its socket or prop layout; written per node. */
   typeVersion?: number;
   customPropUX?: Record<
@@ -69,7 +69,7 @@ function finalDef(cls: NodeTypeConstructor): NodeDef {
   const def: NodeDef = { typeName: "" };
   const inputs: Sockets = {};
   const outputs: Sockets = {};
-  const props: Record<string, ToolProperty> = {};
+  const props: Record<string, ToolPropertyBase> = {};
 
   let p: NodeTypeConstructor | undefined = cls;
   while (p !== undefined && (p as unknown) !== Node && typeof p.graphDef === "function") {
@@ -170,7 +170,7 @@ pathux.GraphNode {
   }
 
   /** Authored properties, sparse on a group instance. Each key equals its property's apiname. */
-  props: Record<string, ToolProperty>;
+  props: Record<string, ToolPropertyBase>;
 
   /** The user's rename, absent until the user renames this node. */
   label?: string;
@@ -231,7 +231,7 @@ pathux.GraphNode {
 
     this.props = {};
     for (const k in def.props) {
-      this._adoptProp(k, def.props[k].copy() as ToolProperty);
+      this._adoptProp(k, def.props[k].copy() as ToolPropertyBase);
     }
 
     for (const k in def.customPropUX) {
@@ -239,8 +239,8 @@ pathux.GraphNode {
     }
   }
 
-  private ensurePropUIName(prop: ToolProperty, key: string): void {
-    prop.uiname = !prop.uiname?.length ? ToolProperty.makeUIName(key) : prop.uiname;
+  private ensurePropUIName(prop: ToolPropertyBase, key: string): void {
+    prop.uiname = !prop.uiname?.length ? ToolPropertyBase.makeUIName(key) : prop.uiname;
   }
 
   protected _adoptSocket(key: string, sock: NodeSocketBase, dir: SocketDir): NodeSocketBase {
@@ -253,7 +253,7 @@ pathux.GraphNode {
   }
 
   /** Enforces the record-key ≡ apiname invariant node serialization depends on. */
-  protected _adoptProp(key: string, prop: ToolProperty): void {
+  protected _adoptProp(key: string, prop: ToolPropertyBase): void {
     this.ensurePropUIName(prop, key);
     if (!prop.apiname) {
       prop.apiname = key;
@@ -393,7 +393,7 @@ pathux.GraphNode {
     void container;
   }
 
-  private _propList(): ToolProperty[] {
+  private _propList(): ToolPropertyBase[] {
     return Object.values(this.props);
   }
 
@@ -429,7 +429,7 @@ pathux.GraphNode {
     const fileProps = this.props as unknown as unknown[];
     this.props = {};
     for (const p of fileProps) {
-      if (!(p instanceof ToolProperty) || !p.apiname) {
+      if (!(p instanceof ToolPropertyBase) || !p.apiname) {
         console.warn(`${def.typeName}: dropping bad property data on load:`, p);
         continue;
       }
@@ -437,7 +437,7 @@ pathux.GraphNode {
     }
     for (const k in def.props) {
       if (!(k in this.props)) {
-        this._adoptProp(k, def.props[k].copy() as ToolProperty);
+        this._adoptProp(k, def.props[k].copy() as ToolPropertyBase);
       }
     }
 
@@ -531,7 +531,7 @@ function nodePropRef(node: Node, key: NodePropName): NodePropRef {
   return ref;
 }
 
-const propStructs = new WeakMap<ToolProperty, DataStruct>();
+const propStructs = new WeakMap<ToolPropertyBase, DataStruct>();
 
 /**
  * The struct a props entry resolves through: one member, value, bound to a copy
@@ -541,13 +541,13 @@ const propStructs = new WeakMap<ToolProperty, DataStruct>();
  * nodePropTarget, which is what materializes an instance override. The bound
  * copy is required: customGetSet mutates the property it is bound to.
  */
-function nodePropStruct(target: ToolProperty): DataStruct {
+function nodePropStruct(target: ToolPropertyBase): DataStruct {
   let st = propStructs.get(target);
   if (st === undefined) {
     st = new DataStruct(undefined, "NodeProp");
-    st.fromToolProp<ToolProperty, unknown>(
+    st.fromToolProp<ToolPropertyBase, unknown>(
       "",
-      target.copy() as ToolProperty,
+      target.copy() as ToolPropertyBase,
       "value"
     ).customGetSet<NodePropRef>(
       function () {
@@ -576,7 +576,10 @@ export function nodePropSocket(node: Node, nodePropName: NodePropName): NodeSock
 }
 
 /** The property a key addresses on node: its own prop first, else the input's editable default. */
-export function nodePropTarget(node: Node, nodePropName: NodePropName): ToolProperty | undefined {
+export function nodePropTarget(
+  node: Node,
+  nodePropName: NodePropName
+): ToolPropertyBase | undefined {
   const { type, name } = Node.decomposePropName(nodePropName);
   switch (type) {
     case "in":

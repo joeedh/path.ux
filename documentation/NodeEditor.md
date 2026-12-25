@@ -117,7 +117,7 @@ interface NodeDef {
   size?: Vector2;
   inputs?: Record<string, NodeSocketBase>; // socket templates, copied per instance
   outputs?: Record<string, NodeSocketBase>;
-  props?: Record<string, ToolProperty>; // property templates, copied per instance
+  props?: Record<string, ToolPropertyBase>; // property templates, copied per instance
   typeVersion?: number;
 }
 ```
@@ -932,7 +932,7 @@ class Node<Inputs, Outputs> {
   label: string; // user rename; getUIName() falls back to the def
   inputs: Inputs; // Record<string, NodeSocketBase>
   outputs: Outputs;
-  props: Record<string, ToolProperty>;
+  props: Record<string, ToolPropertyBase>;
   get allSockets(): NodeSocketBase[]; // inputs then outputs
   static graphDef(): NodeDef;
   static decomposePropName(prop: NodePropName): { type: "in" | "out" | "prop"; name: string };
@@ -940,12 +940,12 @@ class Node<Inputs, Outputs> {
   getUIName(): string;
 }
 
-function nodePropTarget(node: Node, key: NodePropName): ToolProperty | undefined;
+function nodePropTarget(node: Node, key: NodePropName): ToolPropertyBase | undefined;
 function nodePropSocket(node: Node, key: NodePropName): NodeSocketBase | undefined;
 function nodePropKeys(node: Node): NodePropName[]; // props, plus every editable input/output default
 function nodePropValue(node: Node, key: NodePropName): unknown; // descends the group boundary
 
-class NodeSocketBase<Type extends string, Value, Prop extends ToolProperty<Value>> {
+class NodeSocketBase<Type extends string, Value, Prop extends ToolPropertyBase<Value>> {
   dir: SocketDir; // "in" | "out"
   type: Type; // the wire type
   multiSocket: boolean; // default: dir === "out"

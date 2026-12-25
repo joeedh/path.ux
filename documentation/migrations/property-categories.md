@@ -56,7 +56,7 @@
 
 # Property categories
 
-What a `ToolProperty` is moves out of flag bits, type ids and loose fields into _categories_: small
+What a property is moves out of flag bits, type ids and loose fields into _categories_: small
 objects the property owns, such as `prop.access`. This record is open. It describes the changes that
 have landed so far, and most of its searches are for changes still to come.
 
@@ -70,9 +70,10 @@ Filled in when the record closes.
 
 ## What changed
 
-The `ToolProperty` constructor takes one options object in place of its seven arguments. This affects a
-class of your own that extends `ToolProperty` directly. The constructors of the built-in classes changed
-too, as [Numbers](#numbers) and [Strings, enums and the rest](#strings-enums-and-the-rest) say.
+The class `ToolProperty` is renamed to `ToolPropertyBase`, and its constructor takes one options object
+in place of its seven arguments. This affects a class of your own that extends it directly. The
+constructors of the built-in classes changed too, as [Numbers](#numbers) and
+[Strings, enums and the rest](#strings-enums-and-the-rest) say.
 
 ```ts
 // OLD
@@ -89,7 +90,9 @@ class ThingProperty extends ToolProperty<Thing> {
 }
 
 // NEW
-class ThingProperty extends ToolProperty<Thing> {
+class ThingProperty extends ToolPropertyBase<Thing, "myapp.thing"> {
+  static readonly type = "myapp.thing";
+
   constructor(
     value?: Thing,
     apiname?: string,
@@ -97,13 +100,40 @@ class ThingProperty extends ToolProperty<Thing> {
     description?: string,
     flag?: number
   ) {
-    super({ type: THING, apiname, uiname, description, flag });
+    super({ apiname, uiname, description, flag });
   }
 }
 ```
 
-`type` may be left out by a class that was passed to `ToolProperty.register`, which gave it a
-`PROP_TYPE_ID`.
+The next section says what `type` is.
+
+### Types
+
+`PropTypes` is deleted. `prop.type` is now a string, which each class declares as `static type`:
+
+| Old                                     | New                             |
+| --------------------------------------- | ------------------------------- |
+| `PropTypes.INT`, `FLOAT`                | `"int"`, `"float"`              |
+| `PropTypes.STRING`, `REPORT`            | `"string"`, `"report"`          |
+| `PropTypes.BOOL`                        | `"bool"`                        |
+| `PropTypes.ENUM`, `FLAG`                | `"enum"`, `"flag"`              |
+| `PropTypes.VEC2`, `VEC3`, `VEC4`        | `"vec2"`, `"vec3"`, `"vec4"`    |
+| `PropTypes.QUAT`, `MATRIX4`             | `"quat"`, `"mat4"`              |
+| `PropTypes.PROPLIST`, `STRSET`          | `"list"`, `"stringSet"`         |
+| `PropTypes.FLOAT_ARRAY`, `ARRAY_BUFFER` | `"floatArray"`, `"arrayBuffer"` |
+| `PropTypes.CURVE`                       | `"curve"`                       |
+
+- Prefer `prop.has(Category)` where one test covers several types. It works for an app's own classes as
+  well.
+- `ToolProperty` is now a type and has no value. It is the union of path.ux's own classes, which was
+  called `ToolPropertyTypes`, and a test of `type` narrows it to one of them.
+- A property that can be of an app's class is typed `ToolPropertyBase`. That includes `prop` in what
+  `api.resolvePath` returns, which was a `ToolPropertyTypes`. Narrow it with `has`, with
+  `instanceof`, or with the new `isBuiltin(prop)`, which gives a `ToolProperty`.
+- A class of your own is no longer registered. `ToolProperty.register`, `internalRegister`, `getClass`,
+  `PropClasses`, `customPropertyTypes` and `setPropTypes` are deleted. Start the type with your app's
+  name, because nothing checks that two are different.
+- `toolsys/toolprop_abstract.ts` is deleted.
 
 Every property has `access`, with one boolean for each of the flags that say what may be done with it.
 `PropFlags` is deleted, and nothing in path.ux reads a bit of `flag`. These are the fields that replace
@@ -137,19 +167,19 @@ property as well as on itself. They are now only on the path, as `USE_CUSTOM_GET
 it. Where the path continues past a property, as `brush.falloff.active.deg` does past a curve, it
 counts that property as well.
 
-`ToolProperty` has a third type parameter, the class's categories. A module augmentation of the class
-has to declare the same parameters:
+`ToolPropertyBase` has a third type parameter, the class's categories. A module augmentation of the class
+has to use the new name and declare the same parameters:
 
 ```ts
 // OLD
 interface ToolProperty<T, TYPE> {}
 
 // NEW
-interface ToolProperty<T, TYPE, C> {}
+interface ToolPropertyBase<T, TYPE, C> {}
 ```
 
 `ToolPropertyIF` and the other classes of `toolprop_abstract` whose names end in `PropertyIF` are
-deleted. `ToolProperty` is the base class.
+deleted. `ToolPropertyBase` is the base class.
 
 ### Numbers
 
@@ -206,11 +236,12 @@ The other built-in classes keep their fields in categories too:
   `uiNames`, `descriptions`, `icons` and `icons2` can be given there. The items can also be a list of
   keys, as before.
 
-- `ListProperty` still takes its template first, then the value and the options.
+- `ListProperty` still takes its template first, then the value and the options. The template is a
+  property. It can no longer be a class or a type id.
 - `addIcons`, `addIcons2`, `addUINames`, `addDescriptions`, `updateDefinition`, `setMultiline`,
   `setRichText` and `setIdleTimeout` still work, and so do the builder methods.
 - `EnumPropertyBase` and `StringPropertyBase` are deleted. A class that extended one extends
-  `EnumProperty` or `StringProperty`, or `ToolProperty` with `static categories`.
+  `EnumProperty` or `StringProperty`, or `ToolPropertyBase` with `static categories`.
 
 ### Widgets that show a number
 
@@ -230,9 +261,29 @@ takes from its property every field that was not assigned on the widget, and the
   `prop.flag & PropFlags.USE_BASE_UNDO` → `rdef.dpath.flag & DataFlags.USE_FULL_UNDO`.
 - `prop.subtype = PropSubTypes.COLOR` → `prop.units.dimension = "color"`, and a test of `prop.subtype`
   → `prop.units.dimension === "color"`, on a property that has `units`.
+- `class X extends ToolProperty<V>` → `class X extends ToolPropertyBase<V, "myapp.x">`, with
+  `static readonly type = "myapp.x"` in place of `static PROP_TYPE_ID` and of the call to
+  `ToolProperty.register(X)`.
 - `super(TYPE, undefined, apiname, uiname, description, flag, icon)` →
-  `super({ type: TYPE, apiname, uiname, description, flag, icon })`, in a class that extends
-  `ToolProperty` directly.
+  `super({ apiname, uiname, description, flag, icon })`, in a class that extends the base class
+  directly.
+- `ToolProperty` as a value or as the type of any property → `ToolPropertyBase`. Examples are
+  `prop instanceof ToolProperty`, `ToolProperty.makeUIName(name)` and `Record<string, ToolProperty>`.
+  Leave it as it is in an nstructjs script, such as `abstract(ToolProperty)`, because the struct keeps its name.
+- `ToolPropertyTypes` → `ToolProperty`.
+- `prop.type === PropTypes.INT` → `prop.type === "int"`, and so on by the table under
+  [Types](#types). On a `ToolPropertyBase` that test does not narrow, so use `prop.has(Numeric)` and
+  its like where the code goes on to read a category.
+- `prop.type & (PropTypes.ENUM | PropTypes.FLAG)` → `prop.has(Enum)`, and
+  `prop.type === PropTypes.ENUM` → `prop.has(Enum) && !prop.has(Bitfield)`.
+- `prop.type & (PropTypes.VEC2 | PropTypes.VEC3 | PropTypes.VEC4)` → `prop.has(Vector)`, which is true
+  of a quaternion too.
+- `prop.type & (PropTypes.INT | PropTypes.FLOAT)` → `prop.has(Numeric) && !prop.has(Vector)`.
+- `getTempProp(prop.type)` → `getTempProp(prop.constructor)`, or a class by name.
+- `registerPropertyStruct(PropTypes.CURVE, …)` and `api.propertyStruct(PropTypes.CURVE)` → the same
+  with `"curve"`. `getVecClass` takes the string as well.
+- `new ListProperty(PropTypes.FLOAT)` and `new ListProperty(FloatProperty)` →
+  `new ListProperty(new FloatProperty())`.
 - `new FloatProperty(value, apiname, uiname, description, flag)` →
   `new FloatProperty(value, { apiname, uiname, description, flag })`, and the same for `Int`, `Vec2`,
   `Vec3`, `Vec4`, `Quat` and `Mat4`.
@@ -275,20 +326,24 @@ takes from its property every field that was not assigned on the widget, and the
   `widget.units.display`; `widget.editAsBaseUnit` → `widget.units.ui.editAsBaseUnit`;
   `widget.isInt = true` → `widget.integer = new Integer()`; `widget.radix` → `widget.integer.radix`.
 - `isNumProperty(prop)` → `prop.has(Numeric)`; `isVecProperty(prop)` → `prop.has(Vector)`. The `prop` of
-  a resolved path can be a `DataList`, which has no `has`, so test `prop instanceof ToolProperty` first
-  there.
+  a resolved path can be a `DataList`, which has no `has`, so test `prop instanceof ToolPropertyBase`
+  first there.
 - `prop instanceof NumProperty` → `prop.has(Numeric)`.
 - A loop over `NumberConstraints` that copies fields from one object to another →
   `to.numeric.merge(from.numeric)`, or `copyTo` to take everything.
 
 ## Semantic changes
 
-- `super(TYPE)` compiles unchanged when `TYPE` is `any`, and the argument is then ignored. The property
-  gets its class's `PROP_TYPE_ID`, so a class that was never registered ends up with no type. Rewrite it
-  as `super({ type: TYPE })`.
-- The first id that `ToolProperty.register` gives out is `1 << 18`. It was `1 << 17`, which is also
-  `PropTypes.ARRAY_BUFFER`. Code that wrote an id down as a number has to change; code that reads
-  `PROP_TYPE_ID` does not.
+- `super(TYPE)` compiles unchanged when `TYPE` is `any`, and the argument is then ignored. A class that
+  does not declare `static type` has the type `""`.
+- A bit test of a string gives 0 and reports nothing: `prop.type & 8` is false for every property where
+  `prop` is typed `any` or in JavaScript. A comparison with a number that was written down is false too.
+- A subclass has the type of the class it extends, unless it declares one.
+- `Container.prop` builds a widget for a property class of your own by its categories: a slider for
+  `Numeric`, a text box for `Text`, a menu for `Enum`. It used to throw.
+- A temporary property, which a path with `customPropCallback` hands out, is of the property's own
+  class. It used to be of the class registered for its type, so a subclass lost what it had added. Its
+  constructor has to work with no arguments.
 - A subclass must not declare `flag` as a field of its own. That hides the accessor, and `access` no
   longer follows it.
 - A `StringSetProperty` read from a file now goes through the base class's `loadSTRUCT`, as the other
@@ -339,8 +394,10 @@ takes from its property every field that was not assigned on the widget, and the
 
 ## Save files
 
-The format does not change. Old files load, and a property writes the bytes it wrote before. `flag` and
-`subtype` are still in the file, and the categories are read from them.
+The format does not change. Old files load, and a property writes the bytes it wrote before. `flag`
+and `subtype` are still in the file, and the categories are read from them. `type` is still a number
+there. A class of your own writes 0, where it used to write the id it was given in that run. Nothing
+reads the number back: the class is known from the struct's name.
 
 ## Compatibility
 

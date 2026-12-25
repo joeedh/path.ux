@@ -46,7 +46,7 @@ interface Window {
   icongen: unknown;
 
   /* ── Tool system (production) ────────────────────────────── */
-  ToolProperty: unknown;
+  ToolPropertyBase: unknown;
   parseToolPath: (path: string) => unknown;
   _testToolStackIO: () => unknown;
 

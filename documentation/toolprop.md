@@ -36,7 +36,7 @@ provide type information for the application model)
 The basic interface for tool properties is:
 <pre>
 
-class ToolProperty {
+class ToolPropertyBase {
     getValue() {
     }
 

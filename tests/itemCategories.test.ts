@@ -13,7 +13,7 @@ import {
   StringProperty,
   StringSetProperty,
   Text,
-  ToolProperty,
+  ToolPropertyBase,
 } from "../scripts/path-controller/toolsys/toolprop";
 import { FLAG_BITS } from "../scripts/path-controller/toolsys/props/flag_bits";
 import { Curve1DProperty } from "../scripts/path-controller/curve/curve1d_toolprop";
@@ -89,8 +89,8 @@ describe("an enum's category", () => {
 
   test("a key named like an object's own method gets a name and a description", () => {
     const prop = new EnumProperty(undefined, { enum: ["toString"] });
-    expect(prop.enum.uiNames.toString).toBe(ToolProperty.makeUIName("toString"));
-    expect(prop.enum.descriptions.toString).toBe(ToolProperty.makeUIName("toString"));
+    expect(prop.enum.uiNames.toString).toBe(ToolPropertyBase.makeUIName("toString"));
+    expect(prop.enum.descriptions.toString).toBe(ToolPropertyBase.makeUIName("toString"));
   });
 
   test("has its hints in the flag", () => {
@@ -124,8 +124,8 @@ describe("an enum's category", () => {
   });
 
   test("a flag property has it as well, with Bitfield to tell the two apart", () => {
-    const flag: ToolProperty = new FlagProperty(3, { enum: { A: 1, B: 2 } });
-    const one: ToolProperty = new EnumProperty(1, { enum: { A: 1, B: 2 } });
+    const flag: ToolPropertyBase = new FlagProperty(3, { enum: { A: 1, B: 2 } });
+    const one: ToolPropertyBase = new EnumProperty(1, { enum: { A: 1, B: 2 } });
     expect([flag.has(Enum), flag.has(Bitfield)]).toEqual([true, true]);
     expect([one.has(Enum), one.has(Bitfield)]).toEqual([true, false]);
     expect(flag.getValue()).toBe(3);
@@ -133,7 +133,7 @@ describe("an enum's category", () => {
 });
 
 test("has() narrows a property to the category's fields", () => {
-  const props: ToolProperty[] = [new StringProperty("a"), new EnumProperty(0, { enum: Mode })];
+  const props: ToolPropertyBase[] = [new StringProperty("a"), new EnumProperty(0, { enum: Mode })];
   const seen = props.map((prop) => {
     if (prop.has(Text)) {
       return prop.text.ui.multiline;
@@ -179,7 +179,7 @@ describe("a string set's category", () => {
     });
     expect([...prop.getValue()]).toEqual(["a"]);
     expect(prop.stringSet.values).toEqual({ a: "a", b_c: "b_c" });
-    expect(prop.stringSet.uiNames).toEqual({ a: "First", b_c: ToolProperty.makeUIName("b_c") });
+    expect(prop.stringSet.uiNames).toEqual({ a: "First", b_c: ToolPropertyBase.makeUIName("b_c") });
     expect(prop.stringSet.icons).toEqual({ a: 1 });
   });
 

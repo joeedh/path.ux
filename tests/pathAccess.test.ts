@@ -10,7 +10,7 @@ import { Curve1D } from "../scripts/path-controller/curve/curve1d";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import {
   FloatProperty,
-  type ToolProperty,
+  type ToolPropertyBase,
   Vec4Property,
 } from "../scripts/path-controller/toolsys/toolprop";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
@@ -164,7 +164,7 @@ describe("a color", () => {
   });
 
   test("is saved as the subtype that files have always had", () => {
-    const color: ToolProperty = new Vec4Property().isColor();
+    const color: ToolPropertyBase = new Vec4Property().isColor();
     const plain = new Vec4Property();
     expect(color.toJSON().subtype).toBe(1);
     expect(plain.toJSON().subtype).toBeUndefined();

@@ -1,4 +1,4 @@
-import type { ToolProperty } from "../path-controller/toolsys/toolprop";
+import type { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import { Graph } from "./graph";
 import { Node } from "./node";
 import type { NodeTypeConstructor } from "./node";
@@ -158,7 +158,7 @@ export function buildGraphFromDSL(
     node: Node,
     block: unknown,
     fieldName: string,
-    resolve: (key: string) => ToolProperty | undefined,
+    resolve: (key: string) => ToolPropertyBase | undefined,
     kindLabel: string,
     path: string
   ): void => {
@@ -176,7 +176,7 @@ export function buildGraphFromDSL(
 
   const applyProp = (
     node: Node,
-    target: ToolProperty | undefined,
+    target: ToolPropertyBase | undefined,
     key: string,
     value: unknown,
     path: string,

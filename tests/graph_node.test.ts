@@ -6,7 +6,7 @@ import {
   IntProperty,
   Mat4Property,
   QuatProperty,
-  ToolProperty,
+  ToolPropertyBase,
   Vec2Property,
   Vec3Property,
   Vec4Property,
@@ -141,7 +141,7 @@ class PropSocket extends NodeSocketBase<"prop"> {
     return { typeName: "PropSocket", type: "prop", uiName: "Prop" };
   }
 
-  constructor(dir: "in" | "out" = "in", prop: ToolProperty = new Vec3Property()) {
+  constructor(dir: "in" | "out" = "in", prop: ToolPropertyBase = new Vec3Property()) {
     super(dir);
     this.defaultProp = prop;
   }

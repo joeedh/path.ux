@@ -7,8 +7,7 @@ import {
   IntProperty,
   ListProperty,
   type OptionsOf,
-  PropTypes,
-  ToolProperty,
+  ToolPropertyBase,
 } from "../scripts/path-controller/toolsys/toolprop";
 import { FLAG_BITS } from "../scripts/path-controller/toolsys/props/flag_bits";
 
@@ -43,8 +42,12 @@ class Sound extends Category<number> {
 }
 
 /** A property as an app defines one, with a category of its own. */
-class SoundProperty extends ToolProperty<number, number, typeof SoundProperty.categories> {
-  static PROP_TYPE_ID = 1 << 30;
+class SoundProperty extends ToolPropertyBase<
+  number,
+  "test.sound",
+  typeof SoundProperty.categories
+> {
+  static readonly type = "test.sound";
   static categories = [Access, Sound] as const;
   declare sound: Sound;
 
@@ -60,9 +63,7 @@ class SoundProperty extends ToolProperty<number, number, typeof SoundProperty.ca
 }
 
 /** An app's property that says nothing about categories. */
-class PlainProperty extends ToolProperty<string> {
-  static PROP_TYPE_ID = 1 << 29;
-}
+class PlainProperty extends ToolPropertyBase<string> {}
 
 function element(attrs: Record<string, string>) {
   const dom = document.createElement("div");
@@ -134,11 +135,11 @@ describe("a property's categories", () => {
     const prop = new PlainProperty({ apiname: "plain", readOnly: true });
     expect(prop.has(Access)).toBe(true);
     expect(prop.access.readOnly).toBe(true);
-    expect([prop.type, prop.apiname, prop.uiname, prop.icon2]).toEqual([1 << 29, "plain", "", -1]);
+    expect([prop.type, prop.apiname, prop.uiname, prop.icon2]).toEqual(["", "plain", "", -1]);
   });
 
   test("a class that lists categories without Access is refused", () => {
-    class Bad extends ToolProperty<number> {
+    class Bad extends ToolPropertyBase<number> {
       static categories = [Sound];
     }
     expect(() => new Bad()).toThrow("Bad.categories must include Access");
@@ -173,7 +174,7 @@ describe("a property's categories", () => {
   });
 
   test("has() narrows to the category's member and value", () => {
-    const prop: ToolProperty = new SoundProperty(3);
+    const prop: ToolPropertyBase = new SoundProperty(3);
     expect(prop.has(Sound)).toBe(true);
     if (prop.has(Sound)) {
       expectTypeOf(prop.sound).toEqualTypeOf<Sound>();
@@ -230,19 +231,4 @@ describe("the bits of a saved flag", () => {
     prop.flag = 0;
     expect(prop.flag).toBe(0);
   });
-});
-
-test("an app's first registered type id is not a built-in's", () => {
-  class First extends ToolProperty<number> {}
-  const id = ToolProperty.register(First);
-  expect(Object.entries(PropTypes).filter(([name, v]) => v === id && name !== "First")).toEqual([]);
-  expect(new First().type).toBe(id);
-
-  // what an app that has not moved to the options object yet may still do, through an `any`
-  class Old extends First {
-    constructor(type: any) {
-      super(type);
-    }
-  }
-  expect(new Old(id).type).toBe(id);
 });

@@ -6,7 +6,7 @@ import * as util from "../../path-controller/util/util";
 import { eventWasTouch } from "../../path-controller/util/simple_events";
 import { keymap } from "../../path-controller/util/simple_events";
 import { IContextBase } from "../../core/context_base";
-import type { Integer, ToolProperty } from "../../path-controller/toolsys/toolprop";
+import type { Integer, ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import { Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
 import { roundInRange, shownStep, writePlaces } from "../slider_round";
@@ -62,7 +62,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   loadNumConstraints(
-    prop?: ToolProperty,
+    prop?: ToolPropertyBase,
     dom?: HTMLElement | UIBase<CTX, unknown>,
     onModifiedCallback?: (this: UIBase) => void
   ): void {

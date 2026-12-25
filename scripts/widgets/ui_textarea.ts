@@ -8,7 +8,7 @@ const keymap = events.keymap;
 import { UIBase } from "../core/ui_base";
 import { IContextBase } from "../core/context_base";
 import type { CSSFont } from "../core/cssfont";
-import { Text, ToolProperty } from "../path-controller/toolsys/toolprop";
+import { Text, ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 
 export class TextArea<CTX extends IContextBase = IContextBase> extends UIBase<CTX, string> {
   dom: HTMLTextAreaElement;
@@ -156,7 +156,7 @@ export class TextArea<CTX extends IContextBase = IContextBase> extends UIBase<CT
       return;
     }
 
-    if (prop instanceof ToolProperty && prop.has(Text) && prop.text.idleTimeout !== undefined) {
+    if (prop instanceof ToolPropertyBase && prop.has(Text) && prop.text.idleTimeout !== undefined) {
       this.idleTimeout = prop.text.idleTimeout;
     }
 

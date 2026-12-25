@@ -10,7 +10,7 @@ import { parsePathNumber, pathNumberText } from "../../core/base/ui_base_number_
 import * as units from "../../core/units";
 import type { NumberWidget } from "../../core/base/ui_base_numeric";
 import type { Integer, Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
-import { ToolProperty } from "../../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import { shownStep, writePlaces } from "../slider_round";
 
 /**
@@ -107,7 +107,7 @@ export class SliderTarget {
     const { numeric, integer } = this.slider;
     let step = numeric.step || 0.01;
     if (numeric.stepIsRelative) {
-      step = ToolProperty.calcRelativeStep(step, this.value);
+      step = ToolPropertyBase.calcRelativeStep(step, this.value);
     }
     if (integer) {
       step = Math.max(step, 1);

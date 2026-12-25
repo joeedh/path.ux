@@ -1,5 +1,5 @@
 import * as units from "../core/units";
-import type { ToolProperty, UnitSpec } from "../path-controller/toolsys/toolprop";
+import type { ToolPropertyBase, UnitSpec } from "../path-controller/toolsys/toolprop";
 import type { UIBase } from "../core/ui_base";
 import { modelNumberText } from "../core/base/ui_base_number_text";
 import type { NumberWidget } from "../core/base/ui_base_numeric";
@@ -8,7 +8,7 @@ import type { NumberWidget } from "../core/base/ui_base_numeric";
 interface RoundingSlider extends NumberWidget {
   ctx: unknown;
   getAttribute(name: string): string | null;
-  getPathMeta(ctx: never, path: string): ToolProperty<unknown> | undefined;
+  getPathMeta(ctx: never, path: string): ToolPropertyBase<unknown> | undefined;
 }
 
 /**

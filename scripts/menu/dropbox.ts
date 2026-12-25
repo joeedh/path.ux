@@ -13,8 +13,6 @@ import type { MenuTemplate } from "./menu_types";
 import { createMenu, openMenuPopup } from "./menu_ops";
 import { EnumDef } from "../path-controller/toolsys/toolprop";
 
-const PropTypes = toolprop.PropTypes;
-
 export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<CTX, "DropBox"> {
   /**
    * Use this to create custom dropdown menus outside the normal datapath system.
@@ -307,7 +305,7 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
 
     let name: string | null;
 
-    if (prop!.type & (PropTypes.ENUM | PropTypes.FLAG)) {
+    if (prop.has(toolprop.Enum)) {
       const { keys, uiNames } = prop.enum;
       name = uiNames[keys[val as string | number]];
     } else {
@@ -401,7 +399,7 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
         const rdef = this.ctx!.api.resolvePath(this.ctx!, datapath);
         const rdata = (rdef as unknown as { dpath: { data: unknown } }).dpath?.data;
 
-        callProp = !rdata || !(rdata instanceof toolprop.ToolProperty);
+        callProp = !rdata || !(rdata instanceof toolprop.ToolPropertyBase);
       }
 
       const prop = (await this.resolveUIProp()) ?? this.prop;

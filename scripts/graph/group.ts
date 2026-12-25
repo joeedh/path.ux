@@ -1,6 +1,6 @@
 import * as nstructjs from "../path-controller/util/nstructjs";
 import type { StructReader } from "../path-controller/util/nstructjs";
-import { ToolProperty } from "../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import { HashDigest } from "../path-controller/util/util";
 import { DataAPI, DataStruct } from "../path-controller/controller/controller";
 import { Graph } from "./graph";
@@ -624,8 +624,8 @@ graph.GroupNode {
 
   /** Copies an instance-side override (wasSet) from the old property onto its rebuilt copy. */
   private _transplantOverride(
-    oldProp: ToolProperty | undefined,
-    newProp: ToolProperty | undefined
+    oldProp: ToolPropertyBase | undefined,
+    newProp: ToolPropertyBase | undefined
   ): void {
     if (oldProp === undefined || newProp === undefined) {
       return;

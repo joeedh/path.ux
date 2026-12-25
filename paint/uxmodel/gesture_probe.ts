@@ -1,4 +1,4 @@
-import { Enum, ToolProperty, type CanRunResult, type ContextLike } from "path.ux";
+import { Enum, ToolPropertyBase, type CanRunResult, type ContextLike } from "path.ux";
 import { onToolEvent, setActivityTracking, type ToolEvent } from "path.ux/uxadapter";
 
 import { addGestureListener, type GestureFacts, type GestureReport } from "../core/gesture_report";
@@ -145,7 +145,7 @@ function termValue(path: string): unknown {
   }
   const raw = api.getValue(ctx, path);
   const names: Record<string, unknown> =
-    found.prop instanceof ToolProperty && found.prop.has(Enum) ? found.prop.enum.values : {};
+    found.prop instanceof ToolPropertyBase && found.prop.has(Enum) ? found.prop.enum.values : {};
   return Object.keys(names).find((name) => names[name] === raw) ?? raw;
 }
 

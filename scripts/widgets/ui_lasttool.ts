@@ -3,7 +3,7 @@ import { ColumnFrame } from "../core/ui_containers";
 import { ListProperty, Numeric, StringSetProperty } from "../path-controller/toolsys/toolprop";
 import { UndoFlags, ToolFlags, ToolOp } from "../path-controller/toolsys/toolop";
 
-import { ToolProperty } from "../path-controller/toolsys/toolprop";
+import { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import { IContextBase } from "../core/context_base";
 
 const LastKey = Symbol("LastToolPanelId");
@@ -27,7 +27,7 @@ export function getLastToolStruct(ctx: IContextBase) {
 interface ToolEventEntry {
   panel: LastToolPanel;
   cb: (() => void) | null;
-  prop: ToolProperty;
+  prop: ToolPropertyBase;
 }
 
 const last_tool_eventmap: ToolEventEntry[] = [];
@@ -178,7 +178,7 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
 
     panel.useDataPathUndo = false;
     for (const k in tool.inputs) {
-      const prop = (tool.inputs as any)[k] as ToolProperty;
+      const prop = (tool.inputs as any)[k] as ToolPropertyBase;
 
       // do not do list properties
       if (prop instanceof ListProperty || prop instanceof StringSetProperty) {
@@ -197,7 +197,7 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
       });
 
       const path = `last_tool.${k}`;
-      const uiname = prop.uiname ?? ToolProperty.makeUIName(k);
+      const uiname = prop.uiname ?? ToolPropertyBase.makeUIName(k);
 
       panel.label(uiname);
       let packflag = 0;

@@ -6,7 +6,6 @@ import type { ContextLike } from "../scripts/path-controller/controller/controll
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
-import { PropTypes } from "../scripts/path-controller/toolsys/toolprop";
 import { Curve1D } from "../scripts/path-controller/curve/curve1d";
 import { CurveConstructors } from "../scripts/path-controller/curve/curve1d_base";
 import { defineCurve1DAPI } from "../scripts/path-controller/curve/curve1d_api";
@@ -82,7 +81,7 @@ beforeEach(() => {
 describe("paths below a curve property", () => {
   test("resolve, and name the curve they passed through", () => {
     const res = ctx.api.resolvePath(ctx as never, "curve.active.deg")!;
-    expect(res.prop?.type).toBe(PropTypes.INT);
+    expect(res.prop?.type).toBe("int");
     expect(res.enclosing?.path).toBe("curve");
     expect(res.enclosing?.owner).toBe(ctx);
     expect(res.enclosing?.value).toBe(ctx.curve);
@@ -91,7 +90,7 @@ describe("paths below a curve property", () => {
 
   test("the curve path itself is still a curve", () => {
     const res = ctx.api.resolvePath(ctx as never, "curve")!;
-    expect(res.prop?.type).toBe(PropTypes.CURVE);
+    expect(res.prop?.type).toBe("curve");
     expect(res.enclosing).toBeUndefined();
     expect(get("curve")).toBe(ctx.curve);
   });
@@ -248,18 +247,18 @@ describe("undo of a write below a curve", () => {
 describe("the curve structs", () => {
   test("are registered once per api, and two apis do not share them", () => {
     get("curve.active.deg");
-    const first = ctx.api.propertyStruct(PropTypes.CURVE);
-    expect(ctx.api.propertyStruct(PropTypes.CURVE)).toBe(first);
+    const first = ctx.api.propertyStruct("curve");
+    expect(ctx.api.propertyStruct("curve")).toBe(first);
     expect(defineCurve1DAPI(ctx.api)).toBe(first);
 
     const other = buildAPI();
-    expect(other.propertyStruct(PropTypes.CURVE)).not.toBe(first);
+    expect(other.propertyStruct("curve")).not.toBe(first);
   });
 
   test("defineCurve1DAPI called first is the struct the resolver then uses", () => {
     const api = buildAPI();
     const st = defineCurve1DAPI(api);
-    expect(api.propertyStruct(PropTypes.CURVE)).toBe(st);
+    expect(api.propertyStruct("curve")).toBe(st);
   });
 });
 

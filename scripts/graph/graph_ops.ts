@@ -1,7 +1,7 @@
 import { ToolOp } from "../path-controller/toolsys/toolop";
 import { FloatProperty, IntProperty, StringProperty } from "../path-controller/toolsys/toolprop";
 import type { CanRunResult } from "../path-controller/toolsys/toolop";
-import type { ToolProperty } from "../path-controller/toolsys/toolprop";
+import type { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import type { ContextLike } from "../path-controller/controller/controller_abstract";
 import { Graph } from "./graph";
 import { getNodeClass, nodePropTarget } from "./node";
@@ -631,8 +631,8 @@ export class SetNodePropOp extends ToolOp<{
   nodeId: StringProperty;
   /** holds a NodePropName. */
   propKey: StringProperty;
-  value: ToolProperty;
-  [k: string]: ToolProperty;
+  value: ToolPropertyBase;
+  [k: string]: ToolPropertyBase;
 }> {
   private _oldValue: unknown;
   private _oldWasSet = false;
@@ -669,13 +669,13 @@ export class SetNodePropOp extends ToolOp<{
       throw new Error(`${node.def.typeName}: no prop or input default '${propKey}'`);
     }
 
-    const prop = (target.copy() as ToolProperty).ignoreLastValue();
+    const prop = (target.copy() as ToolPropertyBase).ignoreLastValue();
     prop.setValue(value);
     tool.inputs.value = prop;
     return tool;
   }
 
-  private _target(ctx: ContextLike): ToolProperty {
+  private _target(ctx: ContextLike): ToolPropertyBase {
     const graph = graphAt(ctx, this.inputs.graphPath.getValue());
     const node = nodeAt(graph, this.inputs.nodeId.getValue());
     const key = this.inputs.propKey.getValue() as unknown as NodePropName;

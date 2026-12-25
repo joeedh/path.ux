@@ -2,7 +2,7 @@
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
 import type { FieldSet, FieldValues } from "../../path-controller/toolsys/props/category";
 import type { Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
-import { Integer, ToolProperty } from "../../path-controller/toolsys/toolprop";
+import { Integer, ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import type { AnyUIBase } from "./ui_base_model";
 
 /** What a widget that shows a number holds. */
@@ -79,14 +79,14 @@ function boundProperty<CTX extends ContextLike>(elem: AnyUIBase<CTX>, dom: Eleme
  */
 export function loadNumConstraints<CTX extends ContextLike = ContextLike>(
   elem: AnyUIBase<CTX>,
-  prop: ToolProperty | undefined,
+  prop: ToolPropertyBase | undefined,
   dom: HTMLElement | AnyUIBase<CTX> = elem,
   onModifiedCallback?: (this: AnyUIBase<CTX>) => void
 ): void {
   const widget = elem as NumberFormat;
   prop ??= boundProperty(elem, dom);
   // a path can end at something that is not a property, such as a list
-  const from: NumberFormat = prop instanceof ToolProperty ? (prop as NumberFormat) : {};
+  const from: NumberFormat = prop instanceof ToolPropertyBase ? (prop as NumberFormat) : {};
 
   let modified = false;
 

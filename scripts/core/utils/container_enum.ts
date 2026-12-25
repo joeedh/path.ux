@@ -2,7 +2,7 @@ import { Check, IconCheck } from "../../widgets/ui_widgets";
 import { UIBase, iconSheetFromPackFlag, PackFlags } from "../ui_base";
 import type { IContextBase } from "../context_base";
 import type { KnownDataPath } from "../datapath_registry";
-import { FlagProperty, EnumProperty, ToolProperty } from "../../path-controller/toolsys";
+import { FlagProperty, EnumProperty, ToolPropertyBase } from "../../path-controller/toolsys";
 import { EnumDef, IconMap } from "../../path-controller/toolsys/toolprop";
 import type { DropBox } from "../../menu/dropbox";
 import type { Container } from "../ui";
@@ -174,7 +174,7 @@ export function checkenumImpl<CTX extends IContextBase, SELF extends string>(
     const useIcons = packflag & PackFlags.USE_ICONS;
     if (!useIcons) {
       if (name === undefined) {
-        name = prop.uiname ?? ToolProperty.makeUIName(prop.apiname ?? inpath ?? "error");
+        name = prop.uiname ?? ToolPropertyBase.makeUIName(prop.apiname ?? inpath ?? "error");
       }
       frame!.label(name!).font = "TitleText";
     }

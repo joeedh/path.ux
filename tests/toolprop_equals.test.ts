@@ -1,13 +1,9 @@
 import { test, expect } from "vitest";
-import {
-  ToolProperty,
-  FloatArrayProperty,
-  ArrayBufferProperty,
-  PropClasses,
-  customPropertyTypes,
-} from "../scripts/path-controller/toolsys/toolprop";
+import * as toolprop from "../scripts/path-controller/toolsys/toolprop";
 import { Curve1DProperty } from "../scripts/path-controller/curve/curve1d_toolprop";
 import type { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
+
+const { ToolPropertyBase, FloatArrayProperty, ArrayBufferProperty } = toolprop;
 
 function bufferOf(bytes: number[]): ArrayBuffer {
   return new Uint8Array(bytes).buffer;
@@ -55,23 +51,24 @@ test("equals never mutates wasSet", () => {
     const other = prop.copy() as typeof prop;
     const before = [prop.wasSet, other.wasSet];
 
-    (prop as ToolProperty).equals(other as ToolProperty);
+    (prop as toolprop.ToolPropertyBase).equals(other as toolprop.ToolPropertyBase);
 
     expect([prop.wasSet, other.wasSet]).toEqual(before);
   }
 });
 
-test("every registered property class overrides equals or inherits an override", () => {
-  const classes = new Set([...Object.values(PropClasses), ...customPropertyTypes] as {
-    name: string;
-    prototype: { equals: unknown };
-  }[]);
+test("every property class overrides equals or inherits an override", () => {
+  const classes = [...Object.values(toolprop), Curve1DProperty].filter(
+    (v): v is typeof Curve1DProperty =>
+      typeof v === "function" && v.prototype instanceof ToolPropertyBase
+  );
 
-  expect(classes.size).toBeGreaterThan(0);
+  expect(classes.length).toBe(17);
 
   for (const cls of classes) {
-    expect(cls.prototype.equals, `${cls.name} resolves ToolProperty's throwing equals`).not.toBe(
-      ToolProperty.prototype.equals
-    );
+    expect(
+      cls.prototype.equals,
+      `${cls.name} resolves ToolPropertyBase's throwing equals`
+    ).not.toBe(ToolPropertyBase.prototype.equals);
   }
 });
