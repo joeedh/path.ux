@@ -137,7 +137,7 @@ pathux.NodeSocketBase {
 
   /**
    * Chaining-friendly way to set the default prop's UX properties, e.g.
-   * `new Socket().setUX((prop) => prop.setReadOnly())`.
+   * `new Socket().setUX((prop) => { prop.access.readOnly = true; })`.
    */
   setUX(cb: (prop: Prop) => void): this {
     cb(this.defaultProp);

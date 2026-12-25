@@ -718,7 +718,6 @@
     "DataPathError",
     "DataPathRegistry",
     "DataPathSetOp",
-    "DataPathToolProperty",
     "DataPathWatcher",
     "DataPathWatcherOpts",
     "DataStruct",

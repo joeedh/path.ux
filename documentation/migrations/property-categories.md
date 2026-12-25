@@ -27,7 +27,11 @@
     "super\\(\\s*PropTypes",
     "Property\\(\\s*$",
     "new (Int|Float|Vec[234]|Quat|String|Bool|Enum|Flag|List|StringSet|FloatArray|ArrayBuffer|Mat4|Report|Curve1D)Property\\(",
-    "\\.set(Range|Step|UIName|Description|Unit|BaseUnit|DisplayUnit|Flag|Icon|UIRange|DecimalPlaces|Radix|SliderDisplayExp|ExpRate|SlideSpeed|ReadOnly|Realtime|Optional)\\(",
+    "\\.set(Range|Step|RelativeStep|UIName|Description|Unit|BaseUnit|DisplayUnit|Flag|Icon2?|UIRange|DecimalPlaces|Radix|SliderDisplayExp|ExpRate|SlideSpeed|ReadOnly|Realtime|Optional|Multiline|RichText|IdleTimeout|IsColor)\\(",
+    "Property\\(.*\\)\\.(noUnits|uniformSlider)\\(",
+    "\\.getStep\\(",
+    "\\b_[gs]etValue\\b",
+    "\\bDataPath<",
     "NumberConstraints",
     "loadNumConstraints",
     "\\.isInt\\b",
@@ -154,7 +158,7 @@ The bits that say how a widget shows a value went to the `ui` of the other categ
 
 `prop.flag` is still there, because a file holds these facts as one number. It is an accessor over the
 categories, and it keeps the bits an app has added above path.ux's own, which end at `1 << 21`. The
-constructor option `flag` and `setFlag` are for those bits.
+constructor option `flag` is for those bits.
 
 `USE_CUSTOM_GETSET`, `USE_CUSTOM_PROP_GETTER` and `USE_BASE_UNDO` were set by `DataPath` on its
 property as well as on itself. They are now only on the path, as `USE_CUSTOM_GETSET`,
@@ -198,7 +202,6 @@ that have them, and `prop.has(Numeric)` says whether one does:
   from a file are not in it. `prop.numeric.explicit.has("decimalPlaces")` replaces
   `decimalPlacesSet`.
 - `numeric.ui` and `units.ui` hold what a widget needs to know to show the value.
-- The setters, such as `setRange`, and the builder methods, such as `.range()`, still work.
 - The constructors of the number, vector, quaternion and matrix properties take `(value, options)`.
   The options are `apiname`, `uiname`, `description`, `icon` and the fields of the class's categories,
   which include those of `access`: `new FloatProperty(1, { range: [0, 5], base: "meter", readOnly: true })`.
@@ -238,10 +241,45 @@ The other built-in classes keep their fields in categories too:
 
 - `ListProperty` still takes its template first, then the value and the options. The template is a
   property. It can no longer be a class or a type id.
-- `addIcons`, `addIcons2`, `addUINames`, `addDescriptions`, `updateDefinition`, `setMultiline`,
-  `setRichText` and `setIdleTimeout` still work, and so do the builder methods.
+- `addIcons`, `addIcons2`, `addUINames`, `addDescriptions`, `updateDefinition` and `dynamicMeta` still
+  work.
 - `EnumPropertyBase` and `StringPropertyBase` are deleted. A class that extended one extends
   `EnumProperty` or `StringProperty`, or `ToolPropertyBase` with `static categories`.
+
+### Setters
+
+The setters of a property are deleted: every method named `setXXX` except `setValue` and a list's
+`setListItem`, and also `noUnits`, `uniformSlider` and `getStep`. Give the options to the constructor, or
+assign the field.
+
+```ts
+// OLD
+new FloatProperty(25).setRange(1, 500).noUnits().saveLastValue();
+
+// NEW
+new FloatProperty(25, { range: [1, 500], base: "none", display: "none" });
+```
+
+`private`, `saveLastValue`, `ignoreLastValue` and the `isColor` of a `Vec3Property` or `Vec4Property`
+still work. A tool input saves its last value unless it is told not to, so `saveLastValue()` is rarely
+needed.
+
+### The builder of a data path
+
+The methods of `DataPath` keep their names and arguments, and a chain such as
+`st.float(…).range(0, 1).noUnits()` needs no change. The types are stricter:
+
+- A method compiles only on a path to a property that has what the method sets. `st.string(…).range(0, 1)`
+  is an error. So is `noUndo` on a list, where it never had an effect.
+- `DataPath` has a fourth type parameter, the class of the property, and `dpath.data` is of that class.
+  `st.float(…).data` is a `FloatProperty`, so a cast there can go.
+- `DataPath` with that parameter left out is a path to anything. A function that takes one and calls
+  `range` on it has to say more: `DataPath<CTX, number, unknown, FloatProperty>`.
+- A variable that can hold either of two kinds of path, as after `flag ? st.float(…) : st.int(…)`, has none
+  of these methods. Call them on each path before they meet.
+- `dynamicMeta` gives its callback the property as its own class, and `fromToolProp` gives the callbacks
+  of `customGetSet` the property's value type.
+- `DataPathToolProperty` is deleted. Use `ToolPropertyBase` or the property's class.
 
 ### Widgets that show a number
 
@@ -297,6 +335,32 @@ takes from its property every field that was not assigned on the widget, and the
 - `new StringSetProperty(value, strings)` → `new StringSetProperty(value, { values: strings })`.
 - `prop instanceof EnumPropertyBase` → `prop.has(Enum)`; `prop instanceof StringPropertyBase` →
   `prop.has(Text)`.
+- A chain of setters on a new property → options. The option has the name of the field:
+
+  | Old                                                  | Option                                      |
+  | ---------------------------------------------------- | ------------------------------------------- |
+  | `setRange(a, b)`, `setUIRange(a, b)`                 | `range: [a, b]`, `uiRange: [a, b]`          |
+  | `setStep(s)`                                         | `step: s`                                   |
+  | `setRelativeStep(s)`                                 | `step: s, stepIsRelative: true`             |
+  | `setExpRate`, `setSlideSpeed`, `setSliderDisplayExp` | `expRate`, `slideSpeed`, `sliderDisplayExp` |
+  | `setDecimalPlaces(n)`, `setRadix(r)`                 | `decimalPlaces: n`, `radix: r`              |
+  | `setBaseUnit(u)`, `setDisplayUnit(u)`                | `base: u`, `display: u`                     |
+  | `setUnit(u)`                                         | `base: u, display: u`                       |
+  | `noUnits()`                                          | `base: "none", display: "none"`             |
+  | `setIsColor()`                                       | `dimension: "color"`                        |
+  | `setUIName(s)`, `setDescription(s)`                  | `uiname: s`, `description: s`               |
+  | `setIcon(i)`, `setIcon2(i)`                          | `icon: i`, `icon2: i`                       |
+  | `setReadOnly()`                                      | `readOnly: true, saveLastValue: false`      |
+  | `setOptional()`, `setRealtime(false)`                | `optional: true`, `realtime: false`         |
+  | `setIdleTimeout(ms)`                                 | `idleTimeout: ms`                           |
+  | `setFlag(bits)`                                      | `flag: bits`, for an app's own bits         |
+
+- `uniformSlider()`, `setMultiline(true)` and `setRichText("markdown")` have no option. Assign
+  `prop.numeric.ui.uniformSlider = true`, `prop.text.ui.multiline = true`, or
+  `prop.text.ui.richText = true` and `prop.text.richTextFormat = "markdown"`.
+- A setter on a property that exists → the field of its category, as `prop.numeric.range = [0, 1]` for
+  `setRange(0, 1)` and `prop.units.assign({ base: u, display: u })` for `setUnit(u)`. The next table and the
+  one under [What changed](#what-changed) say where each field is.
 - On a property that has the category:
 
   | Old                                                                                                             | New                                                            |
@@ -363,8 +427,10 @@ takes from its property every field that was not assigned on the widget, and the
 - The first component of a vector is clamped to the range when it is written by path, as the others
   were. The components of a quaternion are clamped if its range was set, and have descriptions of their
   own.
-- A setter or a builder method for a category does nothing on a property without it. A unit or a range
-  given to a string property was kept before, and is not now.
+- In JavaScript, or on a path typed `any`, a builder method throws on a property that lacks its category,
+  as `range` does on a string. It used to set a field that nothing read.
+- A unit or a range given to a string property as an option is dropped.
+- `dpath.data._getValue` and `_setValue`, which held the methods that `customGetSet` replaced, are gone.
 - `setDefaultRadix` and `setDefaultDecimalPlaces` are gone, with the variables they set. There is no
   app-wide default; give the property a value.
 - A text box with no property shows a number to four places, where it used to show three.

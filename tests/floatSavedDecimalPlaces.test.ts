@@ -25,7 +25,7 @@ function oldManager(line: RegExp) {
 
 describe("FloatProperty's decimalPlacesSet", () => {
   test("survives a binary save and load, set or not", () => {
-    const set = new FloatProperty(0.5).setDecimalPlaces(2);
+    const set = new FloatProperty(0.5, { decimalPlaces: 2 });
     const loaded = roundTrip(set, FloatProperty);
     expect(loaded.numeric.decimalPlaces).toBe(2);
     expect(chosen(loaded)).toBe(true);
@@ -33,21 +33,21 @@ describe("FloatProperty's decimalPlacesSet", () => {
   });
 
   test("survives toJSON and loadJSON", () => {
-    const json = new FloatProperty(0.5).setDecimalPlaces(2).toJSON() as Record<string, unknown>;
+    const json = new FloatProperty(0.5, { decimalPlaces: 2 }).toJSON() as Record<string, unknown>;
     const loaded = new FloatProperty(0).loadJSON(json);
     expect(chosen(loaded)).toBe(true);
   });
 
   test("JSON saved before the flag existed keeps the property's own", () => {
-    const json = new FloatProperty(0.5).setDecimalPlaces(2).toJSON() as Record<string, unknown>;
+    const json = new FloatProperty(0.5, { decimalPlaces: 2 }).toJSON() as Record<string, unknown>;
     delete json.decimalPlacesSet;
     expect(chosen(new FloatProperty(0).loadJSON(json))).toBe(false);
-    expect(chosen(new FloatProperty(0).setDecimalPlaces(3).loadJSON(json))).toBe(true);
+    expect(chosen(new FloatProperty(0, { decimalPlaces: 3 }).loadJSON(json))).toBe(true);
   });
 
   test("a file saved before the flag existed loads, unflagged", () => {
     const manager = oldManager(/decimalPlacesSet\s*:\s*bool[^;]*;/g);
-    const loaded = roundTrip(new FloatProperty(0.25).setDecimalPlaces(2), FloatProperty, manager);
+    const loaded = roundTrip(new FloatProperty(0.25, { decimalPlaces: 2 }), FloatProperty, manager);
     expect(loaded.getValue()).toBe(0.25);
     expect(loaded.numeric.decimalPlaces).toBe(2);
     expect(chosen(loaded)).toBe(false);

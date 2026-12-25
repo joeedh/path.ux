@@ -28,12 +28,16 @@ export interface ThemeScrollBarsArgs {
 
 const _digest = new util.HashDigest();
 
+/** An optional number of pixels. */
+const pixels = () =>
+  new FloatProperty(undefined, { optional: true, base: "pixel", display: "pixel" });
+
 const ThemeScrollBarProps = {
-  border  : new StringProperty().setOptional().setUnit("pixel"),
-  color   : new Vec4Property().isColor().setOptional(),
-  color2  : new Vec4Property().isColor().setOptional(),
-  contrast: new FloatProperty().setOptional().noUnits(),
-  width   : new FloatProperty().setOptional().setUnit("pixel"),
+  border  : new StringProperty(undefined, { optional: true }),
+  color   : new Vec4Property(undefined, { dimension: "color", optional: true }),
+  color2  : new Vec4Property(undefined, { dimension: "color", optional: true }),
+  contrast: new FloatProperty(undefined, { optional: true, base: "none", display: "none" }),
+  width   : pixels(),
 } as const;
 export class ThemeScrollBars extends TypedThemeObject<ThemeScrollBars, typeof ThemeScrollBarProps> {
   static Props = ThemeScrollBarProps;
@@ -101,12 +105,12 @@ export class ThemeScrollBars extends TypedThemeObject<ThemeScrollBars, typeof Th
 }
 
 const BoxRecordProps = {
-  isOutline: new BoolProperty().setOptional(),
-  radius   : new FloatProperty().setOptional().setUnit("pixel"),
-  color    : new Vec4Property().isColor().setOptional(),
-  width    : new FloatProperty().setOptional().setUnit("pixel"),
-  style    : new StringProperty().setOptional(),
-  offset   : new FloatProperty().setOptional().setUnit("pixel"),
+  isOutline: new BoolProperty(undefined, { optional: true }),
+  radius   : pixels(),
+  color    : new Vec4Property(undefined, { dimension: "color", optional: true }),
+  width    : pixels(),
+  style    : new StringProperty(undefined, { optional: true }),
+  offset   : pixels(),
 } as const;
 
 export interface BoxRecordArgs {

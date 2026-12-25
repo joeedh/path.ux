@@ -16,7 +16,7 @@ export interface CSSFontArgs {
 }
 
 const CSSFontProps = {
-  size   : new FloatProperty().setUnit("pixel"),
+  size   : new FloatProperty(undefined, { base: "pixel", display: "pixel" }),
   font   : new StringProperty(),
   style  : new StringProperty(),
   weight : new StringProperty(),

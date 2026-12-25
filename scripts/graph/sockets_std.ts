@@ -18,7 +18,7 @@ export class FloatSocket extends NodeSocketBase<"float", number> {
   ) {
     super(dir);
 
-    this.defaultProp = new FloatProperty(0).setUIName(uiName).setDescription(description);
+    this.defaultProp = new FloatProperty(0, { uiname: uiName, description });
   }
 }
 registerSocketType(FloatSocket, true);
@@ -36,7 +36,7 @@ export class Vec3Socket extends NodeSocketBase<"vec3", Vector3> {
   ) {
     super(dir);
 
-    this.defaultProp = new Vec3Property([0, 0, 0]).setUIName(uiName).setDescription(description);
+    this.defaultProp = new Vec3Property([0, 0, 0], { uiname: uiName, description });
   }
 
   // float→vec3 is destination knowledge: the float splats across the components.
@@ -81,7 +81,7 @@ export class StringSocket extends NodeSocketBase<"string", string, StringPropert
   ) {
     super(dir);
 
-    this.defaultProp = new StringProperty("").setUIName(uiName).setDescription(description);
+    this.defaultProp = new StringProperty("", { uiname: uiName, description });
   }
 }
 registerSocketType(StringSocket, true);

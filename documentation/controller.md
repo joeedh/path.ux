@@ -94,10 +94,14 @@ See `api_define.ts` in the app for worked examples.
 ## DataPath Modifiers
 
 Every builder method returns the `DataPath` itself, so a definition is written as one
-chain. Most modifiers forward to a setter on the underlying `ToolProperty`
-(`.range` → `setRange`, `.step` → `setStep`), which is why the UI can read all of this back
+chain. Most methods set a field of the underlying property (`.range` sets
+`numeric.range`, `.unit` sets `units`), which is why the UI can read all of this back
 from a bound path without the widget being told anything. They live on `DataPath` in
 `scripts/path-controller/controller/controller_base.ts`.
+
+A path has the class of its property in its type. `st.float(…).data` is a `FloatProperty`, and a
+method compiles only where the property has the category that it writes to:
+`st.string(…).range(0, 1)` is a type error. Where nothing checks the types, it throws.
 
 ```js
 st.float("radius", "radius", "Radius", "Brush radius")

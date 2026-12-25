@@ -31,8 +31,10 @@ interface PropertyCase {
 
 function common<P extends AnyProperty>(prop: P): P {
   prop.apiname = "api_name";
-  prop.setUIName("Shown Name").setDescription("What it is for");
-  prop.setIcon(11).setIcon2(12);
+  prop.uiname = "Shown Name";
+  prop.description = "What it is for";
+  prop.icon = 11;
+  prop.icon2 = 12;
   prop.access.assign({ private: true, readOnly: true, optional: true, noDefault: true });
   prop.access.assign({ undo: false, saveLastValue: false, realtime: false });
   prop.wasSet = true;
@@ -45,16 +47,22 @@ function numeric<P extends NumericProperty>(prop: P): P {
   common(prop);
   prop.numeric.ui.sliderStyle = "simple";
   prop.units.ui.editAsBaseUnit = true;
-  prop.setRange(-8, 24).setUIRange(-2, 6);
-  prop.setBaseUnit("meter").setDisplayUnit("foot");
-  prop.setRelativeStep(0.25).setExpRate(1.75).setSlideSpeed(2.5).setSliderDisplayExp(3);
+  prop.units.assign({ base: "meter", display: "foot" });
+  prop.numeric.assign({ range: [-8, 24], uiRange: [-2, 6] });
+  prop.numeric.assign({ step: 0.25, stepIsRelative: true });
+  prop.numeric.assign({ expRate: 1.75, slideSpeed: 2.5, sliderDisplayExp: 3 });
+  return prop;
+}
+
+function places<P extends NumericProperty>(prop: P, decimalPlaces: number): P {
+  prop.numeric.decimalPlaces = decimalPlaces;
   return prop;
 }
 
 function vector<P extends Vec2Property | Vec3Property | Vec4Property>(prop: P): P {
-  numeric(prop).setDecimalPlaces(2);
-  prop.numeric.ui.sliderStyle = "roller";
-  prop.uniformSlider().addDescriptions({ 0: "Across", 1: "Up" });
+  places(numeric(prop), 2);
+  prop.numeric.ui.assign({ sliderStyle: "roller", uniformSlider: true });
+  prop.addDescriptions({ 0: "Across", 1: "Up" });
   prop.units.dimension = "color";
   return prop;
 }
@@ -69,7 +77,8 @@ function enumLike<P extends EnumProperty | FlagProperty>(prop: P): P {
 
 function text<P extends StringProperty | ReportProperty>(prop: P): P {
   common(prop);
-  prop.setMultiline(true).setRichText("markdown").setIdleTimeout(750);
+  prop.text.ui.assign({ multiline: true, richText: true });
+  prop.text.assign({ richTextFormat: "markdown", idleTimeout: 750 });
   return prop;
 }
 
@@ -88,15 +97,14 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
   IntProperty: {
     fresh  : () => new IntProperty(),
     changed: () => {
-      const prop = numeric(new IntProperty(7));
-      prop.numeric.decimalPlaces = 2;
-      prop.setRadix(16);
+      const prop = places(numeric(new IntProperty(7)), 2);
+      prop.integer.radix = 16;
       return prop;
     },
   },
   FloatProperty: {
     fresh  : () => new FloatProperty(),
-    changed: () => numeric(new FloatProperty(0.75)).setDecimalPlaces(2),
+    changed: () => places(numeric(new FloatProperty(0.75)), 2),
   },
   StringProperty: {
     fresh  : () => new StringProperty(),
@@ -131,7 +139,8 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
     changed: () => {
       const prop = common(new QuatProperty([0.5, 0.5, 0.5, 0.5]));
       prop.numeric.ui.sliderStyle = "simple";
-      prop.setRange(-1, 1).setUIRange(-0.5, 0.5).setRelativeStep(0.25);
+      prop.numeric.assign({ range: [-1, 1], uiRange: [-0.5, 0.5] });
+      prop.numeric.assign({ step: 0.25, stepIsRelative: true });
       prop.numeric.assign({ expRate: 1.75, decimalPlaces: 2 });
       return prop;
     },
@@ -150,7 +159,7 @@ export const PROPERTY_CASES: Record<string, PropertyCase> = {
   },
   ListProperty: {
     fresh  : () => new ListProperty(new IntProperty()),
-    changed: () => common(new ListProperty(new IntProperty(1).setRange(-8, 24), [2, 3])),
+    changed: () => common(new ListProperty(new IntProperty(1, { range: [-8, 24] }), [2, 3])),
   },
   StringSetProperty: {
     fresh  : () => new StringSetProperty(),

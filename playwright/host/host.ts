@@ -4,7 +4,7 @@
  * file format and no icons of its own. playwright/host/open.ts bundles and opens it.
  */
 
-import { simple, mount, Curve1D, StringProperty, UIBase, Vector4 } from "../../scripts/pathux";
+import { simple, mount, Curve1D, UIBase, Vector4 } from "../../scripts/pathux";
 import type { Container, DataAPI, DataStruct, IContextBase } from "../../scripts/pathux";
 import { HostPage } from "./page";
 import { buildGallery } from "./tabs/gallery";
@@ -56,13 +56,10 @@ export class HostContext {
       .range(-180, 180);
 
     const text = data.textblock("text", "text", "Text");
-    if (text.data instanceof StringProperty) {
-      text.data.setRichText(true);
-    }
+    text.data.text.ui.richText = true;
     const markdown = data.textblock("markdown", "markdown", "Markdown");
-    if (markdown.data instanceof StringProperty) {
-      markdown.data.setRichText("markdown");
-    }
+    markdown.data.text.ui.richText = true;
+    markdown.data.text.richTextFormat = "markdown";
 
     return st;
   }

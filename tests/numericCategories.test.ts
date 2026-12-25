@@ -58,11 +58,11 @@ describe("the numeric categories of a property", () => {
   });
 
   test("a copy keeps every field, and which were chosen", () => {
-    const float = new FloatProperty(1).setDecimalPlaces(2).setRelativeStep(0.5).copy();
+    const float = new FloatProperty(1, { decimalPlaces: 2, stepIsRelative: true }).copy();
     expect(float.numeric.decimalPlaces).toBe(2);
     expect(float.numeric.explicit.has("decimalPlaces")).toBe(true);
     expect(float.numeric.stepIsRelative).toBe(true);
-    expect(new IntProperty(1).setRadix(2).copy().integer.radix).toBe(2);
+    expect(new IntProperty(1, { radix: 2 }).copy().integer.radix).toBe(2);
   });
 
   test("a merge or a copy from one with no hints or choices takes their absence", () => {
@@ -78,12 +78,6 @@ describe("the numeric categories of a property", () => {
     new Numeric().copyTo(linked);
     expect(linked.explicit.size).toBe(0);
     expect(linked.ui.uniformSlider).toBe(false);
-  });
-
-  test("a setter of a category that a property lacks does nothing", () => {
-    const prop = new StringProperty("a").setUnit("pixel").setRange(0, 1).setDecimalPlaces(2);
-    expect(prop.getValue()).toBe("a");
-    expect("numeric" in prop || "units" in prop).toBe(false);
   });
 });
 
@@ -258,7 +252,7 @@ describe("a text box", () => {
   });
 
   test("in hex follows the model", () => {
-    props.count.setRadix(16);
+    props.count.integer.radix = 16;
     const box = mount<TextBox>("textbox-x", { datapath: "count" });
     expect(box.text).toBe("ah");
     model.api.setValue(model as never, "count", 31);

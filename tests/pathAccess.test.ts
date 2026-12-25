@@ -51,7 +51,7 @@ class Ctx {
     st.curve1d("curve", "curve", "Curve");
     st.curve1d("quiet", "quiet", "Quiet").noUndo();
     st.curve1d("fixed", "fixed", "Fixed").readOnly();
-    st.arrayList("items", "items", st, "Items", "Items").noUndo().readOnly();
+    st.arrayList("items", "items", st, "Items", "Items").readOnly();
     this.api.rootContextStruct = st as never;
     buildToolSysAPI(this.api, false);
     this.toolstack = new ToolStack(this as never);

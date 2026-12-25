@@ -432,8 +432,7 @@ pending, so fast typing lands in order even when the stack is busy.
 The editor itself binds no datapath: binding a whole document to a string path would make
 every keystroke a `DataPathSetOp`. `RichTextArea` (`rich-text-area-x`,
 `scripts/widgets/richtext/textarea.ts`) is the bound form, and what `Container.textarea`
-builds for a `StringProperty` with `text.ui.richText` set (`setRichText(true)`) or an
-explicit `isRichEdit`; a plain multi-line property still gets `TextArea`.
+builds for a `StringProperty` with `text.ui.richText` set or an explicit `isRichEdit`; a plain multi-line property still gets `TextArea`.
 
 - The widget holds a document and a `DocumentSession` over the format's provider on the
   context's toolstack, and hosts one `rich-text-x` (`field.editor`, with `field.session`),
@@ -445,9 +444,8 @@ explicit `isRichEdit`; a plain multi-line property still gets `TextArea`.
   `scripts/widgets/richtext/markdown.ts` registers `markdown`, so the parser only reaches an
   app that asks for it: `value` is the markdown source, and marks round-trip through it.
 - `field.format` names the format. `Container.textarea` sets it from the property's
-  `text.richTextFormat`, which `setRichText("markdown")` records (`setRichText(true)` is plain), or
-  from an explicit `format` option; setting it later re-parses the value into a fresh session,
-  and a name nothing has registered throws. A write to the path re-parses the field through
+  `text.richTextFormat`, where `undefined` is plain, or from an explicit `format` option.
+  Setting it later re-parses the value into a fresh session, and a name nothing has registered throws. A write to the path re-parses the field through
   `replaceContentsOp` as an external change, outside the stack, so the editor keeps its
   selection and the path is not written back normalized.
 - Every edit is the `DocEditOp` the editor pushes on the app's stack. Its result writes the
@@ -465,7 +463,7 @@ chain; importing the module also registers the `markdown` format on `RichTextAre
 Markdown tab of the Playwright test host (`playwright/host/tabs/markdown.ts`) shows it running:
 an editor on its own toolstack with a Read-only toggle, a Save button over `emitDocFile`, an
 outline built from `headings()` that selects a heading on click, a status line fed by
-`linkclick`, and a bound field over a `setRichText("markdown")` property.
+`linkclick`, and a bound field over a property whose `text.richTextFormat` is `"markdown"`.
 [markdown_syntax.md](markdown_syntax.md) is the syntax reference: what the parser accepts,
 construct by construct, what each becomes in the model, what comes back out, and what is
 dropped. Its samples are a test fixture, so it tracks the parser.

@@ -244,14 +244,17 @@ registerSocketType(FloatSocket);
 
 ```ts
 inputs: {
-  strIn: new StringSocket("in").setUX((prop) => prop.setMultiline(true).setDescription("...")),
+  strIn: new StringSocket("in").setUX((prop) => {
+    prop.text.ui.multiline = true;
+    prop.description = "...";
+  }),
 },
 ```
 
 - Set `useDefaultValue = false` on a socket that must not fall back to a default at all (an
   unconnected input reads as `undefined` rather than the prop's value).
-- Use `setUX((prop) => prop.setReadOnly())` — reflected by `defaultIsEditable` — for one
-  whose default should be visible but not user-editable.
+- Set `prop.access.readOnly = true` there, which `defaultIsEditable` reads, for a socket whose default
+  should be visible but not user-editable.
 - `protected mergeDefaultProp` (default `true`) controls deserialization: when the class's
   constructor-created default and the loaded socket's default are both present, the loaded
   value wins but the constructor's UX metadata (ranges, tooltips, etc.) overwrites what was

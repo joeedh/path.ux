@@ -155,11 +155,11 @@ class PropNode extends Node {
       typeName: "PropNode",
       uiName  : "Prop",
       inputs: {
-        vec2: new PropSocket("in", new Vec2Property([1, 1]).setDescription(tip)),
-        vec3: new PropSocket("in", new Vec3Property([1, 1, 1]).setDescription(tip)),
-        vec4: new PropSocket("in", new Vec4Property([1, 1, 1, 1]).setDescription(tip)),
-        quat: new PropSocket("in", new QuatProperty([0, 0, 0, 1]).setDescription(tip)),
-        mat4: new PropSocket("in", new Mat4Property(new Matrix4()).setDescription(tip)),
+        vec2: new PropSocket("in", new Vec2Property([1, 1], { description: tip })),
+        vec3: new PropSocket("in", new Vec3Property([1, 1, 1], { description: tip })),
+        vec4: new PropSocket("in", new Vec4Property([1, 1, 1, 1], { description: tip })),
+        quat: new PropSocket("in", new QuatProperty([0, 0, 0, 1], { description: tip })),
+        mat4: new PropSocket("in", new Mat4Property(new Matrix4(), { description: tip })),
       },
     };
   }

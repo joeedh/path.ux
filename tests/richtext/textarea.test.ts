@@ -7,7 +7,6 @@ import {
   flushPathNotifications,
 } from "../../scripts/path-controller/controller/controller";
 import { ToolStack } from "../../scripts/path-controller/toolsys/toolstack";
-import { StringProperty } from "../../scripts/path-controller/toolsys/toolprop";
 import { DocEditOp } from "../../scripts/widgets/richtext/ops";
 import type { EditOp } from "../../scripts/widgets/richtext/provider";
 import { RichTextArea } from "../../scripts/widgets/richtext/textarea";
@@ -73,14 +72,11 @@ function makeCtx() {
 
   const dataDef = api.mapStruct(Data);
   const text = dataDef.textblock("text", "text", "Text");
-  if (text.data instanceof StringProperty) {
-    text.data.setRichText(true);
-  }
+  text.data.text.ui.richText = true;
   dataDef.textblock("plain", "plain", "Plain");
   const md = dataDef.textblock("md", "md", "Markdown");
-  if (md.data instanceof StringProperty) {
-    md.data.setRichText("markdown");
-  }
+  md.data.text.ui.richText = true;
+  md.data.text.richTextFormat = "markdown";
 
   const rootDef = api.mapStruct(Root);
   rootDef.struct("data", "data", "Data", dataDef);

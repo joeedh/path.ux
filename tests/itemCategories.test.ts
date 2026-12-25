@@ -48,12 +48,12 @@ describe("a string's text category", () => {
   });
 
   test("has its hints in the flag", () => {
-    const prop = new StringProperty().setMultiline(true).setRichText("markdown");
+    const prop = new StringProperty();
+    prop.text.ui.assign({ multiline: true, richText: true });
     expect(prop.flag & FLAG_BITS.MULTILINE_STRING).toBeTruthy();
     expect(prop.flag & FLAG_BITS.RICH_TEXT_STRING).toBeTruthy();
-    prop.setRichText(false);
+    prop.text.ui.richText = false;
     expect(prop.flag & FLAG_BITS.RICH_TEXT_STRING).toBe(0);
-    expect(prop.text.richTextFormat).toBeUndefined();
     prop.flag = 0;
     expect(prop.text.ui.multiline).toBe(false);
   });
@@ -145,7 +145,7 @@ test("has() narrows a property to the category's fields", () => {
 
 describe("a list's elements category", () => {
   test("holds the template, which new elements are copied from", () => {
-    const template = new IntProperty(4).setRange(0, 9);
+    const template = new IntProperty(4, { range: [0, 9] });
     const list = new ListProperty<IntProperty>(template, [1, 2], { apiname: "counts" });
     expect(list.apiname).toBe("counts");
     expect(list.elements.template).not.toBe(template);

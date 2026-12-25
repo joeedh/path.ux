@@ -694,7 +694,17 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   - The hash of an enum's items moved to `Enum.calcHash`, so that it works for an app's class.
   - `rdef.prop` can be a `DataList`, which has no `has`. `controller/item_props.ts` holds the two tests
     that allow for one.
-- [ ] Stage 6: builder
+- [x] Stage 6: builder
+  - `noUnits`, `uniformSlider` and `getStep` went with the `setXXX` setters, because they too read or
+    write a category that most properties lack. `private`, `saveLastValue`, `ignoreLastValue`,
+    `isColor` and the `addXXX` methods of an enum stay.
+  - `DataPath`'s new parameter is the class of the property, and not its category set. The methods state
+    the category they need as the type of `this`, so one on the wrong kind of path is a type error and
+    is still offered by the editor.
+  - Such a method throws where nothing checks the types. Before this stage it did nothing.
+  - A variable that can hold either of two kinds of path has none of the category methods, because
+    TypeScript asks for both types at once.
+  - The sections of the docs that named the setters are rewritten here.
 - [ ] Stage 7: docs
 - [ ] Stage 8: record closed; `visualnovel` acceptance
 

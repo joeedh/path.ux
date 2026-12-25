@@ -157,7 +157,7 @@ describe("a property's categories", () => {
   });
 
   test("copy gives the new property categories of its own", () => {
-    const prop = new SoundProperty(2, { volume: 0.8 }).setReadOnly();
+    const prop = new SoundProperty(2, { volume: 0.8, readOnly: true });
     const copy = prop.copy() as SoundProperty;
     expect([copy.sound.volume, copy.access.readOnly, copy.getValue()]).toEqual([0.8, true, 2]);
     expect(copy.sound).not.toBe(prop.sound);
