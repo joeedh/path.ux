@@ -2,7 +2,7 @@
 
 - [Containers and Property Binding](#containers-and-property-binding)
   - [`prop()` — build the widget the property asks for](#prop--build-the-widget-the-property-asks-for)
-    - [Property flags that steer `prop()`](#property-flags-that-steer-prop)
+    - [Property fields that steer `prop()`](#property-fields-that-steer-prop)
     - [Pack flags](#pack-flags)
   - [Sliders](#sliders)
     - [Sliders on a phone](#sliders-on-a-phone)
@@ -24,7 +24,7 @@
 (`RowFrame`, `ColumnFrame`, `Panel`, `ScreenArea` contents, and so on; the row and
 column subclasses live in `scripts/core/ui_containers.ts`). Its build methods
 take a data path string rather than a value, and the widget they create binds itself to
-that path: it reads the path's `ToolProperty` for its type, UI name, tooltip, range, step,
+that path: it reads the path's property for its type, UI name, tooltip, range, step,
 unit, enum items and icons, and it writes back through `api.setValue` so undo, mass-set and
 change notification all work without the caller wiring anything up.
 
@@ -35,28 +35,29 @@ covered in [controller.md](controller.md). The property types themselves are cov
 ## `prop()` — build the widget the property asks for
 
 `container.prop(path, packflag?, mass_set_path?)` resolves the path, reads the
-`ToolProperty` at the end of it, and creates whichever widget suits that property's type.
-The caller does not choose the widget:
+property at the end of it, and picks a widget by the property's categories (see
+[toolprop.md](toolprop.md#categories)). The caller does not choose the widget:
 
-| Property type                    | Widget built                                                       |
-| -------------------------------- | ------------------------------------------------------------------ |
-| `REPORT`                         | `pathlabel` (read-only text)                                       |
-| `STRING`                         | textbox in a labeled strip; `textarea` when `text.ui.multiline`    |
-| a read-only `STRING`             | `pathlabel`                                                        |
-| `INT`, `FLOAT`                   | `slider` (or `simpleslider`, see below)                            |
-| `BOOL`                           | `check`                                                            |
-| `ENUM`                           | `listenum` dropdown, or a `checkenum` strip when icons are in play |
-| `ENUM` with a subkey in the path | a single `check` for that one value                                |
-| `FLAG`                           | a strip of checkboxes, one per flag value                          |
-| `FLAG` with a subkey in the path | a single `check` for that one bit                                  |
-| `VEC2`/`VEC3`/`VEC4`             | `vector-panel-x` (one slider per component)                        |
-| a vector that is a color         | `colorbutton`                                                      |
-| a vector with a subkey           | a single slider for that component                                 |
-| `CURVE`                          | `curve1d` curve widget                                             |
+| Property                                   | Widget built                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| a `ReportProperty`                         | `pathlabel` (read-only text)                                                   |
+| `Text`                                     | textbox in a labeled strip; `textarea` when `text.ui.multiline`                |
+| `Text`, read-only                          | `pathlabel`                                                                    |
+| `Curve`                                    | `curve1d` curve widget                                                         |
+| `Numeric` without `Vector`                 | `slider` (or `simpleslider`, see below)                                        |
+| a `BoolProperty`                           | `check`                                                                        |
+| `Enum` without `Bitfield`                  | `listenum` dropdown, or a `checkenum` strip (see the hints of `enum.ui` below) |
+| the same, with a subkey in the path        | a single `check` for that one value                                            |
+| `Vector` without `Quaternion`              | `vector-panel-x` (one slider per component)                                    |
+| the same, with `units.dimension` `"color"` | `colorbutton`                                                                  |
+| the same, with a subkey in the path        | a single slider for that component                                             |
+| `Enum` with `Bitfield`                     | a strip of checkboxes, one per item                                            |
+| the same, with a subkey in the path        | a single `check` for that one bit                                              |
 
-An unhandled property type throws `DataPathError("Unsupported property: …")`, and an
-unresolvable path throws `DataPathError("Unknown property at path …")` carrying
-`api.lastResolveError`'s "did you mean" hint.
+A property class of your own gets its widget by the same table. Anything the table lacks throws
+`DataPathError("Unsupported property: …")`: a list, a string set, a quaternion, a matrix, a buffer or
+a class with none of these categories. An unresolvable path throws
+`DataPathError("Unknown property at path …")` carrying `api.lastResolveError`'s "did you mean" hint.
 
 Because the property carries the metadata, this is usually all a panel needs:
 
@@ -64,13 +65,13 @@ Because the property carries the metadata, this is usually all a panel needs:
 const panel = container.panel("Brush");
 panel.prop("scene.tool.brush.radius"); // float → slider, with the property's range/step
 panel.prop("scene.tool.brush.color"); // color4 → color button
-panel.prop("scene.tool.brush.mode"); // enum → dropdown, with the property's icons
+panel.prop("scene.tool.brush.mode"); // enum → dropdown
 panel.prop("scene.tool.brush.flags"); // flag → checkbox strip
 ```
 
 ### Property fields that steer `prop()`
 
-Fields of the `ToolProperty`'s categories change what gets built, so the choice lives with the
+Fields of the property's categories change what gets built, so the choice lives with the
 property definition rather than at each call site:
 
 - `access.readOnly`: a string renders as a label instead of a textbox, and any other type gets its
@@ -152,7 +153,7 @@ Four elements can come out of the call:
   slider its textbox.
 
 `slider()` decides, and the decision happens there rather than in `prop()`. Tracing
-`prop()` alone is misleading: its `INT`/`FLOAT` branch tests only
+`prop()` alone is misleading: its branch for numbers tests only
 `PackFlags.SIMPLE_NUMSLIDERS` to pick between `slider` and `simpleslider`, and both calls
 converge on `slider()`, which re-resolves the path and folds the property's
 `numeric.ui.sliderStyle` into `packflag` there. From that merged
@@ -266,7 +267,7 @@ name, tooltip and value type:
   no path is given; with a path the bound `EnumProperty` supplies them.
 - `colorbutton(path, packflag?, mass_set_path?)` — a button opening a color picker.
 - `colorPicker(path, args?)` — the picker itself, inline.
-- `curve1d(path, packflag?, mass_set_path?)` — curve editor for a `CURVE` property.
+- `curve1d(path, packflag?, mass_set_path?)` — curve editor for a `Curve1DProperty`.
 - `vecpopup(path, packflag?, mass_set_path?)` — a button opening a vector editor.
 - `treeview()`, `panel()`, `row()`, `col()`, `strip()`, `table()`, `tabs()` — layout
   containers; they carry `dataPrefix`, `massSetPrefix` and `inherit_packflag` down to

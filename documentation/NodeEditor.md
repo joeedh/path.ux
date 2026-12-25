@@ -145,7 +145,7 @@ interface NodeDef {
 
 ### Node properties
 
-- `props` holds `ToolProperty` templates.
+- `props` holds [tool properties](toolprop.md) as templates.
 - Each key must equal the property's `apiname` (the constructor throws otherwise), and
   every instance gets its own copy.
 - Property changes flag the node dirty automatically.
@@ -158,7 +158,7 @@ interface NodeDef {
 - `Node.composePropName(type, name)` / `Node.decomposePropName(nodePropName)` convert
   between the parts and the address; a socket's own `sock.nodePropName` getter already
   returns its address (`` `${dir}:${name}` ``).
-- `nodePropTarget(node, nodePropName)` resolves an address to its `ToolProperty`.
+- `nodePropTarget(node, nodePropName)` resolves an address to its property.
 - `nodePropSocket` resolves it to a socket (`undefined` for a plain node-prop address).
 - `nodePropKeys(node)` lists every address the node exposes: its own prop keys, plus every
   input and output whose default is editable (`sock.defaultIsEditable` — `useDefaultValue`
@@ -269,8 +269,9 @@ inputs: {
   - The base implementation calls `container.prop(datapath)`, which picks the standard
     path.ux widget for the bound property type — a slider for a number, a checkbox for a
     boolean, a dropdown for an enum, and so on.
-  - A socket class carrying a custom `ToolProperty` type overrides `createUI` to build its
-    own widget against the same datapath.
+  - `prop()` has no widget for some property classes, such as an app's class with a category of its
+    own. A socket class that carries one overrides `createUI` to build a widget against the same
+    datapath.
 
 ## The graph
 

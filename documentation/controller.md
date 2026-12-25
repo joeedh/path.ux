@@ -33,8 +33,9 @@ The core types live in `scripts/path-controller/controller/controller.ts`, re-ex
   string paths against a context object.
 - **`DataStruct`** — the type description for one wrapped class: a collection of `DataPath`
   members.
-- **`DataPath`** — one property: its member name, API name, `ToolProperty` (type, range,
-  units, enum items, icons), and getter/setter behavior.
+- **`DataPath`** — one member: its name in the model, its API name, the
+  [tool property](toolprop.md) that describes it (type, range, units, enum items, icons), and
+  getter/setter behavior.
 
 ## Object Wrapping Example
 
@@ -81,13 +82,18 @@ The core types live in `scripts/path-controller/controller/controller.ts`, re-ex
 `DataStruct` exposes a builder method per property type. Each takes
 `(path, apiname, uiname?, description?)` and returns a `DataPath` you can chain modifiers on:
 
-- Scalars: `string`, `int`, `float`, `bool`
+- Scalars: `string`, `textblock` (a multi-line string), `report` (a string that is only shown), `int`,
+  `float`, `bool`
 - Vectors: `vec2`, `vec3`, `vec4`, `color3`, `color4`
+- Curves: `curve1d`
 - Choice: `enum`, `flags` (both take an `enumdef` object)
   - An `enumdef` can be a numeric TypeScript `enum`. The reverse entries it compiles to (`"0": "A"`)
     are left out, by `stripEnumReverseMapping`, which the `Enum` category applies to what it is given.
 - Nested: `struct` (a fixed sub-struct), `dynamicStruct` (sub-struct resolved at runtime),
   `list` / `arrayList` (collections)
+- Any other property: `fromToolProp(path, prop, apiname?)`, which takes a property that you made,
+  of a class of your own or of one with no method here. Without the last argument, the member's API name is the
+  property's `apiname`, or `path` when it has none.
 
 See `api_define.ts` in the app for worked examples.
 
@@ -117,8 +123,8 @@ st.float("radius", "radius", "Radius", "Brush radius")
 computes the display name at read time instead of fixing it at definition time.
 `.icon(id)` and `.icon2(id)` set a property's primary and secondary icon. For enum and flag
 properties, `.uiNames({KEY: "Label"})`, `.descriptions({KEY: "tooltip"})`,
-`.icons({KEY: id})` and `.icons2({KEY: id})` supply per-value metadata — this is what makes
-an enum render as a labeled dropdown or an icon strip.
+`.icons({KEY: id})` and `.icons2({KEY: id})` say how each item is shown. An enum is a
+dropdown of its items unless `.data.enum.ui.useIcons` is set, which makes it a strip of icon buttons.
 
 **Numeric range and slider feel.** `.range(min, max)` is the hard clamp on the value.
 `.uiRange(min, max)` is the span a slider's bar maps across, falling back to `.range` when
@@ -149,7 +155,7 @@ just the value, for a property whose edit has effects the value alone does not c
 
 **Custom get/set.** `.customGet(fn)`, `.customSet(fn)` and `.customGetSet(get, set)`
 replace how the value is read and written, for a property that is computed rather than
-stored. Inside these callbacks `this` is an internal `ToolProperty` carrying `this.dataref`
+stored. Inside these callbacks `this` is the path's property, with `this.dataref`
 (the owning object), `this.ctx` (the context) and `this.datapath`, so the getter can reach
 the model without a closure over it.
 
@@ -175,15 +181,15 @@ container.slider("scene.tool.brush.radius");
 container.check("settings.snap.enabled");
 ```
 
-`container.prop(path)` goes further: it reads the `ToolProperty` at the end of the path and
-builds whichever widget that property's type calls for, with its UI name, range, step, enum
-items and icons already applied. What each `Container` method does with a bound path — the
-`prop()` type table, the three slider styles, path prefixes, mass set, and undo — is in
-[container.md](container.md).
+`container.prop(path)` goes further: it reads the property at the end of the path and
+builds whichever widget that property calls for, with its UI name, range, step, enum
+items and icons already applied. [container.md](container.md) says what each `Container`
+method does with a bound path. It covers the widgets that `prop()` builds, the three slider styles,
+path prefixes, mass set and undo.
 
 `DataAPI.resolvePath(ctx, path)` is the low-level resolver behind these calls; on failure it
 records a message (including "did you mean" hints) on `api.lastResolveError`. In this app the
-set of valid paths is catalogued — see `generated/API_PATHS.md` and run `pnpm run gen:paths`
+set of valid paths is catalogued — see `generated/paint/API_PATHS.md` and run `pnpm run gen:paths`
 after changing any `defineAPI`.
 
 ## Looking Up Structs by Name

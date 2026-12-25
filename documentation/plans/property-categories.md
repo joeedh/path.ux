@@ -705,7 +705,14 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
   - A variable that can hold either of two kinds of path has none of the category methods, because
     TypeScript asks for both types at once.
   - The sections of the docs that named the setters are rewritten here.
-- [ ] Stage 7: docs
+- [x] Stage 7: docs
+  - `toolprop.md` is rewritten: making a property, the classes and their categories, `access`, and a
+    property class and a category of an app's own. The other files needed corrections, and
+    `NodeEditor.md` did too.
+  - The TypeScript examples in `toolprop.md`, in `toolsystem.md` § Tool Properties and in the ToolOp
+    section of `CLAUDE.md` were typechecked and run once. No test keeps them.
+  - The `CLAUDE.md` example of a tool that extends another did not compile, and now does.
+    `Tool1.tooldef()` needs the return type `ToolDef`.
 - [ ] Stage 8: record closed; `visualnovel` acceptance
 
 ## Pressure test

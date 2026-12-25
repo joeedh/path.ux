@@ -453,7 +453,7 @@ leaving the old callback in place and `@deprecated`.
 
 - [Containers and property binding](documentation/container.md) — how `Container.prop`
   and the other build methods (`slider`, `check`, `listenum`, `colorbutton`, …) turn a
-  `ToolProperty`-typed datapath into a widget: which widget each property type gets, the
+  datapath into a widget: which widget each property category gets, the
   category fields and `PackFlags` that steer the choice, the three slider styles, path
   prefixes, virtualized panels (`PanelContents.virtualize` / `rebuild`), mass set,
   and undo.
@@ -534,30 +534,38 @@ ToolOp has a strongly typed property system. Properties are created
 at runtime in the tooldef static method, and their types are declared in parameters
 that are passed up the inheritance chain to ToolOp.
 
+A property takes its value and then an object of options, which are the fields of its categories
+(`prop.access`, `prop.numeric`, `prop.units`, …). `prop.has(Numeric)` tests for a category. There are
+no setters; assign the field, as `prop.numeric.range = [0, 1]`. See
+[documentation/toolprop.md](documentation/toolprop.md).
+
 For example:
 
 ```ts
-class Tool extends ToolOp<{
-  input1: FloatProperty,
-  input2: IntProperty
-}, {
-  output1: StringProperty,
-  output2: BoolProperty
-}> {
+class Tool extends ToolOp<
+  {
+    input1: FloatProperty;
+    input2: IntProperty;
+  },
+  {
+    output1: StringProperty;
+    output2: BoolProperty;
+  }
+> {
   static tooldef() {
     return {
-      toolpath: 'tool',
+      toolpath: "tool",
       // inputs must match input list in generic parameters
       inputs: {
-        input1: new FloatProperty(2.0)
-        input2: new IntProperty(1)
+        input1: new FloatProperty(2.0, { range: [0, 10], step: 0.1 }),
+        input2: new IntProperty(1, { uiname: "Count", saveLastValue: false }),
       },
       // outputs must match output list in generic parameters
       outputs: {
         output1: new StringProperty("out1"),
         output2: new BoolProperty(false),
-      }
-    }
+      },
+    };
   }
 }
 ```
@@ -565,59 +573,63 @@ class Tool extends ToolOp<{
 To handle inheritance, do this:
 
 ```ts
-
 class Tool1<Inputs extends PropertySlots, Outputs extends PropertySlots> extends ToolOp<
-Inputs & {
-  input1: FloatProperty,
-  input2: IntProperty
-},
-Outputs & {
-  output1: StringProperty,
-  output2: BoolProperty
-}> {
-  static tooldef() {
+  Inputs & {
+    input1: FloatProperty;
+    input2: IntProperty;
+  },
+  Outputs & {
+    output1: StringProperty;
+    output2: BoolProperty;
+  }
+> {
+  // the return type lets a subclass return other slots
+  static tooldef(): ToolDef {
     return {
-      toolpath: 'tool1',
+      toolpath: "tool1",
       // inputs must match input list in generic parameters
       inputs: {
-        input1: new FloatProperty(2.0)
-        input2: new IntProperty(1)
+        input1: new FloatProperty(2.0, { range: [0, 10], step: 0.1 }),
+        input2: new IntProperty(1, { uiname: "Count", saveLastValue: false }),
       },
       // outputs must match output list in generic parameters
       outputs: {
         output1: new StringProperty("out1"),
         output2: new BoolProperty(false),
-      }
-    }
+      },
+    };
   }
 }
 
-// tool2 will have access to both it's parent class's properties and it's own
-class Tool2 extends Tool1<{
-  input3: FloatProperty,
-  input4: IntProperty
-}, {
-  output3: StringProperty,
-  output4: BoolProperty
-}> {
-  exec(ctx){
-    const {input1, input2, input3, input4} = this.getInputs()
+// Tool2 has its parent class's properties as well as its own
+class Tool2 extends Tool1<
+  {
+    input3: FloatProperty;
+    input4: IntProperty;
+  },
+  {
+    output3: StringProperty;
+    output4: BoolProperty;
+  }
+> {
+  exec() {
+    const { input1, input2, input3, input4 } = this.getInputs();
   }
 
   static tooldef() {
     return {
-      toolpath: 'tool2',
+      toolpath: "tool2",
       // inputs must match input list in generic parameters
       inputs: {
-        input3: new FloatProperty(2.0)
-        input4: new IntProperty(1)
+        input3: new FloatProperty(2.0),
+        input4: new IntProperty(1),
       },
       // outputs must match output list in generic parameters
       outputs: {
         output3: new StringProperty("out1"),
         output4: new BoolProperty(false),
-      }
-    }
+      },
+    };
   }
 }
 ```

@@ -36,8 +36,10 @@ class SomeTool extends ToolOp {
   static tooldef() {return {
     uiname   : "Tool",
     toolpath     : "module.tool"
-    inputs   : ToolOp.inherit({
-    }), //use ToolOp.inherit to flag inheritance
+    inputs   : {
+      //a parent class's inputs are added to these
+      radius : new FloatProperty(25, {range : [1, 500]})
+    },
     outputs  : {}
   }}
 
@@ -325,9 +327,52 @@ what properties the tool has, it's name, it's path in the data path system, etc.
 
 ## Tool Properties
 
-Tools have input and output slots. See toolprop.js. There are integer properties, float properties,
-various linear algebra properties (vectors, matrices), enumerations, bitflags, and in addition client code
-may provide it's own property classes.
+A tool's inputs and outputs are [tool properties](toolprop.md), which its `tooldef()` makes. The type
+parameters of `ToolOp` repeat their names and classes, so that `getInputs()` and `inputs` are typed:
+
+```ts
+import { FloatProperty, StringProperty, ToolOp, Vec3Property } from "path.ux";
+
+class AddLightOp extends ToolOp<
+  { co: Vec3Property; power: FloatProperty },
+  { name: StringProperty }
+> {
+  static tooldef() {
+    return {
+      uiname  : "Add Light",
+      toolpath: "light.add",
+      inputs: {
+        co   : new Vec3Property([0, 0, 0]).private(),
+        power: new FloatProperty(10, { range: [0, 1000], base: "none", display: "none" }),
+      },
+      outputs: {
+        name: new StringProperty(),
+      },
+    };
+  }
+
+  exec() {
+    const { co, power } = this.getInputs();
+    this.outputs.name.setValue(`light of ${power} at ${co}`);
+  }
+}
+```
+
+- The example leaves out `undoPre` and `undo`, which a tool on the undo stack needs. See [Undo](#undo).
+- A tool gets the inputs and outputs of the classes it extends, and one of its own with the same name
+  replaces the parent's. `ToolOp.inherit` is no longer needed for that.
+- The key of a slot is the property's `apiname`, and the name that a tool path's arguments use, as in
+  `light.add(power=20)`.
+- `getInputs()` returns the values, and `this.inputs.power` is the property itself.
+
+These fields of a property's [`access`](toolprop.md#access) matter to an input:
+
+- `saveLastValue` is on by default, so the input starts at the value the tool last ran with. Clear it
+  with `.ignoreLastValue()` or the option `saveLastValue: false` for an input whose old value means
+  nothing the next time.
+- `noDefault` has the tool ignore a remembered value when it starts.
+- `private` leaves the input out of the settings of the last tool, out of `ctx.toolDefaults` and out of
+  a macro's inputs. `readOnly` leaves it out of the first two.
 
 ## History authorization
 
