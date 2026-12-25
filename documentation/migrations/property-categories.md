@@ -2,7 +2,7 @@
 {
   "name"    : "property-categories",
   "plan"    : "documentation/plans/property-categories.md",
-  "status"  : "open",
+  "status"  : "closed",
   "surfaces": ["api", "modules", "behaviour", "dom"],
   "searches": [
     "\\.decimalPlaces\\s*=",
@@ -19,13 +19,13 @@
     "PropFlags\\.",
     "PropSubTypes",
     "PROP_TYPE_ID",
-    "ToolProperty\\.register\\(",
+    "\\bToolProperty\\b",
     "getClass\\(",
     "setPropTypes\\(",
     "\\.subtype\\b",
     "\\.flag\\s*(=|&|\\|)",
     "super\\(\\s*PropTypes",
-    "Property\\(\\s*$",
+    "new [A-Za-z0-9_.]*Property\\(\\s*$",
     "new (Int|Float|Vec[234]|Quat|String|Bool|Enum|Flag|List|StringSet|FloatArray|ArrayBuffer|Mat4|Report|Curve1D)Property\\(",
     "\\.set(Range|Step|RelativeStep|UIName|Description|Unit|BaseUnit|DisplayUnit|Flag|Icon2?|UIRange|DecimalPlaces|Radix|SliderDisplayExp|ExpRate|SlideSpeed|ReadOnly|Realtime|Optional|Multiline|RichText|IdleTimeout|IsColor)\\(",
     "Property\\(.*\\)\\.(noUnits|uniformSlider)\\(",
@@ -44,8 +44,6 @@
     "DataPathToolProperty",
     "isVecProperty",
     "ToolPropertyTypes",
-    "interface ToolProperty<",
-    "extends ToolProperty\\b",
     "declare module .*toolprop",
     "SliderDefaults",
     "isNumProperty",
@@ -61,16 +59,122 @@
 # Property categories
 
 What a property is moves out of flag bits, type ids and loose fields into _categories_: small
-objects the property owns, such as `prop.access`. This record is open. It describes the changes that
-have landed so far, and most of its searches are for changes still to come.
+objects the property owns, such as `prop.access`. An app is affected if it makes properties, reads their
+fields, or defines a property class of its own. The app's typecheck finds most of the places to change.
+[Semantic changes](#semantic-changes) lists the ones it cannot find.
+
+The searches are in the `json` block at the top of this file, and `migration.mjs manifest` prints them.
+Most of what the ones for `.flag`, `.step =` and `prop.values` find is unrelated code.
 
 ## Barrel delta
 
-Filled in when the record closes.
+```text
+Values added:
+  Access
+  Bitfield
+  Buffer
+  Category
+  Curve
+  Elements
+  Enum
+  Integer
+  Numeric
+  Quaternion
+  StringSet
+  Text
+  ToolPropertyBase
+  UnitSpec
+  Vector
+  isBuiltin
+  pathAccess
+
+Types added:
+  Access
+  Bitfield
+  Buffer
+  Category
+  CategoryClass
+  Curve
+  Elements
+  Enum
+  EnumDefinition
+  FieldsOf
+  Integer
+  Numeric
+  OptionsOf
+  PropertyOptions
+  Quaternion
+  StringSet
+  StringSetDefinition
+  Text
+  ToolPropertyBase
+  UnitSpec
+  Vector
+
+Values removed:
+  EnumPropertyBase
+  FloatConstrinats
+  IntegerConstraints
+  NumProperty
+  NumberConstraints
+  NumberConstraintsBase
+  PropClasses
+  PropFlags
+  PropSubTypes
+  PropTypes
+  SliderDefaults
+  StringPropertyBase
+  ToolProperty
+  VecPropertyBase
+  _NumberPropertyBase
+  customPropertyTypes
+  defaultDecimalPlaces
+  defaultRadix
+  isNumProperty
+  isVecProperty
+  setPropTypes
+  toolprop_abstract
+
+Types removed:
+  DataPathToolProperty
+  EnumPropertyBase
+  FloatConstraint
+  IntegerConstraint
+  NumProperty
+  NumPropertyTypes
+  NumberConstraint
+  NumberConstraintBase
+  PropTypes
+  StringPropertyBase
+  StringPropertyTypes
+  ToolPropertyTypes
+  VecPropertyBase
+  VecPropertyTypes
+  _NumberPropertyBase
+```
+
+- The new classes named after a kind of property, from `Access` to `Vector`, are the categories. They
+  are passed to `prop.has`. `Category` is their base class, for a category of an app's own.
+- `ToolPropertyBase` is the old class `ToolProperty`. `ToolProperty` keeps its type meaning only.
+- `isBuiltin(prop)` says whether a property is of one of path.ux's own classes.
+- `pathAccess(rdef)` says whether a resolved path is read-only and whether a write to it can be undone.
+- `PropertyOptions` and `OptionsOf` type a constructor's options, and `EnumDefinition` and
+  `StringSetDefinition` type the items in them. `FieldsOf` and `CategoryClass` are for code that
+  is generic over categories.
+- What replaces each removed name is under [What changed](#what-changed) and
+  [Mechanical rewrites](#mechanical-rewrites).
+- `Text` is also the name of a DOM class. A file that uses both has to rename one in its import.
 
 ## Module delta
 
-Filled in when the record closes.
+```text
+Deleted:
+  scripts/path-controller/toolsys/allprops.ts
+  scripts/path-controller/toolsys/toolprop_abstract.ts
+```
+
+- Import the property classes from `toolsys/toolprop.ts` or the barrel in place of `allprops.ts`.
+- Nothing replaces the interfaces of `toolprop_abstract.ts`. Use `ToolPropertyBase`.
 
 ## What changed
 
@@ -353,8 +457,11 @@ takes from its property every field that was not assigned on the widget, and the
   | `setReadOnly()`                                      | `readOnly: true, saveLastValue: false`      |
   | `setOptional()`, `setRealtime(false)`                | `optional: true`, `realtime: false`         |
   | `setIdleTimeout(ms)`                                 | `idleTimeout: ms`                           |
-  | `setFlag(bits)`                                      | `flag: bits`, for an app's own bits         |
+  | `setFlag(bits)`                                      | `flag: bits, saveLastValue: false`          |
 
+- `setFlag(bits)` replaced every bit, so it also turned off `saveLastValue`, which is on by default. The
+  option `flag` leaves it on. `setFlag(bits, true)` kept the other bits, so for that call the option
+  `flag: bits` is enough. A bit of path.ux's own becomes its option, such as `undo: false` for `NO_UNDO`.
 - `uniformSlider()`, `setMultiline(true)` and `setRichText("markdown")` have no option. Assign
   `prop.numeric.ui.uniformSlider = true`, `prop.text.ui.multiline = true`, or
   `prop.text.ui.richText = true` and `prop.text.richTextFormat = "markdown"`.
@@ -440,8 +547,14 @@ takes from its property every field that was not assigned on the widget, and the
   category. List `Numeric` or `UnitSpec` in `static categories` and read the field there.
 - `toolprop.NumProperty` and `toolprop._NumberPropertyBase` are no longer registered structs. No file
   holds an instance of either, but a table that maps old struct names to them needs a new target.
-- The second argument of a constructor is no longer the items or the `apiname`. In JavaScript, or with a
-  value typed `any`, `new EnumProperty(0, Mode)` runs and gives an enum with no items.
+- The second argument of a constructor is no longer the items or the `apiname`. `new EnumProperty(0, Mode)`
+  runs and gives an enum with no items, so its menu is empty and nothing is reported. The typecheck
+  misses this in JavaScript, where `Mode` is typed `any`, and where it has an index signature, as a
+  `Record<string, string>` does. Look at every `new EnumProperty(` and `new FlagProperty(`.
+- An app that hands the property classes to plugins passes this change on to them. In a plugin written for the
+  old classes, a setter throws, and a name, a flag or enum items given by position are ignored without
+  an error. A plugin that gives only a value is unaffected. Decide whether the app's plugin api needs a
+  new version.
 - A read of a field that moved, such as `prop.values`, gives `undefined` where the property is typed
   `any` or by a structural type of your own. Nothing is reported, so use the searches.
 - A copy of an enum or a flag property has names, descriptions and icons of its own. The copy used to

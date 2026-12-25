@@ -201,3 +201,6 @@ paint's app bundle in dist/paint/. Exclude app bundles from the package.
 node editor, asset gallery, rich text with forms and markdown, theme editor, dock panels, xmlpage and
 JSX pages, event graph, log editor and workspace editor. Do not copy `example/`'s code (owner,
 2026-12-21).
+[ ]: `migration.mjs plan` prints only how many times each file of an app matches. Print the line numbers and
+the search that matched, so that an app's updater does not have to search again. It also prints "None
+described" under New names when a record describes them.

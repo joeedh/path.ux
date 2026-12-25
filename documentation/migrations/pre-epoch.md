@@ -270,7 +270,8 @@ The browser cancels a pointer when, for example, a touch turns into a scroll. A 
 counts as a cancel too. Some modals used to keep running after a cancel. A cancelled touch used to count
 as a release, so the drag was committed.
 
-- A cancel now ends the modal it started. The modal's `on_pointercancel`, `on_touchcancel` or `on_cancel`
+- A cancel now ends the modal that its pointer started. A modal that was pushed without a pointer id is
+  ended by the cancel of any pointer. The modal's `on_pointercancel`, `on_touchcancel` or `on_cancel`
   is called. A handler set with none of them is popped, and nothing else happens.
 - `on_touchcancel` is not called for a lost capture. Define `on_cancel` as well to handle one.
 - If the app has to clean up after a cancel, for example to remove an overlay, add `on_cancel` to the
@@ -455,7 +456,8 @@ These apply to an app that uses `simple.AppState` or its file tools.
 - `loadFile` works out whether the data is binary or JSON, and ignores `useJSON`.
 - `loadFile` no longer throws when it cannot read the saved screen layout. It logs a warning and keeps the
   current screen, so an app that falls back to a default layout in a `catch` has to check another way, for
-  example whether `appstate.screen` changed.
+  example whether `appstate.screen` changed. Look also for code that destroys the old screen when
+  `loadFile` returns. After a layout that could not be read, that is the screen still in use.
 - `on_fileload` is called on every editor in the screen, including the hidden ones. Its argument says
   whether the editor is the visible one in its area.
 - If `saveFilesInJSON` differs between the start arguments and the app state, files are saved as JSON and a
@@ -482,7 +484,10 @@ copy of an app together.
   worked out from the descriptions.
 - A file from `simple.saveFile` no longer has the layout in `screen`. It is an encoded string in
   `desktopScreen`, or in `mobileScreen` when saved on a phone or tablet. Code that looks through a saved
-  file for the areas of its layout finds none, and has to look at the loaded screen instead.
+  file for the areas of its layout finds none. Such code has to parse the string, which is empty or the
+  JSON of an object. In a file saved as JSON, the object's `data.screen.sareas` holds the areas, as
+  `screen.sareas` did. In a binary file, `data` is base64 and cannot be searched. Looking at the loaded
+  screen is not enough to find an editor that the app no longer has, because another editor has taken its place.
 - The screen in an old file is loaded as the desktop one. An older path.ux that loads the screen of a new
   file removes the current one and then throws.
 - The yes/no settings of the ease, bounce, elastic and random curves are stored as 1 or 0.

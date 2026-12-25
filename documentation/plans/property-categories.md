@@ -713,7 +713,20 @@ has<K extends C[number]>(c: K): this is ToolPropertyBase<ValueOf<K>, string> & W
     section of `CLAUDE.md` were typechecked and run once. No test keeps them.
   - The `CLAUDE.md` example of a tool that extends another did not compile, and now does.
     `Tool1.tooldef()` needs the return type `ToolDef`.
-- [ ] Stage 8: record closed; `visualnovel` acceptance
+- [x] Stage 8: record closed; `visualnovel` acceptance
+  - The long-menu fix is on `master`.
+  - An agent with no knowledge of this plan updated `visualnovel` from the output of `migration plan`.
+    Its typecheck, tests, lint and build pass. Its changes are not committed there yet.
+  - Nine graph files from its sample projects load, and the old and the new code write the same bytes
+    for each. A saved library group loads too.
+  - The app was run on a copy of a sample project. A layout in the old format, a saved layout applied
+    again, a layout with an unknown editor, one that cannot be read, a cancelled pick and the dropdown
+    of a form all work.
+  - What the record failed to say is now in it. `new EnumProperty(value, items)` compiles where the
+    items are a `Record<string, string>`, `setFlag` also cleared `saveLastValue`, and an app's plugins
+    are affected. A search for the plain name `ToolProperty` was missing.
+  - `pre-epoch.md` is corrected in three places: the format of a saved layout, code that destroys the old
+    screen after `loadFile`, and a modal pushed without a pointer.
 
 ## Pressure test
 

@@ -4,7 +4,7 @@ Five plans, in the order they land. Tasks 1, 2 and 5 are written and pressure-te
 tasks 3 and 4 are named by task 2 and not yet written. Each plan records its own stage
 status; this file records only whether the plan is written and whether it has landed.
 
-Status: task 1 has landed. Tasks 2 and 5 are written; tasks 3 and 4 are to be written. Tasks 1 and 2 were brought up to date with `fb9c959a` on 2026-12-23, and task 5 was reworked against
+Status: tasks 1 and 2 have landed. Task 5 is written; tasks 3 and 4 are to be written. Tasks 1 and 2 were brought up to date with `fb9c959a` on 2026-12-23, and task 5 was reworked against
 `b18da7de` the same day.
 
 <!-- toc -->
@@ -51,7 +51,7 @@ Plan: [`migration-records.md`](migration-records.md). Landed 2026-12-23.
 
 ## Task 2 — property categories
 
-Plan: [`property-categories.md`](property-categories.md). Written, pressure-tested.
+Plan: [`property-categories.md`](property-categories.md). Landed 2026-12-24.
 
 - `ToolPropertyBase<VALUE, TYPE extends string, C>` plus categories (`Access`, `Numeric`,
   `Integer`, `Vector`, `Quaternion`, `UnitSpec`, `Text`, `Enum`, `Bitfield`, `Elements`,
