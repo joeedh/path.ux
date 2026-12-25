@@ -64,7 +64,7 @@ describe("a withdrawn gesture and the flag", () => {
     await run("layer.add(type='RASTER')");
     const op = StrokeOp.fromBrush(ctx, 40, 40);
     await state.toolstack.execTool(ctx, op);
-    op.modalEnd(true);
+    state.toolstack.gestureOf(op)!.end(true);
     await state.toolstack.idle();
     expect(state.toolstack.length).toBe(1);
     expect(unsaved()).toBe(true);
@@ -79,7 +79,7 @@ describe("a withdrawn gesture and the flag", () => {
     const op = StrokeOp.fromBrush(ctx, 40, 40);
     await state.toolstack.execTool(ctx, op);
     await run(`layer.set_active(id=${bottom})`);
-    op.modalEnd(true);
+    state.toolstack.gestureOf(op)!.end(true);
     await state.toolstack.idle();
     expect(state.toolstack.length).toBe(1);
     expect(unsaved()).toBe(true);

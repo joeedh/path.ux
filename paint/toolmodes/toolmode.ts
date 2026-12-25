@@ -1,4 +1,11 @@
-import { HotKey, KeyMap, type Container, type ContextLike, type ToolOp } from "path.ux";
+import {
+  HotKey,
+  KeyMap,
+  type AnyToolHandler,
+  type Container,
+  type ContextLike,
+  type ToolOp,
+} from "path.ux";
 
 import type { GesturePress, GestureTable } from "../core/gestures";
 
@@ -31,6 +38,9 @@ export type PressStart = Pick<GesturePress, "run" | "facts" | "cause">;
 /** An op a press starts, which takes the press's row once it has passed its checks. */
 export type GestureOp = ToolOp & { press: GesturePress | undefined };
 
+/** A handler a press starts with its op, which takes the press's row as a `GestureOp` does. */
+export type GestureHandler = AnyToolHandler & { press: GesturePress | undefined };
+
 /** What a mode may use of the canvas editor it acts in. */
 export interface ModeEditor extends StrokeHost, ShapeGestureHost {
   readonly ctx: unknown;
@@ -43,6 +53,7 @@ export interface ModeEditor extends StrokeHost, ShapeGestureHost {
   runTool(op: ToolOp, e?: PointerEvent): void;
   /** Runs the op a press started, and reports the press's row or its refused row. */
   runGesture(op: GestureOp, e: PointerEvent, press: GesturePress): void;
+  runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler: GestureHandler): void;
   /** Reads a theme value of the canvas's style class. */
   getDefault(key: string): unknown;
 }

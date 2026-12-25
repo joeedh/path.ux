@@ -16,7 +16,7 @@ import { textOnEnter, typedOnEnter } from "../editors/typed_number";
 import { ToolPaths } from "../core/toolpaths";
 import { BrushTypes } from "../model/brush";
 import { ToolModes } from "../model/toolsettings";
-import { STROKE_ROWS, STROKING, StrokeOp, strokeRequires } from "../ops/stroke";
+import { STROKE_ROWS, STROKING, StrokeHandler, StrokeOp, strokeRequires } from "../ops/stroke";
 import { paintCtx } from "../ops/op_base";
 import { PAN_ROWS } from "../ops/view_ops";
 import { UNDO_STACK, terms } from "../ops/written";
@@ -117,8 +117,10 @@ export class PaintMode extends ToolMode {
 
     const ctx = editor.ctx as ContextLike;
     const op = StrokeOp.fromBrush(ctx, target.x, target.y);
-    op.host = editor;
-    editor.runGesture(op, e, { ...press, row: "stroke.press", refused: "stroke.refused" });
+    const handler = new StrokeHandler();
+    handler.host = editor;
+    const row = { ...press, row: "stroke.press", refused: "stroke.refused" };
+    editor.runGesture(op, e, row, handler);
     return true;
   }
 

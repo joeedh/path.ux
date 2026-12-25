@@ -301,11 +301,11 @@ the op before the page hears it:
 - A claimed pointer's moves go to `on_extrapointermove`, and its release or cancel to
   `on_extrapointerup`, with the event's own type.
 
-`ToolStack.handOver(ctx, from, next, pointers)` swaps one modal op for another without letting
-go of the pointers. `from` ends as cancelled, so its undo runs, and `next` starts once that
-undo is done, holding `pointers[0]` as its own and the rest as already claimed. If a finger
-lifts in the gap, nothing starts and both pointers are released. It answers whether `next` is
-running.
+`ToolStack.handOver(ctx, from, next, handler, pointers)` swaps one gesture for another without
+letting go of the pointers. `from` ends as cancelled, so its undo runs, and `next` starts in
+`handler` once that undo is done, with `pointers[0]` as its own and the rest as already claimed.
+If a finger lifts in the gap, nothing starts and both pointers are released. It answers whether
+`handler` is running.
 
 `PinchViewOp` (`panzoom.pinch`, in `scripts/widgets/ui_pinch.ts`) is the reference: a host
 with `getView` and `setView` is panned by the two pointers' centroid and zoomed by their

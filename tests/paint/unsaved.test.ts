@@ -57,13 +57,14 @@ describe("doc.unsaved", () => {
     expect(unsaved()).toBe(true);
   });
 
-  test("a modal stroke sets it as it starts, though it never runs exec", async () => {
+  test("a stroke's gesture sets it as it starts", async () => {
     const { state, ctx, unsaved } = app();
     const op = StrokeOp.fromBrush(ctx, 40, 40);
     await state.toolstack.execTool(ctx, op);
-    expect(op.modalRunning).toBe(true);
+    const stroke = state.toolstack.gestureOf(op)!;
+    expect(stroke.running).toBe(true);
     expect(unsaved()).toBe(true);
-    op.modalEnd(false);
+    stroke.end();
     await state.toolstack.idle();
     expect(unsaved()).toBe(true);
   });
@@ -72,7 +73,7 @@ describe("doc.unsaved", () => {
     const { state, ctx, unsaved } = app();
     const op = StrokeOp.fromBrush(ctx, 40, 40);
     await state.toolstack.execTool(ctx, op);
-    op.modalEnd(true);
+    state.toolstack.gestureOf(op)!.end(true);
     await state.toolstack.idle();
     expect(state.toolstack.length).toBe(0);
     expect(unsaved()).toBe(false);

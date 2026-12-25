@@ -29,8 +29,7 @@ const ids = (s: Setup) => s.tools.brushes.map((b) => b.id);
 async function stroke(s: Setup) {
   const op = StrokeOp.fromBrush(s.ctx, 10, 10);
   op.inputs.points.setValue([10, 10, 60, 40]);
-  op.is_modal = false;
-  await s.stack.execTool(s.ctx, op);
+  await s.stack.execTool(s.ctx, op, undefined, { modal: false });
 }
 
 describe("brush.add and brush.delete on the undo stack (F20)", () => {

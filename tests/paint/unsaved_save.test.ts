@@ -134,7 +134,7 @@ describe("a save clears doc.unsaved", () => {
     await state.toolstack.execTool(ctx, op);
     expect(state.toolstack.modal_running).toBe(true);
     const saving = saveAppFile(state, true, platform.api());
-    op.modalEnd(false);
+    state.toolstack.gestureOf(op)!.end();
     await state.toolstack.idle();
     await saving;
     expect(unsaved()).toBe(true);

@@ -16,7 +16,7 @@ import {
 import type { Screen } from "../../scripts/screen/FrameManager";
 import { PanelManager, type IPanelHost, type PanelDef } from "../../scripts/screen/dock_panels";
 import type { IContextBase } from "../../scripts/core/context_base";
-import { PanZoomPanOp, type PanZoomContainer } from "../../scripts/widgets/ui_panzoom";
+import { PanZoomPanHandler, type PanZoomContainer } from "../../scripts/widgets/ui_panzoom";
 
 // A screen drag, a dock drag or a pan that the browser cancels leaves the layout or the view as
 // the press found it
@@ -173,13 +173,13 @@ describe("the pan-zoom container", () => {
       document.body.appendChild(pz);
       pz.setTransform(1, [10, 20]);
 
-      const op = new PanZoomPanOp(pz, pointer("pointerdown", 0));
-      op.modalStart({ screen: document.body } as never);
+      const pan = new PanZoomPanHandler(pz, pointer("pointerdown", 0));
+      pan.start({ screen: document.body } as never);
       window.dispatchEvent(pointer("pointermove", 30, 40));
       expect([pz.transform.pan[0], pz.transform.pan[1]]).toEqual([40, 60]);
 
       end();
-      expect(op.modalRunning).toBe(false);
+      expect(pan.running).toBe(false);
       expect([pz.transform.pan[0], pz.transform.pan[1]]).toEqual([10, 20]);
     }
   });

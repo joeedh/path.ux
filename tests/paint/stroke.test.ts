@@ -4,7 +4,7 @@ import { ToolOp, ToolRefusedError, type ContextLike } from "path.ux";
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState, UNDO_MEMORY_LIMIT } from "../../paint/core/appstate";
 import { RasterLayer } from "../../paint/model/layer";
-import { StrokeOp } from "../../paint/ops/stroke";
+import { StrokeHandler, StrokeOp } from "../../paint/ops/stroke";
 import { drawDab } from "../../paint/brush/draw";
 import { sampleFalloff } from "../../paint/brush/falloff";
 import { StepRadiusOp, steppedRadius } from "../../paint/ops/brush_ops";
@@ -30,12 +30,23 @@ function samePixels(a: Uint8ClampedArray, b: Uint8ClampedArray) {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-/** A stroke from the active brush that runs at once from `points`. */
+/** A stroke from the active brush over `points`, to run at once. */
 function strokeFrom(ctx: ContextLike, points: number[]) {
   const op = StrokeOp.fromBrush(ctx, points[0], points[1]);
   op.inputs.points.setValue(points);
-  op.is_modal = false;
   return op;
+}
+
+const AT_ONCE = { modal: false };
+
+/** Starts a stroke's gesture at (x, y), as a press of pointer 1 on a canvas would. */
+async function startStroke(s: ReturnType<typeof setup>, x: number, y: number) {
+  const op = StrokeOp.fromBrush(s.ctx, x, y);
+  const handler = new StrokeHandler();
+  handler.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
+  await s.toolstack.execTool(s.ctx, op, undefined, { handler });
+  handler.ownPointer = { id: 1, type: "mouse" };
+  return { op, handler };
 }
 
 describe("paint.stroke", () => {
@@ -57,7 +68,12 @@ describe("paint.stroke", () => {
     const { ctx, layer, toolstack } = setup();
     const before = layer.pixels.slice();
 
-    await toolstack.execTool(ctx, strokeFrom(ctx, [100, 100, 300, 120, 500, 400]));
+    await toolstack.execTool(
+      ctx,
+      strokeFrom(ctx, [100, 100, 300, 120, 500, 400]),
+      undefined,
+      AT_ONCE
+    );
     const after = layer.pixels.slice();
     expect(samePixels(after, before)).toBe(false);
     expect(toolstack.calcMemSize()).toBeGreaterThan(0);
@@ -81,11 +97,10 @@ describe("paint.stroke", () => {
   });
 
   test("a click without movement leaves one dab", async () => {
-    const { ctx, layer, toolstack } = setup();
-    const op = StrokeOp.fromBrush(ctx, 50, 60);
-
-    await toolstack.execTool(ctx, op);
-    op.modalEnd(false);
+    const s = setup();
+    const { layer, toolstack } = s;
+    const { op, handler } = await startStroke(s, 50, 60);
+    handler.end();
     await toolstack.idle();
 
     // one dab drawn by hand with the same settings gives the same bytes; two would not
@@ -101,59 +116,55 @@ describe("paint.stroke", () => {
   });
 
   test("a stroke ignores another pointer, and ends on its own pointer's release", async () => {
-    const { ctx, layer, toolstack } = setup();
-    const op = StrokeOp.fromBrush(ctx, 40, 40);
-    op.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
-
-    await toolstack.execTool(ctx, op);
-    op._pointerId = 1;
+    const s = setup();
+    const { layer, toolstack } = s;
+    const { handler } = await startStroke(s, 40, 40);
     const afterPress = layer.pixels.slice();
 
     const other = { pointerId: 2, clientX: 600, clientY: 600 };
-    op.on_pointermove(new PointerEvent("pointermove", other));
-    op.on_pointerup(new PointerEvent("pointerup", other));
-    expect(op.modalRunning).toBe(true);
+    handler.on_pointermove(new PointerEvent("pointermove", other));
+    handler.on_pointerup(new PointerEvent("pointerup", other));
+    expect(handler.running).toBe(true);
     expect(samePixels(layer.pixels, afterPress)).toBe(true);
 
-    op.on_pointerup(new PointerEvent("pointerup", { pointerId: 1 }));
+    handler.on_pointerup(new PointerEvent("pointerup", { pointerId: 1 }));
     await toolstack.idle();
-    expect(op.modalRunning).toBe(false);
-    expect(op.host).toBeUndefined();
+    expect(handler.running).toBe(false);
+    expect(handler.host).toBeUndefined();
     expect(toolstack.length).toBe(1);
   });
 
   test("a pointer cancel restores the pixels and clears the host", async () => {
-    const { ctx, layer, toolstack } = setup();
+    const s = setup();
+    const { layer, toolstack } = s;
     const before = layer.pixels.slice();
-    const op = StrokeOp.fromBrush(ctx, 40, 40);
-    op.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
-
-    await toolstack.execTool(ctx, op);
-    op._pointerId = 1;
-    op.on_pointermove(new PointerEvent("pointermove", { pointerId: 1, clientX: 200, clientY: 40 }));
+    const { handler } = await startStroke(s, 40, 40);
+    handler.on_pointermove(
+      new PointerEvent("pointermove", { pointerId: 1, clientX: 200, clientY: 40 })
+    );
     expect(samePixels(layer.pixels, before)).toBe(false);
 
-    op.on_pointercancel(new PointerEvent("pointercancel", { pointerId: 1 }));
+    handler.on_pointercancel(new PointerEvent("pointercancel", { pointerId: 1 }));
     await toolstack.idle();
 
     expect(samePixels(layer.pixels, before)).toBe(true);
-    expect(op.host).toBeUndefined();
+    expect(handler.host).toBeUndefined();
     expect(toolstack.cur).toBe(-1);
   });
 
-  test("a cancelled modal stroke leaves the pixels and the redo entries as they were", async () => {
-    const { ctx, layer, toolstack } = setup();
+  test("a cancelled stroke leaves the pixels and the redo entries as they were", async () => {
+    const s = setup();
+    const { ctx, layer, toolstack } = s;
 
     const first = strokeFrom(ctx, [10, 10, 200, 10]);
-    await toolstack.execTool(ctx, first);
+    await toolstack.execTool(ctx, first, undefined, AT_ONCE);
     await toolstack.undo();
     const before = layer.pixels.slice();
 
-    const op = StrokeOp.fromBrush(ctx, 300, 300);
-    await toolstack.execTool(ctx, op);
+    const { handler } = await startStroke(s, 300, 300);
     expect(samePixels(layer.pixels, before)).toBe(false);
 
-    op.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
+    handler.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
     await toolstack.idle();
 
     expect(samePixels(layer.pixels, before)).toBe(true);
@@ -162,15 +173,35 @@ describe("paint.stroke", () => {
   });
 
   test("Space and Enter do not end a stroke", async () => {
-    const { ctx, toolstack } = setup();
-    const op = StrokeOp.fromBrush(ctx, 30, 30);
+    const { handler } = await startStroke(setup(), 30, 30);
+    handler.on_keydown(new KeyboardEvent("keydown", { key: " " }));
+    handler.on_keydown(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(handler.running).toBe(true);
 
-    await toolstack.execTool(ctx, op);
-    op.on_keydown(new KeyboardEvent("keydown", { key: " " }));
-    op.on_keydown(new KeyboardEvent("keydown", { key: "Enter" }));
-    expect(op.modalRunning).toBe(true);
+    handler.end();
+  });
 
-    op.modalEnd(false);
+  test("a stroke drawn by a gesture matches one run at once from the same points", async () => {
+    const drawn = setup();
+    const { op, handler } = await startStroke(drawn, 40, 40);
+    for (const [clientX, clientY] of [
+      [90, 60],
+      [200, 40],
+      [220, 300],
+    ]) {
+      handler.on_pointermove(new PointerEvent("pointermove", { pointerId: 1, clientX, clientY }));
+    }
+    handler.end();
+    await drawn.toolstack.idle();
+
+    const atOnce = setup();
+    const same = strokeFrom(atOnce.ctx, Array.from(op.inputs.points.getValue() as number[]));
+    await atOnce.toolstack.execTool(atOnce.ctx, same, undefined, AT_ONCE);
+    expect(samePixels(drawn.layer.pixels, atOnce.layer.pixels)).toBe(true);
+
+    await drawn.toolstack.undo();
+    await drawn.toolstack.redo();
+    expect(samePixels(drawn.layer.pixels, atOnce.layer.pixels)).toBe(true);
   });
 
   test("is refused on a hidden or locked layer, each with its own reason", () => {
@@ -197,7 +228,10 @@ describe("paint.stroke", () => {
     const { ctx, layer } = setup();
     layer.locked = true;
 
-    expect(() => strokeFrom(ctx, [1, 1]).modalStart(ctx)).toThrow(ToolRefusedError);
+    const handler = new StrokeHandler();
+    handler.op = strokeFrom(ctx, [1, 1]);
+    expect(() => handler.start(ctx)).toThrow(ToolRefusedError);
+    expect(handler.running).toBe(false);
   });
 });
 
@@ -206,7 +240,7 @@ describe("a blur stroke", () => {
   async function drawnLine() {
     const setupResult = setup();
     const { ctx, state, toolstack } = setupResult;
-    await toolstack.execTool(ctx, strokeFrom(ctx, [100, 200, 500, 200]));
+    await toolstack.execTool(ctx, strokeFrom(ctx, [100, 200, 500, 200]), undefined, AT_ONCE);
 
     const blur = state.tools.brushes.find((b) => b.type === BrushTypes.BLUR)!;
     blur.radius = 20;
@@ -221,7 +255,7 @@ describe("a blur stroke", () => {
 
     const op = strokeFrom(ctx, [300, 150, 300, 250]);
     expect(op.inputs.brushType.getValue()).toBe(BrushTypes.BLUR);
-    await toolstack.execTool(ctx, op);
+    await toolstack.execTool(ctx, op, undefined, AT_ONCE);
     const blurred = layer.pixels.slice();
     expect(samePixels(blurred, drawn)).toBe(false);
 
@@ -232,20 +266,18 @@ describe("a blur stroke", () => {
     expect(samePixels(layer.pixels, blurred)).toBe(true);
   });
 
-  test("a cancelled modal blur stroke restores the pixels", async () => {
-    const { ctx, layer, toolstack } = await drawnLine();
+  test("a cancelled blur stroke restores the pixels", async () => {
+    const s = await drawnLine();
+    const { layer, toolstack } = s;
     const drawn = layer.pixels.slice();
 
-    const op = StrokeOp.fromBrush(ctx, 300, 150);
-    op.host = { eventToDoc: (e: PointerEvent) => [e.clientX, e.clientY] };
-    await toolstack.execTool(ctx, op);
-    op._pointerId = 1;
-    op.on_pointermove(
+    const { handler } = await startStroke(s, 300, 150);
+    handler.on_pointermove(
       new PointerEvent("pointermove", { pointerId: 1, clientX: 300, clientY: 250 })
     );
     expect(samePixels(layer.pixels, drawn)).toBe(false);
 
-    op.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
+    handler.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
     await toolstack.idle();
 
     expect(samePixels(layer.pixels, drawn)).toBe(true);

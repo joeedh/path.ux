@@ -1,4 +1,10 @@
-import { getDataPathToolOp, ToolStack, UndoFlags, type ContextLike } from "path.ux";
+import {
+  getDataPathToolOp,
+  ToolStack,
+  UndoFlags,
+  type AnyToolHandler,
+  type ContextLike,
+} from "path.ux";
 
 import {
   DocOp,
@@ -86,9 +92,9 @@ const marking = new WeakSet<object>();
 type Method = (...args: unknown[]) => unknown;
 
 /**
- * Makes `op` mark the document edited each time it may change it: as it runs or starts its modal
- * gesture, which edits from its event handlers and never runs `exec`, and as it folds, undoes or
- * redoes. A refused attempt reaches none of these. Any tool counts but those in `NOT_EDITS` and
+ * Makes `op` mark the document edited each time it may change it: as it runs or starts its
+ * gesture, and as it folds, undoes or redoes. A gesture with a handler is marked once, by
+ * `PaintToolStack.onGestureStart`, however often it applies. A refused attempt reaches none of these. Any tool counts but those in `NOT_EDITS` and
  * the view commands, since the selection and the active layer that `NO_UNDO` tools change are
  * saved too (F23). The view is saved, but it is not work the flag protects.
  *
@@ -114,6 +120,9 @@ function markEdits(op: StepOf, stack: PaintToolStack) {
     const method = methods[name];
     if (typeof method === "function") {
       methods[name] = (...args: unknown[]) => {
+        if (name === "exec" && stack.gestureOf(op)) {
+          return method.apply(op, args);
+        }
         const edited = stack.edited?.get();
         stack.markEdit();
         if (name === "modalStart" && edited !== undefined) {
@@ -132,7 +141,7 @@ function markEdits(op: StepOf, stack: PaintToolStack) {
   };
   if (typeof undo === "function") {
     methods.undo = async (...args: unknown[]) => {
-      if (!withdrawn) {
+      if (!withdrawn && !stack.gestureOf(op)?.cancelled) {
         stack.markEdit();
       }
       await undo.apply(op, args);
@@ -253,6 +262,30 @@ export class PaintToolStack extends ToolStack {
   markEdit() {
     this.marks++;
     this.edited?.set(true);
+  }
+
+  // the flag each marked gesture found, and the count after its own mark
+  private _found = new Map<AnyToolHandler, { edited: boolean; marks: number }>();
+
+  override onGestureStart(op: StepOf, handler: AnyToolHandler) {
+    if (!marking.has(op)) {
+      return;
+    }
+    const edited = this.edited?.get();
+    this.markEdit();
+    if (edited !== undefined) {
+      this._found.set(handler, { edited, marks: this.marks });
+    }
+  }
+
+  /** Puts back the flag a gesture found when it left nothing, unless another mark was counted. */
+  override onGestureEnd(op: StepOf, handler: AnyToolHandler, cancelled: boolean) {
+    const found = this._found.get(handler);
+    this._found.delete(handler);
+    const dropped = !(op.undoflag & UndoFlags.NO_UNDO) && !this.includes(op);
+    if ((cancelled || dropped) && found?.marks === this.marks) {
+      this.edited?.set(found.edited);
+    }
   }
 
   private teach(op: StepOf) {

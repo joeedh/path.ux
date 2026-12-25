@@ -132,8 +132,7 @@ try {
     op.inputs.radius.setValue(30);
     op.inputs.strength.setValue(1);
     op.inputs.points.setValue([100, 100, 500, 400, 900, 200]);
-    op.is_modal = false;
-    await C.toolstack.execTool(C, op);
+    await C.toolstack.execTool(C, op, undefined, { modal: false });
   });
   await run("brush.add(type='BLUR')");
 

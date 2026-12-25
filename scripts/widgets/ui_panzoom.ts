@@ -3,7 +3,8 @@ import type { UIBaseDefinition } from "../core/ui_base";
 import { Container } from "../core/ui";
 import { IContextBase } from "../core/context_base";
 import { t } from "../core/theme_schema";
-import { ToolOp, UndoFlags } from "../path-controller/toolsys/toolop";
+import { ToolOp, ToolRefusedError, UndoFlags } from "../path-controller/toolsys/toolop";
+import { ToolHandler, type GestureStart } from "../path-controller/toolsys/toolhandler";
 import type { ContextLike } from "../path-controller/controller/controller_abstract";
 import { Vector2 } from "../path-controller/util/vectormath";
 import { PinchViewOp, type HandedPointer, type PinchHost } from "./ui_pinch";
@@ -81,7 +82,7 @@ const PAN_MENU_SLOP_PX = 3;
 /**
  * A container whose single content child pans and zooms under a CSS matrix.
  * Wheel zooms about the cursor; middle-drag, right-drag, or space plus
- * left-drag pans, by spawning a modal {@link PanZoomPanOp} on
+ * left-drag pans, by starting {@link PanZoomPanOp} on
  * ctx.toolstack. A right-drag that moved swallows the contextmenu event its
  * release fires, so descendants' context menus open only on a stationary
  * right-click. Children go into {@link content}; every transform change
@@ -163,7 +164,8 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
         e.stopPropagation();
         this._suppressMenu = false;
         const ctx = this.ctx as ContextLike;
-        ctx.toolstack.execTool(ctx, new PanZoomPanOp(this, e), e);
+        const handler = new PanZoomPanHandler(this, e);
+        ctx.toolstack.execTool(ctx, new PanZoomPanOp(), e, { handler });
       }
     });
 
@@ -319,17 +321,31 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
 UIBase.internalRegister(PanZoomContainer);
 
 /**
- * The modal pan gesture: moves translate the container's transform, release
- * ends it, and Escape or a cancelled pointer puts the view back. Navigation is
- * not document state, so the op carries UndoFlags.NO_UNDO and commits nothing.
- * A right-drag that moved past PAN_MENU_SLOP_PX asks the container to swallow
- * the contextmenu event its release fires.
+ * Pans a {@link PanZoomContainer}, in the gesture {@link PanZoomPanHandler}. Navigation is not
+ * document state, so the op carries UndoFlags.NO_UNDO and commits nothing.
  */
-export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolOp<
-  {},
-  {},
-  ContextLike
-> {
+export class PanZoomPanOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Pan",
+      description: "Drag to pan the view",
+      toolpath   : "panzoom.pan",
+      modal      : PanZoomPanHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
+
+/**
+ * The gesture of {@link PanZoomPanOp}: moves translate the container's transform, release ends it,
+ * and Escape or a cancelled pointer puts the view back. A right-drag that moved past
+ * PAN_MENU_SLOP_PX asks the container to swallow the contextmenu event its release fires.
+ */
+export class PanZoomPanHandler<
+  CTX extends IContextBase = IContextBase,
+> extends ToolHandler<PanZoomPanOp> {
   private _pz: PanZoomContainer<CTX> | undefined;
   private _button = 0;
   private _moved = false;
@@ -355,16 +371,11 @@ export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolO
     }
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Pan",
-      description: "Drag to pan the view",
-      toolpath   : "panzoom.pan",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
+  override start(ctx: ContextLike, how?: GestureStart) {
+    if (this._pz === undefined) {
+      throw new ToolRefusedError("A pan starts from a press on a view", this.op);
+    }
+    super.start(ctx, how);
   }
 
   on_pointermove(e: PointerEvent) {
@@ -406,7 +417,7 @@ export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolO
   /** Puts the view back where the gesture found it, then ends it. */
   private _cancel() {
     this._pz?.setTransform(this._startScale, this._startPan);
-    this.modalEnd(true);
+    this.end(true);
   }
 
   private _finish() {
@@ -415,12 +426,12 @@ export class PanZoomPanOp<CTX extends IContextBase = IContextBase> extends ToolO
     if (pz !== undefined && this._button === 2 && this._moved) {
       pz.suppressNextMenu();
     }
-    this.modalEnd(false);
+    this.end(false);
   }
 
-  override modalEnd(was_cancelled?: boolean) {
+  override end(cancelled?: boolean) {
     this._pz = undefined;
-    super.modalEnd(was_cancelled);
+    super.end(cancelled);
   }
 }
 ToolOp.register(PanZoomPanOp as unknown as Parameters<typeof ToolOp.register>[0]);

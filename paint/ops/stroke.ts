@@ -3,9 +3,11 @@ import {
   FloatArrayProperty,
   FloatProperty,
   IntProperty,
+  ToolHandler,
   Vec4Property,
   type CanRunResult,
   type ContextLike,
+  type GestureStart,
 } from "path.ux";
 
 import type { PathPreds } from "path.ux/uxadapter";
@@ -30,7 +32,7 @@ import { TileStore } from "../brush/tiles";
 import { checkAgain, DocOp, paintCtx } from "./op_base";
 import { claimSecondTouch, OwnPointer, type PinchSource } from "./pinch";
 
-/** What the stroke needs from the editor it was started in, while it is modal. */
+/** What a stroke's gesture needs from the editor it was started in. */
 export interface StrokeHost extends PinchSource {
   /** The point under a pointer event, in document pixels. */
   eventToDoc(e: PointerEvent): [number, number];
@@ -104,30 +106,23 @@ type StrokeInputs = {
 };
 
 /**
- * A brush stroke on one raster layer. Started by a press it is modal and follows the pointer;
- * a test may instead set `is_modal = false`, fill `points` and run the whole stroke at once.
- * It undoes and redoes from 64-pixel tiles, so a redo never runs the brush again.
+ * A brush stroke on one raster layer, through `points`. A press starts it in the gesture
+ * {@link StrokeHandler}, which adds points as the pointer moves; `{ modal: false }` runs the whole
+ * stroke at once. It undoes and redoes from 64-pixel tiles, so a redo never runs the brush again.
  */
 export class StrokeOp extends DocOp<StrokeInputs> {
-  /** The editor the stroke was started in. Held only while it is modal. */
-  host: StrokeHost | undefined;
-  /** The press that started the op, set by the canvas, and the run it began once started. */
-  press: GesturePress | undefined;
-  gesture: GestureRun | undefined;
-
   private _tiles: TileStore | undefined;
   private _spacer: DabSpacer | undefined;
   private _falloff: Float32Array | undefined;
   // index into points of the first pair not yet placed
   private _placed = 0;
-  private readonly _own = new OwnPointer();
 
   static tooldef() {
     return {
       uiname     : "Brush Stroke",
       toolpath   : "paint.stroke",
       description: "Paint with the active brush",
-      is_modal   : true,
+      modal      : StrokeHandler,
       inputs: {
         layer    : new IntProperty(-1).ignoreLastValue(),
         points   : new FloatArrayProperty().ignoreLastValue(),
@@ -178,79 +173,32 @@ export class StrokeOp extends DocOp<StrokeInputs> {
   exec(ctx: ContextLike) {
     this._begin(ctx);
     this._placePoints(ctx);
-    this._finish(ctx);
+    this._complete(ctx);
   }
 
-  modalStart(ctx: ContextLike) {
-    this._begin(ctx);
-    this._own.follow(this.press?.cause as PointerEvent | undefined);
-    this.gesture = startGesture(this.press);
-    const promise = super.modalStart(ctx);
-
-    // the press itself leaves a dab, so a click without movement paints
-    this._placePoints(ctx);
-    return promise;
-  }
-
-  on_pointermove(e: PointerEvent) {
-    const host = this.host;
-    const ctx = this.modal_ctx;
-    if (!host || !ctx || !this._ownPointer(e)) {
-      return;
+  /** Places only the points added since the last time, over the dabs already there. */
+  reexec(ctx: ContextLike) {
+    if (!this._spacer) {
+      this._begin(ctx);
     }
-
-    this._own.follow(e);
-    this.gesture?.take("stroke.move", noFacts, e);
-    const events = e.getCoalescedEvents?.() ?? [];
-    for (const ev of events.length > 0 ? events : [e]) {
-      const [x, y] = host.eventToDoc(ev);
-      this.inputs.points.push(x);
-      this.inputs.points.push(y);
-    }
-
     this._placePoints(ctx);
   }
 
-  on_pointerup(e: PointerEvent) {
-    if (this._ownPointer(e)) {
-      this.gesture?.take("stroke.release", noFacts, e);
-      this.modalEnd(false);
+  finish(ctx: ContextLike, cancelled: boolean) {
+    if (!cancelled) {
+      this._complete(ctx);
     }
   }
 
-  on_pointercancel(e: PointerEvent) {
-    if (this._ownPointer(e)) {
-      this.gesture?.take("stroke.cancel", noFacts, e);
-      this.modalEnd(true);
+  /** Throws a refusal when the stroke's layer cannot be painted on. */
+  checkLayer(ctx: ContextLike) {
+    const doc = paintCtx(ctx).doc;
+    const layer = doc.getLayer(this.inputs.layer.getValue());
+    // checked again here, since a hotkey or a script can reach exec past a disabled control
+    const reason = layer === doc.active ? strokeRefusal(doc) : "The stroke's layer is gone.";
+    if (reason) {
+      checkAgain(this, { reason });
     }
-  }
-
-  /** A second touch withdraws the stroke, with nothing painted, and pinches the view. */
-  on_extrapointerdown(e: PointerEvent) {
-    return claimSecondTouch(this, this._own, e, this.host, () =>
-      this.gesture?.take("stroke.cancel", noFacts, e)
-    );
-  }
-
-  on_keydown(e: KeyboardEvent) {
-    // every other key is ignored; the library's default would end the stroke on Space
-    if (e.key === "Escape") {
-      this.gesture?.take("stroke.escape", noFacts, e);
-      this.modalEnd(true);
-    } else {
-      this.gesture?.hold(keyEvent(e), noFacts, e);
-    }
-  }
-
-  modalEnd(wasCancelled?: boolean) {
-    this.gesture = this.press = undefined;
-    const ctx = this.modal_ctx;
-    if (!wasCancelled && ctx) {
-      this._finish(ctx);
-    }
-
-    this.host = undefined;
-    super.modalEnd(wasCancelled);
   }
 
   undoDoc(ctx: ContextLike) {
@@ -261,10 +209,6 @@ export class StrokeOp extends DocOp<StrokeInputs> {
     this._was_redo = true;
     this.restoreBegun(ctx);
     this._restore(ctx, (tiles, buf) => tiles.restoreAfter(buf));
-  }
-
-  private _ownPointer(e: PointerEvent) {
-    return this._pointerId === undefined || e.pointerId === this._pointerId;
   }
 
   private _target(ctx: ContextLike): { layer: RasterLayer; buf: PixelBuffer } | undefined {
@@ -278,15 +222,9 @@ export class StrokeOp extends DocOp<StrokeInputs> {
   }
 
   private _begin(ctx: ContextLike) {
+    this.checkLayer(ctx);
+
     const doc = paintCtx(ctx).doc;
-    const layer = doc.getLayer(this.inputs.layer.getValue());
-
-    // checked again here, since a hotkey or a script can reach exec past a disabled control
-    const reason = layer === doc.active ? strokeRefusal(doc) : "The stroke's layer is gone.";
-    if (reason) {
-      checkAgain(this, { reason });
-    }
-
     const { radius, spacing } = this.getInputs();
     this._falloff = sampleFalloff(this.inputs.falloff.getValue());
     this._spacer = new DabSpacer(dabStep(radius, spacing));
@@ -329,7 +267,7 @@ export class StrokeOp extends DocOp<StrokeInputs> {
     }
   }
 
-  private _finish(ctx: ContextLike) {
+  private _complete(ctx: ContextLike) {
     const target = this._target(ctx);
     if (target && this._tiles) {
       this._tiles.finish(target.buf);
@@ -355,5 +293,87 @@ export class StrokeOp extends DocOp<StrokeInputs> {
 
   private _notify(ctx: ContextLike) {
     ctx.api.notifyChange(`doc.layers[${this.inputs.layer.getValue()}].revision`);
+  }
+}
+
+/**
+ * The gesture of {@link StrokeOp}: the press leaves a dab, each move adds points, release ends the
+ * stroke, and Escape, a cancelled pointer or a second touch withdraws it.
+ */
+export class StrokeHandler extends ToolHandler<StrokeOp> {
+  /** The editor the stroke was started in. */
+  host: StrokeHost | undefined;
+  /** The press that started the gesture, set by the canvas, and the run it began once started. */
+  press: GesturePress | undefined;
+  gesture: GestureRun | undefined;
+
+  private readonly _own = new OwnPointer();
+
+  start(ctx: ContextLike, how?: GestureStart) {
+    this.op.checkLayer(ctx);
+    this._own.follow(this.press?.cause as PointerEvent | undefined);
+    this.gesture = startGesture(this.press);
+    super.start(ctx, how);
+
+    // the press itself leaves a dab, so a click without movement paints
+    this.apply();
+  }
+
+  on_pointermove(e: PointerEvent) {
+    const host = this.host;
+    if (!host || !this._isOwn(e)) {
+      return;
+    }
+
+    this._own.follow(e);
+    this.gesture?.take("stroke.move", noFacts, e);
+    const events = e.getCoalescedEvents?.() ?? [];
+    for (const ev of events.length > 0 ? events : [e]) {
+      const [x, y] = host.eventToDoc(ev);
+      this.inputs.points.push(x);
+      this.inputs.points.push(y);
+    }
+
+    this.apply();
+  }
+
+  on_pointerup(e: PointerEvent) {
+    if (this._isOwn(e)) {
+      this.gesture?.take("stroke.release", noFacts, e);
+      this.end();
+    }
+  }
+
+  on_pointercancel(e: PointerEvent) {
+    if (this._isOwn(e)) {
+      this.gesture?.take("stroke.cancel", noFacts, e);
+      this.end(true);
+    }
+  }
+
+  /** A second touch withdraws the stroke, with nothing painted, and pinches the view. */
+  on_extrapointerdown(e: PointerEvent) {
+    return claimSecondTouch(this, this._own, e, this.host, () =>
+      this.gesture?.take("stroke.cancel", noFacts, e)
+    );
+  }
+
+  on_keydown(e: KeyboardEvent) {
+    // every other key is ignored; the library's default would end the stroke on Space
+    if (e.key === "Escape") {
+      this.gesture?.take("stroke.escape", noFacts, e);
+      this.end(true);
+    } else {
+      this.gesture?.hold(keyEvent(e), noFacts, e);
+    }
+  }
+
+  end(cancelled?: boolean) {
+    this.gesture = this.press = this.host = undefined;
+    super.end(cancelled);
+  }
+
+  private _isOwn(e: PointerEvent) {
+    return this.ownPointer === undefined || e.pointerId === this.ownPointer.id;
   }
 }

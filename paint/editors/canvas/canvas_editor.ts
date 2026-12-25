@@ -32,6 +32,7 @@ import { ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
 import type { StrokeHost } from "../../ops/stroke";
 import {
   getToolMode,
+  type GestureHandler,
   type GestureOp,
   type PickTarget,
   type ToolMode,
@@ -362,10 +363,10 @@ paint.CanvasEditor {
   }
 
   /** Runs a tool started here, and shows the reason in the status line if it is refused. */
-  runTool(op: ToolOp, e?: PointerEvent, press?: GesturePress) {
+  runTool(op: ToolOp, e?: PointerEvent, press?: GesturePress, handler?: GestureHandler) {
     const ctx = this.ctx as unknown as ContextLike;
 
-    ctx.toolstack.execTool(ctx, op, e).catch((err: unknown) => {
+    ctx.toolstack.execTool(ctx, op, e, { handler }).catch((err: unknown) => {
       if (!reportIfRefused(err, ctx)) {
         console.error(err);
       } else if (press) {
@@ -374,10 +375,13 @@ paint.CanvasEditor {
     });
   }
 
-  runGesture(op: GestureOp, e: PointerEvent, press: GesturePress) {
-    op.press = press;
+  runGesture(op: GestureOp, e: PointerEvent, press: GesturePress): void;
+  runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler: GestureHandler): void;
+  runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler?: GestureHandler) {
+    // until stage 4 of the tool handlers plan an op with `is_modal` takes the press itself
+    (handler ?? (op as GestureOp)).press = press;
     this._run = press.run;
-    this.runTool(op, e, press);
+    this.runTool(op, e, press, handler);
   }
 
   onViewPointerDown(e: PointerEvent) {

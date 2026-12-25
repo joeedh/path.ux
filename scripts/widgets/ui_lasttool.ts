@@ -124,7 +124,7 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
         return;
       }
 
-      if (tool.modalRunning) {
+      if (tool.modalRunning || ctx.toolstack.gestureOf(tool)) {
         return;
       }
 

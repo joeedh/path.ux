@@ -39,7 +39,7 @@ export function commandFacts(table: ToolTable, id: string): CommandFacts {
     classPath,
     registered: true,
     name      : def.uiname ?? classPath,
-    modal     : def.is_modal === true,
+    modal     : def.is_modal === true || def.modal !== undefined,
     undoable  : ((def.undoflag ?? 0) & UndoFlags.NO_UNDO) === 0,
     hasCanRun : cls.canRun !== ToolOp.canRun,
     inputs    : Object.keys(def.inputs ?? {}).sort(),

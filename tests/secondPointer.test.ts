@@ -9,7 +9,7 @@ import { ToolOp } from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import type { HandedPointer } from "../scripts/path-controller/util/extra_pointers";
-import { PinchViewOp } from "../scripts/widgets/ui_pinch";
+import { PinchViewHandler, PinchViewOp } from "../scripts/widgets/ui_pinch";
 import "../scripts/pathux";
 
 // D2: in pointer mode only the modal's own pointer reaches its on_pointer* handlers. A second
@@ -159,7 +159,7 @@ class StrokeLikeOp extends ToolOp {
   undone = false;
   ended: "cancelled" | "committed" | undefined;
   handedTo: Promise<boolean> | undefined;
-  next = new PinchViewOp();
+  pinch = new PinchViewHandler();
 
   static tooldef() {
     return {
@@ -184,8 +184,8 @@ class StrokeLikeOp extends ToolOp {
       { pointerId: this._pointerId!, pointerType: "touch", x: 0, y: 0 },
       { pointerId: e.pointerId, pointerType: "touch", x: e.clientX, y: e.clientY },
     ];
-    this.next.pointers = pointers;
-    this.handedTo = this.modal_ctx!.toolstack.handOver(this.modal_ctx!, this, this.next, pointers);
+    const ctx = this.modal_ctx!;
+    this.handedTo = ctx.toolstack.handOver(ctx, this, new PinchViewOp(), this.pinch, pointers);
     return true;
   }
 
@@ -217,7 +217,7 @@ describe("ToolStack.handOver", () => {
   test("a second touch cancels the op, its undo runs, and the next op holds both pointers", async () => {
     const { elem, captured, ts, host } = setup();
     const op = new StrokeLikeOp();
-    op.next.host = host;
+    op.pinch.host = host;
     await ts.execTool(ctx, op, pointer("pointerdown", 1) as PointerEvent);
 
     elem.dispatchEvent(pointer("pointerdown", 2, 100, 0));
@@ -226,21 +226,21 @@ describe("ToolStack.handOver", () => {
     expect(op.ended).toBe("cancelled");
     expect(op.undone).toBe(true);
     expect(ts.length).toBe(0);
-    expect(op.next.modalRunning).toBe(true);
+    expect(op.pinch.running).toBe(true);
     expect([...captured].sort()).toEqual([1, 2]);
   });
 
   test("a finger lifted during the gap starts nothing and releases both pointers", async () => {
     const { elem, captured, ts, host, view } = setup();
     const op = new StrokeLikeOp();
-    op.next.host = host;
+    op.pinch.host = host;
     await ts.execTool(ctx, op, pointer("pointerdown", 1) as PointerEvent);
 
     elem.dispatchEvent(pointer("pointerdown", 2, 100, 0));
     window.dispatchEvent(pointer("pointerup", 2, 100, 0));
 
     expect(await op.handedTo).toBe(false);
-    expect(op.next.modalRunning).toBeFalsy();
+    expect(op.pinch.running).toBeFalsy();
     expect(modalstack).toHaveLength(0);
     expect(captured.size).toBe(0);
     expect(view).toEqual({ panX: 0, panY: 0, zoom: 1 });
@@ -251,11 +251,11 @@ describe("PinchViewOp", () => {
   async function pinch() {
     const env = setup();
     const op = new StrokeLikeOp();
-    op.next.host = env.host;
+    op.pinch.host = env.host;
     await env.ts.execTool(ctx, op, pointer("pointerdown", 1, 0, 0) as PointerEvent);
     env.elem.dispatchEvent(pointer("pointerdown", 2, 100, 0));
     await op.handedTo;
-    return { ...env, pinch: op.next };
+    return { ...env, pinch: op.pinch };
   }
 
   test("spreading the fingers zooms about their centroid", async () => {
@@ -270,12 +270,12 @@ describe("PinchViewOp", () => {
   });
 
   test("moving both fingers pans by the centroid, and a lift keeps the view", async () => {
-    const { elem, view, pinch: op } = await pinch();
+    const { elem, view, pinch: handler } = await pinch();
     elem.dispatchEvent(pointer("pointermove", 1, 10, 20));
     elem.dispatchEvent(pointer("pointermove", 2, 110, 20));
     elem.dispatchEvent(pointer("pointerup", 2, 110, 20));
 
-    expect(op.modalRunning).toBe(false);
+    expect(handler.running).toBe(false);
     expect(view).toEqual({ panX: 10, panY: 20, zoom: 1 });
   });
 

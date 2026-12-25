@@ -12,3 +12,8 @@ what they are for:
 ```
 
 ## Entries
+
+- `ToolHandler`, `ToolHandlerClass`, `AnyToolHandler`, `GestureStart`, `GestureResult` — receives the
+  events of a gesture, for the op that names it as `modal` in its `tooldef()` or on its own.
+- `TempGeometry` — adds lines and labels drawn over the screen to a `ToolHandler` class.
+- `PinchViewHandler`, `PanZoomPanHandler` — the gestures of `PinchViewOp` and `PanZoomPanOp`.

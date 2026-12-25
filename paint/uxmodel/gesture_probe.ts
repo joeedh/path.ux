@@ -5,7 +5,7 @@ import { addGestureListener, type GestureFacts, type GestureReport } from "../co
 import { guardHolds, IDLE, type GuardEnv, type GestureTable } from "../core/gestures";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
 import { BoxSelectOp } from "../ops/shape_gestures";
-import { StrokeOp } from "../ops/stroke";
+import { StrokeHandler } from "../ops/stroke";
 import { PAINT_GESTURES } from "../toolmodes/paint_mode";
 import { SHAPE_GESTURES } from "../toolmodes/shape_mode";
 import { CANVAS_GESTURES } from "./machines";
@@ -413,27 +413,27 @@ function plant(which: Plant) {
     table.rows.find((r) => r.name === name) as { to: string; from: string; when: unknown };
   if (which === "late") {
     // the probe's guards ask canRun synchronously, so the start is delayed rather than the answer
-    const started = StrokeOp.prototype.modalStart;
-    StrokeOp.prototype.modalStart = function (this: StrokeOp, ctx: ContextLike) {
+    const started = StrokeHandler.prototype.start;
+    StrokeHandler.prototype.start = function (this: StrokeHandler, ...args) {
       return new Promise<void>((resolve) => setTimeout(resolve, 150)).then(() =>
-        started.call(this, ctx)
+        started.apply(this, args)
       );
     };
   } else if (which === "keyed") {
-    const started = StrokeOp.prototype.modalStart;
-    StrokeOp.prototype.modalStart = function (this: StrokeOp, ctx: ContextLike) {
+    const started = StrokeHandler.prototype.start;
+    StrokeHandler.prototype.start = function (this: StrokeHandler, ...args) {
       return new Promise<void>((resolve) => {
         // raw-listener: the plant waits for the key, and takes nothing from it
         window.addEventListener("keydown", () => resolve(), { once: true });
-      }).then(() => started.call(this, ctx));
+      }).then(() => started.apply(this, args));
     };
   } else if (which === "held") {
-    const started = StrokeOp.prototype.modalStart;
-    StrokeOp.prototype.modalStart = function (this: StrokeOp, ctx: ContextLike) {
+    const started = StrokeHandler.prototype.start;
+    StrokeHandler.prototype.start = function (this: StrokeHandler, ...args) {
       return new Promise<void>((resolve) => {
         // raw-listener: the plant waits for the move, and takes nothing from it
         window.addEventListener("pointermove", () => setTimeout(resolve, 0), { once: true });
-      }).then(() => started.call(this, ctx));
+      }).then(() => started.apply(this, args));
     };
   } else if (which === "target") {
     row(PAINT_GESTURES, "stroke.release").to = "stroking";
@@ -453,8 +453,8 @@ function plant(which: Plant) {
       return { ...facts, "box.hits": !facts["box.hits"] };
     };
   } else if (which === "silent") {
-    const moved = StrokeOp.prototype.on_pointermove;
-    StrokeOp.prototype.on_pointermove = function (this: StrokeOp, e: PointerEvent) {
+    const moved = StrokeHandler.prototype.on_pointermove;
+    StrokeHandler.prototype.on_pointermove = function (this: StrokeHandler, e: PointerEvent) {
       const gesture = this.gesture;
       this.gesture = undefined;
       try {
@@ -464,8 +464,8 @@ function plant(which: Plant) {
       }
     };
   } else if (which === "keys") {
-    const pressed = StrokeOp.prototype.on_keydown;
-    StrokeOp.prototype.on_keydown = function (this: StrokeOp, e: KeyboardEvent) {
+    const pressed = StrokeHandler.prototype.on_keydown;
+    StrokeHandler.prototype.on_keydown = function (this: StrokeHandler, e: KeyboardEvent) {
       if (e.key === "Escape") {
         pressed.call(this, e);
       }

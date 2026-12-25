@@ -102,7 +102,6 @@ const cases: Record<string, UndoCase | UndoCase[]> = {
     op: (s) => {
       const op = StrokeOp.fromBrush(s.ctx, 100, 100);
       op.inputs.points.setValue([100, 100, 300, 140, 420, 300]);
-      op.is_modal = false;
       return op;
     },
   },
@@ -290,7 +289,8 @@ describe("undo for every op on the stack", () => {
     const toolstack = s.state.toolstack;
     const before = snapshot(s);
 
-    await toolstack.execTool(s.ctx, op);
+    // the ops with a gesture run at once from their inputs
+    await toolstack.execTool(s.ctx, op, undefined, { modal: false });
     const after = snapshot(s);
     expect(after).not.toEqual(before);
     expect(heldLive(op, s), "held after the run").toEqual([]);

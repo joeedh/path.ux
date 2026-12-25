@@ -124,6 +124,7 @@ export { pushBackEntry } from "./screen/back_stack";
 export { helpText, pickDescribed } from "./screen/tooltip_viewer";
 export type { HelpPickerWatcher } from "./screen/tooltip_viewer";
 export * from "./util/ScreenOverdraw";
+export * from "./util/temp_geometry";
 
 import cconst, { isMobileUI } from "./config/const";
 

@@ -508,7 +508,12 @@ class ToolHandler<
 - [x] First version pressure-tested; findings folded in below
 - [x] Reworked against `b18da7de` (2026-12-23)
 - [x] Rework pressure-tested; findings folded in below
-- [ ] Stage 1: the handler and its first users
+- [x] Stage 1: the handler and its first users (2026-12-25)
+  - `ToolExecPhase` gained `reexec` and `finish`, because the stack undoes the op after either
+    throws, which it does not do for the phase `exec`.
+  - The starting and ending steps are in `pc/toolsys/gesture.ts`, and the mixin is `TempGeometry` in
+    `scripts/util/temp_geometry.ts`.
+  - Until stage 4, `handOver` takes `undefined` as `handler` when `next` is an op with `is_modal`.
 - [ ] Stage 2: the remaining gestures
 - [ ] Stage 3: macros
 - [ ] Stage 4: `ToolOp` headless
