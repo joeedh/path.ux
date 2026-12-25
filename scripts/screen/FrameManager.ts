@@ -2631,13 +2631,13 @@ export class Screen<
 
   /** Starts the help picker. A `watcher` hears what it shows and when it ends. */
   hintPickerTool(watcher?: HelpPickerWatcher) {
-    new ToolTipViewer(this, watcher).start();
+    new ToolTipViewer(this, watcher).start(this.ctx);
   }
 
   removeAreaTool(border?: ScreenBorder) {
     const tool = new FrameManager_ops.RemoveAreaTool(this, border);
     //let tool = new FrameManager_ops.AreaDragTool(this, undefined, this.mpos);
-    tool.start();
+    tool.start(this.ctx);
   }
 
   moveAttachTool(
@@ -2647,13 +2647,15 @@ export class Screen<
     pointerId?: number
   ) {
     const tool = new FrameManager_ops.AreaMoveAttachTool(this, sarea, mpos);
-    tool.start(elem, pointerId);
+    const [x, y] = mpos;
+    const pointers = pointerId === undefined ? undefined : [{ pointerId, pointerType: "", x, y }];
+    tool.start(this.ctx, { elem, pointers });
   }
 
   splitTool() {
     const tool = new FrameManager_ops.SplitTool(this);
     //let tool = new FrameManager_ops.AreaDragTool(this, undefined, this.mpos);
-    tool.start();
+    tool.start(this.ctx);
   }
 
   areaDragTool(sarea = this.sareas.active) {
@@ -2665,7 +2667,7 @@ export class Screen<
     const mpos = this.mpos;
     const tool = new FrameManager_ops.AreaDragTool(this, this.sareas.active, mpos);
 
-    tool.start();
+    tool.start(this.ctx);
   }
 
   makeBorders() {

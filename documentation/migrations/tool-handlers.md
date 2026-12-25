@@ -28,6 +28,11 @@
     "start_modal|end_modal",
     "toolModalStart",
     "ToolBase\\b",
+    "AsyncGateOp",
+    "\\b(NodeMoveModal|BoxSelectModal|LinkDragModal)Op\\b",
+    "\\b(SliderRuler|SliderTrack|MarkingMenu|BSplineTransform|ImageResize|ImageMove)Op\\b",
+    "\\b(AreaResize|Split|RemoveArea|AreaDrag|AreaMoveAttach)Tool\\b",
+    "\\bToolTipViewer\\b",
     "handOver",
     "claimSecondTouch",
     "PinchViewOp",
@@ -114,6 +119,42 @@ its inputs. For an op with a handler, `{ modal: false }` replaces `op.is_modal =
 `new PinchViewOp()` with `new PinchViewHandler(host)`, and `new PanZoomPanOp(panzoom, event)` is
 `new PanZoomPanOp()` with `new PanZoomPanHandler(panzoom, event)`. `PinchViewOp.start` and
 `PinchViewOp.claimSecondTouch` are called as before.
+
+**The library's other gestures are handlers too.** The constructor arguments and the fields an app
+could set move from the op to a handler beside it. The op takes no arguments.
+
+| Before                                     | After                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| `new NodeMoveModalOp(frames, e, view)`     | `new NodeMoveModalOp()`, `new NodeMoveModalHandler(frames, e, view)` |
+| `new BoxSelectModalOp(view, e)`            | `new BoxSelectModalOp()`, `new BoxSelectModalHandler(view, e)`       |
+| `new LinkDragModalOp(view, e)`             | `new LinkDragModalOp()`, `new LinkDragModalHandler(view, e)`         |
+| `new SliderRulerOp(host, e)`               | `new SliderRulerOp()`, `new SliderRulerHandler(host, e)`             |
+| `new SliderTrackOp(host, e)`               | `new SliderTrackOp()`, `new SliderTrackHandler(host, e)`             |
+| `new MarkingMenuOp(menu, e, rules)`        | `new MarkingMenuOp()`, `new MarkingMenuHandler(menu, e, rules)`      |
+| `new ImageResizeOp(widget, e)`             | `new ImageResizeOp()`, `new ImageResizeHandler(widget, e)`           |
+| `new ImageMoveOp(widget, e)`               | `new ImageMoveOp()`, `new ImageMoveHandler(widget, e)`               |
+| `BSplineTransformOp.gestureStart, .commit` | the same fields of `BSplineTransformHandler`                         |
+
+Start one with `execTool(ctx, op, e, { handler })`. Without a handler of your own, those that need a
+press refuse to start. An app that only presses the library's widgets has nothing to change.
+
+**The screen's tools have no op.** `ToolBase` in `scripts/screen/FrameManager_ops.ts` is now
+`ScreenTool`, a `ToolHandler` with no op. It applies to an app that extends it or starts
+`AreaResizeTool`, `SplitTool`, `RemoveAreaTool`, `AreaDragTool`, `AreaMoveAttachTool` or
+`ToolTipViewer` itself. The methods of `Screen` that start them are called as before.
+
+- `tool.start(elem, pointerId)` is `tool.start(ctx, { elem, pointers })`, and `tool.start()` is
+  `tool.start(ctx)`. `toolModalStart` is gone; override `start`.
+- `tool.finish()` is `tool.end()`, and `tool.cancel()` is `tool.end(true)`.
+- A subclass puts its changes back in `restore()`, and does its work after the input is given back in
+  `finish(cancelled)`.
+- `_finished` and `modaldata` are gone. Read `tool.ended` and `tool.running`. `SplitTool.done` and
+  `RemoveAreaTool.done` were booleans; `done` is now a promise.
+- They have no `tooldef()`, so they have no toolpath such as `screen.area.split`. None was registered.
+
+**`AsyncGateOp` is `AsyncGateHandler`.** `new AsyncGateOp().init(delegate, label, message, cb)` followed
+by `modalStart(ctx)` is now `new AsyncGateHandler().run(ctx, delegate, label, message, cb)`, which
+answers with what `cb` returned.
 
 **`IToolStack` has a new member**, `gestureOf(op)`. A class that implements the interface without extending
 `ToolStack` adds it.

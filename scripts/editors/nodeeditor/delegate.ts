@@ -1,5 +1,6 @@
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
 import { ToolOp } from "../../path-controller/toolsys/toolop";
+import { ToolHandler } from "../../path-controller/toolsys/toolhandler";
 import { ToolMacro } from "../../path-controller/toolsys/toolmacro";
 import { Graph } from "../../graph/graph";
 import {
@@ -155,38 +156,13 @@ export const NOT_A_DEFINITION =
 /**
  * Locks pointer/keyboard input while an async undo step (delegate.undoStepBegin,
  * cb, delegate.undoStepEnd) is in flight, so a second gesture can't open a
- * competing checkpoint before the first one closes. The base modal promise
- * (`ToolOp.modalStart`) always resolves, never rejects, so this class captures
- * cb's own outcome and rethrows it once the lock releases.
+ * competing checkpoint before the first one closes. It has no op, and `run`
+ * starts it.
  */
-export class AsyncGateOp<CTX extends GraphContext = GraphContext> extends ToolOp<{}, {}, CTX, CTX> {
-  private stepDelegate!: NodeGraphDelegate;
-  private shortLabel = "";
-  private message = "";
-  private cb!: () => unknown;
-  private result: unknown;
-  private caughtError: unknown;
-  private failed = false;
-
-  static tooldef() {
-    return {
-      toolpath   : "pathux.graph.async_gate",
-      uiname     : "Async Undo Gate",
-      description: "Locks input while an async undo step runs.",
-      is_modal   : true,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  init(delegate: NodeGraphDelegate, shortLabel: string, message: string, cb: () => unknown): this {
-    this.stepDelegate = delegate;
-    this.shortLabel = shortLabel;
-    this.message = message;
-    this.cb = cb;
-    return this;
-  }
-
+export class AsyncGateHandler<CTX extends GraphContext = GraphContext> extends ToolHandler<
+  undefined,
+  CTX
+> {
   override on_keydown(_e: KeyboardEvent): void {
     // Escape must not release the lock while the async step is still pending
   }
@@ -195,37 +171,35 @@ export class AsyncGateOp<CTX extends GraphContext = GraphContext> extends ToolOp
     // nor may a cancelled pointer
   }
 
-  override modalStart(ctx: CTX): Promise<unknown> {
-    const gate = super.modalStart(ctx);
-    void this.run(ctx);
-    return gate.then(() => {
-      if (this.failed) {
-        throw this.caughtError;
+  /**
+   * Holds the input while `cb` runs as one undo step of `delegate`, and answers with what it
+   * returned. Rejects with the first error of the three calls, once the lock is released.
+   */
+  async run<T>(
+    ctx: CTX,
+    delegate: NodeGraphDelegate,
+    shortLabel: string,
+    message: string,
+    cb: () => T | Promise<T>
+  ): Promise<T> {
+    this.start(ctx);
+    try {
+      let result: T;
+      try {
+        await delegate.undoStepBegin(ctx, shortLabel, message);
+        result = await cb();
+      } catch (error) {
+        try {
+          await delegate.undoStepEnd(ctx);
+        } catch {
+          // the first error is the one reported
+        }
+        throw error;
       }
-      return this.result;
-    });
-  }
-
-  private async run(ctx: CTX): Promise<void> {
-    try {
-      await this.stepDelegate.undoStepBegin(ctx, this.shortLabel, this.message);
-      this.result = await this.cb();
-    } catch (err) {
-      this.fail(err);
-    }
-    try {
-      await this.stepDelegate.undoStepEnd(ctx);
-    } catch (err) {
-      this.fail(err);
-    }
-    this.modalEnd();
-  }
-
-  /** Keeps the first error, for modalStart to throw once the lock is released. */
-  private fail(err: unknown): void {
-    if (!this.failed) {
-      this.failed = true;
-      this.caughtError = err;
+      await delegate.undoStepEnd(ctx);
+      return result;
+    } finally {
+      this.end();
     }
   }
 }

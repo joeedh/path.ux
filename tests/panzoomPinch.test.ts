@@ -8,7 +8,7 @@ import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import { UIBase } from "../scripts/core/ui_base";
 import type { PanZoomContainer } from "../scripts/widgets/ui_panzoom";
-import { BoxSelectModalOp } from "../scripts/editors/nodeeditor/gesture_ops";
+import { BoxSelectModalHandler, BoxSelectModalOp } from "../scripts/editors/nodeeditor/gesture_ops";
 import type { NodeGraphView } from "../scripts/editors/nodeeditor/nodegraphview";
 import "../scripts/pathux";
 
@@ -85,14 +85,15 @@ describe("the node editor's gestures", () => {
   test("a second touch during a box select hands both fingers to the pinch", async () => {
     const { ctx, screen, pz } = setup();
     const view = { panzoom: pz } as unknown as NodeGraphView;
-    const op = new BoxSelectModalOp(view, touch("pointerdown", 1, 0));
-    await ctx.toolstack.execTool(ctx, op, touch("pointerdown", 1, 0));
-    expect(op.modalRunning).toBe(true);
+    const press = touch("pointerdown", 1, 0);
+    const handler = new BoxSelectModalHandler(view, press);
+    await ctx.toolstack.execTool(ctx, new BoxSelectModalOp(), press, { handler });
+    expect(handler.running).toBe(true);
 
     screen.dispatchEvent(touch("pointerdown", 2, 100));
     await settle();
     await settle();
-    expect(op.modalRunning).toBe(false);
+    expect(handler.running).toBe(false);
     expect(ctx.toolstack.modal_running).toBe(true);
 
     screen.dispatchEvent(touch("pointermove", 2, 200));

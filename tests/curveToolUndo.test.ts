@@ -7,7 +7,7 @@ import { _setModalAreaClass } from "../scripts/path-controller/util/simple_event
 import { Curve1D } from "../scripts/path-controller/curve/curve1d";
 import type { BSplineCurve } from "../scripts/path-controller/curve/curve1d_bspline";
 import {
-  BSplineTransformOp,
+  type BSplineTransformHandler,
   Curve1dBSplineResetOp,
 } from "../scripts/path-controller/curve/curve1d_bspline_ops";
 import { UndoFlags } from "../scripts/path-controller/toolsys/toolop";
@@ -146,11 +146,11 @@ describe("the flags a tool runs with", () => {
 
 /** Starts a drag of the selected points, as the editor's press does once it has selected. */
 async function startDrag(toolUndo: boolean, gestureStart?: Curve1D) {
-  const op = editor(toolUndo).startDrag(gestureStart);
+  const drag = editor(toolUndo).startDrag(gestureStart);
   await settle();
   // the first move only sets where the drag starts
-  op.on_pointermove({ x: 0, y: 0 });
-  return op;
+  drag.on_pointermove({ x: 0, y: 0 });
+  return drag;
 }
 
 describe("a curve gesture is one undo step (J99)", () => {
@@ -158,8 +158,8 @@ describe("a curve gesture is one undo step (J99)", () => {
     test(`a press and release with no move leaves no step, toolUndo ${toolUndo}`, async () => {
       spline().points[1].flag |= CurveFlags.SELECT;
       const before = points();
-      const op = await startDrag(toolUndo);
-      op.on_pointerup({} as PointerEvent);
+      const drag = await startDrag(toolUndo);
+      drag.on_pointerup({} as PointerEvent);
       await settle();
       expect(points()).toEqual(before);
       expect(ctx.toolstack.length).toBe(0);
@@ -167,10 +167,10 @@ describe("a curve gesture is one undo step (J99)", () => {
 
     test(`a drag leaves ${toolUndo ? "exactly one step" : "no step"}, toolUndo ${toolUndo}`, async () => {
       spline().points[1].flag |= CurveFlags.SELECT;
-      const op = await startDrag(toolUndo);
-      op.on_pointermove({ x: 0.1, y: 0.1 });
-      op.on_pointermove({ x: 0.2, y: 0.1 });
-      op.on_pointerup({} as PointerEvent);
+      const drag = await startDrag(toolUndo);
+      drag.on_pointermove({ x: 0.1, y: 0.1 });
+      drag.on_pointermove({ x: 0.2, y: 0.1 });
+      drag.on_pointerup({} as PointerEvent);
       await settle();
       expect(ctx.toolstack.length).toBe(toolUndo ? 1 : 0);
     });
@@ -179,9 +179,9 @@ describe("a curve gesture is one undo step (J99)", () => {
   test("one undo puts the dragged curve back, and a redo moves it again", async () => {
     spline().points[1].flag |= CurveFlags.SELECT;
     const before = points();
-    const op = await startDrag(true);
-    op.on_pointermove({ x: 0.2, y: 0.1 });
-    op.on_pointerup({} as PointerEvent);
+    const drag = await startDrag(true);
+    drag.on_pointermove({ x: 0.2, y: 0.1 });
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     const moved = points();
     expect(moved).not.toEqual(before);
@@ -199,9 +199,9 @@ describe("a curve gesture is one undo step (J99)", () => {
     void editor(true).runTool("curve1d.bspline_add_point", { x: 0.5, y: 0.5 }, false);
     await settle();
     expect(points().length).toBe(before.length + 1);
-    const op = await startDrag(true, start);
-    op.on_pointermove({ x: 0.1, y: 0.1 });
-    op.on_pointerup({} as PointerEvent);
+    const drag = await startDrag(true, start);
+    drag.on_pointermove({ x: 0.1, y: 0.1 });
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     expect(ctx.toolstack.length).toBe(1);
 
@@ -214,8 +214,8 @@ describe("a curve gesture is one undo step (J99)", () => {
     const start = ctx.curve.copy();
     void editor(true).runTool("curve1d.bspline_add_point", { x: 0.5, y: 0.5 }, false);
     await settle();
-    const op = await startDrag(true, start);
-    op.on_pointerup({} as PointerEvent);
+    const drag = await startDrag(true, start);
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     expect(ctx.toolstack.length).toBe(1);
     await ctx.toolstack.undo();
@@ -227,9 +227,9 @@ describe("a curve gesture is one undo step (J99)", () => {
     const start = ctx.curve.copy();
     void editor(true).runTool("curve1d.bspline_add_point", { x: 0.5, y: 0.5 }, false);
     await settle();
-    const op = await startDrag(true, start);
-    op.on_pointermove({ x: 0.1, y: 0.1 });
-    op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+    const drag = await startDrag(true, start);
+    drag.on_pointermove({ x: 0.1, y: 0.1 });
+    drag.on_keydown({ key: "Escape" } as KeyboardEvent);
     await settle();
     expect(points()).toEqual(before);
     expect(ctx.toolstack.length).toBe(0);
@@ -252,7 +252,7 @@ function pressAt(co: number[], scale: number, shiftKey = false) {
 /** An editor drawn at 100 pixels a unit, whose press returns the drag it starts. */
 function pressable(toolUndo: boolean) {
   const ed = editor(toolUndo, 100);
-  let drag: BSplineTransformOp<ContextLike> | undefined;
+  let drag: BSplineTransformHandler<ContextLike> | undefined;
   const startDrag = ed.startDrag.bind(ed);
   ed.startDrag = (gestureStart, e) => (drag = startDrag(gestureStart, e));
 
@@ -261,7 +261,7 @@ function pressable(toolUndo: boolean) {
     async press(co: number[]) {
       ed.onPointerDown(pressAt(co, 100));
       await settle();
-      expect(drag?.modalRunning).toBe(true);
+      expect(drag?.running).toBe(true);
       // the first move only sets where the drag starts
       drag!.on_pointermove({ x: 0, y: 0 });
       return drag!;
@@ -273,8 +273,8 @@ function pressable(toolUndo: boolean) {
 describe("a press in the editor", () => {
   test("on empty space adds a point as one step, which one undo removes", async () => {
     const before = points();
-    const op = await pressable(true).press([0.5, 0.5]);
-    op.on_pointerup({} as PointerEvent);
+    const drag = await pressable(true).press([0.5, 0.5]);
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     expect(points().length).toBe(before.length + 1);
     expect(ctx.toolstack.length).toBe(1);
@@ -284,10 +284,10 @@ describe("a press in the editor", () => {
 
   test("on a point and dragged is one step, which one undo takes back", async () => {
     const before = points();
-    const op = await pressable(true).press(before[1]);
+    const drag = await pressable(true).press(before[1]);
     expect(spline().points[1].flag & CurveFlags.SELECT).toBeTruthy();
-    op.on_pointermove({ x: 10, y: 10 });
-    op.on_pointerup({} as PointerEvent);
+    drag.on_pointermove({ x: 10, y: 10 });
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     expect(ctx.toolstack.length).toBe(1);
     await ctx.toolstack.undo();
@@ -317,12 +317,12 @@ function otherCurve() {
 describe("a drag whose datapath comes to name another curve", () => {
   test("commits nothing at the release, and leaves the new curve alone", async () => {
     spline().points[1].flag |= CurveFlags.SELECT;
-    const op = await startDrag(true);
-    op.on_pointermove({ x: 0.2, y: 0.1 });
+    const drag = await startDrag(true);
+    drag.on_pointermove({ x: 0.2, y: 0.1 });
     ctx.curve = otherCurve();
     const json = JSON.stringify(ctx.curve);
-    op.on_pointermove({ x: 0.3, y: 0.1 });
-    op.on_pointerup({} as PointerEvent);
+    drag.on_pointermove({ x: 0.3, y: 0.1 });
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     expect(ctx.toolstack.length).toBe(0);
     expect(JSON.stringify(ctx.curve)).toBe(json);
@@ -332,12 +332,12 @@ describe("a drag whose datapath comes to name another curve", () => {
     const edited = ctx.curve;
     const before = points();
     spline().points[1].flag |= CurveFlags.SELECT;
-    const op = await startDrag(true, edited.copy());
-    op.on_pointermove({ x: 0.2, y: 0.1 });
+    const drag = await startDrag(true, edited.copy());
+    drag.on_pointermove({ x: 0.2, y: 0.1 });
     expect(points()).not.toEqual(before);
     ctx.curve = otherCurve();
     const json = JSON.stringify(ctx.curve);
-    op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+    drag.on_keydown({ key: "Escape" } as KeyboardEvent);
     await settle();
     expect(JSON.stringify(ctx.curve)).toBe(json);
     expect(ctx.toolstack.length).toBe(0);
@@ -352,12 +352,12 @@ describe("Escape during a point drag", () => {
       spline().points[1].flag |= CurveFlags.SELECT;
       const before = points();
 
-      const op = await startDrag(toolUndo, ctx.curve.copy());
-      expect(op.modalRunning).toBe(true);
-      op.on_pointermove({ x: 0.2, y: 0.3 });
+      const drag = await startDrag(toolUndo, ctx.curve.copy());
+      expect(drag.running).toBe(true);
+      drag.on_pointermove({ x: 0.2, y: 0.3 });
       expect(points()).not.toEqual(before);
 
-      op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+      drag.on_keydown({ key: "Escape" } as KeyboardEvent);
       await settle();
       expect(points()).toEqual(before);
       expect(ctx.toolstack.length).toBe(0);
@@ -371,9 +371,9 @@ describe("Escape during a point drag", () => {
       const before = points();
       const length = ctx.toolstack.length;
 
-      const op = await startDrag(toolUndo);
-      op.on_pointermove({ x: 0.2, y: 0.3 });
-      op.on_pointerup({} as PointerEvent);
+      const drag = await startDrag(toolUndo);
+      drag.on_pointermove({ x: 0.2, y: 0.3 });
+      drag.on_pointerup({} as PointerEvent);
       await settle();
       expect(points()).not.toEqual(before);
       expect(ctx.toolstack.length - length).toBe(toolUndo ? 1 : 0);
@@ -387,16 +387,16 @@ describe("the end of a drag", () => {
   for (const end of ["release", "Escape", "pointercancel"] as const) {
     test(`at ${end} leaves fastmode off`, async () => {
       spline().points[1].flag |= CurveFlags.SELECT;
-      const op = await startDrag(true, ctx.curve.copy());
-      op.on_pointermove({ x: 0.2, y: 0.1 });
+      const drag = await startDrag(true, ctx.curve.copy());
+      drag.on_pointermove({ x: 0.2, y: 0.1 });
       expect(spline().fastmode).toBe(true);
 
       if (end === "release") {
-        op.on_pointerup({} as PointerEvent);
+        drag.on_pointerup({} as PointerEvent);
       } else if (end === "Escape") {
-        op.on_keydown({ keyCode: 27 } as KeyboardEvent);
+        drag.on_keydown({ key: "Escape" } as KeyboardEvent);
       } else {
-        op.on_pointercancel({} as PointerEvent);
+        drag.on_cancel();
       }
       await settle();
       expect(spline().fastmode).toBe(false);
@@ -406,9 +406,9 @@ describe("the end of a drag", () => {
   test("at pointercancel puts the points back and leaves no step", async () => {
     spline().points[1].flag |= CurveFlags.SELECT;
     const before = points();
-    const op = await startDrag(true, ctx.curve.copy());
-    op.on_pointermove({ x: 0.2, y: 0.1 });
-    op.on_pointercancel({} as PointerEvent);
+    const drag = await startDrag(true, ctx.curve.copy());
+    drag.on_pointermove({ x: 0.2, y: 0.1 });
+    drag.on_cancel();
     await settle();
     expect(points()).toEqual(before);
     expect(ctx.toolstack.length).toBe(0);
@@ -554,10 +554,10 @@ describe("a point drag with the widget bound to the curve", () => {
       spline().points[dragged].flag |= CurveFlags.SELECT;
       const before = points();
 
-      const op = await startDrag(undo);
-      op.on_pointermove({ x: 0.1, y: 0.1 });
-      op.on_pointermove({ x: 0.2, y: 0.1 });
-      op.on_pointerup({} as PointerEvent);
+      const drag = await startDrag(undo);
+      drag.on_pointermove({ x: 0.1, y: 0.1 });
+      drag.on_pointermove({ x: 0.2, y: 0.1 });
+      drag.on_pointerup({} as PointerEvent);
       await settle();
 
       const after = points();
@@ -580,7 +580,7 @@ describe("a point drag with the widget bound to the curve", () => {
     const calls: unknown[] = [];
     widget.on_change = (value) => calls.push(value);
 
-    const op = editor(true).startDrag(undefined);
+    const drag = editor(true).startDrag(undefined);
     await settle();
     const counts: number[] = [];
     for (const at of [
@@ -588,10 +588,10 @@ describe("a point drag with the widget bound to the curve", () => {
       { x: 0.1, y: 0.1 },
       { x: 0.2, y: 0.1 },
     ]) {
-      op.on_pointermove(at);
+      drag.on_pointermove(at);
       counts.push(calls.length);
     }
-    op.on_pointerup({} as PointerEvent);
+    drag.on_pointerup({} as PointerEvent);
     await settle();
     counts.push(calls.length);
     // once at each move after the first, which only sets where the drag starts, and the release

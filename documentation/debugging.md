@@ -256,12 +256,11 @@ by that.
 ## The node editor stops taking input after a failed delete
 
 - **Symptom.** After a Delete, the editor ignores every key and click.
-- **Cause.** `AsyncGateOp` holds a modal lock during a gesture's undo step. When `undoStepEnd`
-  threw, the `finally` block stopped before `modalEnd`. A delegate whose check accepts an edit that
+- **Cause.** The input lock (`AsyncGateHandler`, then an op) is held during a gesture's undo step.
+  When `undoStepEnd` threw, the `finally` block stopped before the lock was released. A delegate whose check accepts an edit that
   the op's `canRun` refuses makes `undoStepEnd` throw, since the macro's `canRun` refuses it whole.
-- **Fix.** `AsyncGateOp` catches that error, always ends, and rejects the gesture's promise with it
-  (PR #24).
-- **How to tell.** `ctx.toolstack.modalRunning` stays above 0 after the gesture. The last test in
+- **Fix.** The lock always ends, and the gesture's promise rejects with that error (PR #24).
+- **How to tell.** `modalstack` in `simple_events.ts` stays non-empty after the gesture. The last test in
   `tests/nodeeditor_proxies.test.ts` covers it.
 
 ## An enum dropdown lists numbers, and picking an entry stores its name

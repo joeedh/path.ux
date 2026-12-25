@@ -9,7 +9,7 @@ import { ToolPaths } from "../../paint/core/toolpaths";
 import { VectorLayer } from "../../paint/model/layer";
 import { ShapeTypes, makeShape, shapeToData } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
-import { PickDragOp } from "../../paint/ops/shape_gestures";
+import { PickDragHandler, PickDragOp } from "../../paint/ops/shape_gestures";
 import { SelectModes, SelectShapesOp } from "../../paint/ops/shape_ops";
 
 // F16: selecting is no undo step, so an edit's undo puts back the selection and the active layer
@@ -78,12 +78,11 @@ const EDITS: Record<string, (s: Setup) => Promise<unknown>> = {
       eventToDoc  : (e: PointerEvent) => [e.clientX, e.clientY] as [number, number],
       shapePreview: undefined,
     };
-    const op = PickDragOp.fromPress(host, pointer("pointerdown", 110, 10), s.ids[1], 110, 10);
-    await s.stack.execTool(s.ctx, op);
-    op._pointerId = 1;
-    op.on_pointermove(pointer("pointermove", 130, 20));
-    op.on_pointerup(pointer("pointerup", 130, 20));
-    await op.followUp;
+    const handler = new PickDragHandler(host, pointer("pointerdown", 110, 10), 110, 10);
+    await s.stack.execTool(s.ctx, PickDragOp.of(s.ids[1]), undefined, { handler });
+    handler.on_pointermove(pointer("pointermove", 130, 20));
+    handler.on_pointerup(pointer("pointerup", 130, 20));
+    await handler.followUp;
     await s.stack.idle();
   },
   "order"                         : (s) => s.state.api.execTool(s.ctx, ToolPaths.SHAPE_RAISE),

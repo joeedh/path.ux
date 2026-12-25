@@ -1,7 +1,12 @@
 import { UIBase } from "../../../core/ui_base";
 import type { UIBaseDefinition } from "../../../core/ui_base";
 import { t } from "../../../core/theme_schema";
-import { ToolOp, UndoFlags } from "../../../path-controller/toolsys/toolop";
+import { ToolOp, ToolRefusedError, UndoFlags } from "../../../path-controller/toolsys/toolop";
+import {
+  ToolHandler,
+  type AnyToolHandler,
+  type GestureStart,
+} from "../../../path-controller/toolsys/toolhandler";
 import type { ContextLike } from "../../../path-controller/controller/controller_abstract";
 import { fromDocPos } from "../positions";
 import type { BlockId, DocPos, EditOp, ProviderContext } from "../provider";
@@ -9,8 +14,8 @@ import { safeUrl } from "./markdown_html";
 import type { MdImage } from "./markdown_model";
 
 // The image atom's widget and the two gestures on it: a corner handle that resizes, and a drag
-// on the body that moves the atom to the position under the pointer. Both are modal ops on the
-// session's toolstack that preview on the DOM and commit one custom op on release.
+// on the body that moves the atom to the position under the pointer. Both run on the session's
+// toolstack, in handlers that preview on the DOM and commit one custom op on release.
 
 const MIN_WIDTH = 16;
 const CLICK_SLOP_PX = 3;
@@ -181,14 +186,14 @@ export class MdImageWidget extends UIBase<ProviderContext, unknown, "MdImageWidg
       e.preventDefault();
       e.stopPropagation();
       if (e.button === 0 && this.canEdit()) {
-        this.spawn(new ImageResizeOp(this, e), e);
+        this.spawn(new ImageResizeOp(), new ImageResizeHandler(this, e), e);
       }
     });
     this.img.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (e.button === 0 && this.canEdit()) {
-        this.spawn(new ImageMoveOp(this, e), e);
+        this.spawn(new ImageMoveOp(), new ImageMoveHandler(this, e), e);
       }
     });
   }
@@ -197,9 +202,9 @@ export class MdImageWidget extends UIBase<ProviderContext, unknown, "MdImageWidg
     return this.ctx !== undefined && !this.ctx.editor.readOnly;
   }
 
-  private spawn(op: ToolOp<{}, {}, ContextLike>, e: PointerEvent): void {
+  private spawn(op: ToolOp<{}, {}, ContextLike>, handler: AnyToolHandler, e: PointerEvent): void {
     const ctx = this.ctx as unknown as ContextLike;
-    void ctx.toolstack.execTool(ctx, op, e);
+    void ctx.toolstack.execTool(ctx, op, e, { handler });
   }
 
   private mirrorReadOnly(): void {
@@ -237,12 +242,26 @@ export class MdImageWidget extends UIBase<ProviderContext, unknown, "MdImageWidg
 
 UIBase.internalRegister(MdImageWidget);
 
+/** Resizes an image, in the gesture {@link ImageResizeHandler}. */
+export class ImageResizeOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Resize Image",
+      description: "Drag the corner handle to resize the image",
+      toolpath   : "richtext.markdown.resize_image",
+      modal      : ImageResizeHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
+
 /**
  * Drags the corner handle to a new width, previewed on the `<img>` and committed as one
- * `setImage` on release. Escape puts the old width back. Navigation of the pointer only, so
- * the op itself leaves no undo entry; the committed op is the one.
+ * `setImage` on release, which is the one undo entry. Escape puts the old width back.
  */
-export class ImageResizeOp extends ToolOp<{}, {}, ContextLike> {
+export class ImageResizeHandler extends ToolHandler<ImageResizeOp> {
   private widget: MdImageWidget | undefined;
   private startX = 0;
   private startWidth = 0;
@@ -261,16 +280,11 @@ export class ImageResizeOp extends ToolOp<{}, {}, ContextLike> {
     }
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Resize Image",
-      description: "Drag the corner handle to resize the image",
-      toolpath   : "richtext.markdown.resize_image",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
+  override start(ctx: ContextLike, how?: GestureStart) {
+    if (this.widget === undefined) {
+      throw new ToolRefusedError("This gesture starts from a press on an image", this.op);
+    }
+    super.start(ctx, how);
   }
 
   on_pointermove(e: PointerEvent) {
@@ -286,7 +300,7 @@ export class ImageResizeOp extends ToolOp<{}, {}, ContextLike> {
   on_pointerup(_e: PointerEvent) {
     const widget = this.widget;
     if (widget !== undefined && this.width !== Math.round(this.startWidth)) {
-      // queued before modalEnd, which is what frees the toolstack for it
+      // queued before the gesture ends
       void widget.ctx.editor.dispatch({
         type  : "custom",
         name  : "setImage",
@@ -294,25 +308,25 @@ export class ImageResizeOp extends ToolOp<{}, {}, ContextLike> {
         data  : { offset: widget.offset, width: this.width },
       });
     }
-    this.modalEnd(false);
+    this.end(false);
   }
 
   on_pointercancel(_e: PointerEvent) {
-    this.modalEnd(true);
+    this.end(true);
   }
 
   override on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      this.modalEnd(true);
+      this.end(true);
     }
   }
 
-  override modalEnd(was_cancelled?: boolean) {
+  override end(cancelled?: boolean) {
     const widget = this.widget;
     this.widget = undefined;
     if (widget !== undefined) {
       widget.removeAttribute("resizing");
-      if (was_cancelled) {
+      if (cancelled) {
         if (this.hadWidth) {
           widget.img.setAttribute("width", String(Math.round(this.startWidth)));
         } else {
@@ -320,17 +334,31 @@ export class ImageResizeOp extends ToolOp<{}, {}, ContextLike> {
         }
       }
     }
-    super.modalEnd(was_cancelled);
+    super.end(cancelled);
   }
 }
-ToolOp.register(ImageResizeOp as unknown as Parameters<typeof ToolOp.register>[0]);
+
+/** Moves an image in the text, in the gesture {@link ImageMoveHandler}. */
+export class ImageMoveOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Move Image",
+      description: "Drag the image to another place in the text",
+      toolpath   : "richtext.markdown.move_image",
+      modal      : ImageMoveHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
 
 /**
  * Drags the image to another position: a translucent copy follows the pointer and a drop caret
  * marks where `posFromPoint` says it would land, muted where the block refuses it. Release
  * commits one `moveAtom`; a release that never moved selects the atom instead; Escape cancels.
  */
-export class ImageMoveOp extends ToolOp<{}, {}, ContextLike> {
+export class ImageMoveHandler extends ToolHandler<ImageMoveOp> {
   private widget: MdImageWidget | undefined;
   private ghost: HTMLImageElement | undefined;
   private caret: HTMLDivElement | undefined;
@@ -353,16 +381,11 @@ export class ImageMoveOp extends ToolOp<{}, {}, ContextLike> {
     }
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Move Image",
-      description: "Drag the image to another place in the text",
-      toolpath   : "richtext.markdown.move_image",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
+  override start(ctx: ContextLike, how?: GestureStart) {
+    if (this.widget === undefined) {
+      throw new ToolRefusedError("This gesture starts from a press on an image", this.op);
+    }
+    super.start(ctx, how);
   }
 
   on_pointermove(e: PointerEvent) {
@@ -453,31 +476,33 @@ export class ImageMoveOp extends ToolOp<{}, {}, ContextLike> {
         const own = widget.atomPos;
         bridge.select({ anchor: own, head: { block: own.block, offset: own.offset + 1 } });
       } else if (target !== undefined) {
-        // queued before modalEnd, which is what frees the toolstack for it
+        // queued before the gesture ends
         void bridge.dispatch(moveAtomOp(blockOrder(bridge.root), widget.atomPos, target));
       }
     }
-    this.modalEnd(false);
+    this.end(false);
   }
 
   on_pointercancel(_e: PointerEvent) {
-    this.modalEnd(true);
+    this.end(true);
   }
 
   override on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      this.modalEnd(true);
+      this.end(true);
     }
   }
 
-  override modalEnd(was_cancelled?: boolean) {
+  override end(cancelled?: boolean) {
     this.widget = undefined;
     this.target = undefined;
     this.ghost?.remove();
     this.caret?.remove();
     this.ghost = undefined;
     this.caret = undefined;
-    super.modalEnd(was_cancelled);
+    super.end(cancelled);
   }
 }
+
+ToolOp.register(ImageResizeOp as unknown as Parameters<typeof ToolOp.register>[0]);
 ToolOp.register(ImageMoveOp as unknown as Parameters<typeof ToolOp.register>[0]);

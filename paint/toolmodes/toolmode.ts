@@ -35,10 +35,7 @@ export type PickTarget =
 /** The run a press began and the facts the canvas computed for it, before a mode picks a row. */
 export type PressStart = Pick<GesturePress, "run" | "facts" | "cause">;
 
-/** An op a press starts, which takes the press's row once it has passed its checks. */
-export type GestureOp = ToolOp & { press: GesturePress | undefined };
-
-/** A handler a press starts with its op, which takes the press's row as a `GestureOp` does. */
+/** A handler a press starts with its op, which takes the press's row once the op's checks pass. */
 export type GestureHandler = AnyToolHandler & { press: GesturePress | undefined };
 
 /** What a mode may use of the canvas editor it acts in. */
@@ -51,8 +48,7 @@ export interface ModeEditor extends StrokeHost, ShapeGestureHost {
   readonly hoverView: [number, number] | undefined;
   /** Runs a tool, showing the reason in the status line if it is refused. */
   runTool(op: ToolOp, e?: PointerEvent): void;
-  /** Runs the op a press started, and reports the press's row or its refused row. */
-  runGesture(op: GestureOp, e: PointerEvent, press: GesturePress): void;
+  /** Runs the op a press started, with its handler, and reports the press's row or its refused row. */
   runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler: GestureHandler): void;
   /** Reads a theme value of the canvas's style class. */
   getDefault(key: string): unknown;
@@ -101,7 +97,7 @@ export abstract class ToolMode {
   }
 
   /**
-   * Starts a modal op for a press, if the mode has one, and hands it the row it takes. Returns
+   * Starts a gesture for a press, if the mode has one, and hands it the row it takes. Returns
    * true when it handled the press.
    */
   abstract onPointerDown(

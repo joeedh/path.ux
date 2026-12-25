@@ -52,7 +52,7 @@ describe("a help picker's watcher", () => {
     under = null;
     tool.on_pointerdown(pointer("pointerdown"));
     tool.on_pointerup(pointer("pointerup"));
-    tool.finish();
+    tool.end();
     expect(heard.slice(4)).toEqual(["ended"]);
   });
 
@@ -80,7 +80,7 @@ describe("a help picker's watcher", () => {
     const { tool, heard } = start();
     under = control("A");
     tool.on_pointermove(pointer("pointermove", 1, "mouse"));
-    tool.finish();
+    tool.end();
     expect(heard).toEqual(["shown A false", "hidden", "ended"]);
   });
 
@@ -89,7 +89,7 @@ describe("a help picker's watcher", () => {
     under = control("A");
     tool.on_pointerdown(pointer("pointerdown"));
     tool.on_pointerup(pointer("pointerup"));
-    tool.finish();
+    tool.end();
     expect(heard).toEqual([]);
   });
 });

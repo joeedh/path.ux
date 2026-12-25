@@ -6,7 +6,7 @@ import { PaintAppState } from "../../paint/core/appstate";
 import { cornerAt } from "../../paint/editors/canvas/corner_pick";
 import { makeShape, ShapeCorners, ShapeTypes } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
-import { CornerDragOp, type PressedCorner } from "../../paint/ops/shape_corner";
+import { CornerDragHandler, CornerDragOp, type PressedCorner } from "../../paint/ops/shape_corner";
 import { TranslateShapesOp } from "../../paint/ops/shape_ops";
 import { shapeCorners, type ShapePreview } from "../../paint/render/shape_render";
 
@@ -52,15 +52,14 @@ function pointer(type: string, [clientX, clientY]: Point, shiftKey = false) {
 }
 
 async function press(s: Setup, h: ReturnType<typeof host>, target: PressedCorner, at: Point) {
-  const op = CornerDragOp.fromPress(h, pointer("pointerdown", at), target, ...at);
-  await s.toolstack.execTool(s.ctx, op);
-  op._pointerId = 1;
-  return op;
+  const drag = new CornerDragHandler(h, pointer("pointerdown", at), ...at, target);
+  await s.toolstack.execTool(s.ctx, CornerDragOp.of(s.a.id), undefined, { handler: drag });
+  return drag;
 }
 
-async function release(s: Setup, op: CornerDragOp, at: Point, shift = false) {
-  op.on_pointerup(pointer("pointerup", at, shift));
-  await op.followUp;
+async function release(s: Setup, drag: CornerDragHandler, at: Point, shift = false) {
+  drag.on_pointerup(pointer("pointerup", at, shift));
+  await drag.followUp;
   await s.toolstack.idle();
 }
 
@@ -156,16 +155,16 @@ describe("shape.corner_drag", () => {
       const s = setup(type);
       const h = host();
       // pressed 5 px off the corner, which then keeps that distance from the pointer
-      const op = await press(s, h, { id: s.a.id, corner: SECOND, under: s.a.id }, [205, 165]);
-      op.on_pointermove(pointer("pointermove", [105, 105]));
+      const drag = await press(s, h, { corner: SECOND, under: s.a.id }, [205, 165]);
+      drag.on_pointermove(pointer("pointermove", [105, 105]));
       expect(shapeCorners(s.a, h.shapePreview)).toEqual([100, 100, 100, 100]);
-      op.on_pointermove(pointer("pointermove", [55, 45]));
+      drag.on_pointermove(pointer("pointermove", [55, 45]));
       expect(shapeCorners(s.a, h.shapePreview)).toEqual([100, 100, 50, 40]);
       // only the preview moved
       expect(corners(s)).toEqual(START);
       expect(s.toolstack.length).toBe(0);
 
-      await release(s, op, [55, 45]);
+      await release(s, drag, [55, 45]);
       expect(corners(s)).toEqual([100, 100, 50, 40]);
       expect(h.shapePreview).toBeUndefined();
       expect(s.toolstack.length).toBe(1);
@@ -177,14 +176,14 @@ describe("shape.corner_drag", () => {
 
   test("a click picks the shape under the corner, with Shift toggling, and leaves no step", async () => {
     const s = setup();
-    const target = { id: s.a.id, corner: SECOND, under: s.b.id };
-    let op = await press(s, host(), target, [200, 160]);
-    await release(s, op, [201, 161], true);
+    const target = { corner: SECOND, under: s.b.id };
+    let drag = await press(s, host(), target, [200, 160]);
+    await release(s, drag, [201, 161], true);
     expect(s.doc.selection).toEqual([s.a.id]);
 
     s.doc.setSelection([s.a.id], s.a.id);
-    op = await press(s, host(), target, [200, 160]);
-    await release(s, op, [201, 161]);
+    drag = await press(s, host(), target, [200, 160]);
+    await release(s, drag, [201, 161]);
     expect(s.doc.selection).toEqual([s.b.id]);
     expect(corners(s)).toEqual(START);
     expect(s.toolstack.length).toBe(0);
@@ -192,49 +191,49 @@ describe("shape.corner_drag", () => {
 
   test("a click over empty canvas selects nothing, and with Shift changes nothing", async () => {
     const s = setup();
-    const target = { id: s.a.id, corner: SECOND, under: -1 };
-    let op = await press(s, host(), target, [205, 165]);
-    await release(s, op, [205, 165], true);
-    expect(op.followUp).toBeUndefined();
+    const target = { corner: SECOND, under: -1 };
+    let drag = await press(s, host(), target, [205, 165]);
+    await release(s, drag, [205, 165], true);
+    expect(drag.followUp).toBeUndefined();
     expect(s.doc.selection).toEqual([s.a.id, s.b.id]);
 
-    op = await press(s, host(), target, [205, 165]);
-    await release(s, op, [205, 165]);
+    drag = await press(s, host(), target, [205, 165]);
+    await release(s, drag, [205, 165]);
     expect(s.doc.selection).toEqual([]);
   });
 
   test.each(["Escape", "cancel"])("%s puts the shape back, with no step left", async (how) => {
     const s = setup();
     const h = host();
-    const op = await press(s, h, { id: s.a.id, corner: FIRST, under: s.a.id }, [100, 100]);
-    op.on_pointermove(pointer("pointermove", [20, 30]));
+    const drag = await press(s, h, { corner: FIRST, under: s.a.id }, [100, 100]);
+    drag.on_pointermove(pointer("pointermove", [20, 30]));
     expect(shapeCorners(s.a, h.shapePreview)).toEqual([20, 30, 200, 160]);
 
     if (how === "Escape") {
-      op.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
+      drag.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
     } else {
-      op.on_pointercancel(pointer("pointercancel", [20, 30]));
+      drag.on_pointercancel(pointer("pointercancel", [20, 30]));
     }
     await s.toolstack.idle();
     expect(h.shapePreview).toBeUndefined();
     expect(corners(s)).toEqual(START);
-    expect(op.followUp).toBeUndefined();
-    expect(op.host).toBeUndefined();
+    expect(drag.followUp).toBeUndefined();
+    expect(drag.host).toBeUndefined();
     expect(s.toolstack.length).toBe(0);
   });
 
   test("is refused on a locked layer, on a hidden one and for a shape that is gone", () => {
     const s = setup();
-    const op = new CornerDragOp();
-    op.target = { id: s.a.id, corner: FIRST, under: -1 };
+    const drag = new CornerDragHandler();
+    drag.op = CornerDragOp.of(s.a.id);
     s.layer.locked = true;
-    expect(() => op.modalStart(s.ctx)).toThrow(/locked/);
+    expect(() => drag.start(s.ctx)).toThrow(/locked/);
     s.layer.locked = false;
     s.layer.visible = false;
-    expect(() => op.modalStart(s.ctx)).toThrow(/hidden/);
+    expect(() => drag.start(s.ctx)).toThrow(/hidden/);
     s.layer.visible = true;
-    expect(() => op.modalStart(s.ctx)).toThrow(/press on a canvas/);
-    op.target.id = 999;
-    expect(() => op.modalStart(s.ctx)).toThrow(/no longer exists/);
+    expect(() => drag.start(s.ctx)).toThrow(/press on a canvas/);
+    drag.op = CornerDragOp.of(999);
+    expect(() => drag.start(s.ctx)).toThrow(/no longer exists/);
   });
 });

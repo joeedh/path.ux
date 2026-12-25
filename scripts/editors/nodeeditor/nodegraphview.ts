@@ -29,10 +29,17 @@ import { BUILD_NOW_FRAMES, EditorLoader, PLACEHOLDER_CLASS } from "./editorloade
 import type { FrameMetrics, FrameMove } from "./nodeframe";
 import { linkDistance } from "./linkcanvas";
 import type { LinkCanvas, LinkSegment } from "./linkcanvas";
-import { AsyncGateOp, ToolOpDelegate } from "./delegate";
+import { AsyncGateHandler, ToolOpDelegate } from "./delegate";
 import type { GraphContext, GraphEdit, NodeGraphDelegate, NodeMove } from "./delegate";
 import { LinkDrag } from "./linkdrag";
-import { BoxSelectModalOp, LinkDragModalOp, NodeMoveModalOp } from "./gesture_ops";
+import {
+  BoxSelectModalHandler,
+  BoxSelectModalOp,
+  LinkDragModalHandler,
+  LinkDragModalOp,
+  NodeMoveModalHandler,
+  NodeMoveModalOp,
+} from "./gesture_ops";
 import { addMenuItems, buildAddNodeMenu } from "./addmenu";
 import type { AddMenuItem } from "./addmenu";
 import { Menu } from "../../menu/menu";
@@ -839,11 +846,9 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       frame.getScale = () => this.panzoom.transform.scale;
       frame.onSelect = (f, e) => this._selectFrame(f, e);
       frame.onMoveStart = (f, e) =>
-        this.ctx.toolstack.execTool(
-          this.ctx,
-          new NodeMoveModalOp(this._dragSet(f, e.shiftKey), e, this),
-          e
-        );
+        this.ctx.toolstack.execTool(this.ctx, new NodeMoveModalOp(), e, {
+          handler: new NodeMoveModalHandler(this._dragSet(f, e.shiftKey), e, this),
+        });
       frame.onMoveClick = (f) => this._clickFrame(f);
       frame.onMovePreview = (fs) => this._previewMove(fs);
       frame.onMoveCommit = (moves) => this._commitMove(moves);
@@ -1137,7 +1142,9 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     }
 
     this.linkDrag.update(this._localPoint(e));
-    this.ctx.toolstack.execTool(this.ctx, new LinkDragModalOp(this, e), e);
+    this.ctx.toolstack.execTool(this.ctx, new LinkDragModalOp(), e, {
+      handler: new LinkDragModalHandler(this, e),
+    });
   }
 
   /**
@@ -1282,13 +1289,8 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
   // TODO: make this into a using keyword instead
   // of using a closure pattern to do RAII
   async singleUndoStep<T = any>(cb: () => T, shortLabel = "Edit", message = "Edit"): Promise<T> {
-    const gate = new AsyncGateOp<ViewGraphContext<CTX>>().init(
-      this.delegate,
-      shortLabel,
-      message,
-      cb
-    );
-    return (await gate.modalStart(this.graphContext)) as T;
+    const gate = new AsyncGateHandler<ViewGraphContext<CTX>>();
+    return gate.run(this.graphContext, this.delegate, shortLabel, message, cb);
   }
 
   /** Deletes the selected nodes and severs the selected links. */
@@ -1726,7 +1728,9 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       return;
     }
 
-    this.ctx.toolstack.execTool(this.ctx, new BoxSelectModalOp(this, e), e);
+    this.ctx.toolstack.execTool(this.ctx, new BoxSelectModalOp(), e, {
+      handler: new BoxSelectModalHandler(this, e),
+    });
   }
 
   /** Clears the node and link selection and repaints. */

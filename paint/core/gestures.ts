@@ -295,9 +295,9 @@ export class GestureRun {
  * is refused.
  *
  * The pan, the pick and the corner have no refused row, because their ops cannot be refused once
- * the canvas has built them: `ViewPanOp.canRun` passes when the op has a host, which `fromEvent`
- * sets, and `PickDragOp.canRun` and `CornerDragOp.canRun` ask only that the shape the canvas's own
- * `pick` found is on a layer that can be edited, which `pick` has checked. Should one be refused
+ * the canvas has built them: `ViewPanOp.canRun` asks only for a canvas in use, and `PickDragOp.canRun`
+ * and `CornerDragOp.canRun` ask only that the shape the canvas's own `pick` found is on a layer that
+ * can be edited, which `pick` has checked. Should one be refused
  * all the same, the press is reported held; a row of the table takes that press, so the gesture
  * probe reports the held press as a mismatch.
  */

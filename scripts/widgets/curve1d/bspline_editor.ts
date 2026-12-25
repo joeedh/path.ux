@@ -9,7 +9,10 @@ import {
   SplineTemplates,
   type Curve1DPoint,
 } from "../../path-controller/curve/curve1d_bspline";
-import { BSplineTransformOp } from "../../path-controller/curve/curve1d_bspline_ops";
+import {
+  BSplineTransformHandler,
+  BSplineTransformOp,
+} from "../../path-controller/curve/curve1d_bspline_ops";
 import { HotKey, KeyMap } from "../../path-controller/util/simple_events";
 import { CurveEditor, registerCurveEditor, type CurveEditorBinding } from "./curve_editor";
 
@@ -73,7 +76,7 @@ export class BSplineCurveEditor extends CurveEditor {
     const canvas = binding.canvas;
     // focusable by a press, so X and Delete reach it, but kept out of the tab order
     canvas.tabIndex = -1;
-    // raw-listener: a press starts the modal drag tool, which takes the pointer from there
+    // raw-listener: a press starts the drag's gesture, which takes the pointer from there
     canvas.addEventListener("pointerdown", this.onPointerDown);
     // raw-listener: hover only moves the editor's own marker, and writes nothing
     canvas.addEventListener("pointermove", this.onPointerMove);
@@ -163,7 +166,7 @@ export class BSplineCurveEditor extends CurveEditor {
   };
 
   /**
-   * Starts the modal drag of the selected points, and returns its tool. `gestureStart` is the
+   * Starts the drag of the selected points, and returns its handler. `gestureStart` is the
    * curve as the press found it, which a cancel puts back.
    */
   startDrag(gestureStart: Curve1D | undefined, e?: PointerEvent) {
@@ -171,13 +174,16 @@ export class BSplineCurveEditor extends CurveEditor {
     op.inputs.dataPath.setValue(this.binding.path);
     // the op measures the drag in client pixels, and the canvas is drawn in device pixels
     op.inputs.dpi.setValue(UIBase.getDPI() / this.binding.drawTransform[0]);
-    op.gestureStart = gestureStart as unknown as typeof op.gestureStart;
-    op.commit = (ctx, commitOp) => {
+
+    const handler = new BSplineTransformHandler<IContextBase>();
+    handler.gestureStart = gestureStart as unknown as typeof handler.gestureStart;
+    handler.commit = (ctx, commitOp) => {
       void this.runTool(commitOp, {}, true, undefined, ctx);
     };
 
-    void this.runTool(op, {}, true, e);
-    return op;
+    const ctx = this.binding.ctx();
+    void ctx.toolstack.execTool(ctx, op, e, { handler });
+    return handler;
   }
 
   onPointerMove = (e: PointerEvent) => {

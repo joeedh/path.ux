@@ -123,9 +123,9 @@ describe("a split", () => {
     const calls = watchFocus(state);
 
     const tool = new SplitTool(screen);
-    tool.start();
+    tool.start(screen.ctx);
     Object.assign(tool, { sarea: first, t: 0.5, horiz: false });
-    tool.finish();
+    tool.end();
 
     const added = screen.sareas.find((sarea) => sarea !== first);
     expect(added).toBeDefined();

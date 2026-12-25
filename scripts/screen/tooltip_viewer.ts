@@ -1,10 +1,7 @@
-import * as ui_base from "../core/ui_base";
-import { UndoFlags } from "../path-controller/toolsys/toolop";
-import { keymap } from "../util/simple_events";
 import { ToolTip } from "../widgets/ui_widgets2";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "./FrameManager";
-import { ToolBase } from "./FrameManager_ops";
+import { ScreenTool } from "./FrameManager_ops";
 import { getMeta, PathToolMeta, StdUXMeta, type MetaOwner } from "../core/base/ui_meta_tags";
 
 /**
@@ -148,7 +145,7 @@ export interface HelpPickerWatcher {
   ended?(): void;
 }
 
-export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends ToolBase<CTX> {
+export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends ScreenTool<CTX> {
   tooltip: ToolTip<CTX> | undefined;
   element: Element | undefined;
   override changesLayout = false;
@@ -173,21 +170,7 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
     endLingeringTooltip();
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Help Tool",
-      toolpath   : "screen.help_picker",
-      icon       : ui_base.Icons.HELP,
-      description: "view tooltips",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      flag       : 0,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  override on_pointermove(e: PointerEvent) {
+  on_pointermove(e: PointerEvent) {
     this.pick(e);
   }
 
@@ -231,7 +214,7 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
         this.strand();
       }
     } else if (this.element === undefined) {
-      this.finish();
+      this.end();
     } else {
       this.clear();
     }
@@ -243,7 +226,7 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
   /** Hands the tooltip to {@link lingerTooltip} and ends the tool. */
   private strand() {
     const tip = this.tooltip;
-    // Cleared before `finish` so the `clear` it calls does not end the tooltip being handed off.
+    // Cleared before `end` so the `clear` it calls does not end the tooltip being handed off.
     this.tooltip = undefined;
     this.element = undefined;
     this.multitouch = false;
@@ -252,18 +235,18 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
     if (tip) {
       this.watcher?.hidden?.();
     }
-    this.finish();
+    this.end();
 
     if (tip) {
       lingerTooltip(tip);
     }
   }
 
-  override finish() {
+  override end(cancelled = false) {
     const watcher = this.watcher;
     this.clear();
     this.watcher = undefined;
-    super.finish();
+    super.end(cancelled);
     watcher?.ended?.();
   }
 
@@ -275,16 +258,6 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Tool
     this.element = undefined;
     if (shown) {
       this.watcher?.hidden?.();
-    }
-  }
-
-  override on_keydown(e: KeyboardEvent) {
-    switch (e.keyCode) {
-      case keymap.Escape:
-      case keymap.Enter:
-      case keymap.Space:
-        this.finish();
-        break;
     }
   }
 

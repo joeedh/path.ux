@@ -1,4 +1,5 @@
-import { ToolOp, UndoFlags } from "../../path-controller/toolsys/toolop";
+import { ToolOp, ToolRefusedError, UndoFlags } from "../../path-controller/toolsys/toolop";
+import { ToolHandler, type GestureStart } from "../../path-controller/toolsys/toolhandler";
 import type { ContextLike } from "../../path-controller/controller/controller_abstract";
 import { Vector2 } from "../../path-controller/util/vectormath";
 import { IContextBase } from "../../core/context_base";
@@ -26,14 +27,29 @@ function localPoint<CTX extends IContextBase>(
 }
 
 /**
- * Modal gesture ToolOps for the node-graph view. The view's pointerdown
- * handlers spawn these through ctx.toolstack.execTool, which routes pointer
- * events to the op until it ends. Each op carries UndoFlags.NO_UNDO: a gesture
- * that changes the document commits on release through the view's delegate,
- * so the dispatched graph op (graph.move_node, graph.connect, …) is the
- * single undoable entry the gesture leaves behind. Escape cancels a gesture
- * and restores what its preview changed.
+ * The gestures of the node-graph view. The view's pointerdown handlers start
+ * these through ctx.toolstack.execTool, passing the handler that receives the
+ * pointer events until the gesture ends. Each op carries UndoFlags.NO_UNDO: a
+ * gesture that changes the document commits on release through the view's
+ * delegate, so the dispatched graph op (graph.move_node, graph.connect, …) is
+ * the single undoable entry the gesture leaves behind. Escape cancels a
+ * gesture and restores what its preview changed.
  */
+
+/** Drags nodes to a new position, in the gesture {@link NodeMoveModalHandler}. */
+export class NodeMoveModalOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Move Node",
+      description: "Drag a node to a new position",
+      toolpath   : "nodeview.translate_node",
+      modal      : NodeMoveModalHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
 
 /**
  * Drags node frames in graph space; the pressed frame leads and the rest come
@@ -42,11 +58,9 @@ function localPoint<CTX extends IContextBase>(
  * within CLICK_SLOP_PX moves nothing and reports onMoveClick instead, which is
  * where the view resolves a selection it deferred at press time.
  */
-export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends ToolOp<
-  {},
-  {},
-  ContextLike
-> {
+export class NodeMoveModalHandler<
+  CTX extends IContextBase = IContextBase,
+> extends ToolHandler<NodeMoveModalOp> {
   private _frames: NodeFrame<CTX>[] = [];
   private _bases: Vector2[] = [];
   private _startX = 0;
@@ -67,16 +81,11 @@ export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends To
     }
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Move Node",
-      description: "Drag a node to a new position",
-      toolpath   : "nodeview.translate_node",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
+  override start(ctx: ContextLike, how?: GestureStart) {
+    if (this._frames.length === 0) {
+      throw new ToolRefusedError("This gesture starts from a press on a node graph", this.op);
+    }
+    super.start(ctx, how);
   }
 
   /** A second touch puts the nodes back and pinches the view instead. */
@@ -111,12 +120,12 @@ export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends To
   }
 
   on_pointercancel(_e: PointerEvent) {
-    this.modalEnd(true);
+    this.end(true);
   }
 
   override on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      this.modalEnd(true);
+      this.end(true);
     } else if (e.key === "Enter" || e.key === " ") {
       this._commit();
     }
@@ -142,16 +151,16 @@ export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends To
 
     if (lead !== undefined) {
       if (moves.length > 0) {
-        // enqueued before modalEnd below, which is what frees the toolstack for it
+        // enqueued before the gesture ends below
         void lead.onMoveCommit?.(moves);
       } else {
         lead.onMoveClick?.(lead);
       }
     }
-    this.modalEnd(false);
+    this.end(false);
   }
 
-  override modalEnd(was_cancelled?: boolean) {
+  override end(cancelled?: boolean) {
     const frames = this._frames;
     this._frames = [];
 
@@ -168,22 +177,34 @@ export class NodeMoveModalOp<CTX extends IContextBase = IContextBase> extends To
     if (reverted) {
       frames[0].onMovePreview?.(frames);
     }
-    super.modalEnd(was_cancelled);
+    super.end(cancelled);
   }
 }
-ToolOp.register(NodeMoveModalOp as unknown as Parameters<typeof ToolOp.register>[0]);
+
+/** Selects the nodes a box touches, in the gesture {@link BoxSelectModalHandler}. */
+export class BoxSelectModalOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Box Select",
+      description: "Drag a box to select the nodes it touches",
+      toolpath   : "nodeview.box_select",
+      modal      : BoxSelectModalHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
 
 /**
  * Marquee selection on the view's empty canvas. A release within
  * CLICK_SLOP_PX is a click and clears the selection instead; holding shift
- * keeps the existing selection either way. Selection is view state, so the
- * op commits nothing.
+ * keeps the existing selection either way. Selection is view state, so
+ * the gesture commits nothing.
  */
-export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends ToolOp<
-  {},
-  {},
-  ContextLike
-> {
+export class BoxSelectModalHandler<
+  CTX extends IContextBase = IContextBase,
+> extends ToolHandler<BoxSelectModalOp> {
   private _view: NodeGraphView<CTX> | undefined;
   private _start: [number, number] | undefined;
   private _marquee: HTMLDivElement | undefined;
@@ -198,16 +219,11 @@ export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends T
     }
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Box Select",
-      description: "Drag a box to select the nodes it touches",
-      toolpath   : "nodeview.box_select",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
+  override start(ctx: ContextLike, how?: GestureStart) {
+    if (this._view === undefined) {
+      throw new ToolRefusedError("This gesture starts from a press on a node graph", this.op);
+    }
+    super.start(ctx, how);
   }
 
   /** A second touch drops the marquee and pinches the view instead. */
@@ -244,7 +260,7 @@ export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends T
     const view = this._view;
     const start = this._start;
     if (view === undefined || start === undefined) {
-      this.modalEnd(false);
+      this.end(false);
       return;
     }
 
@@ -257,7 +273,7 @@ export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends T
       if (!e.shiftKey) {
         view.clearSelection();
       }
-      this.modalEnd(false);
+      this.end(false);
       return;
     }
 
@@ -268,33 +284,45 @@ export class BoxSelectModalOp<CTX extends IContextBase = IContextBase> extends T
       [Math.max(a[0], b[0]), Math.max(a[1], b[1])],
       e.shiftKey
     );
-    this.modalEnd(false);
+    this.end(false);
   }
 
   on_pointercancel(_e: PointerEvent) {
-    this.modalEnd(true);
+    this.end(true);
   }
 
-  override modalEnd(was_cancelled?: boolean) {
+  override end(cancelled?: boolean) {
     this._marquee?.remove();
     this._marquee = undefined;
     this._view = undefined;
     this._start = undefined;
-    super.modalEnd(was_cancelled);
+    super.end(cancelled);
   }
 }
-ToolOp.register(BoxSelectModalOp as unknown as Parameters<typeof ToolOp.register>[0]);
+
+/** Drags a link between two sockets, in the gesture {@link LinkDragModalHandler}. */
+export class LinkDragModalOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Drag Link",
+      description: "Drag a link between two sockets",
+      toolpath   : "nodeview.link_drag",
+      modal      : LinkDragModalHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
 
 /**
  * Drives an already-begun {@link NodeGraphView.linkDrag} gesture: moves
  * update the preview segment, release drops (the drag dispatches the
  * connect/disconnect edits through the view's delegate), Escape cancels.
  */
-export class LinkDragModalOp<CTX extends IContextBase = IContextBase> extends ToolOp<
-  {},
-  {},
-  ContextLike
-> {
+export class LinkDragModalHandler<
+  CTX extends IContextBase = IContextBase,
+> extends ToolHandler<LinkDragModalOp> {
   private _view: NodeGraphView<CTX> | undefined;
   private _seen: Seen;
 
@@ -304,16 +332,11 @@ export class LinkDragModalOp<CTX extends IContextBase = IContextBase> extends To
     this._seen = seenAt(e);
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Drag Link",
-      description: "Drag a link between two sockets",
-      toolpath   : "nodeview.link_drag",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
+  override start(ctx: ContextLike, how?: GestureStart) {
+    if (this._view === undefined) {
+      throw new ToolRefusedError("This gesture starts from a press on a node graph", this.op);
+    }
+    super.start(ctx, how);
   }
 
   /** A second touch drops the link and pinches the view instead. */
@@ -333,23 +356,26 @@ export class LinkDragModalOp<CTX extends IContextBase = IContextBase> extends To
     const view = this._view;
     this._view = undefined;
     if (view !== undefined) {
-      // queued before modalEnd, which is what lets the commit take the freed toolstack
+      // queued before the gesture ends
       void view.linkDrag.drop(localPoint(view, e));
     }
-    this.modalEnd(false);
+    this.end(false);
   }
 
   on_pointercancel(_e: PointerEvent) {
-    this.modalEnd(true);
+    this.end(true);
   }
 
-  override modalEnd(was_cancelled?: boolean) {
+  override end(cancelled?: boolean) {
     const view = this._view;
     this._view = undefined;
     if (view?.linkDrag.active) {
       view.linkDrag.cancel();
     }
-    super.modalEnd(was_cancelled);
+    super.end(cancelled);
   }
 }
-ToolOp.register(LinkDragModalOp as unknown as Parameters<typeof ToolOp.register>[0]);
+
+for (const op of [NodeMoveModalOp, BoxSelectModalOp, LinkDragModalOp]) {
+  ToolOp.register(op as unknown as Parameters<typeof ToolOp.register>[0]);
+}

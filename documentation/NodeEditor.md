@@ -598,12 +598,13 @@ For large graphs, set `view.lazyEditors = true` before the view has nodes:
 
 ### Gestures
 
-- Drag gestures run as modal ToolOps rather than as widget-held pointer state.
+- Drag gestures run as ToolOps with a handler rather than as widget-held pointer state.
 - The view's (or pan/zoom container's) pointerdown handler spawns the op with
-  `ctx.toolstack.execTool(ctx, new Op(...), event)`, and the toolsys routes pointer and
-  keyboard events to the op until it ends.
-- `gesture_ops.ts` holds `NodeMoveModalOp`, `BoxSelectModalOp` and `LinkDragModalOp`; the
-  pan gesture is `PanZoomPanOp` in `ui_panzoom.ts`.
+  `ctx.toolstack.execTool(ctx, new Op(), event, { handler })`, and the toolsys routes pointer and
+  keyboard events to the handler until it ends.
+- `gesture_ops.ts` holds `NodeMoveModalOp`, `BoxSelectModalOp` and `LinkDragModalOp` with their
+  handlers, such as `NodeMoveModalHandler`; the pan gesture is `PanZoomPanOp` in
+  `ui_panzoom.ts`.
 - Each carries `UndoFlags.NO_UNDO`: a gesture that changes the document commits on release
   through the [delegate](#the-delegate-seam), so the dispatched graph op
   (`graph.move_node`, `graph.connect`, …) is the single undoable entry the gesture leaves
@@ -773,8 +774,8 @@ interface NodeGraphDelegate {
   it: `await` always defers past the current synchronous turn, even against an
   already-resolved promise, so there is no way to keep these looking synchronous once a
   delegate hook does real async work.
-- While one is in flight, `singleUndoStep` holds a modal input lock (`AsyncGateOp`) so a
-  second gesture can't open a competing batch before the first one closes; `AsyncGateOp`
+- While one is in flight, `singleUndoStep` holds a modal input lock (`AsyncGateHandler`) so a
+  second gesture can't open a competing batch before the first one closes; `AsyncGateHandler`
   overrides `on_keydown` to a no-op so Escape can't release that lock mid-flight.
 - `cb`'s own success or failure survives the lock: `cb` throwing rejects the promise
   `singleUndoStep` returns, after `undoStepEnd` still runs.
@@ -1160,6 +1161,17 @@ const LINK_PICK_PX: number; // screen-space pick radius around a link
 class NodeMoveModalOp {} // nodeview.translate_node
 class BoxSelectModalOp {} // nodeview.box_select
 class LinkDragModalOp {} // nodeview.link_drag
+
+// Their handlers, which receive the events. The view constructs one for each press.
+class NodeMoveModalHandler {
+  constructor(frames?: NodeFrame[], e?: PointerEvent, view?: NodeGraphView);
+}
+class BoxSelectModalHandler {
+  constructor(view?: NodeGraphView, e?: PointerEvent);
+}
+class LinkDragModalHandler {
+  constructor(view?: NodeGraphView, e?: PointerEvent);
+}
 
 class NodeEditor<CTX> extends Area<CTX> {
   // custom element node-editor-x; ships unregistered

@@ -515,6 +515,15 @@ class ToolHandler<
     `scripts/util/temp_geometry.ts`.
   - Until stage 4, `handOver` takes `undefined` as `handler` when `next` is an op with `is_modal`.
 - [ ] Stage 2: the remaining gestures
+  - [x] The library's previews, the screen tools and paint's gestures (2026-12-25)
+    - `ToolBase` became `ScreenTool`, and the tools keep their names. `AsyncGateOp` became
+      `AsyncGateHandler`, whose `run` answers with the callback's result.
+    - `ToolHandler` gained `ended`, for a gesture that is ended before it can start.
+    - The release of a curve drag runs `reexec` itself before it compares and commits, since an
+      `apply` may still wait for the toolstack.
+    - Of the instance data `canRun` reads, only the shape ids became inputs. The corner pressed and
+      the type of a new shape stay on the handlers.
+  - [ ] `DataPathSetOp` headless
 - [ ] Stage 3: macros
 - [ ] Stage 4: `ToolOp` headless
 - [ ] Stage 5: documentation

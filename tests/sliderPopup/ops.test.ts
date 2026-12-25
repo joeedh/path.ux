@@ -1,7 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { PackFlags, UIBase } from "../../scripts/core/ui_base";
 import type { NumSlider, NumSliderSimpleBase } from "../../scripts/widgets/ui_numsliders";
-import { SliderRulerOp, SliderTrackOp } from "../../scripts/widgets/ui_numsliders";
+import {
+  SliderRulerHandler,
+  SliderRulerOp,
+  SliderTrackHandler,
+  SliderTrackOp,
+} from "../../scripts/widgets/ui_numsliders";
 import {
   SliderTarget,
   trackFractionOf,
@@ -9,7 +14,7 @@ import {
 } from "../../scripts/widgets/numslider/touch_mode";
 import { container, env, pointer, settle, setupSliderTests } from "./harness";
 
-// The panel's two drag ops, driven by hand on a stub panel
+// The panel's two drags, their handlers driven by hand on a stub panel
 
 setupSliderTests();
 
@@ -45,30 +50,30 @@ function simple() {
 }
 
 /** Moves a mouse ruler drag far enough that its two-sample average settles at `x`. */
-function moveTo(op: { on_pointermove(e: PointerEvent): void }, x: number) {
-  op.on_pointermove(pointer("pointermove", x));
-  op.on_pointermove(pointer("pointermove", x));
+function moveTo(drag: { on_pointermove(e: PointerEvent): void }, x: number) {
+  drag.on_pointermove(pointer("pointermove", x));
+  drag.on_pointermove(pointer("pointermove", x));
 }
 
-describe("the ruler op", () => {
+describe("the ruler's drag", () => {
   test("a linear drag moves the value by dx × step × 0.1", async () => {
     const target = roller();
     target.slider.setAttribute("linear", "");
     const h = host(target);
-    const op = new SliderRulerOp(h, pointer("pointerdown", 0));
-    moveTo(op, 100);
+    const drag = new SliderRulerHandler(h, pointer("pointerdown", 0));
+    moveTo(drag, 100);
     await settle();
     // step 1, 100 px: 10 units from 5
     expect(env.model.x).toBeCloseTo(15);
-    op._finish();
+    drag.end();
     expect(h.ended).toEqual([false]);
   });
 
   test("expRate bends the travel, as the roller's drag does", async () => {
     const target = roller();
     const h = host(target);
-    const op = new SliderRulerOp(h, pointer("pointerdown", 0));
-    moveTo(op, 100);
+    const drag = new SliderRulerHandler(h, pointer("pointerdown", 0));
+    moveTo(drag, 100);
     await settle();
     const exp = target.slider.numeric.expRate;
     expect(env.model.x).toBeCloseTo(5 + Math.pow(10, exp), 3);
@@ -77,8 +82,8 @@ describe("the ruler op", () => {
   test("Fine moves at a tenth of the rate", async () => {
     const target = roller();
     target.slider.setAttribute("linear", "");
-    const op = new SliderRulerOp(host(target, true), pointer("pointerdown", 0));
-    moveTo(op, 100);
+    const drag = new SliderRulerHandler(host(target, true), pointer("pointerdown", 0));
+    moveTo(drag, 100);
     await settle();
     expect(env.model.x).toBeCloseTo(6);
   });
@@ -86,11 +91,11 @@ describe("the ruler op", () => {
   test("the ruler stops at a hard limit and answers a turn back at once", async () => {
     const target = roller();
     target.slider.setAttribute("linear", "");
-    const op = new SliderRulerOp(host(target), pointer("pointerdown", 0));
-    moveTo(op, -500);
+    const drag = new SliderRulerHandler(host(target), pointer("pointerdown", 0));
+    moveTo(drag, -500);
     await settle();
     expect(env.model.x).toBe(0);
-    moveTo(op, -490);
+    moveTo(drag, -490);
     await settle();
     expect(env.model.x).toBeCloseTo(1);
   });
@@ -98,10 +103,10 @@ describe("the ruler op", () => {
   test("a cancel puts the press value back", async () => {
     const target = roller();
     const h = host(target);
-    const op = new SliderRulerOp(h, pointer("pointerdown", 0));
-    moveTo(op, 80);
+    const drag = new SliderRulerHandler(h, pointer("pointerdown", 0));
+    moveTo(drag, 80);
     await settle();
-    op.on_pointercancel(pointer("pointercancel"));
+    drag.on_cancel();
     await settle();
     expect(env.model.x).toBe(5);
     expect(h.ended).toEqual([true]);
@@ -111,28 +116,28 @@ describe("the ruler op", () => {
     const target = roller();
     target.slider.setAttribute("linear", "");
     target.slider.realtime = false;
-    const op = new SliderRulerOp(host(target), pointer("pointerdown", 0));
-    moveTo(op, 100);
+    const drag = new SliderRulerHandler(host(target), pointer("pointerdown", 0));
+    moveTo(drag, 100);
     await settle();
     expect(env.model.x).toBe(5);
-    op._finish();
+    drag.end();
     await settle();
     expect(env.model.x).toBeCloseTo(15);
   });
 });
 
-describe("the track op", () => {
+describe("the track's drag", () => {
   test("the press moves the thumb to the finger", async () => {
     const target = simple();
-    new SliderTrackOp(host(target), pointer("pointerdown", 50));
+    new SliderTrackHandler(host(target), pointer("pointerdown", 50));
     await settle();
     expect(env.model.y).toBeCloseTo(0.25);
   });
 
   test("Fine moves from where the thumb was, at a tenth of the rate", async () => {
     const target = simple();
-    const op = new SliderTrackOp(host(target, true), pointer("pointerdown", 0));
-    op.on_pointermove(pointer("pointermove", 200));
+    const drag = new SliderTrackHandler(host(target, true), pointer("pointerdown", 0));
+    drag.on_pointermove(pointer("pointermove", 200));
     await settle();
     expect(env.model.y).toBeCloseTo(0.6);
   });
@@ -145,9 +150,9 @@ describe("the track op", () => {
 
   test("a cancel puts the press value back, and nothing lands on the undo stack", async () => {
     const target = simple();
-    const op = new SliderTrackOp(host(target), pointer("pointerdown", 150));
+    const drag = new SliderTrackHandler(host(target), pointer("pointerdown", 150));
     await settle();
-    op.on_pointercancel(pointer("pointercancel"));
+    drag.on_cancel();
     await settle();
     expect(env.model.y).toBe(0.5);
     expect(env.model.toolstack.some((t) => t instanceof SliderTrackOp)).toBe(false);

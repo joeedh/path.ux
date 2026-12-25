@@ -313,9 +313,9 @@ spread. `PanZoomContainer` starts it for a second touch.
 
 ### The touch slider drags
 
-The floating panel a number slider opens on a phone drags its value through two modal tools in
+The floating panel a number slider opens on a phone drags its value through two tools in
 `scripts/widgets/numslider/ops.ts`: `SliderRulerOp` (`numslider.ruler`) for a roller and
-`SliderTrackOp` (`numslider.track`) for a simple slider. Both carry `UndoFlags.NO_UNDO`. They write
+`SliderTrackOp` (`numslider.track`) for a simple slider, each with its handler. Both carry `UndoFlags.NO_UNDO`. They write
 through the slider, inside the panel's session, so the session is the one undo step. A cancelled
 pointer or Escape writes back the value from the press, and Enter or Space ends the drag as a release
 does. An app that sorts or counts tool runs should list both as runs of the widgets that start them.

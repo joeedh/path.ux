@@ -7,13 +7,13 @@ import { setRefusalReporter } from "../scripts/path-controller/toolsys/refusal";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { getMeta, StdUXMeta } from "../scripts/core/base/ui_meta_tags";
 import { iconmanager, UIBase } from "../scripts/core/ui_base";
-import { MarkingMenu, MarkingMenuOp } from "../scripts/menu/marking_menu";
+import { MarkingMenu, MarkingMenuHandler } from "../scripts/menu/marking_menu";
 import { machine, row, statesOf } from "../scripts/uxmodel/machine";
 import { machineIssues } from "../scripts/uxmodel/machine_issues";
 import { TOUCH } from "../scripts/uxmodel/library";
 import "../scripts/pathux";
 
-// The marking menu: the press's op as a state machine the UX model checks, what is prepared and
+// The marking menu: the press as a state machine the UX model checks, what is prepared and
 // what stays frozen, and the question asked again at the release
 
 const model = { reason: undefined as string | undefined };
@@ -107,7 +107,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const opNow = () => (menu as unknown as { op: MarkingMenuOp | undefined }).op;
+const pressNow = () => (menu as unknown as { press: MarkingMenuHandler | undefined }).press;
 const slotEl = (name: string) =>
   menu.shadow.querySelector<HTMLElement>(`[data-marking-slot="${name}"]`)!;
 const marked = () =>
@@ -116,7 +116,7 @@ const marked = () =>
 async function press() {
   handle.dispatchEvent(pointer("pointerdown", CENTRE));
   await settle();
-  return opNow()!;
+  return pressNow()!;
 }
 
 /**
@@ -142,16 +142,16 @@ describe("the press", () => {
     expect(faults).toEqual([]);
   });
 
-  test("the op is that machine: each row leads where the table says and does what it names", async () => {
-    const stateNow = () => (opNow() === undefined ? "idle" : menu.isOpen ? "open" : "pressed");
+  test("the handler is that machine: each row leads where the table says and does what it names", async () => {
+    const stateNow = () => (pressNow() === undefined ? "idle" : menu.isOpen ? "open" : "pressed");
     const send = async (on: string) => {
-      const op = opNow();
+      const gesture = pressNow();
       if (on === "press") await press();
       if (on === "hold") vi.advanceTimersByTime(250);
-      if (on === "move") op!.on_pointermove(pointer("pointermove", PAN));
-      if (on === "release") op!.on_pointerup(pointer("pointerup", PAN));
-      if (on === "cancel") op!.on_pointercancel(pointer("pointercancel", PAN));
-      if (on === "key:Escape") op!.on_keydown({ keyCode: 27 } as KeyboardEvent);
+      if (on === "move") gesture!.on_pointermove(pointer("pointermove", PAN));
+      if (on === "release") gesture!.on_pointerup(pointer("pointerup", PAN));
+      if (on === "cancel") gesture!.on_cancel();
+      if (on === "key:Escape") gesture!.on_keydown({ key: "Escape" } as KeyboardEvent);
       await settle();
     };
     const reach: Record<string, string[]> = {
@@ -172,18 +172,18 @@ describe("the press", () => {
       expect(stateNow(), name).toBe(t.to);
       expect(tap, name).toHaveBeenCalledTimes(t.does === "tap" ? 1 : 0);
       expect(ran, name).toEqual(t.does === "runMarked" ? ["marks.pan"] : []);
-      if (opNow()) {
+      if (pressNow()) {
         await send("cancel");
       }
     }
   });
 
   test("a small move and a short press stay a tap", async () => {
-    const op = await press();
-    op.on_pointermove(pointer("pointermove", [CENTRE[0] + 8, CENTRE[1] + 8]));
+    const gesture = await press();
+    gesture.on_pointermove(pointer("pointermove", [CENTRE[0] + 8, CENTRE[1] + 8]));
     vi.advanceTimersByTime(200);
     expect(menu.isOpen).toBe(false);
-    op.on_pointerup(pointer("pointerup", CENTRE));
+    gesture.on_pointerup(pointer("pointerup", CENTRE));
     expect(tap).toHaveBeenCalledTimes(1);
   });
 
@@ -212,9 +212,9 @@ describe("the press", () => {
     await stack.execTool(ctx, step("two") as never);
     await stack.undo();
     const before = [stack.length, stack.cur];
-    const op = await press();
-    op.on_pointermove(pointer("pointermove", PAN));
-    op.on_pointercancel(pointer("pointercancel", PAN));
+    const gesture = await press();
+    gesture.on_pointermove(pointer("pointermove", PAN));
+    gesture.on_cancel();
     await settle();
     expect([stack.length, stack.cur]).toEqual(before);
   });
@@ -223,7 +223,7 @@ describe("the press", () => {
 describe("the fan", () => {
   test("is built before the press, and opening it adds nothing to it", async () => {
     expect(slotEl("Pan")).toBeTruthy();
-    const op = await press();
+    const gesture = await press();
     const before = menu.shadow.innerHTML;
     const boxes = [slotEl("Pan"), slotEl("Fit")];
     const slots = vi.fn(menu.slots);
@@ -237,34 +237,34 @@ describe("the fan", () => {
     expect([slotEl("Pan"), slotEl("Fit")]).toEqual(boxes);
     expect(slots).not.toHaveBeenCalled();
     expect(exec).not.toHaveBeenCalled();
-    op.cancelPress();
+    gesture.end(true);
   });
 
   test("the direction marks a slot; the centre and the far side mark none", async () => {
-    const op = await press();
+    const gesture = await press();
     const at = (p: number[]) => {
-      op.on_pointermove(pointer("pointermove", p));
+      gesture.on_pointermove(pointer("pointermove", p));
       return marked();
     };
     expect(at(PAN)).toBe("Pan");
     expect(at(FIT)).toBe("Fit");
     expect(at([CENTRE[0] + 10, CENTRE[1]])).toBeUndefined();
     expect(at(NOWHERE)).toBeUndefined();
-    op.on_pointerup(pointer("pointerup", CENTRE));
+    gesture.on_pointerup(pointer("pointerup", CENTRE));
     await settle();
     expect(ran).toEqual([]);
     expect(tap).not.toHaveBeenCalled();
   });
 
   test("a refusal that changes while it is open leaves the slots alone until it closes", async () => {
-    const op = await press();
-    op.on_pointermove(pointer("pointermove", PAN));
+    const gesture = await press();
+    gesture.on_pointermove(pointer("pointermove", PAN));
     const box = slotEl("Fit");
     model.reason = "Nothing to fit.";
     menu.refresh();
     expect(slotEl("Fit")).toBe(box);
     expect(box.getAttribute("aria-disabled")).toBe("false");
-    op.cancelPress();
+    gesture.end(true);
     menu.refresh();
     expect(slotEl("Fit").getAttribute("aria-disabled")).toBe("true");
     expect(slotEl("Fit").style.left).toBe(box.style.left);
@@ -274,11 +274,11 @@ describe("the fan", () => {
     const reported: string[] = [];
     setRefusalReporter((refusal) => reported.push(refusal.reason));
     try {
-      const op = await press();
-      op.on_pointermove(pointer("pointermove", FIT));
+      const gesture = await press();
+      gesture.on_pointermove(pointer("pointermove", FIT));
       expect(marked()).toBe("Fit");
       model.reason = "Nothing to fit.";
-      op.on_pointerup(pointer("pointerup", FIT));
+      gesture.on_pointerup(pointer("pointerup", FIT));
       await settle();
       expect(ran).toEqual([]);
       expect(reported).toEqual(["Nothing to fit."]);

@@ -125,7 +125,7 @@ describe("the screen tools", () => {
     for (const end of [cancel, escape]) {
       const { screen, border, v1, v2 } = fakeScreen();
       const tool = new AreaResizeTool(screen, border as never, [100, 50]);
-      tool.start();
+      tool.start(screen.ctx);
 
       window.dispatchEvent(pointer("pointermove", 140, 50));
       expect(v1[0]).toBe(140);
@@ -139,9 +139,9 @@ describe("the screen tools", () => {
   test("a cancelled split splits nothing", () => {
     const { screen } = fakeScreen();
     const tool = new SplitTool(screen);
-    tool.start();
+    tool.start(screen.ctx);
     cancel();
-    expect(tool.done).toBe(true);
+    expect(tool.cancelled).toBe(true);
     expect(modalstack.length).toBe(0);
   });
 
@@ -151,7 +151,10 @@ describe("the screen tools", () => {
       const tool = new AreaMoveAttachTool(screen, sarea as never, [150, 50]);
       document.body.setPointerCapture = () => {};
       document.body.releasePointerCapture = () => {};
-      tool.start(document.body, 4);
+      tool.start(screen.ctx, {
+        elem    : document.body,
+        pointers: [{ pointerId: 4, pointerType: "touch", x: 150, y: 50 }],
+      });
       expect(modalstack.at(-1)?.pointer?.pointerId).toBe(4);
 
       for (const x of [150, 190]) {

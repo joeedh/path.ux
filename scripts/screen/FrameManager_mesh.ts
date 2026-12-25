@@ -185,7 +185,7 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
 
         const tool = new FrameManager_ops.AreaResizeTool<CTX>(this.screen!, this, [e.x, e.y]);
 
-        (tool as any).start();
+        tool.start(this.screen!.ctx);
 
         e.preventDefault();
         e.stopPropagation();

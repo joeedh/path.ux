@@ -240,7 +240,7 @@ roller) or a track (for a simple slider), two step buttons, a Fine toggle and Do
   cancelable `slidertypedcommit` (`detail: { value }`) before the value is written. Cancelling it
   drops the value.
 
-The drags in the panel run as the modal tools `SliderRulerOp` and `SliderTrackOp` (see
+The drags in the panel run as the tools `SliderRulerOp` and `SliderTrackOp` (see
 [toolsystem.md](toolsystem.md)), and the panel's look comes from the `numslider_touch` theme record
 (see [theming.md](theming.md)).
 

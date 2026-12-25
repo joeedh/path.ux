@@ -4,7 +4,7 @@ import { onToolEvent, setActivityTracking, type ToolEvent } from "path.ux/uxadap
 import { addGestureListener, type GestureFacts, type GestureReport } from "../core/gesture_report";
 import { guardHolds, IDLE, type GuardEnv, type GestureTable } from "../core/gestures";
 import { CanvasEditor } from "../editors/canvas/canvas_editor";
-import { BoxSelectOp } from "../ops/shape_gestures";
+import { BoxSelectHandler } from "../ops/shape_gestures";
 import { StrokeHandler } from "../ops/stroke";
 import { PAINT_GESTURES } from "../toolmodes/paint_mode";
 import { SHAPE_GESTURES } from "../toolmodes/shape_mode";
@@ -444,11 +444,11 @@ function plant(which: Plant) {
       any: [{ fact: "box.hits", is: true }, { nonEmpty: "doc.selection" }],
     };
   } else if (which === "fact") {
-    const proto = BoxSelectOp.prototype as unknown as {
+    const proto = BoxSelectHandler.prototype as unknown as {
       releaseFacts(e: PointerEvent): GestureFacts;
     };
     const computed = proto.releaseFacts;
-    proto.releaseFacts = function (this: BoxSelectOp, e: PointerEvent) {
+    proto.releaseFacts = function (this: BoxSelectHandler, e: PointerEvent) {
       const facts = computed.call(this, e);
       return { ...facts, "box.hits": !facts["box.hits"] };
     };

@@ -4,7 +4,7 @@ import cconst, { isMobileUI } from "../config/const";
 
 import { Vector2 } from "../path-controller/util/vectormath";
 import * as ui_base from "../core/ui_base";
-import { ToolOp, UndoFlags } from "../path-controller/toolsys/toolop";
+import { ToolHandler, type GestureStart } from "../path-controller/toolsys/toolhandler";
 import type { Screen } from "./FrameManager";
 import type { Overdraw } from "../util/ScreenOverdraw";
 import type { SVGRectWithColor } from "../util/ScreenOverdraw";
@@ -22,123 +22,63 @@ export function registerToolStackGetter(func: () => ToolStack) {
   toolstack_getter = func;
 }
 
-import { pushModalLight, popModalLight, keymap, pushPointerModal } from "../util/simple_events";
 import { IContextBase } from "../core/context_base";
 import { ScreenArea, ScreenAreaAny } from "./ScreenArea";
 import { IAreaConstructor } from "./area_base";
 import { refuseLayoutChange } from "./fixed_layout";
 
-export class ToolBase<CTX extends IContextBase = IContextBase> extends ToolOp<{}, {}, CTX> {
+/**
+ * The base of the screen's tools. They run no op and never reach the toolstack; `start(ctx, how)`
+ * begins one, and the pointer's release ends it.
+ */
+export class ScreenTool<CTX extends IContextBase = IContextBase> extends ToolHandler<
+  undefined,
+  CTX
+> {
   screen: Screen<CTX>;
-  _finished: boolean;
   overdraw?: Overdraw<CTX>;
-  modaldata: ReturnType<typeof pushModalLight> | ReturnType<typeof pushPointerModal> | undefined;
-  ctx!: CTX;
   /** Whether the tool changes the layout, so that a fixed layout refuses it. */
   changesLayout = true;
 
   constructor(screen: Screen<CTX>) {
     super();
     this.screen = screen;
-
-    this._finished = false;
   }
 
-  start(elem?: Element, pointerId?: number) {
-    if (this.changesLayout && refuseLayoutChange(this.screen)) {
+  override start(ctx: CTX, how: GestureStart = {}) {
+    if (this.running || this.ended) {
       return;
     }
-    this.toolModalStart(undefined, elem, pointerId);
-  }
-
-  cancel() {
-    this.finish();
-  }
-
-  finish() {
-    this._finished = true;
-    this.popModal();
-  }
-
-  popModal() {
-    this.overdraw?.end();
-    popModalLight(this.modaldata);
-    this.modaldata = undefined;
-  }
-
-  toolModalStart(
-    ctx: CTX | undefined = this.screen.ctx as CTX,
-    elem?: Element,
-    pointerId?: number
-  ) {
-    this.ctx = ctx!;
-
-    if (this.modaldata !== undefined) {
-      console.log("Error, modaldata was not undefined");
-      popModalLight(this.modaldata);
+    if (this.changesLayout && refuseLayoutChange(this.screen)) {
+      this.end(true);
+      return;
     }
 
-    this.overdraw = ui_base.UIBase.createElement("overdraw-x");
+    this.overdraw = ui_base.UIBase.createElement("overdraw-x") as Overdraw<CTX>;
     this.overdraw.start(this.screen);
+    super.start(ctx, { ...how, elem: how.elem ?? this.screen });
+  }
 
-    const handlers: Record<string, (...args: unknown[]) => void> = {};
-    const keys = Object.getOwnPropertyNames(this);
-    for (const k in Object.getPrototypeOf(this) as Record<string, unknown>) {
-      keys.push(k);
+  override end(cancelled = false) {
+    const { running } = this;
+    if (running && cancelled) {
+      this.restore();
     }
-    for (const k of Object.getOwnPropertyNames(Object.getPrototypeOf(this))) {
-      keys.push(k);
-    }
-
-    for (const k in this) {
-      keys.push(k);
-    }
-
-    for (const k of keys) {
-      if (k.startsWith("on")) {
-        handlers[k] = (this as unknown as Record<string, (...args: unknown[]) => void>)[k].bind(
-          this
-        );
-      }
-    }
-
-    // set by hand, since the loop above reads only the nearest prototype
-    handlers.on_cancel = () => this.on_cancel();
-
-    if (pointerId !== undefined) {
-      handlers.on_pointerdown = handlers.on_pointerdown ?? handlers.on_mousedown;
-      handlers.on_pointermove = handlers.on_pointermove ?? handlers.on_mousemove;
-      handlers.on_pointerup = handlers.on_pointerup ?? handlers.on_mouseup;
-
-      this.modaldata = pushPointerModal(handlers, elem, pointerId);
-    } else {
-      this.modaldata = pushModalLight(handlers);
+    this.overdraw?.end();
+    super.end(cancelled);
+    if (running) {
+      this.finish(cancelled);
     }
   }
 
-  on_pointermove(e: PointerEvent) {}
+  /** Puts back what the tool changed. A cancel calls it before the input is given back. */
+  protected restore() {}
 
-  on_pointerup(e: PointerEvent) {
-    this.finish();
-  }
+  /** Called once the input is given back, however the tool ended. */
+  protected finish(_cancelled: boolean) {}
 
-  /** Ends the tool as `cancel()` does, when the browser cancels the pointer. */
-  override on_cancel(_e?: Event) {
-    this.cancel();
-  }
-
-  on_keydown(e: KeyboardEvent) {
-    console.log("s", e.keyCode);
-
-    switch (e.keyCode) {
-      case keymap.Escape:
-        this.cancel();
-        break;
-      case keymap.Space:
-      case keymap.Enter:
-        this.finish();
-        break;
-    }
+  on_pointerup(_e: PointerEvent) {
+    this.end();
   }
 }
 
@@ -147,7 +87,7 @@ interface BorderWithOld<CTX extends IContextBase = any> extends ScreenBorder<CTX
   oldv2: Vector2;
 }
 
-export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX> {
+export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<CTX> {
   sarea: ScreenAreaAny;
   start_mpos: Vector2;
   side: number;
@@ -175,34 +115,18 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX
     this.startPos = new Vector2(screen.pos);
   }
 
-  /** Puts the borders back where the drag found them, then ends it. */
-  override cancel() {
+  /** Puts the borders back where the drag found them. */
+  protected override restore() {
     for (const [v, x, y] of this.startVerts) {
       v[0] = x;
       v[1] = y;
     }
     this.screen.size.load(this.startSize);
     this.screen.pos.load(this.startPos);
-
-    this.finish();
   }
 
   get border() {
     return this.sarea._borders[this.side];
-  }
-
-  static tooldef() {
-    return {
-      uiname     : "Resize Area",
-      toolpath   : "screen.area.resize",
-      icon       : ui_base.Icons.RESIZE,
-      description: "change size of area",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      flag       : 0,
-      inputs     : {},
-      outputs    : {},
-    };
   }
 
   getBorders() {
@@ -234,32 +158,14 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX
     return ret;
   }
 
-  override on_pointerup(e: PointerEvent) {
-    this.finish();
-  }
-
-  override finish() {
-    super.finish();
-
+  protected override finish() {
     this.screen.snapScreenVerts();
     this.screen.regenBorders();
     this.screen.snapScreenVerts();
     this.screen.loadFromVerts();
   }
 
-  override on_keydown(e: KeyboardEvent) {
-    switch (e.keyCode) {
-      case keymap["Escape"]:
-        this.cancel();
-        break;
-      case keymap["Enter"]:
-      case keymap["Space"]:
-        this.finish();
-        break;
-    }
-  }
-
-  override on_pointermove(e: PointerEvent) {
+  on_pointermove(e: PointerEvent) {
     const mpos = new Vector2([e.x, e.y]);
 
     mpos.sub(this.start_mpos);
@@ -345,77 +251,29 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ToolBase<CTX
   }
 }
 
-export class SplitTool<CTX extends IContextBase = IContextBase> extends ToolBase<CTX> {
-  done: boolean;
+export class SplitTool<CTX extends IContextBase = IContextBase> extends ScreenTool<CTX> {
   sarea: ScreenArea<CTX> | undefined;
   t: number | undefined;
   horiz: boolean | undefined;
-  started: boolean;
 
   constructor(screen: Screen<CTX>) {
     super(screen);
 
-    this.done = false;
-    this.screen = screen;
     this.sarea = undefined;
     this.t = undefined;
-
-    this.started = false;
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Split Area",
-      toolpath   : "screen.area.split",
-      icon       : ui_base.Icons.SMALL_PLUS,
-      description: "split an area in two",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      flag       : 0,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  override toolModalStart(ctx?: CTX, elem?: Element, pointerId?: number) {
-    if (this.started) {
-      console.trace("double call to modalStart()");
+  protected override finish(cancelled: boolean) {
+    const { sarea, screen } = this;
+    if (cancelled || !sarea) {
       return;
     }
 
-    this.overdraw = ui_base.UIBase.createElement("overdraw-x");
-    this.overdraw.start(this.screen);
-
-    super.toolModalStart(ctx, elem, pointerId);
-  }
-
-  override cancel() {
-    return this.finish(true);
-  }
-
-  finish(canceled = false) {
-    if (this.done) {
-      return;
-    }
-
-    this.done = true;
-    this.overdraw!.end();
-
-    this.popModal();
-
-    if (canceled || !this.sarea) {
-      return;
-    }
-
-    const sarea = this.sarea;
-    const screen = this.screen;
-    const t = this.t;
-
-    screen.splitArea(sarea, t, this.horiz, true);
+    screen.splitArea(sarea, this.t, this.horiz, true);
     screen._internalRegenAll();
   }
 
-  override on_pointermove(e: PointerEvent) {
+  on_pointermove(e: PointerEvent) {
     let x = e.x;
     let y = e.y;
 
@@ -446,101 +304,38 @@ export class SplitTool<CTX extends IContextBase = IContextBase> extends ToolBase
   }
 
   on_pointerdown(e: PointerEvent) {
-    this.finish();
+    this.end();
 
     if (e.button) {
       e.stopPropagation();
       e.preventDefault();
     }
   }
-
-  override on_keydown(e: KeyboardEvent) {
-    switch (e.keyCode) {
-      case keymap.Escape:
-        this.cancel();
-        break;
-      case keymap.Space:
-      case keymap.Enter:
-        this.finish();
-        break;
-    }
-  }
 }
 
-export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends ToolBase<CTX> {
+export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends ScreenTool<CTX> {
   _border: ScreenBorderAny | undefined;
-  done: boolean;
   sarea: ScreenArea<CTX> | undefined;
-  t: number | undefined;
-  started: boolean;
 
   constructor(screen: Screen<CTX>, border?: ScreenBorder<CTX>) {
     super(screen);
 
     this._border = border;
 
-    this.done = false;
-    this.screen = screen;
     this.sarea = undefined;
-    this.t = undefined;
-
-    this.started = false;
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Remove Area",
-      toolpath   : "screen.area.pick_remove",
-      icon       : ui_base.Icons.SMALL_PLUS,
-      description: "Collapse a window",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      flag       : 0,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  override toolModalStart(ctx?: CTX, elem?: Element, pointerId?: number) {
-    if (this.started) {
-      console.trace("double call to modalStart()");
+  protected override finish(cancelled: boolean) {
+    const { sarea, screen } = this;
+    if (cancelled || !sarea) {
       return;
     }
 
-    this.overdraw = ui_base.UIBase.createElement("overdraw-x");
-    this.overdraw.start(this.screen);
-
-    super.toolModalStart(ctx, elem, pointerId);
+    screen.collapseArea(sarea, this._border);
+    screen._internalRegenAll();
   }
 
-  override cancel() {
-    return this.finish(true);
-  }
-
-  finish(canceled = false) {
-    if (this.done) {
-      return;
-    }
-
-    this.done = true;
-    this.overdraw!.end();
-
-    this.popModal();
-
-    if (canceled || !this.sarea) {
-      return;
-    }
-
-    const sarea = this.sarea;
-    const screen = this.screen;
-
-    if (sarea) {
-      screen.collapseArea(sarea, this._border);
-      screen._internalRegenAll();
-    }
-  }
-
-  override on_pointermove(e: PointerEvent) {
+  on_pointermove(e: PointerEvent) {
     const x = e.x;
     const y = e.y;
 
@@ -561,25 +356,11 @@ export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends Too
   }
 
   on_pointerdown(e: PointerEvent) {
-    this.finish();
+    this.end();
 
     if (e.button) {
       e.stopPropagation();
       e.preventDefault();
-    }
-  }
-
-  override on_keydown(e: KeyboardEvent) {
-    console.log("s", e.keyCode);
-
-    switch (e.keyCode) {
-      case keymap.Escape:
-        this.cancel();
-        break;
-      case keymap.Space:
-      case keymap.Enter:
-        this.finish();
-        break;
     }
   }
 }
@@ -600,7 +381,7 @@ interface DragBox<CTX extends IContextBase = IContextBase> {
   side: string | number;
 }
 
-export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolBase<CTX> {
+export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ScreenTool<CTX> {
   dropArea: boolean;
   excludeAreas: Set<ScreenArea<CTX>>;
   cursorbox: SVGRectWithColor | undefined;
@@ -627,23 +408,8 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
     this.screen = screen;
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Drag Area",
-      toolpath   : "screen.area.drag",
-      icon       : ui_base.Icons.TRANSLATE,
-      description: "move or duplicate area",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      flag       : 0,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  override finish() {
-    super.finish();
-
+  /** Brings the borders and the bounds up to date with the areas. */
+  protected override finish() {
     this.screen.regenBorders();
     this.screen.solveAreaConstraints();
     this.screen.snapScreenVerts();
@@ -904,8 +670,8 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
 
         console.log("split click");
 
-        if (!this._finished) {
-          this.finish();
+        if (this.running) {
+          this.end();
           this.doSplit(b);
 
           e.preventDefault();
@@ -1000,7 +766,7 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
     this.on_pointerup(e);
   }
 
-  override on_pointermove(e: PointerEvent) {
+  on_pointermove(e: PointerEvent) {
     let wid = 55;
     const color = "rgb(200, 200, 200, 0.7)";
 
@@ -1050,11 +816,19 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
       }
     }
 
-    this.finish();
+    if (this.running) {
+      this.end();
+    } else {
+      // the drop ended the tool and then changed the areas
+      this.finish();
+    }
   }
 
-  override toolModalStart(ctx?: CTX, elem?: Element, pointerId?: number) {
-    super.toolModalStart(ctx, elem, pointerId);
+  override start(ctx: CTX, how?: GestureStart) {
+    super.start(ctx, how);
+    if (!this.running) {
+      return;
+    }
 
     const screen = this.screen;
 
@@ -1077,16 +851,6 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends ToolB
       }
 
       this.makeBoxes(sa);
-    }
-  }
-
-  override on_keydown(e: KeyboardEvent) {
-    switch (e.keyCode) {
-      case keymap["Escape"]:
-      case keymap["Enter"]:
-      case keymap["Space"]:
-        this.finish();
-        break;
     }
   }
 }
@@ -1131,29 +895,15 @@ export class AreaMoveAttachTool<CTX extends IContextBase = IContextBase> extends
     super.on_pointermove(e);
   }
 
-  override on_pointerup(e: PointerEvent) {
-    super.on_pointerup(e);
-  }
-
   on_pointerdown(e: PointerEvent) {
     // Presses during a drag are swallowed; the drag ends on pointerup.
   }
 
-  /** Puts the area back where the drag found it, then ends the drag with no drop. */
-  override cancel() {
+  /** Puts the area back where the drag found it. */
+  protected override restore() {
     const sarea = this.sarea!;
     sarea.pos[0] = this.start_pos[0];
     sarea.pos[1] = this.start_pos[1];
     sarea.loadFromPosSize();
-
-    this.finish();
-  }
-
-  override on_keydown(e: KeyboardEvent) {
-    if (e.keyCode === keymap["Escape"]) {
-      this.cancel();
-    } else {
-      super.on_keydown(e);
-    }
   }
 }

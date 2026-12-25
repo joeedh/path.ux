@@ -30,7 +30,15 @@ import {
   steppedOrder,
 } from "../../paint/ops/shape_ops";
 import { CopyShapesOp, CutShapesOp, PasteShapesOp } from "../../paint/ops/clipboard_ops";
-import { BoxSelectOp, CreateShapeOp, PickDragOp } from "../../paint/ops/shape_gestures";
+import {
+  BoxSelectHandler,
+  BoxSelectOp,
+  CreateShapeHandler,
+  CreateShapeOp,
+  PickDragHandler,
+  PickDragOp,
+  type ShapeGesture,
+} from "../../paint/ops/shape_gestures";
 import type { ShapePreview } from "../../paint/render/shape_render";
 
 // The shape model, every shape command run, undone and redone, the three gestures, and the
@@ -464,21 +472,42 @@ describe("shape gestures", () => {
     return new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y, shiftKey });
   }
 
-  /** Starts `op`, drags it through `points` and releases at the last one. */
+  interface Moves {
+    on_pointermove(e: PointerEvent): void;
+    on_pointerup(e: PointerEvent): void;
+    on_pointercancel(e: PointerEvent): void;
+  }
+
+  /** A gesture's op with the handler that hears its events. */
+  type Gesture = [ToolOp, ShapeGesture & Moves];
+
+  const create = (h: Host, x: number, y: number, type: number): Gesture => [
+    new CreateShapeOp(),
+    new CreateShapeHandler(h, press(x, y), x, y, type),
+  ];
+  const pick = (h: Host, x: number, y: number, id: number): Gesture => [
+    PickDragOp.of(id),
+    new PickDragHandler(h, press(x, y), x, y),
+  ];
+  const box = (h: Host, x: number, y: number): Gesture => [
+    new BoxSelectOp(),
+    new BoxSelectHandler(h, press(x, y), x, y),
+  ];
+
+  /** Starts a gesture, drags it through `points` and releases at the last one. */
   async function gesture(
     s: Setup,
-    op: CreateShapeOp | PickDragOp | BoxSelectOp,
+    [op, handler]: Gesture,
     points: [number, number][],
     shiftKey = false
   ) {
-    await s.toolstack.execTool(s.ctx, op);
-    op._pointerId = 1;
+    await s.toolstack.execTool(s.ctx, op, undefined, { handler });
     for (const [x, y] of points) {
-      op.on_pointermove(pointer("pointermove", x, y));
+      handler.on_pointermove(pointer("pointermove", x, y));
     }
     const [x, y] = points[points.length - 1];
-    op.on_pointerup(pointer("pointerup", x, y, shiftKey));
-    await op.followUp;
+    handler.on_pointerup(pointer("pointerup", x, y, shiftKey));
+    await handler.followUp;
     await s.toolstack.idle();
   }
 
@@ -489,9 +518,8 @@ describe("shape gestures", () => {
   test("shape.create leaves one entry, a new shape between the press and the release", async () => {
     const s = setup();
     const h = host();
-    const op = CreateShapeOp.fromPress(h, press(300, 300), ShapeTypes.ELLIPSE, 300, 300);
 
-    await gesture(s, op, [
+    await gesture(s, create(h, 300, 300, ShapeTypes.ELLIPSE), [
       [320, 310],
       [360, 340],
     ]);
@@ -508,7 +536,7 @@ describe("shape gestures", () => {
     const [a, b] = s.ids;
     s.doc.setSelection([a], a);
 
-    await gesture(s, PickDragOp.fromPress(host(), press(110, 10), b, 110, 10), [[111, 11]], true);
+    await gesture(s, pick(host(), 110, 10, b), [[111, 11]], true);
     expect(s.doc.selection).toEqual([a, b]);
     expect(s.toolstack.length).toBe(0);
   });
@@ -518,7 +546,7 @@ describe("shape gestures", () => {
     const [a, b] = s.ids;
     s.doc.setSelection([a], a);
 
-    await gesture(s, PickDragOp.fromPress(host(), press(110, 10), b, 110, 10), [
+    await gesture(s, pick(host(), 110, 10, b), [
       [130, 15],
       [150, 20],
     ]);
@@ -534,7 +562,7 @@ describe("shape gestures", () => {
     const [a, b] = s.ids;
     s.doc.setSelection([a, b], a);
 
-    await gesture(s, PickDragOp.fromPress(host(), press(10, 10), a, 10, 10), [[30, 10]]);
+    await gesture(s, pick(host(), 10, 10, a), [[30, 10]]);
 
     expect(s.doc.getShape(a)!.x1).toBe(20);
     expect(s.doc.getShape(b)!.x1).toBe(120);
@@ -544,7 +572,7 @@ describe("shape gestures", () => {
   test("shape.box_select selects the shapes the box touches, and leaves no entry", async () => {
     const s = setup();
 
-    await gesture(s, BoxSelectOp.fromPress(host(), press(40, 40), 40, 40), [
+    await gesture(s, box(host(), 40, 40), [
       [80, 60],
       [120, 70],
     ]);
@@ -556,59 +584,60 @@ describe("shape gestures", () => {
   test("a click on empty canvas with nothing selected leaves no entry", async () => {
     const s = setup();
 
-    await gesture(s, BoxSelectOp.fromPress(host(), press(500, 500), 500, 500), [[501, 500]]);
+    await gesture(s, box(host(), 500, 500), [[501, 500]]);
     expect(s.toolstack.length).toBe(0);
   });
 
   test("each gesture cancelled with Escape leaves no entry and no preview", async () => {
     const s = setup();
     const h = host();
-    const ops = [
-      CreateShapeOp.fromPress(h, press(300, 300), ShapeTypes.RECT, 300, 300),
-      PickDragOp.fromPress(h, press(10, 10), s.ids[0], 10, 10),
-      BoxSelectOp.fromPress(h, press(400, 400), 400, 400),
+    const gestures = [
+      create(h, 300, 300, ShapeTypes.RECT),
+      pick(h, 10, 10, s.ids[0]),
+      box(h, 400, 400),
     ];
     const before = snapshot(s);
 
-    for (const op of ops) {
-      await s.toolstack.execTool(s.ctx, op);
-      op._pointerId = 1;
-      op.on_pointermove(pointer("pointermove", 450, 450));
+    for (const [op, handler] of gestures) {
+      await s.toolstack.execTool(s.ctx, op, undefined, { handler });
+      handler.on_pointermove(pointer("pointermove", 450, 450));
       expect(h.shapePreview).toBeDefined();
 
-      op.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
+      handler.on_keydown(new KeyboardEvent("keydown", { key: "Escape" }));
       await s.toolstack.idle();
       expect(h.shapePreview).toBeUndefined();
-      expect(op.followUp).toBeUndefined();
+      expect(handler.followUp).toBeUndefined();
     }
 
     expect(s.toolstack.length).toBe(0);
     expect(snapshot(s)).toEqual(before);
   });
 
-  test("a gesture checks again as it starts, and needs a press on a canvas", () => {
+  test("a gesture checks again as it starts, and needs a press on a canvas", async () => {
     const s = setup();
     s.layer.locked = true;
-    const locked = CreateShapeOp.fromPress(host(), press(5, 5), ShapeTypes.RECT, 5, 5);
-    expect(() => locked.modalStart(s.ctx)).toThrow(/locked/);
+    // started past the toolstack, which asks `canRun` itself
+    const [op, handler] = create(host(), 5, 5, ShapeTypes.RECT);
+    handler.op = op as CreateShapeOp;
+    expect(() => handler.start(s.ctx)).toThrow(/locked/);
 
     s.layer.locked = false;
-    expect(() => new BoxSelectOp().modalStart(s.ctx)).toThrow(/press on a canvas/);
+    const run = s.toolstack.execTool(s.ctx, new BoxSelectOp());
+    await expect(run).rejects.toThrow(/press on a canvas/);
   });
 
   test("a pointer cancel ends a gesture the same way", async () => {
     const s = setup();
     const h = host();
-    const op = PickDragOp.fromPress(h, press(10, 10), s.ids[0], 10, 10);
+    const [op, handler] = pick(h, 10, 10, s.ids[0]);
 
-    await s.toolstack.execTool(s.ctx, op);
-    op._pointerId = 1;
-    op.on_pointermove(pointer("pointermove", 60, 10));
-    op.on_pointercancel(pointer("pointercancel", 60, 10));
+    await s.toolstack.execTool(s.ctx, op, undefined, { handler });
+    handler.on_pointermove(pointer("pointermove", 60, 10));
+    handler.on_pointercancel(pointer("pointercancel", 60, 10));
     await s.toolstack.idle();
 
     expect(s.toolstack.length).toBe(0);
     expect(s.doc.getShape(s.ids[0])!.x1).toBe(0);
-    expect(op.host).toBeUndefined();
+    expect(handler.host).toBeUndefined();
   });
 });

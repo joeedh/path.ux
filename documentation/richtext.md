@@ -564,9 +564,9 @@ does not supply.
   buttons, bulleted, numbered and task list toggles, and a Link button that opens the link
   popup over the selection.
 - A task item renders a checkbox that dispatches `setTask`. An image renders as `md-image-x`:
-  hovering shows an outline and a corner handle, dragging the handle resizes (a modal
-  `ImageResizeOp`, committed as `setImage` on release, Escape restores) and dragging the image
-  moves it (a modal `ImageMoveOp` with a ghost and a drop caret, committed as `moveAtom`; a
+  hovering shows an outline and a corner handle, dragging the handle resizes (an
+  `ImageResizeOp` gesture, committed as `setImage` on release, Escape restores) and dragging the image
+  moves it (an `ImageMoveOp` gesture with a ghost and a drop caret, committed as `moveAtom`; a
   target that refuses atoms draws the caret grey and the release does nothing). Under
   `readonly` the toolbar, the boxes and the handle are inert.
 - Theme keys: `richtext` carries the block typography (`heading-font`, `code-font`,

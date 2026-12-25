@@ -248,7 +248,8 @@ screen.replaceArea(dst, src); //swap a tile in place
 screen.floatArea(area); //tear an editor into a floating tile
 ```
 
-Interactive (all built on modal operators in `FrameManager_ops.ts`):
+Interactive. Each is a `ScreenTool` (`FrameManager_ops.ts`), a `ToolHandler` with no op, which never
+reaches the toolstack:
 
 - **Drag a border** — resize the adjoining tiles (`AreaResizeTool`).
 - **Double-click a border or header** — menu with _Split Area_ /

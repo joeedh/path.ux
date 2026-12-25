@@ -51,7 +51,12 @@ export * from "./menu/wrangler";
 export * from "./menu/menu_ops";
 export { readTemplateRow } from "./menu/template_row";
 export { CommandSheet } from "./menu/command_sheet";
-export { MarkingMenu, MarkingMenuOp, type MarkingSlot } from "./menu/marking_menu";
+export {
+  MarkingMenu,
+  MarkingMenuHandler,
+  MarkingMenuOp,
+  type MarkingSlot,
+} from "./menu/marking_menu";
 export * from "./widgets/ui_progress";
 export { TableRow, TableFrame } from "./widgets/ui_table";
 export * from "./widgets/ui_noteframe";

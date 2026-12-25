@@ -28,12 +28,11 @@ import type { PaintDocument } from "../../model/document";
 import type { ToolSettings } from "../../model/toolsettings";
 import type { ViewTransform } from "../../render/view_render";
 import { questionOpenAt } from "../../ops/unsaved_ops";
-import { ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
+import { ViewPanHandler, ViewPanOp, ViewZoomOp, type ViewHost } from "../../ops/view_ops";
 import type { StrokeHost } from "../../ops/stroke";
 import {
   getToolMode,
   type GestureHandler,
-  type GestureOp,
   type PickTarget,
   type ToolMode,
 } from "../../toolmodes/toolmode";
@@ -375,11 +374,9 @@ paint.CanvasEditor {
     });
   }
 
-  runGesture(op: GestureOp, e: PointerEvent, press: GesturePress): void;
-  runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler: GestureHandler): void;
-  runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler?: GestureHandler) {
-    // until stage 4 of the tool handlers plan an op with `is_modal` takes the press itself
-    (handler ?? (op as GestureOp)).press = press;
+  /** Runs the op a press started, whose `handler` reports the press's row as it starts. */
+  runGesture(op: ToolOp, e: PointerEvent, press: GesturePress, handler: GestureHandler) {
+    handler.press = press;
     this._run = press.run;
     this.runTool(op, e, press, handler);
   }
@@ -431,12 +428,8 @@ paint.CanvasEditor {
 
     if (e.button === 1 || (e.button === 0 && this._spaceDown)) {
       e.preventDefault();
-      this.runGesture(ViewPanOp.fromEvent(this, e), e, {
-        run,
-        facts,
-        cause: e,
-        row  : "pan.press",
-      });
+      const press = { run, facts, cause: e, row: "pan.press" };
+      this.runGesture(new ViewPanOp(), e, press, new ViewPanHandler(this, e));
       return;
     }
 

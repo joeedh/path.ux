@@ -2,10 +2,12 @@ import {
   BoolProperty,
   FloatProperty,
   IntProperty,
+  ToolHandler,
   ToolOp,
   UndoFlags,
   type CanRunResult,
   type ContextLike,
+  type GestureStart,
   type PropertySlots,
 } from "path.ux";
 import type { Availability } from "path.ux/uxadapter";
@@ -216,56 +218,59 @@ export const PAN_ROWS: readonly GestureRow[] = [
   },
 ];
 
+/** Moves one canvas's view, in the gesture {@link ViewPanHandler}. */
+export class ViewPanOp extends ViewOp {
+  static tooldef() {
+    return {
+      ...viewDef("view.pan", "Pan", "Drag the view"),
+      modal : ViewPanHandler,
+      inputs: {},
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return needsCanvas(ctx);
+  }
+}
+
 /**
  * Drags one canvas's view. Escape puts the view back where it was. Every other key is
  * ignored, since the library's default would end the drag on the first repeat of Space.
  */
-export class ViewPanOp extends ViewOp {
+export class ViewPanHandler extends ToolHandler<ViewPanOp> {
   host: ViewHost | undefined;
-  /** The press that started the op, set by the canvas, and the run it began once started. */
+  /** The press that started the gesture, set by the canvas, and the run it began once started. */
   press: GesturePress | undefined;
   gesture: GestureRun | undefined;
 
   private _start: { panX: number; panY: number; zoom: number } | undefined;
-  private _lastX = 0;
-  private _lastY = 0;
+  private _lastX: number;
+  private _lastY: number;
   private readonly _own = new OwnPointer();
 
-  static tooldef() {
-    return {
-      ...viewDef("view.pan", "Pan", "Drag the view"),
-      is_modal: true,
-      inputs  : {},
-    };
+  /** A pan of `host` from the press `e`. With neither, it pans the canvas in use. */
+  constructor(host?: ViewHost, e?: PointerEvent) {
+    super();
+    this.host = host;
+    this._start = host?.getView();
+    this._lastX = e?.clientX ?? 0;
+    this._lastY = e?.clientY ?? 0;
+    this._own.follow(e);
   }
 
-  /** A pan started from a press has its canvas; one started by toolpath needs a canvas to pan. */
-  static canRun(ctx: ContextLike, toolop?: ViewPanOp): CanRunResult {
-    return toolop?.host ? true : needsCanvas(ctx);
-  }
-
-  modalStart(ctx: ContextLike) {
-    checkAgain(this, ViewPanOp.canRun(ctx, this));
-    this.host ??= viewOf(ctx);
-    this._start ??= this.host!.getView();
+  start(ctx: ContextLike, how?: GestureStart) {
+    if (!this.host) {
+      checkAgain(this.op, ViewPanOp.canRun(ctx));
+      this.host = viewOf(ctx)!;
+      this._start = this.host.getView();
+    }
     this.gesture = startGesture(this.press);
-    return super.modalStart(ctx);
-  }
-
-  /** A pan of `host` from the press `e`. */
-  static fromEvent(host: ViewHost, e: PointerEvent): ViewPanOp {
-    const op = new ViewPanOp();
-    op.host = host;
-    op._start = host.getView();
-    op._lastX = e.clientX;
-    op._lastY = e.clientY;
-    op._own.follow(e);
-    return op;
+    super.start(ctx, how);
   }
 
   on_pointermove(e: PointerEvent) {
     const host = this.host;
-    if (!host || !this._ownPointer(e)) {
+    if (!host || !this._isOwn(e)) {
       return;
     }
 
@@ -282,16 +287,16 @@ export class ViewPanOp extends ViewOp {
   }
 
   on_pointerup(e: PointerEvent) {
-    if (this._ownPointer(e)) {
+    if (this._isOwn(e)) {
       this.gesture?.take("pan.release", noFacts, e);
-      this.modalEnd(false);
+      this.end();
     }
   }
 
   on_pointercancel(e: PointerEvent) {
-    if (this._ownPointer(e)) {
+    if (this._isOwn(e)) {
       this.gesture?.take("pan.cancel", noFacts, e);
-      this.modalEnd(true);
+      this.end(true);
     }
   }
 
@@ -305,26 +310,24 @@ export class ViewPanOp extends ViewOp {
   on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       this.gesture?.take("pan.escape", noFacts, e);
-      this.modalEnd(true);
+      this.end(true);
     } else {
       this.gesture?.hold(keyEvent(e), noFacts, e);
     }
   }
 
-  on_keyup(_e: KeyboardEvent) {}
-
-  modalEnd(wasCancelled?: boolean) {
+  end(cancelled?: boolean) {
     this.gesture = this.press = undefined;
     const start = this._start;
-    if (wasCancelled && this.host && start) {
+    if (cancelled && this.host && start) {
       this.host.setView(start.panX, start.panY, start.zoom);
     }
 
     this.host = undefined;
-    super.modalEnd(wasCancelled);
+    super.end(cancelled);
   }
 
-  private _ownPointer(e: PointerEvent) {
-    return this._pointerId === undefined || e.pointerId === this._pointerId;
+  private _isOwn(e: PointerEvent) {
+    return this.ownPointer === undefined || e.pointerId === this.ownPointer.id;
   }
 }

@@ -2,11 +2,9 @@ import {
   PinchViewHandler,
   PinchViewOp,
   reportIfRefused,
-  ToolHandler,
-  type ContextLike,
+  type AnyToolHandler,
   type HandedPointer,
   type PinchHost,
-  type ToolOp,
   type ToolStack,
 } from "path.ux";
 
@@ -40,29 +38,24 @@ export interface PinchSource {
  * leaves the stroke alone and the press is held as before (F24).
  */
 export function claimSecondTouch(
-  from: ToolOp | ToolHandler<ToolOp>,
+  from: AnyToolHandler,
   own: OwnPointer,
   e: PointerEvent,
   source: PinchSource | undefined,
   withdraw: () => void
 ): boolean {
-  // until stage 4 of the tool handlers plan `from` may be an op with `is_modal`
-  const ctx = (from instanceof ToolHandler ? from.ctx : from.modal_ctx) as ContextLike | undefined;
-  const { id, type } =
-    from instanceof ToolHandler
-      ? (from.ownPointer ?? {})
-      : { id: from._pointerId, type: from._pointerType };
+  const { ctx, ownPointer } = from;
   const host = source?.pinchHost?.();
-  if (!ctx || !host || id === undefined) {
+  if (!ctx || !host || !ownPointer) {
     return false;
   }
-  if (type !== "touch" || e.pointerType !== "touch") {
+  if (ownPointer.type !== "touch" || e.pointerType !== "touch") {
     return false;
   }
 
   withdraw();
   const pointers: HandedPointer[] = [
-    { pointerId: id, pointerType: "touch", x: own.x, y: own.y },
+    { pointerId: ownPointer.id, pointerType: "touch", x: own.x, y: own.y },
     { pointerId: e.pointerId, pointerType: "touch", x: e.clientX, y: e.clientY },
   ];
   // the paint app's toolstack is always a ToolStack, and ContextLike's IToolStack lacks handOver

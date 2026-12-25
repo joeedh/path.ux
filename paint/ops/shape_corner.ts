@@ -1,4 +1,4 @@
-import { UndoFlags, type CanRunResult, type ContextLike, type ToolOp } from "path.ux";
+import { IntProperty, ToolOp, UndoFlags, type CanRunResult, type ContextLike } from "path.ux";
 
 import type { GestureFacts } from "../core/gesture_report";
 import { ShapeCorners } from "../model/shape";
@@ -68,46 +68,30 @@ const CORNER_ALONE: GestureTable = {
   preconditions: {},
 };
 
-/** The corner a press took, and the shape under it, or -1 for none. */
+/** The corner of the active shape a press took, and the shape under it, or -1 for none. */
 export interface PressedCorner {
-  id: number;
   corner: number;
   under: number;
 }
 
-/**
- * A press on a corner of the active shape. A drag moves that corner by as much as the pointer
- * moves, so the corner stays the same one when it passes the other; a click picks what lies
- * under the corner, with Shift to toggle, or clears the selection over empty canvas.
- */
-export class CornerDragOp extends TableGesture {
-  protected readonly alone = CORNER_ALONE;
-  protected readonly dragging = RESIZING;
-  target: PressedCorner = { id: -1, corner: ShapeCorners.SECOND, under: -1 };
-
+/** Moves one corner of the shape `shape`, in the gesture {@link CornerDragHandler}. */
+export class CornerDragOp extends ToolOp<{ shape: IntProperty }, {}, ContextLike> {
   static tooldef() {
     return {
       uiname     : "Resize Shape",
       toolpath   : "shape.corner_drag",
       description: "Drag one corner of a shape",
       undoflag   : UndoFlags.NO_UNDO,
-      is_modal   : true,
-      inputs     : {},
+      modal      : CornerDragHandler,
+      inputs     : { shape: new IntProperty(-1).ignoreLastValue() },
       outputs    : {},
     };
   }
 
-  /** A press on the corner `target` at (x, y) in document pixels. */
-  static fromPress(
-    host: ShapeGestureHost,
-    e: PointerEvent | undefined,
-    target: PressedCorner,
-    x: number,
-    y: number
-  ) {
+  /** The op for a press on a corner of the shape `id`. */
+  static of(id: number) {
     const op = new CornerDragOp();
-    op.target = { id: target.id, corner: target.corner, under: target.under };
-    op.begin(host, e, x, y);
+    op.inputs.shape.setValue(id);
     return op;
   }
 
@@ -115,12 +99,34 @@ export class CornerDragOp extends TableGesture {
     if (!toolop) {
       return true;
     }
-    const found = layerOfShapes(docOf(ctx), [toolop.target.id]);
+    const found = layerOfShapes(docOf(ctx), [toolop.inputs.shape.getValue()]);
     return "reason" in found ? found : true;
+  }
+}
+
+/**
+ * A press on a corner of the active shape. A drag moves that corner by as much as the pointer
+ * moves, so the corner stays the same one when it passes the other; a click picks what lies
+ * under the corner, with Shift to toggle, or clears the selection over empty canvas.
+ */
+export class CornerDragHandler extends TableGesture<CornerDragOp> {
+  protected readonly alone = CORNER_ALONE;
+  protected readonly dragging = RESIZING;
+
+  /** A press on the corner `target` at (x, y) in document pixels. */
+  constructor(
+    host?: ShapeGestureHost,
+    e?: PointerEvent,
+    x?: number,
+    y?: number,
+    private readonly target: PressedCorner = { corner: ShapeCorners.SECOND, under: -1 }
+  ) {
+    super(host, e, x, y);
   }
 
   protected preview(x: number, y: number) {
-    const { id, corner } = this.target;
+    const id = this.inputs.shape.getValue();
+    const { corner } = this.target;
     const [dx, dy] = [x - this._startX, y - this._startY];
     this.host!.shapePreview = { kind: "corner", id, corner, dx, dy };
   }

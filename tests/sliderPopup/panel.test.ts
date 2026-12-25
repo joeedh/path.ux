@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { PackFlags, UIBase } from "../../scripts/core/ui_base";
 import type { PopupContainer } from "../../scripts/screen/FrameManager_popup";
 import type { NumSlider } from "../../scripts/widgets/ui_numsliders";
-import { SliderRulerOp } from "../../scripts/widgets/ui_numsliders";
+import { SliderRulerHandler } from "../../scripts/widgets/ui_numsliders";
 import { SliderPanel, currentPanel, type PanelAnchor } from "../../scripts/widgets/numslider/panel";
 import { SliderTarget } from "../../scripts/widgets/numslider/touch_mode";
 import { container, env, pointer, settle, setupSliderTests } from "./harness";
@@ -99,10 +99,10 @@ describe("a panel session", () => {
   test("closing during a drag keeps the drag's writes and ends it", async () => {
     const { panel, target } = open();
     target.slider.setAttribute("linear", "");
-    const op = new SliderRulerOp(panel as never, pointer("pointerdown", 0));
-    (panel as unknown as { op: unknown }).op = op;
-    op.on_pointermove(pointer("pointermove", 100));
-    op.on_pointermove(pointer("pointermove", 100));
+    const drag = new SliderRulerHandler(panel as never, pointer("pointerdown", 0));
+    (panel as unknown as { drag: unknown }).drag = drag;
+    drag.on_pointermove(pointer("pointermove", 100));
+    drag.on_pointermove(pointer("pointermove", 100));
     await settle();
     panel.close();
     await settle();

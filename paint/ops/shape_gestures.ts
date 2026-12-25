@@ -1,4 +1,14 @@
-import { ToolOp, UndoFlags, reportIfRefused, type CanRunResult, type ContextLike } from "path.ux";
+import {
+  IntProperty,
+  reportIfRefused,
+  ToolHandler,
+  ToolOp,
+  UndoFlags,
+  type CanRunResult,
+  type ContextLike,
+  type GestureStart,
+  type ToolOpAny,
+} from "path.ux";
 
 import type { GestureFacts } from "../core/gesture_report";
 import {
@@ -69,7 +79,7 @@ export const PICKING = "picking";
 export const MOVING = "moving";
 
 /**
- * `shape.pick_drag` after its press. The op runs from these rows: it finds the row for each
+ * `shape.pick_drag` after its press. The gesture runs from these rows: it finds the row for each
  * event with `GestureRun.step`, then runs the row's handler and its command.
  */
 export const PICK_ROWS: readonly GestureRow[] = [
@@ -166,12 +176,12 @@ export interface ShapeGestureHost extends PinchSource {
 }
 
 /**
- * The base of the shape gestures. Each is modal and off the undo stack: it changes
- * only the host's preview, and on release runs one undoable command. Escape and a pointer
- * cancel end it with the preview removed and nothing run.
+ * The base of the shape gestures. Their ops are off the undo stack: a gesture changes only the
+ * host's preview, and on release runs one undoable command. Escape and a pointer cancel end it with
+ * the preview removed and nothing run.
  */
-export abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
-  /** The editor the gesture started in. Held only while it is modal. */
+export abstract class ShapeGesture<Op extends ToolOpAny = ToolOpAny> extends ToolHandler<Op> {
+  /** The editor the gesture started in, until it ends. */
   host: ShapeGestureHost | undefined;
   /** The command run on release, once it has been started. A test awaits it. */
   followUp: Promise<void> | undefined;
@@ -179,14 +189,16 @@ export abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
   press: GesturePress | undefined;
   gesture: GestureRun | undefined;
 
-  protected _startX = 0;
-  protected _startY = 0;
+  protected _startX: number;
+  protected _startY: number;
   // the press in client pixels, to tell a click from a drag
-  protected _pressX = 0;
-  protected _pressY = 0;
+  protected _pressX: number;
+  protected _pressY: number;
   protected readonly _own = new OwnPointer();
 
-  protected begin(host: ShapeGestureHost, e: PointerEvent | undefined, x: number, y: number) {
+  /** A gesture in `host` from the press `e`, which is at (x, y) in document pixels. */
+  constructor(host?: ShapeGestureHost, e?: PointerEvent, x = 0, y = 0) {
+    super();
     this.host = host;
     this._startX = x;
     this._startY = y;
@@ -204,20 +216,20 @@ export abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
   }
 
   /**
-   * Checks the gesture's `canRun` again as it starts, since a hotkey or a script can start it
+   * Checks the op's `canRun` again as the gesture starts, since a hotkey or a script can start it
    * past a disabled control, and refuses a gesture with no press on a canvas behind it.
    */
-  modalStart(ctx: ContextLike) {
-    const cls = this.constructor as unknown as {
-      canRun(ctx: ContextLike, toolop?: ToolOp): CanRunResult;
+  start(ctx: ContextLike, how?: GestureStart): void {
+    const cls = this.op.constructor as unknown as {
+      canRun(ctx: ContextLike, toolop?: ToolOpAny): CanRunResult;
     };
-    checkAgain(this, cls.canRun(ctx, this));
+    checkAgain(this.op, cls.canRun(ctx, this.op));
     checkAgain(
-      this,
+      this.op,
       this.host ? true : { reason: "A shape gesture starts from a press on a canvas." }
     );
     this.gesture = startGesture(this.press);
-    return super.modalStart(ctx);
+    super.start(ctx, how);
   }
 
   /** Updates the preview for the pointer at (x, y) in document pixels. */
@@ -239,19 +251,17 @@ export abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
     }
   }
 
-  on_keyup(_e: KeyboardEvent) {}
-
-  modalEnd(wasCancelled?: boolean) {
+  end(cancelled?: boolean) {
     if (this.host) {
       this.host.shapePreview = undefined;
     }
     this.host = undefined;
     this.gesture = this.press = undefined;
-    super.modalEnd(wasCancelled);
+    super.end(cancelled);
   }
 
-  protected ownPointer(e: PointerEvent) {
-    return this._pointerId === undefined || e.pointerId === this._pointerId;
+  protected isOwn(e: PointerEvent) {
+    return this.ownPointer === undefined || e.pointerId === this.ownPointer.id;
   }
 }
 
@@ -259,7 +269,7 @@ export abstract class ShapeGesture extends ToolOp<{}, {}, ContextLike> {
  * A shape gesture whose code decides each event and reports the row it took: a drag past
  * `CLICK_DISTANCE` latches, and a release asks `commit` for its command.
  */
-abstract class CodedGesture extends ShapeGesture {
+abstract class CodedGesture<Op extends ToolOpAny> extends ShapeGesture<Op> {
   protected _dragged = false;
   /** The rows this class takes. */
   protected abstract readonly rows: AfterPress;
@@ -289,7 +299,7 @@ abstract class CodedGesture extends ShapeGesture {
 
   on_pointermove(e: PointerEvent) {
     const host = this.host;
-    if (!host || !this.ownPointer(e)) {
+    if (!host || !this.isOwn(e)) {
       return;
     }
     this._own.follow(e);
@@ -304,38 +314,56 @@ abstract class CodedGesture extends ShapeGesture {
 
   on_pointerup(e: PointerEvent) {
     const host = this.host;
-    if (!host || !this.ownPointer(e)) {
+    if (!host || !this.isOwn(e)) {
       return;
     }
     this._track(e, host);
 
-    const ctx = this.modal_ctx as ContextLike;
+    const ctx = this.ctx!;
     const op = this.commit(ctx, e);
     this.gesture?.take(op ? this.rows.commit : this.rows.none, () => this.releaseFacts(e), e);
-    this.modalEnd(false);
+    this.end();
     this.runAfter(ctx, op);
   }
 
   on_pointercancel(e: PointerEvent) {
-    if (this.ownPointer(e)) {
+    if (this.isOwn(e)) {
       this.gesture?.take(this.rows.cancel, noFacts, e);
-      this.modalEnd(true);
+      this.end(true);
     }
   }
 
   on_keydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       this.gesture?.take(this.rows.escape, noFacts, e);
-      this.modalEnd(true);
+      this.end(true);
     } else {
       this.gesture?.hold(keyEvent(e), noFacts, e);
     }
   }
 }
 
-/** Drags out a new shape of the active shape tool, then runs `shape.add`. */
-export class CreateShapeOp extends CodedGesture {
-  type = 0;
+/** Draws a new shape of the active shape tool, in the gesture {@link CreateShapeHandler}. */
+export class CreateShapeOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Draw Shape",
+      toolpath   : "shape.create",
+      description: "Drag out a new shape",
+      undoflag   : UndoFlags.NO_UNDO,
+      modal      : CreateShapeHandler,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return needsVectorLayer(ctx);
+  }
+}
+
+/** Drags out a new shape, then runs `shape.add`. */
+export class CreateShapeHandler extends CodedGesture<CreateShapeOp> {
   protected readonly rows = {
     short : "create.move.short",
     drag  : "create.move.drag",
@@ -345,34 +373,15 @@ export class CreateShapeOp extends CodedGesture {
     escape: "create.escape",
   };
 
-  static tooldef() {
-    return {
-      uiname     : "Draw Shape",
-      toolpath   : "shape.create",
-      description: "Drag out a new shape",
-      undoflag   : UndoFlags.NO_UNDO,
-      is_modal   : true,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
   /** A gesture making a shape of `type` from the press at (x, y) in document pixels. */
-  static fromPress(
-    host: ShapeGestureHost,
-    e: PointerEvent | undefined,
-    type: number,
-    x: number,
-    y: number
+  constructor(
+    host?: ShapeGestureHost,
+    e?: PointerEvent,
+    x?: number,
+    y?: number,
+    private readonly type = 0
   ) {
-    const op = new CreateShapeOp();
-    op.type = type;
-    op.begin(host, e, x, y);
-    return op;
-  }
-
-  static canRun(ctx: ContextLike): CanRunResult {
-    return needsVectorLayer(ctx);
+    super(host, e, x, y);
   }
 
   protected preview(x: number, y: number) {
@@ -399,7 +408,7 @@ export class CreateShapeOp extends CodedGesture {
  * A shape gesture that runs from its table's rows: each event is decided by the first row that
  * matches it, whose handler, if any, updates the preview.
  */
-export abstract class TableGesture extends ShapeGesture {
+export abstract class TableGesture<Op extends ToolOpAny> extends ShapeGesture<Op> {
   /** The table the gesture runs from when no canvas started it. */
   protected abstract readonly alone: GestureTable;
   /** The state once the drag is past `CLICK_DISTANCE`. */
@@ -409,10 +418,9 @@ export abstract class TableGesture extends ShapeGesture {
   /** The command a release's row names, built from the release's facts and the preview. */
   protected abstract commandOf(command: string, facts: GestureFacts): ToolOp | undefined;
 
-  modalStart(ctx: ContextLike) {
-    const promise = super.modalStart(ctx);
+  start(ctx: ContextLike, how?: GestureStart) {
+    super.start(ctx, how);
     this._run = this.gesture ?? new GestureRun(this.alone, -1);
-    return promise;
   }
 
   // the latch is the state: once moving, the drag stays past the click distance
@@ -438,87 +446,77 @@ export abstract class TableGesture extends ShapeGesture {
   }
 
   on_pointermove(e: PointerEvent) {
-    if (this.host && this.ownPointer(e)) {
+    if (this.host && this.isOwn(e)) {
       this._own.follow(e);
       this._step("move", e, this.facts(e));
     }
   }
 
   on_pointerup(e: PointerEvent) {
-    if (!this.host || !this.ownPointer(e)) {
+    if (!this.host || !this.isOwn(e)) {
       return;
     }
     const facts = this.facts(e);
     const row = this._step("release", e, facts);
-    const ctx = this.modal_ctx as ContextLike;
+    const ctx = this.ctx!;
     const op = row?.command === undefined ? undefined : this.commandOf(row.command, facts);
-    this.modalEnd(false);
+    this.end();
     this.runAfter(ctx, op);
   }
 
   on_pointercancel(e: PointerEvent) {
-    if (this.ownPointer(e) && this._step("cancel", e, {})?.to === IDLE) {
-      this.modalEnd(true);
+    if (this.isOwn(e) && this._step("cancel", e, {})?.to === IDLE) {
+      this.end(true);
     }
   }
 
   on_keydown(e: KeyboardEvent) {
     if (this._step(keyEvent(e), e, {})?.to === IDLE) {
-      this.modalEnd(true);
+      this.end(true);
     }
   }
 
-  modalEnd(wasCancelled?: boolean) {
+  end(cancelled?: boolean) {
     this._run = undefined;
-    super.modalEnd(wasCancelled);
+    super.end(cancelled);
   }
 }
 
 /** The command each row of `PICK_ROWS` may run, built from the release's facts and preview. */
-const PICK_COMMANDS: Record<string, (op: PickDragOp, facts: GestureFacts) => ToolOp | undefined> = {
-  "shape.select": (op, facts) =>
-    SelectShapesOp.of([op.shape], facts["pointer.shift"] ? SelectModes.TOGGLE : SelectModes.SET),
+const PICK_COMMANDS: Record<
+  string,
+  (gesture: PickDragHandler, facts: GestureFacts) => ToolOp | undefined
+> = {
+  "shape.select": ({ inputs }, facts) =>
+    SelectShapesOp.of(
+      [inputs.shape.getValue()],
+      facts["pointer.shift"] ? SelectModes.TOGGLE : SelectModes.SET
+    ),
   // the row's handler has just set the preview to the release point
-  "shape.translate": (op) => {
-    const p = op.host?.shapePreview;
+  "shape.translate": ({ host }) => {
+    const p = host?.shapePreview;
     return p?.kind === "move" ? TranslateShapesOp.of(p.ids, p.dx, p.dy) : undefined;
   },
 };
 
-/**
- * A press on a shape. A release within `CLICK_DISTANCE` selects it, with Shift to toggle;
- * a drag moves the selection when the shape is in it, and the shape alone when not. Each
- * event is decided by the first row of `PICK_ROWS` that matches it.
- */
-export class PickDragOp extends TableGesture {
-  protected readonly alone = PICK_ALONE;
-  protected readonly dragging = MOVING;
-  shape = -1;
-  private _ids: number[] = [];
-
+/** Selects the shape `shape` or moves it, in the gesture {@link PickDragHandler}. */
+export class PickDragOp extends ToolOp<{ shape: IntProperty }, {}, ContextLike> {
   static tooldef() {
     return {
       uiname     : "Select or Move",
       toolpath   : "shape.pick_drag",
       description: "Select a shape, or drag to move it",
       undoflag   : UndoFlags.NO_UNDO,
-      is_modal   : true,
-      inputs     : {},
+      modal      : PickDragHandler,
+      inputs     : { shape: new IntProperty(-1).ignoreLastValue() },
       outputs    : {},
     };
   }
 
-  /** A press on the shape `id` at (x, y) in document pixels. */
-  static fromPress(
-    host: ShapeGestureHost,
-    e: PointerEvent | undefined,
-    id: number,
-    x: number,
-    y: number
-  ) {
+  /** The op for a press on the shape `id`. */
+  static of(id: number) {
     const op = new PickDragOp();
-    op.shape = id;
-    op.begin(host, e, x, y);
+    op.inputs.shape.setValue(id);
     return op;
   }
 
@@ -526,15 +524,27 @@ export class PickDragOp extends TableGesture {
     if (!toolop) {
       return true;
     }
-    const found = layerOfShapes(docOf(ctx), [toolop.shape]);
+    const found = layerOfShapes(docOf(ctx), [toolop.inputs.shape.getValue()]);
     return "reason" in found ? found : true;
   }
+}
+
+/**
+ * A press on a shape. A release within `CLICK_DISTANCE` selects it, with Shift to toggle;
+ * a drag moves the selection when the shape is in it, and the shape alone when not. Each
+ * event is decided by the first row of `PICK_ROWS` that matches it.
+ */
+export class PickDragHandler extends TableGesture<PickDragOp> {
+  protected readonly alone = PICK_ALONE;
+  protected readonly dragging = MOVING;
+  private _ids: number[] = [];
 
   protected preview(x: number, y: number) {
     if (this._ids.length === 0) {
-      const doc = docOf(this.modal_ctx as ContextLike);
-      const selected = doc.selection.includes(this.shape);
-      this._ids = selected ? doc.selectedShapes.map((shape) => shape.id) : [this.shape];
+      const doc = docOf(this.ctx!);
+      const pressed = this.inputs.shape.getValue();
+      const selected = doc.selection.includes(pressed);
+      this._ids = selected ? doc.selectedShapes.map((shape) => shape.id) : [pressed];
     }
     this.host!.shapePreview = {
       kind: "move",
@@ -549,8 +559,27 @@ export class PickDragOp extends TableGesture {
   }
 }
 
+/** Selects the shapes a rectangle touches, in the gesture {@link BoxSelectHandler}. */
+export class BoxSelectOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Box Select",
+      toolpath   : "shape.box_select",
+      description: "Drag a rectangle to select shapes",
+      undoflag   : UndoFlags.NO_UNDO,
+      modal      : BoxSelectHandler,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+
+  static canRun(ctx: ContextLike): CanRunResult {
+    return needsVectorLayer(ctx);
+  }
+}
+
 /** Drags a rectangle over the active layer, then selects the shapes it touches. */
-export class BoxSelectOp extends CodedGesture {
+export class BoxSelectHandler extends CodedGesture<BoxSelectOp> {
   protected readonly rows = {
     short : "box.move.short",
     drag  : "box.move.drag",
@@ -561,28 +590,6 @@ export class BoxSelectOp extends CodedGesture {
   };
   // whether the box touched a shape at the release
   private _hits = false;
-  static tooldef() {
-    return {
-      uiname     : "Box Select",
-      toolpath   : "shape.box_select",
-      description: "Drag a rectangle to select shapes",
-      undoflag   : UndoFlags.NO_UNDO,
-      is_modal   : true,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  /** A box from the press at (x, y) in document pixels. */
-  static fromPress(host: ShapeGestureHost, e: PointerEvent | undefined, x: number, y: number) {
-    const op = new BoxSelectOp();
-    op.begin(host, e, x, y);
-    return op;
-  }
-
-  static canRun(ctx: ContextLike): CanRunResult {
-    return needsVectorLayer(ctx);
-  }
 
   protected preview(x: number, y: number) {
     this.host!.shapePreview = { kind: "box", x1: this._startX, y1: this._startY, x2: x, y2: y };

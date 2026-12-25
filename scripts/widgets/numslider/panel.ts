@@ -5,7 +5,7 @@ import { t } from "../../core/theme_schema";
 import { getMeta, StdUXMeta, type MetaOwner } from "../../core/base/ui_meta_tags";
 import type { PopupContainer } from "../../screen/FrameManager_popup";
 import { SliderRuler, SliderTrack } from "./bodies";
-import { SliderRulerOp, SliderTrackOp } from "./ops";
+import { SliderRulerHandler, SliderRulerOp, SliderTrackHandler, SliderTrackOp } from "./ops";
 import { placePanel, visibleRect, type PlaceRect } from "./panel_place";
 import {
   SliderTarget,
@@ -80,7 +80,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
   private caption = el("span");
 
   private opening: number[] = [];
-  private op: SliderRulerOp | SliderTrackOp | undefined;
+  private drag: SliderRulerHandler | SliderTrackHandler | undefined;
   private aborted = false;
   private typedSinceFocus = false;
   private closed = false;
@@ -200,8 +200,8 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
           (node as unknown as PanelAnchor) !== anchor
       )
     );
-    popup.ignoreOutsidePress = () => panel.op !== undefined;
-    popup.escapeCloses = () => panel.op === undefined && !panel.editing;
+    popup.ignoreOutsidePress = () => panel.drag !== undefined;
+    popup.escapeCloses = () => panel.drag === undefined && !panel.editing;
     const onRemove = popup.onRemove;
     popup.onRemove = () => {
       onRemove?.();
@@ -561,7 +561,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     const [lo, hi] = target.range;
     if (this.ruler) {
       this.ruler.limit = value <= lo ? "min" : value >= hi ? "max" : undefined;
-      if (this.op === undefined) {
+      if (this.drag === undefined) {
         this.ruler.offset = this.offset;
       }
     }
@@ -577,7 +577,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
 
   /** Switches the panel to another component; the session and Fine carry over. */
   switchTo(index: number) {
-    if (index === this.index || this.op !== undefined) {
+    if (index === this.index || this.drag !== undefined) {
       return;
     }
     this._commitField();
@@ -603,7 +603,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
 
   private _startDrag(e: PointerEvent, kind: "ruler" | "track") {
     const target = this.target;
-    if (e.button || target.disabled || this.op !== undefined || this.editing) {
+    if (e.button || target.disabled || this.drag !== undefined || this.editing) {
       return;
     }
     e.preventDefault();
@@ -617,16 +617,18 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
       target.owner.beginPathInteractive();
     }
     const host = this as unknown as SliderDragHost;
-    const op = kind === "ruler" ? new SliderRulerOp(host, e) : new SliderTrackOp(host, e);
-    this.op = op;
-    // a quick tap can lift before the modal starts, and would leave nothing to hear the release
+    const ruler = kind === "ruler";
+    const op = ruler ? new SliderRulerOp() : new SliderTrackOp();
+    const drag = ruler ? new SliderRulerHandler(host, e) : new SliderTrackHandler(host, e);
+    this.drag = drag;
+    // a quick tap can lift before the drag starts, and would leave nothing to hear the release
     const lift = (up: PointerEvent) => {
-      if (up.pointerId === e.pointerId && !op.modalRunning) {
-        op.liftedEarly = true;
+      if (up.pointerId === e.pointerId && !drag.running) {
+        drag.liftedEarly = true;
       }
     };
     window.addEventListener("pointerup", lift, { capture: true, once: true });
-    void ctx.toolstack.execTool(ctx as never, op as never, e).then(
+    void ctx.toolstack.execTool(ctx as never, op as never, e, { handler: drag }).then(
       () => window.removeEventListener("pointerup", lift, true),
       () => {
         window.removeEventListener("pointerup", lift, true);
@@ -635,7 +637,7 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
     );
   }
 
-  /** The drag op shows a value while it runs. */
+  /** Shows a value while a drag runs. */
   dragShow(value: number, offset?: number) {
     if (offset !== undefined) {
       this.offset = offset;
@@ -658,10 +660,10 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
   }
 
   dragEnded(cancelled: boolean) {
-    if (this.op === undefined) {
+    if (this.drag === undefined) {
       return;
     }
-    this.op = undefined;
+    this.drag = undefined;
     if (this.mode === "body") {
       this.target.owner.endPathInteractive(cancelled);
       this.target.owner.undoBreakPoint();
@@ -828,11 +830,8 @@ export class SliderPanel<CTX extends IContextBase = IContextBase> extends UIBase
   }
 
   private _finishDrag() {
-    const op = this.op;
-    if (op !== undefined) {
-      op._finish();
-      this.op = undefined;
-    }
+    this.drag?.end();
+    this.drag = undefined;
   }
 
   private _end(cancelled: boolean) {

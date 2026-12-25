@@ -346,7 +346,7 @@ menu.refresh();
 - The slots keep their places. One whose command refused at the last `refresh` is drawn dim and
   shows the reason. The command is asked again at the release, and a refusal then goes to the
   refusal reporter.
-- The press is a modal `ToolOp`, `MarkingMenuOp`, with no undo step. The command runs after it
+- The press is a `ToolOp`, `MarkingMenuOp`, with no undo step and `MarkingMenuHandler` as its handler. The command runs after it
   has ended, as an operation of its own.
 - Call `detach()` when the button goes away.
 - Each slot carries the `StdUXMeta` tag a tool button carries. The look comes from the

@@ -10,4 +10,9 @@ export {
   type NumSliderTypes,
 } from "./numslider/textbox";
 export { SliderRuler, SliderTrack } from "./numslider/bodies";
-export { SliderRulerOp, SliderTrackOp } from "./numslider/ops";
+export {
+  SliderRulerHandler,
+  SliderRulerOp,
+  SliderTrackHandler,
+  SliderTrackOp,
+} from "./numslider/ops";

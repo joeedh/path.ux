@@ -9,8 +9,13 @@ import type { CSSFont } from "../core/cssfont";
 import type { ContextLike } from "../path-controller/controller/controller_abstract";
 import { activityOn, clearToolRoute, setToolRoute } from "../path-controller/toolsys/activity";
 import { reportIfRefused } from "../path-controller/toolsys/refusal";
-import { ToolOp, toolopRefusal, UndoFlags } from "../path-controller/toolsys/toolop";
-import { keymap } from "../path-controller/util/simple_events";
+import { ToolHandler, type GestureStart } from "../path-controller/toolsys/toolhandler";
+import {
+  ToolOp,
+  toolopRefusal,
+  ToolRefusedError,
+  UndoFlags,
+} from "../path-controller/toolsys/toolop";
 import * as util from "../path-controller/util/util";
 import { ZIndexes } from "../screen/constants";
 import { css, el, fontCSS, themeNum } from "../widgets/numslider/panel_parts";
@@ -37,7 +42,7 @@ interface BuiltSlot {
   readonly y: number;
 }
 
-/** What the press's op needs of its menu. */
+/** What the press's handler needs of its menu. */
 interface MarkingHost {
   /** Shows the prepared fan. */
   open(): void;
@@ -77,7 +82,7 @@ export class MarkingMenu<CTX extends IContextBase = IContextBase>
   private key = "";
   private marked: BuiltSlot | undefined;
   private _open = false;
-  private op: MarkingMenuOp | undefined;
+  private press: MarkingMenuHandler | undefined;
   private card = el("div");
   private cardName = el("div");
   private cardText = el("div");
@@ -149,7 +154,7 @@ export class MarkingMenu<CTX extends IContextBase = IContextBase>
       userSelect : "none",
     });
     handle.addEventListener("pointerdown", (e) => this._press(e), { capture: true });
-    // the browser's click after a press the op took; a keyboard's click has no detail
+    // the browser's click after a press the menu took; a keyboard's click has no detail
     handle.addEventListener(
       "click",
       (e) => {
@@ -177,23 +182,23 @@ export class MarkingMenu<CTX extends IContextBase = IContextBase>
 
   /** Takes the menu off the page, with the press it may be in. */
   detach() {
-    this.op?.cancelPress();
+    this.press?.end(true);
     this.remove();
   }
 
   private _press(e: PointerEvent) {
     const ctx = this.ctx;
-    if (e.button || this.op || !ctx?.toolstack) {
+    if (e.button || this.press || !ctx?.toolstack) {
       return;
     }
     e.preventDefault();
     e.stopPropagation();
     this.refresh();
-    const op = (this.op = new MarkingMenuOp(this, e, {
+    const press = (this.press = new MarkingMenuHandler(this, e, {
       hold: themeNum(this, "HoldTime", 250),
       move: themeNum(this, "MoveDistance", 12),
       done: (tapped) => {
-        this.op = undefined;
+        this.press = undefined;
         this._drawPressed(false);
         if (tapped) {
           this.onTap?.();
@@ -201,19 +206,21 @@ export class MarkingMenu<CTX extends IContextBase = IContextBase>
       },
     }));
     this._drawPressed(true);
-    // a quick tap can lift before the modal starts, and would leave nothing to hear the release
+    // a quick tap can lift before the gesture starts, and would leave nothing to hear the release
     const lift = (up: PointerEvent) => {
-      if (up.pointerId === e.pointerId && !op.modalRunning) {
-        op.liftedEarly = true;
+      if (up.pointerId === e.pointerId && !press.running) {
+        press.liftedEarly = true;
       }
     };
     window.addEventListener("pointerup", lift, { capture: true, once: true });
     const settle = () => window.removeEventListener("pointerup", lift, true);
-    ctx.toolstack.execTool(ctx as never, op as never, e).then(settle, (error: unknown) => {
-      settle();
-      op.cancelPress();
-      util.print_stack(error as Error);
-    });
+    ctx.toolstack
+      .execTool(ctx as never, new MarkingMenuOp() as never, e, { handler: press })
+      .then(settle, (error: unknown) => {
+        settle();
+        press.end(true);
+        util.print_stack(error as Error);
+      });
   }
 
   private _drawPressed(down: boolean) {
@@ -473,17 +480,33 @@ interface PressRules {
 }
 
 /**
- * A press on a marking menu's handle, from the press to the release. It changes nothing itself:
- * the release runs the marked command as an operation of its own, once this one has ended.
+ * A press on a marking menu's handle, in the gesture {@link MarkingMenuHandler}. It changes nothing
+ * itself: the release runs the marked command as an operation of its own, once this one has ended.
  */
 export class MarkingMenuOp extends ToolOp<{}, {}, ContextLike> {
+  static tooldef() {
+    return {
+      uiname     : "Marking Menu",
+      description: "Hold or drag to choose a command, or tap to open what the button opens",
+      toolpath   : "ui.marking_menu",
+      modal      : MarkingMenuHandler,
+      undoflag   : UndoFlags.NO_UNDO,
+      inputs     : {},
+      outputs    : {},
+    };
+  }
+}
+
+/** Follows a press on a marking menu's handle to its release. */
+export class MarkingMenuHandler extends ToolHandler<MarkingMenuOp> {
   private menu: MarkingHost | undefined;
   private rules: PressRules | undefined;
-  private start = [0, 0];
+  private pressedAt = [0, 0];
   private at = [0, 0];
   private timer: number | undefined;
   private opened = false;
-  /** The press's pointer lifted before the modal began; the op ends as soon as it starts. */
+  private tapped = false;
+  /** The press's pointer lifted before the gesture began, which then ends as soon as it starts. */
   liftedEarly = false;
 
   constructor(menu?: MarkingHost, e?: PointerEvent, rules?: PressRules) {
@@ -491,30 +514,24 @@ export class MarkingMenuOp extends ToolOp<{}, {}, ContextLike> {
     this.menu = menu;
     this.rules = rules;
     if (e) {
-      this.start = this.at = [e.clientX, e.clientY];
+      this.pressedAt = this.at = [e.clientX, e.clientY];
     }
   }
 
-  static tooldef() {
-    return {
-      uiname     : "Marking Menu",
-      description: "Hold or drag to choose a command, or tap to open what the button opens",
-      toolpath   : "ui.marking_menu",
-      is_modal   : true,
-      undoflag   : UndoFlags.NO_UNDO,
-      inputs     : {},
-      outputs    : {},
-    };
-  }
-
-  modalStart(ctx: ContextLike) {
-    const ret = super.modalStart(ctx);
+  override start(ctx: ContextLike, how?: GestureStart) {
+    // the menu can leave the page before the gesture starts
+    if (this.ended) {
+      return;
+    }
+    if (this.menu === undefined) {
+      throw new ToolRefusedError("A marking menu starts from a press on its handle", this.op);
+    }
+    super.start(ctx, how);
     if (this.liftedEarly) {
       this._release();
     } else {
       this.timer = window.setTimeout(() => this._openMenu(), this.rules?.hold);
     }
-    return ret;
   }
 
   private _openMenu() {
@@ -527,11 +544,10 @@ export class MarkingMenuOp extends ToolOp<{}, {}, ContextLike> {
 
   on_pointermove(e: PointerEvent) {
     this.at = [e.clientX, e.clientY];
+    const [x, y] = this.pressedAt;
     if (this.opened) {
       this.menu?.moveTo(e.clientX, e.clientY);
-    } else if (
-      Math.hypot(e.clientX - this.start[0], e.clientY - this.start[1]) >= (this.rules?.move ?? 0)
-    ) {
+    } else if (Math.hypot(e.clientX - x, e.clientY - y) >= (this.rules?.move ?? 0)) {
       this._openMenu();
     }
   }
@@ -541,58 +557,30 @@ export class MarkingMenuOp extends ToolOp<{}, {}, ContextLike> {
     this._release();
   }
 
-  on_pointercancel(_e: PointerEvent) {
-    this.cancelPress();
-  }
-
-  on_keydown(e: KeyboardEvent) {
-    if (e.keyCode === keymap["Escape"]) {
-      this.cancelPress();
+  override on_keydown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      this.end(true);
     }
   }
 
   private _release() {
     const { menu, opened } = this;
     const toolpath = opened ? menu?.moveTo(this.at[0], this.at[1]) : undefined;
-    this._end(false, !opened);
+    this.tapped = !opened;
+    this.end();
     if (toolpath !== undefined) {
       menu?.run(toolpath);
     }
   }
 
-  /** Ends the press with nothing run. */
-  cancelPress() {
-    this._end(true, false);
-  }
-
-  private _end(cancelled: boolean, tapped: boolean) {
+  /** Closes the menu and ends the press. A cancelled one runs nothing. */
+  override end(cancelled = false) {
     const { menu, rules } = this;
-    if (!menu) {
-      return;
-    }
-    this._drop();
-    menu.close();
-    if (this.modalRunning) {
-      this.modalEnd(cancelled);
-    }
-    rules?.done(tapped);
-  }
-
-  private _drop() {
     window.clearTimeout(this.timer);
-    this.menu = undefined;
-  }
-
-  modalEnd(was_cancelled?: boolean) {
-    const { menu, rules } = this;
-    // something other than the press ended the op, such as the toolstack
-    if (menu) {
-      this._drop();
-      menu.close();
-      rules?.done(false);
-    }
-    this.rules = undefined;
-    super.modalEnd(was_cancelled);
+    this.menu = this.rules = undefined;
+    menu?.close();
+    super.end(cancelled);
+    rules?.done(this.tapped);
   }
 }
 ToolOp.register(MarkingMenuOp as unknown as Parameters<typeof ToolOp.register>[0]);

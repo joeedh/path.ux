@@ -20,16 +20,19 @@ import { ShapeTypes } from "../model/shape";
 import { ShapeTools, ToolModes } from "../model/toolsettings";
 import { paintCtx } from "../ops/op_base";
 import { editableVectorLayer } from "../ops/shape_common";
-import { CORNER_ROWS, CORNERING, CornerDragOp } from "../ops/shape_corner";
+import { CORNER_ROWS, CORNERING, CornerDragHandler, CornerDragOp } from "../ops/shape_corner";
 import {
   BOX_ROWS,
   BOXING,
+  BoxSelectHandler,
   BoxSelectOp,
   CREATE_ROWS,
   CREATING,
+  CreateShapeHandler,
   CreateShapeOp,
   PICK_ROWS,
   PICKING,
+  PickDragHandler,
   PickDragOp,
 } from "../ops/shape_gestures";
 import { PAN_ROWS } from "../ops/view_ops";
@@ -239,18 +242,20 @@ export class ShapeMode extends ToolMode {
     const tool = paintCtx(editor.ctx).tools.shapeTool;
     const type = TOOL_SHAPES[tool];
 
+    const { x, y } = target;
     if (type !== undefined) {
-      const op = CreateShapeOp.fromPress(editor, e, type, target.x, target.y);
-      editor.runGesture(op, e, { ...press, row: "create.press", refused: "create.refused" });
+      const row = { ...press, row: "create.press", refused: "create.refused" };
+      editor.runGesture(new CreateShapeOp(), e, row, new CreateShapeHandler(editor, e, x, y, type));
     } else if (target.kind === "corner") {
-      const op = CornerDragOp.fromPress(editor, e, target, target.x, target.y);
-      editor.runGesture(op, e, { ...press, row: "corner.press" });
+      const row = { ...press, row: "corner.press" };
+      const handler = new CornerDragHandler(editor, e, x, y, target);
+      editor.runGesture(CornerDragOp.of(target.id), e, row, handler);
     } else if (target.kind === "shape") {
-      const op = PickDragOp.fromPress(editor, e, target.id, target.x, target.y);
-      editor.runGesture(op, e, { ...press, row: "pick.press" });
+      const row = { ...press, row: "pick.press" };
+      editor.runGesture(PickDragOp.of(target.id), e, row, new PickDragHandler(editor, e, x, y));
     } else {
-      const op = BoxSelectOp.fromPress(editor, e, target.x, target.y);
-      editor.runGesture(op, e, { ...press, row: "box.press", refused: "box.refused" });
+      const row = { ...press, row: "box.press", refused: "box.refused" };
+      editor.runGesture(new BoxSelectOp(), e, row, new BoxSelectHandler(editor, e, x, y));
     }
     return true;
   }

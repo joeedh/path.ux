@@ -17,3 +17,9 @@ what they are for:
   events of a gesture, for the op that names it as `modal` in its `tooldef()` or on its own.
 - `TempGeometry` — adds lines and labels drawn over the screen to a `ToolHandler` class.
 - `PinchViewHandler`, `PanZoomPanHandler` — the gestures of `PinchViewOp` and `PanZoomPanOp`.
+- `NodeMoveModalHandler`, `BoxSelectModalHandler`, `LinkDragModalHandler` — the gestures of the node
+  editor's ops of the same names.
+- `AsyncGateHandler` — holds the input while an asynchronous undo step of a node graph runs.
+- `BSplineTransformHandler` — the drag of a curve's selected points, which `BSplineTransformOp` moves.
+- `SliderRulerHandler`, `SliderTrackHandler` — the drags of a number slider's floating panel.
+- `MarkingMenuHandler` — the press on a marking menu's button.
