@@ -29,6 +29,7 @@
     "toolModalStart",
     "ToolBase\\b",
     "AsyncGateOp",
+    "\\bDataPathSetOp\\b",
     "\\b(NodeMoveModal|BoxSelectModal|LinkDragModal)Op\\b",
     "\\b(SliderRuler|SliderTrack|MarkingMenu|BSplineTransform|ImageResize|ImageMove)Op\\b",
     "\\b(AreaResize|Split|RemoveArea|AreaDrag|AreaMoveAttach)Tool\\b",
@@ -155,6 +156,17 @@ press refuse to start. An app that only presses the library's widgets has nothin
 **`AsyncGateOp` is `AsyncGateHandler`.** `new AsyncGateOp().init(delegate, label, message, cb)` followed
 by `modalStart(ctx)` is now `new AsyncGateHandler().run(ctx, delegate, label, message, cb)`, which
 answers with what `cb` returned.
+
+**`DataPathSetOp` is not modal.** The write of a bound widget (`app.prop_set`) runs as any op with no
+gesture does.
+
+- `execPre` and `execPost` run for it, and `onExecError` receives the phase `exec` where it received
+  `modalStart`.
+- It no longer takes the input for the length of the write, so `modalstack` and
+  `toolstack.modal_running` do not change. Its tool-activity events carry `modal: false`.
+- A subclass that overrides `modalStart` overrides `exec` instead. The op keeps the locked context
+  that `undoPre` receives, so a subclass that overrides `undoPre` calls `super.undoPre(ctx)`.
+- A write that throws no longer saves its inputs as defaults.
 
 **`IToolStack` has a new member**, `gestureOf(op)`. A class that implements the interface without extending
 `ToolStack` adds it.

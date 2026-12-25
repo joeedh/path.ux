@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { DataAPI } from "../scripts/path-controller/controller/controller";
 import { DataPathSetOp } from "../scripts/path-controller/controller/controller_ops";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
-import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
+import { _setModalAreaClass, modalstack } from "../scripts/path-controller/util/simple_events";
 import { setPathValueUndo } from "../scripts/core/base/ui_base_datapath";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import type { UIBase } from "../scripts/core/ui_base";
@@ -268,5 +268,57 @@ describe("flag properties", () => {
 
     await ctx.toolstack.undo();
     expect(ctx.points[0].flags).toBe(0);
+  });
+});
+
+describe("the write runs as an ordinary op", () => {
+  test("a fold, an undo and a redo keep the locked context of the first write", async () => {
+    const first = ctx.points;
+    const locked = Object.assign(new Ctx(), ctx);
+    ctx.toLocked = () => locked;
+
+    await drag("points[0].x", 1);
+
+    // the app moves to another document, and the locked context stays on the first
+    const second = first.map(() => new Point());
+    ctx.points = second;
+
+    await drag("points[0].x", 2);
+    expect(ctx.toolstack.length).toBe(1);
+    expect(first[0].x).toBe(2);
+
+    await ctx.toolstack.undo();
+    expect(first[0].x).toBe(0);
+
+    await ctx.toolstack.redo();
+    expect(first[0].x).toBe(2);
+    expect(second[0].x).toBe(0);
+  });
+
+  test("it takes no input while it runs", async () => {
+    const held: number[] = [];
+    ctx.api
+      .resolvePath(ctx as never, "points[0].x")!
+      .prop!.on("change", () => void held.push(modalstack.length));
+
+    await drag("points[0].x", 1);
+
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.every((n) => n === 0)).toBe(true);
+  });
+
+  test("a write that throws is reported from exec and leaves no entry", async () => {
+    const reported = vi.spyOn(DataPathSetOp.prototype, "onExecError");
+    ctx.api.setValue = () => {
+      throw new Error("read only");
+    };
+
+    try {
+      await expect(drag("points[0].x", 1)).rejects.toThrow("read only");
+      expect(reported.mock.calls.map((call) => call[2])).toEqual(["exec"]);
+    } finally {
+      reported.mockRestore();
+    }
+    expect(ctx.toolstack.length).toBe(0);
   });
 });

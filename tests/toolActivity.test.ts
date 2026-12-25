@@ -293,6 +293,7 @@ describe("tool events", () => {
     expect(events[0]).toMatchObject({
       call    : "fold",
       toolpath: "app.prop_set",
+      modal   : false,
       route   : { kind: "widget", detail: "model.x" },
     });
     expect(events[1]).toMatchObject({ phase: "end", ended: "ran" });

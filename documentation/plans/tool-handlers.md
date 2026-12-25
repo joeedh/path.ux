@@ -514,7 +514,7 @@ class ToolHandler<
   - The starting and ending steps are in `pc/toolsys/gesture.ts`, and the mixin is `TempGeometry` in
     `scripts/util/temp_geometry.ts`.
   - Until stage 4, `handOver` takes `undefined` as `handler` when `next` is an op with `is_modal`.
-- [ ] Stage 2: the remaining gestures
+- [x] Stage 2: the remaining gestures (2026-12-25)
   - [x] The library's previews, the screen tools and paint's gestures (2026-12-25)
     - `ToolBase` became `ScreenTool`, and the tools keep their names. `AsyncGateOp` became
       `AsyncGateHandler`, whose `run` answers with the callback's result.
@@ -523,7 +523,7 @@ class ToolHandler<
       `apply` may still wait for the toolstack.
     - Of the instance data `canRun` reads, only the shape ids became inputs. The corner pressed and
       the type of a new shape stay on the handlers.
-  - [ ] `DataPathSetOp` headless
+  - [x] `DataPathSetOp` headless (2026-12-25)
 - [ ] Stage 3: macros
 - [ ] Stage 4: `ToolOp` headless
 - [ ] Stage 5: documentation
