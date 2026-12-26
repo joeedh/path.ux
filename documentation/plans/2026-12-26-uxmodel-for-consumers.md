@@ -1,0 +1,138 @@
+# UX model for consumer repos
+
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. No stage started.
+
+## Goals
+
+- A repo that pins path.ux can describe its UX in the model, set up rules, and run the checker with one command, without copying paint's `buildtools/uxmodel/`, `playwright/paint/` or `paint/uxmodel/`.
+- **Retrofit mode**: the app exists, and the model is read out of it (paint's way today).
+- **From-scratch mode**: the model is written first, checked with no app and no browser, and the app is then built to match it. The authored model stays the source of truth.
+- Paint is the first consumer of the same surface, so there is one code path.
+
+## Decisions (stage 0, confirmed by the owner)
+
+- **Submodule only.** Consumers pin path.ux as a submodule, as the root CLAUDE.md says.
+  - `package_dist.json` and `build_package_new.sh` ship only `scripts`, `package.json`, `types`, `dist` and `buildtools/eslint-rules`. The npm package has no runner, harness or views helper, and this plan does not add them.
+  - Node refuses type stripping under `node_modules`, so `node main.ts` cannot run from an npm install anyway.
+  - No `bin` entry. Invocation is `node <path.ux>/buildtools/uxmodel/main.ts --config <file>`, as `migration.mjs` is run today.
+  - Consumers need Node 24 (type stripping on by default). Config files are erasable-syntax only: no enums, namespaces or parameter properties.
+- **Out of v1:** touch gates, `--traces` and recorded-trace rules for consumers, `uxmodel init`, promoting paint's review rules into the library. Each is a later plan.
+- **In v1:** the desktop snapshot gate, static model checks, rules and waivers, saved views, and the from-scratch mode.
+
+## Findings (verified against source)
+
+### Runner
+
+- `plan.ts` hardcodes:
+  - `RUN_DIR`, `VIEWS_OUT` and `SPEC_TRACES` under `paint/` and `playwright/paint/`;
+  - the Playwright, vitest and esbuild entry paths (`node_modules/...`, relative to the root);
+  - the build step `esbuild.mjs --paint`;
+  - `UNIT_FILTERS` (`tests/uxmodel`, `tests/uxadapter`), `NOTIFICATION` and `SCHEMA_VIEW`;
+  - the spec lists, and `playwright/paint` for the record run.
+- `views.ts` hardcodes `VIEWS_DIR` (`tests/uxadapter/views`) and the `paint.*` trace view names. `git.ts` hardcodes the restored paths (`dist/`, `playwright/screenshots/`). `report.ts` prints `paint/artifacts/...` and `tests/uxadapter/views` in several messages, and `args.ts` USAGE says "Builds paint".
+- `results.ts` is generic (`readPlaywright` takes a `testDir`). `run.ts` and `lock.ts` carry no paint paths.
+- **`main.ts` roots itself at the path.ux checkout** (`dirname(import.meta.url)/../..`). A consumer would run the checker against path.ux itself.
+  - It is a script with top-level await and is not importable. A `--config` option and a separate consumer root have to be built first.
+  - `choosePort` and `servesCheckout` identify a server by checkout path. How `servesCheckout` fingerprints a consumer's server is unverified.
+- The runner uses path.ux's own Playwright and vitest. A consumer's copies are never used. The plan picks path.ux's copy, so a consumer needs no devDependencies for them.
+
+### Playwright
+
+- `playwright.config.ts` is path.ux's: its `testDir` is `./playwright`, its server is `pnpm serv <port>`, and its Mobile Chrome `testMatch` is a regex of paint spec names. A consumer needs its own config, so the harness ships a config fragment (`uxmodelPlaywrightConfig`) that carries the `PLAYWRIGHT_PORT` and `UXMODEL_OWN_PORT` handling.
+- `playwright/paint/app.ts` and `build_guard.ts` import `PAINT_BUNDLES`, `RUN_DIR` and `servesCheckout` from `buildtools/uxmodel/`, and hardcode the source dirs for the "bundle newer than source" guard. Playwright workers do not receive the runner's parsed config, so the guard reads its settings from a JSON file the runner writes, named by an env var.
+- Specs import `../../scripts/uxmodel/*`, `../../paint/*` and `../../tests/support/views` by relative path. Harness specs cannot.
+
+### Specs
+
+| Spec                                              | Verdict                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `uxmodel_claims` (2.5 KB)                         | Mostly generic; hardcodes `"paint"` and `gotoApp`. First harness spec.                                        |
+| `uxmodel_presence` (3.5 KB)                       | Generic in idea, paint-bound in content.                                                                      |
+| `uxmodel_snapshots` (28 KB)                       | Mixed, mostly paint. The generic part is the check-each-snapshot loop and `findingsText` / `sizesText`.       |
+| `uxmodel_requires`, `uxmodel_canrun_reads`        | Generic shape, bound to paint's `STATES` and expectations. The read-and-diff logic can move; the tables stay. |
+| `uxmodel_schema` (27 KB)                          | Paint's hand tables. Stays in paint.                                                                          |
+| `uxmodel_touch`, `_touch_sessions`, `_two_shells` | Paint-specific. Stay in paint; out of v1 for consumers.                                                       |
+
+- The generic gate for a consumer is small: claims, presence, a snapshot-check loop, and `requires` over the consumer's own states.
+
+### Surface
+
+- `scripts/uxadapter/index.ts` exports `readApp`, `readSnapshot`, `Recorder`, `InUseTracker`, `ReadRecorder` and `schemaFromJSON`. It does not export `check`, `rulesFor`, `houseRules`, `schemaText` or `snapshotFromJSON`; specs import those by file.
+- `houseRules` is in `scripts/uxmodel/mockapps/house_rules.ts` and is imported by `uxmodel_claims.spec.ts`, `uxmodel_rules.ts`, `uxmodel_run.ts`, tests and docs.
+- `viewResult` (`tests/support/views.ts`) is generic apart from two hint strings that say `pnpm run uxmodel --update`. The views location is pinned by the runner and `views.ts`.
+- Paint's rule files (`uxmodel_rules*.ts`) live in `playwright/paint/`, not under `paint/`.
+- `paint/uxmodel/page.ts` mixes the generic `window` API (`readSnapshot`, `uxRecorder`, `readsNow`, `refusals`, `toolActivity`) with paint extras (`shapeTargets`, `measureTouch`, the clipboard). The ratio is unmeasured.
+
+### Unverified, checked in stage 1
+
+- Whether anything compares an authored model with a read one (drift). The from-scratch mode depends on it.
+- Whether `esbuild.mjs`'s app list (`paint/app.ts`, `paint/uxmodel/page.ts`) needs a config route, or the consumer's own build command is enough.
+
+## Design
+
+### Config
+
+A consumer writes `uxmodel.config.ts`, typed by `defineUxModelConfig` (imported with an explicit `.ts` specifier or a new `exports` entry, since `./*` needs the extension).
+
+- `name`: used in view names (`<name>.schema.txt`) and artifact folders.
+- `root`: defaults to the config file's folder.
+- `build`: a command, plus the bundle paths it must leave newer than its start.
+- `server`: a command with a `{port}` slot, or a static folder.
+- `readerPage`: the page that loads the reader.
+- `model`: for from-scratch mode, the module that exports the authored model.
+- `rules`: a module exporting the rule list, the waivers and the profile.
+- `protocols`: the protocols the app claims.
+- `viewsDir`, `artifactsDir`, `restore`, `unit` (vitest filters; optional), `specs` (the consumer's own extra specs).
+
+### Runner
+
+- `main.ts` becomes importable (`run(argv, cwd)`), takes `--config`, and derives every path from the config's root.
+- `plan.ts`, `views.ts`, `git.ts` and `report.ts` take their constants from the config. Paint gets `paint/uxmodel.config.ts`, and `pnpm run uxmodel` keeps its output.
+
+### Reader and harness
+
+- `installReader({ ctx, states, declare, excludeTerms, stateExtras, protocols, snapshotExtras })` in `path.ux/uxadapter` installs the generic `window` API under its present names. Paint's `page.ts` shrinks to the extras.
+- `path.ux/uxmodel/harness`: `openReader`, `readModel`, `takeSnapshots`, `checkSnapshots`, `viewResult` / `writeView`, and the Playwright config fragment.
+- `path.ux/uxmodel` is a curated entry: `check`, `rulesFor`, `houseRules`, `schemaText`, the profiles, the predicate helpers, the library protocols and rules, and the JSON readers.
+
+### From-scratch mode
+
+- **Author first.** The consumer writes the model in the existing TypeScript language (`documentation/uxmodel/language.md` § A model by hand). The mock apps in `scripts/uxmodel/mockapps/` are the examples.
+- **Static check, no browser.** `node <path.ux>/buildtools/uxmodel/main.ts --config ... --only model` loads the authored model and rules and runs `check` with no snapshot. This is the design loop: reachability, key conflicts, cancellable gestures, each proved or refuted over every state the model allows.
+- **Drift.** A `drift` step compares the authored model with the model read from the running app and reports commands, controls, keys and routes that exist on one side only, or differ. The authored model wins: the finding says what the app lacks or adds.
+  - If the checker has no such comparison, this is new code in `scripts/uxmodel/` and is the largest item of stage 7.
+- **Building to the model.** The model's commands become the build list: each command is a ToolOp with the toolpath the model names. The scaffold step is documentation first, with a worked example, not a generator.
+- **Handoff to retrofit.** Once the app is wired, the same config's `readerPage` and `states` turn on the snapshot gate, so the authored model and the read model are both checked in every run.
+- The longer-term authoring language (`documentation/ux-authoring-language.md`) is a research report and out of scope. Its constructs would expand to this same model.
+
+## Stages
+
+Each stage is marked in place when done. The migration record is opened in stage 4 and closed in its own stage 9.
+
+0. **Decisions** (done 2026-12-26). Owner confirmed the Decisions section as written.
+1. **Audit remainder** (not started). Check authored-versus-read drift, the `esbuild.mjs` app list, `servesCheckout`, and the generic ratio of `page.ts`. Revise stages 5 to 8 from it.
+2. **Acceptance first** (not started). Capture paint's `--dry-run` text and a full report as the baseline. Add `uxconsumer/`, a small app and model that imports only `path.ux/*` entries, with a third typecheck pass, and extend the `format` / `lint` globs to it. It runs under `--only` on demand, not in the default gate, until its time is known.
+3. **Config and runner** (not started).
+   - 3a: `defineUxModelConfig`; `plan.ts`, `views.ts`, `git.ts` and `report.ts` constants into the config; `paint/uxmodel.config.ts`. Acceptance: paint's dry-run and report text are unchanged apart from config-read paths.
+   - 3b: `main.ts` importable, `--config`, consumer root, the Playwright config fragment, and the build-guard JSON handoff. Acceptance: `uxconsumer/` runs the snapshot gate.
+4. **Surface and record** (not started). Open the migration record before the first structural commit. Add `path.ux/uxmodel` and the harness entries, and move `houseRules` out of `mockapps/` (a moved export, so the old module either re-exports it with the shim naming this record, or its importers change in the same commit). `installReader` is a barrel-adjacent addition: an entry in `additions.md`. No other plan may hold a record open meanwhile.
+5. **Reader helper and generic specs** (not started). `installReader`, with paint's `page.ts` rewritten on it and no `window` names changed. Then claims, presence and the snapshot loop in the harness, with paint's specs calling them.
+6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
+7. **From-scratch mode** (not started). The `--only model` static step, the drift step if stage 1 finds none, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
+8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.
+9. **Close the migration record** (not started).
+
+## Deferred
+
+- Touch gates and `--traces` for consumers.
+- `uxmodel init` and a `bin` entry.
+- Promoting paint's generic review rules into the library.
+- An npm-installed consumer, which needs a compiled runner.
+
+## Risks
+
+- The generic spec part is small, so stage 5 is mostly new harness code rather than a split.
+- The `window` API is a contract between the reader and paint's specs and recorder; stage 5 changes no names.
+- The drift comparison may expose that the read model carries adapter-only detail an authored model would never write. Drift must compare only the fields an author can state, and the plan lists them in stage 7.
+- Adding `uxconsumer/` to the gate adds minutes to a 5.5-minute run, so it starts on demand.
+- A consumer in a worktree, or on a busy port, relies on the lock and port logic keying on the consumer's root rather than path.ux's.
