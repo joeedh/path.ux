@@ -19,9 +19,11 @@ export default defineUxModelConfig({
     "paint.writes_unseen.txt",
   ],
   build: {
-    args   : ["buildtools/esbuild.mjs", "--paint"],
+    args      : ["buildtools/esbuild.mjs", "--paint"],
     // the bundles the specs load; a build must leave both newer than its start
-    bundles: ["paint/dist/uxmodel.js", "paint/dist/app.js"],
+    bundles   : ["paint/dist/uxmodel.js", "paint/dist/app.js"],
+    sourceDirs: ["paint", "scripts"],
+    skipDirs  : ["paint/dist", "paint/artifacts", "node_modules"],
   },
   specs: {
     desktop: [

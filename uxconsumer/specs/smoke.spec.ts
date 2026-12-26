@@ -1,12 +1,32 @@
 import { expect, test } from "@playwright/test";
 
-import { PLAYWRIGHT_HOST } from "../location";
+import { foreignServer, staleBuild } from "../../buildtools/uxmodel/build_guard.ts";
+import { runDir } from "../../buildtools/uxmodel/config.ts";
+import { uxmodelHost, uxmodelPort } from "../../buildtools/uxmodel/playwright.ts";
+import config from "../uxmodel.config.ts";
 
 // The notes fixture (uxconsumer/) is a consumer of path.ux: it imports only path.ux and
-// path.ux/uxadapter. This proves the public surface reads an app that is not paint. Run
-// node uxconsumer/build.mjs first.
+// path.ux/uxadapter. This proves the public surface reads an app that is not paint. The runner
+// builds first (pnpm run uxmodel:fixture); by hand, run node build.mjs from uxconsumer/.
 
-const READER_PAGE = `${PLAYWRIGHT_HOST}/uxconsumer/uxmodel/index.html`;
+const READER_PAGE = `${uxmodelHost()}/uxmodel/index.html`;
+
+// Playwright runs from the app's root, where the runner starts it
+const guard = () => ({
+  root      : process.cwd(),
+  bundles   : config.build.bundles,
+  sourceDirs: config.build.sourceDirs,
+  skipDirs  : config.build.skipDirs,
+  runDir    : runDir(config),
+  port      : uxmodelPort(),
+});
+
+test.beforeAll(async () => {
+  const problem =
+    staleBuild(guard(), (bundle) => `${bundle} is older than the source; run node build.mjs`) ??
+    (await foreignServer(guard()));
+  if (problem) throw new Error(problem);
+});
 
 type Output = {
   schema: {

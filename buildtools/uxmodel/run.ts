@@ -87,7 +87,7 @@ async function runStep(step: Step, ctx: RunContext): Promise<StepRun> {
   const text = fs.readFileSync(jsonFile, "utf8");
   try {
     if (step.kind === "playwright") {
-      const playwright = readPlaywright(text);
+      const playwright = readPlaywright(text, ctx.config.specs.testDir);
       const bad = playwright.failures.length > 0 || playwright.errors.length > 0;
       const status = bad || child.code !== 0 ? "fail" : "pass";
       const reason =

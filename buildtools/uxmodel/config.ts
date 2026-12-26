@@ -1,32 +1,36 @@
-// What pnpm run uxmodel needs to know about the app it checks: where its specs, views and bundles
-// are, and what its build and unit steps are. Paint's is paint/uxmodel.config.ts
+import path from "node:path";
 
-/** The app's own specs, as paths relative to the checkout root. */
+// What pnpm run uxmodel needs to know about the app it checks: where its specs, views and bundles
+// are, and what its build and unit steps are. This checkout's is uxmodel.config.ts at the root
+
+/** The app's own specs, as paths relative to the app's root. */
 export interface SpecsConfig {
   /** The gate specs that run in the desktop project, in order. */
   readonly desktop: readonly string[];
-  /** The gate specs that run in the touch project. */
-  readonly touch: readonly string[];
+  /** The gate specs that run in the touch project; none when the app has no touch gate. */
+  readonly touch?: readonly string[];
   /** The spec that writes the schema view the notification test reads. */
   readonly schema: string;
-  /** The rule run over recorded traces, desktop and touch. */
-  readonly traceRun: string;
-  readonly touchTraceRun: string;
+  /** Where Playwright's reports start their file paths, relative to the root; "playwright" if omitted. */
+  readonly testDir?: string;
+  /** The rule run over recorded traces, desktop and touch. Without it there is no --traces. */
+  readonly traceRun?: string;
+  readonly touchTraceRun?: string;
   /** The folder of specs that the record run records. */
-  readonly recordDir: string;
+  readonly recordDir?: string;
   /** Where the record run puts the traces, emptied before it starts. */
-  readonly specTraces: string;
+  readonly specTraces?: string;
 }
 
 /** The Playwright projects the gate runs in. */
 export interface ProjectsConfig {
   readonly desktop: string;
-  readonly touch: string;
+  readonly touch?: string;
 }
 
 /** The unit step, and the one test that reads a view the specs write. */
 export interface UnitConfig {
-  /** Vitest filters, paths relative to the root. */
+  /** Vitest filters, paths relative to the root; none when the app has no unit step. */
   readonly filters: readonly string[];
   readonly notification?: {
     readonly test: string;
@@ -39,12 +43,18 @@ export interface UnitConfig {
 export interface BuildConfig {
   readonly args: readonly string[];
   readonly bundles: readonly string[];
+  /** The folders whose .ts and .js files a bundle must be newer than, relative to the root. */
+  readonly sourceDirs: readonly string[];
+  /** Folders inside them that the check skips, relative to the root. */
+  readonly skipDirs: readonly string[];
 }
 
 /** One app's settings for the runner. */
 export interface UxModelConfig {
   /** The app's name, which the usage text and the reports use. */
   readonly name: string;
+  /** The app's root, relative to the config file's folder; that folder if omitted. */
+  readonly root?: string;
   /** The folder, relative to the root, holding `run/` (logs, lock) and `views/` (fresh copies). */
   readonly artifacts: string;
   /** Where the app's saved views live, relative to the root. */
@@ -73,3 +83,22 @@ export const runDir = (config: UxModelConfig) => `${config.artifacts}/run`;
 
 /** Where the specs copy each fresh view, relative to the root. */
 export const viewsOut = (config: UxModelConfig) => `${config.artifacts}/views`;
+
+/** The app's root as an absolute path, given the config file it was loaded from. */
+export const configRoot = (file: string, config: UxModelConfig) =>
+  path.resolve(path.dirname(file), config.root ?? ".");
+
+/** The config has no trace run, or no touch trace run for `--traces=all`. */
+export class NoTraceRun extends Error {}
+
+/** What the record and trace-run steps need, or a NoTraceRun naming what the config lacks. */
+export function traceSettings(config: UxModelConfig, all: boolean) {
+  const { traceRun, recordDir, specTraces, touchTraceRun } = config.specs;
+  if (traceRun === undefined || recordDir === undefined || specTraces === undefined) {
+    throw new NoTraceRun(`the ${config.name} config has no trace run, so there is no --traces`);
+  }
+  if (all && (touchTraceRun === undefined || config.projects.touch === undefined)) {
+    throw new NoTraceRun(`the ${config.name} config has no touch trace run for --traces=all`);
+  }
+  return { traceRun, recordDir, specTraces, touchTraceRun };
+}

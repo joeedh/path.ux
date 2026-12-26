@@ -1,12 +1,15 @@
 import path from "node:path";
 
 import type { Part, RunOptions } from "./args.ts";
-import { runDir, viewsOut, type UxModelConfig } from "./config.ts";
+import { runDir, traceSettings, viewsOut, type UxModelConfig } from "./config.ts";
 
 // Pure: turns RunOptions into the ordered steps of a run, which main.ts runs and --dry-run prints
 
-export const PLAYWRIGHT = "node_modules/@playwright/test/cli.js";
-export const VITEST = "node_modules/vitest/vitest.mjs";
+// where each tool is unless the context says otherwise, relative to the root
+const DEFAULT_TOOLS = {
+  playwright: "node_modules/@playwright/test/cli.js",
+  vitest    : "node_modules/vitest/vitest.mjs",
+};
 
 /** How a step's results are read. */
 export type StepKind = "build" | "playwright" | "vitest";
@@ -38,6 +41,8 @@ export interface Step {
 export interface PlanContext {
   /** The app the run checks. */
   readonly config: UxModelConfig;
+  /** Where the runner found Playwright and vitest, relative to the root. */
+  readonly tools?: { readonly playwright: string; readonly vitest: string };
   readonly root: string;
   readonly port: number;
   /** Whether the command chose the port, so Playwright must start its own server. */
@@ -56,6 +61,7 @@ const label = (name: string) => LABELS[name] ?? name;
 /** The steps of a run, in the order they start. */
 export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
   const cfg = ctx.config;
+  const tools = ctx.tools ?? DEFAULT_TOOLS;
   const has = (p: Part) => opts.parts.includes(p);
   const logs = runDir(cfg);
   const viewsAt = posix(path.join(ctx.root, viewsOut(cfg)));
@@ -81,7 +87,7 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     label: label(name),
     kind : "playwright",
     args: [
-      PLAYWRIGHT,
+      tools.playwright,
       "test",
       ...files,
       ...projects.map((p) => `--project=${p}`),
@@ -104,7 +110,7 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     label: label(name),
     kind : "vitest",
     args: [
-      VITEST,
+      tools.vitest,
       "run",
       "--root",
       posix(ctx.root),
@@ -122,7 +128,15 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     ...extra,
   });
 
-  const needsBuild = has("desktop") || has("touch") || opts.traces !== "none";
+  const touchSpecs = cfg.projects.touch === undefined ? [] : (cfg.specs.touch ?? []);
+  const files = [...(has("desktop") ? cfg.specs.desktop : []), ...(has("touch") ? touchSpecs : [])];
+  const projects = [
+    ...(has("desktop") && cfg.specs.desktop.length > 0 ? [cfg.projects.desktop] : []),
+    ...(has("touch") && touchSpecs.length > 0 && cfg.projects.touch !== undefined
+      ? [cfg.projects.touch]
+      : []),
+  ];
+  const needsBuild = files.length > 0 || opts.traces !== "none";
   if (needsBuild) {
     steps.push({
       name : "build",
@@ -136,21 +150,13 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
   }
   const afterBuild = needsBuild ? ["build"] : [];
 
-  const files = [
-    ...(has("desktop") ? cfg.specs.desktop : []),
-    ...(has("touch") ? cfg.specs.touch : []),
-  ];
-  const projects = [
-    ...(has("desktop") ? [cfg.projects.desktop] : []),
-    ...(has("touch") ? [cfg.projects.touch] : []),
-  ];
   if (opts.traces !== "none") return [...steps, ...traceSteps(cfg, opts, playwright, vitest)];
   if (files.length > 0) {
     steps.push(playwright("specs", files, projects, afterBuild));
   }
   const specs = steps.some((s) => s.name === "specs") ? ["specs"] : [];
 
-  if (has("unit")) {
+  if (has("unit") && cfg.unit.filters.length > 0) {
     steps.push(
       vitest("unit", cfg.unit.filters, opts.serial ? [...afterBuild, ...specs] : afterBuild)
     );
@@ -158,7 +164,11 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
   const notification = cfg.unit.notification;
   if (notification && (has("desktop") || has("unit"))) {
     // after Playwright, whose schema spec writes what it reads; with no specs, after the unit step
-    const before = specs.length ? specs : has("unit") ? ["unit"] : afterBuild;
+    const before = specs.length
+      ? specs
+      : steps.some((s) => s.name === "unit")
+        ? ["unit"]
+        : afterBuild;
     steps.push(
       vitest("notification", [notification.test], before, {
         skipWhenStale: notification.schemaView,
@@ -190,24 +200,29 @@ function traceSteps(
   ) => Step
 ): Step[] {
   const all = opts.traces === "all";
-  const projects = all ? [cfg.projects.desktop, cfg.projects.touch] : [cfg.projects.desktop];
+  const trace = traceSettings(cfg, all);
+  const touch = cfg.projects.touch;
+  const projects =
+    all && touch !== undefined ? [cfg.projects.desktop, touch] : [cfg.projects.desktop];
+  const unit = cfg.unit.filters.length > 0 ? [vitest("unit", cfg.unit.filters, ["build"])] : [];
   const record = {
-    ...playwright("record", [cfg.specs.recordDir], projects, ["unit"], {
+    ...playwright("record", [trace.recordDir], projects, unit.length ? ["unit"] : ["build"], {
       UXMODEL_RECORD_SPECS: "1",
     }),
-    emptyFirst: cfg.specs.specTraces,
+    emptyFirst: trace.specTraces,
   };
   const traceRun = playwright(
     "trace-run",
-    [cfg.specs.traceRun, ...(all ? [cfg.specs.touchTraceRun] : [])],
+    [trace.traceRun, ...(all && trace.touchTraceRun ? [trace.touchTraceRun] : [])],
     projects,
     ["record"],
     { UXMODEL_TRACE_RUN: "1" }
   );
-  const steps = [vitest("unit", cfg.unit.filters, ["build"]), record, traceRun];
+  const steps = [...unit, record, traceRun];
   // the phone pair records the touch gate specs too; the desktop pair leaves them to their own run
-  if (!all) {
-    steps.push(playwright("touch-specs", cfg.specs.touch, [cfg.projects.touch], ["trace-run"]));
+  const touchSpecs = cfg.specs.touch ?? [];
+  if (!all && touch !== undefined && touchSpecs.length > 0) {
+    steps.push(playwright("touch-specs", touchSpecs, [touch], ["trace-run"]));
   }
   const notification = cfg.unit.notification;
   if (notification) {

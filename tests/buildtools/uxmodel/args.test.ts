@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
 
-import { parseArgs, PARTS, UsageError } from "../../../buildtools/uxmodel/args.ts";
+import { configArg, parseArgs, PARTS, UsageError } from "../../../buildtools/uxmodel/args.ts";
 
 describe("parseArgs", () => {
   test("no arguments run every part, without traces", () => {
@@ -43,9 +43,29 @@ describe("parseArgs", () => {
     [["--port", "70000"], /--port takes a port number/],
     [["--traces=phone"], /--traces takes desktop or all/],
     [["--update=1"], /takes no value/],
+    [["--config"], /--config needs a value/],
+    [["--config", "--update"], /--config needs a value/],
     [["--only", "unit", "--traces"], /--only cannot be used with --traces/],
   ])("%j is a usage error", (argv, message) => {
     expect(() => parseArgs(argv)).toThrow(UsageError);
     expect(() => parseArgs(argv)).toThrow(message);
+  });
+});
+
+describe("--config", () => {
+  test("names the config file, or leaves it to the default", () => {
+    expect(parseArgs([]).config).toBeNull();
+    expect(parseArgs(["--config", "app/uxmodel.config.ts"]).config).toBe("app/uxmodel.config.ts");
+    expect(parseArgs(["--config=a.ts", "--update"])).toMatchObject({
+      config: "a.ts",
+      update: true,
+    });
+  });
+
+  test("configArg finds it before the rest is checked", () => {
+    expect(configArg(["--update", "--config", "x.ts"])).toBe("x.ts");
+    expect(configArg(["--config=y.ts"])).toBe("y.ts");
+    expect(configArg(["--bogus"])).toBeNull();
+    expect(configArg(["--config"])).toBeNull();
   });
 });

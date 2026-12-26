@@ -1,6 +1,6 @@
 // Bundles the notes app and its UX model reader. A consumer copies this file and changes one
 // line: PATHUX, the folder holding the pinned path.ux checkout (a submodule, such as
-// "extern/path.ux"). Run it from the consumer's root: node uxconsumer/build.mjs
+// "extern/path.ux"). It does not depend on the working folder: node build.mjs
 import esbuild from "esbuild";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

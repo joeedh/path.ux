@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 
 import config from "../../../uxmodel.config.ts";
+import fixture from "../../../uxconsumer/uxmodel.config.ts";
 import { parseArgs } from "../../../buildtools/uxmodel/args.ts";
 import { planRun, planText } from "../../../buildtools/uxmodel/plan.ts";
 
@@ -29,4 +30,14 @@ describe("paint's dry-run plans", () => {
       await expect(`${text}\n`).toMatchFileSnapshot(`golden/plan-${name}.txt`);
     });
   }
+});
+
+describe("the notes fixture's dry-run plan", () => {
+  test("default", async () => {
+    const text = planText(
+      planRun(parseArgs([]), { ...ctx, config: fixture, root: "C:/dev/checkout/uxconsumer" }),
+      "bash"
+    );
+    await expect(`${text}\n`).toMatchFileSnapshot("golden/plan-fixture-default.txt");
+  });
 });

@@ -18,6 +18,8 @@ export interface RunOptions {
   /** The port the user named, or null to search for a free one. */
   readonly port: number | null;
   readonly serial: boolean;
+  /** The config file the user named, or null for ./uxmodel.config.ts. */
+  readonly config: string | null;
   readonly dryRun: boolean;
   readonly verbose: boolean;
   readonly help: boolean;
@@ -34,6 +36,7 @@ Options:
   --only <parts>       run only these parts, a comma list of desktop, touch, unit
   --port <n>           serve on this port; a busy one must be this checkout's own server
   --serial             run Playwright and vitest one after the other
+  --config <file>      the app's config, default ./uxmodel.config.ts
   --dry-run            print the steps and their commands, and run nothing
   --verbose            show the children's output as well as logging it
   --help               show this text
@@ -44,6 +47,15 @@ Exit codes: 0 passed, 1 a test failed or a view is stale, 2 usage error, 3 could
 /** A command line that cannot be run, with the reason. */
 export class UsageError extends Error {}
 
+/** The file `--config` names, found before the rest is checked, or null when it is not there. */
+export function configArg(argv: readonly string[]): string | null {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--config") return argv[i + 1] ?? null;
+    if (argv[i].startsWith("--config=")) return argv[i].slice("--config=".length);
+  }
+  return null;
+}
+
 /** Reads the arguments after the script name. */
 export function parseArgs(argv: readonly string[]): RunOptions {
   let update = false;
@@ -51,6 +63,7 @@ export function parseArgs(argv: readonly string[]): RunOptions {
   let parts: Part[] | null = null;
   let port: number | null = null;
   let serial = false;
+  let config: string | null = null;
   let dryRun = false;
   let verbose = false;
   let help = false;
@@ -108,6 +121,10 @@ export function parseArgs(argv: readonly string[]): RunOptions {
         noValue();
         serial = true;
         break;
+      case "--config":
+        config = value(i, flag, inline);
+        if (inline === undefined) i++;
+        break;
       case "--dry-run":
         noValue();
         dryRun = true;
@@ -135,6 +152,7 @@ export function parseArgs(argv: readonly string[]): RunOptions {
     only : parts !== null,
     port,
     serial,
+    config,
     dryRun,
     verbose,
     help,
