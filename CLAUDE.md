@@ -501,7 +501,8 @@ leaving the old callback in place and `@deprecated`.
 [The UX model guide](documentation/uxmodel/index.md) explains how to describe an app's UX in the
 model (`scripts/uxmodel/`), declare what the adapter (`scripts/uxadapter/`) cannot read, run the
 checker with `pnpm run uxmodel`, and read and fix or waive its findings, with
-paint as the worked example.
+paint as the worked example. [Using the UX model in your own app](documentation/uxmodel/consumers.md)
+covers a repo that pins path.ux, including starting an app from its model.
 
 ## Context
 

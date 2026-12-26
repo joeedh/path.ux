@@ -29,6 +29,8 @@ paint app (`paint/`) uses all of it, so the examples come from there.
    and when to regenerate them, and traces.
 5. [Reading findings](findings.md): statuses, `given`, the finding codes and their fixes, waivers,
    and common mistakes.
+6. [Using the UX model in your own app](consumers.md): setting up the runner, the reader, the
+   specs and the rules in a repo that pins path.ux, and starting an app from its model.
 
 ## What the model is for
 

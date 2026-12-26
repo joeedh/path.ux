@@ -1,0 +1,203 @@
+# Using the UX model in your own app
+
+This page is for a repo that pins path.ux as a submodule and wants the UX model checker for its
+own app, either on an app that already exists or on one written model first. The worked example is
+`uxconsumer/`, a small notes app that imports only `path.ux` and its public entries, so everything
+below is shown running there.
+
+<!-- toc -->
+
+- [What you need](#what-you-need)
+- [The files](#the-files)
+- [The config](#the-config)
+- [The reader page](#the-reader-page)
+- [What to declare](#what-to-declare)
+- [The specs](#the-specs)
+- [Rules and waivers](#rules-and-waivers)
+- [Starting from a design](#starting-from-a-design)
+- [What it does not cover yet](#what-it-does-not-cover-yet)
+- [Limits worth knowing](#limits-worth-knowing)
+
+<!-- regenerate with pnpm markdown-toc -->
+
+<!-- tocstop -->
+
+## What you need
+
+- A path.ux checkout inside your repo (a submodule), and `path.ux` resolvable from your code as a
+  package, for example with a `link:` dependency on the checkout. The app, the specs and the
+  config all import `path.ux`, `path.ux/uxadapter` and `path.ux/uxmodel`.
+- Node 24 or later, which runs the runner and your config as TypeScript by stripping types. Your
+  config, and the modules it names, use erasable syntax only: no enums, namespaces or parameter
+  properties.
+- `@playwright/test`, and `vitest` if you have unit tests, installed at or above your app's root.
+  The runner finds them by walking up from the root, because your specs import Playwright
+  themselves and two copies cannot be mixed.
+- A build that leaves your app's bundle and a reader bundle on disk (`node build.mjs` in the
+  example), and a Chromium that Playwright can start.
+
+## The files
+
+The example's layout, which a consumer copies:
+
+- `uxmodel.config.ts` states what the runner needs: the app's name, the build, the specs, the
+  views folder and the rest. See [the config](#the-config).
+- `build.mjs` bundles the app (`app.ts`) and the reader (`uxmodel/page.ts`). Its one setting is
+  where the path.ux checkout is.
+- `playwright.config.ts` holds the specs' folder, a Chromium project and the runner's static server
+  (`uxmodelWebServer`).
+- `uxmodel/index.html` loads the reader bundle. `uxmodel/page.ts` starts the app and installs the
+  reader.
+- `uxmodel/declarations.ts` holds what the adapter cannot read from the app.
+- `uxmodel/rules.ts` holds the app's own rules and waivers.
+- `uxmodel/model.ts` holds the authored model, for an app written model first.
+- `specs/` holds the specs the runner runs.
+
+## The config
+
+`defineUxModelConfig` (from `path.ux/uxmodel/config`) gives the file its type. Each field is
+relative to the config's folder unless the config sets `root`.
+
+- `name` appears in reports and in view names.
+- `artifacts` is the folder for logs and fresh copies of views, and `viewsDir` is where the saved
+  views live. Both belong in version control rules: the saved views are committed and the
+  artifacts are ignored.
+- `build` holds the build command's arguments (`args`), the bundles it must leave newer than the
+  sources (`bundles`), and the folders that count as sources (`sourceDirs`, with `skipDirs` inside
+  them). The guard fails a run whose bundle is older than a source file.
+- `specs` lists the Playwright specs in the desktop project (`desktop`), the one that writes the
+  schema view (`schema`), and the folder Playwright reports paths from (`testDir`). The touch and
+  trace fields are optional.
+- `projects` names the Playwright project each list runs in.
+- `unit` lists the vitest filters. An empty list means no unit step.
+- `rules` names the module that default-exports the app's `UxRules`, and `model` names the module
+  that default-exports the authored model (a `Model`, or a function returning one).
+- `testDirs`, `diffDirs` and `restore` tell the runner which files an `--update` can rewrite,
+  where a report points `git diff`, and which tracked paths to restore after a run.
+
+The runner reads the config with `--config <file>` and the app's root from the config's location:
+
+```bash
+node extern/path.ux/buildtools/uxmodel/main.ts --config uxmodel.config.ts
+node extern/path.ux/buildtools/uxmodel/main.ts --config uxmodel.config.ts --only model
+```
+
+[Running the checker](running.md) describes the options, which are the same as paint's.
+
+## The reader page
+
+The reader is a page that loads the app and puts a set of functions on `window` for the specs to
+call. `uxmodel/page.ts` in the example is the whole of it:
+
+- It starts the app and takes the app's context as an `AdapterContext`.
+- `installReader({ ctx })` installs the functions every spec needs: `readSnapshot`, `refusals`,
+  `readsNow`, the recorder and tool-activity helpers. It takes `protocols`, `declared` and
+  `snapshotExtras` for an app that claims protocols or measures more than the adapter does.
+- The app adds `readAppModel`, which calls `readApp` with the states to drive the app through, and
+  `enterState`, which puts the app in state `i`.
+
+Import `path.ux/uxadapter/input_tap` first, so that a recorder hears each input ahead of every
+listener path.ux and the app add. Mapping the toolstack with `simple.mapToolstack` gives the terms
+that `libraryAvailability` reads for undo and redo.
+
+## What to declare
+
+[Declaring what the adapter cannot read](declaring.md) covers the declarations in full. A new app
+writes far less than paint:
+
+- `libraryToolSorts`, `libraryAvailability` and `libraryFinishesLater` (from `path.ux/uxadapter`)
+  cover the 35 tools path.ux registers and undo and redo. Spread them into the app's declarations.
+- The adapter always leaves out the library's own context terms, so `excludeTerms` lists only the
+  app's.
+- Every other tool the app registers and no route names needs a sort with a reason, and every
+  list needs a kind.
+
+The readers' findings name each missing declaration, so start with an empty `Declarations` and add
+what the read reports.
+
+## The specs
+
+`path.ux/uxmodel/harness` is the Playwright side. It imports no test framework, so each spec
+asserts with its own `expect`.
+
+- `openReader(page, { url })` loads the reader page and waits for it. `readModel(page, reader)`
+  reads the model in the page, which drives the app through its states, so open the page again
+  before taking snapshots.
+- `checkClaims(output, { name, protocols, rules })` runs the static rules on the model that was
+  read and lists the claim bindings that are not proved.
+- `takeSnapshots(page, output)` takes a snapshot in each state, and `checkSnapshots(output, taken,
+options)` runs the rules and the conformance checks on each.
+- `viewResult(file, text)` compares text with a saved view. It rewrites the view under
+  `UPDATE_VIEWS=1`, which `--update` sets.
+
+`uxconsumer/specs/harness.spec.ts` shows each call. Paint's specs are the larger example.
+
+## Rules and waivers
+
+The checker applies the house rules and the rules of the protocols the app claims. An app adds its
+own in a module that default-exports `defineUxRules` (from `path.ux/uxmodel`):
+
+```ts
+export default defineUxRules({
+  rules  : (model) => [removalsUndoable],
+  waivers: [{ rule: "house.every-command-is-visible", subject: "note.add()", why: "…" }],
+  profile: DESKTOP,
+});
+```
+
+- A custom rule carries its `why`, a `text` that says what holds, and a `check` that returns one
+  `{ ok, subject, message }` for each subject. `uxconsumer/uxmodel/rules.ts` has one, and paint's
+  `paint/uxmodel/rules_custom.ts` has about twenty.
+- A waiver names a rule and a subject and gives the reason. It excuses that finding for the
+  profiles it was judged for, so a waiver written for desktop does not carry to a touch rule set.
+- `ruleSetOf(model, name, rules)` puts the waivers on the model and builds the rule set, and the
+  harness calls it. Call it yourself in a vitest test to run the rules on a model by hand.
+
+## Starting from a design
+
+An app written model first uses the same pieces in a different order.
+
+1. Write `uxmodel/model.ts`: the kinds and terms, the scopes, the commands with their
+   preconditions and writes, the controls, the keys and the routes. [The language](language.md)
+   describes each construct, and the fixture's model is a complete small example.
+2. Name it in the config as `model`, and run `--only model` until it passes. This needs no app,
+   build or browser. It proves what the model alone can prove, such as that every command has a
+   menu row or a button, and it fails with the rule and the subject.
+3. Build the app to the model. Each command is a tool with the toolpath the model names, so the
+   model is the list of what to build.
+4. Add the reader page and a harness spec. Once the app runs, the spec compares it with the model
+   in both directions:
+   - `undeclaredFor` lists what the app has and the model lacks, and `unbuiltFor` lists what the
+     model declares and the app lacks. Each is a list of commands, terms, controls and keys.
+     Waivers named `undeclared` and `unbuilt` excuse individual entries with a reason.
+   - `againstAuthored` puts the authored schema where the read one goes, so the snapshot checks
+     judge the app against the design. They catch a control the model declares that the app does
+     not show, or a command whose availability differs from the model's.
+5. Keep both checks running. A change that moves the app away from the design fails a run until
+   the model or the app is changed.
+
+An app that already exists skips steps 1 to 3 and starts with `readApp`. It can write the model
+later from the read one, which `schemaText` prints.
+
+## What it does not cover yet
+
+- Touch gates, recorded traces (`--traces`) and the rules that run over traces. The runner and the
+  harness have the parts, and the consumer config has no fields for them.
+- Key behaviour. The conformance rule for keys judges traces, so a snapshot check does not catch a
+  key the model declares and the app lacks. `unbuiltFor` does.
+- A path.ux that is not a checkout in your repo. There is no npm package for the runner or the
+  harness.
+- A generator that scaffolds an app from a model. The model is the list of what to build, and the
+  steps above are written by hand.
+- Running from a repo other than path.ux itself. `uxconsumer/` is the stand-in, and sits inside
+  the path.ux checkout. The first consumer outside it may find resolution problems this page does
+  not know about, such as how Playwright transpiles files that reach path.ux through a link.
+
+## Limits worth knowing
+
+- `config.restore` and the changed-files list in a report line up only when the app's root is the
+  repo root.
+- A `.ts` file at the root of the app counts as a source for the bundle guard.
+- The example's `sourceDirs` includes `../scripts` because it builds from the path.ux sources. A
+  consumer lists its own folders and the checkout's `scripts`.
+- The reader reads the model by driving the app, and the page must be loaded again afterwards.

@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 7 done; stage 8 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. All stages are done. The plan opened no migration record.
 
 ## Goals
 
@@ -172,8 +172,11 @@ Each stage is marked in place when done. No migration record is open; see stage 
    - **Shown to bite.** A model lacking a button fails the `undeclared` assertion, a declared key the app lacks fails `unbuilt`, and a design with commands that have no menu or button fails the static step with `house.every-command-is-visible`.
    - **Not done:** the scaffold generator, which the plan already left as documentation. The design-first workflow is written up in stage 8's guide. The `undeclared` count for a young app is shown by `undeclaredText` and not yet by the runner's report.
    - Results: typecheck and `lint:check` clean, 103 runner tests and the new unit tests pass, the fixture passes with the model step and 3 specs, and paint's desktop gate passes (7 tests, notification) with the saved views unchanged.
-8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.
-9. **Close a migration record** (only if one was opened; see stage 4).
+8. **Docs** (done 2026-12-26).
+   - `documentation/uxmodel/consumers.md` covers what a consumer needs, the files, the config, the reader page, what to declare, the specs and harness, rules and waivers, starting from a design, and what is not covered. It is linked from `index.md`, `running.md` and `CLAUDE.md`.
+   - The consumer gaps found along the way are in its last two sections: no touch or trace gates, keys judged only by traces, no npm package, `restore` and the changed list lining up only at the repo root, root-level `.ts` files counting as sources, and the checkout's `scripts` in `sourceDirs`.
+   - Not verified: a consumer outside the path.ux checkout. The guide says so, and names how Playwright transpiles files reached through a link as the likeliest surprise.
+9. **Close a migration record** (done 2026-12-26). None was opened. No file under `scripts/` was deleted or renamed, no export moved between files, and no barrel name was removed. `houseRules` stayed in place, and the files that moved (`tests/support/views.ts`, paint's rule files) are outside `scripts/`. `lint:migrations` passes.
 
 ## Deferred
 

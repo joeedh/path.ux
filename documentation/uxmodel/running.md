@@ -34,6 +34,7 @@ pnpm run uxmodel
   `tests/paint/notification.test.ts`, and takes about five and a half minutes on a clean tree.
 - It picks its own port and starts its own server, holds a lock so two runs in one checkout cannot
   overlap, and restores the tracked `dist/` and `playwright/screenshots/` files it touched.
+- A repo other than path.ux runs the same runner with its own config: see [Using the UX model in your own app](consumers.md).
 - `--only model`, `--only desktop`, `--only touch` or `--only unit` runs one part. `model` exists only for an app whose config names an authored `model`: it checks that model alone, with no build and no browser, and is the design loop of an app written model first. `--serial` runs the parts one
   after another, for a loaded machine (about nine minutes).
 - `--update` rewrites the stale views and the mock apps' snapshots; read the diff afterwards, as
