@@ -4,9 +4,10 @@ import {
   EnumProperty,
   FlagProperty,
   FloatProperty,
+  Mat4Property,
   QuatProperty,
 } from "../scripts/path-controller/toolsys/toolprop";
-import { Quat } from "../scripts/path-controller/util/vectormath";
+import { Matrix4, Quat } from "../scripts/path-controller/util/vectormath";
 import { trips } from "./support/roundTrips";
 
 // What a property holds after a save and a load, where propertyOldFiles.test.ts, which rounds the
@@ -75,5 +76,14 @@ test("an array buffer is one after a load, and holds nothing but its own bytes",
     const loaded = trip(new ArrayBufferProperty(new Uint8Array([1, 2, 250]).buffer)).getValue();
     expect(loaded).toBeInstanceOf(ArrayBuffer);
     expect([...new Uint8Array(loaded)]).toEqual([1, 2, 250]);
+  }
+});
+
+test("a matrix keeps whether it is a perspective one, as a boolean", () => {
+  const persp = new Matrix4();
+  persp.perspective(1, 1, 0.1, 10);
+  for (const trip of trips) {
+    expect(trip(new Mat4Property(persp)).getValue().isPersp).toBe(true);
+    expect(trip(new Mat4Property()).getValue().isPersp).toBe(false);
   }
 });

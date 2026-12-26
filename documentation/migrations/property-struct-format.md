@@ -9,6 +9,7 @@
     "EnumProperty|FlagProperty|\\.enum\\(",
     "QuatProperty|\\.quat\\(",
     "ArrayBufferProperty",
+    "Mat4Property|isPersp",
     "extends \\w*Property\\b",
     "static categories",
     "nstructjs\\.inherit\\(",
@@ -103,6 +104,9 @@ the other methods of `Quat` are missing.
 **An `ArrayBufferProperty` loads with an `ArrayBuffer` as its value**, as its type says. It used to have a
 `Uint8Array`.
 
+**`isPersp` of a saved `Matrix4` is a boolean.** The struct script used to declare an integer, so
+`validateJSON` refused any JSON with a matrix in it, such as a `Mat4Property`. It now accepts that JSON.
+
 ## Mechanical rewrites
 
 None.
@@ -136,7 +140,7 @@ None.
 - Files in the old layout load, as binary and as JSON, and are saved in the new one.
 - A file saved after this change does not load in an older path.ux.
 - JSON in the old layout has to go through `migrateJSON`, or be read with the struct scripts of its file. The
-  JSON then passes `validateJSON`, except for a `Mat4Property`, which has never passed.
+  JSON then passes `validateJSON`.
 - The hash of every group definition changes. Each group instance in a saved graph is therefore rebuilt from
   its definition when the graph loads, and keeps the values that were set on it. This happens on each load
   until the graph is saved again.

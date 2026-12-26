@@ -371,7 +371,7 @@ Done, with these additions to the list above:
 - The migration fills in a missing hint inside a category's `ui` as well as a missing field.
 - `propertySavedCategories.test.ts` holds the tests of the rules for lists that do not match. It also saves
   and loads every carrier in the new layout, and checks each kind of data that version 2 lost.
-- `Mat4Property`'s JSON is refused until its own commit, and the record says so until then.
+- After a load from an older binary file, `isPersp` is 0 or 1 rather than a boolean, as it was before.
 
 ### Stage 4: documentation
 

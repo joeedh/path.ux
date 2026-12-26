@@ -61,9 +61,6 @@ const CASES: Case[] = [
   })),
 ];
 
-/** The JSON of these does not validate yet. */
-const REFUSED = /^Mat4Property/;
-
 function statesOf(carrier: Carrier, object: object): Record<string, unknown> {
   const states = Object.entries(carrier.properties(object)).map(([key, prop]) => {
     const state = Object.entries(propertyState(prop));
@@ -90,13 +87,8 @@ describe.each(ROUTE_NAMES)("a version 2 file, by %s", (route) => {
   });
 });
 
-test.each(CASES)("the JSON of $name validates once migrated", ({ name, saved, cls }) => {
-  const refused = refusal(migrated(saved, cls), cls);
-  if (REFUSED.test(name)) {
-    expect(refused).toMatch(/isPersp/);
-  } else {
-    expect(refused).toBe("");
-  }
+test.each(CASES)("the JSON of $name validates once migrated", ({ saved, cls }) => {
+  expect(refusal(migrated(saved, cls), cls)).toBe("");
 });
 
 test.each(ROUTE_NAMES)("a class keeps a `range` field of its own, by %s", (route) => {
