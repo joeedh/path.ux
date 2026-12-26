@@ -15,6 +15,7 @@ what they are for:
 
 - `ToolHandler`, `ToolHandlerClass`, `AnyToolHandler`, `GestureStart`, `GestureResult` — receives the
   events of a gesture, for the op that names it as `modal` in its `tooldef()` or on its own.
+- `ToolStartOptions` — the fourth argument of `execTool`, for an app that overrides it.
 - `TempGeometry` — adds lines and labels drawn over the screen to a `ToolHandler` class.
 - `PinchViewHandler`, `PanZoomPanHandler` — the gestures of `PinchViewOp` and `PanZoomPanOp`.
 - `NodeMoveModalHandler`, `BoxSelectModalHandler`, `LinkDragModalHandler` — the gestures of the node

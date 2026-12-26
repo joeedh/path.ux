@@ -1083,6 +1083,7 @@
     "ToolRefusedError",
     "ToolRegistry",
     "ToolStack",
+    "ToolStartOptions",
     "ToolTip",
     "ToolTipState",
     "ToolbarSync",
