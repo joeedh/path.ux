@@ -4,7 +4,7 @@ Task 3 of [the property and tool system tasks](property-system-tasks.md). A save
 flat layout from before the categories. This plan replaces it with one that saves the categories, and
 raises `TOOLPROP_SCHEMA_VERSION` from 2 to 3. Files saved in the old layout keep loading.
 
-Status: written and pressure-tested on 2026-12-26. Stages 1 and 2 are done.
+Status: written and pressure-tested on 2026-12-26. Stages 1 to 3 are done.
 
 <!-- toc -->
 
@@ -40,7 +40,7 @@ Status: written and pressure-tested on 2026-12-26. Stages 1 and 2 are done.
 
 - [x] Stage 1: fixtures from the old layout (2026-12-26)
 - [x] Stage 2: loading faults that exist today (2026-12-26)
-- [ ] Stage 3: the new layout
+- [x] Stage 3: the new layout (2026-12-26)
 - [ ] Stage 4: documentation
 - [ ] Stage 5: consumers, and closing the record
 
@@ -157,7 +157,7 @@ ToolProperty {
 
 ### Size
 
-Measured on a prototype, over the 34 cases of `tests/support/savedProperties.ts`:
+Measured on the finished code, over the 34 cases of `tests/support/savedProperties.ts`:
 
 | Case                    | Binary, old | Binary, new | JSON, old | JSON, new |
 | ----------------------- | ----------- | ----------- | --------- | --------- |
@@ -165,8 +165,8 @@ Measured on a prototype, over the 34 cases of `tests/support/savedProperties.ts`
 | `FloatProperty`, fresh  | 130         | 153         | 436       | 683       |
 | `Vec3Property`, changed | 203         | 286         | 586       | 890       |
 | `EnumProperty`, changed | 438         | 333         | 1,545     | 1,320     |
-| `ListProperty`, changed | 513         | 611         | 1,625     | 2,537     |
-| All 34                  | 7,462       | 6,899       | 21,491    | 24,890    |
+| `ListProperty`, changed | 513         | 615         | 1,625     | 2,537     |
+| All 34                  | 7,462       | 6,907       | 21,491    | 24,890    |
 
 - Binary files get about 8% smaller. JSON gets about 16% larger, because each category repeats its field
   names, and a fresh `FloatProperty` grows by 57%. visualnovel's graph files are JSON.
@@ -364,6 +364,15 @@ One commit in path-controller and one in path.ux, then one more in each for `Mat
     rebuild it.
 - No new name reaches the `pathux` barrel. Check it with `migration.mjs barrel-diff`.
 
+Done, with these additions to the list above:
+
+- `saved_categories.ts` is a new file for the categories in raw JSON: writing them, and filling in what a
+  file lacks. `key_pair.ts` is the file that `EnumKeyPair` moved to.
+- The migration fills in a missing hint inside a category's `ui` as well as a missing field.
+- `propertySavedCategories.test.ts` holds the tests of the rules for lists that do not match. It also saves
+  and loads every carrier in the new layout, and checks each kind of data that version 2 lost.
+- `Mat4Property`'s JSON is refused until its own commit, and the record says so until then.
+
 ### Stage 4: documentation
 
 - `documentation/toolprop.md`: rewrite § Save files and the last item of § A category of your own, which
@@ -425,7 +434,17 @@ Each consumer's commit and push is asked for separately.
 - **An app class with a field called `categories` or `appFlags`.** None exists in the consumers searched.
   The record names both.
 - **Loading takes longer**, because each category in a file is built as an object and then copied.
-  Stage 3 times a load of the largest graph fixture before and after, and records it here.
+  The graph fixture, which has a group instance and 4 KB of binary, was timed in stage 3:
+
+  | Load                              | Before | After  |
+  | --------------------------------- | ------ | ------ |
+  | Binary, a file of its own layout  | 7.0 ms | 5.9 ms |
+  | Binary, a version 2 file          | 8.2 ms | 8.6 ms |
+  | Migrated JSON of its own layout   | 0.9 ms | 1.8 ms |
+  | Migrated JSON of a version 2 file | 1.0 ms | 2.3 ms |
+
+  The binary times include reading the file's schema, which is most of them. The graph's binary is 7% larger
+  than in version 2 and its JSON 34% larger, because most of its properties are numbers.
 
 ## Out of scope
 

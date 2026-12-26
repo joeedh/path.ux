@@ -1,0 +1,2245 @@
+{
+  "schema": "Object id=1705927899 {\n}\nIDGen id=2026474282 {\ncur : int;\n}\nEnumKeyPair id=195761936 {\nkey : string;\nval : string;\nkey_is_int : bool;\nval_is_int : bool;\n}\ntoolprop.Category id=921145604 {\n}\ntoolprop.Access id=361335207 {\nreadOnly : bool;\nprivate : bool;\nisOptional : bool;\nundo : bool;\nsaveLastValue : bool;\nrealtime : bool;\nnoDefault : bool;\n}\nToolProperty id=1336940151 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\n}\ntoolprop.NumericHints id=1430300056 {\nsliderStyle : string;\nuniformSlider : bool;\n}\ntoolprop.Numeric id=1552037327 {\nrange : array(double);\nuiRange : optional(array(double));\nstep : double;\nstepIsRelative : bool;\nexpRate : double;\nslideSpeed : double;\nsliderDisplayExp : double;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nui : toolprop.NumericHints;\n}\ntoolprop.Integer id=1706360839 {\nradix : int;\n}\ntoolprop.Vector id=1805639867 {\ndescriptions : optional(array(EnumKeyPair));\nicons : optional(array(EnumKeyPair));\n}\ntoolprop.UnitHints id=886116740 {\neditAsBaseUnit : bool;\n}\ntoolprop.UnitSpec id=338116213 {\ndimension : optional(string);\nbase : optional(string);\ndisplay : optional(string);\nui : toolprop.UnitHints;\n}\ntoolprop.TextHints id=696164284 {\nmultiline : bool;\nrichText : bool;\n}\ntoolprop.Text id=1689626571 {\nrichTextFormat : optional(string);\nidleTimeout : optional(int);\nui : toolprop.TextHints;\n}\ntoolprop.EnumHints id=1553978942 {\nuseIcons : bool;\ncheckboxes : bool;\n}\ntoolprop.Enum id=335343977 {\nvalues : array(EnumKeyPair);\nuiNames : array(EnumKeyPair);\ndescriptions : array(EnumKeyPair);\ngiven : array(string);\nicons : array(EnumKeyPair);\nicons2 : array(EnumKeyPair);\nui : toolprop.EnumHints;\n}\ntoolprop.StringSet id=580148347 {\nvalues : array(string);\nuiNames : array(EnumKeyPair);\ndescriptions : array(EnumKeyPair);\nicons : array(EnumKeyPair);\nicons2 : array(EnumKeyPair);\n}\ntoolprop.FloatArrayProperty id=249808902 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\nvalue : array(float);\n}\ntoolprop.ArrayBufferProperty id=1327056326 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : arraybuffer(byte);\n}\nStringProperty id=1611894210 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : string;\n}\nReportProperty id=877349651 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : string;\n}\ntoolprop.IntProperty id=321702712 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : int;\n}\nFloatProperty id=937288456 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : double;\n}\ntoolprop.BoolProperty id=1358983078 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : bool;\n}\nEnumProperty id=522985513 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : string;\ndata_is_int : bool;\n}\nFlagProperty id=151239239 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : string;\ndata_is_int : bool;\n}\nvec2 id=740246133 {\n0 : double;\n1 : double;\n}\nvec3 id=723468514 {\n0 : double;\n1 : double;\n2 : double;\n}\nvec4 id=639580419 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nquat id=1470834718 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nmat4 id=580447083 {\nmat : array(float);\nisPersp : int;\n}\ntoolprop.Vec2Property id=1810704382 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : vec2;\n}\ntoolprop.Vec3Property id=1240300335 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : vec3;\n}\ntoolprop.Vec4Property id=234038164 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : vec4;\n}\ntoolprop.QuatProperty id=323232763 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : vec4;\n}\ntoolprop.Mat4Property id=1315913475 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : mat4;\n}\ntoolprop.ListProperty id=809466917 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\nprop : optional(abstract(ToolProperty));\nvalue : array(abstract(ToolProperty));\n}\ntoolprop.StringSetProperty id=923624962 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\nvalue : iter(string);\n}\nCurveTypeData id=2044404420 {\ntype : string;\n}\nCurve1DPoint id=825806366 {\nco : vec2;\nrco : vec2;\nsco : vec2;\nstartco : vec2;\neid : int;\nflag : int;\ntangent : int;\n}\ncurve1d.BSplineCurve id=466931103 {\ntype : string;\npoints : array(Curve1DPoint);\nhighlightPoint : int;\ndeg : int;\neidgen : IDGen;\ninterpolating : bool;\n}\nCurve1D id=1341524610 {\ngenerators : array(abstract(CurveTypeData));\n_active : string;\nVERSION : float;\nuiZoom : float;\nxRange : vec2;\nyRange : vec2;\nclipToRange : bool;\n}\ncurve1d.EquationCurve id=1202324187 {\ntype : string;\nequation : string;\n}\ncurve1d.GuassianCurve id=790736682 {\ntype : string;\nheight : float;\noffset : float;\ndeviation : float;\n}\ntoolsys.Refusal id=1515114203 {\nreason : string;\ndescription : optional(string);\n}\ntoolsys.ToolOp id=1819589535 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\ntoolsys.PropKey id=1316178679 {\nkey : string;\nval : abstract(ToolProperty);\n}\ntoolsys.MacroLink id=2068624746 {\nsource : int;\ndest : int;\nsourcePropKey : string;\ndestPropKey : string;\nsourceProps : string;\ndestProps : string;\n}\ntoolsys.ToolMacro id=1042959965 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\ntools : array(abstract(toolsys.ToolOp));\nconnectLinks : array(toolsys.MacroLink);\n}\ntoolsys.ToolStack id=895881232 {\ncur : int;\n_stack : array(abstract(toolsys.ToolOp));\n}\nParamKey id=86468569 {\nkey : string;\nval : float;\n}\ncurve1d.SimpleCurveBase id=986025164 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.BounceCurve id=1949461189 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.ElasticCurve id=738396428 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.EaseCurve id=1673922230 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.RandCurve id=1150209169 {\ntype : string;\nparams : array(ParamKey);\n}\nCurve1DProperty id=2080356476 {\napiname : string;\nuiname : string;\ndescription : string;\nicon : int;\nicon2 : int;\nwasSet : bool;\nschemaVersion : int;\nappFlags : int;\ncategories : array(abstract(toolprop.Category));\ndata : Curve1D;\n}\n",
+  "properties": {
+    "BoolProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAABAAAAp4mJFQAAAAEBAQAA",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": false
+      }
+    },
+    "BoolProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAEAAACniYkVAQEBAAAAAQE=",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": true
+      }
+    },
+    "IntProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAAEAAAAp4mJFQAAAAEBAQDPNYJcAgAAAACg2IVXNHbDAKDYhVc0dkMAAAAAmpmZmZmZuT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwAHALVlCgAAAHU+JxQAAAAAAQAAAAQAAABub25lAQAAAAQAAABub25lAAAAAAA=",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -100000000000000000,
+              100000000000000000
+            ],
+            "uiRange": null,
+            "step": 0.1,
+            "stepIsRelative": false,
+            "expRate": 1.33,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "decimalPlacesSet": false,
+            "ui": {
+              "sliderStyle": "auto",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "radix": 10,
+            "_structName": "toolprop.Integer"
+          },
+          {
+            "dimension": null,
+            "base": "none",
+            "display": "none",
+            "ui": {
+              "editAsBaseUnit": false
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": 0
+      }
+    },
+    "IntProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAQAAACniYkVAQEBAAAAAc81glwCAAAAAAAAAAAAIMAAAAAAAAA4QAEAAAACAAAAAAAAAAAAAMAAAAAAAAAYQAAAAAAAANA/AQAAAAAAAPw/AAAAAAAABEAAAAAAAAAIQAIAAAABBgAAAHNpbXBsZQAHALVlEAAAAHU+JxQAAAAAAQAAAAUAAABtZXRlcgEAAAAEAAAAZm9vdAEHAAAA",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -8,
+              24
+            ],
+            "uiRange": [
+              -2,
+              6
+            ],
+            "step": 0.25,
+            "stepIsRelative": true,
+            "expRate": 1.75,
+            "slideSpeed": 2.5,
+            "sliderDisplayExp": 3,
+            "decimalPlaces": 2,
+            "decimalPlacesSet": true,
+            "ui": {
+              "sliderStyle": "simple",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "radix": 16,
+            "_structName": "toolprop.Integer"
+          },
+          {
+            "dimension": null,
+            "base": "meter",
+            "display": "foot",
+            "ui": {
+              "editAsBaseUnit": true
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": 7
+      }
+    },
+    "FloatProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAADAAAAp4mJFQAAAAEBAQDPNYJcAgAAAACg2IVXNHbDAKDYhVc0dkMAAAAAmpmZmZmZuT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwB1PicUAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -100000000000000000,
+              100000000000000000
+            ],
+            "uiRange": null,
+            "step": 0.1,
+            "stepIsRelative": false,
+            "expRate": 1.33,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "decimalPlacesSet": false,
+            "ui": {
+              "sliderStyle": "auto",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "dimension": null,
+            "base": null,
+            "display": null,
+            "ui": {
+              "editAsBaseUnit": false
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": 0
+      }
+    },
+    "FloatProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAMAAACniYkVAQEBAAAAAc81glwCAAAAAAAAAAAAIMAAAAAAAAA4QAEAAAACAAAAAAAAAAAAAMAAAAAAAAAYQAAAAAAAANA/AQAAAAAAAPw/AAAAAAAABEAAAAAAAAAIQAIAAAABBgAAAHNpbXBsZQB1PicUAAAAAAEAAAAFAAAAbWV0ZXIBAAAABAAAAGZvb3QBAAAAAAAA6D8=",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -8,
+              24
+            ],
+            "uiRange": [
+              -2,
+              6
+            ],
+            "step": 0.25,
+            "stepIsRelative": true,
+            "expRate": 1.75,
+            "slideSpeed": 2.5,
+            "sliderDisplayExp": 3,
+            "decimalPlaces": 2,
+            "decimalPlacesSet": true,
+            "ui": {
+              "sliderStyle": "simple",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "dimension": null,
+            "base": "meter",
+            "display": "foot",
+            "ui": {
+              "editAsBaseUnit": true
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": 0.75
+      }
+    },
+    "StringProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8BAwAAAAAAAAACAAAAp4mJFQAAAAEBAQDLp7VkAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "richTextFormat": null,
+            "idleTimeout": null,
+            "ui": {
+              "multiline": false,
+              "richText": false
+            },
+            "_structName": "toolprop.Text"
+          }
+        ],
+        "data": ""
+      }
+    },
+    "StringProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAIAAACniYkVAQEBAAAAAcuntWQBAAAACAAAAG1hcmtkb3duAQAAAO4CAAABAQkAAABzb21lIHRleHQ=",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "richTextFormat": "markdown",
+            "idleTimeout": 750,
+            "ui": {
+              "multiline": true,
+              "richText": true
+            },
+            "_structName": "toolprop.Text"
+          }
+        ],
+        "data": "some text"
+      }
+    },
+    "ReportProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8BAwAAAAAAAAACAAAAp4mJFQAAAAEBAQDLp7VkAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "richTextFormat": null,
+            "idleTimeout": null,
+            "ui": {
+              "multiline": false,
+              "richText": false
+            },
+            "_structName": "toolprop.Text"
+          }
+        ],
+        "data": ""
+      }
+    },
+    "ReportProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAIAAACniYkVAQEBAAAAAcuntWQBAAAACAAAAG1hcmtkb3duAQAAAO4CAAABAQgAAABhIHJlcG9ydA==",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "richTextFormat": "markdown",
+            "idleTimeout": 750,
+            "ui": {
+              "multiline": true,
+              "richText": true
+            },
+            "_structName": "toolprop.Text"
+          }
+        ],
+        "data": "a report"
+      }
+    },
+    "EnumProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAACAAAAp4mJFQAAAAEBAQBp8fwTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAAAAdW5kZWZpbmVkAA==",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "values": [],
+            "uiNames": [],
+            "descriptions": [],
+            "given": [],
+            "icons": [],
+            "icons2": [],
+            "ui": {
+              "useIcons": false,
+              "checkboxes": false
+            },
+            "_structName": "toolprop.Enum"
+          }
+        ],
+        "data": "undefined",
+        "data_is_int": false
+      }
+    },
+    "EnumProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAIAAACniYkVAQEBAAAAAWnx/BMDAAAAAwAAAE9ORQEAAAAxAAEDAAAAVFdPAQAAADIAAQQAAABGT1VSAQAAADQAAQMAAAADAAAAT05FBQAAAEZpcnN0AAADAAAAVFdPAwAAAFR3bwAABAAAAEZPVVIEAAAARm91cgAAAwAAAAMAAABPTkUDAAAAT25lAAADAAAAVFdPDgAAAFRoZSBzZWNvbmQgb25lAAAEAAAARk9VUgQAAABGb3VyAAABAAAAAwAAAFRXTwIAAAADAAAAT05FAQAAADMAAQMAAABUV08BAAAANAABAgAAAAMAAABPTkUBAAAANQABAwAAAFRXTwEAAAA2AAEBAQMAAABUV08A",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "values": [
+              {
+                "key": "ONE",
+                "val": "1",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "TWO",
+                "val": "2",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "FOUR",
+                "val": "4",
+                "key_is_int": false,
+                "val_is_int": true
+              }
+            ],
+            "uiNames": [
+              {
+                "key": "ONE",
+                "val": "First",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "TWO",
+                "val": "Two",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "FOUR",
+                "val": "Four",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "descriptions": [
+              {
+                "key": "ONE",
+                "val": "One",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "TWO",
+                "val": "The second one",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "FOUR",
+                "val": "Four",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "given": [
+              "TWO"
+            ],
+            "icons": [
+              {
+                "key": "ONE",
+                "val": "3",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "TWO",
+                "val": "4",
+                "key_is_int": false,
+                "val_is_int": true
+              }
+            ],
+            "icons2": [
+              {
+                "key": "ONE",
+                "val": "5",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "TWO",
+                "val": "6",
+                "key_is_int": false,
+                "val_is_int": true
+              }
+            ],
+            "ui": {
+              "useIcons": true,
+              "checkboxes": true
+            },
+            "_structName": "toolprop.Enum"
+          }
+        ],
+        "data": "TWO",
+        "data_is_int": false
+      }
+    },
+    "FlagProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAACAAAAp4mJFQAAAAEBAQBp8fwTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAAAAdW5kZWZpbmVkAA==",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "values": [],
+            "uiNames": [],
+            "descriptions": [],
+            "given": [],
+            "icons": [],
+            "icons2": [],
+            "ui": {
+              "useIcons": false,
+              "checkboxes": false
+            },
+            "_structName": "toolprop.Enum"
+          }
+        ],
+        "data": "undefined",
+        "data_is_int": false
+      }
+    },
+    "FlagProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAIAAACniYkVAQEBAAAAAWnx/BMDAAAAAwAAAE9ORQEAAAAxAAEDAAAAVFdPAQAAADIAAQQAAABGT1VSAQAAADQAAQMAAAADAAAAT05FBQAAAEZpcnN0AAADAAAAVFdPAwAAAFR3bwAABAAAAEZPVVIEAAAARm91cgAAAwAAAAMAAABPTkUDAAAAT25lAAADAAAAVFdPDgAAAFRoZSBzZWNvbmQgb25lAAAEAAAARk9VUgQAAABGb3VyAAABAAAAAwAAAFRXTwIAAAADAAAAT05FAQAAADMAAQMAAABUV08BAAAANAABAgAAAAMAAABPTkUBAAAANQABAwAAAFRXTwEAAAA2AAEBAQEAAAA1AQ==",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "values": [
+              {
+                "key": "ONE",
+                "val": "1",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "TWO",
+                "val": "2",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "FOUR",
+                "val": "4",
+                "key_is_int": false,
+                "val_is_int": true
+              }
+            ],
+            "uiNames": [
+              {
+                "key": "ONE",
+                "val": "First",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "TWO",
+                "val": "Two",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "FOUR",
+                "val": "Four",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "descriptions": [
+              {
+                "key": "ONE",
+                "val": "One",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "TWO",
+                "val": "The second one",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "FOUR",
+                "val": "Four",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "given": [
+              "TWO"
+            ],
+            "icons": [
+              {
+                "key": "ONE",
+                "val": "3",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "TWO",
+                "val": "4",
+                "key_is_int": false,
+                "val_is_int": true
+              }
+            ],
+            "icons2": [
+              {
+                "key": "ONE",
+                "val": "5",
+                "key_is_int": false,
+                "val_is_int": true
+              },
+              {
+                "key": "TWO",
+                "val": "6",
+                "key_is_int": false,
+                "val_is_int": true
+              }
+            ],
+            "ui": {
+              "useIcons": true,
+              "checkboxes": true
+            },
+            "_structName": "toolprop.Enum"
+          }
+        ],
+        "data": "5",
+        "data_is_int": true
+      }
+    },
+    "Vec2Property, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAAEAAAAp4mJFQAAAAEBAQDPNYJcAgAAAACg2IVXNHbDAKDYhVc0dkMAAAAAmpmZmZmZuT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwC74J9rAAAAAAAAAAB1PicUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -100000000000000000,
+              100000000000000000
+            ],
+            "uiRange": null,
+            "step": 0.1,
+            "stepIsRelative": false,
+            "expRate": 1.33,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "decimalPlacesSet": false,
+            "ui": {
+              "sliderStyle": "auto",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": null,
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          },
+          {
+            "dimension": null,
+            "base": null,
+            "display": null,
+            "ui": {
+              "editAsBaseUnit": false
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": {
+          "0": 0,
+          "1": 0
+        }
+      }
+    },
+    "Vec2Property, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAQAAACniYkVAQEBAAAAAc81glwCAAAAAAAAAAAAIMAAAAAAAAA4QAEAAAACAAAAAAAAAAAAAMAAAAAAAAAYQAAAAAAAANA/AQAAAAAAAPw/AAAAAAAABEAAAAAAAAAIQAIAAAABBgAAAHJvbGxlcgG74J9rAQAAAAIAAAABAAAAMAYAAABBY3Jvc3MAAAEAAAAxAgAAAFVwAAAAAAAAdT4nFAEAAAAFAAAAY29sb3IBAAAABQAAAG1ldGVyAQAAAAQAAABmb290AQAAAAAAAPA/AAAAAAAAAEA=",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -8,
+              24
+            ],
+            "uiRange": [
+              -2,
+              6
+            ],
+            "step": 0.25,
+            "stepIsRelative": true,
+            "expRate": 1.75,
+            "slideSpeed": 2.5,
+            "sliderDisplayExp": 3,
+            "decimalPlaces": 2,
+            "decimalPlacesSet": true,
+            "ui": {
+              "sliderStyle": "roller",
+              "uniformSlider": true
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": [
+              {
+                "key": "0",
+                "val": "Across",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "1",
+                "val": "Up",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          },
+          {
+            "dimension": "color",
+            "base": "meter",
+            "display": "foot",
+            "ui": {
+              "editAsBaseUnit": true
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": {
+          "0": 1,
+          "1": 2
+        }
+      }
+    },
+    "Vec3Property, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAAEAAAAp4mJFQAAAAEBAQDPNYJcAgAAAACg2IVXNHbDAKDYhVc0dkMAAAAAmpmZmZmZuT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwC74J9rAAAAAAAAAAB1PicUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -100000000000000000,
+              100000000000000000
+            ],
+            "uiRange": null,
+            "step": 0.1,
+            "stepIsRelative": false,
+            "expRate": 1.33,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "decimalPlacesSet": false,
+            "ui": {
+              "sliderStyle": "auto",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": null,
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          },
+          {
+            "dimension": null,
+            "base": null,
+            "display": null,
+            "ui": {
+              "editAsBaseUnit": false
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": {
+          "0": 0,
+          "1": 0,
+          "2": 0
+        }
+      }
+    },
+    "Vec3Property, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAQAAACniYkVAQEBAAAAAc81glwCAAAAAAAAAAAAIMAAAAAAAAA4QAEAAAACAAAAAAAAAAAAAMAAAAAAAAAYQAAAAAAAANA/AQAAAAAAAPw/AAAAAAAABEAAAAAAAAAIQAIAAAABBgAAAHJvbGxlcgG74J9rAQAAAAIAAAABAAAAMAYAAABBY3Jvc3MAAAEAAAAxAgAAAFVwAAAAAAAAdT4nFAEAAAAFAAAAY29sb3IBAAAABQAAAG1ldGVyAQAAAAQAAABmb290AQAAAAAAAPA/AAAAAAAAAEAAAAAAAAAIQA==",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -8,
+              24
+            ],
+            "uiRange": [
+              -2,
+              6
+            ],
+            "step": 0.25,
+            "stepIsRelative": true,
+            "expRate": 1.75,
+            "slideSpeed": 2.5,
+            "sliderDisplayExp": 3,
+            "decimalPlaces": 2,
+            "decimalPlacesSet": true,
+            "ui": {
+              "sliderStyle": "roller",
+              "uniformSlider": true
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": [
+              {
+                "key": "0",
+                "val": "Across",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "1",
+                "val": "Up",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          },
+          {
+            "dimension": "color",
+            "base": "meter",
+            "display": "foot",
+            "ui": {
+              "editAsBaseUnit": true
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": {
+          "0": 1,
+          "1": 2,
+          "2": 3
+        }
+      }
+    },
+    "Vec4Property, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAAEAAAAp4mJFQAAAAEBAQDPNYJcAgAAAACg2IVXNHbDAKDYhVc0dkMAAAAAmpmZmZmZuT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwC74J9rAAAAAAAAAAB1PicUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -100000000000000000,
+              100000000000000000
+            ],
+            "uiRange": null,
+            "step": 0.1,
+            "stepIsRelative": false,
+            "expRate": 1.33,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "decimalPlacesSet": false,
+            "ui": {
+              "sliderStyle": "auto",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": null,
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          },
+          {
+            "dimension": null,
+            "base": null,
+            "display": null,
+            "ui": {
+              "editAsBaseUnit": false
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0
+        }
+      }
+    },
+    "Vec4Property, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAQAAACniYkVAQEBAAAAAc81glwCAAAAAAAAAAAAIMAAAAAAAAA4QAEAAAACAAAAAAAAAAAAAMAAAAAAAAAYQAAAAAAAANA/AQAAAAAAAPw/AAAAAAAABEAAAAAAAAAIQAIAAAABBgAAAHJvbGxlcgG74J9rAQAAAAIAAAABAAAAMAYAAABBY3Jvc3MAAAEAAAAxAgAAAFVwAAAAAAAAdT4nFAEAAAAFAAAAY29sb3IBAAAABQAAAG1ldGVyAQAAAAQAAABmb290AQAAAAAAAPA/AAAAAAAAAEAAAAAAAAAIQAAAAAAAABBA",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -8,
+              24
+            ],
+            "uiRange": [
+              -2,
+              6
+            ],
+            "step": 0.25,
+            "stepIsRelative": true,
+            "expRate": 1.75,
+            "slideSpeed": 2.5,
+            "sliderDisplayExp": 3,
+            "decimalPlaces": 2,
+            "decimalPlacesSet": true,
+            "ui": {
+              "sliderStyle": "roller",
+              "uniformSlider": true
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": [
+              {
+                "key": "0",
+                "val": "Across",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "1",
+                "val": "Up",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          },
+          {
+            "dimension": "color",
+            "base": "meter",
+            "display": "foot",
+            "ui": {
+              "editAsBaseUnit": true
+            },
+            "_structName": "toolprop.UnitSpec"
+          }
+        ],
+        "data": {
+          "0": 1,
+          "1": 2,
+          "2": 3,
+          "3": 4
+        }
+      }
+    },
+    "QuatProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAADAAAAp4mJFQAAAAEBAQDPNYJcAgAAAACg2IVXNHbDAKDYhVc0dkMAAAAAmpmZmZmZqT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwC74J9rAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -100000000000000000,
+              100000000000000000
+            ],
+            "uiRange": null,
+            "step": 0.05,
+            "stepIsRelative": false,
+            "expRate": 1.33,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "decimalPlacesSet": false,
+            "ui": {
+              "sliderStyle": "auto",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": null,
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          }
+        ],
+        "data": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0
+        }
+      }
+    },
+    "QuatProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAMAAACniYkVAQEBAAAAAc81glwCAAAAAAAAAAAA8L8AAAAAAADwPwEAAAACAAAAAAAAAAAA4L8AAAAAAADgPwAAAAAAANA/AQAAAAAAAPw/AAAAAAAA8D8AAAAAAADwPwIAAAABBgAAAHNpbXBsZQC74J9rAAAAAAAAAAAAAAAAAADgPwAAAAAAAOA/AAAAAAAA4D8AAAAAAADgPw==",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "range": [
+              -1,
+              1
+            ],
+            "uiRange": [
+              -0.5,
+              0.5
+            ],
+            "step": 0.25,
+            "stepIsRelative": true,
+            "expRate": 1.75,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 2,
+            "decimalPlacesSet": true,
+            "ui": {
+              "sliderStyle": "simple",
+              "uniformSlider": false
+            },
+            "_structName": "toolprop.Numeric"
+          },
+          {
+            "descriptions": null,
+            "icons": null,
+            "_structName": "toolprop.Vector"
+          }
+        ],
+        "data": {
+          "0": 0.5,
+          "1": 0.5,
+          "2": 0.5,
+          "3": 0.5
+        }
+      }
+    },
+    "Mat4Property, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAABAAAAp4mJFQAAAAEBAQAQAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAA=",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": {
+          "mat": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "isPersp": false
+        }
+      }
+    },
+    "Mat4Property, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAEAAACniYkVAQEBAAAAARAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAQAAAQEAAAIA/AAAAAA==",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": {
+          "mat": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            2,
+            3,
+            1
+          ],
+          "isPersp": false
+        }
+      }
+    },
+    "FloatArrayProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAABAAAAp4mJFQAAAAEBAQAAAAAA",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "value": []
+      }
+    },
+    "FloatArrayProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAEAAACniYkVAQEBAAAAAQMAAAAAAIA/AAAgQAAAQMA=",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "value": [
+          1,
+          2.5,
+          -3
+        ]
+      }
+    },
+    "ArrayBufferProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAABAAAAp4mJFQAAAAEBAQAAAAAA",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": []
+      }
+    },
+    "ArrayBufferProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAEAAACniYkVAQEBAAAAAQMAAAABAvo=",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": [
+          1,
+          2,
+          250
+        ]
+      }
+    },
+    "ListProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAABAAAAp4mJFQAAAAEAAQABAAAAOMssEwkAAAB1bmRlZmluZWQAAAAAAAAAAP//////////AAMAAAAAAAAABAAAAKeJiRUAAAABAQEAzzWCXAIAAAAAoNiFVzR2wwCg2IVXNHZDAAAAAJqZmZmZmbk/AEjhehSuR/U/AAAAAAAA8D8AAAAAAADwPwQAAAAABAAAAGF1dG8ABwC1ZQoAAAB1PicUAAAAAAEAAAAEAAAAbm9uZQEAAAAEAAAAbm9uZQAAAAAAAAAAAA==",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": false,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "prop": {
+          "apiname": "undefined",
+          "uiname": "",
+          "description": "",
+          "icon": -1,
+          "icon2": -1,
+          "wasSet": false,
+          "schemaVersion": 3,
+          "appFlags": 0,
+          "categories": [
+            {
+              "readOnly": false,
+              "private": false,
+              "isOptional": false,
+              "undo": true,
+              "saveLastValue": true,
+              "realtime": true,
+              "noDefault": false,
+              "_structName": "toolprop.Access"
+            },
+            {
+              "range": [
+                -100000000000000000,
+                100000000000000000
+              ],
+              "uiRange": null,
+              "step": 0.1,
+              "stepIsRelative": false,
+              "expRate": 1.33,
+              "slideSpeed": 1,
+              "sliderDisplayExp": 1,
+              "decimalPlaces": 4,
+              "decimalPlacesSet": false,
+              "ui": {
+                "sliderStyle": "auto",
+                "uniformSlider": false
+              },
+              "_structName": "toolprop.Numeric"
+            },
+            {
+              "radix": 10,
+              "_structName": "toolprop.Integer"
+            },
+            {
+              "dimension": null,
+              "base": "none",
+              "display": "none",
+              "ui": {
+                "editAsBaseUnit": false
+              },
+              "_structName": "toolprop.UnitSpec"
+            }
+          ],
+          "data": 0,
+          "_structName": "toolprop.IntProperty"
+        },
+        "value": []
+      }
+    },
+    "ListProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAEAAACniYkVAQEBAAAAAQEAAAA4yywTCQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAAEAAAAp4mJFQAAAAEBAQDPNYJcAgAAAAAAAAAAACDAAAAAAAAAOEAAAAAAmpmZmZmZuT8ASOF6FK5H9T8AAAAAAADwPwAAAAAAAPA/BAAAAAAEAAAAYXV0bwAHALVlCgAAAHU+JxQAAAAAAQAAAAQAAABub25lAQAAAAQAAABub25lAAEAAAACAAAAOMssEwkAAAB1bmRlZmluZWQAAAAAAAAAAP//////////AQMAAAAAAAAABAAAAKeJiRUAAAABAQEAzzWCXAIAAAAAAAAAAAAgwAAAAAAAADhAAAAAAJqZmZmZmbk/AEjhehSuR/U/AAAAAAAA8D8AAAAAAADwPwQAAAAABAAAAGF1dG8ABwC1ZQoAAAB1PicUAAAAAAEAAAAEAAAAbm9uZQEAAAAEAAAAbm9uZQACAAAAOMssEwkAAAB1bmRlZmluZWQAAAAAAAAAAP//////////AQMAAAAAAAAABAAAAKeJiRUAAAABAQEAzzWCXAIAAAAAAAAAAAAgwAAAAAAAADhAAAAAAJqZmZmZmbk/AEjhehSuR/U/AAAAAAAA8D8AAAAAAADwPwQAAAAABAAAAGF1dG8ABwC1ZQoAAAB1PicUAAAAAAEAAAAEAAAAbm9uZQEAAAAEAAAAbm9uZQADAAAA",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "prop": {
+          "apiname": "undefined",
+          "uiname": "",
+          "description": "",
+          "icon": -1,
+          "icon2": -1,
+          "wasSet": false,
+          "schemaVersion": 3,
+          "appFlags": 0,
+          "categories": [
+            {
+              "readOnly": false,
+              "private": false,
+              "isOptional": false,
+              "undo": true,
+              "saveLastValue": true,
+              "realtime": true,
+              "noDefault": false,
+              "_structName": "toolprop.Access"
+            },
+            {
+              "range": [
+                -8,
+                24
+              ],
+              "uiRange": null,
+              "step": 0.1,
+              "stepIsRelative": false,
+              "expRate": 1.33,
+              "slideSpeed": 1,
+              "sliderDisplayExp": 1,
+              "decimalPlaces": 4,
+              "decimalPlacesSet": false,
+              "ui": {
+                "sliderStyle": "auto",
+                "uniformSlider": false
+              },
+              "_structName": "toolprop.Numeric"
+            },
+            {
+              "radix": 10,
+              "_structName": "toolprop.Integer"
+            },
+            {
+              "dimension": null,
+              "base": "none",
+              "display": "none",
+              "ui": {
+                "editAsBaseUnit": false
+              },
+              "_structName": "toolprop.UnitSpec"
+            }
+          ],
+          "data": 1,
+          "_structName": "toolprop.IntProperty"
+        },
+        "value": [
+          {
+            "apiname": "undefined",
+            "uiname": "",
+            "description": "",
+            "icon": -1,
+            "icon2": -1,
+            "wasSet": true,
+            "schemaVersion": 3,
+            "appFlags": 0,
+            "categories": [
+              {
+                "readOnly": false,
+                "private": false,
+                "isOptional": false,
+                "undo": true,
+                "saveLastValue": true,
+                "realtime": true,
+                "noDefault": false,
+                "_structName": "toolprop.Access"
+              },
+              {
+                "range": [
+                  -8,
+                  24
+                ],
+                "uiRange": null,
+                "step": 0.1,
+                "stepIsRelative": false,
+                "expRate": 1.33,
+                "slideSpeed": 1,
+                "sliderDisplayExp": 1,
+                "decimalPlaces": 4,
+                "decimalPlacesSet": false,
+                "ui": {
+                  "sliderStyle": "auto",
+                  "uniformSlider": false
+                },
+                "_structName": "toolprop.Numeric"
+              },
+              {
+                "radix": 10,
+                "_structName": "toolprop.Integer"
+              },
+              {
+                "dimension": null,
+                "base": "none",
+                "display": "none",
+                "ui": {
+                  "editAsBaseUnit": false
+                },
+                "_structName": "toolprop.UnitSpec"
+              }
+            ],
+            "data": 2,
+            "_structName": "toolprop.IntProperty"
+          },
+          {
+            "apiname": "undefined",
+            "uiname": "",
+            "description": "",
+            "icon": -1,
+            "icon2": -1,
+            "wasSet": true,
+            "schemaVersion": 3,
+            "appFlags": 0,
+            "categories": [
+              {
+                "readOnly": false,
+                "private": false,
+                "isOptional": false,
+                "undo": true,
+                "saveLastValue": true,
+                "realtime": true,
+                "noDefault": false,
+                "_structName": "toolprop.Access"
+              },
+              {
+                "range": [
+                  -8,
+                  24
+                ],
+                "uiRange": null,
+                "step": 0.1,
+                "stepIsRelative": false,
+                "expRate": 1.33,
+                "slideSpeed": 1,
+                "sliderDisplayExp": 1,
+                "decimalPlaces": 4,
+                "decimalPlacesSet": false,
+                "ui": {
+                  "sliderStyle": "auto",
+                  "uniformSlider": false
+                },
+                "_structName": "toolprop.Numeric"
+              },
+              {
+                "radix": 10,
+                "_structName": "toolprop.Integer"
+              },
+              {
+                "dimension": null,
+                "base": "none",
+                "display": "none",
+                "ui": {
+                  "editAsBaseUnit": false
+                },
+                "_structName": "toolprop.UnitSpec"
+              }
+            ],
+            "data": 3,
+            "_structName": "toolprop.IntProperty"
+          }
+        ]
+      }
+    },
+    "StringSetProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAACAAAAp4mJFQAAAAEBAQB7XJQiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "values": [],
+            "uiNames": [],
+            "descriptions": [],
+            "icons": [],
+            "icons2": [],
+            "_structName": "toolprop.StringSet"
+          }
+        ],
+        "value": []
+      }
+    },
+    "StringSetProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAIAAACniYkVAQEBAAAAAXtclCIDAAAAAQAAAGEBAAAAYgEAAABjAwAAAAEAAABhAQAAAEEAAAEAAABiAQAAAEIAAAEAAABjAQAAAEMAAAAAAAAAAAAAAAAAAAIAAAABAAAAYQEAAABj",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          },
+          {
+            "values": [
+              "a",
+              "b",
+              "c"
+            ],
+            "uiNames": [
+              {
+                "key": "a",
+                "val": "A",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "b",
+                "val": "B",
+                "key_is_int": false,
+                "val_is_int": false
+              },
+              {
+                "key": "c",
+                "val": "C",
+                "key_is_int": false,
+                "val_is_int": false
+              }
+            ],
+            "descriptions": [],
+            "icons": [],
+            "icons2": [],
+            "_structName": "toolprop.StringSet"
+          }
+        ],
+        "value": [
+          "a",
+          "c"
+        ]
+      }
+    },
+    "Curve1DProperty, fresh": {
+      "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAAAA//////////8AAwAAAAAAAAABAAAAp4mJFQAAAAEBAQAHAAAAn83UGwwAAABCU3BsaW5lQ3VydmUCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAEAAAD/////BgAAAAMAAAAA2wKqRw0AAABFcXVhdGlvbkN1cnZlAQAAAHgqryEvDQAAAEd1YXNzaWFuQ3VydmUAAIA/AACAP5qZmT7FajJ0CwAAAEJvdW5jZUN1cnZlBQAAAAUAAABkZWNheQAAgD8FAAAAc2NhbGUAAIA/BAAAAGZyZXEAAIA/BQAAAHBoYXNlAAAAAAYAAABvZmZzZXQAAAAADAkDLAwAAABFbGFzdGljQ3VydmUDAAAABAAAAG1vZGUAAAAACQAAAGFtcGxpdHVkZQAAgD8GAAAAcGVyaW9kAACAP7YGxmMJAAAARWFzZUN1cnZlAwAAAAcAAABtb2RlX2luAACAPwgAAABtb2RlX291dAAAgD8JAAAAYW1wbGl0dWRlAACAP5HMjkQJAAAAUmFuZEN1cnZlAwAAAAkAAABhbXBsaXR1ZGUAAIA/BQAAAGRlY2F5AACAPwcAAABpbl9tb2RlAACAPwwAAABCU3BsaW5lQ3VydmXNzIw/AACAPwAAAAAAAAAAAAAAAAAA8D8AAAAAAAAAAAAAAAAAAPA/AA==",
+      "json": {
+        "apiname": "undefined",
+        "uiname": "",
+        "description": "",
+        "icon": -1,
+        "icon2": -1,
+        "wasSet": false,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": false,
+            "private": false,
+            "isOptional": false,
+            "undo": true,
+            "saveLastValue": true,
+            "realtime": true,
+            "noDefault": false,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": {
+          "generators": [
+            {
+              "type": "BSplineCurve",
+              "points": [
+                {
+                  "co": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "rco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "sco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "startco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "eid": 1,
+                  "flag": 0,
+                  "tangent": 1
+                },
+                {
+                  "co": {
+                    "0": 1,
+                    "1": 1
+                  },
+                  "rco": {
+                    "0": 1,
+                    "1": 1
+                  },
+                  "sco": {
+                    "0": 1,
+                    "1": 1
+                  },
+                  "startco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "eid": 2,
+                  "flag": 0,
+                  "tangent": 1
+                }
+              ],
+              "highlightPoint": -1,
+              "deg": 6,
+              "eidgen": {
+                "cur": 3
+              },
+              "interpolating": false,
+              "_structName": "curve1d.BSplineCurve"
+            },
+            {
+              "type": "EquationCurve",
+              "equation": "x",
+              "_structName": "curve1d.EquationCurve"
+            },
+            {
+              "type": "GuassianCurve",
+              "height": 1,
+              "offset": 1,
+              "deviation": 0.3,
+              "_structName": "curve1d.GuassianCurve"
+            },
+            {
+              "type": "BounceCurve",
+              "params": [
+                {
+                  "key": "decay",
+                  "val": 1
+                },
+                {
+                  "key": "scale",
+                  "val": 1
+                },
+                {
+                  "key": "freq",
+                  "val": 1
+                },
+                {
+                  "key": "phase",
+                  "val": 0
+                },
+                {
+                  "key": "offset",
+                  "val": 0
+                }
+              ],
+              "_structName": "curve1d.BounceCurve"
+            },
+            {
+              "type": "ElasticCurve",
+              "params": [
+                {
+                  "key": "mode",
+                  "val": 0
+                },
+                {
+                  "key": "amplitude",
+                  "val": 1
+                },
+                {
+                  "key": "period",
+                  "val": 1
+                }
+              ],
+              "_structName": "curve1d.ElasticCurve"
+            },
+            {
+              "type": "EaseCurve",
+              "params": [
+                {
+                  "key": "mode_in",
+                  "val": 1
+                },
+                {
+                  "key": "mode_out",
+                  "val": 1
+                },
+                {
+                  "key": "amplitude",
+                  "val": 1
+                }
+              ],
+              "_structName": "curve1d.EaseCurve"
+            },
+            {
+              "type": "RandCurve",
+              "params": [
+                {
+                  "key": "amplitude",
+                  "val": 1
+                },
+                {
+                  "key": "decay",
+                  "val": 1
+                },
+                {
+                  "key": "in_mode",
+                  "val": 1
+                }
+              ],
+              "_structName": "curve1d.RandCurve"
+            }
+          ],
+          "_active": "BSplineCurve",
+          "VERSION": 1.1,
+          "uiZoom": 1,
+          "xRange": {
+            "0": 0,
+            "1": 1
+          },
+          "yRange": {
+            "0": 0,
+            "1": 1
+          },
+          "clipToRange": false
+        }
+      }
+    },
+    "Curve1DProperty, changed": {
+      "binary": "CAAAAGFwaV9uYW1lCgAAAFNob3duIE5hbWUOAAAAV2hhdCBpdCBpcyBmb3ILAAAADAAAAAEDAAAAAAAAAAEAAACniYkVAQEBAAAAAQcAAACfzdQbDAAAAEJTcGxpbmVDdXJ2ZQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/AAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/AAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAQAAAP////8GAAAAAwAAAADbAqpHDQAAAEVxdWF0aW9uQ3VydmUBAAAAeCqvIS8NAAAAR3Vhc3NpYW5DdXJ2ZQAAgD8AAIA/mpmZPsVqMnQLAAAAQm91bmNlQ3VydmUFAAAABQAAAGRlY2F5AACAPwUAAABzY2FsZQAAgD8EAAAAZnJlcQAAgD8FAAAAcGhhc2UAAAAABgAAAG9mZnNldAAAAAAMCQMsDAAAAEVsYXN0aWNDdXJ2ZQMAAAAEAAAAbW9kZQAAAAAJAAAAYW1wbGl0dWRlAACAPwYAAABwZXJpb2QAAIA/tgbGYwkAAABFYXNlQ3VydmUDAAAABwAAAG1vZGVfaW4AAIA/CAAAAG1vZGVfb3V0AACAPwkAAABhbXBsaXR1ZGUAAIA/kcyORAkAAABSYW5kQ3VydmUDAAAACQAAAGFtcGxpdHVkZQAAgD8FAAAAZGVjYXkAAIA/BwAAAGluX21vZGUAAIA/DQAAAEVxdWF0aW9uQ3VydmXNzIw/AACAPwAAAAAAAAAAAAAAAAAA8D8AAAAAAAAAAAAAAAAAAPA/AA==",
+      "json": {
+        "apiname": "api_name",
+        "uiname": "Shown Name",
+        "description": "What it is for",
+        "icon": 11,
+        "icon2": 12,
+        "wasSet": true,
+        "schemaVersion": 3,
+        "appFlags": 0,
+        "categories": [
+          {
+            "readOnly": true,
+            "private": true,
+            "isOptional": true,
+            "undo": false,
+            "saveLastValue": false,
+            "realtime": false,
+            "noDefault": true,
+            "_structName": "toolprop.Access"
+          }
+        ],
+        "data": {
+          "generators": [
+            {
+              "type": "BSplineCurve",
+              "points": [
+                {
+                  "co": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "rco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "sco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "startco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "eid": 1,
+                  "flag": 0,
+                  "tangent": 1
+                },
+                {
+                  "co": {
+                    "0": 1,
+                    "1": 1
+                  },
+                  "rco": {
+                    "0": 1,
+                    "1": 1
+                  },
+                  "sco": {
+                    "0": 1,
+                    "1": 1
+                  },
+                  "startco": {
+                    "0": 0,
+                    "1": 0
+                  },
+                  "eid": 2,
+                  "flag": 0,
+                  "tangent": 1
+                }
+              ],
+              "highlightPoint": -1,
+              "deg": 6,
+              "eidgen": {
+                "cur": 3
+              },
+              "interpolating": false,
+              "_structName": "curve1d.BSplineCurve"
+            },
+            {
+              "type": "EquationCurve",
+              "equation": "x",
+              "_structName": "curve1d.EquationCurve"
+            },
+            {
+              "type": "GuassianCurve",
+              "height": 1,
+              "offset": 1,
+              "deviation": 0.3,
+              "_structName": "curve1d.GuassianCurve"
+            },
+            {
+              "type": "BounceCurve",
+              "params": [
+                {
+                  "key": "decay",
+                  "val": 1
+                },
+                {
+                  "key": "scale",
+                  "val": 1
+                },
+                {
+                  "key": "freq",
+                  "val": 1
+                },
+                {
+                  "key": "phase",
+                  "val": 0
+                },
+                {
+                  "key": "offset",
+                  "val": 0
+                }
+              ],
+              "_structName": "curve1d.BounceCurve"
+            },
+            {
+              "type": "ElasticCurve",
+              "params": [
+                {
+                  "key": "mode",
+                  "val": 0
+                },
+                {
+                  "key": "amplitude",
+                  "val": 1
+                },
+                {
+                  "key": "period",
+                  "val": 1
+                }
+              ],
+              "_structName": "curve1d.ElasticCurve"
+            },
+            {
+              "type": "EaseCurve",
+              "params": [
+                {
+                  "key": "mode_in",
+                  "val": 1
+                },
+                {
+                  "key": "mode_out",
+                  "val": 1
+                },
+                {
+                  "key": "amplitude",
+                  "val": 1
+                }
+              ],
+              "_structName": "curve1d.EaseCurve"
+            },
+            {
+              "type": "RandCurve",
+              "params": [
+                {
+                  "key": "amplitude",
+                  "val": 1
+                },
+                {
+                  "key": "decay",
+                  "val": 1
+                },
+                {
+                  "key": "in_mode",
+                  "val": 1
+                }
+              ],
+              "_structName": "curve1d.RandCurve"
+            }
+          ],
+          "_active": "EquationCurve",
+          "VERSION": 1.1,
+          "uiZoom": 1,
+          "xRange": {
+            "0": 0,
+            "1": 1
+          },
+          "yRange": {
+            "0": 0,
+            "1": 1
+          },
+          "clipToRange": false
+        }
+      }
+    }
+  }
+}

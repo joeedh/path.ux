@@ -24,17 +24,19 @@ interface SavedProperty extends Saved {
   reloaded: unknown;
 }
 
-function read<T>(name: string): T {
+/** The contents of a file in `tests/fixtures`. */
+export function readFixture<T>(name: string): T {
   const fixtures = join(dirname(fileURLToPath(import.meta.url)), "../fixtures");
   return JSON.parse(readFileSync(join(fixtures, name), "utf8")) as T;
 }
 
 /** Every case of `savedProperties.ts`, by class and state. */
-export const oldProperties = read<{ schema: string; properties: Record<string, SavedProperty> }>(
-  "saved-properties-v2.json"
-);
+export const oldProperties = readFixture<{
+  schema: string;
+  properties: Record<string, SavedProperty>;
+}>("saved-properties-v2.json");
 
-export const oldCarriers = read<{
+export const oldCarriers = readFixture<{
   schema: string;
   /** Every case of `propertyCarriers.ts`. */
   carriers: Record<string, Saved>;

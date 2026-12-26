@@ -1,43 +1,81 @@
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import * as nstructjs from "../scripts/path-controller/util/nstructjs";
 import type { ToolPropertyBase } from "../scripts/path-controller/toolsys/toolprop";
-import { bytesOf, oldProperties as fixture, readerOf } from "./support/oldPropertyFiles";
+import {
+  bytesOf,
+  migrated,
+  oldProperties,
+  readerOf,
+  readFixture,
+  type Saved,
+} from "./support/oldPropertyFiles";
 import { PROPERTY_CASES } from "./support/savedProperties";
 
-// Pins what a property writes to a file. The fixture holds bytes and JSON written before the
-// property categories (documentation/plans/property-categories.md), which keep the format
+// Pins what a property writes to a file. After a change that is meant, write the fixture again with
+//   UPDATE_SAVED_PROPERTIES=1 pnpm exec vitest run tests/propertySavedFormat.test.ts
+// and read its diff. A change that cannot read the old fixture needs a version of its own
+
+const NAME = "saved-properties-v3.json";
 
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 const binaryOf = (prop: ToolPropertyBase) =>
   Buffer.from(nstructjs.manager.writeObject([], prop)).toString("base64");
 const jsonOf = (prop: ToolPropertyBase) => plain(nstructjs.writeJSON(prop));
+const savedOf = (prop: ToolPropertyBase): Saved => ({ binary: binaryOf(prop), json: jsonOf(prop) });
 
 const cases = Object.entries(PROPERTY_CASES).flatMap(([name, { fresh, changed }]) => [
   { name: `${name}, fresh`, fresh, build: fresh },
   { name: `${name}, changed`, fresh, build: changed },
 ]);
 
+if (process.env.UPDATE_SAVED_PROPERTIES) {
+  const properties = Object.fromEntries(cases.map(({ name, build }) => [name, savedOf(build())]));
+  const schema = nstructjs.write_scripts(nstructjs.manager);
+  const path = join(dirname(fileURLToPath(import.meta.url)), "fixtures", NAME);
+  writeFileSync(path, JSON.stringify({ schema, properties }, undefined, 2) + "\n");
+}
+
+const fixture = readFixture<{ schema: string; properties: Record<string, Saved> }>(NAME);
+
 describe("a saved property", () => {
   const file = readerOf(fixture.schema);
 
+  const load = (saved: Saved, cls: new () => ToolPropertyBase) => ({
+    binary: file.readObject(new DataView(bytesOf(saved).buffer), cls),
+    json  : nstructjs.readJSON(structuredClone(saved.json), cls),
+  });
+
   test.each(cases)("$name: writes what it always has", ({ name, build }) => {
-    const saved = fixture.properties[name];
-    expect(jsonOf(build())).toEqual(saved.json);
-    expect(binaryOf(build())).toBe(saved.binary);
-    expect(plain(build().toJSON())).toEqual(saved.toJSON);
+    expect(savedOf(build())).toEqual(fixture.properties[name]);
+    // `toJSON` has the form it had before the struct changed
+    expect(plain(build().toJSON())).toEqual(oldProperties.properties[name].toJSON);
   });
 
   test.each(cases)("$name: loads, and writes the same again", ({ name, fresh }) => {
     const saved = fixture.properties[name];
+    const loaded = load(saved, fresh().constructor as new () => ToolPropertyBase);
+    expect(binaryOf(loaded.binary)).toBe(saved.binary);
+    expect(jsonOf(loaded.json)).toEqual(saved.json);
+  });
+
+  test.each(cases)("$name: loads its `toJSON` form as before", ({ name, fresh }) => {
+    const { toJSON, reloaded } = oldProperties.properties[name];
+    const loaded = fresh().loadJSON(structuredClone(toJSON) as Record<string, unknown>);
+    expect(plain(loaded.toJSON())).toEqual(reloaded);
+  });
+
+  test.each(cases)("$name: of version 2 is saved the same way each time", ({ name, fresh }) => {
     const cls = fresh().constructor as new () => ToolPropertyBase;
+    const old = oldProperties.properties[name];
+    const first = readerOf(oldProperties.schema).readObject(new DataView(bytesOf(old).buffer), cls);
+    const second = savedOf(first);
+    expect(binaryOf(load(second, cls).binary)).toBe(second.binary);
 
-    const fromBinary = file.readObject(new DataView(bytesOf(saved).buffer), cls);
-    expect(binaryOf(fromBinary)).toBe(saved.binary);
-
-    const fromJSON = nstructjs.readJSON(structuredClone(saved.json), cls);
-    expect(jsonOf(fromJSON)).toEqual(saved.json);
-
-    const reloaded = fresh().loadJSON(structuredClone(saved.toJSON) as Record<string, unknown>);
-    expect(plain(reloaded.toJSON())).toEqual(saved.reloaded);
+    // a migration gives the JSON that the property writes once it is loaded
+    const json = migrated(old, cls);
+    expect(jsonOf(nstructjs.readJSON(structuredClone(json), cls))).toEqual(json);
   });
 });

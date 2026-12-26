@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { Graph } from "../scripts/graph/graph";
 import { GroupDef } from "../scripts/graph/group";
 import {
@@ -23,12 +23,14 @@ import {
   buildHolder,
   type Carrier,
   CARRIERS,
+  groupNode,
   OVERRIDE,
   overridden,
   type OwnRangeProperty,
   type PropertyHolder,
 } from "./support/propertyCarriers";
 import { differences, propertyState, rounded } from "./support/propertyState";
+import { TRIPS } from "./support/roundTrips";
 import { PROPERTY_CASES } from "./support/savedProperties";
 
 // Files written in version 2 of the property layout, and older ones, still give the properties
@@ -59,7 +61,7 @@ const CASES: Case[] = [
   })),
 ];
 
-/** The JSON of these does not validate today. Stage 3 of the plan mends it. */
+/** The JSON of these does not validate yet. */
 const REFUSED = /^Mat4Property/;
 
 function statesOf(carrier: Carrier, object: object): Record<string, unknown> {
@@ -97,8 +99,7 @@ test.each(CASES)("the JSON of $name validates once migrated", ({ name, saved, cl
   }
 });
 
-// the file holds the field, and a load today drops it; stage 3 of the plan mends that
-test.fails.each(ROUTE_NAMES)("a class keeps a `range` field of its own, by %s", (route) => {
+test.each(ROUTE_NAMES)("a class keeps a `range` field of its own, by %s", (route) => {
   const { cls } = CARRIERS["a class with its own range"];
   const saved = oldCarriers.carriers["a class with its own range"];
   const loaded = ROUTES[route](saved, oldCarriers.schema, cls) as OwnRangeProperty;
@@ -132,6 +133,14 @@ test("an instance of a group keeps its override through a load and a new sync", 
   expect(report.failed).toEqual([]);
   expect(overridden(graph).getValue()).toBe(OVERRIDE.instance);
   expect(overridden(graph).wasSet).toBe(true);
+
+  // saved again, the graph and the definition are both in the current layout and agree
+  const [saved, savedDef] = [TRIPS.JSON(graph), TRIPS.JSON(def)];
+  saved.groupLoader = () => Promise.resolve(savedDef);
+  const sync = vi.spyOn(groupNode(saved), "syncToDefinition");
+  await saved.resolveGroups();
+  expect(sync).not.toHaveBeenCalled();
+  expect(overridden(saved).getValue()).toBe(OVERRIDE.instance);
 });
 
 describe("a property from before version 2 was complete", () => {
@@ -171,15 +180,12 @@ describe("a property from before version 2 was complete", () => {
     { name: "a multiline string of version 1", multiline: true, value: "two\nlines" },
     { name: "a single line string of version 1", multiline: false, value: "one line" },
   ])("$name", ({ name, multiline, value }) => {
-    for (const route of ROUTE_NAMES) {
-      const [prop] = loads(name, StringProperty, [route]);
+    for (const prop of loads(name, StringProperty)) {
       expect(prop.getValue()).toBe(value);
       expect(prop.uiname).toBe("Note");
       expect(prop.icon2).toBe(4);
       expect(prop.access.private).toBe(true);
-      // a known fault, which stage 3 of the plan mends: only a migration reads `multiLine`
-      const lost = route === "JSON with the file's schema";
-      expect(prop.text.ui.multiline).toBe(multiline && !lost);
+      expect(prop.text.ui.multiline).toBe(multiline);
       expect(prop.text.idleTimeout).toBeUndefined();
     }
   });

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import * as nstructjs from "../scripts/path-controller/util/nstructjs";
 import {
   ArrayBufferProperty,
   EnumProperty,
@@ -8,24 +7,10 @@ import {
   QuatProperty,
 } from "../scripts/path-controller/toolsys/toolprop";
 import { Quat } from "../scripts/path-controller/util/vectormath";
+import { trips } from "./support/roundTrips";
 
 // What a property holds after a save and a load, where propertyOldFiles.test.ts, which rounds the
 // numbers of a binary load, does not look
-
-/** The ways to save `obj` and read it back. */
-const TRIPS = {
-  binary<T extends object>(obj: T): T {
-    const { manager } = nstructjs;
-    const data = new Uint8Array(manager.writeObject([], obj));
-    return manager.readObject(new DataView(data.buffer), obj.constructor as new () => T);
-  },
-  JSON<T extends object>(obj: T): T {
-    const json = JSON.parse(JSON.stringify(nstructjs.writeJSON(obj))) as unknown;
-    return nstructjs.readJSON(json, obj.constructor as new () => T);
-  },
-};
-
-const trips = Object.values(TRIPS);
 
 describe("the ranges of a number", () => {
   test("a property with no UI range loads with none", () => {
