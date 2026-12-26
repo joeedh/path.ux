@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 3 done; stage 4 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 4 done; stage 4a is next.
 
 ## Goals
 
@@ -108,7 +108,7 @@ A consumer writes `uxmodel.config.ts`, typed by `defineUxModelConfig` (imported 
 
 ## Stages
 
-Each stage is marked in place when done. The migration record is opened in stage 4 and closed in its own stage 9.
+Each stage is marked in place when done. No migration record is open; see stage 4 for when one is needed.
 
 0. **Decisions** (done 2026-12-26). Owner confirmed the Decisions section as written.
 1. **Audit remainder** (done 2026-12-26). Results:
@@ -136,13 +136,18 @@ Each stage is marked in place when done. The migration record is opened in stage
      - The fixture is a faithful consumer: its own root, `uxmodel.config.ts`, `playwright.config.ts` and `specs/smoke.spec.ts`; `pnpm run uxmodel:fixture` runs it through the runner.
      - Verified: the fixture passes through the runner in 4 s; 91 runner tests, including a golden for the fixture's plan; paint's dry-run output is byte-identical; typecheck and `lint:check` pass; paint's gate with `--serial` passed in 9 m 17 s (7 desktop tests, 4 touch tests, 172 unit files, notification). The default parallel gate was killed twice by the memory reaper, so run it in the foreground (`--serial`, with a 600000 ms timeout).
      - Gaps left for stage 4 and the docs: the fixture's configs and spec import the runner's helpers by relative path, which a real consumer needs a curated entry for; `config.restore` and the `changed` list line up only when the app root is the repo root; root-level `.ts` files in a consumer count as sources for the bundle guard; the consumer installs `@playwright/test` (and `vitest` for unit tests) at or above its root; the fixture's `sourceDirs` includes `../scripts` because it builds from path.ux's sources.
-4. **Surface and record** (not started). Open the migration record before the first structural commit. Add `path.ux/uxmodel` and the harness entries, and move `houseRules` out of `mockapps/` (a moved export, so the old module either re-exports it with the shim naming this record, or its importers change in the same commit). `installReader` is a barrel-adjacent addition: an entry in `additions.md`. No other plan may hold a record open meanwhile.
+4. **Surface** (done 2026-12-26, with no migration record).
+   - `scripts/uxmodel/index.ts` is `path.ux/uxmodel`, a list of named re-exports (about 70 names: the ones paint's own code imports from `scripts/uxmodel/`), pinned by `tests/uxmodel/entry.test.ts`. `package.json` exports `./uxmodel`, `./uxmodel/config`, `./uxmodel/playwright` and `./uxmodel/guard`.
+   - `houseRules` is re-exported from `mockapps/house_rules.ts` and not moved. Moving it would be a structural change needing a record and edits to about 45 importers, to fix a folder name. Nothing structural happens in this plan so far, so no record is opened. Open one before the first commit that moves or deletes a file under `scripts/`, or moves an export between files.
+   - The fixture now imports only `path.ux` entries, including its configs and spec; `tests/buildtools/uxmodel/consumerImports.test.ts` fails when it reaches path.ux by a path or by an export key that `package.json` does not name.
+   - `viewResult` still lives in `tests/support/views.ts`; stage 5 moves it with the harness.
+   - `documentation/uxmodel/index.md` no longer says the checker has no package entry.
    - 4a: **Library declarations** (not started). `path.ux/uxadapter` ships one `libraryDeclarations` bundle: the library tools' sorts, the undo and redo availability and the term exclusions. Paint and `uxconsumer/` both use it, and the 34 hand-listed sorts and the copied helpers go. A new export from the barrel-adjacent entry gets an `additions.md` entry. Acceptance: paint's saved views are unchanged and the fixture's declarations shrink.
 5. **Reader helper and generic specs** (not started). `installReader`, with paint's `page.ts` rewritten on it and no `window` names changed. Then claims, presence and the snapshot loop in the harness, with paint's specs calling them.
 6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
 7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
 8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.
-9. **Close the migration record** (not started).
+9. **Close a migration record** (only if one was opened; see stage 4).
 
 ## Deferred
 

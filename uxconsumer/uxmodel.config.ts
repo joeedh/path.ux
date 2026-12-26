@@ -1,4 +1,4 @@
-import { defineUxModelConfig } from "../buildtools/uxmodel/config.ts";
+import { defineUxModelConfig } from "path.ux/uxmodel/config";
 
 // The notes fixture's settings for the UX model runner, laid out as a consumer repo's would be:
 // its own root, its own specs and its own Playwright config. Run it with pnpm run uxmodel:fixture

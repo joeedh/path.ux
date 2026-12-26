@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { foreignServer, staleBuild } from "../../buildtools/uxmodel/build_guard.ts";
-import { runDir } from "../../buildtools/uxmodel/config.ts";
-import { uxmodelHost, uxmodelPort } from "../../buildtools/uxmodel/playwright.ts";
+import { foreignServer, staleBuild } from "path.ux/uxmodel/guard";
+import { runDir } from "path.ux/uxmodel/config";
+import { uxmodelHost, uxmodelPort } from "path.ux/uxmodel/playwright";
 import config from "../uxmodel.config.ts";
 
 // The notes fixture (uxconsumer/) is a consumer of path.ux: it imports only path.ux and

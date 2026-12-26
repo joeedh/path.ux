@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { uxmodelWebServer } from "../buildtools/uxmodel/playwright.ts";
+import { uxmodelWebServer } from "path.ux/uxmodel/playwright";
 
 // What a consumer's Playwright config holds: its specs, a project, and the runner's static server
 // for the app's own root. pnpm run uxmodel passes the reporter and the port

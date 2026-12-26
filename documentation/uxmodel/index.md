@@ -8,8 +8,11 @@ paint app (`paint/`) uses all of it, so the examples come from there.
 - The adapter that reads a running app into a model lives in `scripts/uxadapter/`, imported as
   `path.ux/uxadapter`. That entry also re-exports a few pieces of the language (`schemaFromJSON`,
   `Selection`, `Mode`, `and`, `or`, `not`).
-- The checker itself has no package entry. Code outside path.ux reaches `scripts/uxmodel/` through
-  the package's `./*` catch-all export, by file. The `pathux` barrel exports neither directory.
+- The checker has a package entry, `path.ux/uxmodel` (`scripts/uxmodel/index.ts`), a list of named
+  re-exports: `check`, `rulesFor`, `houseRules`, the JSON readers, the library protocols and rules,
+  the profiles and the predicate helpers. `tests/uxmodel/entry.test.ts` pins the list. The runner's
+  helpers for a consumer are `path.ux/uxmodel/config`, `path.ux/uxmodel/playwright` and
+  `path.ux/uxmodel/guard`. The `pathux` barrel exports neither directory.
 - [The UX model adapter](../uxadapter.md) covers in detail what the adapter reads and what it cannot
   read. [The UX model recorder](../uxrecorder.md) covers recording traces. This guide links to both
   rather than repeating them.

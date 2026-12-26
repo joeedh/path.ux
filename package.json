@@ -11,6 +11,10 @@
     "./eslint/*.mjs": "./buildtools/eslint-rules/*.mjs",
     "./uxadapter": "./scripts/uxadapter/index.ts",
     "./uxadapter/input_tap": "./scripts/uxadapter/input_tap.ts",
+    "./uxmodel": "./scripts/uxmodel/index.ts",
+    "./uxmodel/config": "./buildtools/uxmodel/config.ts",
+    "./uxmodel/playwright": "./buildtools/uxmodel/playwright.ts",
+    "./uxmodel/guard": "./buildtools/uxmodel/build_guard.ts",
     "./*": "./*"
   },
   "scripts": {
