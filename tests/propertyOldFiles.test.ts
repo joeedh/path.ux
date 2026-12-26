@@ -70,12 +70,6 @@ interface Fault {
 /** What a load gets wrong today. Stage 2 of the plan mends these and takes them out. */
 const FAULTS: Fault[] = [
   {
-    what  : "the value of an enum with none loads as text",
-    path  : /property\.value$/,
-    routes: ROUTE_NAMES,
-    cases : /^(Enum|Flag)Property, fresh$/,
-  },
-  {
     what  : "a quaternion loads as a Vector4",
     path  : /property\.value\.(Quat|Vector)$/,
     routes: ROUTE_NAMES,

@@ -36,6 +36,10 @@ No change.
 value of the property and in `prop.enum.values`. Old files hold the right number, so they load correctly
 too.
 
+**An enum or a flag property that was saved with no value loads with none.** `getValue()` used to give the
+text `"undefined"` after a load, and now gives `undefined`, as it does before the save. An enum with an item
+whose key or value is that text still loads it.
+
 ## Mechanical rewrites
 
 None.
@@ -43,6 +47,7 @@ None.
 ## Semantic changes
 
 - Code that recognised a loaded `uiRange` of about ±1e17 as none tests for `undefined`.
+- Code that tests a loaded enum value for `"undefined"` tests for `undefined` instead.
 
 ## Save files
 
