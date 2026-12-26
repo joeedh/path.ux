@@ -43,6 +43,8 @@ Status: written and pressure-tested on 2026-12-26. Stages 1 to 4 are done.
 - [x] Stage 3: the new layout (2026-12-26)
 - [x] Stage 4: documentation (2026-12-26)
 - [ ] Stage 5: consumers, and closing the record
+  - visualnovel: the change is on its local branch `retired-node-migration` and has not landed.
+  - webgl-app-framework: not checked yet.
 
 ## Why change it
 
@@ -400,6 +402,11 @@ Each consumer's commit and push is asked for separately.
   - Its test for this writes the graph with the current writer, so it passes either way. It gets a
     fixture written by the current pin, with a retired node in it.
   - Its test suite passes, and graphs written by its current pin load and validate.
+  - `graphfile.test.ts` writes `flag` into saved JSON, which the new layout does not have. It clears the
+    flags on the node's properties before the save instead.
+  - Its typecheck builds declarations from path.ux, and failed on the return type of `TempGeometry`, which
+    came with task 5. path.ux now gives that function a return type, and its own typecheck reports such
+    errors.
 - **webgl-app-framework** needs no change. `DataRefProperty.loadSTRUCT` does not call `super`, and the
   accessors cover it. A project saved by its current pin opens, and so do several of the 20 projects in its
   `examples` folder, which are older. Any that does not open is tried with the current pin first.
