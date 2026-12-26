@@ -30,3 +30,5 @@ playwright/paint/spec-traces/
 # build regenerates it and nothing reads a committed copy.
 types/
 .tmp-types/
+uxconsumer/dist/
+uxconsumer/artifacts/

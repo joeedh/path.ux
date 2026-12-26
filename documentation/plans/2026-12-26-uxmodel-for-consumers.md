@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 and 1 done; stage 2 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 2 done; stage 3 is next.
 
 ## Goals
 
@@ -116,13 +116,20 @@ Each stage is marked in place when done. The migration record is opened in stage
    - `esbuild.mjs`: its app list is hardcoded to paint's two entries behind `--paint`. A consumer's `build` is its own command, so no config route is needed. Paint's config names `node buildtools/esbuild.mjs --paint`.
    - `servesCheckout`: writes a token file under `<root>/<runDir>/` and fetches it over HTTP from the port. A consumer's server must therefore serve the consumer's root, including its artifacts folder. Stage 3b states that as a rule for `server`, and fails with a message when the check fails.
    - `page.ts`: roughly half generic (`refusal`, `readsNow` and `termValue`, the tracker and recorder handling, tool activity, the `window` wiring). Paint's own are `shapeTargets`, the clipboard, `measureTouch`, the phone states, gesture notes and `appFingerprint`. `installReader` takes the generic half.
-2. **Acceptance first** (in progress).
+2. **Acceptance first** (done 2026-12-26).
    - Done 2026-12-26: baseline `pnpm run uxmodel` passed in 5 m 33 s at `d4246afd` (7 desktop tests, 4 touch tests, 172 unit files, notification). Paint's dry-run text for nine run variants is committed as `tests/buildtools/uxmodel/planGolden.test.ts` with its `golden/` files, which is the acceptance test for stage 3a.
-   - Remaining: add `uxconsumer/`, a small app and model that imports only `path.ux/*` entries, with a third typecheck pass, and extend the `format` / `lint` globs to it. It runs under `--only` on demand, not in the default gate, until its time is known.
+   - Done 2026-12-26: `uxconsumer/` is a notes app (about 350 lines, three undoable ops, one editor, a menu, a hotkey) that imports only `path.ux` and `path.ux/uxadapter`. It has a copyable `build.mjs` (a consumer changes only its `PATHUX` line), a hand-written reader page that stage 5 replaces, a fourth typecheck pass in `pnpm run typecheck`, `format` globs, and `playwright/uxconsumer/smoke.spec.ts`, which reads the model and asserts no problems. `playwright.config.ts` needed no edit. `eslint.config.js` gained one block for the fixture's own data-path catalog, made by `pnpm run gen:paths:uxconsumer`.
+   - Paint's gate after the fixture: PASS in 5 m 47 s, same counts. The fixture's smoke spec is not in the default gate; stage 3b decides how it joins.
+   - What the fixture showed a consumer must do today, which stage 4a removes:
+     - Declare each of the library's own tools as a `library only` sort. The fixture lists 34, from `graph.*` to `ui.marking_menu`, and two (`panzoom.pinch`, `ui.marking_menu`) were found only by a failing run.
+     - Declare `app.undo()` and `app.redo()`: they have a `canRun` but no library declaration, and paint copies the library's unexported helpers in `paint/core/context.ts`.
+     - Know to pass `excludeTerms: ["toolDefaults", "last_tool", "activeArea"]`, or the model fills with `toolDefaults.*` terms.
+     - Expect the `simple` framework's "left alone" warnings for `saveFile` and `loadFile` when only `createNewFile` is overridden.
 3. **Config and runner** (not started).
    - 3a: `defineUxModelConfig`; `plan.ts`, `views.ts`, `git.ts` and `report.ts` constants into the config; `paint/uxmodel.config.ts`. Acceptance: paint's dry-run and report text are unchanged apart from config-read paths.
    - 3b: `main.ts` importable, `--config`, consumer root, the Playwright config fragment, and the build-guard JSON handoff. Acceptance: `uxconsumer/` runs the snapshot gate.
 4. **Surface and record** (not started). Open the migration record before the first structural commit. Add `path.ux/uxmodel` and the harness entries, and move `houseRules` out of `mockapps/` (a moved export, so the old module either re-exports it with the shim naming this record, or its importers change in the same commit). `installReader` is a barrel-adjacent addition: an entry in `additions.md`. No other plan may hold a record open meanwhile.
+   - 4a: **Library declarations** (not started). `path.ux/uxadapter` ships one `libraryDeclarations` bundle: the library tools' sorts, the undo and redo availability and the term exclusions. Paint and `uxconsumer/` both use it, and the 34 hand-listed sorts and the copied helpers go. A new export from the barrel-adjacent entry gets an `additions.md` entry. Acceptance: paint's saved views are unchanged and the fixture's declarations shrink.
 5. **Reader helper and generic specs** (not started). `installReader`, with paint's `page.ts` rewritten on it and no `window` names changed. Then claims, presence and the snapshot loop in the harness, with paint's specs calling them.
 6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
 7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.

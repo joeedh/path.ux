@@ -126,6 +126,13 @@ export default defineConfig([
     },
   },
   {
+    // The notes fixture has its own data API, catalogued by `pnpm run gen:paths:uxconsumer`.
+    files: ["uxconsumer/**/*.ts"],
+    rules: {
+      "pathux/valid-datapath": ["warn", { catalogPath: "generated/uxconsumer/api-paths.json" }],
+    },
+  },
+  {
     // Build-tool CLIs run under Node, not the browser.
     files          : ["buildtools/**/*.mjs", "buildtools/**/*.ts"],
     languageOptions: { globals: globals.node },
