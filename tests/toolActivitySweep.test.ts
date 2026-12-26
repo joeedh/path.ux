@@ -95,57 +95,6 @@ class SweepOp extends ToolOp<{}, {}, ContextLike> {
   }
 }
 
-/** A modal op that ends only when the test calls `modalEnd`. */
-class SweepModal extends SweepOp {
-  started = false;
-  private _end?: () => void;
-  constructor() {
-    super();
-    this.is_modal = true;
-  }
-  static tooldef() {
-    return { toolpath: "sweep.modal", uiname: "Sweep", is_modal: true, inputs: {}, outputs: {} };
-  }
-  override modalStart(): Promise<unknown> {
-    failAt(this.constructor.name, "modalStart");
-    this.started = true;
-    if (behave.modalRejects) {
-      return Promise.reject(new Error("modalStart rejected"));
-    }
-    return new Promise((accept) => (this._end = () => accept(undefined)));
-  }
-  override modalEnd(wasCancelled?: boolean) {
-    calls.push(`${this.constructor.name}:modalEnd(${!!wasCancelled})`);
-    if (wasCancelled && this._on_cancel) {
-      const onCancel = this._on_cancel;
-      this._on_cancel = undefined;
-      onCancel(this);
-    }
-    this._end?.();
-  }
-}
-
-/** A modal op with the library's own `modalStart`, whose keydown handler returns `behave.handler`. */
-class SweepCapture extends SweepOp {
-  constructor() {
-    super();
-    this.is_modal = true;
-  }
-  static tooldef() {
-    return {
-      toolpath: "sweep.capture",
-      uiname  : "Sweep",
-      is_modal: true,
-      inputs  : {},
-      outputs : {},
-    };
-  }
-  on_keydown() {
-    calls.push("SweepCapture:on_keydown");
-    return behave.handler?.();
-  }
-}
-
 /** An op with a gesture that ends only when the test ends it. */
 class SweepGesture extends SweepOp {
   static override tooldef(): ToolDef {
@@ -167,9 +116,13 @@ class SweepHandler extends ToolHandler<SweepGesture> {
     }
     return super.start(...args);
   }
+  override on_keydown() {
+    calls.push("SweepGesture:on_keydown");
+    return behave.handler?.();
+  }
 }
 
-for (const cls of [SweepOp, SweepModal, SweepCapture, SweepGesture]) {
+for (const cls of [SweepOp, SweepGesture]) {
   if (!ToolOp.isRegistered(cls as never)) {
     ToolOp.register(cls as never);
   }
@@ -344,21 +297,13 @@ interface Observed {
 }
 
 /** Names a value the sweep's ops could leave on the stack or resolve with. */
-function label(value: unknown, op: SweepOp, modal: SweepModal): string {
+function label(value: unknown, op: SweepOp, gesture: SweepGesture): string {
   if (value === op) return "op";
-  if (value === modal) return "modal";
-  if (value instanceof SweepGesture) return "gesture";
+  if (value === gesture) return "gesture";
   if (value instanceof ToolMacro) {
-    return `macro(${value.tools.map((tool) => label(tool, op, modal)).join(", ")})`;
+    return `macro(${value.tools.map((tool) => label(tool, op, gesture)).join(", ")})`;
   }
   return value !== null && typeof value === "object" ? value.constructor.name : String(value);
-}
-
-/** Waits a bounded number of microtasks for `ready`. */
-async function until(ready: () => boolean) {
-  for (let i = 0; i < 200 && !ready(); i++) {
-    await Promise.resolve();
-  }
 }
 
 /**
@@ -389,7 +334,6 @@ async function runCase(
   const c = ctx as unknown as ContextLike;
   const stack = ctx.toolstack;
   const op = new SweepOp();
-  const modal = new SweepModal();
   const gesture = new SweepGesture();
 
   // history calls need a stack to move over, built before the failure is set
@@ -411,7 +355,7 @@ async function runCase(
     "undo"       : () => stack.undo(),
     "redo"       : () => stack.redo(),
     "rerun"      : () => stack.rerun(op),
-    "modal"      : () => stack.execTool(c, modal),
+    "modal"      : () => stack.execTool(c, gesture),
     "macro"      : () => stack.execTool(c, new ToolMacro().add(op)),
     "modal child": () => stack.execTool(c, new ToolMacro().add(gesture)),
   };
@@ -425,17 +369,15 @@ async function runCase(
     clearToolRoute();
   }
   const result = await run.then(
-    (value) => `resolved ${label(value, op, modal)}`,
+    (value) => `resolved ${label(value, op, gesture)}`,
     (error: unknown) => `rejected ${String(error)}`
   );
 
-  if (entry === "modal child" && (outcome === "runs" || outcome === "cancelled")) {
-    stack.gestureOf(gesture)!.end(outcome === "cancelled");
-  } else if (entry === "modal") {
-    await until(() => modal.started || (activityOn && openTools().length === 0));
-    if (outcome === "runs" || outcome === "cancelled") {
-      modal.modalEnd(outcome === "cancelled");
-    }
+  const hasGesture = entry === "modal" || entry === "modal child";
+  if (hasGesture && (outcome === "runs" || outcome === "cancelled")) {
+    const handler = stack.gestureOf(gesture)!;
+    handler.apply();
+    handler.end(outcome === "cancelled");
   }
   for (let i = 0; i < 3; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -443,10 +385,15 @@ async function runCase(
   if (activityOn) {
     await whenSettled(200);
   }
-  const entries = Array.from({ length: stack.length }, (_, i) => label(stack[i], op, modal));
+  const entries = Array.from({ length: stack.length }, (_, i) => label(stack[i], op, gesture));
   const observed = {
     outcome: result,
-    stack  : { entries, cur: stack.cur, locked: stack.locked, modalRunning: stack.modal_running },
+    stack: {
+      entries,
+      cur         : stack.cur,
+      locked      : stack.locked,
+      modalRunning: stack.activeHandler !== undefined,
+    },
     calls  : [...calls],
   };
   return { sent: events, observed };
@@ -526,14 +473,14 @@ describe("tracking changes nothing the library does", () => {
     expect(untracked).toEqual(tracked);
     // the listener heard each notification the case gave, and only those
     expect(trackedHeard.filter((path) => path === "model.x").length).toBe(
-      tracked.calls.filter((c) => c === "SweepOp:notified").length
+      tracked.calls.filter((c) => c.endsWith(":notified")).length
     );
     // a case that changes nothing would compare equal however the copies drifted
     expect(tracked.calls.length).toBeGreaterThan(0);
   });
 });
 
-describe("a modal handler's promise does the same both ways", () => {
+describe("a promise from a handler's method does the same both ways", () => {
   const HANDLERS: Record<string, () => unknown> = {
     "resolves": () => Promise.resolve(),
     "rejects" : () => Promise.reject(new Error("handler rejected")),
@@ -541,13 +488,13 @@ describe("a modal handler's promise does the same both ways", () => {
   test.each(Object.keys(HANDLERS))("a handler that %s", async (name) => {
     const observe = async () => {
       behave.handler = HANDLERS[name];
-      const capture = new SweepCapture();
+      const op = new SweepGesture();
       const c = ctx as unknown as ContextLike;
       const unhandled = await catchingUnhandled(async () => {
-        await ctx.toolstack.execTool(c, capture);
+        await ctx.toolstack.execTool(c, op);
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
         await new Promise((resolve) => setTimeout(resolve, 0));
-        capture.modalEnd(false);
+        ctx.toolstack.gestureOf(op)!.end();
       });
       return { calls: [...calls], unhandled: unhandled.map(String) };
     };
@@ -557,6 +504,6 @@ describe("a modal handler's promise does the same both ways", () => {
     setActivityTracking(false);
     const untracked = await observe();
     expect(tracked).toEqual(untracked);
-    expect(tracked.calls).toContain("SweepCapture:on_keydown");
+    expect(tracked.calls).toContain("SweepGesture:on_keydown");
   });
 });

@@ -2,6 +2,10 @@ import { describe, expect, test } from "vitest";
 
 import { DataAPI } from "../../scripts/path-controller/controller/controller";
 import { ToolOp, UndoFlags } from "../../scripts/path-controller/toolsys/toolop";
+import {
+  ToolHandler,
+  type ToolHandlerClass,
+} from "../../scripts/path-controller/toolsys/toolhandler";
 import { IntProperty } from "../../scripts/path-controller/toolsys/toolprop";
 import { ToolRegistry } from "../../scripts/path-controller/toolsys/toolregistry";
 import {
@@ -26,7 +30,7 @@ class PanTool extends ToolOp {
     return {
       uiname  : "Pan",
       toolpath: "adapter_test.pan",
-      is_modal: true,
+      modal   : ToolHandler as ToolHandlerClass,
       undoflag: UndoFlags.NO_UNDO,
     };
   }

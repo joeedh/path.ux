@@ -62,7 +62,7 @@ describe("PanZoomContainer", () => {
     pz.dispatchEvent(touch("pointerdown", 1, 0));
     pz.dispatchEvent(touch("pointerdown", 2, 100));
     await settle();
-    expect(ctx.toolstack.modal_running).toBe(true);
+    expect(ctx.toolstack.activeHandler).toBeDefined();
 
     screen.dispatchEvent(touch("pointermove", 1, -50));
     screen.dispatchEvent(touch("pointermove", 2, 150));
@@ -77,7 +77,7 @@ describe("PanZoomContainer", () => {
 
     pz.dispatchEvent(touch("pointerdown", 2, 100));
     await settle();
-    expect(ctx.toolstack.modal_running).toBeFalsy();
+    expect(ctx.toolstack.activeHandler).toBeUndefined();
   });
 });
 
@@ -94,7 +94,7 @@ describe("the node editor's gestures", () => {
     await settle();
     await settle();
     expect(handler.running).toBe(false);
-    expect(ctx.toolstack.modal_running).toBe(true);
+    expect(ctx.toolstack.activeHandler).toBeDefined();
 
     screen.dispatchEvent(touch("pointermove", 2, 200));
     expect(pz.transform.scale).toBeCloseTo(2);

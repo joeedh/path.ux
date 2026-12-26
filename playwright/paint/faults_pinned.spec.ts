@@ -36,7 +36,7 @@ type FaultWindow = {
 type LockWindow = {
   C: {
     toolstack: {
-      modal_running: boolean;
+      activeHandler: unknown;
       protect(label: string, cb: () => Promise<unknown>): Promise<unknown>;
     };
   };
@@ -315,7 +315,7 @@ function untouched(page: Page) {
       refusal  : C.lastRefusal,
       inUse    : C.canvas._area_id,
       selection: `${String(C.api.getValue(C, "doc.selectionCount"))} ${String(C.api.getValue(C, "doc.activeShape"))}`,
-      modal    : C.toolstack.modal_running,
+      modal    : C.toolstack.activeHandler !== undefined,
     };
   });
 }

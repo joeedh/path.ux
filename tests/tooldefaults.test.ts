@@ -240,7 +240,7 @@ describe("a ToolMacro reaches its defaults through _getTypeClass", () => {
     expect(second._getTypeClass()).toBe(first._getTypeClass());
 
     // A macro cannot load defaults in its constructor the way a ToolOp does, so the
-    // value arrives only once exec/modalStart calls loadDefaults
+    // value arrives only once its exec or its gesture's start calls loadDefaults
     expect(second.inputs.count.getValue()).toBe(1);
     second.loadDefaults(true);
     expect(second.inputs.count.getValue()).toBe(99);
@@ -590,7 +590,7 @@ describe("macro defaults are macro-scoped, seeded from the member's own toolpath
     second.add(member);
     expect(second.inputs.count.getValue()).toBe(7);
 
-    // ...and the override half, which exec and modalStart reach through loadDefaults
+    // ...and the override half, which exec and a gesture's start reach through loadDefaults
     second.loadDefaults(false);
     expect(second.inputs.count.getValue()).toBe(99);
   });

@@ -8,12 +8,12 @@ import { openReader } from "./uxmodel_states";
 // D2 of stage 5: two fingers on a canvas pinch its view. A second finger during a one-finger
 // gesture withdraws the gesture, with nothing committed, and the two fingers pinch instead
 
-type StackWindow = { C: { toolstack: { cur: number; length: number; modal_running: boolean } } };
+type StackWindow = { C: { toolstack: { cur: number; length: number; activeHandler: unknown } } };
 
 function stack(page: Page) {
   return page.evaluate(() => {
-    const { cur, length, modal_running } = (window as unknown as StackWindow).C.toolstack;
-    return { cur, length, modal_running };
+    const { cur, length, activeHandler } = (window as unknown as StackWindow).C.toolstack;
+    return { cur, length, gesture: activeHandler !== undefined };
   });
 }
 
@@ -46,7 +46,7 @@ test("two fingers spread on the canvas zoom its view, and leave the undo stack a
   expect(under.x).toBeCloseTo((a.x + b.x) / 2, 0);
   expect(under.y).toBeCloseTo(a.y, 0);
   expect(await paintedPixels(page)).toBe(painted);
-  expect(await stack(page)).toEqual({ ...beforeStack, modal_running: false });
+  expect(await stack(page)).toEqual({ ...beforeStack, gesture: false });
 });
 
 test("a second finger during a stroke withdraws it, and the two fingers pinch", async ({
@@ -75,7 +75,7 @@ test("a second finger during a stroke withdraws it, and the two fingers pinch", 
   const started = done.events.filter((e) => e.phase === "start").map((e) => e.toolpath);
   expect(started).toEqual(["paint.stroke", "panzoom.pinch"]);
   expect(await paintedPixels(page)).toBe(painted);
-  expect(await stack(page)).toEqual({ ...beforeStack, modal_running: false });
+  expect(await stack(page)).toEqual({ ...beforeStack, gesture: false });
   const after = (await canvasViews(page))[0];
   // both fingers moved 50 pixels right, so the view did too
   expect(after.panX - before.panX).toBeCloseTo(50, 0);
@@ -116,8 +116,8 @@ test("F24: a touch beside a pen stroke is held, and the stroke commits", async (
   const started = done.events.filter((e) => e.phase === "start").map((e) => e.toolpath);
   expect(started).toEqual(["paint.stroke"]);
   expect(await stack(page)).toEqual({
-    cur          : beforeStack.cur + 1,
-    length       : beforeStack.length + 1,
-    modal_running: false,
+    cur    : beforeStack.cur + 1,
+    length : beforeStack.length + 1,
+    gesture: false,
   });
 });

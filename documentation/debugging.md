@@ -334,15 +334,14 @@ by that.
   1024 × 768 layer holds 3 MB.
 - **Fix.** Compare with a loop that stops at the first difference, and assert on its boolean.
 
-## A modal op settles the moment it starts in vitest
+## A gesture does not start in vitest
 
-- **Symptom.** In a unit test, `toolstack.modal_running` is false straight after `execTool` of a
-  modal op, and the op's `modalEnd` has no effect.
-- **Cause.** `modalStart` pushes the op on the modal stack, which locks the active area through a
-  class the screen module registers. Without a screen that class is undefined, the push throws
-  inside the promise, and the promise rejects at once.
+- **Symptom.** In a unit test, `execTool` of an op with a `ToolHandler` rejects, and
+  `toolstack.gestureOf(op)` is undefined.
+- **Cause.** The handler's `start` takes the input, which locks the active area through a class the
+  screen module registers. Without a screen that class is undefined, so `start` throws.
 - **Fix.** Call `_setModalAreaClass({ lock() {}, unlock() {} })` from
-  scripts/path-controller/util/simple_events.ts before the test starts a modal op.
+  scripts/path-controller/util/simple_events.ts before the test starts a gesture.
 
 ## A tab bar in a test turns vertical after its first redraw
 

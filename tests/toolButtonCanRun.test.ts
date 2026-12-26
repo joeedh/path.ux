@@ -18,6 +18,7 @@ import {
 } from "../scripts/path-controller/util/simple_events";
 import { followerCount } from "../scripts/core/utils/tool_can_run";
 import { ToolOp, type CanRunResult } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler } from "../scripts/path-controller/toolsys/toolhandler";
 import { IntProperty } from "../scripts/path-controller/toolsys/toolprop";
 import { ToolRegistry } from "../scripts/path-controller/toolsys/toolregistry";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
@@ -150,25 +151,28 @@ class LateNotifyingTool extends ToolOp<{}> {
   }
 }
 
-let endModal: ((ok: boolean) => void) | undefined;
-
-/** A modal step that ends when the test calls `endModal`, by resolving or by rejecting. */
-class ModalStepTool extends ToolOp<{}> {
+/** A step with a gesture, whose re-run throws. */
+class GestureStepTool extends ToolOp<{}> {
   static tooldef() {
     return {
-      uiname  : "Modal Step",
-      toolpath: "can_run_test.modal_step",
+      uiname  : "Gesture Step",
+      toolpath: "can_run_test.gesture_step",
       inputs  : {},
-      is_modal: true,
+      modal   : GestureStepHandler,
     };
-  }
-  modalStart(): Promise<unknown> {
-    return new Promise((resolve, reject) => {
-      endModal = (ok) => (ok ? resolve(undefined) : reject(new Error("the modal tool threw")));
-    });
   }
   undoPre() {}
   undo() {}
+  override reexec() {
+    throw new Error("the gesture threw");
+  }
+}
+
+/** Runs without taking the input, so that only the toolstack says a gesture is running. */
+class GestureStepHandler extends ToolHandler<GestureStepTool> {
+  override start(ctx: Parameters<ToolHandler["start"]>[0]) {
+    this._begin(ctx);
+  }
 }
 
 function makeCtx(): IContextBase & { toolstack: ToolStack } {
@@ -183,7 +187,7 @@ function makeCtx(): IContextBase & { toolstack: ToolStack } {
     HeadReadingTool,
     NotifyingTool,
     LateNotifyingTool,
-    ModalStepTool,
+    GestureStepTool,
   ]) {
     registry.register(cls as never);
   }
@@ -669,15 +673,15 @@ describe("a connected tool() button is asked again at the notification flush", (
     watcher.remove();
   });
 
-  for (const ends of ["resolves", "rejects"]) {
-    test(`a real modal tool that ${ends} keeps the flush off until its end, which asks once`, async () => {
+  for (const how of ["ends", "throws"]) {
+    test(`a real gesture that ${how} keeps the flush off until its end, which asks once`, async () => {
       const ctx = makeCtx();
       const button = mounted(ctx).tool("can_run_test.gated()")!;
       button.update();
-      void ctx.toolstack.execTool(ctx, new ModalStepTool()).catch(() => {});
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      const op = new GestureStepTool();
+      await ctx.toolstack.execTool(ctx, op);
+      const handler = ctx.toolstack.gestureOf(op)!;
       flushPathNotifications();
-      expect(ctx.toolstack.modal_running).toBe(true);
       const asked = state.asked;
 
       state.answer = false;
@@ -685,9 +689,14 @@ describe("a connected tool() button is asked again at the notification flush", (
       flushPathNotifications();
       expect(state.asked).toBe(asked);
 
-      endModal!(ends === "resolves");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(ctx.toolstack.modal_running).toBe(false);
+      if (how === "ends") {
+        handler.end();
+      } else {
+        handler.apply();
+      }
+      await handler.done;
+      await ctx.toolstack.idle();
+      expect(ctx.toolstack.activeHandler).toBeUndefined();
       flushPathNotifications();
       expect(state.asked).toBe(asked + 1);
       expect(button.disabled).toBe(true);
@@ -769,18 +778,20 @@ describe("a connected tool() button is asked again at the notification flush", (
     expect(button.disabled).toBe(true);
   });
 
-  test("while its toolstack runs a modal tool, the flush leaves the button to update()", () => {
+  test("while its toolstack runs a gesture, the flush leaves the button to update()", () => {
     const ctx = makeCtx();
     const button = mounted(ctx).tool("can_run_test.gated()")!;
     button.update();
     const asked = state.asked;
 
-    ctx.toolstack.modal_running = true;
+    const running = vi
+      .spyOn(ctx.toolstack, "activeHandler", "get")
+      .mockReturnValue(new ToolHandler());
     notifyPathChange("stroke.dab");
     flushPathNotifications();
     expect(state.asked).toBe(asked);
 
-    ctx.toolstack.modal_running = false;
+    running.mockRestore();
     ctx.toolstack.touch();
     flushPathNotifications();
     expect(state.asked).toBe(asked + 1);

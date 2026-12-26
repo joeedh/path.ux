@@ -537,7 +537,17 @@ class ToolHandler<
     during a member's gesture covers that member as well.
   - A cancel in a macro that is a member of another ends both, which this plan did not settle.
   - Reviewed with fresh context; the findings are fixed.
-- [ ] Stage 4: `ToolOp` headless
+- [x] Stage 4: `ToolOp` headless (2026-12-25)
+  - The type parameters are `ToolOp<Inputs, Outputs, CTX>`, `ToolMacro<CTX>` and
+    `ToolStack<ContextCls, Op>`.
+  - `handOver` and `claimSecondTouch` take only a handler as `from`, and `ToolMacro.add` no longer checks
+    for `is_modal`.
+  - A leftover `is_modal: true` is ignored, so the op runs once from its inputs. The record says so.
+  - The barrel fixture did not change, since every name removed was a member or a type parameter.
+  - The `ToolExecPhase` named `modalStart` stays, for a throw from a handler's `start`.
+  - Paint's `markEdits` no longer patches `modalStart` and `modalEnd`; `onGestureStart` and
+    `onGestureEnd` do that work.
+  - Reviewed with fresh context; the findings, all in tests, comments and the record, are fixed.
 - [ ] Stage 5: documentation
 - [ ] Stage 6: record closed; acceptance
 

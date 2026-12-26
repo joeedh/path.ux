@@ -7,6 +7,7 @@ import { getMeta, StdUXMeta } from "../../../scripts/core/base/ui_meta_tags";
 import { createMenu } from "../../../scripts/menu/menu_ops";
 import type { IContextBase } from "../../../scripts/core/context_base";
 import { ToolOp } from "../../../scripts/path-controller/toolsys/toolop";
+import { ToolHandler } from "../../../scripts/path-controller/toolsys/toolhandler";
 import { ToolStack } from "../../../scripts/path-controller/toolsys/toolstack";
 import type { ContextLike } from "../../../scripts/path-controller/controller/controller_abstract";
 import {
@@ -24,7 +25,7 @@ import {
 
 beforeAll(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({
-    font: "",
+    font       : "",
     measureText: (text: string) => ({ width: text.length * 7 }),
   })) as unknown as HTMLCanvasElement["getContext"]);
 });
@@ -45,7 +46,7 @@ describe("pressure: real path.ux code, with DOM supplied by happy-dom", () => {
     box.findArea = () =>
       ({
         push_ctx_active: push,
-        pop_ctx_active : () => {
+        pop_ctx_active: () => {
           current = "other-editor";
         },
       }) as unknown as Area;
@@ -75,8 +76,8 @@ describe("pressure: real path.ux code, with DOM supplied by happy-dom", () => {
     const dispatch = vi.fn(() => true);
     const screen = {
       pickElement: () => draggable,
-      mpos: [0, 0],
-      execKeyMap: dispatch,
+      mpos       : [0, 0],
+      execKeyMap : dispatch,
     } as unknown as Screen;
     Screen.prototype.on_keydown.call(screen, new KeyboardEvent("keydown", { key: "a" }));
     expect(dispatch).not.toHaveBeenCalled();
@@ -145,32 +146,29 @@ describe("pressure: real path.ux code, with DOM supplied by happy-dom", () => {
     expect(meta.refusal?.reason).toBe("No selection");
     console.log("H4", {
       rowDisabled: item._disabled,
-      rowRefusal: item._refusalReason,
+      rowRefusal : item._refusalReason,
       metaEnabled: meta.enabled,
       metaRefusal: meta.refusal,
     });
   });
 
-  it("H5 a real modal ToolOp runs and records a table, and takes a key before a focused input", async () => {
+  it("H5 a real ToolHandler runs and records a table, and takes a key before a focused input", async () => {
     const table = machine("adapter", "idle", [
       row("idle", "press", "held"),
       row("held", "key:Escape", "idle", { does: "restore", restores: true }),
     ]);
     const steps: MachineStep[] = [];
     let restored = false;
-    class Adapter extends ToolOp {
+    class Adapter extends ToolHandler {
       readonly runner = new MachineRunner<KeyboardEvent | undefined>(table, {
         restore: () => {
           restored = true;
         },
       });
-      static override tooldef() {
-        return { toolpath: "pressure.adapter", is_modal: true, inputs: {}, outputs: {} };
-      }
       override on_keydown(e: KeyboardEvent) {
         const index = this.runner.match(`key:${e.key}`, () => undefined);
         if (index >= 0) steps.push(this.runner.fire(index, e));
-        if (this.runner.idle) this.modalEnd(true);
+        if (this.runner.idle) this.end(true);
       }
     }
     const input = document.createElement("input");
@@ -180,26 +178,26 @@ describe("pressure: real path.ux code, with DOM supplied by happy-dom", () => {
     input.addEventListener("keydown", () => {
       fieldKeys++;
     });
-    const op = new Adapter();
+    const gesture = new Adapter();
     steps.push(
-      op.runner.fire(
-        op.runner.match("press", () => undefined),
+      gesture.runner.fire(
+        gesture.runner.match("press", () => undefined),
         undefined
       )
     );
-    const pending = op.modalStart({ screen: document.body } as unknown as ContextLike);
+    void gesture.start({ screen: document.body } as unknown as ContextLike);
     try {
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       expect(restored).toBe(true);
       expect(fieldKeys).toBe(0);
-      expect(op.modalRunning).toBe(false);
-      await pending;
+      expect(gesture.running).toBe(false);
+      expect(await gesture.done).toEqual({ cancelled: true });
       expect(steps.map((s) => s.on)).toEqual(["press", "key:Escape"]);
       expect(stepFault(table, "idle", steps[0], () => undefined)).toBeUndefined();
       expect(stepFault(table, "held", steps[1], () => undefined)).toBeUndefined();
       console.log("H5", { steps, restored, fieldKeys });
     } finally {
-      if (op.modalRunning) op.modalEnd(true);
+      gesture.end(true);
     }
   });
 

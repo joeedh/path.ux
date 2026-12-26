@@ -73,7 +73,11 @@ function reports(page: Page, n: number) {
 /** Ends any stroke left waiting for a release that has already happened. */
 async function escapeAll(page: Page) {
   for (let i = 0; i < 4; i++) {
-    if (!(await page.evaluate(() => (window as unknown as LockWindow).C.toolstack.modal_running))) {
+    if (
+      !(await page.evaluate(
+        () => (window as unknown as LockWindow).C.toolstack.activeHandler !== undefined
+      ))
+    ) {
       return;
     }
     await page.keyboard.press("Escape");
@@ -229,7 +233,7 @@ type ProbeWindow = { gestureProbe: { finish(): { records: unknown[] } } };
 type LockWindow = {
   C: {
     toolstack: {
-      modal_running: boolean;
+      activeHandler: unknown;
       protect(label: string, cb: () => Promise<unknown>): Promise<unknown>;
     };
   };
@@ -270,10 +274,14 @@ const KEYED: GestureSession = {
     await page.mouse.move(at.x + 40, at.y);
     await page.mouse.up();
     await page.keyboard.press("]");
-    await page.waitForFunction(() => (window as unknown as LockWindow).C.toolstack.modal_running);
+    await page.waitForFunction(
+      () => (window as unknown as LockWindow).C.toolstack.activeHandler !== undefined
+    );
     await nextFrames(page);
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !(window as unknown as LockWindow).C.toolstack.modal_running);
+    await page.waitForFunction(
+      () => (window as unknown as LockWindow).C.toolstack.activeHandler === undefined
+    );
     return [0];
   },
 };

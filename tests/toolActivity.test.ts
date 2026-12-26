@@ -84,18 +84,13 @@ class ThrowOp extends SetOp {
   }
 }
 
-/** Takes the modal stack and ends only when the test calls `modalEnd`. */
+/** Starts a gesture that ends only when the test ends it. */
 class DragOp extends ToolOp<{}, {}, any> {
-  private _end?: () => void;
-  constructor() {
-    super();
-    this.is_modal = true;
-  }
-  static tooldef() {
+  static tooldef(): ToolDef {
     return {
       toolpath: "activity.drag",
       uiname  : "Drag",
-      is_modal: true,
+      modal   : ToolHandler as ToolHandlerClass,
       undoflag: UndoFlags.NO_UNDO,
       inputs  : {},
       outputs : {},
@@ -103,18 +98,11 @@ class DragOp extends ToolOp<{}, {}, any> {
   }
   undoPre() {}
   undo() {}
-  override modalStart(): Promise<unknown> {
-    return new Promise((accept) => (this._end = () => accept(undefined)));
-  }
-  override modalEnd(wasCancelled?: boolean) {
-    if (wasCancelled && this._on_cancel) {
-      const onCancel = this._on_cancel;
-      this._on_cancel = undefined;
-      onCancel(this);
-    }
-    this._end?.();
-  }
 }
+
+/** Ends the gesture of `op`. */
+const end = (op: ToolOp<{}, {}, any>, cancelled = false) =>
+  ctx.toolstack.gestureOf(op)!.end(cancelled);
 
 for (const cls of [SetOp, GatedOp, ThrowOp, DragOp]) {
   if (!ToolOp.isRegistered(cls as never)) {
@@ -221,7 +209,7 @@ describe("tool events", () => {
     expect(brief()[1]).toMatchObject({ ended: "threw", reason: "the exec failed" });
   });
 
-  test("a modal tool gives the lock back at its start and ends at modalEnd", async () => {
+  test("a gesture gives the lock back once it has started, and the tool ends with it", async () => {
     const op = new DragOp();
     await ctx.toolstack.execTool(c(), op);
 
@@ -233,15 +221,15 @@ describe("tool events", () => {
     expect(events).toHaveLength(1);
     expect(events[0].modal).toBe(true);
 
-    op.modalEnd(false);
+    end(op);
     await whenSettled();
     expect(brief().at(-1)).toMatchObject({ phase: "end", ended: "ran" });
   });
 
-  test("a cancelled modal tool ends as cancelled", async () => {
+  test("a tool whose gesture is cancelled ends as cancelled", async () => {
     const op = new DragOp();
     await ctx.toolstack.execTool(c(), op);
-    op.modalEnd(true);
+    end(op, true);
     await whenSettled();
     expect(brief().at(-1)).toMatchObject({ phase: "end", ended: "cancelled" });
   });
@@ -377,25 +365,25 @@ describe("tool events", () => {
     ]);
   });
 
-  test("a modal tool run twice through execOrRedo ends once each time", async () => {
+  test("a tool with a gesture run twice through execOrRedo ends once each time", async () => {
     for (const drag of [new DragOp(), new DragOp()]) {
       await ctx.toolstack.execOrRedo(c(), drag);
-      drag.modalEnd(false);
+      end(drag);
     }
     expect((await whenSettled(200)).settled).toBe(true);
     expect(brief().map((e) => [e.phase, e.call, e.ended])).toEqual([
       ["start", "execOrRedo", undefined],
-      ["start", "execOrRedo", undefined],
       ["end", "execOrRedo", "ran"],
+      ["start", "execOrRedo", undefined],
       ["end", "execOrRedo", "ran"],
     ]);
   });
 
-  test("a gesture that commits by running a tool before its modalEnd ends before the commit", async () => {
+  test("a gesture that commits by running a tool before its end ends before the commit", async () => {
     const drag = new DragOp();
     await ctx.toolstack.execTool(c(), drag);
     const commit = ctx.toolstack.execTool(c(), new SetOp());
-    drag.modalEnd(false);
+    end(drag);
     await commit;
     expect((await whenSettled(200)).settled).toBe(true);
     expect(brief().map((e) => [e.phase, e.tool, e.ended])).toEqual([
@@ -406,13 +394,13 @@ describe("tool events", () => {
     ]);
   });
 
-  test("two modal tools ended in reverse order each end once", async () => {
+  test("two gestures ended in reverse order each end once", async () => {
     const first = new DragOp();
     const second = new DragOp();
     await ctx.toolstack.execTool(c(), first);
     await ctx.toolstack.execTool(c(), second);
-    second.modalEnd(false);
-    first.modalEnd(true);
+    end(second);
+    end(first, true);
     expect((await whenSettled(200)).settled).toBe(true);
     expect(brief().map((e) => [e.phase, e.id, e.ended])).toEqual([
       ["start", events[0].id, undefined],
@@ -422,12 +410,12 @@ describe("tool events", () => {
     ]);
   });
 
-  test("turning tracking off and on forgets a modal tool that was open", async () => {
+  test("turning tracking off and on forgets a gesture that was running", async () => {
     const drag = new DragOp();
     await ctx.toolstack.execTool(c(), drag);
     setActivityTracking(false);
     setActivityTracking(true);
-    drag.modalEnd(false);
+    end(drag);
     await ctx.toolstack.execTool(c(), new SetOp());
     expect(settleState().settled).toBe(true);
     expect(brief().map((e) => [e.phase, e.tool])).toEqual([
@@ -456,19 +444,17 @@ describe("tool events", () => {
   });
 });
 
-/** A modal tool with the library's own `modalStart`, which takes the input until `modalEnd`. */
+/** An op whose gesture hears keys, and may be held up as it starts. */
 class CaptureOp extends ToolOp<{}, {}, any> {
   /** What the next keydown's handler returns. */
   handle: () => unknown = () => undefined;
-  constructor() {
-    super();
-    this.is_modal = true;
-  }
+  /** What the gesture waits for before it takes the input. */
+  ready: Promise<void> | undefined;
   static tooldef() {
     return {
       toolpath: "activity.capture",
       uiname  : "Capture",
-      is_modal: true,
+      modal   : CaptureHandler,
       undoflag: UndoFlags.NO_UNDO,
       inputs  : {},
       outputs : {},
@@ -476,8 +462,15 @@ class CaptureOp extends ToolOp<{}, {}, any> {
   }
   undoPre() {}
   undo() {}
-  on_keydown() {
-    return this.handle();
+}
+
+class CaptureHandler extends ToolHandler<CaptureOp, any> {
+  override async start(...args: Parameters<ToolHandler<CaptureOp, any>["start"]>) {
+    await this.op.ready;
+    super.start(...args);
+  }
+  override on_keydown() {
+    return this.op.handle();
   }
 }
 
@@ -503,28 +496,40 @@ class GestureOp extends ToolOp<{}, {}, any> {
 const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("a tool waiting for input", () => {
-  test("a modal tool that holds the input is idle, though not settled", async () => {
+  test("a gesture that holds the input is idle, though not settled", async () => {
     const op = new CaptureOp();
+    let finished!: () => void;
+    op.finish = () => new Promise<void>((resolve) => (finished = resolve));
     await ctx.toolstack.execTool(c(), op);
     expect(openTools().map((t) => [t.start.toolpath, t.stage, t.awaitsInput])).toEqual([
       ["activity.capture", "modal", true],
     ]);
     expect(settleState()).toMatchObject({ settled: false, idle: true, handlers: 0 });
 
-    op.modalEnd(false);
+    end(op);
+    expect(openTools()[0].awaitsInput).toBe(false);
     expect(settleState()).toMatchObject({ idle: false });
-    expect((await whenSettled()).idle).toBe(true);
+    finished();
+    expect((await whenSettled()).settled).toBe(true);
   });
 
-  test("a modal tool that has not taken the input through modalStart is not idle", async () => {
-    const op = new DragOp();
-    await ctx.toolstack.execTool(c(), op);
+  test("a gesture that has not taken the input yet is not idle", async () => {
+    const op = new CaptureOp();
+    let ready!: () => void;
+    op.ready = new Promise((resolve) => (ready = resolve));
+    const run = ctx.toolstack.execTool(c(), op);
+    await macrotask();
     expect(openTools()[0].awaitsInput).toBe(false);
     expect(settleState().idle).toBe(false);
-    op.modalEnd(false);
+
+    ready();
+    await run;
+    expect(openTools()[0].awaitsInput).toBe(true);
+    expect(settleState().idle).toBe(true);
+    end(op);
   });
 
-  test("a modal handler's promise keeps the tool from being idle until it settles", async () => {
+  test("a promise from a handler's method keeps the tool from being idle until it settles", async () => {
     const op = new CaptureOp();
     let finish!: () => void;
     op.handle = () => new Promise<void>((resolve) => (finish = resolve));
@@ -535,10 +540,10 @@ describe("a tool waiting for input", () => {
     finish();
     await macrotask();
     expect(settleState()).toMatchObject({ idle: true, handlers: 0 });
-    op.modalEnd(false);
+    end(op);
   });
 
-  test("a macro waits for input through its modal child", async () => {
+  test("a macro waits for input through the gesture of a member", async () => {
     const gesture = new GestureOp();
     const macro = new ToolMacro().add(new SetOp()).add(gesture);
     await ctx.toolstack.execTool(c(), macro);
@@ -580,7 +585,7 @@ describe("path work", () => {
     const state = await whenSettled(20);
     expect(state.settled).toBe(false);
     expect(state.tools.map((t) => t.start.toolpath)).toEqual(["activity.drag"]);
-    op.modalEnd(false);
+    end(op);
   });
 
   test("poll ticks are counted", () => {
@@ -626,7 +631,7 @@ describe("with tracking off", () => {
     await ctx.toolstack.execTool(c(), new GatedOp());
     const op = new DragOp();
     await ctx.toolstack.execTool(c(), op);
-    op.modalEnd(true);
+    end(op, true);
     await ctx.toolstack.undo();
     new HotKey("Z", ["CTRL"], "activity.set()").exec(c());
     await ctx.toolstack.idle();

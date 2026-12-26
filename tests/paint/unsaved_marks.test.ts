@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ToolOp, UndoFlags, type ContextLike } from "path.ux";
+import { ToolHandler, ToolOp, UndoFlags, type ContextLike, type ToolHandlerClass } from "path.ux";
 
 import { _setModalAreaClass } from "../../scripts/path-controller/util/simple_events";
 import { PaintAppState } from "../../paint/core/appstate";
@@ -30,7 +30,7 @@ class HoldOp extends ToolOp<{}, {}> {
       toolpath: "test.hold",
       uiname  : "Hold",
       undoflag: UndoFlags.NO_UNDO,
-      is_modal: true,
+      modal   : ToolHandler as ToolHandlerClass,
       inputs  : {},
       outputs : {},
     };
@@ -91,7 +91,7 @@ describe("a withdrawn gesture and the flag", () => {
     await state.toolstack.execTool(ctx, op);
     await run("layer.add(type='RASTER')");
     expect(state.doc.layers.length).toBe(2);
-    op.modalEnd(true);
+    state.toolstack.gestureOf(op)!.end(true);
     await state.toolstack.idle();
     expect(unsaved()).toBe(true);
   });
@@ -101,7 +101,7 @@ describe("a withdrawn gesture and the flag", () => {
     const op = new HoldOp();
     await state.toolstack.execTool(ctx, op);
     expect(unsaved()).toBe(true);
-    op.modalEnd(true);
+    state.toolstack.gestureOf(op)!.end(true);
     expect(unsaved()).toBe(false);
   });
 });

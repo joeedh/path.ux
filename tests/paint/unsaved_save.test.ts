@@ -132,7 +132,7 @@ describe("a save clears doc.unsaved", () => {
     const { state, ctx, unsaved, platform } = app();
     const op = StrokeOp.fromBrush(ctx, 40, 40);
     await state.toolstack.execTool(ctx, op);
-    expect(state.toolstack.modal_running).toBe(true);
+    expect(state.toolstack.activeHandler).toBeDefined();
     const saving = saveAppFile(state, true, platform.api());
     state.toolstack.gestureOf(op)!.end();
     await state.toolstack.idle();

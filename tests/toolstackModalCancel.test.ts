@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { ToolOp } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler, type ToolHandlerClass } from "../scripts/path-controller/toolsys/toolhandler";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 
-// A modal op that is cancelled leaves the stack as it found it, and the memory size cached
+// A gesture that is cancelled leaves the stack as it found it, and the memory size cached
 // while it ran is cleared when it ends
 
 // the screen module normally sets this; a modal push locks the active area through it
@@ -37,7 +38,7 @@ class AddOp extends ToolOp {
   }
 }
 
-/** An undoable modal op whose size grows while it runs, as a stroke's does. */
+/** An undoable op whose size grows while its gesture runs, as a stroke's does. */
 class GrowOp extends ToolOp {
   bytes = 10;
   undone = false;
@@ -46,7 +47,7 @@ class GrowOp extends ToolOp {
     return {
       toolpath: "test_cancel.grow",
       uiname  : "Grow",
-      is_modal: true,
+      modal   : ToolHandler as ToolHandlerClass,
       inputs  : {},
       outputs : {},
     };
@@ -79,8 +80,8 @@ describe("modal cancel", () => {
 
     const modal = new GrowOp();
     await ts.execTool(ctx, modal);
-    expect(ts.modal_running).toBe(true);
-    modal.modalEnd(true);
+    expect(ts.activeHandler).toBeDefined();
+    ts.gestureOf(modal)!.end(true);
     await ts.idle();
 
     expect(modal.undone).toBe(true);
@@ -102,7 +103,7 @@ describe("modal cancel", () => {
     await ts.execTool(ctx, commit);
     expect(counter).toBe(1);
 
-    modal.modalEnd(true);
+    ts.gestureOf(modal)!.end(true);
     await ts.idle();
 
     expect(counter).toBe(1);
@@ -116,11 +117,14 @@ describe("modal cancel", () => {
     const modal = new GrowOp();
 
     await ts.execTool(ctx, modal);
-    expect(ts.modal_running).toBe(true);
+    expect(ts.activeHandler).toBeDefined();
     expect(ts.calcMemSize(ctx)).toBe(10);
 
     modal.bytes = 5000;
-    modal.modalEnd(false);
+    const handler = ts.gestureOf(modal)!;
+    // a gesture that never applied leaves no entry to measure
+    handler.apply();
+    handler.end();
     await ts.idle();
 
     expect(ts.calcMemSize(ctx)).toBe(5000);

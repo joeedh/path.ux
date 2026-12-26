@@ -148,7 +148,7 @@ describe("the members run in order", () => {
 
     expect(added).toEqual([1, 5, 3]);
     expect([...stack]).toEqual([macro]);
-    expect(stack.modal_running).toBe(false);
+    expect(stack.activeHandler).toBeUndefined();
     expect(haveModal()).toBe(false);
     expect(hooks).toEqual(["start ToolMacro", "start DragOp", "end DragOp", "end ToolMacro"]);
 
@@ -239,12 +239,6 @@ describe("the members run in order", () => {
     expect(added).toEqual([1, 2]);
     expect(hooks).toEqual([]);
   });
-
-  test("a member with is_modal is refused", () => {
-    const old = new AddOp();
-    old.is_modal = true;
-    expect(() => macroOf(old)).toThrow(/AddOp sets is_modal/);
-  });
 });
 
 test("an undo during a gesture takes back the member that is running too", async () => {
@@ -332,7 +326,7 @@ describe("a macro inside a macro", () => {
       throw new Error("exec failed");
     };
     await expect(stack.execTool(ctx, macroOf(inner, bad))).rejects.toThrow("exec failed");
-    expect(stack.modal_running).toBe(false);
+    expect(stack.activeHandler).toBeUndefined();
     expect(errors).not.toHaveBeenCalled();
   });
 
@@ -446,7 +440,7 @@ describe("a cancelled member ends the macro", () => {
     move.handlerClass = () => DecliningHandler;
     await stack.execTool(ctx, macroOf(new AddOp(1), move, new AddOp(3)));
     expect(added).toEqual([1]);
-    expect(stack.modal_running).toBe(false);
+    expect(stack.activeHandler).toBeUndefined();
     expect(stack).toHaveLength(1);
   });
 });
@@ -523,7 +517,7 @@ describe("a member that throws ends the macro", () => {
     macro.onExecError = (_ctx, _error, phase) => void phases.push(phase);
     await expect(stack.execTool(ctx, macro)).rejects.toThrow("exec failed");
     expect(stack).toHaveLength(0);
-    expect(stack.modal_running).toBe(false);
+    expect(stack.activeHandler).toBeUndefined();
     expect(phases).toEqual(["modalStart"]);
     expect(hooks).toEqual(["start ToolMacro", "cancel ToolMacro"]);
   });

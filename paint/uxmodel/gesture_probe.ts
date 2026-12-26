@@ -52,7 +52,7 @@ type ProbeApi = {
     path: string
   ): { value: unknown; prop?: unknown; dpath?: { data: unknown } };
 };
-type ToolStackLike = { modal_running: boolean; locked: boolean; lockQueueLength: number };
+type ToolStackLike = { activeHandler: unknown; locked: boolean; lockQueueLength: number };
 type ListData = {
   getIter?(api: unknown, owner: unknown): Iterable<unknown>;
   getKey(api: unknown, owner: unknown, item: unknown): unknown;
@@ -128,7 +128,7 @@ function watchLoads(): () => void {
  */
 function blockedNow(): boolean {
   const stack = (ctxOf() as unknown as { toolstack: ToolStackLike }).toolstack;
-  const busy = stack.modal_running || stack.locked || stack.lockQueueLength > 0;
+  const busy = stack.activeHandler !== undefined || stack.locked || stack.lockQueueLength > 0;
   return busy || loadsOpen > 0 || questionUp();
 }
 
@@ -231,7 +231,7 @@ const stateOf = (instance: number | undefined) =>
 
 function onInput(e: Event) {
   if (!(e instanceof PointerEvent)) {
-    // a key goes to the gesture open on a canvas, through its op's modal
+    // a key goes to the gesture open on a canvas, through its handler
     const open = [...machines].filter(([, held]) => held.state !== IDLE).map(([id]) => id);
     if (open.length > 1) {
       strays.push(
@@ -321,8 +321,8 @@ function onReport(report: GestureReport) {
 /**
  * The inputs not accounted for. A press on a canvas takes one row, held or not; while the
  * canvas's machine runs a gesture every event of the pointer that started it and every key
- * pressed takes one; another pointer's moves and release take none, since the op's modal takes
- * its own pointer alone; a key's release takes none, since no op reports it; and outside a
+ * pressed takes one; another pointer's moves and release take none, since the handler hears
+ * its own pointer alone; a key's release takes none, since no handler reports it; and outside a
  * gesture nothing does, since hover, a stray release and the canvas's keys are its raw handlers,
  * which no machine describes.
  */

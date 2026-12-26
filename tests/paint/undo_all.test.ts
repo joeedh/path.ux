@@ -210,15 +210,7 @@ function snapshot(s: Setup) {
 }
 
 // the toolstack's and the context's own fields, which reach the whole app state
-const NOT_THE_OPS_OWN = new Set([
-  "inputs",
-  "outputs",
-  "modal_ctx",
-  "execCtx",
-  "_accept",
-  "_reject",
-  "_on_cancel",
-]);
+const NOT_THE_OPS_OWN = new Set(["inputs", "outputs", "execCtx"]);
 
 /**
  * The paths through `op`'s own fields to a layer or a shape still in the document. An op holds

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { ToolOp, UndoFlags } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler } from "../scripts/path-controller/toolsys/toolhandler";
+import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 
 /** Every await boundary crossed, in order, across all tools in a test. */
@@ -13,6 +15,9 @@ const tick = (n = 1) => {
   }
   return p;
 };
+
+// the screen module normally sets this; a modal push locks the active area through it
+_setModalAreaClass({ lock() {}, unlock() {} });
 
 const ctx = { state: {}, api: {}, toolstack: undefined, screen: {} } as unknown as ContextLike;
 
@@ -74,18 +79,20 @@ class FastOp extends ToolOp {
   }
 }
 
-/** Takes the modal stack instead of running, and never ends on its own. */
+/** Starts a gesture that ends only when the test ends it. */
 class ModalOp extends ToolOp {
-  ended = false;
-  private _end?: () => void;
-
   constructor(readonly tag: string) {
     super();
-    this.is_modal = true;
   }
 
   static tooldef() {
-    return { toolpath: "test.modal", uiname: "Modal", is_modal: true, inputs: {}, outputs: {} };
+    return {
+      toolpath: "test.modal",
+      uiname: "Modal",
+      modal: LoggingHandler,
+      inputs: {},
+      outputs: {},
+    };
   }
 
   undoPre() {}
@@ -93,21 +100,17 @@ class ModalOp extends ToolOp {
     log.push(`${this.tag}:undo`);
   }
   exec() {}
+}
 
-  override modalStart(): Promise<unknown> {
-    log.push(`${this.tag}:modalStart`);
-    return new Promise((accept) => (this._end = () => accept(undefined)));
+class LoggingHandler extends ToolHandler<ModalOp> {
+  override start(...args: Parameters<ToolHandler<ModalOp>["start"]>) {
+    log.push(`${this.op.tag}:start`);
+    return super.start(...args);
   }
 
-  override modalEnd(wasCancelled?: boolean) {
-    this.ended = true;
-    log.push(`${this.tag}:modalEnd`);
-    if (wasCancelled && this._on_cancel) {
-      const onCancel = this._on_cancel;
-      this._on_cancel = undefined;
-      onCancel(this);
-    }
-    this._end?.();
+  override end(cancelled?: boolean) {
+    log.push(`${this.op.tag}:end`);
+    super.end(cancelled);
   }
 }
 
@@ -265,49 +268,52 @@ describe("toolstack serialization", () => {
   });
 });
 
-describe("modal tools", () => {
-  test("a modal tool releases the toolstack once it owns the modal stack", async () => {
+describe("gestures", () => {
+  test("a gesture releases the toolstack once it holds the input", async () => {
     const ts = stack();
 
     const modal = new ModalOp("m");
     await ts.execTool(ctx, modal);
 
     expect(ts.locked).toBe(false);
-    expect(modal.ended).toBe(false);
-    expect(ts.modal_running).toBe(true);
+    expect(ts.gestureOf(modal)?.running).toBe(true);
+    expect(ts.activeHandler).toBe(ts.gestureOf(modal));
+    ts.gestureOf(modal)!.end();
   });
 
-  test("a gesture can commit a tool before its own modalEnd", async () => {
+  test("a gesture can commit a tool before its own end", async () => {
     const ts = stack();
 
     const modal = new ModalOp("m");
+    modal.undoflag = UndoFlags.NO_UNDO;
     await ts.execTool(ctx, modal);
 
-    // what a gesture's _commit does: run the undoable op, then end the modal
+    // what a gesture's _commit does: run the undoable op, then end the gesture
     const commit = ts.execTool(ctx, new SlowOp("commit"));
-    modal.modalEnd();
+    ts.gestureOf(modal)!.end();
 
     await commit;
     expect(log).toEqual([
-      "m:modalStart",
-      "m:modalEnd",
+      "m:start",
+      "m:end",
       "commit:undoPre",
       "commit:execPre",
       "commit:exec",
       "commit:execPost",
     ]);
-    expect(ts.modal_running).toBe(false);
+    expect(ts.activeHandler).toBeUndefined();
   });
 
-  test("a cancelled modal tool is undone and popped", async () => {
+  test("a cancelled gesture is undone and popped", async () => {
     const ts = stack();
 
     const modal = new ModalOp("m");
     await ts.execTool(ctx, modal);
     expect(ts.length).toBe(1);
 
-    modal.modalEnd(true);
-    await tick(8);
+    const handler = ts.gestureOf(modal)!;
+    handler.end(true);
+    await handler.done;
 
     expect(log).toContain("m:undo");
     expect(ts.length).toBe(0);

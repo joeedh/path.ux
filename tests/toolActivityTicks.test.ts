@@ -16,7 +16,7 @@ import { _setModalAreaClass } from "../scripts/path-controller/util/simple_event
 
 // With tool activity tracking off, each toolstack call resolves in as many microtasks as it did
 // before the hooks existed. The counts below were measured on master (7a99973b), except those of a
-// macro with a gesture, which changed when MacroHandler took over from its modalStart
+// macro with a gesture, which changed when MacroHandler began to run it
 
 class Model {
   x = 0;
@@ -183,7 +183,7 @@ describe("microtasks per toolstack call, with tracking off", () => {
       ),
       toMacroEnd: await ticksTo(
         () => ctx.toolstack.gestureOf(drag)!.end(),
-        () => !ctx.toolstack.modal_running
+        () => !ctx.toolstack.activeHandler
       ),
     };
     await run;

@@ -196,7 +196,6 @@ describe("a gesture on a free toolstack", () => {
     expect(stack.length).toBe(1);
     expect(stack.gestureOf(op)).toBe(handler);
     expect(stack.activeHandler).toBe(handler);
-    expect(stack.modal_running).toBe(true);
 
     const { revision } = stack;
     handler.move(1);
@@ -209,7 +208,7 @@ describe("a gesture on a free toolstack", () => {
     expect(handler.running).toBe(false);
     expect(handler.ctx).toBeUndefined();
     expect(stack.gestureOf(op)).toBeUndefined();
-    expect(stack.modal_running).toBe(false);
+    expect(stack.activeHandler).toBeUndefined();
     expect(stack.revision).toBeGreaterThan(revision);
     expect(await handler.done).toEqual({ cancelled: false });
     expect(stack.length).toBe(1);
@@ -301,7 +300,6 @@ describe("a gesture on a free toolstack", () => {
     inner.end();
     await inner.done;
     expect(stack.activeHandler).toBe(outer);
-    expect(stack.modal_running).toBe(true);
     outer.end();
     expect(stack.activeHandler).toBeUndefined();
   });
@@ -567,7 +565,7 @@ describe("what throws", () => {
     expect(stack.cur).toBe(-1);
     expect(stack.hooks).toEqual(["start", "cancelled"]);
     expect(model.thrown).toEqual(["modalStart"]);
-    expect(stack.modal_running).toBe(false);
+    expect(stack.activeHandler).toBeUndefined();
   });
 });
 

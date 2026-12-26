@@ -8,6 +8,7 @@ import {
   singleMouseEvent,
 } from "../../scripts/path-controller/util/simple_events";
 import { ToolOp } from "../../scripts/path-controller/toolsys/toolop";
+import { ToolHandler } from "../../scripts/path-controller/toolsys/toolhandler";
 import { ToolStack } from "../../scripts/path-controller/toolsys/toolstack";
 import type { ContextLike } from "../../scripts/path-controller/controller/controller_abstract";
 import { UIBase } from "../../scripts/core/ui_base";
@@ -257,17 +258,15 @@ describe("UIBase.pushModal", () => {
 
 const ctx = { state: {}, api: {}, toolstack: undefined, screen: {} } as unknown as ContextLike;
 
-/** An undoable modal op that commits on release. */
+/** An undoable op whose gesture ends on release. */
 class DragOp extends ToolOp {
-  cancelled: boolean | undefined;
   undone = false;
-  committed = false;
 
   static tooldef() {
     return {
       toolpath: "test_touch_cancel.drag",
       uiname  : "Drag",
-      is_modal: true,
+      modal   : DragHandler,
       inputs  : {},
       outputs : {},
     };
@@ -280,20 +279,16 @@ class DragOp extends ToolOp {
   }
 
   exec() {}
+}
 
-  on_pointerup() {
-    this.committed = true;
-    this.modalEnd(false);
-  }
-
-  override modalEnd(was_cancelled?: boolean) {
-    this.cancelled ??= !!was_cancelled;
-    super.modalEnd(was_cancelled);
+class DragHandler extends ToolHandler<DragOp> {
+  override on_pointerup() {
+    this.end();
   }
 }
 
-describe("ToolOp", () => {
-  test("an op with no on_pointercancel ends cancelled, and its undoable step is taken back", async () => {
+describe("ToolHandler", () => {
+  test("a handler with no on_pointercancel ends cancelled, and its undoable step is taken back", async () => {
     const screen = captureTarget();
     (ctx as unknown as { screen: unknown }).screen = screen;
     const ts = new ToolStack(ctx);
@@ -301,18 +296,16 @@ describe("ToolOp", () => {
 
     const op = new DragOp();
     await ts.execTool(ctx, op, pointerEvent("pointerdown", 9) as PointerEvent);
-    expect(op.modalRunning).toBe(true);
+    const handler = ts.gestureOf(op)!;
+    expect(handler.running).toBe(true);
 
     screen.dispatchEvent(pointerEvent("pointercancel", 9));
-    await new Promise((accept) => setTimeout(accept, 0));
-
-    expect(op.cancelled).toBe(true);
-    expect(op.committed).toBe(false);
+    expect(await handler.done).toEqual({ cancelled: true });
     expect(op.undone).toBe(true);
     expect(modalstack.length).toBe(0);
   });
 
-  test("a pen stroke's op ignores a palm's touchcancel that comes before the pen moves", async () => {
+  test("a pen stroke's handler ignores a palm's touchcancel that comes before the pen moves", async () => {
     const screen = captureTarget();
     (ctx as unknown as { screen: unknown }).screen = screen;
     const ts = new ToolStack(ctx);
@@ -320,10 +313,11 @@ describe("ToolOp", () => {
 
     const op = new DragOp();
     await ts.execTool(ctx, op, pointerEvent("pointerdown", 9, "pen") as PointerEvent);
+    const handler = ts.gestureOf(op)!;
     cancelOnWindow("touchcancel");
-    expect(op.modalRunning).toBe(true);
+    expect(handler.ended).toBe(false);
 
     screen.dispatchEvent(pointerEvent("pointerup", 9, "pen"));
-    expect(op.committed).toBe(true);
+    expect(await handler.done).toEqual({ cancelled: false });
   });
 });

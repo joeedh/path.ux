@@ -276,7 +276,7 @@ export class PanZoomContainer<CTX extends IContextBase = IContextBase> extends C
       y          : e.clientY,
     });
     const ctx = this.ctx as ContextLike | undefined;
-    const busy = (ctx?.toolstack as { modal_running?: boolean } | undefined)?.modal_running;
+    const busy = (ctx?.toolstack as { activeHandler?: unknown } | undefined)?.activeHandler;
     if (first === undefined || ctx === undefined || busy) {
       return false;
     }

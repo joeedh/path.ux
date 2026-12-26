@@ -91,7 +91,7 @@ paint.CanvasEditor {
   shapePreview: ShapePreview | undefined;
 
   private _spaceDown = false;
-  // a modal op swallows the key-ups the editor would get, so Space's release and a window
+  // a gesture swallows the key-ups the editor would get, so Space's release and a window
   // blur are heard from the window directly
   private _spaceWatch = {
     keyup: (e: KeyboardEvent) => {
@@ -144,7 +144,8 @@ paint.CanvasEditor {
     const stack = (this.ctx as unknown as ContextLike | undefined)?.toolstack as
       ToolStack | undefined;
     const busy =
-      stack !== undefined && (stack.modal_running || stack.locked || stack.lockQueueLength > 0);
+      stack !== undefined &&
+      (stack.activeHandler !== undefined || stack.locked || stack.lockQueueLength > 0);
     const loading = this.paintCtx?.state?.loadRunning === true;
     return busy || loading || questionOpenAt(e);
   }

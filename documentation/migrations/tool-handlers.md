@@ -27,6 +27,8 @@
     "\\bcurtool\\b",
     "\\bToolMacro\\b",
     "ToolOp\\.onTick",
+    "\\bToolStack<",
+    "\\bToolOp<",
     "start_modal|end_modal",
     "toolModalStart",
     "ToolBase\\b",
@@ -51,8 +53,8 @@
 # Tool handlers
 
 Input events for a gesture, such as a drag, no longer go to the `ToolOp` that runs it. The op names a
-`ToolHandler` class in its `tooldef()`, and the handler receives them. This record is open. Ops with
-`is_modal` still work, except inside a `ToolMacro`, and a later part of the same plan removes them.
+`ToolHandler` class in its `tooldef()`, and the handler receives them. A `ToolOp` has no modal methods
+left, and `is_modal` is ignored. This record is open.
 
 ## Barrel delta
 
@@ -110,18 +112,52 @@ class MoveHandler extends ToolHandler<MoveOp> {
 }
 ```
 
+**`ToolOp` has no modal methods.** It no longer extends `EventHandler`. An op that still sets
+`is_modal: true` is not refused: it runs once from its inputs, with no gesture. Find each one with the
+searches above and give it a handler.
+
+| Before                                                               | After                                                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `is_modal: true` in `tooldef()`                                      | `modal: MyHandler`                                                                                     |
+| `op.modalStart(ctx)`                                                 | `toolstack.execTool(ctx, op, event)`; to do work at the start, override `start`                        |
+| `op.modalEnd(cancelled)`                                             | `handler.end(cancelled)`, or `toolstack.gestureOf(op)?.end(cancelled)`                                 |
+| `op.modal_ctx`                                                       | `handler.ctx`                                                                                          |
+| `op.modalRunning`                                                    | `toolstack.gestureOf(op) !== undefined`                                                                |
+| the promise of `modalStart`                                          | `handler.done`, which resolves to `{ cancelled, error? }` and never rejects                            |
+| `toolstack.modal_running`                                            | `toolstack.activeHandler !== undefined`                                                                |
+| `op._pointerId`, `op._pointerType`                                   | `handler.ownPointer?.id`, `handler.ownPointer?.type`                                                   |
+| `op._extraPointerIds`                                                | the `pointers` option of `execTool`                                                                    |
+| `op._on_cancel`                                                      | `onGestureEnd` of the toolstack, or the op's `finish(ctx, cancelled)`                                  |
+| `on_tick`, `on_keydown`, `on_cancel` on the op                       | the same methods on the handler; it has no default `on_tick`, so do not call `super.on_tick()`         |
+| `ToolOp.onTick()`                                                    | `ToolHandler.onTick()`                                                                                 |
+| `getOverdraw`, `makeTempLine`, `resetTempGeom`, `drawlines`          | the `TempGeometry` mixin: `class H extends TempGeometry(ToolHandler<MyOp>)`; `drawlines` is `tempGeom` |
+| `ToolOp.prototype.toolCancel`, which did nothing                     | removed; `ToolStack.toolCancel` stays                                                                  |
+| `ToolOp<Inputs, Outputs, CTX, ModalCTX>`, `ToolMacro<CTX, ModalCTX>` | `ToolOp<Inputs, Outputs, CTX>`, `ToolMacro<CTX>`                                                       |
+| `ToolStack<ContextCls, ModalContextCls, Op>`                         | `ToolStack<ContextCls, Op>`                                                                            |
+
+A gesture counts as running for longer than `op.modalRunning` and `toolstack.modal_running` were true.
+`gestureOf(op)` and `activeHandler` stay set until the last ending step, and for a cancelled gesture
+that is the op's `undo`.
+
+- `handler.ended` is true as soon as the input has been given back. Ask it where the code means "is the
+  user still dragging".
+- An `undo` that branched on `modalRunning` finds `gestureOf(op)` set when it runs for a cancel.
+- Await `handler.done` after `end(true)` before you ask whether anything is running.
+
+`canRun`, `toolopRefusal`, `toolopCanRunAsync` and `ToolOp.Equals` also lose their `ModalCTX` parameter.
+An override of `canRun` that repeats it is now `canRun<CTX extends ContextLike>(ctx: CTX, op?: ToolOp<any, any, CTX>)`.
+
 **`execTool` takes a fourth argument.** `{ handler }` runs the gesture with a handler you made,
 `{ pointers }` starts it with pointers that are already down, and `{ modal: false }` runs the op once from
 its inputs. For an op with a handler, `{ modal: false }` replaces `op.is_modal = false`.
 
 **`ToolStack.handOver` takes the next gesture's handler.** `handOver(ctx, from, next, pointers)` is now
-`handOver(ctx, from, next, handler, pointers)`. `from` may be a handler or an op with `is_modal`. Pass
-`undefined` as `handler` when `next` is an op with `is_modal`.
+`handOver(ctx, from, next, handler, pointers)`, and `from` is the handler that gives its pointers up.
 
 **The library's pinch and pan are handlers.** `new PinchViewOp(host, pointers)` is now
 `new PinchViewOp()` with `new PinchViewHandler(host)`, and `new PanZoomPanOp(panzoom, event)` is
-`new PanZoomPanOp()` with `new PanZoomPanHandler(panzoom, event)`. `PinchViewOp.start` and
-`PinchViewOp.claimSecondTouch` are called as before.
+`new PanZoomPanOp()` with `new PanZoomPanHandler(panzoom, event)`. `PinchViewOp.start` is called as
+before. The first argument of `PinchViewOp.claimSecondTouch` is a handler where it was an op.
 
 **The library's other gestures are handlers too.** The constructor arguments and the fields an app
 could set move from the op to a handler beside it. The op takes no arguments.
@@ -164,14 +200,14 @@ gesture does.
 
 - `execPre` and `execPost` run for it, and `onExecError` receives the phase `exec` where it received
   `modalStart`.
-- It no longer takes the input for the length of the write, so `modalstack` and
-  `toolstack.modal_running` do not change. Its tool-activity events carry `modal: false`.
+- It no longer takes the input for the length of the write, so `modalstack` does not
+  change. Its tool-activity events carry `modal: false`.
 - A subclass that overrides `modalStart` overrides `exec` instead. The op keeps the locked context
   that `undoPre` receives, so a subclass that overrides `undoPre` calls `super.undoPre(ctx)`.
 - A write that throws no longer saves its inputs as defaults.
 
-**A `ToolMacro` runs the gestures of members that have a handler.** `add` throws for a member with
-`is_modal`, so convert the op before you update. A macro is still started with
+**A `ToolMacro` runs the gestures of members that have a handler.** A member that still sets `is_modal`
+runs with no gesture, as it does outside a macro. A macro is still started with
 `execTool(ctx, macro, event)`.
 
 - `ToolMacro.modalStart`, `has_modal` and `curtool` are gone. `toolstack.gestureOf(member)` is the
@@ -182,7 +218,9 @@ gesture does.
 - `macro.ranTools` lists the members that ran.
 
 **`IToolStack` has a new member**, `gestureOf(op)`. A class that implements the interface without extending
-`ToolStack` adds it.
+`ToolStack` adds it. Give such a class `activeHandler` as well: tool buttons and the pan and zoom container
+read it to learn whether a gesture is running, and without it they take the toolstack to be idle. The
+compiler does not report its absence.
 
 ## Mechanical rewrites
 
@@ -190,11 +228,10 @@ gesture does.
 
 ## Semantic changes
 
-These apply to an op with a handler. An op with `is_modal` behaves as before.
+These apply to an op once it has a handler:
 
 - An op that did something else in `exec` while `modalRunning` was true does it in `reexec`. After the
   gesture, the model must be as one `exec` over the final inputs would leave it.
-- `toolstack.gestureOf(op)` answers whether the op's gesture is running. `op.modalRunning` is not set.
 - A cancelled gesture does not save its inputs as defaults.
 - A gesture that ends without ever calling `apply()` leaves no undo entry.
 - A throw from `apply()` after the start cancels the gesture and undoes the op. `onExecError` hears it with
@@ -214,7 +251,7 @@ These apply to a `ToolMacro` that has a member with a gesture:
 - A macro inside another ends both when a gesture in it is cancelled.
 - A member that throws ends the macro. The members that ran before it stay as its undo entry.
   `execTool` rejects if the throw came before the first gesture had started. The macro used to stay
-  running for good after some of these throws, with `toolstack.modal_running` true.
+  running for good after some of these throws.
 - If another op was pushed during a member's gesture, the macro ends after that gesture.
 - In tool-activity events, a cancelled member ends as `cancelled`, where it ended as `ran`.
 - `onGestureStart` and `onGestureEnd` are called for the macro and for each member's gesture.

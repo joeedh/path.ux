@@ -116,7 +116,7 @@ export function followCanRun<CTX extends IContextBase>(
   let warned = false;
 
   const stackOf = () =>
-    (button.ctx as { toolstack?: { revision?: unknown; modal_running?: boolean } } | undefined)
+    (button.ctx as { toolstack?: { revision?: unknown; activeHandler?: unknown } } | undefined)
       ?.toolstack;
   const movedSinceAsked = () => {
     const stack = stackOf();
@@ -152,7 +152,7 @@ export function followCanRun<CTX extends IContextBase>(
       return;
     }
     // the flush leaves a button whose late answer is out to that answer's landing
-    if (fromFlush && (inFlight || stackOf()?.modal_running)) {
+    if (fromFlush && (inFlight || stackOf()?.activeHandler)) {
       return;
     }
     const moved = movedSinceAsked();

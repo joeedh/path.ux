@@ -227,7 +227,7 @@ export class PaintAppState extends simple.AppState {
   override saveFileSync(_objects: unknown[] | undefined, args: Record<string, unknown> = {}) {
     if (args.fromFileOp === true) {
       // a gesture still running paints after its one mark, so no note can vouch for the file
-      this.saveNote = this.toolstack.modal_running ? undefined : this.changeStamp();
+      this.saveNote = this.toolstack.activeHandler ? undefined : this.changeStamp();
     }
     return super.saveFileSync([this.doc, this.tools], args);
   }

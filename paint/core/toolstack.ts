@@ -92,15 +92,12 @@ const marking = new WeakSet<object>();
 type Method = (...args: unknown[]) => unknown;
 
 /**
- * Makes `op` mark the document edited each time it may change it: as it runs or starts its
- * gesture, and as it folds, undoes or redoes. A gesture with a handler is marked once, by
- * `PaintToolStack.onGestureStart`, however often it applies. A refused attempt reaches none of these. Any tool counts but those in `NOT_EDITS` and
- * the view commands, since the selection and the active layer that `NO_UNDO` tools change are
- * saved too (F23). The view is saved, but it is not work the flag protects.
- *
- * A withdrawn gesture puts back everything it changed, so it puts back the flag it found too:
- * after the stack's undo for an undoable op (toolstack.ts `_on_cancel`), at once for another. It
- * does so only if no other mark was counted while it ran, so another tool's change stays marked.
+ * Makes `op` mark the document edited each time it may change it: as it runs, folds, undoes or
+ * redoes. A gesture is marked once instead, by `PaintToolStack.onGestureStart`, however often it
+ * applies, and the undo of a cancelled one is not marked. A refused attempt reaches none of these.
+ * Any tool counts but those in `NOT_EDITS` and the view commands, since the selection and the
+ * active layer that `NO_UNDO` tools change are saved too (F23). The view is saved, but it is not
+ * work the flag protects.
  */
 function markEdits(op: StepOf, stack: PaintToolStack) {
   const toolpath = (op.constructor as unknown as { tooldef(): { toolpath: string } }).tooldef()
@@ -111,58 +108,17 @@ function markEdits(op: StepOf, stack: PaintToolStack) {
   }
   marking.add(op);
   const methods = op as unknown as Record<string, Method | undefined>;
-  const { modalEnd, undo } = methods;
-  // the flag as the gesture found it and the count after its own mark, while a withdrawn
-  // gesture waits for its undo
-  let found: { edited: boolean; marks: number } | undefined;
-  let withdrawn = false;
-  for (const name of ["exec", "modalStart", "undo", "redo", "foldFrom"]) {
+  for (const name of ["exec", "undo", "redo", "foldFrom"]) {
     const method = methods[name];
     if (typeof method === "function") {
       methods[name] = (...args: unknown[]) => {
-        if (name === "exec" && stack.gestureOf(op)) {
-          return method.apply(op, args);
-        }
-        const edited = stack.edited?.get();
-        stack.markEdit();
-        if (name === "modalStart" && edited !== undefined) {
-          found = { edited, marks: stack.marks };
+        const gesture = stack.gestureOf(op);
+        if (!(name === "exec" ? gesture : name === "undo" && gesture?.cancelled)) {
+          stack.markEdit();
         }
         return method.apply(op, args);
       };
     }
-  }
-  const putBack = () => {
-    if (found?.marks === stack.marks) {
-      stack.edited?.set(found.edited);
-    }
-    found = undefined;
-    withdrawn = false;
-  };
-  if (typeof undo === "function") {
-    methods.undo = async (...args: unknown[]) => {
-      if (!withdrawn && !stack.gestureOf(op)?.cancelled) {
-        stack.markEdit();
-      }
-      await undo.apply(op, args);
-      if (withdrawn) {
-        putBack();
-      }
-    };
-  }
-  if (typeof modalEnd === "function") {
-    methods.modalEnd = (...args: unknown[]) => {
-      withdrawn = args[0] === true;
-      const result = modalEnd.apply(op, args);
-      if (!withdrawn || op.undoflag & UndoFlags.NO_UNDO) {
-        if (withdrawn) {
-          putBack();
-        }
-        found = undefined;
-        withdrawn = false;
-      }
-      return result;
-    };
   }
 }
 
@@ -278,7 +234,10 @@ export class PaintToolStack extends ToolStack {
     }
   }
 
-  /** Puts back the flag a gesture found when it left nothing, unless another mark was counted. */
+  /**
+   * Puts back the flag a gesture found when it left nothing, after the undo of a cancelled one.
+   * Another mark counted while it ran stays, so another tool's change is still marked.
+   */
   override onGestureEnd(op: StepOf, handler: AnyToolHandler, cancelled: boolean) {
     const found = this._found.get(handler);
     this._found.delete(handler);

@@ -143,7 +143,7 @@ async function afterwards(ctx: Ctx) {
   const stack = ctx.toolstack;
   const held = {
     entries     : stack.length,
-    modalRunning: stack.modal_running,
+    modalRunning: stack.activeHandler !== undefined,
     locked      : stack.locked,
     capture     : haveModal(),
   };

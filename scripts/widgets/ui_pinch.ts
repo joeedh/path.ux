@@ -4,7 +4,7 @@ import {
   type AnyToolHandler,
   type GestureStart,
 } from "../path-controller/toolsys/toolhandler";
-import type { ContextLike, ToolOpAny } from "../path-controller/controller/controller_abstract";
+import type { ContextLike } from "../path-controller/controller/controller_abstract";
 import type { HandedPointer } from "../path-controller/util/extra_pointers";
 import type { ToolStack } from "../path-controller/toolsys/toolstack";
 
@@ -54,20 +54,20 @@ export class PinchViewOp extends ToolOp<{}, {}, ContextLike> {
    * pointer was last seen, in client pixels. Answers whether `e` was claimed.
    */
   static claimSecondTouch(
-    from: ToolOpAny | AnyToolHandler,
+    from: AnyToolHandler,
     own: { x: number; y: number },
     e: PointerEvent,
     host: PinchHost | undefined
   ): boolean {
-    const { ctx, id, type } = gesturePointer(from);
-    if (!ctx || !host || id === undefined) {
+    const { ctx, ownPointer } = from;
+    if (!ctx || !host || !ownPointer) {
       return false;
     }
-    if (type !== "touch" || e.pointerType !== "touch") {
+    if (ownPointer.type !== "touch" || e.pointerType !== "touch") {
       return false;
     }
     const pointers: HandedPointer[] = [
-      { pointerId: id, pointerType: "touch", x: own.x, y: own.y },
+      { pointerId: ownPointer.id, pointerType: "touch", x: own.x, y: own.y },
       { pointerId: e.pointerId, pointerType: "touch", x: e.clientX, y: e.clientY },
     ];
     // ContextLike's toolstack interface does not declare handOver
@@ -79,18 +79,6 @@ export class PinchViewOp extends ToolOp<{}, {}, ContextLike> {
       });
     return true;
   }
-}
-
-/** The context and the own pointer of a gesture, run by a handler or by an op with `is_modal`. */
-function gesturePointer(from: ToolOpAny | AnyToolHandler): {
-  ctx: ContextLike | undefined;
-  id: number | undefined;
-  type: string | undefined;
-} {
-  if (from instanceof ToolHandler) {
-    return { ctx: from.ctx, id: from.ownPointer?.id, type: from.ownPointer?.type };
-  }
-  return { ctx: from.modal_ctx, id: from._pointerId, type: from._pointerType };
 }
 
 /**
