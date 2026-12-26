@@ -2,3 +2,4 @@
 # pnpm run uxmodel, so they keep LF on every platform and a regeneration never rewrites line endings.
 tests/uxmodel/views/*.txt text eol=lf
 tests/uxadapter/views/*.txt text eol=lf
+tests/buildtools/uxmodel/golden/*.txt text eol=lf
