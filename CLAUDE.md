@@ -114,10 +114,11 @@ writes `*` bullets and prettier writes `-`; run either one and the tree stays cl
 Use `tsgo` to typecheck instead of `tsc`, e.g.
 `pnpm exec tsgo --noEmit`.
 
-That bare command is only the **first half** of `pnpm run typecheck`, which also runs
-`tsgo --noEmit -p paint/tsconfig.json`. paint imports only `path.ux` and
-`path.ux/uxadapter`, the way a consumer does, so it is the only thing that type-checks the
-public surface — run the full script before calling a change green.
+That bare command is less than the first pass of `pnpm run typecheck`, which adds `--declaration`.
+The flag reports an exported type that cannot be written to a `.d.ts` file, which breaks an app that
+builds declarations from path.ux. The script also runs `tsgo --noEmit -p paint/tsconfig.json`. paint
+imports only `path.ux` and `path.ux/uxadapter`, the way a consumer does, so it is the only thing that
+type-checks the public surface — run the full script before calling a change green.
 
 Run `pnpm run test:tracked` before committing a change to `scripts/path-controller/toolsys/`,
 to `scripts/path-controller/controller/pathwatch.ts`, or to widget code that runs tools. It runs

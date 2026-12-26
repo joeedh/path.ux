@@ -3,10 +3,31 @@ import type { Vector2Like } from "../path-controller/util/vectormath";
 import type { Overdraw } from "./ScreenOverdraw";
 import "./ScreenOverdraw";
 
-type TextArgs = Parameters<Overdraw["text"]>[3];
-
 // TypeScript requires `any` of a mixin's base
 type HandlerBase = new (...args: any[]) => AnyToolHandler;
+
+// a type alias, because an app that emits declarations could not name an interface from this file
+type WithTempGeometry = new (...args: any[]) => {
+  /** What was drawn and not reset. */
+  tempGeom: Element[];
+  /** The layer the geometry is drawn on, made at the first call. Throws before `start`. */
+  getOverdraw(): Overdraw;
+  /** Draws a line between two points in screen pixels. */
+  makeTempLine(
+    v1: Vector2Like | number[],
+    v2: Vector2Like | number[],
+    color?: string
+  ): SVGLineElement;
+  /** Draws a label at a point in screen pixels. */
+  makeTempText(
+    text: string,
+    x: number,
+    y: number,
+    args?: Parameters<Overdraw["text"]>[3]
+  ): HTMLDivElement;
+  /** Removes what was drawn, so that the next move can draw it again. */
+  resetTempGeom(): void;
+};
 
 /**
  * Adds lines and labels drawn over the screen to a `ToolHandler` class. They go when the gesture
@@ -16,13 +37,11 @@ type HandlerBase = new (...args: any[]) => AnyToolHandler;
  * class MeasureHandler extends TempGeometry(ToolHandler<MeasureOp>) {}
  * ```
  */
-export function TempGeometry<Base extends HandlerBase>(base: Base) {
+export function TempGeometry<Base extends HandlerBase>(base: Base): Base & WithTempGeometry {
   return class TempGeometryHandler extends base {
     _overdraw: Overdraw | undefined;
-    /** What was drawn and not reset. */
     tempGeom: Element[] = [];
 
-    /** The layer the geometry is drawn on, made at the first call. Throws before `start`. */
     getOverdraw(): Overdraw {
       if (this._overdraw === undefined) {
         const screen = this.ctx?.screen;
@@ -37,21 +56,18 @@ export function TempGeometry<Base extends HandlerBase>(base: Base) {
       return this._overdraw;
     }
 
-    /** Draws a line between two points in screen pixels. */
     makeTempLine(v1: Vector2Like | number[], v2: Vector2Like | number[], color?: string) {
       const line = this.getOverdraw().line(v1, v2, color);
       this.tempGeom.push(line);
       return line;
     }
 
-    /** Draws a label at a point in screen pixels. */
-    makeTempText(text: string, x: number, y: number, args?: TextArgs) {
+    makeTempText(text: string, x: number, y: number, args?: Parameters<Overdraw["text"]>[3]) {
       const label = this.getOverdraw().text(text, x, y, args);
       this.tempGeom.push(label);
       return label;
     }
 
-    /** Removes what was drawn, so that the next move can draw it again. */
     resetTempGeom() {
       for (const elem of this.tempGeom) {
         elem.remove();

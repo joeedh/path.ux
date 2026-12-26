@@ -667,3 +667,17 @@ Expected ID, not COMMA`.
 - **How to check.** In the tool's `exec`, compare the document on `ctx` with the one on `ctx.state`. If they
   differ during a redo, the property has no saved form that is looked up again. A one-shot iterator is a
   related case: it is empty by the time of the redo unless `saveProperty` copies it.
+
+## An app that builds declarations from path.ux fails with TS4094 or TS4058
+
+- **Symptom.** path.ux compiles, but an app that emits `.d.ts` files from its source stops on
+  `Property '_ended' of exported anonymous class type may not be private or protected`, or on a return
+  type that "cannot be named".
+- **Cause.** An exported function returns a class expression and has no return type of its own. The
+  declaration has to spell the class out, and a type literal cannot hold a private member or a name that
+  its module does not export. `TempGeometry` was one.
+- **Fix.** Give the function a return type. For a mixin that is `Base & (new (...args: any[]) => Added)`,
+  where `Added` lists the members it adds. Write `Added` as a type literal that uses only exported names.
+  With an unexported interface in it, an app that emits declarations for a subclass of its own gets the
+  error instead.
+- **How to check.** `pnpm run typecheck` runs its first pass with `--declaration`, which reports both errors.

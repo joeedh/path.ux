@@ -20,7 +20,7 @@
     "gen:themes": "node buildtools/gen-themes.mjs",
     "typecheck:themes": "npx tsgo --noEmit -p tsconfig.themes.json",
     "watch": "node buildtools/esbuild.mjs --watch",
-    "typecheck": "npx tsgo --noEmit && npx tsgo --noEmit -p paint/tsconfig.json && npx tsgo --noEmit -p buildtools/uxmodel/tsconfig.json",
+    "typecheck": "npx tsgo --noEmit --declaration && npx tsgo --noEmit -p paint/tsconfig.json && npx tsgo --noEmit -p buildtools/uxmodel/tsconfig.json",
     "uxmodel": "node buildtools/uxmodel/main.ts",
     "emitTypes": "npx tsgo --project tsconfigDecl.json",
     "buildPackage": "bash buildtools/build_package_new.sh",
