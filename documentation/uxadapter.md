@@ -187,6 +187,9 @@ the findings), start with [the UX model guide](uxmodel/index.md).
 - The caller sorts each one as `gesture`, `raw handler`, `run by bound widgets` or
   `library only`, with the reason. An unsorted tool is an issue. A sorted tool that no
   registry holds fails the read, and a sorted tool that a route does name is an issue.
+- The library's own tools are sorted by default (`libraryToolSorts` in `library_declarations.ts`),
+  and `tests/uxadapter/libraryDeclarations.test.ts` holds that list equal to the tools the library
+  registers on import. A sort the caller declares replaces the default for its tool.
 
 ## What the caller declares (`types.ts`, `Declarations`)
 

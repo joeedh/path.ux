@@ -16,6 +16,7 @@ import {
 } from "./controls";
 import { buildKinds, DeclarationCheck, listKinds } from "./declare";
 import { keymapId, readAreaKeymaps, readKeymap } from "./keymaps";
+import { LIBRARY_EXCLUDED_TERMS } from "./library_declarations";
 import { surfaceMatchKey } from "./build_machines";
 import { menuRows } from "./menus";
 import { areaRoot, openParts, readByPart } from "./parts";
@@ -57,7 +58,7 @@ export interface ReadOptions<CTX extends AdapterContext = AdapterContext> {
   /** The states to read controls in, in order. Each `enter` starts from where the last one left. */
   readonly states: readonly AppStateDef<CTX>[];
   readonly declare: Declarations;
-  /** Top-level datapaths whose terms are left out, such as `toolDefaults`. */
+  /** Top-level datapaths whose terms are left out, besides the library's own (`LIBRARY_EXCLUDED_TERMS`). */
   readonly excludeTerms?: readonly string[];
   /** Values to keep in the side tables for each state, such as each canvas's own view. */
   readonly stateExtras?: (ctx: CTX) => Record<string, unknown>;
@@ -269,7 +270,7 @@ export async function readApp<CTX extends AdapterContext>(
 
   const menus = readMenus(ctx);
   const terms = readTerms(ctx.api, {
-    exclude  : options.excludeTerms,
+    exclude  : [...LIBRARY_EXCLUDED_TERMS, ...(options.excludeTerms ?? [])],
     listKinds: listKinds(decl.kinds ?? [], kinds),
   });
   // a term under a list member has no one value, so it is not recorded

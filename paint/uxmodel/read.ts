@@ -91,10 +91,9 @@ export function touchShell(ctx: object): boolean {
 export async function readPaintModel(ctx: object): Promise<AdapterOutput> {
   const touch = touchShell(ctx);
   const out = await readApp(ctx as PaintAdapterContext, {
-    states      : touch ? (phoneStates as unknown as typeof paintStates) : paintStates,
-    declare     : paintDeclarationsFor(touch),
-    excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
-    stateExtras : canvasViews,
+    states     : touch ? (phoneStates as unknown as typeof paintStates) : paintStates,
+    declare    : paintDeclarationsFor(touch),
+    stateExtras: canvasViews,
   });
   return { ...out, schema: { ...out.schema, commands: out.schema.commands.map(unstated) } };
 }

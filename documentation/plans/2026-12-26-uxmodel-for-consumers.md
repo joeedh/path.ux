@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 4 done; stage 4a is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 4a done; stage 5 is next.
 
 ## Goals
 
@@ -142,7 +142,13 @@ Each stage is marked in place when done. No migration record is open; see stage 
    - The fixture now imports only `path.ux` entries, including its configs and spec; `tests/buildtools/uxmodel/consumerImports.test.ts` fails when it reaches path.ux by a path or by an export key that `package.json` does not name.
    - `viewResult` still lives in `tests/support/views.ts`; stage 5 moves it with the harness.
    - `documentation/uxmodel/index.md` no longer says the checker has no package entry.
-   - 4a: **Library declarations** (not started). `path.ux/uxadapter` ships one `libraryDeclarations` bundle: the library tools' sorts, the undo and redo availability and the term exclusions. Paint and `uxconsumer/` both use it, and the 34 hand-listed sorts and the copied helpers go. A new export from the barrel-adjacent entry gets an `additions.md` entry. Acceptance: paint's saved views are unchanged and the fixture's declarations shrink.
+   - 4a: **Library declarations** (done 2026-12-26, with no migration record).
+     - `scripts/uxadapter/library_declarations.ts` exports `libraryToolSorts` (the 35 tools the barrel registers), `libraryAvailability` and `libraryFinishesLater` (undo and redo) and `LIBRARY_EXCLUDED_TERMS`.
+     - The adapter applies the library's sorts to a registered, unrouted tool the app did not sort, and `readApp` always excludes the library's context terms. An app's own sort wins.
+     - `simple.mapToolstack(api, st, extra?)` in `scripts/simple/toolstack_api.ts` maps the toolstack with `canUndo` and `canRedo` from `app_ops`. It needs no `additions.md` entry, since `simple` is already a barrel name.
+     - Paint dropped its copied `canUndo` and `canRedo`, its 17 hand-listed library sorts, its undo and redo availability lines and its `excludeTerms`. It keeps `dropped` through `extra`. The fixture's declarations went from 76 lines to 22.
+     - `tests/uxadapter/libraryDeclarations.test.ts` holds the sort list equal to the tools the library registers.
+     - Results: typecheck and `lint:check` clean, 418 unit files pass, and the paint specs pass (7 desktop, 4 touch, notification) with `tests/uxadapter/views/` unchanged.
 5. **Reader helper and generic specs** (not started). `installReader`, with paint's `page.ts` rewritten on it and no `window` names changed. Then claims, presence and the snapshot loop in the harness, with paint's specs calling them.
 6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
 7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.

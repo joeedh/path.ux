@@ -35,9 +35,7 @@ Object.assign(window, {
   readAppModel: () =>
     readApp(adapterCtx, {
       states,
-      declare     : noteDeclarations,
-      // the library's saved tool inputs and last tool run are not state of this app
-      excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
+      declare: noteDeclarations,
     }),
   readSnapshot: (schema: SchemaJSON) => {
     const { model } = schemaFromJSON(schema, { protocols: [], terms: [] });

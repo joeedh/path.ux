@@ -1,4 +1,4 @@
-import { simple, ToolStack, UndoFlags, type DataAPI, type DataStruct } from "path.ux";
+import { simple, type ToolStack, type DataAPI, type DataStruct } from "path.ux";
 
 import { PaintDocument } from "../model/document";
 import { VectorLayer } from "../model/layer";
@@ -173,33 +173,16 @@ export class PaintContext {
     phone.string("sheet", "sheet", "Open Sheet").readOnly().noUndo();
     st.struct("phone", "phone", "Phone", phone);
 
-    // cur is the index of the last step done, and -1 when there is none
-    const toolstack = api.mapStruct(ToolStack, true);
-    toolstack.int("cur", "cur", "Undo Position").readOnly().noUndo();
-    toolstack.int("length", "length", "Undo Steps").readOnly().noUndo();
     // the steps the memory limit dropped, so a step taken past it still moves cur + dropped
-    toolstack
-      .int("", "dropped", "Undo Steps Dropped")
-      .customGet<ToolStack>(function () {
-        return this.dataref instanceof PaintToolStack ? this.dataref.dropped : 0;
-      })
-      .readOnly()
-      .noUndo();
-    toolstack
-      .bool("", "canUndo", "Can Undo")
-      .customGet<ToolStack>(function () {
-        return canUndo(this.dataref);
-      })
-      .readOnly()
-      .noUndo();
-    toolstack
-      .bool("", "canRedo", "Can Redo")
-      .customGet<ToolStack>(function () {
-        return canRedo(this.dataref);
-      })
-      .readOnly()
-      .noUndo();
-    st.struct("toolstack", "toolstack", "Undo History", toolstack);
+    simple.mapToolstack(api, st, (toolstack) => {
+      toolstack
+        .int("", "dropped", "Undo Steps Dropped")
+        .customGet<ToolStack>(function () {
+          return this.dataref instanceof PaintToolStack ? this.dataref.dropped : 0;
+        })
+        .readOnly()
+        .noUndo();
+    });
 
     // each editor by its area id, which lasts as long as the editor does (canvases[3].zoom)
     editorList(st, "canvases", api.mapStruct(CanvasEditor, true), (ctx) => ctx.canvases, {
@@ -209,20 +192,6 @@ export class PaintContext {
 
     return st;
   }
-}
-
-// the library's canUndo and canRedo (scripts/simple/app_ops.ts) are not exported by the path.ux
-// barrel, so these repeat them; tests/paint/visible_state.test.ts holds the two to agree
-
-/** Whether `toolstack` has a step to undo, as the library's `canUndo` decides it. */
-function canUndo(toolstack: ToolStack) {
-  const head = toolstack.cur >= 0 ? toolstack[toolstack.cur] : undefined;
-  return head !== undefined && !(head.undoflag & UndoFlags.IS_UNDO_ROOT);
-}
-
-/** Whether `toolstack` has a step to redo, as the library's `canRedo` decides it. */
-function canRedo(toolstack: ToolStack) {
-  return toolstack.cur + 1 < toolstack.length;
 }
 
 /** The read-only struct of `ActiveLayerFacts`, with its shapes as a list keyed by id. */

@@ -82,14 +82,31 @@ describe("building the model", () => {
     ]);
   });
 
-  test("an unsorted tool with no route is an issue", () => {
+  test("an unsorted tool with no route is an issue, unless the library sorts it", () => {
     const decl = { ...goodDeclarations(), toolSorts: [] };
     const { side } = buildModel(appRead(), decl, new DeclarationCheck());
     expect(side.unrouted.map((u) => u.tool)).toEqual(["app.prop_set", "app.unused"]);
+    // app.prop_set is one of path.ux's own tools, which the library sorts by default
+    expect(side.unrouted[0]).toMatchObject({ tool: "app.prop_set", sort: "run by bound widgets" });
     expect(side.issues).toEqual([
-      "the tool app.prop_set is registered, no route names it, and no sort says why",
       "the tool app.unused is registered, no route names it, and no sort says why",
     ]);
+  });
+
+  test("a sort the caller declares replaces the library's for the same tool", () => {
+    const decl = {
+      ...goodDeclarations(),
+      toolSorts: [
+        { tool: "app.prop_set", sort: "library only" as const, why: "this app's own reason" },
+        { tool: "app.unused", sort: "library only" as const, why: "nothing runs it" },
+      ],
+    };
+    const { side } = buildModel(appRead(), decl, new DeclarationCheck());
+    expect(side.unrouted[0]).toEqual({
+      tool: "app.prop_set",
+      sort: "library only",
+      why : "this app's own reason",
+    });
   });
 
   test("a control on a read-only property writes nothing", () => {

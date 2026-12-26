@@ -6,6 +6,7 @@ import {
   type PathPreds,
   type Pred,
   type PresenceDecl,
+  libraryAvailability as undoRedoAvailability,
 } from "path.ux/uxadapter";
 
 import { paintOps } from "../ops/index";
@@ -309,8 +310,7 @@ function invariants(p: PathPreds): InvariantDecl[] {
  * knows nothing of the paint app's terms, so the preconditions are written here.
  */
 const libraryAvailability: Record<string, Availability> = {
-  "app.undo()"   : { requires: (p) => p.eq("toolstack.canUndo", true) },
-  "app.redo()"   : { requires: (p) => p.eq("toolstack.canRedo", true) },
+  ...undoRedoAvailability,
   "app.save()": {
     requires: (p) => p.eq("saveRunning", false),
     writes  : ["saveRunning"],
@@ -481,35 +481,6 @@ const toolSorts: Declarations["toolSorts"] = [
     tool,
     sort: "run by bound widgets" as const,
     why: "the curve widget bound to the active brush's falloff runs it within a gesture, as no undo step; the gesture's change is one curve1d.bspline_commit (curve1d_bspline.ts)",
-  })),
-  ...[
-    "graph.add_group_socket",
-    "graph.add_node",
-    "graph.connect",
-    "graph.create_group",
-    "graph.delete_node",
-    "graph.disconnect",
-    "graph.duplicate_node",
-    "graph.expose_entry",
-    "graph.move_node",
-    "graph.remove_entry",
-    "graph.remove_group_socket",
-    "graph.rename_node",
-    "graph.reorder_entry",
-    "graph.replace_node",
-    "graph.repoint_entry",
-    "graph.set_node_prop",
-    "graph.ungroup",
-    "nodeview.box_select",
-    "nodeview.link_drag",
-    "nodeview.translate_node",
-    "panzoom.pan",
-    "richtext.edit",
-    "listbox.set_active",
-  ].map((tool) => ({
-    tool,
-    sort: "library only" as const,
-    why : "path.ux registers it, and no editor of the paint app runs it",
   })),
 ];
 

@@ -4,6 +4,13 @@
 export { readApp, PATHUX_DISPATCH } from "./read_app";
 export type { AdapterContext, AdapterOutput, AppStateDef, ReadOptions } from "./read_app";
 export { buildModel } from "./build";
+// what every app on path.ux would otherwise repeat about the library's tools and the toolstack
+export {
+  LIBRARY_EXCLUDED_TERMS,
+  libraryAvailability,
+  libraryFinishesLater,
+  libraryToolSorts,
+} from "./library_declarations";
 export { readLive, readSnapshot } from "./snapshot";
 export { wranglerState } from "./area_context";
 export type { DrawnControl, LiveRead, SnapshotOptions, SnapshotRead } from "./snapshot";

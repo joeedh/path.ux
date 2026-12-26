@@ -1,4 +1,4 @@
-import { HotKey, simple, type Container, type DataAPI, type DataStruct, ToolStack } from "path.ux";
+import { HotKey, simple, type Container, type DataAPI, type DataStruct } from "path.ux";
 
 import { NotesEditor } from "./editor";
 import { NoteDoc } from "./notes";
@@ -16,25 +16,7 @@ export class NotesContext {
   static defineAPI(api: DataAPI, st: DataStruct) {
     st.struct("doc", "doc", "Document", api.mapStruct(NoteDoc, true));
 
-    // cur is the index of the last step done, and -1 when there is none
-    const toolstack = api.mapStruct(ToolStack, true);
-    toolstack.int("cur", "cur", "Undo Position").readOnly().noUndo();
-    toolstack.int("length", "length", "Undo Steps").readOnly().noUndo();
-    toolstack
-      .bool("", "canUndo", "Can Undo")
-      .customGet<ToolStack>(function () {
-        return this.dataref.cur >= 0;
-      })
-      .readOnly()
-      .noUndo();
-    toolstack
-      .bool("", "canRedo", "Can Redo")
-      .customGet<ToolStack>(function () {
-        return this.dataref.cur + 1 < this.dataref.length;
-      })
-      .readOnly()
-      .noUndo();
-    st.struct("toolstack", "toolstack", "Undo History", toolstack);
+    simple.mapToolstack(api, st);
     return st;
   }
 }

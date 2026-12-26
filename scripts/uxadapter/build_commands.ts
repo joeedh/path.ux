@@ -3,6 +3,7 @@ import { type Pred, type Term } from "../uxmodel/predicate";
 import { type StateType } from "../uxmodel/types";
 import { classPathOf } from "./commands";
 import { type DeclarationCheck } from "./declare";
+import { libraryToolSorts } from "./library_declarations";
 import { pathPreds } from "./path_preds";
 import { record, type SideTables } from "./side";
 import { type CommandFacts, type Declarations } from "./types";
@@ -141,8 +142,10 @@ export function addCommands(
   }
 
   const reached = new Set(ids.map(classPathOf));
-  const sorts = new Map((decl.toolSorts ?? []).map((s) => [s.tool, s]));
-  for (const sort of sorts.values()) {
+  // the caller's sorts are checked; the library's apply only to a tool the caller left unsorted
+  const declared = new Map((decl.toolSorts ?? []).map((s) => [s.tool, s]));
+  const sorts = new Map([...libraryToolSorts.map((s) => [s.tool, s] as const), ...declared]);
+  for (const sort of declared.values()) {
     if (!read.registered.includes(sort.tool)) {
       check.fail(`the tool ${sort.tool} is sorted as ${sort.sort}, and no registry holds it`);
     } else if (reached.has(sort.tool)) {

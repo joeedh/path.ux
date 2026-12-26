@@ -20,10 +20,9 @@ Paint's call, in `paint/uxmodel/read.ts`:
 
 ```ts
 const out = await readApp(ctx as PaintAdapterContext, {
-  states      : touch ? (phoneStates as unknown as typeof paintStates) : paintStates,
-  declare     : paintDeclarationsFor(touch),
-  excludeTerms: ["toolDefaults", "last_tool", "activeArea"],
-  stateExtras : canvasViews,
+  states     : touch ? (phoneStates as unknown as typeof paintStates) : paintStates,
+  declare    : paintDeclarationsFor(touch),
+  stateExtras: canvasViews,
 });
 ```
 
@@ -32,6 +31,8 @@ const out = await readApp(ctx as PaintAdapterContext, {
 - Driving the states changes the app, so a page that reads the model reloads before it tests
   anything else.
 - A declaration that names something missing fails the read with an error that names it.
+- `readApp` leaves out the library's own context members (`LIBRARY_EXCLUDED_TERMS`: `toolDefaults`,
+  `last_tool`, `activeArea`) whatever `excludeTerms` says, so the option holds only the app's own.
 
 ## Paint's declarations
 
@@ -93,7 +94,14 @@ examples:
 - **Invariants** (`invariants`) that some code relies on with no test of its own, each checked in
   every driven state and added to the model as a guarantee.
 - **Tool sorts** (`toolSorts`) for each registered tool that no route names: `gesture`, `raw handler`,
-  `run by bound widgets` or `library only`, with the reason. An unsorted tool is an issue.
+  `run by bound widgets` or `library only`, with the reason. An unsorted tool is an issue. path.ux
+  sorts the 35 tools it registers itself (`libraryToolSorts`), and the adapter uses that sort for a
+  registered tool that no route names and the app did not sort. An app sorts only its own tools,
+  and any of the library's that it runs another way (paint sorts `panzoom.pinch` as a gesture).
+- **Undo and redo.** Map the toolstack with `simple.mapToolstack(api, st)` in the context's
+  `defineAPI`, which gives the terms `toolstack.canUndo` and `toolstack.canRedo`, and spread
+  `libraryAvailability` and `libraryFinishesLater` (from `path.ux/uxadapter`) into the app's
+  `availability` and `finishesLater`. Both are about `app.undo` and `app.redo`, which the library owns.
 - **Machines and surfaces** (`machines`, `surfaces`). Paint writes its gesture tables once (`PAINT_GESTURES` in
   `paint/toolmodes/paint_mode.ts`, `SHAPE_GESTURES` in `shape_mode.ts`) and the canvas runs by
   them; `machines.ts` turns the same tables into declarations. One table drives both, and
