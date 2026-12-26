@@ -13,7 +13,7 @@ import {
   type GestureSession,
 } from "./uxmodel_recorder_gestures";
 import { readModel, report, traceFindings } from "./uxmodel_recorder_session";
-import { quietPress } from "./uxmodel_rules";
+import { quietPress } from "../../paint/uxmodel/rules";
 import { runRules } from "./uxmodel_run";
 import { check } from "../../scripts/uxmodel/check";
 import { openReader } from "./uxmodel_states";

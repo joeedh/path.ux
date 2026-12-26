@@ -10,8 +10,8 @@ import { snapshotFromJSON } from "../../scripts/uxmodel/json";
 import { type Model } from "../../scripts/uxmodel/model";
 import { expect, screenPasses, test } from "./app";
 import { MOBILE_PROJECT } from "./spec_traces";
-import { paintTouchRules, waiveTouch } from "./uxmodel_rules_touch";
-import { type TouchSide } from "./uxmodel_rules_touch_custom";
+import { paintTouchRules, waiveTouch } from "../../paint/uxmodel/rules_touch";
+import { type TouchSide } from "../../paint/uxmodel/rules_touch_custom";
 import { readSchema, sizesText, type Taken } from "./uxmodel_run";
 import {
   findingsByStatus,

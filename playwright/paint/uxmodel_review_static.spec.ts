@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { KEY_WAIVERS, ROUTE_WAIVERS } from "./uxmodel_rules";
+import { KEY_WAIVERS, ROUTE_WAIVERS } from "../../paint/uxmodel/rules";
 import { openReader } from "./uxmodel_states";
 import { waivedLines } from "./uxmodel_trace_view";
 import {

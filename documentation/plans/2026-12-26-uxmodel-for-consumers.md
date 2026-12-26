@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 5 done; stage 6 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 6 done; stage 7 is next.
 
 ## Goals
 
@@ -157,7 +157,13 @@ Each stage is marked in place when done. No migration record is open; see stage 
    - Not done here: the `requires` and presence specs stay paint's. The snapshot loop of paint's own spec is 28 KB of paint steps and is not generic, so the harness carries the loop a consumer needs and paint keeps its own. `PlaywrightConfig` stays in `path.ux/uxmodel/playwright`.
    - The harness spec's "no broken conformance" assertion was not shown to fail on a planted fault.
    - Results: typecheck clean, the related unit tests pass after the fixture's plan golden gained the new spec, the fixture passes (2 tests), and paint's specs pass (7 desktop, 4 touch, notification) with the saved views unchanged.
-6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
+6. **Rules and waivers** (done 2026-12-26, with no migration record).
+   - `scripts/uxmodel/rule_set.ts` gives `UxRules` (`rules`, `waivers`, `profile`), `defineUxRules` and `ruleSetOf(model, name, own)`, which puts the waivers on the model and adds the app's rules after the house rules and the claims' rules. All three are in the `path.ux/uxmodel` entry, and `tests/uxmodel/entry.test.ts` and `tests/uxmodel/ruleSet.test.ts` pin them.
+   - The config gained an optional `rules`: the module that default-exports the app's `UxRules`. The harness takes it as `CheckOptions.rules`. The runner does not read it yet; the static `--only model` step in stage 7 will.
+   - Paint's four rule files moved from `playwright/paint/` to `paint/uxmodel/` as `rules.ts`, `rules_custom.ts`, `rules_touch.ts` and `rules_touch_custom.ts`. They import only `path.ux/uxmodel` and `path.ux/uxadapter`, and the curated entry already held every name they need, so it did not grow. `paintDesktopRules` is built with `ruleSetOf`.
+   - The fixture has `uxmodel/rules.ts` with one custom rule (`notes.removals-undoable`), and its harness spec checks that the rule is evaluated and proved.
+   - Documentation paths in `documentation/uxmodel/` and `documentation/uxrecorder.md` follow the move. How a consumer writes a rule is for stage 8's guide.
+   - Results: typecheck (four passes) and `lint:check` clean, 206 unit files in `tests/paint`, `tests/uxmodel` and `tests/buildtools` pass, the fixture passes, and paint's specs pass (7 desktop, 4 touch, notification) with the saved views unchanged. `--traces` was not run; the moved files are checked by the typecheck and their unit tests.
 7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
 8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.
 9. **Close a migration record** (only if one was opened; see stage 4).

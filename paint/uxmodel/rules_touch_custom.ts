@@ -1,8 +1,13 @@
-import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
-import { type ChromeCount } from "../../scripts/uxadapter/types";
-import { type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/model";
-import { type TraceEvent } from "../../scripts/uxmodel/trace";
-import { changedPaths, changedScopes } from "../../scripts/uxmodel/trace_values";
+import { type MeasuredControl } from "./touch_measure";
+import { type ChromeCount } from "path.ux/uxadapter";
+import {
+  changedPaths,
+  changedScopes,
+  type CustomResult,
+  type Model,
+  type Rule,
+  type TraceEvent,
+} from "path.ux/uxmodel";
 
 // The rules that only matter on touch, written as code over what the page measured of each drawn
 // control. The measurements are no facts of the model, so the transformation cannot move them.

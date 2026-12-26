@@ -5,6 +5,7 @@ import { defineUxModelConfig } from "path.ux/uxmodel/config";
 
 export default defineUxModelConfig({
   name      : "notes",
+  rules     : "uxmodel/rules.ts",
   artifacts : "artifacts/uxmodel",
   viewsDir  : "views",
   traceViews: [],

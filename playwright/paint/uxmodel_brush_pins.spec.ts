@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { check } from "../../scripts/uxmodel/check";
 import { traceFromJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { screenPasses } from "./app";
-import { paintDesktopRules } from "./uxmodel_rules";
+import { paintDesktopRules } from "../../paint/uxmodel/rules";
 import { readApp, startSession, step, type AppRead } from "./uxmodel_review_session";
 import { readSchema } from "./uxmodel_run";
 import { boundAt, menuRowAt, otherBrushRowAt } from "./uxmodel_dom";

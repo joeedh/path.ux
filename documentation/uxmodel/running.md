@@ -116,7 +116,7 @@ UXMODEL_TRACE_RUN=1 pnpm exec playwright test playwright/paint/uxmodel_trace_run
   ignores it), alongside the recorder's own sessions and the snapshots.
 - The second runs the rule sets over what the first wrote. It holds
   `paint.trace_findings.txt` (the library's rules), `paint.review_findings.txt` (the full desktop
-  set, `paintDesktopRules` in `playwright/paint/uxmodel_rules.ts`), `paint.touch-transform.txt` and
+  set, `paintDesktopRules` in `paint/uxmodel/rules.ts`), `paint.touch-transform.txt` and
   `paint.touch-before.txt`, and writes `run-report.txt` and `review-report.txt` beside the traces.
 - The first run also holds the chromium gate views; the touch gate specs run as their own step.
 - `--traces=all` runs the same pair on `Mobile Chrome` too, with `uxmodel_touch_trace_run.spec.ts`
@@ -146,7 +146,7 @@ import { Selection } from "../scripts/uxmodel/library";
 import { DESKTOP } from "../scripts/uxmodel/machine";
 import { houseRules } from "../scripts/uxmodel/mockapps/house_rules";
 import { type SnapshotRead } from "../scripts/uxadapter/snapshot";
-import { waiveRoutes } from "../playwright/paint/uxmodel_rules";
+import { waiveRoutes } from "../paint/uxmodel/rules";
 
 const dir = "paint/artifacts/uxmodel/snapshots";
 const schema = JSON.parse(fs.readFileSync(`${dir}/schema.json`, "utf8")) as SchemaJSON;

@@ -6,7 +6,7 @@ import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { viewResult } from "../../buildtools/uxmodel/view_file";
 import { PLAYWRIGHT_HOST } from "../location";
 import { screenPasses } from "./app";
-import { type TouchSide } from "./uxmodel_rules_touch_custom";
+import { type TouchSide } from "../../paint/uxmodel/rules_touch_custom";
 import { type Taken } from "./uxmodel_run";
 
 // The views the touch specs keep, and what they share. Each view is written under UPDATE_VIEWS=1,

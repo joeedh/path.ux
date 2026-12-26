@@ -11,7 +11,7 @@ import {
   selectAllSamePlace,
   targetSpacing,
   type TouchSide,
-} from "../../playwright/paint/uxmodel_rules_touch_custom";
+} from "../../paint/uxmodel/rules_touch_custom";
 import { Selection } from "../../scripts/uxmodel/library";
 import { machine, row } from "../../scripts/uxmodel/machine";
 import { Model, scope, type Rule, type Via } from "../../scripts/uxmodel/model";

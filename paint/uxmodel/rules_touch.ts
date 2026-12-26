@@ -1,11 +1,19 @@
-import { type RuleSet } from "../../scripts/uxmodel/check";
-import { modelTerms } from "../../scripts/uxmodel/check_terms";
-import { TOUCH } from "../../scripts/uxmodel/library";
-import { type Profile } from "../../scripts/uxmodel/machine";
-import { type CustomResult, type Model, type Rule, type Waiver } from "../../scripts/uxmodel/model";
-import { eq, type Term } from "../../scripts/uxmodel/predicate";
-import { toTouch, type TouchOptions, type TransformEntry } from "../../scripts/uxmodel/transform";
-import { paintDesktopRules } from "./uxmodel_rules";
+import {
+  type CustomResult,
+  eq,
+  type Model,
+  modelTerms,
+  type Profile,
+  type Rule,
+  type RuleSet,
+  type Term,
+  toTouch,
+  TOUCH,
+  type TouchOptions,
+  type TransformEntry,
+  type Waiver,
+} from "path.ux/uxmodel";
+import { paintDesktopRules } from "./rules";
 import {
   canvasPickSlop,
   chromeFollowsOwner,
@@ -17,8 +25,8 @@ import {
   selectAllSamePlace,
   targetSpacing,
   type TouchSide,
-} from "./uxmodel_rules_touch_custom";
-import { type ControlTexts } from "./uxmodel_rules_custom";
+} from "./rules_touch_custom";
+import { type ControlTexts } from "./rules_custom";
 
 // The paint app's rule set for touch: the desktop set moved by `toTouch`, then settled by hand
 // where the move hands a rule to a person. The decisions are O1 to O8 of

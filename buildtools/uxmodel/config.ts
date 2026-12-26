@@ -61,6 +61,11 @@ export interface UxModelConfig {
   readonly viewsDir: string;
   /** The views only the trace run holds, by file name. */
   readonly traceViews: readonly string[];
+  /**
+   * The module, relative to the root, that default-exports the app's rules (`defineUxRules` in
+   * `path.ux/uxmodel`). The app's specs import it and hand it to the harness.
+   */
+  readonly rules?: string;
   readonly build: BuildConfig;
   readonly specs: SpecsConfig;
   readonly projects: ProjectsConfig;

@@ -248,7 +248,7 @@ short trace rule:
 - `toTouch(rules, { minTarget, maxToolButtons })` (`transform.ts`) moves a desktop rule set to
   touch. Each rule comes back `kept`, `changed`, `dropped`, `judgement` (a person has to rework it)
   or `added`, and `transformText(log)` prints the log. Paint's moved set is
-  `paintTouchMoved` in `playwright/paint/uxmodel_rules_touch.ts`.
+  `paintTouchMoved` in `paint/uxmodel/rules_touch.ts`.
 
 ## Waivers
 

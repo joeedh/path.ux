@@ -171,12 +171,12 @@ a press that starts a gesture may change what its command declares.
 
 ### Paint's own rules
 
-`playwright/paint/uxmodel_rules.ts` and `uxmodel_rules_custom.ts` hold the rules written from
+`paint/uxmodel/rules.ts` and `rules_custom.ts` hold the rules written from
 paint's UX review. `FROM_REVIEW` maps each rule id to the review finding it states (`U1` and so
 on), and each rule's `why` says which fix it chose, so a different fix that the review would also
 accept may still fail it. The touch rules (`touch.target-spacing`, `touch.help-everywhere`,
-`touch.canvas-pick-slop` and the rest) are in `uxmodel_rules_touch.ts` and
-`uxmodel_rules_touch_custom.ts`.
+`touch.canvas-pick-slop` and the rest) are in `rules_touch.ts` and
+`rules_touch_custom.ts`.
 
 ## Unverified results
 
@@ -219,7 +219,7 @@ model.waive({
   the profile the rule set was written for, and lapses when `toTouch` moves the set; the transform
   log lists it for a new judgement. Paint's route waivers say `profiles: ["desktop", "touch"]`
   where the reason holds in both shells. An empty list excuses nothing.
-- Paint's waivers are `ROUTE_WAIVERS` and `KEY_WAIVERS` in `playwright/paint/uxmodel_rules.ts`,
+- Paint's waivers are `ROUTE_WAIVERS` and `KEY_WAIVERS` in `paint/uxmodel/rules.ts`,
   put on the model by `waiveRoutes` as the schema is read.
 
 Waive when the rule's reason does not apply to this subject and you can say why in one sentence a

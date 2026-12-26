@@ -4,8 +4,8 @@ import { Model } from "../../scripts/uxmodel/model";
 import { state, type Term } from "../../scripts/uxmodel/predicate";
 import { type TraceEvent } from "../../scripts/uxmodel/trace";
 import { bool, num, str } from "../../scripts/uxmodel/types";
-import { brushSettingsUndoAlike } from "../../playwright/paint/uxmodel_rules_custom";
-import { panelMayJoinSteps } from "../../playwright/paint/uxmodel_rules_touch_custom";
+import { brushSettingsUndoAlike } from "../../paint/uxmodel/rules_custom";
+import { panelMayJoinSteps } from "../../paint/uxmodel/rules_touch_custom";
 
 // paint.brush-settings-undo-alike (U27, F19): a change of the brush's settings leaves an undo
 // step exactly when "Undo brush changes" was on, judged by state

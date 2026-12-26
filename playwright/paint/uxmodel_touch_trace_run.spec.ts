@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { PHONE_TRACE_DIR } from "./spec_traces";
-import { type ControlTexts } from "./uxmodel_rules_custom";
-import { paintTouchRules, waiveTouch } from "./uxmodel_rules_touch";
+import { type ControlTexts } from "../../paint/uxmodel/rules_custom";
+import { paintTouchRules, waiveTouch } from "../../paint/uxmodel/rules_touch";
 import { readSchema } from "./uxmodel_run";
 import { runView, specSources } from "./uxmodel_trace_view";
 

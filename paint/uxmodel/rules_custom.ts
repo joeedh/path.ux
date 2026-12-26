@@ -1,8 +1,13 @@
-import { nodeId, type CustomResult, type Model, type Rule } from "../../scripts/uxmodel/model";
-import { type Term } from "../../scripts/uxmodel/predicate";
-import { type TraceEvent } from "../../scripts/uxmodel/trace";
-import { changedPaths } from "../../scripts/uxmodel/trace_values";
-import { type ControlText } from "../../scripts/uxadapter/side";
+import {
+  changedPaths,
+  type CustomResult,
+  type Model,
+  nodeId,
+  type Rule,
+  type Term,
+  type TraceEvent,
+} from "path.ux/uxmodel";
+import { type ControlText } from "path.ux/uxadapter";
 
 // The paint app's rules written as code, for what the rule kinds cannot say. Each names the
 // finding of the UX review (documentation/plans/2026-12-04-paint-app-ux-review.md) it states

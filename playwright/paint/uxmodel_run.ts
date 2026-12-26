@@ -7,7 +7,7 @@ import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
 import { type Model, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { type MeasuredSizes } from "../../scripts/uxadapter/sizes";
 import { type SnapshotRead } from "../../scripts/uxadapter/snapshot";
-import { waiveRoutes } from "./uxmodel_rules";
+import { waiveRoutes } from "../../paint/uxmodel/rules";
 
 // The first run of slice A in Node: the house rules and the claimed protocols' rules, run on
 // each snapshot of the paint app under the desktop profile, with the conformance rules the

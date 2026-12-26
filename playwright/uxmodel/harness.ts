@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { check, rulesFor } from "../../scripts/uxmodel/check";
+import { check } from "../../scripts/uxmodel/check";
 import type { Finding } from "../../scripts/uxmodel/check_frame";
 import {
   schemaFromJSON,
@@ -9,8 +9,7 @@ import {
   type SchemaJSON,
 } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
-import { DESKTOP } from "../../scripts/uxmodel/machine";
-import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
+import { ruleSetOf, type UxRules } from "../../scripts/uxmodel/rule_set";
 
 export { TRACES_HINT, UPDATE_HINT, viewResult } from "../../buildtools/uxmodel/view_file.ts";
 export type { ViewResult } from "../../buildtools/uxmodel/view_file.ts";
@@ -61,6 +60,8 @@ export interface CheckOptions {
   readonly name: string;
   /** The protocols the app's claims name. */
   readonly protocols?: SchemaCode["protocols"];
+  /** The app's own rules and waivers, as its rules module exports them. */
+  readonly rules?: UxRules;
 }
 
 /** The model read back from its JSON form, with the rules that apply to it. */
@@ -69,7 +70,7 @@ export function modelOf(output: ModelOutput, options: CheckOptions) {
     protocols: options.protocols ?? [Selection],
     terms    : [],
   });
-  return { read, model: read.model, rules: rulesFor(read.model, options.name, houseRules) };
+  return { read, model: read.model, rules: ruleSetOf(read.model, options.name, options.rules) };
 }
 
 /**
@@ -131,9 +132,8 @@ export function checkSnapshots(
   options: CheckOptions
 ): { name: string; findings: Finding[] }[] {
   const { read, model, rules } = modelOf(output, options);
-  const withProfile = { ...rules, profile: DESKTOP };
   return taken.map((t) => {
     const snapshot = snapshotFromJSON(t.read.snapshot as never, read);
-    return { name: t.name, findings: check(model, withProfile, { snapshot }) };
+    return { name: t.name, findings: check(model, rules, { snapshot }) };
   });
 }

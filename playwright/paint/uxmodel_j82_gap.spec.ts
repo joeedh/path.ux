@@ -4,7 +4,7 @@ import { check } from "../../scripts/uxmodel/check";
 import { traceFromJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { docToPage, memoryPickers } from "./app";
 import { run } from "./gestures";
-import { paintDesktopRules } from "./uxmodel_rules";
+import { paintDesktopRules } from "../../paint/uxmodel/rules";
 import { readApp, startSession, step, type AppRead } from "./uxmodel_review_session";
 import { readSchema } from "./uxmodel_run";
 

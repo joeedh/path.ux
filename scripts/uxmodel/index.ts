@@ -25,6 +25,7 @@ export {
 } from "./library";
 export { DESKTOP, transitionText, type Profile } from "./machine";
 export { houseRules } from "./mockapps/house_rules";
+export { defineUxRules, ruleSetOf, type UxRules } from "./rule_set";
 export {
   implId,
   nodeId,

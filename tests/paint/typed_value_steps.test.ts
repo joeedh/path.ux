@@ -4,7 +4,7 @@ import { Model } from "../../scripts/uxmodel/model";
 import { state } from "../../scripts/uxmodel/predicate";
 import { type TraceEvent } from "../../scripts/uxmodel/trace";
 import { num } from "../../scripts/uxmodel/types";
-import { typedValueSteps } from "../../playwright/paint/uxmodel_rules_custom";
+import { typedValueSteps } from "../../paint/uxmodel/rules_custom";
 
 // paint.typed-value-steps (U25) on traces copied from sessions recorded on the app by
 // typed_value_steps.spec.ts: their inputs, takers, focus and steps, with the field names kept

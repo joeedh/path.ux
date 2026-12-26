@@ -7,6 +7,7 @@ import {
   readModel,
   takeSnapshots,
 } from "path.ux/uxmodel/harness";
+import rules from "../uxmodel/rules.ts";
 import { uxmodelHost } from "path.ux/uxmodel/playwright";
 
 // What a consumer's spec says through the harness: open the reader, read the model, hold it to the
@@ -21,10 +22,16 @@ test("the notes app reads, claims nothing that fails, and conforms in each state
   const output = await readModel(page, reader);
   expect(output.problems).toEqual([]);
 
-  const options = { name: "notes", protocols: [] };
+  const options = { name: "notes", protocols: [], rules };
   const claims = checkClaims(output, options);
   expect(claims.model.problems).toEqual([]);
   expect(claims.notProved).toEqual([]);
+  // the app's own rule is in the set, and it holds
+  const own = claims.findings.filter((f) => f.rule === "notes.removals-undoable");
+  expect(own.map((f) => `${f.subject} ${f.status}`).sort()).toEqual([
+    "note.clear() proved",
+    "note.delete() proved",
+  ]);
 
   // reading the model drove the app through its states, so the snapshots start on a fresh page
   await openReader(page, reader);

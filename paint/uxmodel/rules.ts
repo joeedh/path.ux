@@ -1,14 +1,16 @@
-import { rulesFor, type RuleSet } from "../../scripts/uxmodel/check";
 import {
   DeclaredWrites,
+  DESKTOP,
+  eq,
+  type Model,
   QuietRefusal,
   RestoringRows,
+  type Rule,
+  type RuleSet,
+  ruleSetOf,
   slotRestored,
-} from "../../scripts/uxmodel/library";
-import { DESKTOP } from "../../scripts/uxmodel/machine";
-import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
-import { type Model, type Rule, type Waiver } from "../../scripts/uxmodel/model";
-import { eq } from "../../scripts/uxmodel/predicate";
+  type Waiver,
+} from "path.ux/uxmodel";
 import {
   blurHidesColor,
   boundKeysHeld,
@@ -24,11 +26,11 @@ import {
   termOf,
   tooltipNamesHotkey,
   type ControlTexts,
-} from "./uxmodel_rules_custom";
+} from "./rules_custom";
 
 // The paint app's desktop rule set: the rules of step 4.4 (the house rules and the rules of the
 // Selection claims), the library's trace rules, and the rules written from the UX review. Every
-// rule carries its reason; the review's custom rules are in uxmodel_rules_custom.ts
+// rule carries its reason; the review's custom rules are in rules_custom.ts
 
 /** The finding of the UX review that each rule written from it states. */
 export const FROM_REVIEW: Readonly<Record<string, readonly string[]>> = {
@@ -285,15 +287,12 @@ export function waiveRoutes(model: Model): void {
 
 /**
  * The paint app's desktop rule set over a model, read from JSON or not, and the text its controls
- * showed. The house rules, the claims' rules and the model's guarantees come from `rulesFor`.
+ * showed. The house rules, the claims' rules and the model's guarantees come from `ruleSetOf`.
  */
 export function paintDesktopRules(model: Model, text: ControlTexts): RuleSet {
-  const base = rulesFor(model, "paint desktop", houseRules);
-  return {
-    ...base,
+  return ruleSetOf(model, "paint desktop", {
     profile: DESKTOP,
-    rules: [
-      ...base.rules,
+    rules: () => [
       ...traceRules(model),
       ...reviewRules(model),
       distinctNames(text),
@@ -308,5 +307,5 @@ export function paintDesktopRules(model: Model, text: ControlTexts): RuleSet {
       boundKeysHeld(model),
       blurHidesColor(model),
     ],
-  };
+  });
 }

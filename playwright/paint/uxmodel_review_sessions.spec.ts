@@ -7,7 +7,7 @@ import { commandAt } from "./uxmodel_canvases";
 import { boundAt, brushFieldAt, otherBrushRowAt } from "./uxmodel_dom";
 import { check } from "../../scripts/uxmodel/check";
 import { QuietPressTrace } from "../../scripts/uxmodel/library";
-import { paintDesktopRules } from "./uxmodel_rules";
+import { paintDesktopRules } from "../../paint/uxmodel/rules";
 import {
   finishSession,
   findingLines,

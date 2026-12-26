@@ -8,8 +8,8 @@ import { snapshotFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
 import { traceFromJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { measuredSizes } from "../../scripts/uxadapter/sizes";
 import { type SnapshotRead } from "../../scripts/uxadapter/snapshot";
-import { paintDesktopRules } from "./uxmodel_rules";
-import { type ControlTexts } from "./uxmodel_rules_custom";
+import { paintDesktopRules } from "../../paint/uxmodel/rules";
+import { type ControlTexts } from "../../paint/uxmodel/rules_custom";
 import { screenPasses } from "./app";
 import { startRecording, type RecorderWindow } from "./uxmodel_recorder_session";
 import { readSchema } from "./uxmodel_run";
@@ -17,7 +17,7 @@ import { openReader } from "./uxmodel_states";
 
 // The sessions that follow the UX review's steps, one for each finding a trace or a snapshot can
 // show. Each input is let settle before the next, a press included, and each session is checked
-// with the paint app's desktop rule set (playwright/paint/uxmodel_rules.ts)
+// with the paint app's desktop rule set (paint/uxmodel/rules.ts)
 
 const TRACE_DIR = process.env.UXMODEL_TRACES ?? "paint/artifacts/uxmodel/traces";
 
