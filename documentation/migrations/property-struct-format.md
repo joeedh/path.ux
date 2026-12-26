@@ -80,6 +80,8 @@ of a `StringSetProperty`, the slide speed of a `QuatProperty` and any `units.dim
 `ListProperty` without a template can be saved. The numbers of a category and the value of a
 `FloatProperty` are 64-bit in a binary file, so 0.1 loads as 0.1.
 
+The layout is described in [toolprop.md](../toolprop.md#save-files).
+
 **An app's own category is saved when its class has a struct script.** A category class that has none and
 extends a built-in one, such as `Numeric`, is saved as the built-in one.
 

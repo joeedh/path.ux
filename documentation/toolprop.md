@@ -12,6 +12,7 @@
   - [A property class of your own](#a-property-class-of-your-own)
     - [A category of your own](#a-category-of-your-own)
   - [Save files](#save-files)
+    - [Files from before version 3](#files-from-before-version-3)
 
 <!-- regenerate with pnpm markdown-toc -->
 
@@ -154,7 +155,8 @@ length.units.assign({ base: "meter", display: "foot" });
 ```
 
 A category remembers which of its fields were chosen, and `explicit` is the set of their names. An
-option, an assignment and `assign` each choose a field. A default and a value read from a file do not.
+option, an assignment and `assign` each choose a field. A default and a value read from a file do not,
+except that a file says whether `decimalPlaces` was chosen.
 
 - `merge(from)` copies the fields that were not chosen here. A slider holds categories of its own and
   merges its property's into them, so a field that was assigned on the slider wins.
@@ -224,7 +226,7 @@ class GainProperty extends ToolPropertyBase<number, "myapp.gain", typeof GAIN_CA
     this,
     `
 myapp.GainProperty {
-  data : float;
+  data : double;
 }`
   );
 
@@ -258,13 +260,24 @@ myapp.GainProperty {
 - Write `copyTo` and `equals`. The base class copies everything but the value, and its `equals` throws.
 - `categoryDefaults` gives the class its own defaults. They do not count as chosen.
 - The class is not registered anywhere but in nstructjs, and only a property that is saved needs that.
+- The script lists only what the class adds, which here is the value. `ToolPropertyBase` saves the name, the
+  icons and the [categories](#save-files).
+- Do not name a field or a method `categories` or `appFlags`. The base class has accessors with those
+  names, which a file is saved from and loaded into.
 
 ### A category of your own
 
 A category is a class with a `key` and a table of its fields. Each field needs a `declare` line too.
 
 ```ts
-import { Access, Category, ToolPropertyBase, type FieldsOf, type OptionsOf } from "path.ux";
+import {
+  Access,
+  Category,
+  nstructjs,
+  ToolPropertyBase,
+  type FieldsOf,
+  type OptionsOf,
+} from "path.ux";
 
 class Audio extends Category<number> {
   static readonly key = "audio";
@@ -272,6 +285,14 @@ class Audio extends Category<number> {
     channel: { type: "int", default: 0 },
     muted  : { type: "bool", default: false },
   };
+  static STRUCT = nstructjs.inlineRegister(
+    this,
+    `
+myapp.Audio {
+  channel : int;
+  muted   : bool;
+}`
+  );
 
   declare channel: number;
   declare muted: boolean;
@@ -282,6 +303,7 @@ const LEVEL_CATEGORIES = [Access, Audio] as const;
 class LevelProperty extends ToolPropertyBase<number, "myapp.level", typeof LEVEL_CATEGORIES> {
   static readonly type = "myapp.level";
   static categories = LEVEL_CATEGORIES;
+  static STRUCT = nstructjs.inlineRegister(this, `myapp.LevelProperty { data : double; }`);
   declare audio: Audio;
 
   constructor(value = 0, options?: OptionsOf<typeof LEVEL_CATEGORIES>) {
@@ -296,15 +318,63 @@ const left = new LevelProperty(0.5, { channel: 1, uiname: "Left" });
 - The type parameter of `Category` is the type of value the category can be on. `prop.has(Audio)` narrows
   the value to it.
 - path.ux does not know the category, so `Container.prop` builds no widget for this class.
-- A file does not hold the category's fields. The class's STRUCT script has to save them, and its
-  `loadSTRUCT` has to give them back to the category with `load`.
+- The category's struct script puts its fields in a file, under their own names. Its name starts with your
+  app's, because struct names are global.
+- A category without a script of its own is not saved, and has its defaults after a load. If it extends a
+  category that has one, such as `Numeric`, a file holds the fields of that parent and not the new ones.
 
 ## Save files
 
-A file holds the fields of path.ux's own categories side by side, in the form it had before there were
-categories, so old files load. Two names in it are numbers that no code should test:
+nstructjs saves a property as the fields that every property has, an array with its categories, and then
+what its own class adds. This is a `FloatProperty` as JSON, with some fields left out:
 
-- `flag` holds `access` and the hints in `ui` as bits. `prop.flag` reads and writes the same number. An
-  app can keep bits of its own in it, from `1 << 22` up.
-- `type` holds a number for path.ux's classes and 0 for any other. The name of the struct says which
-  class to load.
+```json
+{
+  "apiname"      : "radius",
+  "schemaVersion": 3,
+  "appFlags"     : 0,
+  "categories": [
+    { "_structName": "toolprop.Access", "readOnly": false, "undo": true },
+    { "_structName": "toolprop.Numeric", "range": [0, 4], "step": 0.1 },
+    { "_structName": "toolprop.UnitSpec", "base": "meter" }
+  ],
+  "data"         : 2
+}
+```
+
+- The name of the struct says which class to load. `prop.type` is not in the file.
+- `appFlags` holds the bits of `prop.flag` that are your app's own, from `1 << 22` up. The other bits of
+  `prop.flag` are `access` and the hints in `ui`, which a file has in the categories.
+- The name of a field is the same in the file, except that `access.optional` is saved as `isOptional`.
+- A table such as `enum.uiNames` is saved as an array of `EnumKeyPair`, each with a `key` and a `val`.
+- `toJSON` and `loadJSON` are a separate form that has nothing to do with nstructjs. It holds the value and
+  a few fields, with numbers for `type` and `flag`.
+
+A class can change after a file was saved, and the file still loads:
+
+- A category or a field that the file lacks has the default of the class, `categoryDefaults` included.
+- A category that the class no longer has is dropped.
+- A category with a struct that nstructjs does not know is dropped from a binary file, and is an error in
+  JSON. Keep the old name working when you rename a category's struct.
+
+### Files from before version 3
+
+Older files have the fields of every category side by side in the property. They load, and are saved in the
+new layout.
+
+- Pass old JSON through `nstructjs.migrateJSON` before `readJSON` or `validateJSON`, or read it with the
+  struct scripts of its own file. `readJSON` alone throws an error that names `migrateJSON`.
+- Rename any `_structName` before calling `migrateJSON`. It skips a struct whose name it does not know, and
+  every property inside that struct.
+- A property class that overrides `loadSTRUCT` calls `super.loadSTRUCT(reader)`. Without that call, an old
+  file gives the property its flags and none of its other categories:
+
+```ts
+loadSTRUCT(reader: StructReader<this>) {
+  super.loadSTRUCT(reader);
+  this.data = Math.max(this.data, 0);
+}
+```
+
+- A property class that has a `migrateSTRUCT` of its own keeps a version number of its own for it.
+  `schemaVersion` belongs to path.ux and is always the current one after a load.

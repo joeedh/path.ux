@@ -313,6 +313,8 @@ by that.
 ## A value saved and loaded comes back slightly different
 
 - **Symptom.** A round-trip test finds `0.15` saved and `0.15000000596046448` loaded.
+- **Also.** A check of a loaded value with `===` fails, such as one for whether a field still has its
+  default. It fails only for a binary file, since JSON holds every digit.
 - **Cause.** nstructjs's `float` is 32 bits wide. A number a person types rarely fits in one.
 - **Fix.** Declare the field `double` in the `STRUCT` for any value a person sets by number.
   `float` is fine for values that are already approximate, such as pixel positions.

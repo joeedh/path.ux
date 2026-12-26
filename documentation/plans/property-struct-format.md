@@ -4,7 +4,7 @@ Task 3 of [the property and tool system tasks](property-system-tasks.md). A save
 flat layout from before the categories. This plan replaces it with one that saves the categories, and
 raises `TOOLPROP_SCHEMA_VERSION` from 2 to 3. Files saved in the old layout keep loading.
 
-Status: written and pressure-tested on 2026-12-26. Stages 1 to 3 are done.
+Status: written and pressure-tested on 2026-12-26. Stages 1 to 4 are done.
 
 <!-- toc -->
 
@@ -41,7 +41,7 @@ Status: written and pressure-tested on 2026-12-26. Stages 1 to 3 are done.
 - [x] Stage 1: fixtures from the old layout (2026-12-26)
 - [x] Stage 2: loading faults that exist today (2026-12-26)
 - [x] Stage 3: the new layout (2026-12-26)
-- [ ] Stage 4: documentation
+- [x] Stage 4: documentation (2026-12-26)
 - [ ] Stage 5: consumers, and closing the record
 
 ## Why change it
@@ -383,6 +383,10 @@ Done, with these additions to the list above:
 - `documentation/debugging.md`: a 32-bit float in a script does not compare equal to the number it was
   written from.
 - The prose of the migration record.
+
+Done. The debugging guide already had an entry on 32-bit floats, so it only gained the failed comparison.
+The record had its prose from stage 3 and now links to `toolprop.md`. The new examples in `toolprop.md` were
+compiled and run once, and no test keeps them.
 
 ### Stage 5: consumers, and closing the record
 
