@@ -4,18 +4,11 @@ import path from "node:path";
 // The views a run found stale: each fresh copy the specs wrote, compared with its working-tree
 // file with line endings normalised, and the lines that differ counted
 
-/** Where paint's saved views live. */
-export const VIEWS_DIR = "tests/uxadapter/views";
-
-/** The views only the trace run holds; a stale one is regenerated with --update --traces. */
-export const TRACE_VIEWS = new Set([
-  "paint.trace_findings.txt",
-  "paint.review_findings.txt",
-  "paint.touch-transform.txt",
-  "paint.touch-before.txt",
-  "paint.touch-trace-run.txt",
-  "paint.writes_unseen.txt",
-]);
+/** Where an app keeps its saved views, and which of them only the trace run holds. */
+export interface ViewsLayout {
+  readonly viewsDir: string;
+  readonly traceViews: readonly string[];
+}
 
 /** A view whose fresh copy differs from its file. */
 export interface StaleView {
@@ -90,21 +83,21 @@ export function countsChange(before: string, after: string): string {
 }
 
 /** Each fresh copy in `freshDir` that differs from its view, sorted by name. */
-export function staleViews(root: string, freshDir: string): StaleView[] {
+export function staleViews(root: string, freshDir: string, layout: ViewsLayout): StaleView[] {
   const dir = path.join(root, freshDir);
   if (!fs.existsSync(dir)) return [];
   const out: StaleView[] = [];
   for (const name of fs.readdirSync(dir).sort()) {
     const fresh = fs.readFileSync(path.join(dir, name), "utf8");
-    const viewFile = path.join(root, VIEWS_DIR, name);
+    const viewFile = path.join(root, layout.viewsDir, name);
     const committed = fs.existsSync(viewFile) ? fs.readFileSync(viewFile, "utf8") : "";
     if (committed.replace(/\r\n/g, "\n") === fresh.replace(/\r\n/g, "\n")) continue;
     out.push({
-      view : `${VIEWS_DIR}/${name}`,
+      view : `${layout.viewsDir}/${name}`,
       fresh: `${freshDir}/${name}`,
       ...lineDiff(committed, fresh),
       counts: countsChange(committed, fresh),
-      trace : TRACE_VIEWS.has(name),
+      trace : layout.traceViews.includes(name),
     });
   }
   return out;

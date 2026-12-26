@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 2 done; stage 3 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 2 and 3a done; stage 3b is next.
 
 ## Goals
 
@@ -126,7 +126,7 @@ Each stage is marked in place when done. The migration record is opened in stage
      - Know to pass `excludeTerms: ["toolDefaults", "last_tool", "activeArea"]`, or the model fills with `toolDefaults.*` terms.
      - Expect the `simple` framework's "left alone" warnings for `saveFile` and `loadFile` when only `createNewFile` is overridden.
 3. **Config and runner** (not started).
-   - 3a: `defineUxModelConfig`; `plan.ts`, `views.ts`, `git.ts` and `report.ts` constants into the config; `paint/uxmodel.config.ts`. Acceptance: paint's dry-run and report text are unchanged apart from config-read paths.
+   - 3a (done 2026-12-26): `defineUxModelConfig` and `UxModelConfig` in `buildtools/uxmodel/config.ts`; `plan.ts`, `views.ts`, `git.ts`, `run.ts`, `report.ts`, `args.ts`, `main.ts` and `playwright/paint/build_guard.ts` read paint's settings from `uxmodel.config.ts` at the repo root. The config is at the root, not under `paint/`, because `paint/package.json` is the NW.js manifest and has no `"type": "module"`, so Node and TypeScript reject an ES module beneath it. Verified: 71 runner tests including the nine golden plans, byte-identical `--dry-run` output for the default and `--traces` runs, all four typecheck passes, `lint:check`, and one paint spec (`uxmodel_claims`) through `build_guard.ts`. The full gate was started and killed by the memory reaper before a result, and has not been rerun, so run it once before stage 3b.
    - 3b: `main.ts` importable, `--config`, consumer root, the Playwright config fragment, and the build-guard JSON handoff. Acceptance: `uxconsumer/` runs the snapshot gate.
 4. **Surface and record** (not started). Open the migration record before the first structural commit. Add `path.ux/uxmodel` and the harness entries, and move `houseRules` out of `mockapps/` (a moved export, so the old module either re-exports it with the shim naming this record, or its importers change in the same commit). `installReader` is a barrel-adjacent addition: an entry in `additions.md`. No other plan may hold a record open meanwhile.
    - 4a: **Library declarations** (not started). `path.ux/uxadapter` ships one `libraryDeclarations` bundle: the library tools' sorts, the undo and redo availability and the term exclusions. Paint and `uxconsumer/` both use it, and the 34 hand-listed sorts and the copied helpers go. A new export from the barrel-adjacent entry gets an `additions.md` entry. Acceptance: paint's saved views are unchanged and the fixture's declarations shrink.

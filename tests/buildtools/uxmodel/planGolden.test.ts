@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
 
+import config from "../../../uxmodel.config.ts";
 import { parseArgs } from "../../../buildtools/uxmodel/args.ts";
 import { planRun, planText } from "../../../buildtools/uxmodel/plan.ts";
 
 // The whole --dry-run text of paint's runs, committed, so that moving the runner's constants into
 // a config shows as a diff here when it changes what paint runs
 
-const ctx = { root: "C:/dev/checkout", port: 5070, ownPort: true };
+const ctx = { config, root: "C:/dev/checkout", port: 5070, ownPort: true };
 
 const VARIANTS: Record<string, string[]> = {
   default        : [],

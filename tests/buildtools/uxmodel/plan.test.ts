@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
 
+import config from "../../../uxmodel.config.ts";
 import { parseArgs } from "../../../buildtools/uxmodel/args.ts";
 import {
   commandLine,
@@ -10,7 +11,7 @@ import {
   type Step,
 } from "../../../buildtools/uxmodel/plan.ts";
 
-const ctx = { root: "C:/dev/checkout", port: 5070, ownPort: true };
+const ctx = { config, root: "C:/dev/checkout", port: 5070, ownPort: true };
 const plan = (...argv: string[]) => planRun(parseArgs(argv), ctx);
 const byName = (steps: Step[], name: string) => {
   const step = steps.find((s) => s.name === name);

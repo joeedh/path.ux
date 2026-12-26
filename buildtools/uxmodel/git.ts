@@ -34,9 +34,6 @@ export function newlyDirty(before: Map<string, string>, after: Map<string, strin
   return [...after.keys()].filter((p) => !before.has(p)).sort();
 }
 
-/** The paths restored when a run dirtied them: build output and screenshots. */
-export const RESTORED = ["dist/", "playwright/screenshots/"];
-
 /** Restores the given paths from the index with `git checkout --`. */
 export function restore(root: string, paths: readonly string[]) {
   if (paths.length > 0) git(root, ["checkout", "--", ...paths]);

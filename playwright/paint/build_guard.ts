@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { PAINT_BUNDLES, RUN_DIR } from "../../buildtools/uxmodel/plan.ts";
+import config from "../../uxmodel.config.ts";
+import { runDir } from "../../buildtools/uxmodel/config.ts";
 import { servesCheckout } from "../../buildtools/uxmodel/port.ts";
 import { PLAYWRIGHT_PORT } from "../location";
 
@@ -33,7 +34,7 @@ function newestSource(): number {
 /** Why the paint bundles cannot be trusted, or null when both are newer than the source. */
 export function staleBuild(): string | null {
   const source = newestSource();
-  for (const bundle of PAINT_BUNDLES) {
+  for (const bundle of config.build.bundles) {
     const file = path.join(ROOT, bundle);
     if (!fs.existsSync(file) || fs.statSync(file).mtimeMs < source) {
       return "paint/dist is older than the source; run pnpm run build";
@@ -44,6 +45,6 @@ export function staleBuild(): string | null {
 
 /** Why the server on the port cannot be trusted, or null when it serves this checkout. */
 export async function foreignServer(): Promise<string | null> {
-  if (await servesCheckout(ROOT, RUN_DIR, PLAYWRIGHT_PORT)) return null;
+  if (await servesCheckout(ROOT, runDir(config), PLAYWRIGHT_PORT)) return null;
   return `port ${PLAYWRIGHT_PORT} is served by another checkout or program; set PLAYWRIGHT_PORT to a free port`;
 }

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
+import config from "../../../uxmodel.config.ts";
 import { countsChange, lineDiff, staleViews } from "../../../buildtools/uxmodel/views.ts";
 
 describe("lineDiff", () => {
@@ -53,7 +54,7 @@ describe("staleViews", () => {
     write("fresh/paint.findings.txt", "# distinct findings by status: violated 5\nnew\n");
     write("fresh/paint.trace_findings.txt", "new\n");
     write("fresh/paint.new.txt", "x\n");
-    expect(staleViews(root, "fresh")).toEqual([
+    expect(staleViews(root, "fresh", config)).toEqual([
       {
         view   : "tests/uxadapter/views/paint.findings.txt",
         fresh  : "fresh/paint.findings.txt",
@@ -82,6 +83,6 @@ describe("staleViews", () => {
   });
 
   test("a missing folder has no stale views", () => {
-    expect(staleViews(root, "nowhere")).toEqual([]);
+    expect(staleViews(root, "nowhere", config)).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 
 import { parseArgs } from "../../../buildtools/uxmodel/args.ts";
 import { planRun, type Step } from "../../../buildtools/uxmodel/plan.ts";
+import config from "../../../uxmodel.config.ts";
 import {
   reportJSON,
   reportText,
@@ -19,7 +20,7 @@ import type { StepRun } from "../../../buildtools/uxmodel/run.ts";
 const fixture = (name: string) =>
   fs.readFileSync(path.join(import.meta.dirname, "fixtures", name), "utf8");
 
-const steps = planRun(parseArgs([]), { root: "/checkout", port: 5070, ownPort: true });
+const steps = planRun(parseArgs([]), { config, root: "/checkout", port: 5070, ownPort: true });
 const step = (name: string) => steps.find((s) => s.name === name) as Step;
 
 const pass = {
@@ -64,6 +65,9 @@ const base: RunResult = {
   portLeft : null,
   blocked  : null,
   logDir   : "paint/artifacts/uxmodel/run",
+  viewsOut : "paint/artifacts/uxmodel/views",
+  viewsDir : "tests/uxadapter/views",
+  diffDirs : ["tests/uxadapter/views", "tests/uxmodel"],
 };
 
 const schemaView = {
@@ -252,6 +256,7 @@ describe("reportText", () => {
 
 test("a non-checker spec failing in the record run is listed apart, with its environment", () => {
   const record = planRun(parseArgs(["--traces"]), {
+    config,
     root   : "/checkout",
     port   : 5070,
     ownPort: true,

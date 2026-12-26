@@ -1,50 +1,12 @@
 import path from "node:path";
 
 import type { Part, RunOptions } from "./args.ts";
+import { runDir, viewsOut, type UxModelConfig } from "./config.ts";
 
 // Pure: turns RunOptions into the ordered steps of a run, which main.ts runs and --dry-run prints
 
-export const RUN_DIR = "paint/artifacts/uxmodel/run";
-export const VIEWS_OUT = "paint/artifacts/uxmodel/views";
-export const SPEC_TRACES = "playwright/paint/spec-traces";
-
 export const PLAYWRIGHT = "node_modules/@playwright/test/cli.js";
 export const VITEST = "node_modules/vitest/vitest.mjs";
-export const ESBUILD = "buildtools/esbuild.mjs";
-
-/** The bundles the specs load; a build must leave both newer than its start. */
-export const PAINT_BUNDLES = ["paint/dist/uxmodel.js", "paint/dist/app.js"];
-
-export const DESKTOP_PROJECT = "chromium";
-export const TOUCH_PROJECT = "Mobile Chrome";
-
-const spec = (name: string) => `playwright/paint/${name}.spec.ts`;
-
-/** The spec that writes the schema view the notification test reads. */
-export const SCHEMA_SPEC = spec("uxmodel_schema");
-
-/** The desktop gate specs, then the fast single-declaration specs that join them. */
-export const DESKTOP_SPECS = [
-  "uxmodel_schema",
-  "uxmodel_snapshots",
-  "uxmodel_canrun_reads",
-  "uxmodel_requires",
-  "uxmodel_claims",
-  "uxmodel_presence",
-].map(spec);
-
-export const TOUCH_SPECS = ["uxmodel_touch", "uxmodel_touch_sessions", "uxmodel_two_shells"].map(
-  spec
-);
-
-export const TRACE_RUN_SPEC = spec("uxmodel_trace_run");
-export const TOUCH_TRACE_RUN_SPEC = spec("uxmodel_touch_trace_run");
-
-export const UNIT_FILTERS = ["tests/uxmodel", "tests/uxadapter"];
-export const NOTIFICATION = "tests/paint/notification.test.ts";
-
-/** The view the notification test reads; it is skipped when the schema spec found it stale. */
-export const SCHEMA_VIEW = "tests/uxadapter/views/paint.schema.txt";
 
 /** How a step's results are read. */
 export type StepKind = "build" | "playwright" | "vitest";
@@ -74,6 +36,8 @@ export interface Step {
 
 /** What a plan needs beyond the options. */
 export interface PlanContext {
+  /** The app the run checks. */
+  readonly config: UxModelConfig;
   readonly root: string;
   readonly port: number;
   /** Whether the command chose the port, so Playwright must start its own server. */
@@ -91,9 +55,10 @@ const label = (name: string) => LABELS[name] ?? name;
 
 /** The steps of a run, in the order they start. */
 export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
+  const cfg = ctx.config;
   const has = (p: Part) => opts.parts.includes(p);
-  const runDir = RUN_DIR;
-  const viewsOut = posix(path.join(ctx.root, VIEWS_OUT));
+  const logs = runDir(cfg);
+  const viewsAt = posix(path.join(ctx.root, viewsOut(cfg)));
   const update: Record<string, string> = opts.update ? { UPDATE_VIEWS: "1" } : {};
   const steps: Step[] = [];
 
@@ -101,8 +66,8 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     PLAYWRIGHT_PORT: String(ctx.port),
     ...(ctx.ownPort ? { UXMODEL_OWN_PORT: "1" } : {}),
     PLAYWRIGHT_HTML_OPEN       : "never",
-    PLAYWRIGHT_JSON_OUTPUT_FILE: `${runDir}/${name}.json`,
-    UXMODEL_VIEWS_OUT          : viewsOut,
+    PLAYWRIGHT_JSON_OUTPUT_FILE: `${logs}/${name}.json`,
+    UXMODEL_VIEWS_OUT          : viewsAt,
     ...update,
   });
   const playwright = (
@@ -121,11 +86,11 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
       ...files,
       ...projects.map((p) => `--project=${p}`),
       "--reporter=list,json",
-      `--output=${runDir}/${name}-results`,
+      `--output=${logs}/${name}-results`,
     ],
     env  : { ...playwrightEnv(name), ...env },
-    log  : `${runDir}/${name}.log`,
-    json : `${runDir}/${name}.json`,
+    log  : `${logs}/${name}.log`,
+    json : `${logs}/${name}.json`,
     after,
     projects,
   });
@@ -147,12 +112,12 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
       "--includeTaskLocation",
       "--reporter=default",
       "--reporter=json",
-      `--outputFile.json=${runDir}/${name}.json`,
+      `--outputFile.json=${logs}/${name}.json`,
       ...(opts.update ? ["-u"] : []),
     ],
-    env  : { UXMODEL_VIEWS_OUT: viewsOut, ...update },
-    log  : `${runDir}/${name}.log`,
-    json : `${runDir}/${name}.json`,
+    env  : { UXMODEL_VIEWS_OUT: viewsAt, ...update },
+    log  : `${logs}/${name}.log`,
+    json : `${logs}/${name}.json`,
     after,
     ...extra,
   });
@@ -163,32 +128,42 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
       name : "build",
       label: "build",
       kind : "build",
-      args : [ESBUILD, "--paint"],
+      args : [...cfg.build.args],
       env  : {},
-      log  : `${runDir}/build.log`,
+      log  : `${logs}/build.log`,
       after: [],
     });
   }
   const afterBuild = needsBuild ? ["build"] : [];
 
-  const files = [...(has("desktop") ? DESKTOP_SPECS : []), ...(has("touch") ? TOUCH_SPECS : [])];
-  const projects = [
-    ...(has("desktop") ? [DESKTOP_PROJECT] : []),
-    ...(has("touch") ? [TOUCH_PROJECT] : []),
+  const files = [
+    ...(has("desktop") ? cfg.specs.desktop : []),
+    ...(has("touch") ? cfg.specs.touch : []),
   ];
-  if (opts.traces !== "none") return [...steps, ...traceSteps(opts, playwright, vitest)];
+  const projects = [
+    ...(has("desktop") ? [cfg.projects.desktop] : []),
+    ...(has("touch") ? [cfg.projects.touch] : []),
+  ];
+  if (opts.traces !== "none") return [...steps, ...traceSteps(cfg, opts, playwright, vitest)];
   if (files.length > 0) {
     steps.push(playwright("specs", files, projects, afterBuild));
   }
   const specs = steps.some((s) => s.name === "specs") ? ["specs"] : [];
 
   if (has("unit")) {
-    steps.push(vitest("unit", UNIT_FILTERS, opts.serial ? [...afterBuild, ...specs] : afterBuild));
+    steps.push(
+      vitest("unit", cfg.unit.filters, opts.serial ? [...afterBuild, ...specs] : afterBuild)
+    );
   }
-  if (has("desktop") || has("unit")) {
+  const notification = cfg.unit.notification;
+  if (notification && (has("desktop") || has("unit"))) {
     // after Playwright, whose schema spec writes what it reads; with no specs, after the unit step
     const before = specs.length ? specs : has("unit") ? ["unit"] : afterBuild;
-    steps.push(vitest("notification", [NOTIFICATION], before, { skipWhenStale: SCHEMA_VIEW }));
+    steps.push(
+      vitest("notification", [notification.test], before, {
+        skipWhenStale: notification.schemaView,
+      })
+    );
   }
   return steps;
 }
@@ -198,6 +173,7 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
  * spec, which also holds the gate views, then the rule run over what it recorded.
  */
 function traceSteps(
+  cfg: UxModelConfig,
   opts: RunOptions,
   playwright: (
     name: string,
@@ -214,24 +190,33 @@ function traceSteps(
   ) => Step
 ): Step[] {
   const all = opts.traces === "all";
-  const projects = all ? [DESKTOP_PROJECT, TOUCH_PROJECT] : [DESKTOP_PROJECT];
+  const projects = all ? [cfg.projects.desktop, cfg.projects.touch] : [cfg.projects.desktop];
   const record = {
-    ...playwright("record", ["playwright/paint"], projects, ["unit"], {
+    ...playwright("record", [cfg.specs.recordDir], projects, ["unit"], {
       UXMODEL_RECORD_SPECS: "1",
     }),
-    emptyFirst: SPEC_TRACES,
+    emptyFirst: cfg.specs.specTraces,
   };
   const traceRun = playwright(
     "trace-run",
-    [TRACE_RUN_SPEC, ...(all ? [TOUCH_TRACE_RUN_SPEC] : [])],
+    [cfg.specs.traceRun, ...(all ? [cfg.specs.touchTraceRun] : [])],
     projects,
     ["record"],
     { UXMODEL_TRACE_RUN: "1" }
   );
-  const steps = [vitest("unit", UNIT_FILTERS, ["build"]), record, traceRun];
+  const steps = [vitest("unit", cfg.unit.filters, ["build"]), record, traceRun];
   // the phone pair records the touch gate specs too; the desktop pair leaves them to their own run
-  if (!all) steps.push(playwright("touch-specs", TOUCH_SPECS, [TOUCH_PROJECT], ["trace-run"]));
-  steps.push(vitest("notification", [NOTIFICATION], ["record"], { skipWhenStale: SCHEMA_VIEW }));
+  if (!all) {
+    steps.push(playwright("touch-specs", cfg.specs.touch, [cfg.projects.touch], ["trace-run"]));
+  }
+  const notification = cfg.unit.notification;
+  if (notification) {
+    steps.push(
+      vitest("notification", [notification.test], ["record"], {
+        skipWhenStale: notification.schemaView,
+      })
+    );
+  }
   return steps;
 }
 

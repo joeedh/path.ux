@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseArgs, USAGE, UsageError, type RunOptions } from "./args.ts";
+import config from "../../uxmodel.config.ts";
+import { parseArgs, usage, UsageError, type RunOptions } from "./args.ts";
+import { runDir, viewsOut } from "./config.ts";
 import {
   changedFiles,
   dirtyPaths,
@@ -11,10 +13,9 @@ import {
   lineCounts,
   newlyDirty,
   restore,
-  RESTORED,
 } from "./git.ts";
 import { killCommand, Lock, LockHeld } from "./lock.ts";
-import { currentShell, planRun, planText, RUN_DIR, VIEWS_OUT } from "./plan.ts";
+import { currentShell, planRun, planText } from "./plan.ts";
 import {
   chromiumRefuses,
   findFreePort,
@@ -27,13 +28,12 @@ import { reportJSON, reportText, type RunResult } from "./report.ts";
 import { runSteps, stopChildren, type StepRun } from "./run.ts";
 import { staleViews } from "./views.ts";
 
-// pnpm run uxmodel: builds paint, runs the UX model checker's specs and unit tests, and reports
+// pnpm run uxmodel: builds the app, runs the UX model checker's specs and unit tests, and reports
 // which views changed. documentation/uxmodel/running.md describes it
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-/** The folders whose files a run's -u can rewrite, listed after an --update. */
-const TEST_DIRS = ["tests/uxmodel", "tests/uxadapter"];
+const RUN_DIR = runDir(config);
+const VIEWS_OUT = viewsOut(config);
 
 /** A run that cannot start, with the one fix to print. */
 class CannotRun extends Error {}
@@ -72,7 +72,7 @@ async function run(opts: RunOptions, lock: Lock, argv: readonly string[]): Promi
   const start = Date.now();
   const needsServer = opts.parts.some((p) => p !== "unit") || opts.traces !== "none";
   const dirtyBefore = dirtyPaths(root);
-  const hashesBefore = fileHashes(root, TEST_DIRS);
+  const hashesBefore = fileHashes(root, config.testDirs);
   let port: number | null = null;
   let ownPort = true;
   let blocked = await leftServer(lock);
@@ -94,11 +94,12 @@ async function run(opts: RunOptions, lock: Lock, argv: readonly string[]): Promi
     }
   }
   if (!blocked) {
-    const steps = planRun(opts, { root, port: port ?? 0, ownPort });
+    const steps = planRun(opts, { config, root, port: port ?? 0, ownPort });
     fs.rmSync(path.join(root, VIEWS_OUT), { recursive: true, force: true });
     fs.mkdirSync(path.join(root, VIEWS_OUT), { recursive: true });
     try {
       runs = await runSteps(steps, {
+        config,
         root,
         verbose: opts.verbose,
         update : opts.update,
@@ -108,7 +109,7 @@ async function run(opts: RunOptions, lock: Lock, argv: readonly string[]): Promi
       });
     } finally {
       const dirty = newlyDirty(dirtyBefore, dirtyPaths(root));
-      restored = dirty.filter((p) => RESTORED.some((r) => p.startsWith(r)));
+      restored = dirty.filter((p) => config.restore.some((r) => p.startsWith(r)));
       restore(root, restored);
       changed = dirty.filter((p) => !restored.includes(p));
     }
@@ -120,7 +121,7 @@ async function run(opts: RunOptions, lock: Lock, argv: readonly string[]): Promi
     port !== null && ownPort && !blocked && (await portAnswers(port))
       ? { port, pids: listeningPids(port) }
       : null;
-  const views = staleViews(root, VIEWS_OUT);
+  const views = staleViews(root, VIEWS_OUT, config);
   const failed = runs.some((r) => r.status === "fail") || views.length > 0;
   const exitCode = interrupts > 0 ? 130 : blocked ? 3 : failed ? 1 : 0;
   const result: RunResult = {
@@ -137,11 +138,14 @@ async function run(opts: RunOptions, lock: Lock, argv: readonly string[]): Promi
     restored,
     changed,
     rewritten: opts.update
-      ? lineCounts(root, changedFiles(hashesBefore, fileHashes(root, TEST_DIRS)))
+      ? lineCounts(root, changedFiles(hashesBefore, fileHashes(root, config.testDirs)))
       : [],
     portLeft,
     blocked,
-    logDir: RUN_DIR,
+    logDir  : RUN_DIR,
+    viewsOut: VIEWS_OUT,
+    viewsDir: config.viewsDir,
+    diffDirs: config.diffDirs,
   };
   const shell = currentShell();
   console.log(reportText(result, shell));
@@ -158,11 +162,11 @@ async function main(argv: readonly string[]): Promise<number> {
     opts = parseArgs(argv);
   } catch (e) {
     if (!(e instanceof UsageError)) throw e;
-    console.error(`uxmodel: ${e.message}\n\n${USAGE}`);
+    console.error(`uxmodel: ${e.message}\n\n${usage(config.name)}`);
     return 2;
   }
   if (opts.help) {
-    console.log(USAGE);
+    console.log(usage(config.name));
     return 0;
   }
   if (process.env.CI) {
@@ -172,7 +176,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (opts.dryRun) {
     const needsServer = opts.parts.some((p) => p !== "unit") || opts.traces !== "none";
     const port = opts.port ?? (needsServer ? await findFreePort() : null) ?? 0;
-    console.log(planText(planRun(opts, { root, port, ownPort: true }), currentShell()));
+    console.log(planText(planRun(opts, { config, root, port, ownPort: true }), currentShell()));
     return 0;
   }
 

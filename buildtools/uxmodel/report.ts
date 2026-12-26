@@ -28,6 +28,11 @@ export interface RunResult {
   /** What stopped the run from starting or finishing, with the fix, for exit 3. */
   readonly blocked: string | null;
   readonly logDir: string;
+  /** Where the specs copy each fresh view, and where the saved views live, for the messages. */
+  readonly viewsOut: string;
+  readonly viewsDir: string;
+  /** What `git diff` is pointed at after a stale view or an --update. */
+  readonly diffDirs: readonly string[];
 }
 
 /** "2 s", "4 m 08 s". */
@@ -161,7 +166,7 @@ export function reportText(r: RunResult, shell: Shell): string {
 
   const snapshots = staleSnapshots(r.steps);
   if (r.views.length || snapshots.length) {
-    out.push("", "Stale views (fresh copies in paint/artifacts/uxmodel/views/):");
+    out.push("", `Stale views (fresh copies in ${r.viewsOut}/):`);
     const w = Math.max(...r.views.map((v) => v.view.length), 0) + 2;
     for (const v of r.views) {
       const lines = `+${v.added} -${v.removed}`.padEnd(9);
@@ -197,7 +202,7 @@ export function reportText(r: RunResult, shell: Shell): string {
     out.push("", "Restored (the run should not have touched these):");
     out.push(...r.restored.map((p) => `  ${p}`));
   }
-  const changed = r.changed.filter((p) => !p.startsWith("tests/uxadapter/views/"));
+  const changed = r.changed.filter((p) => !p.startsWith(`${r.viewsDir}/`));
   if (changed.length) {
     out.push("", "Other tracked files that changed during the run (left as they are):");
     out.push(...changed.map((p) => `  ${p}`));
@@ -238,7 +243,7 @@ function nextSteps(r: RunResult, shell: Shell, others: boolean, snapshots: boole
   }
   if (r.update && r.rewritten.length) {
     steps.push(
-      ["Read what changed:", "git diff tests/uxadapter/views tests/uxmodel"],
+      ["Read what changed:", `git diff ${r.diffDirs.join(" ")}`],
       [
         "For each changed line, decide whether you meant it (documentation/uxmodel/running.md, Saved views).",
       ],
@@ -254,7 +259,7 @@ function nextSteps(r: RunResult, shell: Shell, others: boolean, snapshots: boole
     ]);
     const traces = r.views.some((v) => v.trace) ? " --traces" : "";
     steps.push([
-      `If you meant them all: pnpm run uxmodel --update${traces}, then git diff tests/uxadapter/views tests/uxmodel`,
+      `If you meant them all: pnpm run uxmodel --update${traces}, then git diff ${r.diffDirs.join(" ")}`,
     ]);
   }
   return steps;

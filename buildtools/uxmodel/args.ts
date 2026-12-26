@@ -23,13 +23,13 @@ export interface RunOptions {
   readonly help: boolean;
 }
 
-export const USAGE = `Usage: pnpm run uxmodel [options]
+export const usage = (name: string) => `Usage: pnpm run uxmodel [options]
 
-Builds paint, runs the UX model checker's specs and unit tests, and reports which views changed.
+Builds ${name}, runs the UX model checker's specs and unit tests, and reports which views changed.
 
 Options:
   --update             rewrite the saved views (UPDATE_VIEWS=1, vitest -u)
-  --traces[=all]       record every paint spec and run the rules over the traces, desktop only
+  --traces[=all]       record every ${name} spec and run the rules over the traces, desktop only
                        or with the Mobile Chrome pair too (about 20 minutes)
   --only <parts>       run only these parts, a comma list of desktop, touch, unit
   --port <n>           serve on this port; a busy one must be this checkout's own server

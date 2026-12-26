@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { Lock } from "./lock.ts";
-import { PAINT_BUNDLES, SCHEMA_SPEC, VIEWS_OUT, type Step } from "./plan.ts";
+import { viewsOut, type UxModelConfig } from "./config.ts";
+import type { Step } from "./plan.ts";
 import { duration } from "./report.ts";
 import { readPlaywright, readVitest, type PlaywrightResult, type VitestResult } from "./results.ts";
 import { killTree, liveChildren, logTail, runChild } from "./spawn.ts";
@@ -25,6 +26,7 @@ export interface StepRun {
 
 /** What the runner needs from main. */
 export interface RunContext {
+  readonly config: UxModelConfig;
   readonly root: string;
   readonly verbose: boolean;
   readonly update: boolean;
@@ -39,7 +41,7 @@ const unCR = (text: string) => text.replace(/\r\n/g, "\n");
 /** Why a step that waits on a view should not run, or null to run it. */
 function staleReason(step: Step, ctx: RunContext): string | null {
   if (!step.skipWhenStale || ctx.update) return null;
-  const fresh = path.join(ctx.root, VIEWS_OUT, path.basename(step.skipWhenStale));
+  const fresh = path.join(ctx.root, viewsOut(ctx.config), path.basename(step.skipWhenStale));
   const file = path.join(ctx.root, step.skipWhenStale);
   if (!fs.existsSync(fresh)) return null;
   const committed = fs.existsSync(file) ? unCR(fs.readFileSync(file, "utf8")) : null;
@@ -70,7 +72,7 @@ async function runStep(step: Step, ctx: RunContext): Promise<StepRun> {
 
   if (step.kind === "build") {
     if (child.code !== 0) return failed(`the build exited with ${child.code}`);
-    const stale = PAINT_BUNDLES.filter((f) => {
+    const stale = ctx.config.build.bundles.filter((f) => {
       const file = path.join(ctx.root, f);
       return !fs.existsSync(file) || fs.statSync(file).mtimeMs < start - 1000;
     });
@@ -140,8 +142,12 @@ export async function runSteps(steps: readonly Step[], ctx: RunContext): Promise
       ctx.say(`${step.name} started`);
       // a schema spec that failed before writing its view leaves its staleness unknown
       const unchecked =
-        step.skipWhenStale && !ctx.update && steps.some((s) => s.args.includes(SCHEMA_SPEC))
-          ? !fs.existsSync(path.join(ctx.root, VIEWS_OUT, path.basename(step.skipWhenStale)))
+        step.skipWhenStale &&
+        !ctx.update &&
+        steps.some((s) => s.args.includes(ctx.config.specs.schema))
+          ? !fs.existsSync(
+              path.join(ctx.root, viewsOut(ctx.config), path.basename(step.skipWhenStale))
+            )
           : false;
       running.set(
         step.name,
