@@ -4,8 +4,8 @@ Five plans, in the order they land. Tasks 1, 2 and 5 are written and pressure-te
 tasks 3 and 4 are named by task 2 and not yet written. Each plan records its own stage
 status; this file records only whether the plan is written and whether it has landed.
 
-Status: tasks 1 and 2 have landed. Task 5 has landed its stages 1 to 5; tasks 3 and 4 are to be written. Tasks 1 and 2 were brought up to date with `fb9c959a` on 2026-12-23, and task 5 was reworked against
-`b18da7de` the same day.
+Status: tasks 1, 2 and 5 have landed; tasks 3 and 4 are to be written. Tasks 1 and 2 were brought up to
+date with `fb9c959a` on 2026-12-23, and task 5 was reworked against `b18da7de` the same day.
 
 <!-- toc -->
 
@@ -98,8 +98,8 @@ Plan: not yet written. Named in `property-categories.md` § Decisions.
 
 ## Task 5 — tool handlers
 
-Plan: [`tool-handlers.md`](tool-handlers.md). Written, pressure-tested, and reworked against
-`b18da7de` on 2026-12-23.
+Plan: [`tool-handlers.md`](tool-handlers.md). Landed on 2026-12-26. Its migration record is
+[`tool-handlers.md`](../migrations/tool-handlers.md).
 
 - `ToolOp` goes headless. A new class, `ToolHandler`, receives a gesture's events. It reaches its
   op only through `inputs` and `apply()`, which runs `reexec`, and `reexec` runs `exec` unless the

@@ -296,7 +296,8 @@ events until it calls `end`. The tool itself hears no events and holds no pointe
   `super.end(cancelled)`. That override may run twice, and it does not run when `start` threw.
 - **`finish(ctx, cancelled)`**, if the op declares it, runs as every gesture ends, before the undo of a
   cancelled one. It must not be the only step that changes the model, since a gesture that never applied
-  leaves no entry. If it throws, it runs again with `cancelled` true.
+  leaves no entry. If it throws, it runs again with `cancelled` true. A redo, a rerun and `{ modal: false }`
+  do not call it, so `exec` does any of its work that they need.
 - **A throw from `start`**, or from an `apply()` that `start` makes, rejects `execTool`. The entry is
   dropped without calling `undo`, so `start` makes every check before its first `apply()`.
 - **A later throw** from `reexec` or `finish` cancels the gesture, which undoes the op. `done` carries the

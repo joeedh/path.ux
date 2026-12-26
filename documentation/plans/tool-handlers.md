@@ -555,7 +555,18 @@ class ToolHandler<
   - Checked against the code with fresh context. That found a fault from stage 1: a re-run that `start`
     asked for and did not wait for lost its error, or lost the re-run queued behind it. Both are fixed, with
     tests.
-- [ ] Stage 6: record closed; acceptance
+- [x] Stage 6: record closed; acceptance (2026-12-26)
+  - The trial is on the branch `tool-handlers` of webgl-app-framework. Its three transform ops, its sculpt
+    stroke and the code they share are converted.
+  - A probe with real pointer and key events gives the same meshes as before the change for every finished
+    drag. A press that never touches the mesh no longer leaves an undo entry, and Escape during an
+    extrude now ends the gesture, where it threw before.
+  - The branch cannot replace the app's `master` yet. Its other drag tools still set `is_modal`, so they have
+    no gesture there and nine of its files do not typecheck.
+  - The trial found gaps in the record, which are filled in. Most are cases the compiler accepts, such as an
+    override of `execTool` that drops the new argument.
+  - `ToolStartOptions` is exported, since such an override needs it.
+  - The closed record was checked against the code with fresh context, and the findings are fixed.
 
 ## Review against the code
 
