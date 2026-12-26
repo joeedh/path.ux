@@ -643,6 +643,64 @@ describe("finish", () => {
   });
 });
 
+describe("an async re-run that start asks for and does not wait for", () => {
+  /** Adds nothing until its gate opens. */
+  class GateOp extends AddOp {
+    gates = [gate(), gate()];
+    runs = 0;
+    override async exec() {
+      await this.gates[this.runs++].promise;
+      await super.exec();
+    }
+  }
+  const slowStart = gate();
+
+  /** Applies as it starts, and then waits for something else. */
+  class SlowHandler extends AddHandler {
+    override async start(ctx: ContextLike, how?: GestureStart) {
+      await super.start(ctx, how);
+      this.move(3);
+      this.move(4);
+      await slowStart.promise;
+      await settled();
+    }
+  }
+
+  test("rejects execTool if it fails while start still waits", async () => {
+    const op = new GateOp();
+    const started = stack.execTool(ctx, op, undefined, { handler: new SlowHandler() });
+    void started.catch(() => {});
+    await settled();
+    op.gates[0].fail(new Error("the re-run failed"));
+    await settled();
+    slowStart.open();
+    await expect(started).rejects.toThrow("the re-run failed");
+    expect(stack.length).toBe(0);
+    expect(stack.activeHandler).toBeUndefined();
+  });
+
+  test("is followed by the one asked for meanwhile, and later ones still run", async () => {
+    const op = new GateOp();
+    op.gates.push(gate());
+    const handler = new SlowHandler();
+    const started = stack.execTool(ctx, op, undefined, { handler });
+    for (const each of op.gates) {
+      each.open();
+    }
+    slowStart.open();
+    await started;
+    expect(op.runs).toBe(2);
+    expect(model.value).toBe(4);
+
+    handler.move(9);
+    await settled();
+    expect(op.runs).toBe(3);
+    expect(model.value).toBe(9);
+    handler.end();
+    await handler.done;
+  });
+});
+
 describe("how a gesture starts", () => {
   test("a start that declines leaves nothing, and execTool resolves", async () => {
     class DecliningHandler extends AddHandler {
