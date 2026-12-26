@@ -4,7 +4,7 @@
   "plan"    : "documentation/plans/property-struct-format.md",
   "status"  : "open",
   "surfaces": ["behaviour", "struct"],
-  "searches": ["uiRange|ui_range"],
+  "searches": ["uiRange|ui_range", "EnumProperty|FlagProperty|\\.enum\\("],
   "shims"   : []
 }
 ```
@@ -31,6 +31,10 @@ No change.
 **A number with no UI range has none after a load.** A binary file used to give it a `uiRange` of about
 ±1e17, and a simple slider drew its track over that instead of over `range`. An open end of `range` or
 `uiRange` is now exactly ±1e17 after a load, where it was -99999998430674940 or 99999998430674940.
+
+**An enum value that is not a whole number loads as it was saved.** `0.5` used to load as `0`, both as the
+value of the property and in `prop.enum.values`. Old files hold the right number, so they load correctly
+too.
 
 ## Mechanical rewrites
 

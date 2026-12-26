@@ -70,12 +70,6 @@ interface Fault {
 /** What a load gets wrong today. Stage 2 of the plan mends these and takes them out. */
 const FAULTS: Fault[] = [
   {
-    what  : "a fraction in an enum loads as 0",
-    path  : /property\.(value|categories\.enum\.values\.HALF)$/,
-    routes: ROUTE_NAMES,
-    cases : /^an enum with a fraction$/,
-  },
-  {
     what  : "the value of an enum with none loads as text",
     path  : /property\.value$/,
     routes: ROUTE_NAMES,

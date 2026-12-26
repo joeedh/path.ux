@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as nstructjs from "../scripts/path-controller/util/nstructjs";
-import { FloatProperty } from "../scripts/path-controller/toolsys/toolprop";
+import { EnumProperty, FloatProperty } from "../scripts/path-controller/toolsys/toolprop";
 
 // What a property holds after a save and a load, where propertyOldFiles.test.ts, which rounds the
 // numbers of a binary load, does not look
@@ -37,6 +37,16 @@ describe("the ranges of a number", () => {
   test("a given UI range is kept", () => {
     for (const trip of trips) {
       expect(trip(new FloatProperty(1, { uiRange: [-5, 5] })).numeric.uiRange).toEqual([-5, 5]);
+    }
+  });
+});
+
+describe("an enum", () => {
+  test("keeps a value that is not a whole number", () => {
+    for (const trip of trips) {
+      const loaded = trip(new EnumProperty(-0.25, { enum: { NONE: 0, BACK: -0.25, FAR: 1e21 } }));
+      expect(loaded.getValue()).toBe(-0.25);
+      expect(loaded.enum.values).toEqual({ NONE: 0, BACK: -0.25, FAR: 1e21 });
     }
   });
 });
