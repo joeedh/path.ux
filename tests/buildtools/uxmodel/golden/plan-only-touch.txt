@@ -1,0 +1,4 @@
+build
+  node buildtools/esbuild.mjs --paint
+specs (after build)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/specs.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/@playwright/test/cli.js test playwright/paint/uxmodel_touch.spec.ts playwright/paint/uxmodel_touch_sessions.spec.ts playwright/paint/uxmodel_two_shells.spec.ts '--project=Mobile Chrome' --reporter=list,json --output=paint/artifacts/uxmodel/run/specs-results

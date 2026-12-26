@@ -1,0 +1,8 @@
+build
+  node buildtools/esbuild.mjs --paint
+specs (after build)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/specs.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/@playwright/test/cli.js test playwright/paint/uxmodel_schema.spec.ts playwright/paint/uxmodel_snapshots.spec.ts playwright/paint/uxmodel_canrun_reads.spec.ts playwright/paint/uxmodel_requires.spec.ts playwright/paint/uxmodel_claims.spec.ts playwright/paint/uxmodel_presence.spec.ts playwright/paint/uxmodel_touch.spec.ts playwright/paint/uxmodel_touch_sessions.spec.ts playwright/paint/uxmodel_two_shells.spec.ts --project=chromium '--project=Mobile Chrome' --reporter=list,json --output=paint/artifacts/uxmodel/run/specs-results
+unit (after build, specs)
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/uxmodel tests/uxadapter --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/unit.json
+notification (after specs); skipped if tests/uxadapter/views/paint.schema.txt is stale
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/paint/notification.test.ts --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/notification.json

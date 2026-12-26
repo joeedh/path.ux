@@ -1,0 +1,12 @@
+build
+  node buildtools/esbuild.mjs --paint
+unit (after build)
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UPDATE_VIEWS=1 node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/uxmodel tests/uxadapter --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/unit.json -u
+record (after unit)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/record.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UPDATE_VIEWS=1 UXMODEL_RECORD_SPECS=1 node node_modules/@playwright/test/cli.js test playwright/paint --project=chromium --reporter=list,json --output=paint/artifacts/uxmodel/run/record-results
+trace-run (after record)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/trace-run.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UPDATE_VIEWS=1 UXMODEL_TRACE_RUN=1 node node_modules/@playwright/test/cli.js test playwright/paint/uxmodel_trace_run.spec.ts --project=chromium --reporter=list,json --output=paint/artifacts/uxmodel/run/trace-run-results
+touch-specs (after trace-run)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/touch-specs.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UPDATE_VIEWS=1 node node_modules/@playwright/test/cli.js test playwright/paint/uxmodel_touch.spec.ts playwright/paint/uxmodel_touch_sessions.spec.ts playwright/paint/uxmodel_two_shells.spec.ts '--project=Mobile Chrome' --reporter=list,json --output=paint/artifacts/uxmodel/run/touch-specs-results
+notification (after record); skipped if tests/uxadapter/views/paint.schema.txt is stale
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UPDATE_VIEWS=1 node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/paint/notification.test.ts --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/notification.json -u

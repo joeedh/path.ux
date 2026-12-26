@@ -1,0 +1,4 @@
+unit
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/uxmodel tests/uxadapter --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/unit.json
+notification (after unit); skipped if tests/uxadapter/views/paint.schema.txt is stale
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/paint/notification.test.ts --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/notification.json

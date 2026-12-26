@@ -1,0 +1,10 @@
+build
+  node buildtools/esbuild.mjs --paint
+unit (after build)
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/uxmodel tests/uxadapter --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/unit.json
+record (after unit)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/record.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UXMODEL_RECORD_SPECS=1 node node_modules/@playwright/test/cli.js test playwright/paint --project=chromium '--project=Mobile Chrome' --reporter=list,json --output=paint/artifacts/uxmodel/run/record-results
+trace-run (after record)
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=paint/artifacts/uxmodel/run/trace-run.json UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views UXMODEL_TRACE_RUN=1 node node_modules/@playwright/test/cli.js test playwright/paint/uxmodel_trace_run.spec.ts playwright/paint/uxmodel_touch_trace_run.spec.ts --project=chromium '--project=Mobile Chrome' --reporter=list,json --output=paint/artifacts/uxmodel/run/trace-run-results
+notification (after record); skipped if tests/uxadapter/views/paint.schema.txt is stale
+  UXMODEL_VIEWS_OUT=C:/dev/checkout/paint/artifacts/uxmodel/views node node_modules/vitest/vitest.mjs run --root C:/dev/checkout tests/paint/notification.test.ts --includeTaskLocation --reporter=default --reporter=json --outputFile.json=paint/artifacts/uxmodel/run/notification.json
