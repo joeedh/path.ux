@@ -1,4 +1,5 @@
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { Part, RunOptions } from "./args.ts";
 import { runDir, traceSettings, viewsOut, type UxModelConfig } from "./config.ts";
@@ -47,6 +48,14 @@ export interface PlanContext {
   readonly port: number;
   /** Whether the command chose the port, so Playwright must start its own server. */
   readonly ownPort: boolean;
+  /** The static model check's Playwright config, relative to the root. */
+  readonly modelConfig?: string;
+}
+
+/** Where path.ux's own static model check lives, relative to an app's root. */
+export function libraryModelConfig(root: string): string {
+  const file = fileURLToPath(new URL("../../playwright/uxmodel/model.config.ts", import.meta.url));
+  return path.relative(root, file).split(path.sep).join("/");
 }
 
 const posix = (p: string) => p.split(path.sep).join("/");
@@ -128,6 +137,34 @@ export function planRun(opts: RunOptions, ctx: PlanContext): Step[] {
     ...extra,
   });
 
+  if (has("model") && cfg.model !== undefined) {
+    steps.push({
+      name    : "model",
+      label   : "model (static)",
+      kind    : "playwright",
+      args: [
+        tools.playwright,
+        "test",
+        "--config",
+        ctx.modelConfig ?? "playwright/uxmodel/model.config.ts",
+        "--project=model",
+        "--reporter=list,json",
+        `--output=${logs}/model-results`,
+      ],
+      env: {
+        PLAYWRIGHT_HTML_OPEN       : "never",
+        PLAYWRIGHT_JSON_OUTPUT_FILE: `${logs}/model.json`,
+        UXMODEL_ROOT               : posix(ctx.root),
+        UXMODEL_NAME               : cfg.name,
+        UXMODEL_MODEL              : cfg.model,
+        ...(cfg.rules === undefined ? {} : { UXMODEL_RULES: cfg.rules }),
+      },
+      log     : `${logs}/model.log`,
+      json    : `${logs}/model.json`,
+      after   : [],
+      projects: ["model"],
+    });
+  }
   const touchSpecs = cfg.projects.touch === undefined ? [] : (cfg.specs.touch ?? []);
   const files = [...(has("desktop") ? cfg.specs.desktop : []), ...(has("touch") ? touchSpecs : [])];
   const projects = [

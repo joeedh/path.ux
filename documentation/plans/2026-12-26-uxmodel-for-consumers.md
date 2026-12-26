@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 6 done; stage 7 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 7 done; stage 8 is next.
 
 ## Goals
 
@@ -164,7 +164,14 @@ Each stage is marked in place when done. No migration record is open; see stage 
    - The fixture has `uxmodel/rules.ts` with one custom rule (`notes.removals-undoable`), and its harness spec checks that the rule is evaluated and proved.
    - Documentation paths in `documentation/uxmodel/` and `documentation/uxrecorder.md` follow the move. How a consumer writes a rule is for stage 8's guide.
    - Results: typecheck (four passes) and `lint:check` clean, 206 unit files in `tests/paint`, `tests/uxmodel` and `tests/buildtools` pass, the fixture passes, and paint's specs pass (7 desktop, 4 touch, notification) with the saved views unchanged. `--traces` was not run; the moved files are checked by the typecheck and their unit tests.
-7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
+7. **From-scratch mode** (done 2026-12-26, with no migration record).
+   - **Authoring.** The `path.ux/uxmodel` entry grew by the names a model is written with: `Model`, `scope`, `kind`, `state`, `fact`, the type builders, the predicate builders and `schemaToJSON`. `tests/uxmodel/entry.test.ts` pins them. The fixture's `uxmodel/model.ts` is a full authored model of the notes app.
+   - **Static step.** The config's optional `model` names the module, and the run gains a part `model`. Its step runs `playwright/uxmodel/model.spec.ts` under a config of its own with no browser, no build and no server, and `--only model` runs nothing else. A config with no `model` makes no step, and paint's dry-run plans are byte-identical.
+   - **Drift, both ways.** `undeclaredIn` lists what the app has and the model lacks, and `unbuiltIn` what the model declares and the app lacks, each by kind (command, term, control, key) with waivers named `undeclared` and `unbuilt`. `undeclaredText` leads with the count by kind. The harness has `undeclaredFor`, `unbuiltFor` and `againstAuthored`, which puts the authored schema where the read one goes, so the snapshot conformance rules judge the app against the design.
+   - **Why `unbuilt` was added.** `conformance.keys` is a trace rule, so the snapshot half does not catch a key the model declares and the app lacks. A planted `ctrl+K` was missed by the snapshot check and caught by `unbuiltFor`.
+   - **Shown to bite.** A model lacking a button fails the `undeclared` assertion, a declared key the app lacks fails `unbuilt`, and a design with commands that have no menu or button fails the static step with `house.every-command-is-visible`.
+   - **Not done:** the scaffold generator, which the plan already left as documentation. The design-first workflow is written up in stage 8's guide. The `undeclared` count for a young app is shown by `undeclaredText` and not yet by the runner's report.
+   - Results: typecheck and `lint:check` clean, 103 runner tests and the new unit tests pass, the fixture passes with the model step and 3 specs, and paint's desktop gate passes (7 tests, notification) with the saved views unchanged.
 8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.
 9. **Close a migration record** (only if one was opened; see stage 4).
 

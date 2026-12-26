@@ -23,14 +23,15 @@ describe("a config with only a desktop gate", () => {
   test("the default run is the build, then the specs", () => {
     const steps = plan(fixture);
     expect(steps.map((s) => [s.name, s.after])).toEqual([
+      ["model", []],
       ["build", []],
       ["specs", ["build"]],
     ]);
-    expect(steps[0].args).toEqual(["build.mjs"]);
-    expect(steps[1].args).toContain("specs/smoke.spec.ts");
-    expect(steps[1].args).toContain("--project=chromium");
-    expect(steps[1].args).not.toContain("--project=Mobile Chrome");
-    expect(steps[1].env.UXMODEL_VIEWS_OUT).toBe("C:/dev/checkout/app/artifacts/uxmodel/views");
+    expect(steps[1].args).toEqual(["build.mjs"]);
+    expect(steps[2].args).toContain("specs/smoke.spec.ts");
+    expect(steps[2].args).toContain("--project=chromium");
+    expect(steps[2].args).not.toContain("--project=Mobile Chrome");
+    expect(steps[2].env.UXMODEL_VIEWS_OUT).toBe("C:/dev/checkout/app/artifacts/uxmodel/views");
   });
 
   test("the parts it lacks make no steps, and are not errors", () => {
@@ -49,8 +50,46 @@ describe("a config with only a desktop gate", () => {
       ...fixture,
       specs: { ...fixture.specs, traceRun: "t.spec.ts", recordDir: "specs", specTraces: "traces" },
     };
-    expect(plan(traced, "--traces").map((s) => s.name)).toEqual(["build", "record", "trace-run"]);
+    expect(plan(traced, "--traces").map((s) => s.name)).toEqual([
+      "model",
+      "build",
+      "record",
+      "trace-run",
+    ]);
     expect(() => plan(traced, "--traces=all")).toThrow(/no touch trace run/);
+  });
+});
+
+describe("the static model step", () => {
+  test("--only model is that step alone, with no build and no server", () => {
+    const steps = plan(fixture, "--only", "model");
+    expect(steps.map((s) => s.name)).toEqual(["model"]);
+    expect(steps[0].after).toEqual([]);
+    expect(steps[0].projects).toEqual(["model"]);
+  });
+
+  test("it names the app, its model and its rules by environment, and the library's config", () => {
+    const [step] = plan(fixture, "--only", "model");
+    expect(step.args).toContain("playwright/uxmodel/model.config.ts");
+    expect(step.env).toMatchObject({
+      UXMODEL_ROOT : "C:/dev/checkout/app",
+      UXMODEL_NAME : "notes",
+      UXMODEL_MODEL: "uxmodel/model.ts",
+      UXMODEL_RULES: "uxmodel/rules.ts",
+    });
+  });
+
+  test("a config with no model makes no step, so paint's plan is unchanged", () => {
+    expect(plan(paint).some((s) => s.name === "model")).toBe(false);
+    expect(plan(paint, "--only", "model")).toEqual([]);
+  });
+
+  test("the context's path replaces the library's default", () => {
+    const [step] = planRun(parseArgs(["--only", "model"]), {
+      ...at(fixture),
+      modelConfig: "../playwright/uxmodel/model.config.ts",
+    });
+    expect(step.args).toContain("../playwright/uxmodel/model.config.ts");
   });
 });
 

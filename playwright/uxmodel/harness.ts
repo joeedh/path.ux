@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 
 import { check } from "../../scripts/uxmodel/check";
+import { schemaToJSON } from "../../scripts/uxmodel/json";
+import type { Model } from "../../scripts/uxmodel/model";
+import { unbuiltIn, undeclaredIn, type Undeclared } from "../../scripts/uxmodel/undeclared";
 import type { Finding } from "../../scripts/uxmodel/check_frame";
 import {
   schemaFromJSON,
@@ -136,4 +139,54 @@ export function checkSnapshots(
     const snapshot = snapshotFromJSON(t.read.snapshot as never, read);
     return { name: t.name, findings: check(model, rules, { snapshot }) };
   });
+}
+
+/**
+ * A model read from the app, with the authored model's schema in its place. Snapshots taken and
+ * checked against it hold the app to the model: what the model declares, the app must show.
+ */
+export function againstAuthored(output: ModelOutput, authored: Model): ModelOutput {
+  return { ...output, schema: schemaToJSON(authored) };
+}
+
+/**
+ * What the app has that the authored model never mentions, less what the rules' waivers excuse.
+ * The other direction of drift is `againstAuthored`.
+ */
+export function undeclaredFor(
+  output: ModelOutput,
+  authored: Model,
+  options: CheckOptions
+): Undeclared[] {
+  const { model } = modelOf(output, options);
+  return undeclaredIn(authored, model, options.rules?.waivers);
+}
+
+/**
+ * What the authored model declares that the app lacks: the part of the design not built yet, or
+ * dropped. A design-first app starts with all of it; a built one should have none.
+ */
+export function unbuiltFor(
+  output: ModelOutput,
+  authored: Model,
+  options: CheckOptions
+): Undeclared[] {
+  const { model } = modelOf(output, options);
+  return unbuiltIn(authored, model, options.rules?.waivers);
+}
+
+/** The checker's static findings on an authored model, with no app and no snapshot. */
+export function checkModel(model: Model, options: CheckOptions) {
+  const findings = check(model, ruleSetOf(model, options.name, options.rules));
+  const violated = findings.filter((f) => f.status === "violated");
+  const counts = new Map<string, number>();
+  for (const f of findings) {
+    counts.set(f.status, (counts.get(f.status) ?? 0) + 1);
+  }
+  return {
+    findings,
+    violated: violated.map((f) => `${f.rule} ${f.subject}: ${f.message}`),
+    problems: [...model.problems, ...model.withdrawn],
+    summary : [...counts].map(([status, n]) => `${n} ${status}`).join(", "),
+  };
 }

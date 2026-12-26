@@ -1,3 +1,5 @@
+model
+  PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=artifacts/uxmodel/run/model.json UXMODEL_ROOT=C:/dev/checkout/uxconsumer UXMODEL_NAME=notes UXMODEL_MODEL=uxmodel/model.ts UXMODEL_RULES=uxmodel/rules.ts node node_modules/@playwright/test/cli.js test --config playwright/uxmodel/model.config.ts --project=model --reporter=list,json --output=artifacts/uxmodel/run/model-results
 build
   node build.mjs
 specs (after build)

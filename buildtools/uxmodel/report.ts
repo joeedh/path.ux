@@ -75,7 +75,10 @@ function rows(run: StepRun): Row[] {
       const counts = pw.projects.get(project);
       const failed = pw.failures.filter((f) => f.project === project).length;
       const total = counts ? counts.passed + counts.failed + counts.flaky : 0;
-      const label = `${project === "chromium" ? "desktop" : "touch"} ${PROJECT_LABEL[step.name] ?? step.name} (${project})`;
+      const label =
+        step.name === "model"
+          ? step.label
+          : `${project === "chromium" ? "desktop" : "touch"} ${PROJECT_LABEL[step.name] ?? step.name} (${project})`;
       const status =
         failed > 0 || (run.status === "fail" && pw.failures.length === 0) ? "fail" : "pass";
       const flaky = counts?.flaky ? `, ${counts.flaky} flaky` : "";

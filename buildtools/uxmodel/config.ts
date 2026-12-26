@@ -66,6 +66,12 @@ export interface UxModelConfig {
    * `path.ux/uxmodel`). The app's specs import it and hand it to the harness.
    */
   readonly rules?: string;
+  /**
+   * The module, relative to the root, that default-exports the authored model: a `Model`, or a
+   * function that returns one. With it, the run starts with a static check of that model alone,
+   * which needs no build and no browser, and `--only model` runs nothing else.
+   */
+  readonly model?: string;
   readonly build: BuildConfig;
   readonly specs: SpecsConfig;
   readonly projects: ProjectsConfig;

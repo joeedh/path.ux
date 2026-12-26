@@ -13,7 +13,7 @@ import {
   restore,
 } from "./git.ts";
 import { killCommand, Lock, LockHeld } from "./lock.ts";
-import { currentShell, planRun, planText, type Step } from "./plan.ts";
+import { currentShell, libraryModelConfig, planRun, planText, type Step } from "./plan.ts";
 import {
   chromiumRefuses,
   findFreePort,
@@ -42,7 +42,7 @@ class CannotRun extends Error {}
 const say = (line: string) => console.log(`uxmodel: ${line}`);
 
 const needsServer = (opts: RunOptions) =>
-  opts.parts.some((p) => p !== "unit") || opts.traces !== "none";
+  opts.parts.some((p) => p === "desktop" || p === "touch") || opts.traces !== "none";
 
 /** The tools a plan starts, by the kind of its steps. */
 function toolsUsed(steps: readonly Step[]): ToolName[] {
@@ -118,7 +118,14 @@ async function run(
     }
   }
   if (!blocked) {
-    const steps = planRun(opts, { config, tools, root, port: port ?? 0, ownPort });
+    const steps = planRun(opts, {
+      config,
+      tools,
+      root,
+      port: port ?? 0,
+      ownPort,
+      modelConfig: libraryModelConfig(root),
+    });
     fs.rmSync(path.join(root, VIEWS_OUT), { recursive: true, force: true });
     fs.mkdirSync(path.join(root, VIEWS_OUT), { recursive: true });
     try {
@@ -202,7 +209,13 @@ export async function runCli(argv: readonly string[], env: CliEnv): Promise<numb
   // the plan with no port, to see what the config offers before anything starts
   let probe: Step[];
   try {
-    probe = planRun(opts, { config, root, port: 0, ownPort: true });
+    probe = planRun(opts, {
+      config,
+      root,
+      port       : 0,
+      ownPort    : true,
+      modelConfig: libraryModelConfig(root),
+    });
   } catch (e) {
     if (!(e instanceof NoTraceRun)) throw e;
     console.error(`uxmodel: ${e.message}\n\n${usage(config.name)}`);
@@ -229,7 +242,17 @@ export async function runCli(argv: readonly string[], env: CliEnv): Promise<numb
   if (opts.dryRun) {
     const port = opts.port ?? (needsServer(opts) ? await findFreePort() : null) ?? 0;
     console.log(
-      planText(planRun(opts, { config, tools, root, port, ownPort: true }), currentShell())
+      planText(
+        planRun(opts, {
+          config,
+          tools,
+          root,
+          port,
+          ownPort    : true,
+          modelConfig: libraryModelConfig(root),
+        }),
+        currentShell()
+      )
     );
     return 0;
   }

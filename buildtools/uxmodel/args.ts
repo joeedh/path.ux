@@ -1,9 +1,9 @@
 // The command line of pnpm run uxmodel, read into a typed RunOptions
 
 /** A part of the default run that `--only` can pick. */
-export type Part = "desktop" | "touch" | "unit";
+export type Part = "model" | "desktop" | "touch" | "unit";
 
-export const PARTS: readonly Part[] = ["desktop", "touch", "unit"];
+export const PARTS: readonly Part[] = ["model", "desktop", "touch", "unit"];
 
 /** Which trace pairs `--traces` runs, or none. */
 export type Traces = "none" | "desktop" | "all";
@@ -33,7 +33,7 @@ Options:
   --update             rewrite the saved views (UPDATE_VIEWS=1, vitest -u)
   --traces[=all]       record every ${name} spec and run the rules over the traces, desktop only
                        or with the Mobile Chrome pair too (about 20 minutes)
-  --only <parts>       run only these parts, a comma list of desktop, touch, unit
+  --only <parts>       run only these parts, a comma list of model, desktop, touch, unit
   --port <n>           serve on this port; a busy one must be this checkout's own server
   --serial             run Playwright and vitest one after the other
   --config <file>      the app's config, default ./uxmodel.config.ts

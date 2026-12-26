@@ -12,7 +12,13 @@ export {
 } from "./check_frame";
 export { modelTerms } from "./check_terms";
 export { rulesText, schemaText } from "./emit";
-export { schemaFromJSON, snapshotFromJSON, type SchemaCode, type SchemaJSON } from "./json";
+export {
+  schemaFromJSON,
+  schemaToJSON,
+  snapshotFromJSON,
+  type SchemaCode,
+  type SchemaJSON,
+} from "./json";
 export { traceFromJSON, type TraceJSON, type TraceStateJSON } from "./json_trace";
 export {
   DeclaredWrites,
@@ -28,14 +34,59 @@ export { houseRules } from "./mockapps/house_rules";
 export { defineUxRules, ruleSetOf, type UxRules } from "./rule_set";
 export {
   implId,
+  Model,
   nodeId,
+  scope,
   type CustomResult,
-  type Model,
   type Rule,
   type Snapshot,
   type Waiver,
 } from "./model";
-export { and, eq, evalPred, nonEmpty, predText, termsOf, type Pred, type Term } from "./predicate";
+export {
+  always,
+  and,
+  atLeast,
+  contains,
+  eq,
+  evalPred,
+  fact,
+  is,
+  isEmpty,
+  memberOf,
+  never,
+  nonEmpty,
+  not,
+  oneOf,
+  or,
+  predText,
+  state,
+  termsOf,
+  within,
+  type Pred,
+  type Term,
+} from "./predicate";
+export {
+  bool,
+  enumOf,
+  kind,
+  num,
+  optional,
+  orderedSet,
+  ref,
+  setOf,
+  str,
+  variant,
+  type StateType,
+} from "./types";
 export type { TraceEvent, TraceState } from "./trace";
+export {
+  unbuiltIn,
+  undeclaredIn,
+  undeclaredText,
+  UNBUILT_RULE,
+  UNDECLARED_RULE,
+  type Undeclared,
+  type UndeclaredKind,
+} from "./undeclared";
 export { changedPaths, changedScopes } from "./trace_values";
 export { toTouch, transformText, type TouchOptions, type TransformEntry } from "./transform";

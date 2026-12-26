@@ -37,7 +37,7 @@ describe("parseArgs", () => {
     [["--bogus"], /unknown argument/],
     [["--only"], /needs a value/],
     [["--only", "--update"], /needs a value/],
-    [["--only", "phone"], /--only takes desktop, touch, unit/],
+    [["--only", "phone"], /--only takes model, desktop, touch, unit/],
     [["--port", "x"], /--port takes a port number/],
     [["--port", "0"], /--port takes a port number/],
     [["--port", "70000"], /--port takes a port number/],

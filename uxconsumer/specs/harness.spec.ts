@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  againstAuthored,
   checkClaims,
   checkSnapshots,
   openReader,
   readModel,
   takeSnapshots,
+  unbuiltFor,
+  undeclaredFor,
 } from "path.ux/uxmodel/harness";
+import makeModel from "../uxmodel/model.ts";
 import rules from "../uxmodel/rules.ts";
 import { uxmodelHost } from "path.ux/uxmodel/playwright";
 
@@ -45,5 +49,27 @@ test("the notes app reads, claims nothing that fails, and conforms in each state
     // the app breaks no assumption the model made about its keys, controls, presence or commands
     const broken = run.findings.filter((f) => f.rule.startsWith("conformance."));
     expect(broken.map((f) => `${f.rule} ${f.subject}`)).toEqual([]);
+  }
+});
+
+test("the app shows what the authored model declares, and the model mentions what the app has", async ({
+  page,
+}) => {
+  await openReader(page, reader);
+  const output = await readModel(page, reader);
+  const options = { name: "notes", protocols: [], rules };
+  const authored = makeModel();
+
+  // the app has nothing the model leaves out, and the model has nothing the app lacks
+  expect(undeclaredFor(output, authored, options)).toEqual([]);
+  expect(unbuiltFor(output, authored, options)).toEqual([]);
+
+  // and the app shows each command, control and key the model declares, in each state
+  const against = againstAuthored(output, authored);
+  await openReader(page, reader);
+  const taken = await takeSnapshots(page, against);
+  for (const run of checkSnapshots(against, taken, options)) {
+    const broken = run.findings.filter((f) => f.rule.startsWith("conformance."));
+    expect(broken.map((f) => `${f.rule} ${f.subject} ${f.message}`)).toEqual([]);
   }
 });
