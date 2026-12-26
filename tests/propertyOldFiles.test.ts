@@ -59,24 +59,6 @@ const CASES: Case[] = [
   })),
 ];
 
-interface Fault {
-  what: string;
-  /** The paths it makes wrong, on which routes and in which cases. */
-  path: RegExp;
-  routes: readonly Route[];
-  cases: RegExp;
-}
-
-/** What a load gets wrong today. Stage 2 of the plan mends these and takes them out. */
-const FAULTS: Fault[] = [
-  {
-    what  : "an ArrayBuffer loads as a Uint8Array",
-    path  : /property\.value\.(ArrayBuffer|Uint8Array)$/,
-    routes: ROUTE_NAMES,
-    cases : /^ArrayBufferProperty/,
-  },
-];
-
 /** The JSON of these does not validate today. Stage 3 of the plan mends it. */
 const REFUSED = /^Mat4Property/;
 
@@ -102,21 +84,8 @@ test("the fixtures hold every case", () => {
 
 describe.each(ROUTE_NAMES)("a version 2 file, by %s", (route) => {
   test.each(CASES)("$name", async (one) => {
-    const known = FAULTS.filter(
-      ({ routes, cases }) => routes.includes(route) && cases.test(one.name)
-    );
-    const wrong = await wrongPaths(one, route);
-    expect(wrong.filter((path) => !known.some((fault) => fault.path.test(path)))).toEqual([]);
+    expect(await wrongPaths(one, route)).toEqual([]);
   });
-});
-
-test.each(FAULTS)("a known fault is still there: $what", async ({ path, routes, cases }) => {
-  for (const route of routes) {
-    const found = await Promise.all(
-      CASES.filter(({ name }) => cases.test(name)).map((one) => wrongPaths(one, route))
-    );
-    expect(found.flat().some((wrong) => path.test(wrong))).toBe(true);
-  }
 });
 
 test.each(CASES)("the JSON of $name validates once migrated", ({ name, saved, cls }) => {

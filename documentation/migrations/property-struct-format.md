@@ -7,7 +7,8 @@
   "searches": [
     "uiRange|ui_range",
     "EnumProperty|FlagProperty|\\.enum\\(",
-    "QuatProperty|\\.quat\\("
+    "QuatProperty|\\.quat\\(",
+    "ArrayBufferProperty"
   ],
   "shims"   : []
 }
@@ -47,6 +48,9 @@ whose key or value is that text still loads it.
 **A `QuatProperty` loads with a `Quat` as its value.** It used to have a `Vector4`, on which `toMatrix()` and
 the other methods of `Quat` are missing.
 
+**An `ArrayBufferProperty` loads with an `ArrayBuffer` as its value**, as its type says. It used to have a
+`Uint8Array`.
+
 ## Mechanical rewrites
 
 None.
@@ -56,6 +60,7 @@ None.
 - Code that recognised a loaded `uiRange` of about ±1e17 as none tests for `undefined`.
 - Code that tests a loaded enum value for `"undefined"` tests for `undefined` instead.
 - Code that made a `Quat` from the value of a loaded `QuatProperty` can use the value itself.
+- Code that indexed the value of a loaded `ArrayBufferProperty` makes a `Uint8Array` from it first.
 
 ## Save files
 

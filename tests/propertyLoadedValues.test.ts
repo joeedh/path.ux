@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import * as nstructjs from "../scripts/path-controller/util/nstructjs";
 import {
+  ArrayBufferProperty,
   EnumProperty,
   FlagProperty,
   FloatProperty,
@@ -81,5 +82,13 @@ test("a quaternion has the methods of one after a load", () => {
     expect(loaded).toBeInstanceOf(Quat);
     expect([...loaded]).toEqual([...quat]);
     expect(loaded.toMatrix().getAsArray()).toEqual(quat.toMatrix().getAsArray());
+  }
+});
+
+test("an array buffer is one after a load, and holds nothing but its own bytes", () => {
+  for (const trip of trips) {
+    const loaded = trip(new ArrayBufferProperty(new Uint8Array([1, 2, 250]).buffer)).getValue();
+    expect(loaded).toBeInstanceOf(ArrayBuffer);
+    expect([...new Uint8Array(loaded)]).toEqual([1, 2, 250]);
   }
 });

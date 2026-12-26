@@ -4,7 +4,7 @@ Task 3 of [the property and tool system tasks](property-system-tasks.md). A save
 flat layout from before the categories. This plan replaces it with one that saves the categories, and
 raises `TOOLPROP_SCHEMA_VERSION` from 2 to 3. Files saved in the old layout keep loading.
 
-Status: written and pressure-tested on 2026-12-26. Stage 1 is done.
+Status: written and pressure-tested on 2026-12-26. Stages 1 and 2 are done.
 
 <!-- toc -->
 
@@ -39,7 +39,7 @@ Status: written and pressure-tested on 2026-12-26. Stage 1 is done.
 ## Status
 
 - [x] Stage 1: fixtures from the old layout (2026-12-26)
-- [ ] Stage 2: loading faults that exist today
+- [x] Stage 2: loading faults that exist today (2026-12-26)
 - [ ] Stage 3: the new layout
 - [ ] Stage 4: documentation
 - [ ] Stage 5: consumers, and closing the record
@@ -324,6 +324,9 @@ first commit opens the migration record, because loaded values change.
 - **An enum or a flag property with no value loads with the text `"undefined"` as its value.**
 - **A `QuatProperty` loads with a `Vector4` as its value**, without the methods of `Quat`.
 - **An `ArrayBufferProperty` loads with a `Uint8Array`** where its type says `ArrayBuffer`.
+
+Done. `propertyOldFiles.test.ts` expects none of these any more, and `propertyLoadedValues.test.ts` checks the
+exact values after a new save and load. The record `property-struct-format.md` is open.
 
 ### Stage 3: the new layout
 

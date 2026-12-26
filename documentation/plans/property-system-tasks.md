@@ -66,7 +66,7 @@ Plan: [`property-categories.md`](property-categories.md). Landed 2026-12-24.
 ## Task 3 — the property STRUCT format
 
 Plan: [`property-struct-format.md`](property-struct-format.md). Written and pressure-tested on 2026-12-26.
-Stage 1 is done.
+Stages 1 and 2 are done.
 
 - Replaces the flat version-2 layout with one that serializes the categories, and bumps
   `TOOLPROP_SCHEMA_VERSION`.
