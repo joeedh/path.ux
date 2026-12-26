@@ -25,63 +25,57 @@
 
 # Tool System
 
-Tools are what the user uses to change state in the model. They handle undo, can take control of events if needed and
-in general are foundational to path.ux and it's associated projects.
+Tools are what the user uses to change state in the model. They handle undo, and in general are
+foundational to path.ux and its associated projects. A tool that runs as a gesture, such as a drag, also
+names a `ToolHandler` class, which takes the events (see [Modal tools](#modal-tools)).
 
-Tools all inherit from [ToolOp](@ToolOp), which roughly looks like this (see Context section for an
-explanation for what the "ctx" parameters are):
+Tools all inherit from [ToolOp](@ToolOp), which roughly looks like this (see the Context section for what
+the `ctx` parameters are):
 
-```
-class SomeTool extends ToolOp {
-  static tooldef() {return {
-    uiname   : "Tool",
-    toolpath     : "module.tool"
-    inputs   : {
-      //a parent class's inputs are added to these
-      radius : new FloatProperty(25, {range : [1, 500]})
-    },
-    outputs  : {}
-  }}
+```ts
+class SomeTool extends ToolOp<{ radius: FloatProperty }> {
+  static tooldef() {
+    return {
+      uiname  : "Tool",
+      toolpath: "module.tool",
+      // a parent class's inputs are added to these
+      inputs  : { radius: new FloatProperty(25, { range: [1, 500] }) },
+      outputs : {},
+      // optional, the class that takes the events of a gesture
+      modal   : SomeHandler,
+    };
+  }
 
-  static invoke(ctx, args) {
-    /*create a new tool instance.
-      args is simple key:val mapping
-      where val is either a string, a number
-      or a boolean.*/
-
-    //super.invoke will create tool and parse args
+  static invoke(ctx: ContextLike, args: Record<string, unknown>) {
+    // args maps names to strings, numbers or booleans; super.invoke makes the tool from them
     return super.invoke(ctx, args);
   }
 
-  //add a 2d line
-  makeDrawLine(v1, v2, css_color);
+  calcUndoMem(ctx: ContextLike) {
+    return 0; // the size in bytes of the stored undo data
+  }
 
-  //reset temporary drawing geometry
-  resetTempGeom();
+  undoPre(ctx: ContextLike) {
+    // save what the tool is about to change
+  }
 
-  calcUndoMem(ctx) {
-    return size in bytes of stored undo data
+  undo(ctx: ContextLike) {
+    // restore what undoPre saved
   }
-  undoPre(ctx) {
-    //create undo data
-  }
-  undo(ctx) {
-    //execute undo with data made in previous call to this.undoPre
-  }
-  exec(ctx) {
-    //execute tool
-  }
-  modalStart(ctx) {
-    super.modalStart(ctx);
 
-    //start interactice mode
+  exec(ctx: ContextLike) {
+    // change the model, from this.inputs
   }
-  modalEnd(was_cancelled) {
-    super.modalEnd(was_cancelled);
-    //end interactive mode
+}
+
+class SomeHandler extends ToolHandler<SomeTool> {
+  on_pointermove(e: PointerEvent) {
+    this.inputs.radius.setValue(e.clientX);
+    this.apply(); // runs the tool again with the inputs as they are now
   }
-  on_[mousedown/mousemove/mouseup/keydown](ctx) {
-    //interactive mode event handler
+
+  on_pointerup() {
+    this.end();
   }
 }
 
@@ -135,10 +129,11 @@ The policy is that **macro inputs are macro-scoped**, seeded from the individual
   `inputs` as the member's own property object, so the macro's inputs _are_ its members'.
 - A member reads its **own** toolpath's saved value when it is constructed, which seeds the
   macro.
-- `exec` and `modalStart` then call `loadDefaults(false)`, which overrides anything the
+- The macro's `exec` (or the start of its gesture) then calls `loadDefaults(false)`, which overrides anything the
   author has not set with the **macro-scoped** value. A macro cannot do this in its
   constructor, since its members are added afterwards.
-- The save goes to the macro key: `saveDefaultInputs` writes every aliased property there,
+- The save goes to the macro key: `saveDefaultInputs` writes the aliased properties there (except those
+  with `access.saveLastValue` off and those of members that did not run),
   leaving the members' own toolpaths untouched.
 
 `access.private` and `connect()` are the two opt-outs. `access.private` keeps a property out of
@@ -275,35 +270,102 @@ writes it in a base class of its own tools.
 
 ## Modal tools
 
-A tool with `is_modal: true` in its `tooldef()` is pushed onto the stack when it starts and then
-receives pointer and key events until it calls `modalEnd`.
+A tool that names a `ToolHandler` class as `modal` in its `tooldef()` runs as a gesture. `execTool` pushes
+the tool onto the stack, runs its `undoPre`, and makes a handler, which receives the pointer and key
+events until it calls `end`. The tool itself hears no events and holds no pointers into the app.
 
-- **A finished gesture** calls `modalEnd(false)`, and the op stays on the stack as one entry.
-- **A cancelled gesture** calls `modalEnd(true)`. The toolstack then undoes the op, removes it
-  and puts back the redo entries it dropped when the op started. The undo is queued, so a test
-  awaits `toolstack.idle()` before it looks.
-- **A cancel when the op is no longer at the head of the stack** does nothing but log a warning:
-  the op's preview stays applied and the op stays on the stack. Undoing it out of order could
-  undo it under the ops pushed after it, which may depend on it, so there is no safe general
-  fix. Keep a modal op from pushing anything until it ends, or commit through a separate op
-  after `modalEnd`, as the gestures in the node editor do.
+- **Starting.** `execTool(ctx, op, event)` starts the gesture, and the promise it returns resolves once
+  the gesture has started. With the press as `event`, the handler follows that pointer alone. Without
+  one, as from a hotkey, it hears every pointer. A fourth argument changes how it starts:
+  - `{ handler }` runs the gesture with a handler you made, for one that needs constructor arguments. Do
+    not pass it for a `ToolMacro`: it would take the place of the handler that runs the members, whose own
+    handlers are always made with no arguments.
+  - `{ pointers }` starts it with pointers that are already down.
+  - `{ modal: false }` runs the tool once from its inputs, with no gesture.
+- **Changing the model.** The handler writes `this.inputs` and calls `apply()`, which runs the op's
+  `reexec(ctx)`. That is `exec(ctx)` unless the op overrides it.
+  - `apply()` runs at once if the toolstack is free. Otherwise it runs once when the toolstack is free
+    again, with the inputs as they are then.
+  - After the gesture, the model must be as one `exec` over the final inputs would leave it. An op whose
+    `exec` adds to what it did before overrides `reexec` to keep to that.
+- **A finished gesture** calls `end()`, and the op stays on the stack as one entry. A gesture that never
+  called `apply()` leaves no entry.
+- **A cancelled gesture** calls `end(true)`. The toolstack then undoes the op, removes it and puts back
+  the redo entries it dropped when the op started.
+- **Cleaning up.** The handler drops its pointers into the app in an override of `end`, which calls
+  `super.end(cancelled)`. That override may run twice, and it does not run when `start` threw.
+- **`finish(ctx, cancelled)`**, if the op declares it, runs as every gesture ends, before the undo of a
+  cancelled one. It must not be the only step that changes the model, since a gesture that never applied
+  leaves no entry. If it throws, it runs again with `cancelled` true.
+- **A throw from `start`**, or from an `apply()` that `start` makes, rejects `execTool`. The entry is
+  dropped without calling `undo`, so `start` makes every check before its first `apply()`.
+- **A later throw** from `reexec` or `finish` cancels the gesture, which undoes the op. `done` carries the
+  error.
+- **Asking whether a gesture is running.** `toolstack.gestureOf(op)` is the handler of the op's gesture,
+  and `toolstack.activeHandler` that of the innermost one. Both stay set until the last ending step, the
+  undo of a cancelled gesture included. `handler.ended` is true as soon as the input has been given back.
+- **Waiting for the end.** `handler.done` resolves to `{ cancelled, error? }` after the last ending step,
+  and never rejects. A test awaits it before it looks at the model. It does not wait for a separate tool
+  that the gesture ran on release, so a test of such a gesture awaits `toolstack.idle()` as well.
+- **A gesture whose op goes on the undo stack may not run another tool.** If the op is no longer at the
+  head of the stack, `apply()` only logs a warning. A cancel then ends the gesture and logs a warning, and
+  the op stays applied, because undoing it out of order would undo it under the ops pushed after it, which
+  may depend on it.
+- **A gesture that only previews** gives its op `UndoFlags.NO_UNDO` and runs a separate tool on release,
+  which is the one undo entry. Its handler puts the preview back itself when it is cancelled. The
+  gestures of the node editor work this way.
+
+The events a handler hears:
+
+- **Pointers.** `on_pointermove`, `on_pointerup` and `on_pointercancel`. The `on_mouse*` methods for moves
+  and buttons are not called for a gesture that started from a press.
+- **A cancelled pointer** calls `on_pointercancel` if there is one. Otherwise it calls `on_cancel`, which
+  cancels the gesture.
+- **Keys.** `on_keydown` ends the gesture for Enter and Space and cancels it for Escape. An override that
+  wants to keep this calls `super.on_keydown(e)`.
+- **Frames.** `on_tick`, if the app calls `ToolHandler.onTick()` once a frame.
+
+A handler that has something to set up overrides `start(ctx, how)`. It makes its checks, calls
+`super.start(ctx, how)`, and only then calls `apply()`. Calling `this.end(true)` in place of `super.start`
+declines to start without an error.
+
+What an op with a gesture has to allow for:
+
+- `undoPre` runs once, before `start`. An input that decides what it saves is set before `execTool`.
+- `start`, `reexec` and `finish` run under the toolstack's lock, so none may await a call on the toolstack.
+- `execPre` and `execPost` do not run during a gesture, but a redo runs them.
+- `reexec` gets the context that `execTool` was given, and `undoPre` and a redo get the locked copy of it.
+  An `exec` that reads the state of a view can therefore work during the drag and fail on redo.
+- The gesture starts after `canRun` and the wait for the lock, so a quick tap may lift before it starts, and
+  the handler never hears that release. `liftedEarly` in `scripts/widgets/numslider/ops.ts` deals with this.
+
+A gesture that is no tool uses a handler with no op, and starts it with `handler.start(ctx, { event })`.
+The screen's area tools do this. Such a handler has no `inputs`, and `apply()` throws.
+
+Lines and labels drawn over the screen during a gesture come from the `TempGeometry` mixin, as in
+`class MeasureHandler extends TempGeometry(ToolHandler<MeasureOp>) {}`. It adds `makeTempLine`,
+`makeTempText` and `resetTempGeom`, and removes what was drawn when the gesture ends.
+
+An app's toolstack can override `onGestureStart(op, handler)` and `onGestureEnd(op, handler, cancelled)`
+to hear every gesture that runs an op. A handler with no op never reaches the toolstack, so
+`activeHandler` does not answer with it either.
 
 ### A second pointer
 
-A modal op started with a pointer event holds that pointer alone: only its own pointer's events
+A handler started with a pointer event holds that pointer alone: only its own pointer's events
 reach `on_pointermove`, `on_pointerup` and `on_pointercancel`. Any other pointer is offered to
-the op before the page hears it:
+the handler before the page hears it:
 
 - `on_extrapointerdown(e)` hears another pointer's press first. A window listener in the
   capture phase delivers it, so a widget that stops the event does not hide it. Returning true
-  claims the pointer: it is captured to the op, and the press goes no further. Returning false
+  claims the pointer: it is captured to the gesture, and the press goes no further. Returning false
   (or leaving the method out) lets the press through to the page as before.
 - A claimed pointer's moves go to `on_extrapointermove`, and its release or cancel to
   `on_extrapointerup`, with the event's own type.
 
 `ToolStack.handOver(ctx, from, next, handler, pointers)` swaps one gesture for another without
-letting go of the pointers. `from` ends as cancelled, so its undo runs, and `next` starts in
-`handler` once that undo is done, with `pointers[0]` as its own and the rest as already claimed.
+letting go of the pointers. The handler `from` ends as cancelled, so its op's undo runs, and the op `next`
+starts with `handler` once that undo is done, with `pointers[0]` as its own and the rest as already claimed.
 If a finger lifts in the gap, nothing starts and both pointers are released. It answers whether
 `handler` is running.
 
@@ -326,7 +388,8 @@ A `ToolMacro` with a member that has a handler runs that member's gesture, and t
 undo entry. The steps before the gesture run at once, and the steps after it run when it ends.
 
 - `toolstack.gestureOf(macro)` answers with the macro's handler until the last member has ended.
-  Its `done` says how the macro ended. `gestureOf(member)` and `activeHandler` answer with the handler
+  Its `done` has `cancelled` true when the macro itself was cancelled, or when a member threw and no
+  member was kept. A cancelled member leaves it false. `gestureOf(member)` and `activeHandler` answer with the handler
   of the member whose gesture is running.
 - A member's handler starts with no pointer of its own and hears every pointer, because the press may
   have lifted while an earlier member ran.
@@ -341,7 +404,6 @@ undo entry. The steps before the gesture run at once, and the steps after it run
   panel leaves out the inputs of the others.
 - `gestureOf(macro).end(true)` cancels the whole macro: it undoes every member that ran and drops the
   entry. A macro with `NO_UNDO` is not undone, as no op with that flag is.
-- An op with `is_modal` cannot be a member. `add` throws for one.
 
 ## tooldef()
 
@@ -459,20 +521,20 @@ two share an `id`. An event carries the following fields.
   `button` (with the button's path), `widget` (a bound widget's write, with its datapath) or
   `code`. A route lasts only for the synchronous call that starts the tool, so a tool that
   another tool's `exec` starts later is `code`.
-- `modal` is true for a modal tool, and `parent` is the id of the macro a tool runs inside. A
+- `modal` is true for a tool that starts a gesture, and `parent` is the id of the macro a tool runs inside. A
   tool inside a macro carries the macro's route.
 - `ended` says how the tool ended, and `reason` holds the refusal's reason or the thrown error's
   message:
-  - `ran` — it finished. A modal tool ends at its `modalEnd`, not when `execTool` resolves.
+  - `ran` — it finished. A tool with a gesture ends when the gesture does, not when `execTool` resolves.
   - `refused` — `canRun` or `historyPreflight` refused it.
-  - `threw` — a phase threw, or a modal tool's `modalStart` threw or rejected. The toolstack
-    still swallows that rejection, as it does with tracking off.
-  - `cancelled` — a modal tool ended with `modalEnd(true)`, or a gesture was cancelled. A macro whose
+  - `threw` — a phase threw, or a handler's `start` threw or rejected.
+  - `cancelled` — the tool's gesture was cancelled. A macro whose
     member was cancelled ends as `ran`, and the member as `cancelled`.
 
 Not seen by the events:
 
 - `toolCancel`, `rewind` and `replay`.
+- The gesture of a handler with no op, such as a drag of the screen's area borders.
 - Which earlier tool queued a tool. `app.undo` queues `toolstack.undo()` without awaiting it,
   so the undo arrives as its own `undo` call with the route `code`.
 
@@ -483,15 +545,14 @@ Not seen by the events:
   Each also carries the `id` and `order` of the event that started it, and `since`, its
   `Date.now()` at the start. A recorder that gives up waiting can report which tool it waited
   on and since when.
-- Each open tool also says whether it `awaitsInput`. A modal tool awaits input from the moment
-  the library's `modalStart` takes the event capture until its `modalEnd`. A macro awaits input
-  while one of its open modal children does. A modal tool whose own `modalStart` never takes the
-  capture does not.
+- Each open tool also says whether it `awaitsInput`. A tool with a gesture awaits input from
+  the moment `ToolHandler.start` takes the event capture until its handler gives it back. A macro awaits
+  input while one of its open members does. A handler whose own `start` never takes the capture does not.
 - `pendingCanRun()` counts the `canRun` answers still pending from every caller of
   `toolopRefusal`, which includes a menu greying its rows. A `canRun` called directly is not
   counted.
 - `settleState().locks` counts the toolstack operations holding or waiting for a lock, which
-  includes the undo that a cancelled modal tool queues.
+  includes the ending steps of a gesture whose op goes on the undo stack.
 - `pendingPathWork()` reports the path watcher's queued work, by datapath: whether the
   coalesced flush is scheduled, the watchers waiting for it (`dirty`), and the watchers whose
   `{ trailing: ms }` debounce is running (`debounced`).
@@ -504,8 +565,8 @@ Not seen by the events:
   `settleState()` returns the same answer with what is pending. Both throw while tracking is
   off, since they would otherwise report a running tool as settled.
 - `settleState().idle` is true when nothing is running: every open tool awaits input, nothing
-  else is pending, and no modal event handler is still running. `settleState().handlers` counts
-  the handlers that returned a promise which has not settled. A synchronous handler has always
+  else is pending, and no event method of a handler is still running. `settleState().handlers` counts
+  the event methods that returned a promise which has not settled. A synchronous one has always
   finished by the time anything reads the state. `idle` is what a recorder reads to decide that
   the state inside a gesture is a real state of the app; `settled` stays false until the gesture
   ends.
@@ -518,8 +579,8 @@ Not seen by the events:
   [container.md](container.md) § Tool buttons follow `canRun`.
 
 Two cases are why the lock alone does not say a tool has finished. A `canRun` that answers with
-a promise is awaited before the lock is taken, and a modal tool gives the lock back as soon as
-it starts. Both leave the tool open in `openTools()`.
+a promise is awaited before the lock is taken, and a tool with a gesture gives the lock back as soon as
+the gesture has started. Both leave the tool open in `openTools()`.
 
 ### What a canRun reads
 

@@ -113,7 +113,7 @@ We suggest you subclass Context and implement saveProperty and loadProperty meth
 We encourage you to put Context properties related to the view inside
 a separate ContextOverlay. That way you can keep ToolOps from accessing
 the view by feeding them a special context that lacks that overlay
-(but note that tools in modal mode should always get a full context).
+(but note that the `ToolHandler` of a gesture should always get a full context).
 
 ```
 class ToolOverlay extends ContextOverlay {

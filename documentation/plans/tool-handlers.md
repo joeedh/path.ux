@@ -548,7 +548,13 @@ class ToolHandler<
   - Paint's `markEdits` no longer patches `modalStart` and `modalEnd`; `onGestureStart` and
     `onGestureEnd` do that work.
   - Reviewed with fresh context; the findings, all in tests, comments and the record, are fixed.
-- [ ] Stage 5: documentation
+- [x] Stage 5: documentation (2026-12-25)
+  - `toolsystem.md` § Modal tools describes the handler, `apply`, how a gesture ends and what a test
+    waits for. The sample at the top compiles against the library.
+  - `container.md`, `context.md` and `simple.md` named modal tools as well, and are corrected.
+  - Checked against the code with fresh context. That found a fault from stage 1: a re-run that `start`
+    asked for and did not wait for lost its error, or lost the re-run queued behind it. Both are fixed, with
+    tests.
 - [ ] Stage 6: record closed; acceptance
 
 ## Review against the code

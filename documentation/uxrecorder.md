@@ -205,8 +205,8 @@ the release, so without this the command would land in no input.
 An input is settled when nothing any input started is still running. A modal tool that has
 finished starting and waits for its next input is not running: the state between two moves of a
 stroke is a real state of the app, and the machine's table describes it. Everything else is
-running: a tool before the library's `modalStart` takes the input or after its `modalEnd`, a
-`canRun` answer, the toolstack's lock, a modal handler that returned a promise, a notification
+running: a tool before its handler has taken the input or after the handler gave it back, a
+`canRun` answer, the toolstack's lock, a handler's method that returned a promise, a notification
 flush or a debounce. The recorder reads that as `settleState().idle`. Where
 the input ran a tool or a notification arrived, the recorder also waits for two of the screen's
 update passes, which rebuild the controls a change shows. Without that wait, a control's presence

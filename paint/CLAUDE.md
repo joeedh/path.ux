@@ -37,7 +37,7 @@ The `--app` flag, the `paint` part of `typecheck` and `gen:paths:paint` exist on
 
 1. Every command is a ToolOp with a toolpath, undo and redo included.
 2. A hotkey binds a toolpath string, never a function. A toolpath string that a keymap and a menu both use is one constant.
-3. A drag is a modal ToolOp. It previews, commits on release, and restores on Escape or a system cancel. No editor or widget tracks a drag with its own flags and listeners.
+3. A drag is a ToolOp whose `tooldef()` names a `ToolHandler` as `modal`. The handler takes the events. The drag previews, commits on release, and restores on Escape or a system cancel. No editor or widget tracks a drag with its own flags and listeners.
 4. Every command states when it cannot run: `canRun` returns a `Refusal` with a reason a person can read, and `exec` checks again.
 5. Every piece of state that a command or a `canRun` reads is reachable by datapath.
 6. Every write to a selection goes through one setter: `doc.setSelection` for shapes and `doc.setActiveLayer` for layers.

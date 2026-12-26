@@ -4,7 +4,7 @@ Five plans, in the order they land. Tasks 1, 2 and 5 are written and pressure-te
 tasks 3 and 4 are named by task 2 and not yet written. Each plan records its own stage
 status; this file records only whether the plan is written and whether it has landed.
 
-Status: tasks 1 and 2 have landed. Task 5 has landed its stages 1 to 4; tasks 3 and 4 are to be written. Tasks 1 and 2 were brought up to date with `fb9c959a` on 2026-12-23, and task 5 was reworked against
+Status: tasks 1 and 2 have landed. Task 5 has landed its stages 1 to 5; tasks 3 and 4 are to be written. Tasks 1 and 2 were brought up to date with `fb9c959a` on 2026-12-23, and task 5 was reworked against
 `b18da7de` the same day.
 
 <!-- toc -->

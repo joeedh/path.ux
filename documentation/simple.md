@@ -140,7 +140,7 @@ paint/, and each point below is one that app depended on.
 
 - **An app state builds without a screen.** A vitest test makes one, then saves and loads
   with `{ doScreen: false }`. happy-dom has no 2D canvas, so drawing is tested in Playwright.
-- **A modal op in vitest** needs `_setModalAreaClass({ lock() {}, unlock() {} })` from
+- **A gesture in vitest** needs `_setModalAreaClass({ lock() {}, unlock() {} })` from
   scripts/path-controller/util/simple_events.ts first. The screen module sets it in an app.
 - **A Playwright spec** finds editors through `C.screen.sareas`, because every area sits
   inside the screen's shadow root, where `document.querySelector` does not look.

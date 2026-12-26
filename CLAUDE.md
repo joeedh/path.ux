@@ -667,14 +667,22 @@ Full write-up, including the macro defaults policy:
 
 Editors and widgets do not implement modal dragging behaviours themselves —
 no `_dragging` flags, no pointermove/pointerup listeners tracking a drag.
-A pointerdown handler decides that a gesture has started and spawns a modal
-ToolOp (`is_modal: true` in its tooldef) via
-`ctx.toolstack.execTool(ctx, new Op(...), event)`; passing the event routes
-the pointer capture to the op, which then receives `on_pointermove` /
-`on_pointerup` / `on_pointercancel` and keyboard events until it calls
-`modalEnd`. The node editor's `scripts/editors/nodeeditor/gesture_ops.ts`
-and `PanZoomPanOp` in `scripts/widgets/ui_panzoom.ts` are the reference
-implementations.
+A pointerdown handler decides that a gesture has started and runs a ToolOp
+that names a `ToolHandler` class (`modal: MyHandler` in its tooldef), via
+`ctx.toolstack.execTool(ctx, new Op(), event)`. Passing the event routes the
+pointer capture to the handler, which then receives `on_pointermove` /
+`on_pointerup` / `on_pointercancel` and keyboard events until it calls `end`.
+Pass `{ handler }` as the fourth argument when the handler needs constructor
+arguments. The node editor's `scripts/editors/nodeeditor/gesture_ops.ts` and
+`PanZoomPanOp` in `scripts/widgets/ui_panzoom.ts` are the reference
+implementations for gestures that preview or move a view, and `StrokeOp` in
+`paint/ops/stroke.ts` for one that applies its own op.
+[documentation/toolsystem.md](documentation/toolsystem.md) § Modal tools is the
+full write-up.
+
+The op holds the inputs, `undoPre`, `exec` and `undo`. Except in a preview, the
+handler changes the model only by writing the op's `inputs` and calling
+`apply()`, which runs the op again.
 
 Every ToolOp must be properly undo/redo-able. A gesture op that only
 previews (or changes pure view state such as selection or the camera)
@@ -682,12 +690,13 @@ carries `UndoFlags.NO_UNDO` and commits any document change on release by
 dispatching a separate, undoable op — for the node editor, through the
 view's delegate — so the committed op is the single entry the gesture
 leaves on the undo stack. Escape cancels the gesture and restores whatever
-its preview changed. Per the modal-tool rule in
-`scripts/path-controller/toolsys/toolsys.ts`, an op may hold direct widget
-pointers during the drag but must clear them in `modalEnd`.
+its preview changed. Per the rules at the top of
+`scripts/path-controller/toolsys/toolop.ts`, an op never holds direct pointers
+to widgets or app state. A handler may hold them during the drag, and drops them
+in its `end`.
 
 Client apps often layer a toolmode system on top of an editor, where the
-active toolmode's pointerdown decides which modal ToolOp to spawn. Not all
+active toolmode's pointerdown decides which ToolOp to spawn. Not all
 clients do this; path.ux's own editors spawn their ops directly and leave
 any toolmode layer to the client.
 

@@ -300,13 +300,13 @@ tooltip text, refusal over description, above the finger
   these has changed since it last asked:
   - a datapath notification, with a path or without;
   - `ToolStack.revision`, which moves on every push, fold, undo, redo, cancel, reset and
-    load, and when a modal tool starts or ends;
+    load, and when a gesture starts or ends;
   - the toolstack on the context, when a different one is put there.
 
   A button in the document is also asked at the next notification flush after the first two
   change, without waiting for an `update()`. A settled state (`whenSettled`) therefore
   includes its answer, a late one included.
-  - The flush skips a button while its toolstack runs a modal tool, and the tool's end asks
+  - The flush skips a button while its toolstack runs a gesture, and the gesture's end asks
     it. It skips every button while a modal holds the input (`haveModal()`), such as a slider
     drag, and the modal's end asks them.
   - A button that has left the document is dropped from the flush, and enlists again when it
