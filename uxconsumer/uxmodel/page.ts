@@ -1,13 +1,6 @@
 // first, so that a recorder would hear each input ahead of every listener path.ux and the app add
 import "path.ux/uxadapter/input_tap";
-import {
-  readApp,
-  readSnapshot,
-  schemaFromJSON,
-  type AdapterContext,
-  type AppStateDef,
-  type SchemaJSON,
-} from "path.ux/uxadapter";
+import { installReader, readApp, type AdapterContext, type AppStateDef } from "path.ux/uxadapter";
 
 import { start } from "../app";
 import { noteDeclarations } from "./declarations";
@@ -31,15 +24,10 @@ const states: readonly AppStateDef[] = [
   { name: "with notes", enter: () => run(NotePaths.ADD) },
 ];
 
+// readSnapshot, refusals, readsNow, the recorder and the rest of the generic window API
+installReader({ ctx: adapterCtx });
+
 Object.assign(window, {
-  readAppModel: () =>
-    readApp(adapterCtx, {
-      states,
-      declare: noteDeclarations,
-    }),
-  readSnapshot: (schema: SchemaJSON) => {
-    const { model } = schemaFromJSON(schema, { protocols: [], terms: [] });
-    return readSnapshot(adapterCtx, { model });
-  },
+  readAppModel: () => readApp(adapterCtx, { states, declare: noteDeclarations }),
   enterState  : (i: number) => Promise.resolve(states[i].enter(adapterCtx)),
 });

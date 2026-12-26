@@ -1,4 +1,4 @@
 build
   node build.mjs
 specs (after build)
-  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=artifacts/uxmodel/run/specs.json UXMODEL_VIEWS_OUT=C:/dev/checkout/uxconsumer/artifacts/uxmodel/views node node_modules/@playwright/test/cli.js test specs/smoke.spec.ts --project=chromium --reporter=list,json --output=artifacts/uxmodel/run/specs-results
+  PLAYWRIGHT_PORT=5070 UXMODEL_OWN_PORT=1 PLAYWRIGHT_HTML_OPEN=never PLAYWRIGHT_JSON_OUTPUT_FILE=artifacts/uxmodel/run/specs.json UXMODEL_VIEWS_OUT=C:/dev/checkout/uxconsumer/artifacts/uxmodel/views node node_modules/@playwright/test/cli.js test specs/smoke.spec.ts specs/harness.spec.ts --project=chromium --reporter=list,json --output=artifacts/uxmodel/run/specs-results

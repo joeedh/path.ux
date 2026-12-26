@@ -1,19 +1,6 @@
 // first, so that the recorder hears each input ahead of every listener path.ux and the app add
 import "path.ux/uxadapter/input_tap";
-import { toolActivity, type CanRunResult, type ContextLike } from "path.ux";
-import {
-  canRunReads,
-  InUseTracker,
-  readLive,
-  ReadRecorder,
-  readSnapshot,
-  Recorder,
-  schemaFromJSON,
-  Selection,
-  traceToJSON,
-  type AdapterContext,
-  type SchemaJSON,
-} from "path.ux/uxadapter";
+import { installReader, Selection, type AdapterContext, type SchemaJSON } from "path.ux/uxadapter";
 
 import { start } from "../app";
 import { setClipboardBackend } from "../core/clipboard";
@@ -37,24 +24,6 @@ const state = start();
 state.refusalTimeout = Infinity;
 // the app's context, as the adapter reads it
 const adapterCtx = state.ctx as unknown as AdapterContext;
-
-type ToolClass = {
-  canRun(ctx: ContextLike, toolop?: unknown): CanRunResult | Promise<CanRunResult>;
-};
-type ToolApi = {
-  parseToolPath(path: string): ToolClass;
-  createTool(ctx: unknown, path: string): unknown;
-};
-
-/** What `canRun` answers for one command id, asked as a menu row asks it; "" when it may run. */
-async function refusal(id: string) {
-  const api = state.ctx.api as unknown as ToolApi;
-  const answer = api.parseToolPath(id).canRun(state.ctx as never, api.createTool(state.ctx, id));
-  const later = answer instanceof Promise;
-  const settled = await answer;
-  const reason = settled === true ? "" : settled === false ? "refused" : settled.reason;
-  return { reason, later };
-}
 
 /**
  * Puts an in-memory clipboard in place of the system's, which a test page cannot rely on. A
@@ -134,135 +103,25 @@ function shapeTargets() {
   return { shapeTargets: out };
 }
 
-// the canvas that last received input, heard from the page's load; a recorder carries it on
-const tracker = new InUseTracker(adapterCtx);
-let stopTracker = tracker.listen();
-let recorder: Recorder | undefined;
-let stopNotes = () => {};
-
 /** What a read of the running shell takes from its declarations. */
 function readDeclared() {
   const { families, surfaces, shell } = paintDeclarationsFor(touchShell(state.ctx));
   return { families, surfaces, shell };
 }
 
-/** One snapshot of the app against the schema a test read from it, with the shapes' targets. */
-function snapshot(schema: SchemaJSON) {
-  const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
-  return readSnapshot(adapterCtx, {
-    model,
-    ...readDeclared(),
-    extras: (_ctx, drawn) => ({
-      ...shapeTargets(),
-      ...(touchShell(state.ctx) ? measureTouch(state.ctx, drawn) : {}),
-    }),
-    inUse : () => tracker.current(model),
-  });
-}
-
-/** Starts recording a trace against the schema a test read, replacing any trace kept before. */
-function startRecorder(schema: SchemaJSON, timeout?: number) {
-  recorder?.stop();
-  stopNotes();
-  stopTracker();
-  stopTracker = () => {};
-  const { model, terms } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
-  recorder = new Recorder(adapterCtx, {
-    model,
-    ...readDeclared(),
-    timeout,
-    tracker,
-  });
-  recorder.start();
-  stopNotes = noteGestures(terms);
-}
-
-/** Stops the recorder, which keeps its trace, and hears the instance in use again. */
-function stopRecorder() {
-  if (recorder?.recording === true) {
-    stopNotes();
-    stopNotes = () => {};
-    recorder.stop();
-    stopTracker = tracker.listen();
-  }
-}
-
-function recorded() {
-  if (recorder === undefined) {
-    throw new Error("no recorder has been started");
-  }
-  return recorder;
-}
-
-type ListData = {
-  getIter?(api: unknown, owner: unknown): Iterable<unknown>;
-  getKey(api: unknown, owner: unknown, item: unknown): unknown;
-};
-type ReadApi = ToolApi & {
-  getValue(ctx: unknown, path: string): unknown;
-  resolvePath(ctx: unknown, path: string): { value: unknown; dpath?: { data: unknown } };
-};
-
-/**
- * A term's value as the adapter evaluates it: a list reads as its members' keys, which a
- * membership test needs and a length test reads on the way.
- */
-function termValue(api: ReadApi, ctx: unknown, term: string) {
-  const found = api.resolvePath(ctx, term);
-  const list = found.dpath?.data as ListData | undefined;
-  if (typeof list?.getIter === "function") {
-    const owner = found.value;
-    return Array.from(list.getIter(api, owner), (item) => list.getKey(api, owner, item));
-  }
-  return api.getValue(ctx, term);
-}
-
-/**
- * What each command's `canRun` reads in the app's present state, and what each term's datapath
- * reads, through one recorder so that one object is named alike in both. The active layer's
- * facts are made afresh on each read, and each is named by where it was reached
- * (`ctx.activeLayer`), so the reads made on them are recorded alike too.
- */
-async function readsNow(ids: string[], terms: string[]) {
-  const api = state.ctx.api as unknown as ReadApi;
-  const recorder = new ReadRecorder();
-  const termReads: Record<string, string[]> = {};
-  for (const term of terms) {
-    termReads[term] = (await recorder.run(state.ctx, (ctx) => termValue(api, ctx, term))).reads;
-  }
-  const commands: Record<string, Awaited<ReturnType<typeof canRunReads>>> = {};
-  for (const id of ids) {
-    const cls = api.parseToolPath(id);
-    commands[id] = await canRunReads(
-      recorder,
-      state.ctx as never,
-      cls as never,
-      api.createTool(state.ctx, id)
-    );
-  }
-  return { terms: termReads, commands };
-}
-
-/** The tool events since `startActivity`, for a test of the routes. */
-let toolEvents: toolActivity.ToolEvent[] = [];
-let stopEvents = () => {};
-
-function startActivity() {
-  stopEvents();
-  toolActivity.setActivityTracking(true);
-  toolEvents = [];
-  stopEvents = toolActivity.onToolEvent((event) => toolEvents.push(event));
-}
+// the generic half of the window API; paint's own follows
+installReader({
+  ctx           : adapterCtx,
+  protocols     : [Selection],
+  declared      : readDeclared,
+  snapshotExtras: (_ctx, drawn) => ({
+    ...shapeTargets(),
+    ...(touchShell(state.ctx) ? measureTouch(state.ctx, drawn) : {}),
+  }),
+  noteRecording : noteGestures,
+});
 
 Object.assign(window, {
-  readsNow,
-  toolActivity: {
-    start      : startActivity,
-    events     : () => toolEvents,
-    settled    : () => toolActivity.isSettled(),
-    whenSettled: async (timeout?: number) => (await toolActivity.whenSettled(timeout)).settled,
-  },
-  readSnapshot   : snapshot,
   readPaintModel : () => readPaintModel(state.ctx),
   enterPaintState: (i: number) => enterPaintState(state.ctx, i),
   enterPhoneState: (i: number) => enterPhoneState(state.ctx, i),
@@ -270,42 +129,7 @@ Object.assign(window, {
   phoneClosings,
   scrollBack,
   showControl,
-  refusals: async (ids: string[]) =>
-    Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await refusal(id)]))),
   useMemoryClipboard,
   // for a test that a read changes nothing
   appFingerprint: (schema: SchemaJSON) => appFingerprint(state, schema),
-  // the canvas in use while no recorder runs, as the tracker heard it
-  inUseNow: (schema: SchemaJSON) =>
-    tracker.current(schemaFromJSON(schema, { protocols: [Selection], terms: [] }).model),
-  readLiveNow: (schema: SchemaJSON) => {
-    const { model } = schemaFromJSON(schema, { protocols: [Selection], terms: [] });
-    readLive(adapterCtx, { model, ...readDeclared() });
-  },
-  uxRecorder: {
-    start  : startRecorder,
-    stop   : stopRecorder,
-    trace  : () => traceToJSON(recorded().trace),
-    notes  : () => recorded().notes,
-    inUse  : () => recorded().inUse(),
-    // what a test waits on, without the states
-    inputs: () =>
-      recorded().trace.map((event) => ({
-        input   : event.input,
-        command : event.command,
-        instance: event.instance,
-        takenBy : event.takenBy,
-        settled : event.settled,
-      })),
-    // the recorder itself, for a test that plants a fault in it
-    current: () => recorded(),
-    stats: () => {
-      const r = recorded();
-      return {
-        reads   : r.reads,
-        between : { notified: [...r.between.notified] },
-        distinct: new Set(r.trace.flatMap((event) => [event.before, event.after])).size,
-      };
-    },
-  },
 });

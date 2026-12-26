@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 4a done; stage 5 is next.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 to 5 done; stage 6 is next.
 
 ## Goals
 
@@ -140,7 +140,7 @@ Each stage is marked in place when done. No migration record is open; see stage 
    - `scripts/uxmodel/index.ts` is `path.ux/uxmodel`, a list of named re-exports (about 70 names: the ones paint's own code imports from `scripts/uxmodel/`), pinned by `tests/uxmodel/entry.test.ts`. `package.json` exports `./uxmodel`, `./uxmodel/config`, `./uxmodel/playwright` and `./uxmodel/guard`.
    - `houseRules` is re-exported from `mockapps/house_rules.ts` and not moved. Moving it would be a structural change needing a record and edits to about 45 importers, to fix a folder name. Nothing structural happens in this plan so far, so no record is opened. Open one before the first commit that moves or deletes a file under `scripts/`, or moves an export between files.
    - The fixture now imports only `path.ux` entries, including its configs and spec; `tests/buildtools/uxmodel/consumerImports.test.ts` fails when it reaches path.ux by a path or by an export key that `package.json` does not name.
-   - `viewResult` still lives in `tests/support/views.ts`; stage 5 moves it with the harness.
+   - `viewResult` moved in stage 5 to `buildtools/uxmodel/view_file.ts`, and the harness re-exports it.
    - `documentation/uxmodel/index.md` no longer says the checker has no package entry.
    - 4a: **Library declarations** (done 2026-12-26, with no migration record).
      - `scripts/uxadapter/library_declarations.ts` exports `libraryToolSorts` (the 35 tools the barrel registers), `libraryAvailability` and `libraryFinishesLater` (undo and redo) and `LIBRARY_EXCLUDED_TERMS`.
@@ -149,7 +149,14 @@ Each stage is marked in place when done. No migration record is open; see stage 
      - Paint dropped its copied `canUndo` and `canRedo`, its 17 hand-listed library sorts, its undo and redo availability lines and its `excludeTerms`. It keeps `dropped` through `extra`. The fixture's declarations went from 76 lines to 22.
      - `tests/uxadapter/libraryDeclarations.test.ts` holds the sort list equal to the tools the library registers.
      - Results: typecheck and `lint:check` clean, 418 unit files pass, and the paint specs pass (7 desktop, 4 touch, notification) with `tests/uxadapter/views/` unchanged.
-5. **Reader helper and generic specs** (not started). `installReader`, with paint's `page.ts` rewritten on it and no `window` names changed. Then claims, presence and the snapshot loop in the harness, with paint's specs calling them.
+5. **Reader helper and generic specs** (done 2026-12-26, with no migration record).
+   - `installReader(options)` in `scripts/uxadapter/reader.ts` installs `readsNow`, `toolActivity`, `refusals`, `readSnapshot`, `inUseNow`, `readLiveNow` and `uxRecorder` on the window, under the names paint already used. The app's own parts are options: `protocols`, `declared`, `snapshotExtras` and `noteRecording`.
+   - Paint's `page.ts` lost about 200 lines to it and keeps `readPaintModel`, the state functions, the clipboard, `shapeTargets` and `appFingerprint`. The fixture's `page.ts` uses it too.
+   - `path.ux/uxmodel/harness` (`playwright/uxmodel/harness.ts`, so the root typecheck pass covers it) has `openReader`, `readModel`, `checkClaims`, `takeSnapshots` and `checkSnapshots`, and re-exports `viewResult`. It imports no test framework. Each spec asserts with its own `expect`.
+   - Paint's claims spec calls `readModel` and `checkClaims`. The fixture has `specs/harness.spec.ts`, which reads, checks claims, takes a snapshot in each state and checks them.
+   - Not done here: the `requires` and presence specs stay paint's. The snapshot loop of paint's own spec is 28 KB of paint steps and is not generic, so the harness carries the loop a consumer needs and paint keeps its own. `PlaywrightConfig` stays in `path.ux/uxmodel/playwright`.
+   - The harness spec's "no broken conformance" assertion was not shown to fail on a planted fault.
+   - Results: typecheck clean, the related unit tests pass after the fixture's plan golden gained the new spec, the fixture passes (2 tests), and paint's specs pass (7 desktop, 4 touch, notification) with the saved views unchanged.
 6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
 7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
 8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.

@@ -4,7 +4,7 @@ import { type MeasuredControl } from "../../paint/uxmodel/touch_measure";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { type TraceJSON } from "../../scripts/uxmodel/json_trace";
 import { type SideTables } from "../../scripts/uxadapter/side";
-import { UPDATE_HINT } from "../../tests/support/views";
+import { UPDATE_HINT } from "../../buildtools/uxmodel/view_file";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import { touchScreen } from "./gestures";
 import { MOBILE_PROJECT } from "./spec_traces";

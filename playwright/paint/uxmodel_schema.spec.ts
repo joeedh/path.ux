@@ -7,7 +7,7 @@ import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { predText } from "../../scripts/uxmodel/predicate";
 import { UNDO_STACK } from "../../paint/ops/written";
-import { viewResult } from "../../tests/support/views";
+import { viewResult } from "../../buildtools/uxmodel/view_file";
 import { PLAYWRIGHT_HOST } from "../location";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import {

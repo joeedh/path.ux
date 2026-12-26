@@ -9,7 +9,7 @@ import { type SchemaJSON } from "../../scripts/uxmodel/json";
 import { DESKTOP } from "../../scripts/uxmodel/machine";
 import { nodeId, type Rule, type Snapshot } from "../../scripts/uxmodel/model";
 import { and, eq, nonEmpty } from "../../scripts/uxmodel/predicate";
-import { viewResult } from "../../tests/support/views";
+import { viewResult } from "../../buildtools/uxmodel/view_file";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import {
   canvasInstance,

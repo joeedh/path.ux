@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { TRACES_HINT, UPDATE_HINT, viewResult } from "./views";
+import { TRACES_HINT, UPDATE_HINT, viewResult } from "../../../buildtools/uxmodel/view_file";
 
 describe("viewResult", () => {
   let dir = "";

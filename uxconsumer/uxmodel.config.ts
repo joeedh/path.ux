@@ -16,7 +16,7 @@ export default defineUxModelConfig({
     skipDirs  : ["dist", "artifacts", "node_modules", "specs"],
   },
   specs: {
-    desktop: ["specs/smoke.spec.ts"],
+    desktop: ["specs/smoke.spec.ts", "specs/harness.spec.ts"],
     schema : "specs/smoke.spec.ts",
     testDir: "specs",
   },

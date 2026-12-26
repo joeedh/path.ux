@@ -1,12 +1,9 @@
 import { type Page } from "@playwright/test";
 
-import { check, rulesFor } from "../../scripts/uxmodel/check";
-import { schemaFromJSON } from "../../scripts/uxmodel/json";
-import { Selection } from "../../scripts/uxmodel/library";
-import { houseRules } from "../../scripts/uxmodel/mockapps/house_rules";
 import { PLAYWRIGHT_HOST } from "../location";
 import { expect, nextFrames, test } from "./app";
 import { gotoApp } from "./spec_traces";
+import { checkClaims, readModel } from "../uxmodel/harness";
 
 // The checker's static tier, run here in Node on the schema the paint app emits. Only the
 // findings that judge a claim's bindings are asserted; the other rules' results belong to the
@@ -15,7 +12,6 @@ import { gotoApp } from "./spec_traces";
 const READER_PAGE = `${PLAYWRIGHT_HOST}/paint/uxmodel/index.html`;
 
 type ReaderWindow = {
-  readPaintModel(): Promise<{ schema: unknown; problems: string[] }>;
   C: { screen?: { sareas: { area?: { view?: { canvas: HTMLCanvasElement } } }[] } };
 };
 
@@ -37,10 +33,10 @@ test("the paint app's claims hold their bindings under the checker's static rule
 }) => {
   test.setTimeout(60_000);
   await openReader(page);
-  const output = await page.evaluate(() => (window as unknown as ReaderWindow).readPaintModel());
+  const output = await readModel(page, { url: READER_PAGE, read: "readPaintModel" });
   expect(output.problems).toEqual([]);
 
-  const { model } = schemaFromJSON(output.schema as never, { protocols: [Selection], terms: [] });
+  const { model, notProved } = checkClaims(output, { name: "paint" });
   expect(model.problems).toEqual([]);
   expect(model.formProblems).toEqual([]);
   expect(model.withdrawn).toEqual([]);
@@ -48,15 +44,5 @@ test("the paint app's claims hold their bindings under the checker's static rule
     "Selection@paint_canvas",
     "Selection@paint_layers",
   ]);
-
-  const findings = check(model, rulesFor(model, "paint", houseRules));
-  // a slot bound to a term, or an action bound to a command and its route
-  const bindings = findings.filter(
-    (f) => f.rule.startsWith("protocol:") || /\.route@/.test(f.rule)
-  );
-  expect(bindings.length).toBeGreaterThan(0);
-  const notProved = bindings
-    .filter((f) => f.status !== "proved")
-    .map((f) => `${f.rule} ${f.subject}`);
-  expect(notProved.sort()).toEqual(Object.keys(EXPECTED).sort());
+  expect(notProved).toEqual(Object.keys(EXPECTED).sort());
 });

@@ -15,6 +15,7 @@
     "./uxmodel/config": "./buildtools/uxmodel/config.ts",
     "./uxmodel/playwright": "./buildtools/uxmodel/playwright.ts",
     "./uxmodel/guard": "./buildtools/uxmodel/build_guard.ts",
+    "./uxmodel/harness": "./playwright/uxmodel/harness.ts",
     "./*": "./*"
   },
   "scripts": {

@@ -2,7 +2,7 @@ import { type Page } from "@playwright/test";
 
 import { schemaFromJSON, type SchemaJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
-import { TRACES_HINT, viewResult } from "../../tests/support/views";
+import { TRACES_HINT, viewResult } from "../../buildtools/uxmodel/view_file";
 import { expect, nextFrames, screenPasses, test } from "./app";
 import { pointAtCanvas, splitCanvas } from "./uxmodel_canvases";
 import { openReader, STATES, takeStep, type ReaderWindow, type Step } from "./uxmodel_states";

@@ -12,6 +12,8 @@ export {
   libraryToolSorts,
 } from "./library_declarations";
 export { readLive, readSnapshot } from "./snapshot";
+export { installReader } from "./reader";
+export type { ReaderOptions } from "./reader";
 export { wranglerState } from "./area_context";
 export type { DrawnControl, LiveRead, SnapshotOptions, SnapshotRead } from "./snapshot";
 export { measuredSizes } from "./sizes";

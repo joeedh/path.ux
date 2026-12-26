@@ -18,7 +18,7 @@ import { coverageText, type Coverage, traceCoverage } from "./uxmodel_trace_cove
 import { RESULTS } from "./uxmodel_recorder_results";
 import { withdrawn as isWithdrawn } from "./uxmodel_recorder_session";
 import { readSchema, type Taken } from "./uxmodel_run";
-import { TRACES_HINT, viewResult } from "../../tests/support/views";
+import { TRACES_HINT, viewResult } from "../../buildtools/uxmodel/view_file";
 
 // A run of a rule set in Node over the paint specs' traces, the recorder's sessions and the
 // snapshots of step 4.4, kept as a view that does not vary with timing, with a report beside the

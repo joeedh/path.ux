@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+
+import {
+  checkClaims,
+  checkSnapshots,
+  openReader,
+  readModel,
+  takeSnapshots,
+} from "path.ux/uxmodel/harness";
+import { uxmodelHost } from "path.ux/uxmodel/playwright";
+
+// What a consumer's spec says through the harness: open the reader, read the model, hold it to the
+// static rules, then take a snapshot in each state and hold those to the conformance rules
+
+const reader = { url: `${uxmodelHost()}/uxmodel/index.html` };
+
+test("the notes app reads, claims nothing that fails, and conforms in each state", async ({
+  page,
+}) => {
+  await openReader(page, reader);
+  const output = await readModel(page, reader);
+  expect(output.problems).toEqual([]);
+
+  const options = { name: "notes", protocols: [] };
+  const claims = checkClaims(output, options);
+  expect(claims.model.problems).toEqual([]);
+  expect(claims.notProved).toEqual([]);
+
+  // reading the model drove the app through its states, so the snapshots start on a fresh page
+  await openReader(page, reader);
+  const taken = await takeSnapshots(page, output);
+  expect(taken.map((t) => t.name)).toEqual(["empty", "with notes"]);
+
+  const runs = checkSnapshots(output, taken, options);
+  for (const run of runs) {
+    // a run that judged nothing would pass for the wrong reason
+    expect(run.findings.length).toBeGreaterThan(0);
+    // the app breaks no assumption the model made about its keys, controls, presence or commands
+    const broken = run.findings.filter((f) => f.rule.startsWith("conformance."));
+    expect(broken.map((f) => `${f.rule} ${f.subject}`)).toEqual([]);
+  }
+});

@@ -3,7 +3,7 @@ import fs from "fs";
 import { schemaFromJSON } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
 import { termsOf } from "../../scripts/uxmodel/predicate";
-import { viewResult } from "../../tests/support/views";
+import { viewResult } from "../../buildtools/uxmodel/view_file";
 import { expect, nextFrames, test } from "./app";
 import { CLOSED, openReader, STATES, takeStep, type ReaderWindow } from "./uxmodel_states";
 

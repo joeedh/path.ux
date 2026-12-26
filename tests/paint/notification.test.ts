@@ -18,7 +18,7 @@ import { PhoneMainBar } from "../../paint/editors/phone/main_bar";
 import { RasterLayer, VectorLayer } from "../../paint/model/layer";
 import { makeShape, ShapeTypes } from "../../paint/model/shape";
 import { ToolModes } from "../../paint/model/toolsettings";
-import { viewResult } from "../support/views";
+import { viewResult } from "../../buildtools/uxmodel/view_file";
 
 // For each term of the paint app's model, one write of each kind, and whether a watcher on the
 // term heard it through path.ux's own watching (C9). The result is kept as a golden view; set

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { type SideTables } from "../../scripts/uxadapter/side";
 import { type Finding } from "../../scripts/uxmodel/check_frame";
 import { type SchemaJSON } from "../../scripts/uxmodel/json";
-import { viewResult } from "../../tests/support/views";
+import { viewResult } from "../../buildtools/uxmodel/view_file";
 import { PLAYWRIGHT_HOST } from "../location";
 import { screenPasses } from "./app";
 import { type TouchSide } from "./uxmodel_rules_touch_custom";
