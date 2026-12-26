@@ -108,6 +108,16 @@ We suggest you subclass Context and implement saveProperty and loadProperty meth
       }
     }
 
+A context that does not extend `Context` locks itself with `toLocked = toLockedImpl`:
+
+- `saveProperty(ctx, key, value)` returns what to store for a property, and `loadProperty(ctx, key, data)`
+  turns that back into a value on each read. `ctx` is the unlocked context in both.
+- They apply to every property without a `_save` or `_load` method of its own, including ones whose value
+  is `null` or `undefined`. Methods are left alone.
+- Without `saveProperty`, the locked context keeps the value each property had. A redo then changes the old
+  object if an undo has replaced it.
+- A saved property cannot be assigned in the locked context.
+
 ## Tool Contexts
 
 We encourage you to put Context properties related to the view inside

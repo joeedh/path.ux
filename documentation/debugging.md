@@ -653,3 +653,15 @@ Expected ID, not COMMA`.
   goes too, but Playwright's webServer runs under `cmd.exe` and escapes the job.
 - **Fix.** None in the command: the lock records the port, and the next run names the pid to stop.
   Ctrl-C stops everything cleanly.
+
+## A redo does nothing after an undo that reloads the document
+
+- **Symptom.** A tool whose undo restores a snapshot of the whole document works and undoes, but its redo
+  changes nothing on screen, and nothing is logged.
+- **Cause.** A redo runs with the locked context made when the tool first ran. `toLockedImpl` skipped the
+  app's `saveProperty` for a property without a `_save` or `_load` method, so the context still held the
+  document from before the undo.
+- **Fix.** `toLockedImpl` saves every such property through `saveProperty` (path-controller, contextNew.ts).
+- **How to check.** In the tool's `exec`, compare the document on `ctx` with the one on `ctx.state`. If they
+  differ during a redo, the property has no saved form that is looked up again. A one-shot iterator is a
+  related case: it is empty by the time of the redo unless `saveProperty` copies it.
