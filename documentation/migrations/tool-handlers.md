@@ -24,6 +24,8 @@
     "_extraPointerIds",
     "toolCancel",
     "has_modal",
+    "\\bcurtool\\b",
+    "\\bToolMacro\\b",
     "ToolOp\\.onTick",
     "start_modal|end_modal",
     "toolModalStart",
@@ -50,7 +52,7 @@
 
 Input events for a gesture, such as a drag, no longer go to the `ToolOp` that runs it. The op names a
 `ToolHandler` class in its `tooldef()`, and the handler receives them. This record is open. Ops with
-`is_modal` still work, and a later part of the same plan removes them.
+`is_modal` still work, except inside a `ToolMacro`, and a later part of the same plan removes them.
 
 ## Barrel delta
 
@@ -168,6 +170,17 @@ gesture does.
   that `undoPre` receives, so a subclass that overrides `undoPre` calls `super.undoPre(ctx)`.
 - A write that throws no longer saves its inputs as defaults.
 
+**A `ToolMacro` runs the gestures of members that have a handler.** `add` throws for a member with
+`is_modal`, so convert the op before you update. A macro is still started with
+`execTool(ctx, macro, event)`.
+
+- `ToolMacro.modalStart`, `has_modal` and `curtool` are gone. `toolstack.gestureOf(member)` is the
+  handler of the member whose gesture is running, and `toolstack.gestureOf(macro).done` settles when the
+  whole macro has ended.
+- `gestureOf(macro).end(true)` cancels the macro and undoes every member that ran, unless the macro has
+  `NO_UNDO`.
+- `macro.ranTools` lists the members that ran.
+
 **`IToolStack` has a new member**, `gestureOf(op)`. A class that implements the interface without extending
 `ToolStack` adds it.
 
@@ -188,11 +201,28 @@ These apply to an op with a handler. An op with `is_modal` behaves as before.
   the new phase `reexec`, or `finish` for one from the op's `finish`.
 - All of a handler's `start` runs inside the toolstack's lock, so `start` may not await a call on the
   toolstack.
-- A `ToolMacro` refuses a member with a handler for now.
+
+These apply to a `ToolMacro` that has a member with a gesture:
+
+- Every member runs inside the toolstack's lock, so none may await a call on the toolstack. This was so
+  only for a macro with no modal member.
+- Cancelling a member's gesture undoes that member and ends the macro. The members after it do not run,
+  where they used to. The members before it stay as the macro's undo entry, or the macro leaves the
+  stack if there were none.
+- Undo, redo and a rerun cover only the members that ran. The last-tool panel leaves out the inputs of
+  the others, and those inputs are not saved as defaults.
+- A macro inside another ends both when a gesture in it is cancelled.
+- A member that throws ends the macro. The members that ran before it stay as its undo entry.
+  `execTool` rejects if the throw came before the first gesture had started. The macro used to stay
+  running for good after some of these throws, with `toolstack.modal_running` true.
+- If another op was pushed during a member's gesture, the macro ends after that gesture.
+- In tool-activity events, a cancelled member ends as `cancelled`, where it ended as `ran`.
+- `onGestureStart` and `onGestureEnd` are called for the macro and for each member's gesture.
 
 ## Save files
 
-Nothing about a gesture is saved, so files load as before.
+Nothing about a gesture is saved, so files load as before. That includes which members of a macro ran: a
+macro loaded from a file undoes and redoes all of its members.
 
 ## Compatibility
 

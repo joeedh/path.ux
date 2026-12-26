@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { DataAPI } from "../scripts/path-controller/controller/controller";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
@@ -10,14 +10,14 @@ import {
   type ToolEvent,
 } from "../scripts/path-controller/toolsys/activity";
 import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
-import { ToolOp } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler, type ToolHandlerClass } from "../scripts/path-controller/toolsys/toolhandler";
+import { ToolOp, type ToolDef } from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass, haveModal } from "../scripts/path-controller/util/simple_events";
 
-// Faults of the tool system as it behaves today, each pinned so that the change that fixes one
-// flips its test. Both are the library's behaviour with tool activity tracking on or off; see
-// documentation/toolsystem.md § A macro that never ends
+// A member that throws ends its macro, with tool activity tracking on or off. Both cases once left
+// the macro running for good
 
 let log: string[] = [];
 
@@ -57,25 +57,36 @@ class ThrowOp extends StepOp {
   }
 }
 
-/** A modal op with the library's own `modalStart` and `modalEnd`, which take the event capture. */
+/** An op with a gesture that takes the input. */
 class DragOp extends ToolOp<{}, {}, ContextLike> {
-  constructor() {
-    super();
-    this.is_modal = true;
-  }
-  static tooldef() {
-    return { toolpath: "wedge.drag", uiname: "Drag", is_modal: true, inputs: {}, outputs: {} };
+  static tooldef(): ToolDef {
+    return {
+      toolpath: "wedge.drag",
+      uiname  : "Drag",
+      modal   : ToolHandler as ToolHandlerClass,
+      inputs  : {},
+      outputs : {},
+    };
   }
   undoPre() {}
-  undo() {}
+  undo() {
+    log.push("undo drag");
+  }
+}
+
+class RejectHandler extends ToolHandler<RejectOp> {
+  override async start() {
+    throw new Error("start rejected");
+  }
 }
 
 class RejectOp extends DragOp {
   static tooldef() {
-    return { toolpath: "wedge.reject", uiname: "Reject", is_modal: true, inputs: {}, outputs: {} };
-  }
-  override async modalStart(): Promise<unknown> {
-    throw new Error("modalStart rejected");
+    return {
+      ...super.tooldef(),
+      toolpath: "wedge.reject",
+      modal   : RejectHandler as ToolHandlerClass,
+    };
   }
 }
 
@@ -127,105 +138,107 @@ async function catchingUnhandled(fn: () => Promise<void>): Promise<string[]> {
   return caught;
 }
 
-/** What the toolstack holds after the wedge, and whether later tools and undo still run. */
+/** What the toolstack holds after the throw, and whether later tools and undo still run. */
 async function afterwards(ctx: Ctx) {
   const stack = ctx.toolstack;
-  const held = { modalRunning: stack.modal_running, locked: stack.locked, capture: haveModal() };
+  const held = {
+    entries     : stack.length,
+    modalRunning: stack.modal_running,
+    locked      : stack.locked,
+    capture     : haveModal(),
+  };
   log = [];
   await stack.execTool(ctx as unknown as ContextLike, new StepOp());
   await stack.undo();
   return { ...held, later: log };
 }
 
-/** The open tools and the events, with tracking on: the macro, and how its children ended. */
-async function seen(events: ToolEvent[], since: number) {
-  const tools = openTools();
-  const macro = events.find((e) => e.phase === "start" && e.parent === undefined)!;
-  expect(tools.map((t) => [t.id, t.stage])).toEqual([[macro.id, "modal"]]);
-  // a recorder that gives up can say what it waited on, and since when
-  expect(tools[0].order).toBeGreaterThan(0);
-  expect(tools[0].since).toBeGreaterThanOrEqual(since);
-  expect(tools[0].since).toBeLessThanOrEqual(Date.now());
-  const state = await whenSettled(50);
-  expect(state.settled).toBe(false);
-  // nor idle: no child holds the input, so a recorder reads every later input as unsettled
-  expect(state).toMatchObject({ idle: false, handlers: 0 });
-  expect(tools[0].awaitsInput).toBe(false);
-  return events.filter((e) => e.phase === "end").map((e) => `${e.call} ${e.toolpath}:${e.ended}`);
+const ENDED = {
+  entries     : 1,
+  modalRunning: false,
+  locked      : false,
+  capture     : false,
+  later       : ["exec", "undo"],
+};
+
+/** The endings of the tools, once everything has settled. */
+async function endings(events: ToolEvent[]) {
+  expect(openTools()).toEqual([]);
+  expect((await whenSettled(50)).settled).toBe(true);
+  return events
+    .filter((e) => e.phase === "end")
+    .map((e) => `${e.call} ${e.toolpath ?? "macro"}:${e.ended}`);
 }
 
-describe("a macro that never ends", () => {
+describe("a member that throws ends its macro", () => {
   test.each([false, true])(
-    "FAULT: a modal child whose modalStart rejects leaves the macro running (tracking %s)",
+    "a member whose handler rejects as it starts (tracking %s)",
     async (track) => {
       setActivityTracking(track);
       const events: ToolEvent[] = [];
       const stop = onToolEvent((e) => events.push(e));
       const ctx = fresh();
-      const begun = Date.now();
       const macro = new ToolMacro().add(new StepOp()).add(new RejectOp());
 
-      let resolved = false;
       const unhandled = await catchingUnhandled(async () => {
-        await ctx.toolstack.execTool(ctx as unknown as ContextLike, macro);
-        resolved = true;
+        const run = ctx.toolstack.execTool(ctx as unknown as ContextLike, macro);
+        await expect(run).rejects.toThrow("start rejected");
       });
 
-      // should be: the macro's modalStart rejects, so the toolstack swallows the rejection,
-      // clears modal_running, and the macro ends as threw
-      expect(resolved).toBe(true);
-      expect(unhandled).toEqual(["Error: modalStart rejected"]);
-      expect(await afterwards(ctx)).toEqual({
-        modalRunning: true,
-        locked      : false,
-        capture     : false,
-        later       : ["exec", "undo"],
-      });
+      expect(unhandled).toEqual([]);
+      expect(await afterwards(ctx)).toEqual(ENDED);
       if (track) {
-        expect(await seen(events, begun)).toEqual([
+        expect(await endings(events)).toEqual([
           "exec wedge.step:ran",
           "exec wedge.reject:threw",
+          "exec macro:threw",
           "exec wedge.step:ran",
           "undo wedge.step:ran",
         ]);
       }
+      // only the first member ran
+      log = [];
+      await ctx.toolstack.undo();
+      expect(log).toEqual(["undo"]);
       stop();
     }
   );
 
   test.each([false, true])(
-    "FAULT: a child that throws after a modal child leaves the macro running (tracking %s)",
+    "a member that throws after another's gesture (tracking %s)",
     async (track) => {
       setActivityTracking(track);
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
       const events: ToolEvent[] = [];
       const stop = onToolEvent((e) => events.push(e));
       const ctx = fresh();
-      const begun = Date.now();
       const drag = new DragOp();
       const macro = new ToolMacro().add(drag).add(new ThrowOp());
 
       const unhandled = await catchingUnhandled(async () => {
         await ctx.toolstack.execTool(ctx as unknown as ContextLike, macro);
         expect(haveModal()).toBe(true);
-        drag.modalEnd(false);
+        const { done } = ctx.toolstack.gestureOf(macro)!;
+        ctx.toolstack.gestureOf(drag)!.end();
+        expect(await done).toMatchObject({ cancelled: false, error: { message: "exec failed" } });
       });
 
-      // should be: the throw rejects the macro's modalStart, with the same ending as above
-      expect(unhandled).toEqual(["Error: exec failed"]);
-      expect(await afterwards(ctx)).toEqual({
-        modalRunning: true,
-        locked      : false,
-        capture     : false,
-        later       : ["exec", "undo"],
-      });
+      expect(unhandled).toEqual([]);
+      expect(errors).toHaveBeenCalledTimes(1);
+      expect(await afterwards(ctx)).toEqual(ENDED);
       if (track) {
-        expect(await seen(events, begun)).toEqual([
+        expect(await endings(events)).toEqual([
           "exec wedge.drag:ran",
           "exec wedge.throw:threw",
+          "exec macro:threw",
           "exec wedge.step:ran",
           "undo wedge.step:ran",
         ]);
       }
+      log = [];
+      await ctx.toolstack.undo();
+      expect(log).toEqual(["undo drag"]);
+      errors.mockRestore();
       stop();
     }
   );

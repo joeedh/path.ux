@@ -10,13 +10,13 @@
   - [Modal tools](#modal-tools)
     - [A second pointer](#a-second-pointer)
     - [The touch slider drags](#the-touch-slider-drags)
+    - [Gestures in a macro](#gestures-in-a-macro)
   - [tooldef()](#tooldef)
   - [Tool Properties](#tool-properties)
   - [History authorization](#history-authorization)
   - [Watching the tool system](#watching-the-tool-system)
     - [Tool events](#tool-events)
     - [Settling](#settling)
-    - [A macro that never ends](#a-macro-that-never-ends)
     - [What a canRun reads](#what-a-canrun-reads)
 
 <!-- regenerate with pnpm markdown-toc -->
@@ -320,6 +320,29 @@ through the slider, inside the panel's session, so the session is the one undo s
 pointer or Escape writes back the value from the press, and Enter or Space ends the drag as a release
 does. An app that sorts or counts tool runs should list both as runs of the widgets that start them.
 
+### Gestures in a macro
+
+A `ToolMacro` with a member that has a handler runs that member's gesture, and the whole macro is one
+undo entry. The steps before the gesture run at once, and the steps after it run when it ends.
+
+- `toolstack.gestureOf(macro)` answers with the macro's handler until the last member has ended.
+  Its `done` says how the macro ended. `gestureOf(member)` and `activeHandler` answer with the handler
+  of the member whose gesture is running.
+- A member's handler starts with no pointer of its own and hears every pointer, because the press may
+  have lifted while an earlier member ran.
+- All the members run under the toolstack's lock, so none may await a call on the toolstack.
+- **Cancelling a member's gesture ends the macro.** That member is undone, and the later members do not
+  run. The earlier ones stay on the stack as the macro's entry. The macro is dropped if there were none.
+- **A member that throws ends the macro too**, and the earlier ones stay. `done` carries the error, and
+  `execTool` rejects if the macro was still starting. A gesture that threw as it applied or finished is
+  undone. A member with no gesture that throws after it changed something is not, as for any op.
+- A macro may be a member of another. A cancel or a throw in the inner one ends both.
+- Undo, redo and a rerun cover only the members that ran, which `macro.ranTools` lists. The last-tool
+  panel leaves out the inputs of the others.
+- `gestureOf(macro).end(true)` cancels the whole macro: it undoes every member that ran and drops the
+  entry. A macro with `NO_UNDO` is not undone, as no op with that flag is.
+- An op with `is_modal` cannot be a member. `add` throws for one.
+
 ## tooldef()
 
 Tools have a special tooldef() static function that "defines" the tool. It returns things like
@@ -411,9 +434,8 @@ same way (`toolActivity.SettleState`). The writers the toolstack calls stay priv
   uxadapter has the same second copy.
 - **Tools that started before tracking was turned on are not seen.** Turn it on before the
   first input the recorder cares about.
-- **Check a change with tracking on.** Each toolstack entry point and each macro loop has a
-  tracked copy (`_tracked`, `_trackedHistory`, `_runTrackedChild`, `_startTrackedModalChild`),
-  and the copies must do what the untracked code does. `tests/toolActivitySweep.test.ts` runs its
+- **Check a change with tracking on.** Each toolstack entry point and the loop of a macro with no
+  gesture have a tracked copy (`_tracked`, `_trackedHistory`, `ToolMacro._runMember`), and the copies must do what the untracked code does. `tests/toolActivitySweep.test.ts` runs its
   table both ways and compares what the library does. `pnpm run test:tracked` runs the whole
   unit suite with tracking on. Run it before committing a change to
   `scripts/path-controller/toolsys/` (`toolstack.ts`, `toolmacro.ts` and `toolop.ts` above all),
@@ -445,14 +467,12 @@ two share an `id`. An event carries the following fields.
   - `refused` — `canRun` or `historyPreflight` refused it.
   - `threw` — a phase threw, or a modal tool's `modalStart` threw or rejected. The toolstack
     still swallows that rejection, as it does with tracking off.
-  - `cancelled` — a modal tool ended with `modalEnd(true)`.
+  - `cancelled` — a modal tool ended with `modalEnd(true)`, or a gesture was cancelled. A macro whose
+    member was cancelled ends as `ran`, and the member as `cancelled`.
 
 Not seen by the events:
 
 - `toolCancel`, `rewind` and `replay`.
-- Whether a modal tool inside a macro was cancelled; it always ends as `ran`.
-- A macro that never ends. Two faults of the macro leave it open for good; see
-  [A macro that never ends](#a-macro-that-never-ends).
 - Which earlier tool queued a tool. `app.undo` queues `toolstack.undo()` without awaiting it,
   so the undo arrives as its own `undo` call with the route `code`.
 
@@ -500,32 +520,6 @@ Not seen by the events:
 Two cases are why the lock alone does not say a tool has finished. A `canRun` that answers with
 a promise is awaited before the lock is taken, and a modal tool gives the lock back as soon as
 it starts. Both leave the tool open in `openTools()`.
-
-### A macro that never ends
-
-Two faults of `ToolMacro` leave a modal macro running for good, with tracking on or off. The
-macro chains each step after a modal child on that child's promise, with no rejection handler.
-
-- **A modal child whose `modalStart` rejects.** The rejection is left unhandled.
-- **A child that throws after a modal child has ended.** The throw happens inside the chained
-  step, so it too is left unhandled.
-
-Either way the macro's own `modalStart` promise never settles. The tool system's own state
-afterwards:
-
-- `toolstack.modal_running` stays true for good, since the toolstack clears it only when the
-  macro's `modalStart` settles.
-- The lock is free: a modal tool gives it back as soon as it starts.
-- No tool holds the event capture. The rejecting child never took it, and the modal child that
-  ended gave it back.
-- The macro stays on the undo stack, and later tools, undo and redo run as usual.
-
-So the app keeps working, but the toolstack goes on saying that a modal tool is running, and
-anything that waits on `modal_running` waits forever. The hooks say the same: the child ends as
-`threw` and the macro stays open at stage `modal`. `isSettled()` stays false, and every later
-`whenSettled` resolves unsettled at its timeout. Nothing holds the input, so the macro does not
-await input and `idle` stays false as well. `tests/toolMacroFaults_pinned.test.ts` pins
-both faults as they behave today.
 
 ### What a canRun reads
 

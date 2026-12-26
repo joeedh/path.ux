@@ -11,7 +11,6 @@ import {
   type GestureStart,
   type ToolHandlerClass,
 } from "../scripts/path-controller/toolsys/toolhandler";
-import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import type { ContextLike } from "../scripts/path-controller/controller/controller_abstract";
 import { TempGeometry } from "../scripts/util/temp_geometry";
@@ -704,10 +703,6 @@ describe("how a gesture starts", () => {
     const started = stack.execTool(ctx, new SetOp(1), undefined, { handler: new AddHandler() });
     await expect(started).rejects.toThrow(/takes no handler/);
     expect(stack.length).toBe(0);
-  });
-
-  test("a macro refuses a member with a handler", () => {
-    expect(() => new ToolMacro().add(new AddOp())).toThrow(/AddOp/);
   });
 
   test("a NO_UNDO gesture ends at once while its commit waits for the lock", async () => {

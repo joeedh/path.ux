@@ -5,7 +5,13 @@ import {
   notifyPathChange,
 } from "../scripts/path-controller/controller/pathwatch";
 import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
-import { ToolOp, UndoFlags, type CanRunResult } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler, type ToolHandlerClass } from "../scripts/path-controller/toolsys/toolhandler";
+import {
+  ToolOp,
+  UndoFlags,
+  type CanRunResult,
+  type ToolDef,
+} from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { HotKey, _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
@@ -479,6 +485,21 @@ if (!ToolOp.isRegistered(CaptureOp as never)) {
   ToolOp.register(CaptureOp as never);
 }
 
+/** An op with a gesture that takes the input. */
+class GestureOp extends ToolOp<{}, {}, any> {
+  static tooldef(): ToolDef {
+    return {
+      toolpath: "activity.gesture",
+      uiname  : "Gesture",
+      modal   : ToolHandler as ToolHandlerClass,
+      inputs  : {},
+      outputs : {},
+    };
+  }
+  undoPre() {}
+  undo() {}
+}
+
 const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("a tool waiting for input", () => {
@@ -518,17 +539,16 @@ describe("a tool waiting for input", () => {
   });
 
   test("a macro waits for input through its modal child", async () => {
-    const capture = new CaptureOp();
-    const macro = new ToolMacro().add(new SetOp()).add(capture);
+    const gesture = new GestureOp();
+    const macro = new ToolMacro().add(new SetOp()).add(gesture);
     await ctx.toolstack.execTool(c(), macro);
-    await macrotask();
     expect(openTools().map((t) => [t.start.toolpath, t.stage, t.awaitsInput])).toEqual([
       [undefined, "modal", true],
-      ["activity.capture", "modal", true],
+      ["activity.gesture", "modal", true],
     ]);
     expect(settleState().idle).toBe(true);
 
-    capture.modalEnd(false);
+    ctx.toolstack.gestureOf(gesture)!.end();
     expect((await whenSettled()).settled).toBe(true);
   });
 });

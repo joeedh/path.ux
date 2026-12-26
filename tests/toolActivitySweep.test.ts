@@ -21,7 +21,8 @@ import {
   type ToolEvent,
 } from "../scripts/path-controller/toolsys/activity";
 import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
-import { ToolOp, type CanRunResult } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler, type ToolHandlerClass } from "../scripts/path-controller/toolsys/toolhandler";
+import { ToolOp, type CanRunResult, type ToolDef } from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
@@ -145,7 +146,30 @@ class SweepCapture extends SweepOp {
   }
 }
 
-for (const cls of [SweepOp, SweepModal, SweepCapture]) {
+/** An op with a gesture that ends only when the test ends it. */
+class SweepGesture extends SweepOp {
+  static override tooldef(): ToolDef {
+    return {
+      toolpath: "sweep.gesture",
+      uiname  : "Sweep",
+      modal   : SweepHandler as ToolHandlerClass,
+      inputs  : {},
+      outputs : {},
+    };
+  }
+}
+
+class SweepHandler extends ToolHandler<SweepGesture> {
+  override start(...args: Parameters<ToolHandler<SweepGesture>["start"]>) {
+    failAt("SweepGesture", "modalStart");
+    if (behave.modalRejects) {
+      return Promise.reject(new Error("modalStart rejected"));
+    }
+    return super.start(...args);
+  }
+}
+
+for (const cls of [SweepOp, SweepModal, SweepCapture, SweepGesture]) {
   if (!ToolOp.isRegistered(cls as never)) {
     ToolOp.register(cls as never);
   }
@@ -168,8 +192,8 @@ type Outcome =
   | "modalStart rejects"
   | "cancelled";
 
-/** How the case's outer tool ends, and its child's when it has one. "open" never ends. */
-type Expect = { top: ToolEnding | "open"; child?: ToolEnding };
+/** How the case's outer tool ends, and its child's when it has one. */
+type Expect = { top: ToolEnding; child?: ToolEnding };
 
 const DIRECT: Partial<Record<Outcome, Expect>> = {
   "runs"                     : { top: "ran" },
@@ -227,10 +251,9 @@ const TABLE: Record<Entry, Partial<Record<Outcome, Expect>>> = {
     "runs"              : { top: "ran", child: "ran" },
     "undoPre throws"    : { top: "threw", child: "threw" },
     "modalStart throws" : { top: "threw", child: "threw" },
-    // the library's own behaviour: the macro waits for a child that will never end
-    "modalStart rejects": { top: "open", child: "threw" },
-    // a child has no cancel of its own; its modalEnd(true) moves the macro on
-    "cancelled"         : { top: "ran", child: "ran" },
+    "modalStart rejects": { top: "threw", child: "threw" },
+    // a cancelled child ends the macro, which is not cancelled itself
+    "cancelled"         : { top: "ran", child: "cancelled" },
   },
 };
 
@@ -324,6 +347,7 @@ interface Observed {
 function label(value: unknown, op: SweepOp, modal: SweepModal): string {
   if (value === op) return "op";
   if (value === modal) return "modal";
+  if (value instanceof SweepGesture) return "gesture";
   if (value instanceof ToolMacro) {
     return `macro(${value.tools.map((tool) => label(tool, op, modal)).join(", ")})`;
   }
@@ -338,8 +362,7 @@ async function until(ready: () => boolean) {
 }
 
 /**
- * Runs `fn`, holding back the unhandled rejections it leaves, and returns them. A macro leaves
- * its modal child's rejection unhandled whether or not tracking is on, so that case expects one.
+ * Runs `fn`, holding back the unhandled rejections it leaves, and returns them.
  */
 async function catchingUnhandled(fn: () => Promise<unknown>): Promise<unknown[]> {
   const caught: unknown[] = [];
@@ -367,6 +390,7 @@ async function runCase(
   const stack = ctx.toolstack;
   const op = new SweepOp();
   const modal = new SweepModal();
+  const gesture = new SweepGesture();
 
   // history calls need a stack to move over, built before the failure is set
   if (entry === "undo" || entry === "rerun") {
@@ -389,7 +413,7 @@ async function runCase(
     "rerun"      : () => stack.rerun(op),
     "modal"      : () => stack.execTool(c, modal),
     "macro"      : () => stack.execTool(c, new ToolMacro().add(op)),
-    "modal child": () => stack.execTool(c, new ToolMacro().add(modal)),
+    "modal child": () => stack.execTool(c, new ToolMacro().add(gesture)),
   };
 
   // started under a route, as a menu row would, to see it carried and then cleared
@@ -405,7 +429,9 @@ async function runCase(
     (error: unknown) => `rejected ${String(error)}`
   );
 
-  if (entry === "modal" || entry === "modal child") {
+  if (entry === "modal child" && (outcome === "runs" || outcome === "cancelled")) {
+    stack.gestureOf(gesture)!.end(outcome === "cancelled");
+  } else if (entry === "modal") {
     await until(() => modal.started || (activityOn && openTools().length === 0));
     if (outcome === "runs" || outcome === "cancelled") {
       modal.modalEnd(outcome === "cancelled");
@@ -440,15 +466,14 @@ describe("each start has exactly one end", () => {
     const unhandled = await catchingUnhandled(
       async () => ({ sent } = await runCase(entry, outcome))
     );
-    const leaves = entry === "modal child" && outcome === "modalStart rejects";
-    expect(unhandled.map(String)).toEqual(leaves ? ["Error: modalStart rejected"] : []);
+    expect(unhandled).toEqual([]);
 
     const top = sent.find((e) => e.phase === "start" && e.parent === undefined)!;
     const ids = [...new Set(sent.map((e) => e.id))];
     const ends = (id: number) => sent.filter((e) => e.id === id && e.phase === "end");
     for (const id of ids) {
       expect(sent.filter((e) => e.id === id && e.phase === "start")).toHaveLength(1);
-      expect(ends(id)).toHaveLength(id === top.id && expected.top === "open" ? 0 : 1);
+      expect(ends(id)).toHaveLength(1);
     }
 
     const children = sent.filter((e) => e.phase === "start" && e.parent === top.id);
@@ -460,10 +485,6 @@ describe("each start has exactly one end", () => {
     }
     expect(top.route).toEqual({ kind: "menu", detail: "sweep" });
 
-    if (expected.top === "open") {
-      expect(openTools().map((t) => t.start.id)).toEqual([top.id]);
-      return;
-    }
     expect(ends(top.id)[0].ended).toBe(expected.top);
     expect(openTools()).toEqual([]);
     expect(pendingCanRun()).toBe(0);

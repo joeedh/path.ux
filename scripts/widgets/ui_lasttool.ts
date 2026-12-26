@@ -2,6 +2,7 @@ import { PackFlags, UIBase } from "../core/ui_base";
 import { ColumnFrame } from "../core/ui_containers";
 import { ListProperty, Numeric, StringSetProperty } from "../path-controller/toolsys/toolprop";
 import { UndoFlags, ToolFlags, ToolOp } from "../path-controller/toolsys/toolop";
+import { ToolMacro } from "../path-controller/toolsys/toolmacro";
 
 import { ToolPropertyBase } from "../path-controller/toolsys/toolprop";
 import { IContextBase } from "../core/context_base";
@@ -63,6 +64,8 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
   _tool_id: number | undefined;
   needsRebuild: boolean;
   last_tool: ToolOp | undefined;
+  /** Whether the panel was built for a macro that ended before all its members ran. */
+  private _partial = false;
 
   constructor() {
     super();
@@ -95,6 +98,11 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
     return ctx.toolstack[ctx.toolstack.cur];
   }
 
+  /** Whether `tool` is a macro whose gesture ended before all its members ran. */
+  private _isPartial(tool: ToolOp | undefined): boolean {
+    return tool instanceof ToolMacro && tool.endedEarly && !this.ctx.toolstack.gestureOf(tool);
+  }
+
   rebuild() {
     const ctx = this.ctx;
     if (ctx === undefined) {
@@ -109,6 +117,7 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
     this.label("Recent Command Settings");
 
     const tool = this.getToolStackHead(ctx);
+    this._partial = this._isPartial(tool);
 
     if (!tool) {
       this.setCSS();
@@ -189,6 +198,11 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
         continue;
       }
 
+      // a rerun does not reach a macro's members that did not run
+      if (this._partial && (tool as ToolMacro<CTX>).isUnusedInput(prop)) {
+        continue;
+      }
+
       prop.on("change", this.on_change!);
       last_tool_eventmap.push({
         panel: this as any,
@@ -235,7 +249,11 @@ export class LastToolPanel<CTX extends IContextBase = IContextBase> extends Colu
     const tool = this.getToolStackHead(ctx) as any;
 
     this.needsRebuild =
-      this.needsRebuild || (tool && (!(LastKey in tool) || tool[LastKey] !== this._tool_id));
+      this.needsRebuild ||
+      (tool &&
+        (!(LastKey in tool) ||
+          tool[LastKey] !== this._tool_id ||
+          this._isPartial(tool) !== this._partial));
 
     if (this.needsRebuild) {
       if (!(LastKey in tool)) {

@@ -8,13 +8,15 @@ import {
 } from "../scripts/path-controller/controller/pathwatch";
 import { activityOn, onPathNotify } from "../scripts/path-controller/toolsys/activity";
 import { ToolMacro } from "../scripts/path-controller/toolsys/toolmacro";
-import { ToolOp } from "../scripts/path-controller/toolsys/toolop";
+import { ToolHandler, type ToolHandlerClass } from "../scripts/path-controller/toolsys/toolhandler";
+import { ToolOp, type ToolDef } from "../scripts/path-controller/toolsys/toolop";
 import { ToolStack } from "../scripts/path-controller/toolsys/toolstack";
 import { buildToolSysAPI } from "../scripts/path-controller/toolsys/toolsys";
 import { _setModalAreaClass } from "../scripts/path-controller/util/simple_events";
 
 // With tool activity tracking off, each toolstack call resolves in as many microtasks as it did
-// before the hooks existed. The counts below were measured on master (7a99973b)
+// before the hooks existed. The counts below were measured on master (7a99973b), except those of a
+// macro with a gesture, which changed when MacroHandler took over from its modalStart
 
 class Model {
   x = 0;
@@ -47,26 +49,19 @@ class NotifyingOp extends TickOp {
     notifyPathChange("model.x");
   }
 }
-/** A modal op that ends only when the test calls `modalEnd`. */
+/** An op with a gesture that ends only when the test ends it. */
 class TickModal extends ToolOp<{}, {}, ContextLike> {
-  started = false;
-  private _end?: () => void;
-  constructor() {
-    super();
-    this.is_modal = true;
-  }
-  static tooldef() {
-    return { toolpath: "ticks.modal", uiname: "Tick", is_modal: true, inputs: {}, outputs: {} };
+  static tooldef(): ToolDef {
+    return {
+      toolpath: "ticks.modal",
+      uiname  : "Tick",
+      modal   : ToolHandler as ToolHandlerClass,
+      inputs  : {},
+      outputs : {},
+    };
   }
   undoPre() {}
   undo() {}
-  override modalStart(): Promise<unknown> {
-    this.started = true;
-    return new Promise((accept) => (this._end = () => accept(undefined)));
-  }
-  override modalEnd() {
-    this._end?.();
-  }
 }
 
 for (const cls of [TickOp, NotifyingOp, TickModal]) {
@@ -176,7 +171,7 @@ describe("microtasks per toolstack call, with tracking off", () => {
     expect(found).toEqual({ macro1: 14, macro2: 18 });
   });
 
-  test("the loops in a modal macro's modalStart, before and after its modal child", async () => {
+  test("a macro's steps before and after the gesture of a member", async () => {
     const c = fresh();
     const drag = new TickModal();
     const macro = macroOf(2).add(drag).add(new TickOp()).add(new TickOp());
@@ -184,14 +179,14 @@ describe("microtasks per toolstack call, with tracking off", () => {
     const found = {
       toModalChild: await ticksTo(
         () => (run = ctx.toolstack.execTool(c, macro)),
-        () => drag.started
+        () => ctx.toolstack.gestureOf(drag) !== undefined
       ),
       toMacroEnd: await ticksTo(
-        () => drag.modalEnd(),
+        () => ctx.toolstack.gestureOf(drag)!.end(),
         () => !ctx.toolstack.modal_running
       ),
     };
     await run;
-    expect(found).toEqual({ toModalChild: 13, toMacroEnd: 11 });
+    expect(found).toEqual({ toModalChild: 15, toMacroEnd: 20 });
   });
 });

@@ -524,7 +524,19 @@ class ToolHandler<
     - Of the instance data `canRun` reads, only the shape ids became inputs. The corner pressed and
       the type of a new shape stay on the handlers.
   - [x] `DataPathSetOp` headless (2026-12-25)
-- [ ] Stage 3: macros
+- [x] Stage 3: macros (2026-12-25)
+  - `MacroHandler` is in `pc/toolsys/macrohandler.ts` and is not exported.
+  - The steps after a member's gesture run under the same hold of the lock as its ending steps, so that a
+    tool queued meanwhile runs after them. The macro ends after the gesture if something was pushed
+    during it.
+  - `end(true)` on the macro's own handler undoes every member that ran. `end()` ends the member whose
+    gesture is running, and the macro goes on.
+  - The inputs of members that did not run are not saved as defaults.
+  - `ToolMacro.add` throws for a member with `is_modal`, which would otherwise run without its gesture.
+  - A cancelled member whose undo threw still counts as run, so that the macro's undo covers it. An undo
+    during a member's gesture covers that member as well.
+  - A cancel in a macro that is a member of another ends both, which this plan did not settle.
+  - Reviewed with fresh context; the findings are fixed.
 - [ ] Stage 4: `ToolOp` headless
 - [ ] Stage 5: documentation
 - [ ] Stage 6: record closed; acceptance
