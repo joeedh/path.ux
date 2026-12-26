@@ -1,6 +1,6 @@
 # UX model for consumer repos
 
-Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. No stage started.
+Status: pressure tested 2026-12-26 by a fresh-context agent; findings folded in below. Stages 0 and 1 done; stage 2 is next.
 
 ## Goals
 
@@ -99,8 +99,9 @@ A consumer writes `uxmodel.config.ts`, typed by `defineUxModelConfig` (imported 
 
 - **Author first.** The consumer writes the model in the existing TypeScript language (`documentation/uxmodel/language.md` § A model by hand). The mock apps in `scripts/uxmodel/mockapps/` are the examples.
 - **Static check, no browser.** `node <path.ux>/buildtools/uxmodel/main.ts --config ... --only model` loads the authored model and rules and runs `check` with no snapshot. This is the design loop: reachability, key conflicts, cancellable gestures, each proved or refuted over every state the model allows.
-- **Drift.** A `drift` step compares the authored model with the model read from the running app and reports commands, controls, keys and routes that exist on one side only, or differ. The authored model wins: the finding says what the app lacks or adds.
-  - If the checker has no such comparison, this is new code in `scripts/uxmodel/` and is the largest item of stage 7.
+- **Drift, in two halves** (stage 1 found no model-against-model comparison; `sameShape` only merges declarations in `model.ts`).
+  - **What the model declares and the app lacks or contradicts** already exists. `readSnapshot` takes a model, and the checker's `conformance.controls`, `conformance.keys`, `conformance.presence` and `conformance.requires` rules compare it with what the app shows. An authored model goes in where the read one goes in today, so this half needs wiring, not new checks.
+  - **What the app has and the model never mentions** is new. `readApp` already lists registered tools no route names (`side.unrouted`) and controls it cannot describe (`side.undescribed`). The new step runs `readApp` against the authored model's commands, terms and controls and reports the read-only ones as `undeclared`. It compares only what an author can state (commands, terms, controls, keys, routes), not adapter detail such as `side.chrome`.
 - **Building to the model.** The model's commands become the build list: each command is a ToolOp with the toolpath the model names. The scaffold step is documentation first, with a worked example, not a generator.
 - **Handoff to retrofit.** Once the app is wired, the same config's `readerPage` and `states` turn on the snapshot gate, so the authored model and the read model are both checked in every run.
 - The longer-term authoring language (`documentation/ux-authoring-language.md`) is a research report and out of scope. Its constructs would expand to this same model.
@@ -110,7 +111,11 @@ A consumer writes `uxmodel.config.ts`, typed by `defineUxModelConfig` (imported 
 Each stage is marked in place when done. The migration record is opened in stage 4 and closed in its own stage 9.
 
 0. **Decisions** (done 2026-12-26). Owner confirmed the Decisions section as written.
-1. **Audit remainder** (not started). Check authored-versus-read drift, the `esbuild.mjs` app list, `servesCheckout`, and the generic ratio of `page.ts`. Revise stages 5 to 8 from it.
+1. **Audit remainder** (done 2026-12-26). Results:
+   - Drift: see From-scratch mode. Half exists as snapshot conformance; the `undeclared` step is new.
+   - `esbuild.mjs`: its app list is hardcoded to paint's two entries behind `--paint`. A consumer's `build` is its own command, so no config route is needed. Paint's config names `node buildtools/esbuild.mjs --paint`.
+   - `servesCheckout`: writes a token file under `<root>/<runDir>/` and fetches it over HTTP from the port. A consumer's server must therefore serve the consumer's root, including its artifacts folder. Stage 3b states that as a rule for `server`, and fails with a message when the check fails.
+   - `page.ts`: roughly half generic (`refusal`, `readsNow` and `termValue`, the tracker and recorder handling, tool activity, the `window` wiring). Paint's own are `shapeTargets`, the clipboard, `measureTouch`, the phone states, gesture notes and `appFingerprint`. `installReader` takes the generic half.
 2. **Acceptance first** (not started). Capture paint's `--dry-run` text and a full report as the baseline. Add `uxconsumer/`, a small app and model that imports only `path.ux/*` entries, with a third typecheck pass, and extend the `format` / `lint` globs to it. It runs under `--only` on demand, not in the default gate, until its time is known.
 3. **Config and runner** (not started).
    - 3a: `defineUxModelConfig`; `plan.ts`, `views.ts`, `git.ts` and `report.ts` constants into the config; `paint/uxmodel.config.ts`. Acceptance: paint's dry-run and report text are unchanged apart from config-read paths.
@@ -118,7 +123,7 @@ Each stage is marked in place when done. The migration record is opened in stage
 4. **Surface and record** (not started). Open the migration record before the first structural commit. Add `path.ux/uxmodel` and the harness entries, and move `houseRules` out of `mockapps/` (a moved export, so the old module either re-exports it with the shim naming this record, or its importers change in the same commit). `installReader` is a barrel-adjacent addition: an entry in `additions.md`. No other plan may hold a record open meanwhile.
 5. **Reader helper and generic specs** (not started). `installReader`, with paint's `page.ts` rewritten on it and no `window` names changed. Then claims, presence and the snapshot loop in the harness, with paint's specs calling them.
 6. **Rules and waivers** (not started). Config loading of `rules`, `waive` and the profile. Move paint's `uxmodel_rules*.ts` from `playwright/paint/` into `paint/uxmodel/`. Document how a consumer writes a rule, with each rule carrying its reason.
-7. **From-scratch mode** (not started). The `--only model` static step, the drift step if stage 1 finds none, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
+7. **From-scratch mode** (not started). The `--only model` static step, an authored model fed to `readSnapshot` for the conformance half of drift, the new `undeclared` step, a worked example in `uxconsumer/`, and the design-first workflow in the docs.
 8. **Docs** (not started). `documentation/uxmodel/consumers.md`, links from `index.md` and `running.md`, and a CLAUDE.md pointer.
 9. **Close the migration record** (not started).
 
@@ -133,6 +138,6 @@ Each stage is marked in place when done. The migration record is opened in stage
 
 - The generic spec part is small, so stage 5 is mostly new harness code rather than a split.
 - The `window` API is a contract between the reader and paint's specs and recorder; stage 5 changes no names.
-- The drift comparison may expose that the read model carries adapter-only detail an authored model would never write. Drift must compare only the fields an author can state, and the plan lists them in stage 7.
+- The `undeclared` step may flood on a young app, since everything registered is undeclared at first. It reports a count by kind first and lists on request, and the model can waive a tool with a reason.
 - Adding `uxconsumer/` to the gate adds minutes to a 5.5-minute run, so it starts on demand.
 - A consumer in a worktree, or on a busy port, relies on the lock and port logic keying on the consumer's root rather than path.ux's.
