@@ -87,7 +87,7 @@ A consumer writes `uxmodel.config.ts`, typed by `defineUxModelConfig` (imported 
 ### Runner
 
 - `main.ts` becomes importable (`run(argv, cwd)`), takes `--config`, and derives every path from the config's root.
-- `plan.ts`, `views.ts`, `git.ts` and `report.ts` take their constants from the config. Paint gets `paint/uxmodel.config.ts`, and `pnpm run uxmodel` keeps its output.
+- `plan.ts`, `views.ts`, `git.ts` and `report.ts` take their constants from the config. Paint's settings live in `uxmodel.config.ts` at the repo root, and `pnpm run uxmodel` keeps its output.
 
 ### Reader and harness
 
