@@ -67,16 +67,8 @@ interface Fault {
   cases: RegExp;
 }
 
-const UI_RANGE_FAULT: Fault = {
-  what  : "no UI range loads as one of 1e17",
-  path  : /numeric\.uiRange$/,
-  routes: ["binary"],
-  cases : /^(Int|Float|Vec.|Quat)Property, fresh|^ListProperty|^an? |^app /,
-};
-
 /** What a load gets wrong today. Stage 2 of the plan mends these and takes them out. */
 const FAULTS: Fault[] = [
-  UI_RANGE_FAULT,
   {
     what  : "a fraction in an enum loads as 0",
     path  : /property\.(value|categories\.enum\.values\.HALF)$/,
@@ -173,8 +165,7 @@ describe("a file of the simple framework", () => {
     const file = loadFile({}, args, structuredClone(data)) as FileFull;
     const loaded = (file.objects[0] as PropertyHolder).properties.map(propertyState);
     const saved = buildHolder().properties.map(propertyState);
-    const wrong = differences(rounded(saved), rounded(loaded));
-    expect(wrong.filter((path) => !UI_RANGE_FAULT.path.test(path))).toEqual([]);
+    expect(differences(rounded(saved), rounded(loaded))).toEqual([]);
   });
 });
 
