@@ -70,12 +70,6 @@ interface Fault {
 /** What a load gets wrong today. Stage 2 of the plan mends these and takes them out. */
 const FAULTS: Fault[] = [
   {
-    what  : "a quaternion loads as a Vector4",
-    path  : /property\.value\.(Quat|Vector)$/,
-    routes: ROUTE_NAMES,
-    cases : /^QuatProperty/,
-  },
-  {
     what  : "an ArrayBuffer loads as a Uint8Array",
     path  : /property\.value\.(ArrayBuffer|Uint8Array)$/,
     routes: ROUTE_NAMES,

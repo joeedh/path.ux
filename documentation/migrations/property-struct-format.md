@@ -4,7 +4,11 @@
   "plan"    : "documentation/plans/property-struct-format.md",
   "status"  : "open",
   "surfaces": ["behaviour", "struct"],
-  "searches": ["uiRange|ui_range", "EnumProperty|FlagProperty|\\.enum\\("],
+  "searches": [
+    "uiRange|ui_range",
+    "EnumProperty|FlagProperty|\\.enum\\(",
+    "QuatProperty|\\.quat\\("
+  ],
   "shims"   : []
 }
 ```
@@ -40,6 +44,9 @@ too.
 text `"undefined"` after a load, and now gives `undefined`, as it does before the save. An enum with an item
 whose key or value is that text still loads it.
 
+**A `QuatProperty` loads with a `Quat` as its value.** It used to have a `Vector4`, on which `toMatrix()` and
+the other methods of `Quat` are missing.
+
 ## Mechanical rewrites
 
 None.
@@ -48,6 +55,7 @@ None.
 
 - Code that recognised a loaded `uiRange` of about ±1e17 as none tests for `undefined`.
 - Code that tests a loaded enum value for `"undefined"` tests for `undefined` instead.
+- Code that made a `Quat` from the value of a loaded `QuatProperty` can use the value itself.
 
 ## Save files
 

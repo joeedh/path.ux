@@ -4,7 +4,9 @@ import {
   EnumProperty,
   FlagProperty,
   FloatProperty,
+  QuatProperty,
 } from "../scripts/path-controller/toolsys/toolprop";
+import { Quat } from "../scripts/path-controller/util/vectormath";
 
 // What a property holds after a save and a load, where propertyOldFiles.test.ts, which rounds the
 // numbers of a binary load, does not look
@@ -70,4 +72,14 @@ describe("an enum", () => {
       expect(trip(byValue).getValue()).toBe("undefined");
     }
   });
+});
+
+test("a quaternion has the methods of one after a load", () => {
+  const quat = new Quat([0.5, 0.5, 0.5, 0.5]);
+  for (const trip of trips) {
+    const loaded = trip(new QuatProperty(quat)).getValue();
+    expect(loaded).toBeInstanceOf(Quat);
+    expect([...loaded]).toEqual([...quat]);
+    expect(loaded.toMatrix().getAsArray()).toEqual(quat.toMatrix().getAsArray());
+  }
 });
