@@ -4,7 +4,7 @@ Task 3 of [the property and tool system tasks](property-system-tasks.md). A save
 flat layout from before the categories. This plan replaces it with one that saves the categories, and
 raises `TOOLPROP_SCHEMA_VERSION` from 2 to 3. Files saved in the old layout keep loading.
 
-Status: written and pressure-tested on 2026-12-26. No stage has started.
+Status: written and pressure-tested on 2026-12-26. Stage 1 is done.
 
 <!-- toc -->
 
@@ -38,7 +38,7 @@ Status: written and pressure-tested on 2026-12-26. No stage has started.
 
 ## Status
 
-- [ ] Stage 1: fixtures from the old layout
+- [x] Stage 1: fixtures from the old layout (2026-12-26)
 - [ ] Stage 2: loading faults that exist today
 - [ ] Stage 3: the new layout
 - [ ] Stage 4: documentation
@@ -296,8 +296,19 @@ The old code has to write these, so they come before any other change.
   `uiname`, so it does not validate after a migration, now or later. `enumSavedDescriptions.test.ts` and `floatSavedDecimalPlaces.test.ts` make
   their old schemas by taking lines out of today's, so they change to read these fixtures.
 - Add a version 1 string with `multiLine`, written with a hand-made schema, as binary and as JSON.
-- Add a test that loads each and compares the categories and the value with an expected record. It passes
-  against the old code, apart from the faults in stage 2, which are marked as expected failures.
+- Add a test, `propertyOldFiles.test.ts`, that loads each and compares the categories and the value with
+  what was saved. It passes against the old code, apart from the faults named in stages 2 and 3. The test
+  lists those faults, and fails when one is mended and still listed.
+
+Done, with these differences from the list above:
+
+- One schema serves all the carriers, because they were written in one run. Each older property has its
+  own.
+- What was saved is described by the builders in `tests/support/propertyCarriers.ts` and
+  `savedProperties.ts`. A change to a builder no longer matches the file.
+- Two more faults were found: an enum with no value (stage 2) and a version 1 multiline string (stage 3).
+- An app class that has a `range` field of its own loses it on every route today. The file holds it, and
+  the test expects the failure until stage 3.
 
 ### Stage 2: loading faults that exist today
 
@@ -310,6 +321,7 @@ first commit opens the migration record, because loaded values change.
 - **Fractional enum values load as 0.** `EnumKeyPair` uses `parseInt`. `Number` reads old files
   correctly too, because they hold the whole number as text. `EnumProperty.loadSTRUCT` does the same to
   `data` and gets the same fix.
+- **An enum or a flag property with no value loads with the text `"undefined"` as its value.**
 - **A `QuatProperty` loads with a `Vector4` as its value**, without the methods of `Quat`.
 - **An `ArrayBufferProperty` loads with a `Uint8Array`** where its type says `ArrayBuffer`.
 
@@ -332,6 +344,8 @@ One commit in path-controller and one in path.ux, then one more in each for `Mat
   The field becomes a `bool` in `vectormath.ts` and in `matrix4Code.ts`, which generates it. This changes
   the bytes of every saved matrix, so it cannot be in stage 2, where the frozen bytes are still compared.
   Old JSON validates with a number or a boolean there.
+- **A multiline string of version 1 stays multiline** when its JSON is read with the file's own schema.
+  Only the migration reads `multiLine` today, and that route has none. The converter mends it.
 - Tests:
   - every case of the version 2 fixture, by three routes: binary with the file's schema, JSON with the
     file's schema, and JSON migrated and validated;

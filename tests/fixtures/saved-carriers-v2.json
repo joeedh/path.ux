@@ -1,0 +1,3755 @@
+{
+ "schema": "Object id=1705927899 {\n}\nIDGen id=2026474282 {\ncur : int;\n}\nvec2 id=740246133 {\n0 : double;\n1 : double;\n}\nvec3 id=723468514 {\n0 : double;\n1 : double;\n2 : double;\n}\nvec4 id=639580419 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nquat id=1470834718 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nmat4 id=580447083 {\nmat : array(float);\nisPersp : int;\n}\nToolProperty id=1336940151 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\n}\ntoolprop.FloatArrayProperty id=249808902 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nvalue : array(float);\n}\ntoolprop.ArrayBufferProperty id=1327056326 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : arraybuffer(byte);\n}\nStringProperty id=1611894210 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\nReportProperty id=877349651 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\ntoolprop.IntProperty id=321702712 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndata : int;\n}\nFloatProperty id=937288456 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndata : float;\ndecimalPlacesSet : bool;\n}\ntoolprop.BoolProperty id=1358983078 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : bool;\n}\nEnumKeyPair id=195761936 {\nkey : string;\nval : string;\nkey_is_int : bool;\nval_is_int : bool;\n}\nEnumProperty id=522985513 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\nFlagProperty id=151239239 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\ntoolprop.Vec2Property id=1810704382 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec2;\n}\ntoolprop.Vec3Property id=1240300335 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec3;\n}\ntoolprop.Vec4Property id=234038164 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec4;\n}\ntoolprop.QuatProperty id=323232763 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : vec4;\n}\ntoolprop.Mat4Property id=1315913475 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : mat4;\n}\ntoolprop.ListProperty id=809466917 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nprop : abstract(ToolProperty);\nvalue : array(abstract(ToolProperty));\n}\ntoolprop.StringSetProperty id=923624962 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nvalue : iter(string);\nvalues : iterkeys(string);\n}\nCSSFont id=1406708398 {\nsize : float;\nfont : string;\nstyle : string;\ncolor : string;\nvariant : string;\nweight : string;\n}\npathux.BoxBorder id=78084422 {\nisOutline : bool;\nradius : double;\ncolor : string;\nwidth : double;\nstyle : string;\noffset : double;\n}\nCurveTypeData id=2044404420 {\ntype : string;\n}\nCurve1DPoint id=825806366 {\nco : vec2;\nrco : vec2;\nsco : vec2;\nstartco : vec2;\neid : int;\nflag : int;\ntangent : int;\n}\ncurve1d.BSplineCurve id=466931103 {\ntype : string;\npoints : array(Curve1DPoint);\nhighlightPoint : int;\ndeg : int;\neidgen : IDGen;\ninterpolating : bool;\n}\nCurve1D id=1341524610 {\ngenerators : array(abstract(CurveTypeData));\n_active : string;\nVERSION : float;\nuiZoom : float;\nxRange : vec2;\nyRange : vec2;\nclipToRange : bool;\n}\ntoolsys.Refusal id=1515114203 {\nreason : string;\ndescription : optional(string);\n}\ntoolsys.ToolOp id=1819589535 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\ntoolsys.PropKey id=1316178679 {\nkey : string;\nval : abstract(ToolProperty);\n}\ncurve1d.EquationCurve id=1202324187 {\ntype : string;\nequation : string;\n}\ncurve1d.GuassianCurve id=790736682 {\ntype : string;\nheight : float;\noffset : float;\ndeviation : float;\n}\ntoolsys.MacroLink id=2068624746 {\nsource : int;\ndest : int;\nsourcePropKey : string;\ndestPropKey : string;\nsourceProps : string;\ndestProps : string;\n}\ntoolsys.ToolMacro id=1042959965 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\ntools : array(abstract(toolsys.ToolOp));\nconnectLinks : array(toolsys.MacroLink);\n}\ntoolsys.ToolStack id=895881232 {\ncur : int;\n_stack : array(abstract(toolsys.ToolOp));\n}\nParamKey id=86468569 {\nkey : string;\nval : float;\n}\ncurve1d.SimpleCurveBase id=986025164 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.BounceCurve id=1949461189 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.ElasticCurve id=738396428 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.EaseCurve id=1673922230 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.RandCurve id=1150209169 {\ntype : string;\nparams : array(ParamKey);\n}\nCurve1DProperty id=2080356476 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : Curve1D;\n}\nmath.MinMax id=351758041 {\nmin : array(float);\nmax : array(float);\ntotaxis : int;\n}\npathux.UXMetaTag id=1141911629 {\n}\npathux.MetaTagSet id=827315970 {\ntags : array(abstract(pathux.UXMetaTag));\n}\npathux.UXToolMeta id=373109890 {\ntype : string;\ntoolPath : string;\nrequirements : optional(string);\n}\npathux.PathToolMeta id=1677093703 {\ntype : string;\ntoolPath : string;\nrequirements : optional(string);\nfullPath : optional(string);\nclassPath : optional(string);\n}\npathux.StdUXMeta id=488890332 {\nwidgetPath : optional(string);\ndescription : optional(string);\nvaluePath : optional(string);\nenabled : bool;\nrefusal : optional(toolsys.Refusal);\ntools : array(abstract(pathux.UXToolMeta));\n}\nsimple.ScreenSlotHolder id=1052191094 {\nscreen : abstract(Object);\n}\nsimple.FileHeader id=460753065 {\nmagic : static_string[4];\nversion_major : short;\nversion_minor : short;\nversion_micro : short;\nflags : short;\nschema : string;\n}\nFileFull id=1060673358 {\nmagic : static_string[4];\nversion_major : short;\nversion_minor : short;\nversion_micro : short;\nflags : short;\nschema : string;\nobjects : array(abstract(Object));\nscreen : abstract(Object);\ndesktopScreen : string;\nmobileScreen : string;\n}\nEmptyStruct id=1379259100 {\n}\npathux.GraphLink id=472555930 {\nsrcNode : string;\nsrcKey : string;\ndstNode : string;\ndstKey : string;\n}\npathux.Graph id=1914815253 {\nVERSION : float;\nidgen : int;\nnodes : array(abstract(pathux.GraphNode));\nlinks : array(pathux.GraphLink);\n}\npathux.NodeSocketBase id=1520699395 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\npathux.GraphNode id=116568253 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\ngraph.ExposedEntry id=1843677675 {\nkind : string;\nnodeId : string;\npropKey : string;\nlabel : optional(string);\n}\ngraph.GroupInputNode id=1826049747 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\ngraph.GroupOutputNode id=1890241172 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\ngraph.GroupDef id=1802163401 {\nsubgraph : pathux.Graph;\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nexposed : array(graph.ExposedEntry);\n}\ngraph.GroupNode id=1717873887 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\nref : string;\nsyncedHash : string;\nsubgraph : pathux.Graph;\n}\npathux.FloatSocket id=623707810 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\npathux.Vec3Socket id=1316827801 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\npathux.StringSocket id=890646492 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\ncarrier.PlainNumberProperty id=1423479841 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.ReadsFirstProperty id=1576351584 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.NoSuperProperty id=1929998723 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.SubCategoryProperty id=1137466539 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.OwnRangeProperty id=1950180719 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\nrange : array(double);\n}\ncarrier.PropertyHolder id=496485721 {\nproperties : array(abstract(ToolProperty));\n}\ncarrier.NeedsArgumentProperty id=672047658 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\nSavedFileTool id=125509533 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\nDataPathSetOp id=686191577 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\ngraph.SavedFileNode id=1783179821 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\n",
+ "carriers": {
+  "a graph": {
+   "binary": "AABAQAIAAAACAAAALSpJagEAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBhQAAAAAAAAFRAAAAAAAQAAAAI4903BgAAAGFtb3VudCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBBgAAAEFtb3VudAACAAAAAgAAAAAAgMAAAIBAcT2qP83MzD0AAIA/AACAPwQAAAAAAIA/ACkgLB8EAAAAa2luZAgAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAABAAAAEtpbmQAAgAAAAMAAABBREQAAgAAAAEAAAAwAwAAAEFERAAAAQAAADEDAAAATUlYAAACAAAAAwAAAEFERAEAAAAwAAEDAAAATUlYAQAAADEAAQIAAAADAAAAQUREAwAAAEFkZAAAAwAAAE1JWAMAAABNaXgAAAAAAAAAAAAAAgAAAAMAAABBREQDAAAAQWRkAAADAAAATUlYAwAAAE1peAAAAAAAAC977UkFAAAAcGxhY2WAAAAAAAEAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwAAAAAAAAAgQQUAAABQbGFjZQECAAAAAgAAALyisdu8orFbcT2qPwAAgD4AAIA/AACAPwQAAAAAAAAAAAAAAAAAAAAAAAAAEEAAAAAAAAAUQAAAAAAAABhAJXw/MAUAAABzaXplcwAQAAAAAAAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAABQAAAFNpemVzAAIAAAA4yywTCQAAAHVuZGVmaW5lZAEAAAAAAQAAAQAAAAAAAAD//////////wQAAABub25lBAAAAG5vbmUCAAAAvKKx27yisVsAAAAAAAAAIEEEAAAAAAAAAAACAAAAAgAAAAAAAAAAAABBcT2qP83MzD0AAIA/AACAPwEAAAACAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAAQXE9qj/NzMw9AACAPwAAgD8CAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAAQXE9qj/NzMw9AACAPwAAgD8DAAAAAQAAAKIGLSUCAAAALTEBAAAAYQUAAABmbG9hdAIAAABpbgAI4903CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAQAAAEEAAgAAAAIAAAC8orHbvKKxW3E9qj/NzMw9AACAPwAAgD8EAAAAAAAAAAADAAAAAQAAAKIGLSUCAAAALTEDAAAAb3V0BQAAAGZsb2F0AwAAAG91dAEI4903CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAwAAAE91dAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAMAAAADAAAA36xkZgEAAAAxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBhQAAAAAAAAFRAAAAAAAAAAAABAAAAogYtJQIAAAAtMQEAAABhBQAAAGZsb2F0AgAAAGluAAjj3TcJAAAAdW5kZWZpbmVkIAAAAAABAAABAAAAAAAAAP//////////CQAAAHVuZGVmaW5lZAkAAAB1bmRlZmluZWQCAAAAvKKx27yisVsAAAAAAAAAIEEBAAAAQQACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAMAAAABAAAAogYtJQIAAAAtMQMAAABvdXQFAAAAZmxvYXQDAAAAb3V0AQjj3TcJAAAAdW5kZWZpbmVkIAAAAAABAAABAAAAAAAAAP//////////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",
+   "json": {
+    "VERSION": 3,
+    "idgen": 2,
+    "nodes": [
+     {
+      "id": "0",
+      "label": null,
+      "pos": {
+       "0": 0,
+       "1": 0
+      },
+      "size": {
+       "0": 140,
+       "1": 80
+      },
+      "typeVersion": 0,
+      "props": [
+       {
+        "apiname": "amount",
+        "type": 32,
+        "flag": 256,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "undefined",
+        "displayUnit": "undefined",
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "radix": 10,
+        "uiname": "Amount",
+        "wasSet": false,
+        "schemaVersion": 2,
+        "range": [
+         -4,
+         4
+        ],
+        "expRate": 1.33,
+        "step": 0.1,
+        "slideSpeed": 1,
+        "sliderDisplayExp": 1,
+        "decimalPlaces": 4,
+        "data": 1,
+        "decimalPlacesSet": false,
+        "_structName": "FloatProperty"
+       },
+       {
+        "apiname": "kind",
+        "type": 8,
+        "flag": 256,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "undefined",
+        "displayUnit": "undefined",
+        "range": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "step": 0.05,
+        "expRate": 1.33,
+        "radix": 10,
+        "decimalPlaces": 4,
+        "uiname": "Kind",
+        "wasSet": false,
+        "schemaVersion": 2,
+        "data": "ADD",
+        "data_is_int": false,
+        "_keys": [
+         {
+          "key": "0",
+          "val": "ADD",
+          "key_is_int": false,
+          "val_is_int": false
+         },
+         {
+          "key": "1",
+          "val": "MIX",
+          "key_is_int": false,
+          "val_is_int": false
+         }
+        ],
+        "_values": [
+         {
+          "key": "ADD",
+          "val": "0",
+          "key_is_int": false,
+          "val_is_int": true
+         },
+         {
+          "key": "MIX",
+          "val": "1",
+          "key_is_int": false,
+          "val_is_int": true
+         }
+        ],
+        "_ui_value_names": [
+         {
+          "key": "ADD",
+          "val": "Add",
+          "key_is_int": false,
+          "val_is_int": false
+         },
+         {
+          "key": "MIX",
+          "val": "Mix",
+          "key_is_int": false,
+          "val_is_int": false
+         }
+        ],
+        "_iconmap": [],
+        "_iconmap2": [],
+        "_descriptions": [
+         {
+          "key": "ADD",
+          "val": "Add",
+          "key_is_int": false,
+          "val_is_int": false
+         },
+         {
+          "key": "MIX",
+          "val": "Mix",
+          "key_is_int": false,
+          "val_is_int": false
+         }
+        ],
+        "_given": [],
+        "_structName": "EnumProperty"
+       },
+       {
+        "apiname": "place",
+        "type": 128,
+        "flag": 256,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "undefined",
+        "displayUnit": "undefined",
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "radix": 10,
+        "uiname": "Place",
+        "wasSet": true,
+        "schemaVersion": 2,
+        "range": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "expRate": 1.33,
+        "step": 0.25,
+        "slideSpeed": 1,
+        "sliderDisplayExp": 1,
+        "decimalPlaces": 4,
+        "decimalPlacesSet": false,
+        "hasUniformSlider": false,
+        "descriptions": [],
+        "iconmap": [],
+        "data": {
+         "0": 4,
+         "1": 5,
+         "2": 6
+        },
+        "_structName": "toolprop.Vec3Property"
+       },
+       {
+        "apiname": "sizes",
+        "type": 4096,
+        "flag": 0,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "undefined",
+        "displayUnit": "undefined",
+        "range": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "step": 0.05,
+        "expRate": 1.33,
+        "radix": 10,
+        "decimalPlaces": 4,
+        "uiname": "Sizes",
+        "wasSet": false,
+        "schemaVersion": 2,
+        "prop": {
+         "apiname": "undefined",
+         "type": 1,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "none",
+         "displayUnit": "none",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          0,
+          8
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "data": 1,
+         "_structName": "toolprop.IntProperty"
+        },
+        "value": [
+         {
+          "apiname": "undefined",
+          "type": 1,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "none",
+          "displayUnit": "none",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "decimalPlaces": 4,
+          "uiname": "",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           0,
+           8
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "data": 2,
+          "_structName": "toolprop.IntProperty"
+         },
+         {
+          "apiname": "undefined",
+          "type": 1,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "none",
+          "displayUnit": "none",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "decimalPlaces": 4,
+          "uiname": "",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           0,
+           8
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "data": 3,
+          "_structName": "toolprop.IntProperty"
+         }
+        ],
+        "_structName": "toolprop.ListProperty"
+       }
+      ],
+      "inputs": [
+       {
+        "socketId": "-1",
+        "name": "a",
+        "type": "float",
+        "dir": "in",
+        "multiSocket": false,
+        "defaultProp": {
+         "apiname": "undefined",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "A",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "data": 0,
+         "decimalPlacesSet": false,
+         "_structName": "FloatProperty"
+        },
+        "VERSION": 3,
+        "_structName": "pathux.FloatSocket"
+       }
+      ],
+      "outputs": [
+       {
+        "socketId": "-1",
+        "name": "out",
+        "type": "float",
+        "dir": "out",
+        "multiSocket": true,
+        "defaultProp": {
+         "apiname": "undefined",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "Out",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "data": 0,
+         "decimalPlacesSet": false,
+         "_structName": "FloatProperty"
+        },
+        "VERSION": 3,
+        "_structName": "pathux.FloatSocket"
+       }
+      ],
+      "VERSION": 3,
+      "_structName": "graph.SavedFileNode"
+     },
+     {
+      "id": "1",
+      "label": null,
+      "pos": {
+       "0": 0,
+       "1": 0
+      },
+      "size": {
+       "0": 140,
+       "1": 80
+      },
+      "typeVersion": 0,
+      "props": [],
+      "inputs": [
+       {
+        "socketId": "-1",
+        "name": "a",
+        "type": "float",
+        "dir": "in",
+        "multiSocket": false,
+        "defaultProp": {
+         "apiname": "undefined",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "A",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "data": 0,
+         "decimalPlacesSet": false,
+         "_structName": "FloatProperty"
+        },
+        "VERSION": 3,
+        "_structName": "pathux.FloatSocket"
+       }
+      ],
+      "outputs": [
+       {
+        "socketId": "-1",
+        "name": "out",
+        "type": "float",
+        "dir": "out",
+        "multiSocket": true,
+        "defaultProp": {
+         "apiname": "undefined",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "Out",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "data": 0,
+         "decimalPlacesSet": false,
+         "_structName": "FloatProperty"
+        },
+        "VERSION": 3,
+        "_structName": "pathux.FloatSocket"
+       }
+      ],
+      "VERSION": 3,
+      "ref": "group",
+      "syncedHash": "6f86e136",
+      "subgraph": {
+       "VERSION": 3,
+       "idgen": 3,
+       "nodes": [
+        {
+         "id": "0",
+         "label": null,
+         "pos": {
+          "0": 0,
+          "1": 0
+         },
+         "size": {
+          "0": 140,
+          "1": 80
+         },
+         "typeVersion": 0,
+         "props": [
+          {
+           "apiname": "amount",
+           "type": 32,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "uiname": "Amount",
+           "wasSet": true,
+           "schemaVersion": 2,
+           "range": [
+            -4,
+            4
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "decimalPlaces": 4,
+           "data": 3.5,
+           "decimalPlacesSet": false,
+           "_structName": "FloatProperty"
+          },
+          {
+           "apiname": "kind",
+           "type": 8,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "step": 0.05,
+           "expRate": 1.33,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "Kind",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "data": "ADD",
+           "data_is_int": false,
+           "_keys": [
+            {
+             "key": "0",
+             "val": "ADD",
+             "key_is_int": false,
+             "val_is_int": false
+            },
+            {
+             "key": "1",
+             "val": "MIX",
+             "key_is_int": false,
+             "val_is_int": false
+            }
+           ],
+           "_values": [
+            {
+             "key": "ADD",
+             "val": "0",
+             "key_is_int": false,
+             "val_is_int": true
+            },
+            {
+             "key": "MIX",
+             "val": "1",
+             "key_is_int": false,
+             "val_is_int": true
+            }
+           ],
+           "_ui_value_names": [
+            {
+             "key": "ADD",
+             "val": "Add",
+             "key_is_int": false,
+             "val_is_int": false
+            },
+            {
+             "key": "MIX",
+             "val": "Mix",
+             "key_is_int": false,
+             "val_is_int": false
+            }
+           ],
+           "_iconmap": [],
+           "_iconmap2": [],
+           "_descriptions": [
+            {
+             "key": "ADD",
+             "val": "Add",
+             "key_is_int": false,
+             "val_is_int": false
+            },
+            {
+             "key": "MIX",
+             "val": "Mix",
+             "key_is_int": false,
+             "val_is_int": false
+            }
+           ],
+           "_given": [],
+           "_structName": "EnumProperty"
+          },
+          {
+           "apiname": "place",
+           "type": 128,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "uiname": "Place",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "expRate": 1.33,
+           "step": 0.25,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "decimalPlaces": 4,
+           "decimalPlacesSet": false,
+           "hasUniformSlider": false,
+           "descriptions": [],
+           "iconmap": [],
+           "data": {
+            "0": 1,
+            "1": 2,
+            "2": 3
+           },
+           "_structName": "toolprop.Vec3Property"
+          },
+          {
+           "apiname": "sizes",
+           "type": 4096,
+           "flag": 0,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "step": 0.05,
+           "expRate": 1.33,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "Sizes",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "prop": {
+            "apiname": "undefined",
+            "type": 1,
+            "flag": 256,
+            "subtype": 0,
+            "icon": -1,
+            "icon2": -1,
+            "baseUnit": "none",
+            "displayUnit": "none",
+            "uiRange": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "description": "",
+            "stepIsRelative": false,
+            "radix": 10,
+            "decimalPlaces": 4,
+            "uiname": "",
+            "wasSet": false,
+            "schemaVersion": 2,
+            "range": [
+             0,
+             8
+            ],
+            "expRate": 1.33,
+            "step": 0.1,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "data": 1,
+            "_structName": "toolprop.IntProperty"
+           },
+           "value": [
+            {
+             "apiname": "undefined",
+             "type": 1,
+             "flag": 256,
+             "subtype": 0,
+             "icon": -1,
+             "icon2": -1,
+             "baseUnit": "none",
+             "displayUnit": "none",
+             "uiRange": [
+              -100000000000000000,
+              100000000000000000
+             ],
+             "description": "",
+             "stepIsRelative": false,
+             "radix": 10,
+             "decimalPlaces": 4,
+             "uiname": "",
+             "wasSet": false,
+             "schemaVersion": 2,
+             "range": [
+              0,
+              8
+             ],
+             "expRate": 1.33,
+             "step": 0.1,
+             "slideSpeed": 1,
+             "sliderDisplayExp": 1,
+             "data": 2,
+             "_structName": "toolprop.IntProperty"
+            },
+            {
+             "apiname": "undefined",
+             "type": 1,
+             "flag": 256,
+             "subtype": 0,
+             "icon": -1,
+             "icon2": -1,
+             "baseUnit": "none",
+             "displayUnit": "none",
+             "uiRange": [
+              -100000000000000000,
+              100000000000000000
+             ],
+             "description": "",
+             "stepIsRelative": false,
+             "radix": 10,
+             "decimalPlaces": 4,
+             "uiname": "",
+             "wasSet": false,
+             "schemaVersion": 2,
+             "range": [
+              0,
+              8
+             ],
+             "expRate": 1.33,
+             "step": 0.1,
+             "slideSpeed": 1,
+             "sliderDisplayExp": 1,
+             "data": 3,
+             "_structName": "toolprop.IntProperty"
+            }
+           ],
+           "_structName": "toolprop.ListProperty"
+          }
+         ],
+         "inputs": [
+          {
+           "socketId": "-1",
+           "name": "a",
+           "type": "float",
+           "dir": "in",
+           "multiSocket": false,
+           "defaultProp": {
+            "apiname": "undefined",
+            "type": 32,
+            "flag": 256,
+            "subtype": 0,
+            "icon": -1,
+            "icon2": -1,
+            "baseUnit": "undefined",
+            "displayUnit": "undefined",
+            "uiRange": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "description": "",
+            "stepIsRelative": false,
+            "radix": 10,
+            "uiname": "A",
+            "wasSet": false,
+            "schemaVersion": 2,
+            "range": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "expRate": 1.33,
+            "step": 0.1,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "data": 0,
+            "decimalPlacesSet": false,
+            "_structName": "FloatProperty"
+           },
+           "VERSION": 3,
+           "_structName": "pathux.FloatSocket"
+          }
+         ],
+         "outputs": [
+          {
+           "socketId": "-1",
+           "name": "out",
+           "type": "float",
+           "dir": "out",
+           "multiSocket": true,
+           "defaultProp": {
+            "apiname": "undefined",
+            "type": 32,
+            "flag": 256,
+            "subtype": 0,
+            "icon": -1,
+            "icon2": -1,
+            "baseUnit": "undefined",
+            "displayUnit": "undefined",
+            "uiRange": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "description": "",
+            "stepIsRelative": false,
+            "radix": 10,
+            "uiname": "Out",
+            "wasSet": false,
+            "schemaVersion": 2,
+            "range": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "expRate": 1.33,
+            "step": 0.1,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "data": 0,
+            "decimalPlacesSet": false,
+            "_structName": "FloatProperty"
+           },
+           "VERSION": 3,
+           "_structName": "pathux.FloatSocket"
+          }
+         ],
+         "VERSION": 3,
+         "_structName": "graph.SavedFileNode"
+        },
+        {
+         "id": "1",
+         "label": null,
+         "pos": {
+          "0": 0,
+          "1": 0
+         },
+         "size": {
+          "0": 140,
+          "1": 80
+         },
+         "typeVersion": 0,
+         "props": [],
+         "inputs": [],
+         "outputs": [
+          {
+           "socketId": "-1",
+           "name": "a",
+           "type": "float",
+           "dir": "out",
+           "multiSocket": true,
+           "defaultProp": {
+            "apiname": "undefined",
+            "type": 32,
+            "flag": 256,
+            "subtype": 0,
+            "icon": -1,
+            "icon2": -1,
+            "baseUnit": "undefined",
+            "displayUnit": "undefined",
+            "uiRange": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "description": "",
+            "stepIsRelative": false,
+            "radix": 10,
+            "uiname": "A",
+            "wasSet": false,
+            "schemaVersion": 2,
+            "range": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "expRate": 1.33,
+            "step": 0.1,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "data": 0,
+            "decimalPlacesSet": false,
+            "_structName": "FloatProperty"
+           },
+           "VERSION": 3,
+           "_structName": "pathux.FloatSocket"
+          }
+         ],
+         "VERSION": 3,
+         "_structName": "graph.GroupInputNode"
+        },
+        {
+         "id": "2",
+         "label": null,
+         "pos": {
+          "0": 0,
+          "1": 0
+         },
+         "size": {
+          "0": 140,
+          "1": 80
+         },
+         "typeVersion": 0,
+         "props": [],
+         "inputs": [
+          {
+           "socketId": "-1",
+           "name": "out",
+           "type": "float",
+           "dir": "in",
+           "multiSocket": false,
+           "defaultProp": {
+            "apiname": "undefined",
+            "type": 32,
+            "flag": 256,
+            "subtype": 0,
+            "icon": -1,
+            "icon2": -1,
+            "baseUnit": "undefined",
+            "displayUnit": "undefined",
+            "uiRange": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "description": "",
+            "stepIsRelative": false,
+            "radix": 10,
+            "uiname": "Out",
+            "wasSet": false,
+            "schemaVersion": 2,
+            "range": [
+             -100000000000000000,
+             100000000000000000
+            ],
+            "expRate": 1.33,
+            "step": 0.1,
+            "slideSpeed": 1,
+            "sliderDisplayExp": 1,
+            "decimalPlaces": 4,
+            "data": 0,
+            "decimalPlacesSet": false,
+            "_structName": "FloatProperty"
+           },
+           "VERSION": 3,
+           "_structName": "pathux.FloatSocket"
+          }
+         ],
+         "outputs": [],
+         "VERSION": 3,
+         "_structName": "graph.GroupOutputNode"
+        }
+       ],
+       "links": [
+        {
+         "srcNode": "0",
+         "srcKey": "out",
+         "dstNode": "2",
+         "dstKey": "out"
+        },
+        {
+         "srcNode": "1",
+         "srcKey": "a",
+         "dstNode": "0",
+         "dstKey": "a"
+        }
+       ]
+      },
+      "_structName": "graph.GroupNode"
+     }
+    ],
+    "links": [
+     {
+      "srcNode": "0",
+      "srcKey": "out",
+      "dstNode": "1",
+      "dstKey": "a"
+     }
+    ]
+   }
+  },
+  "a group definition": {
+   "binary": "AABAQAMAAAADAAAALSpJagEAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBhQAAAAAAAAFRAAAAAAAQAAAAI4903BgAAAGFtb3VudCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBBgAAAEFtb3VudAECAAAAAgAAAAAAgMAAAIBAcT2qP83MzD0AAIA/AACAPwQAAAAAAABAACkgLB8EAAAAa2luZAgAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAABAAAAEtpbmQAAgAAAAMAAABBREQAAgAAAAEAAAAwAwAAAEFERAAAAQAAADEDAAAATUlYAAACAAAAAwAAAEFERAEAAAAwAAEDAAAATUlYAQAAADEAAQIAAAADAAAAQUREAwAAAEFkZAAAAwAAAE1JWAMAAABNaXgAAAAAAAAAAAAAAgAAAAMAAABBREQDAAAAQWRkAAADAAAATUlYAwAAAE1peAAAAAAAAC977UkFAAAAcGxhY2WAAAAAAAEAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwAAAAAAAAAgQQUAAABQbGFjZQACAAAAAgAAALyisdu8orFbcT2qPwAAgD4AAIA/AACAPwQAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAAAAQAAAAAAAAAhAJXw/MAUAAABzaXplcwAQAAAAAAAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAABQAAAFNpemVzAAIAAAA4yywTCQAAAHVuZGVmaW5lZAEAAAAAAQAAAQAAAAAAAAD//////////wQAAABub25lBAAAAG5vbmUCAAAAvKKx27yisVsAAAAAAAAAIEEEAAAAAAAAAAACAAAAAgAAAAAAAAAAAABBcT2qP83MzD0AAIA/AACAPwEAAAACAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAAQXE9qj/NzMw9AACAPwAAgD8CAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAAQXE9qj/NzMw9AACAPwAAgD8DAAAAAQAAAKIGLSUCAAAALTEBAAAAYQUAAABmbG9hdAIAAABpbgAI4903CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAQAAAEEAAgAAAAIAAAC8orHbvKKxW3E9qj/NzMw9AACAPwAAgD8EAAAAAAAAAAADAAAAAQAAAKIGLSUCAAAALTEDAAAAb3V0BQAAAGZsb2F0AwAAAG91dAEI4903CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAwAAAE91dAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAMAAAADAAAA007XbAEAAAAxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBhQAAAAAAAAFRAAAAAAAAAAAAAAAAAAQAAAKIGLSUCAAAALTEBAAAAYQUAAABmbG9hdAMAAABvdXQBCOPdNwkAAAB1bmRlZmluZWQgAAAAAAEAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwAAAAAAAAAgQQEAAABBAAIAAAACAAAAvKKx27yisVtxPao/zczMPQAAgD8AAIA/BAAAAAAAAAAAAwAAAAMAAACUyqpwAQAAADIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGFAAAAAAAAAVEAAAAAAAAAAAAEAAACiBi0lAgAAAC0xAwAAAG91dAUAAABmbG9hdAIAAABpbgAI4903CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAwAAAE91dAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAAAAAAMAAAAAAAAAAwAAAAIAAAABAAAAMAMAAABvdXQBAAAAMgMAAABvdXQBAAAAMQEAAABhAQAAADABAAAAYQEAAACiBi0lAgAAAC0xAQAAAGEFAAAAZmxvYXQCAAAAaW4ACOPdNwkAAAB1bmRlZmluZWQgAAAAAAEAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwAAAAAAAAAgQQEAAABBAAIAAAACAAAAvKKx27yisVtxPao/zczMPQAAgD8AAIA/BAAAAAAAAAAAAwAAAAEAAACiBi0lAgAAAC0xAwAAAG91dAUAAABmbG9hdAMAAABvdXQBCOPdNwkAAAB1bmRlZmluZWQgAAAAAAEAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwAAAAAAAAAgQQMAAABPdXQAAgAAAAIAAAC8orHbvKKxW3E9qj/NzMw9AACAPwAAgD8EAAAAAAAAAAADAAAAAAAAAA==",
+   "json": {
+    "subgraph": {
+     "VERSION": 3,
+     "idgen": 3,
+     "nodes": [
+      {
+       "id": "0",
+       "label": null,
+       "pos": {
+        "0": 0,
+        "1": 0
+       },
+       "size": {
+        "0": 140,
+        "1": 80
+       },
+       "typeVersion": 0,
+       "props": [
+        {
+         "apiname": "amount",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "Amount",
+         "wasSet": true,
+         "schemaVersion": 2,
+         "range": [
+          -4,
+          4
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "data": 2,
+         "decimalPlacesSet": false,
+         "_structName": "FloatProperty"
+        },
+        {
+         "apiname": "kind",
+         "type": 8,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "Kind",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "data": "ADD",
+         "data_is_int": false,
+         "_keys": [
+          {
+           "key": "0",
+           "val": "ADD",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "1",
+           "val": "MIX",
+           "key_is_int": false,
+           "val_is_int": false
+          }
+         ],
+         "_values": [
+          {
+           "key": "ADD",
+           "val": "0",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "MIX",
+           "val": "1",
+           "key_is_int": false,
+           "val_is_int": true
+          }
+         ],
+         "_ui_value_names": [
+          {
+           "key": "ADD",
+           "val": "Add",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "MIX",
+           "val": "Mix",
+           "key_is_int": false,
+           "val_is_int": false
+          }
+         ],
+         "_iconmap": [],
+         "_iconmap2": [],
+         "_descriptions": [
+          {
+           "key": "ADD",
+           "val": "Add",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "MIX",
+           "val": "Mix",
+           "key_is_int": false,
+           "val_is_int": false
+          }
+         ],
+         "_given": [],
+         "_structName": "EnumProperty"
+        },
+        {
+         "apiname": "place",
+         "type": 128,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "Place",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.25,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "decimalPlacesSet": false,
+         "hasUniformSlider": false,
+         "descriptions": [],
+         "iconmap": [],
+         "data": {
+          "0": 1,
+          "1": 2,
+          "2": 3
+         },
+         "_structName": "toolprop.Vec3Property"
+        },
+        {
+         "apiname": "sizes",
+         "type": 4096,
+         "flag": 0,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "Sizes",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "prop": {
+          "apiname": "undefined",
+          "type": 1,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "none",
+          "displayUnit": "none",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "decimalPlaces": 4,
+          "uiname": "",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           0,
+           8
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "data": 1,
+          "_structName": "toolprop.IntProperty"
+         },
+         "value": [
+          {
+           "apiname": "undefined",
+           "type": 1,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "none",
+           "displayUnit": "none",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "range": [
+            0,
+            8
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "data": 2,
+           "_structName": "toolprop.IntProperty"
+          },
+          {
+           "apiname": "undefined",
+           "type": 1,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "none",
+           "displayUnit": "none",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "range": [
+            0,
+            8
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "data": 3,
+           "_structName": "toolprop.IntProperty"
+          }
+         ],
+         "_structName": "toolprop.ListProperty"
+        }
+       ],
+       "inputs": [
+        {
+         "socketId": "-1",
+         "name": "a",
+         "type": "float",
+         "dir": "in",
+         "multiSocket": false,
+         "defaultProp": {
+          "apiname": "undefined",
+          "type": 32,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "undefined",
+          "displayUnit": "undefined",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "uiname": "A",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "decimalPlaces": 4,
+          "data": 0,
+          "decimalPlacesSet": false,
+          "_structName": "FloatProperty"
+         },
+         "VERSION": 3,
+         "_structName": "pathux.FloatSocket"
+        }
+       ],
+       "outputs": [
+        {
+         "socketId": "-1",
+         "name": "out",
+         "type": "float",
+         "dir": "out",
+         "multiSocket": true,
+         "defaultProp": {
+          "apiname": "undefined",
+          "type": 32,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "undefined",
+          "displayUnit": "undefined",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "uiname": "Out",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "decimalPlaces": 4,
+          "data": 0,
+          "decimalPlacesSet": false,
+          "_structName": "FloatProperty"
+         },
+         "VERSION": 3,
+         "_structName": "pathux.FloatSocket"
+        }
+       ],
+       "VERSION": 3,
+       "_structName": "graph.SavedFileNode"
+      },
+      {
+       "id": "1",
+       "label": null,
+       "pos": {
+        "0": 0,
+        "1": 0
+       },
+       "size": {
+        "0": 140,
+        "1": 80
+       },
+       "typeVersion": 0,
+       "props": [],
+       "inputs": [],
+       "outputs": [
+        {
+         "socketId": "-1",
+         "name": "a",
+         "type": "float",
+         "dir": "out",
+         "multiSocket": true,
+         "defaultProp": {
+          "apiname": "undefined",
+          "type": 32,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "undefined",
+          "displayUnit": "undefined",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "uiname": "A",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "decimalPlaces": 4,
+          "data": 0,
+          "decimalPlacesSet": false,
+          "_structName": "FloatProperty"
+         },
+         "VERSION": 3,
+         "_structName": "pathux.FloatSocket"
+        }
+       ],
+       "VERSION": 3,
+       "_structName": "graph.GroupInputNode"
+      },
+      {
+       "id": "2",
+       "label": null,
+       "pos": {
+        "0": 0,
+        "1": 0
+       },
+       "size": {
+        "0": 140,
+        "1": 80
+       },
+       "typeVersion": 0,
+       "props": [],
+       "inputs": [
+        {
+         "socketId": "-1",
+         "name": "out",
+         "type": "float",
+         "dir": "in",
+         "multiSocket": false,
+         "defaultProp": {
+          "apiname": "undefined",
+          "type": 32,
+          "flag": 256,
+          "subtype": 0,
+          "icon": -1,
+          "icon2": -1,
+          "baseUnit": "undefined",
+          "displayUnit": "undefined",
+          "uiRange": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "description": "",
+          "stepIsRelative": false,
+          "radix": 10,
+          "uiname": "Out",
+          "wasSet": false,
+          "schemaVersion": 2,
+          "range": [
+           -100000000000000000,
+           100000000000000000
+          ],
+          "expRate": 1.33,
+          "step": 0.1,
+          "slideSpeed": 1,
+          "sliderDisplayExp": 1,
+          "decimalPlaces": 4,
+          "data": 0,
+          "decimalPlacesSet": false,
+          "_structName": "FloatProperty"
+         },
+         "VERSION": 3,
+         "_structName": "pathux.FloatSocket"
+        }
+       ],
+       "outputs": [],
+       "VERSION": 3,
+       "_structName": "graph.GroupOutputNode"
+      }
+     ],
+     "links": [
+      {
+       "srcNode": "0",
+       "srcKey": "out",
+       "dstNode": "2",
+       "dstKey": "out"
+      },
+      {
+       "srcNode": "1",
+       "srcKey": "a",
+       "dstNode": "0",
+       "dstKey": "a"
+      }
+     ]
+    },
+    "inputs": [
+     {
+      "socketId": "-1",
+      "name": "a",
+      "type": "float",
+      "dir": "in",
+      "multiSocket": false,
+      "defaultProp": {
+       "apiname": "undefined",
+       "type": 32,
+       "flag": 256,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "undefined",
+       "displayUnit": "undefined",
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "radix": 10,
+       "uiname": "A",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "range": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "expRate": 1.33,
+       "step": 0.1,
+       "slideSpeed": 1,
+       "sliderDisplayExp": 1,
+       "decimalPlaces": 4,
+       "data": 0,
+       "decimalPlacesSet": false,
+       "_structName": "FloatProperty"
+      },
+      "VERSION": 3,
+      "_structName": "pathux.FloatSocket"
+     }
+    ],
+    "outputs": [
+     {
+      "socketId": "-1",
+      "name": "out",
+      "type": "float",
+      "dir": "out",
+      "multiSocket": true,
+      "defaultProp": {
+       "apiname": "undefined",
+       "type": 32,
+       "flag": 256,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "undefined",
+       "displayUnit": "undefined",
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "radix": 10,
+       "uiname": "Out",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "range": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "expRate": 1.33,
+       "step": 0.1,
+       "slideSpeed": 1,
+       "sliderDisplayExp": 1,
+       "decimalPlaces": 4,
+       "data": 0,
+       "decimalPlacesSet": false,
+       "_structName": "FloatProperty"
+      },
+      "VERSION": 3,
+      "_structName": "pathux.FloatSocket"
+     }
+    ],
+    "exposed": []
+   }
+  },
+  "a toolstack": {
+   "binary": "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",
+   "json": {
+    "cur": 2,
+    "_stack": [
+     {
+      "inputs": [
+       {
+        "key": "size",
+        "val": {
+         "apiname": "size",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "size",
+         "wasSet": true,
+         "schemaVersion": 2,
+         "range": [
+          0,
+          64
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 2,
+         "data": 1.5,
+         "decimalPlacesSet": true,
+         "_structName": "FloatProperty"
+        }
+       },
+       {
+        "key": "label",
+        "val": {
+         "apiname": "label",
+         "type": 2,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "label",
+         "wasSet": true,
+         "schemaVersion": 2,
+         "data": "alone",
+         "multiLineIdleTimeout": 750,
+         "richTextFormat": null,
+         "_structName": "StringProperty"
+        }
+       }
+      ],
+      "outputs": [
+       {
+        "key": "made",
+        "val": {
+         "apiname": "made",
+         "type": 1,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "none",
+         "displayUnit": "none",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "made",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "data": 0,
+         "_structName": "toolprop.IntProperty"
+        }
+       }
+      ],
+      "_structName": "SavedFileTool"
+     },
+     {
+      "inputs": [
+       {
+        "key": "size",
+        "val": {
+         "apiname": "size",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "size",
+         "wasSet": true,
+         "schemaVersion": 2,
+         "range": [
+          0,
+          64
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 2,
+         "data": 3,
+         "decimalPlacesSet": true,
+         "_structName": "FloatProperty"
+        }
+       },
+       {
+        "key": "label",
+        "val": {
+         "apiname": "label",
+         "type": 2,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "label",
+         "wasSet": true,
+         "schemaVersion": 2,
+         "data": "also in it",
+         "multiLineIdleTimeout": 750,
+         "richTextFormat": null,
+         "_structName": "StringProperty"
+        }
+       }
+      ],
+      "outputs": [],
+      "tools": [
+       {
+        "inputs": [
+         {
+          "key": "size",
+          "val": {
+           "apiname": "size",
+           "type": 32,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "uiname": "size",
+           "wasSet": true,
+           "schemaVersion": 2,
+           "range": [
+            0,
+            64
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "decimalPlaces": 2,
+           "data": 2,
+           "decimalPlacesSet": true,
+           "_structName": "FloatProperty"
+          }
+         },
+         {
+          "key": "label",
+          "val": {
+           "apiname": "label",
+           "type": 2,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "step": 0.05,
+           "expRate": 1.33,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "label",
+           "wasSet": true,
+           "schemaVersion": 2,
+           "data": "in a macro",
+           "multiLineIdleTimeout": 750,
+           "richTextFormat": null,
+           "_structName": "StringProperty"
+          }
+         }
+        ],
+        "outputs": [
+         {
+          "key": "made",
+          "val": {
+           "apiname": "made",
+           "type": 1,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "none",
+           "displayUnit": "none",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "made",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "data": 0,
+           "_structName": "toolprop.IntProperty"
+          }
+         }
+        ],
+        "_structName": "SavedFileTool"
+       },
+       {
+        "inputs": [
+         {
+          "key": "size",
+          "val": {
+           "apiname": "size",
+           "type": 32,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "uiname": "size",
+           "wasSet": true,
+           "schemaVersion": 2,
+           "range": [
+            0,
+            64
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "decimalPlaces": 2,
+           "data": 3,
+           "decimalPlacesSet": true,
+           "_structName": "FloatProperty"
+          }
+         },
+         {
+          "key": "label",
+          "val": {
+           "apiname": "label",
+           "type": 2,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "undefined",
+           "displayUnit": "undefined",
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "step": 0.05,
+           "expRate": 1.33,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "label",
+           "wasSet": true,
+           "schemaVersion": 2,
+           "data": "also in it",
+           "multiLineIdleTimeout": 750,
+           "richTextFormat": null,
+           "_structName": "StringProperty"
+          }
+         }
+        ],
+        "outputs": [
+         {
+          "key": "made",
+          "val": {
+           "apiname": "made",
+           "type": 1,
+           "flag": 256,
+           "subtype": 0,
+           "icon": -1,
+           "icon2": -1,
+           "baseUnit": "none",
+           "displayUnit": "none",
+           "uiRange": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "description": "",
+           "stepIsRelative": false,
+           "radix": 10,
+           "decimalPlaces": 4,
+           "uiname": "made",
+           "wasSet": false,
+           "schemaVersion": 2,
+           "range": [
+            -100000000000000000,
+            100000000000000000
+           ],
+           "expRate": 1.33,
+           "step": 0.1,
+           "slideSpeed": 1,
+           "sliderDisplayExp": 1,
+           "data": 0,
+           "_structName": "toolprop.IntProperty"
+          }
+         }
+        ],
+        "_structName": "SavedFileTool"
+       }
+      ],
+      "connectLinks": [],
+      "_structName": "toolsys.ToolMacro"
+     },
+     {
+      "inputs": [
+       {
+        "key": "dataPath",
+        "val": {
+         "apiname": "dataPath",
+         "type": 2,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "dataPath",
+         "wasSet": true,
+         "schemaVersion": 2,
+         "data": "brush.radius",
+         "multiLineIdleTimeout": null,
+         "richTextFormat": null,
+         "_structName": "StringProperty"
+        }
+       },
+       {
+        "key": "massSetPath",
+        "val": {
+         "apiname": "massSetPath",
+         "type": 2,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "massSetPath",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "data": "",
+         "multiLineIdleTimeout": null,
+         "richTextFormat": null,
+         "_structName": "StringProperty"
+        }
+       },
+       {
+        "key": "fullSaveUndo",
+        "val": {
+         "apiname": "fullSaveUndo",
+         "type": 4,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "fullSaveUndo",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "data": false,
+         "_structName": "toolprop.BoolProperty"
+        }
+       },
+       {
+        "key": "flagBit",
+        "val": {
+         "apiname": "flagBit",
+         "type": 1,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "none",
+         "displayUnit": "none",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "flagBit",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "data": 0,
+         "_structName": "toolprop.IntProperty"
+        }
+       },
+       {
+        "key": "useFlagBit",
+        "val": {
+         "apiname": "useFlagBit",
+         "type": 4,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "useFlagBit",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "data": false,
+         "_structName": "toolprop.BoolProperty"
+        }
+       },
+       {
+        "key": "destType",
+        "val": {
+         "apiname": "destType",
+         "type": 8,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "range": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "step": 0.05,
+         "expRate": 1.33,
+         "radix": 10,
+         "decimalPlaces": 4,
+         "uiname": "destType",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "data": "INT",
+         "data_is_int": false,
+         "_keys": [
+          {
+           "key": "1",
+           "val": "INT",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "2",
+           "val": "STRING",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "4",
+           "val": "BOOL",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "8",
+           "val": "ENUM",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "16",
+           "val": "FLAG",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "32",
+           "val": "FLOAT",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "64",
+           "val": "VEC2",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "128",
+           "val": "VEC3",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "256",
+           "val": "VEC4",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "512",
+           "val": "MATRIX4",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "1024",
+           "val": "QUAT",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "4096",
+           "val": "PROPLIST",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "8192",
+           "val": "STRSET",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "16384",
+           "val": "CURVE",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "32768",
+           "val": "FLOAT_ARRAY",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "65536",
+           "val": "REPORT",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "131072",
+           "val": "ARRAY_BUFFER",
+           "key_is_int": false,
+           "val_is_int": false
+          }
+         ],
+         "_values": [
+          {
+           "key": "INT",
+           "val": "1",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "STRING",
+           "val": "2",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "BOOL",
+           "val": "4",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "ENUM",
+           "val": "8",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "FLAG",
+           "val": "16",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "FLOAT",
+           "val": "32",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "VEC2",
+           "val": "64",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "VEC3",
+           "val": "128",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "VEC4",
+           "val": "256",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "MATRIX4",
+           "val": "512",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "QUAT",
+           "val": "1024",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "PROPLIST",
+           "val": "4096",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "STRSET",
+           "val": "8192",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "CURVE",
+           "val": "16384",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "FLOAT_ARRAY",
+           "val": "32768",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "REPORT",
+           "val": "65536",
+           "key_is_int": false,
+           "val_is_int": true
+          },
+          {
+           "key": "ARRAY_BUFFER",
+           "val": "131072",
+           "key_is_int": false,
+           "val_is_int": true
+          }
+         ],
+         "_ui_value_names": [
+          {
+           "key": "INT",
+           "val": "Int",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "STRING",
+           "val": "String",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "BOOL",
+           "val": "Bool",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "ENUM",
+           "val": "Enum",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "FLAG",
+           "val": "Flag",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "FLOAT",
+           "val": "Float",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "VEC2",
+           "val": "Vec2",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "VEC3",
+           "val": "Vec3",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "VEC4",
+           "val": "Vec4",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "MATRIX4",
+           "val": "Matrix4",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "QUAT",
+           "val": "Quat",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "PROPLIST",
+           "val": "Proplist",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "STRSET",
+           "val": "Strset",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "CURVE",
+           "val": "Curve",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "FLOAT_ARRAY",
+           "val": "Float Array",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "REPORT",
+           "val": "Report",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "ARRAY_BUFFER",
+           "val": "Array Buffer",
+           "key_is_int": false,
+           "val_is_int": false
+          }
+         ],
+         "_iconmap": [],
+         "_iconmap2": [],
+         "_descriptions": [
+          {
+           "key": "INT",
+           "val": "Int",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "STRING",
+           "val": "String",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "BOOL",
+           "val": "Bool",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "ENUM",
+           "val": "Enum",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "FLAG",
+           "val": "Flag",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "FLOAT",
+           "val": "Float",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "VEC2",
+           "val": "Vec2",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "VEC3",
+           "val": "Vec3",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "VEC4",
+           "val": "Vec4",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "MATRIX4",
+           "val": "Matrix4",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "QUAT",
+           "val": "Quat",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "PROPLIST",
+           "val": "Proplist",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "STRSET",
+           "val": "Strset",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "CURVE",
+           "val": "Curve",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "FLOAT_ARRAY",
+           "val": "Float Array",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "REPORT",
+           "val": "Report",
+           "key_is_int": false,
+           "val_is_int": false
+          },
+          {
+           "key": "ARRAY_BUFFER",
+           "val": "Array Buffer",
+           "key_is_int": false,
+           "val_is_int": false
+          }
+         ],
+         "_given": [],
+         "_structName": "EnumProperty"
+        }
+       },
+       {
+        "key": "prop",
+        "val": {
+         "apiname": "undefined",
+         "type": 32,
+         "flag": 256,
+         "subtype": 0,
+         "icon": -1,
+         "icon2": -1,
+         "baseUnit": "undefined",
+         "displayUnit": "undefined",
+         "uiRange": [
+          -100000000000000000,
+          100000000000000000
+         ],
+         "description": "",
+         "stepIsRelative": false,
+         "radix": 10,
+         "uiname": "",
+         "wasSet": false,
+         "schemaVersion": 2,
+         "range": [
+          1,
+          100
+         ],
+         "expRate": 1.33,
+         "step": 0.1,
+         "slideSpeed": 1,
+         "sliderDisplayExp": 1,
+         "decimalPlaces": 4,
+         "data": 12.5,
+         "decimalPlacesSet": false,
+         "_structName": "FloatProperty"
+        }
+       }
+      ],
+      "outputs": [],
+      "_structName": "DataPathSetOp"
+     }
+    ]
+   }
+  },
+  "a list of lists": {
+   "binary": "CQAAAHVuZGVmaW5lZAAQAAAAAAAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAJXw/MAkAAAB1bmRlZmluZWQAEAAAAAAAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwIAAAC8orHbvKKxWwAAAAAAzcxMPXE9qj8AACBBBAAAAAAAAAAAAgAAADjLLBMJAAAAdW5kZWZpbmVkAQAAAAABAAABAAAAAAAAAP//////////BAAAAG5vbmUEAAAAbm9uZQIAAAC8orHbvKKxWwAAAAAAAAAgQQQAAAAAAAAAAAIAAAACAAAAAAAAAAAAEEFxPao/zczMPQAAgD8AAIA/AAAAAAAAAAACAAAAJXw/MAkAAAB1bmRlZmluZWQAEAAAAAAAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwIAAAC8orHbvKKxWwAAAAAAzcxMPXE9qj8AACBBBAAAAAAAAAABAgAAADjLLBMJAAAAdW5kZWZpbmVkAQAAAAABAAABAAAAAAAAAP//////////BAAAAG5vbmUEAAAAbm9uZQIAAAC8orHbvKKxWwAAAAAAAAAgQQQAAAAAAAAAAAIAAAACAAAAAAAAAAAAEEFxPao/zczMPQAAgD8AAIA/AAAAAAIAAAA4yywTCQAAAHVuZGVmaW5lZAEAAAAAAQAAAQAAAAAAAAD//////////wQAAABub25lBAAAAG5vbmUCAAAAvKKx27yisVsAAAAAAAAAIEEEAAAAAAAAAAECAAAAAgAAAAAAAAAAABBBcT2qP83MzD0AAIA/AACAPwEAAAA4yywTCQAAAHVuZGVmaW5lZAEAAAAAAQAAAQAAAAAAAAD//////////wQAAABub25lBAAAAG5vbmUCAAAAvKKx27yisVsAAAAAAAAAIEEEAAAAAAAAAAECAAAAAgAAAAAAAAAAABBBcT2qP83MzD0AAIA/AACAPwIAAAAlfD8wCQAAAHVuZGVmaW5lZAAQAAAAAAAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAECAAAAOMssEwkAAAB1bmRlZmluZWQBAAAAAAEAAAEAAAAAAAAA//////////8EAAAAbm9uZQQAAABub25lAgAAALyisdu8orFbAAAAAAAAACBBBAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAQQXE9qj/NzMw9AACAPwAAgD8AAAAAAQAAADjLLBMJAAAAdW5kZWZpbmVkAQAAAAABAAABAAAAAAAAAP//////////BAAAAG5vbmUEAAAAbm9uZQIAAAC8orHbvKKxWwAAAAAAAAAgQQQAAAAAAAAAAQIAAAACAAAAAAAAAAAAEEFxPao/zczMPQAAgD8AAIA/AwAAAA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 4096,
+    "flag": 0,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "prop": {
+     "apiname": "undefined",
+     "type": 4096,
+     "flag": 0,
+     "subtype": 0,
+     "icon": -1,
+     "icon2": -1,
+     "baseUnit": "undefined",
+     "displayUnit": "undefined",
+     "range": [
+      -100000000000000000,
+      100000000000000000
+     ],
+     "uiRange": [
+      -100000000000000000,
+      100000000000000000
+     ],
+     "description": "",
+     "stepIsRelative": false,
+     "step": 0.05,
+     "expRate": 1.33,
+     "radix": 10,
+     "decimalPlaces": 4,
+     "uiname": "",
+     "wasSet": false,
+     "schemaVersion": 2,
+     "prop": {
+      "apiname": "undefined",
+      "type": 1,
+      "flag": 256,
+      "subtype": 0,
+      "icon": -1,
+      "icon2": -1,
+      "baseUnit": "none",
+      "displayUnit": "none",
+      "uiRange": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "description": "",
+      "stepIsRelative": false,
+      "radix": 10,
+      "decimalPlaces": 4,
+      "uiname": "",
+      "wasSet": false,
+      "schemaVersion": 2,
+      "range": [
+       0,
+       9
+      ],
+      "expRate": 1.33,
+      "step": 0.1,
+      "slideSpeed": 1,
+      "sliderDisplayExp": 1,
+      "data": 0,
+      "_structName": "toolprop.IntProperty"
+     },
+     "value": [],
+     "_structName": "toolprop.ListProperty"
+    },
+    "value": [
+     {
+      "apiname": "undefined",
+      "type": 4096,
+      "flag": 0,
+      "subtype": 0,
+      "icon": -1,
+      "icon2": -1,
+      "baseUnit": "undefined",
+      "displayUnit": "undefined",
+      "range": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "uiRange": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "description": "",
+      "stepIsRelative": false,
+      "step": 0.05,
+      "expRate": 1.33,
+      "radix": 10,
+      "decimalPlaces": 4,
+      "uiname": "",
+      "wasSet": true,
+      "schemaVersion": 2,
+      "prop": {
+       "apiname": "undefined",
+       "type": 1,
+       "flag": 256,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "none",
+       "displayUnit": "none",
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "radix": 10,
+       "decimalPlaces": 4,
+       "uiname": "",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "range": [
+        0,
+        9
+       ],
+       "expRate": 1.33,
+       "step": 0.1,
+       "slideSpeed": 1,
+       "sliderDisplayExp": 1,
+       "data": 0,
+       "_structName": "toolprop.IntProperty"
+      },
+      "value": [
+       {
+        "apiname": "undefined",
+        "type": 1,
+        "flag": 256,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "none",
+        "displayUnit": "none",
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "radix": 10,
+        "decimalPlaces": 4,
+        "uiname": "",
+        "wasSet": true,
+        "schemaVersion": 2,
+        "range": [
+         0,
+         9
+        ],
+        "expRate": 1.33,
+        "step": 0.1,
+        "slideSpeed": 1,
+        "sliderDisplayExp": 1,
+        "data": 1,
+        "_structName": "toolprop.IntProperty"
+       },
+       {
+        "apiname": "undefined",
+        "type": 1,
+        "flag": 256,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "none",
+        "displayUnit": "none",
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "radix": 10,
+        "decimalPlaces": 4,
+        "uiname": "",
+        "wasSet": true,
+        "schemaVersion": 2,
+        "range": [
+         0,
+         9
+        ],
+        "expRate": 1.33,
+        "step": 0.1,
+        "slideSpeed": 1,
+        "sliderDisplayExp": 1,
+        "data": 2,
+        "_structName": "toolprop.IntProperty"
+       }
+      ],
+      "_structName": "toolprop.ListProperty"
+     },
+     {
+      "apiname": "undefined",
+      "type": 4096,
+      "flag": 0,
+      "subtype": 0,
+      "icon": -1,
+      "icon2": -1,
+      "baseUnit": "undefined",
+      "displayUnit": "undefined",
+      "range": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "uiRange": [
+       -100000000000000000,
+       100000000000000000
+      ],
+      "description": "",
+      "stepIsRelative": false,
+      "step": 0.05,
+      "expRate": 1.33,
+      "radix": 10,
+      "decimalPlaces": 4,
+      "uiname": "",
+      "wasSet": true,
+      "schemaVersion": 2,
+      "prop": {
+       "apiname": "undefined",
+       "type": 1,
+       "flag": 256,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "none",
+       "displayUnit": "none",
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "radix": 10,
+       "decimalPlaces": 4,
+       "uiname": "",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "range": [
+        0,
+        9
+       ],
+       "expRate": 1.33,
+       "step": 0.1,
+       "slideSpeed": 1,
+       "sliderDisplayExp": 1,
+       "data": 0,
+       "_structName": "toolprop.IntProperty"
+      },
+      "value": [
+       {
+        "apiname": "undefined",
+        "type": 1,
+        "flag": 256,
+        "subtype": 0,
+        "icon": -1,
+        "icon2": -1,
+        "baseUnit": "none",
+        "displayUnit": "none",
+        "uiRange": [
+         -100000000000000000,
+         100000000000000000
+        ],
+        "description": "",
+        "stepIsRelative": false,
+        "radix": 10,
+        "decimalPlaces": 4,
+        "uiname": "",
+        "wasSet": true,
+        "schemaVersion": 2,
+        "range": [
+         0,
+         9
+        ],
+        "expRate": 1.33,
+        "step": 0.1,
+        "slideSpeed": 1,
+        "sliderDisplayExp": 1,
+        "data": 3,
+        "_structName": "toolprop.IntProperty"
+       }
+      ],
+      "_structName": "toolprop.ListProperty"
+     }
+    ]
+   }
+  },
+  "an enum with a fraction": {
+   "binary": "CQAAAHVuZGVmaW5lZAgAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAABAAAAEhBTEYAAgAAAAEAAAAxAwAAAE9ORQAAAwAAADAuNQQAAABIQUxGAAACAAAABAAAAEhBTEYDAAAAMC41AAEDAAAAT05FAQAAADEAAQIAAAAEAAAASEFMRgQAAABIYWxmAAADAAAAT05FAwAAAE9uZQAAAAAAAAAAAAACAAAABAAAAEhBTEYEAAAASGFsZgAAAwAAAE9ORQMAAABPbmUAAAAAAAA=",
+   "json": {
+    "apiname": "undefined",
+    "type": 8,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": "HALF",
+    "data_is_int": false,
+    "_keys": [
+     {
+      "key": "1",
+      "val": "ONE",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "0.5",
+      "val": "HALF",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_values": [
+     {
+      "key": "HALF",
+      "val": "0.5",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "ONE",
+      "val": "1",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_ui_value_names": [
+     {
+      "key": "HALF",
+      "val": "Half",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "ONE",
+      "val": "One",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_iconmap": [],
+    "_iconmap2": [],
+    "_descriptions": [
+     {
+      "key": "HALF",
+      "val": "Half",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "ONE",
+      "val": "One",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_given": []
+   }
+  },
+  "app flag bits": {
+   "binary": "CQAAAHVuZGVmaW5lZCAAAAAAAQAGAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwQAAAAAAIA/AA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 32,
+    "flag": 100663552,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "decimalPlaces": 4,
+    "data": 1,
+    "decimalPlacesSet": false
+   }
+  },
+  "an app class": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAwAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAAAAAAMAAAABAAgAAALyisdu8orFbAAAAAAAAAAA/cT2qPwAAIEEEAAAACgAAAEFwcCBOdW1iZXIAAgAAAAAAAAAAABxA",
+   "json": {
+    "apiname": "undefined",
+    "type": 0,
+    "flag": 768,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -2,
+     2
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.5,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "App Number",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": 7
+   }
+  },
+  "a class that reads first": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAwAGAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAAAAAAMAAAABAAgAAALyisdu8orFbAAAAAAAAAAA/cT2qPwAAIEEEAAAACgAAAEFwcCBOdW1iZXIAAgAAAAAAAAAAABxA",
+   "json": {
+    "apiname": "undefined",
+    "type": 0,
+    "flag": 100664064,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -2,
+     2
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.5,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "App Number",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": 7
+   }
+  },
+  "a class without super": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAwAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAAAAAAMAAAABAAgAAALyisdu8orFbAAAAAAAAAAA/cT2qPwAAIEEEAAAACgAAAEFwcCBOdW1iZXIAAgAAAAAAAAAAABxA",
+   "json": {
+    "apiname": "undefined",
+    "type": 0,
+    "flag": 768,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -2,
+     2
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.5,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "App Number",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": 7
+   }
+  },
+  "a category without a struct": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAwAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAAAAAAMAAAABAAgAAALyisdu8orFbAAAAAAAAAAA/cT2qPwAAIEEEAAAACgAAAEFwcCBOdW1iZXIAAgAAAAAAAAAAABxA",
+   "json": {
+    "apiname": "undefined",
+    "type": 0,
+    "flag": 768,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -2,
+     2
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.5,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "App Number",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": 7
+   }
+  },
+  "a class with its own range": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAAAAAAAAHEACAAAAAAAAAAAACEAAAAAAAAAQQA==",
+   "json": {
+    "apiname": "undefined",
+    "type": 0,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": 7,
+    "range": [
+     3,
+     4
+    ]
+   }
+  },
+  "a class with newSTRUCT": {
+   "binary": "CQAAAHVuZGVmaW5lZAAAAAAAAwAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAAAAAAMAAAABAAgAAALyisdu8orFbAAAAAAAAAAA/cT2qPwAAIEEEAAAACgAAAEFwcCBOdW1iZXIAAgAAAAAAAAAAABxA",
+   "json": {
+    "apiname": "undefined",
+    "type": 0,
+    "flag": 768,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -2,
+     2
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.5,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "App Number",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": 7
+   }
+  }
+ },
+ "files": {
+  "binary": "U1RSVAAAAAAAAAAAeEQAAE9iamVjdCBpZD0xNzA1OTI3ODk5IHsKfQpJREdlbiBpZD0yMDI2NDc0MjgyIHsKY3VyIDogaW50Owp9CnZlYzIgaWQ9NzQwMjQ2MTMzIHsKMCA6IGRvdWJsZTsKMSA6IGRvdWJsZTsKfQp2ZWMzIGlkPTcyMzQ2ODUxNCB7CjAgOiBkb3VibGU7CjEgOiBkb3VibGU7CjIgOiBkb3VibGU7Cn0KdmVjNCBpZD02Mzk1ODA0MTkgewowIDogZG91YmxlOwoxIDogZG91YmxlOwoyIDogZG91YmxlOwozIDogZG91YmxlOwp9CnF1YXQgaWQ9MTQ3MDgzNDcxOCB7CjAgOiBkb3VibGU7CjEgOiBkb3VibGU7CjIgOiBkb3VibGU7CjMgOiBkb3VibGU7Cn0KbWF0NCBpZD01ODA0NDcwODMgewptYXQgOiBhcnJheShmbG9hdCk7CmlzUGVyc3AgOiBpbnQ7Cn0KVG9vbFByb3BlcnR5IGlkPTEzMzY5NDAxNTEgewphcGluYW1lIDogc3RyaW5nOwp0eXBlIDogaW50OwpmbGFnIDogaW50OwpzdWJ0eXBlIDogb3B0aW9uYWwoaW50KTsKaWNvbiA6IGludDsKaWNvbjIgOiBpbnQ7CmJhc2VVbml0IDogc3RyaW5nOwpkaXNwbGF5VW5pdCA6IHN0cmluZzsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnN0ZXAgOiBmbG9hdDsKZXhwUmF0ZSA6IGZsb2F0OwpyYWRpeCA6IGZsb2F0OwpkZWNpbWFsUGxhY2VzIDogaW50Owp1aW5hbWUgOiBzdHJpbmc7Cndhc1NldCA6IGJvb2w7CnNjaGVtYVZlcnNpb24gOiBpbnQ7Cn0KdG9vbHByb3AuRmxvYXRBcnJheVByb3BlcnR5IGlkPTI0OTgwODkwMiB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKdmFsdWUgOiBhcnJheShmbG9hdCk7Cn0KdG9vbHByb3AuQXJyYXlCdWZmZXJQcm9wZXJ0eSBpZD0xMzI3MDU2MzI2IHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnJhbmdlIDogYXJyYXkoZmxvYXQpOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogYXJyYXlidWZmZXIoYnl0ZSk7Cn0KU3RyaW5nUHJvcGVydHkgaWQ9MTYxMTg5NDIxMCB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKZGF0YSA6IHN0cmluZzsKbXVsdGlMaW5lSWRsZVRpbWVvdXQgOiBvcHRpb25hbChpbnQpOwpyaWNoVGV4dEZvcm1hdCA6IG9wdGlvbmFsKHN0cmluZyk7Cn0KUmVwb3J0UHJvcGVydHkgaWQ9ODc3MzQ5NjUxIHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnJhbmdlIDogYXJyYXkoZmxvYXQpOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogc3RyaW5nOwptdWx0aUxpbmVJZGxlVGltZW91dCA6IG9wdGlvbmFsKGludCk7CnJpY2hUZXh0Rm9ybWF0IDogb3B0aW9uYWwoc3RyaW5nKTsKfQp0b29scHJvcC5JbnRQcm9wZXJ0eSBpZD0zMjE3MDI3MTIgewphcGluYW1lIDogc3RyaW5nOwp0eXBlIDogaW50OwpmbGFnIDogaW50OwpzdWJ0eXBlIDogb3B0aW9uYWwoaW50KTsKaWNvbiA6IGludDsKaWNvbjIgOiBpbnQ7CmJhc2VVbml0IDogc3RyaW5nOwpkaXNwbGF5VW5pdCA6IHN0cmluZzsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKZXhwUmF0ZSA6IGZsb2F0OwpzdGVwIDogZmxvYXQ7CnNsaWRlU3BlZWQgOiBmbG9hdDsKc2xpZGVyRGlzcGxheUV4cCA6IGZsb2F0OwpkYXRhIDogaW50Owp9CkZsb2F0UHJvcGVydHkgaWQ9OTM3Mjg4NDU2IHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnJhZGl4IDogZmxvYXQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CmV4cFJhdGUgOiBmbG9hdDsKc3RlcCA6IGZsb2F0OwpzbGlkZVNwZWVkIDogZmxvYXQ7CnNsaWRlckRpc3BsYXlFeHAgOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKZGF0YSA6IGZsb2F0OwpkZWNpbWFsUGxhY2VzU2V0IDogYm9vbDsKfQp0b29scHJvcC5Cb29sUHJvcGVydHkgaWQ9MTM1ODk4MzA3OCB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKZGF0YSA6IGJvb2w7Cn0KRW51bUtleVBhaXIgaWQ9MTk1NzYxOTM2IHsKa2V5IDogc3RyaW5nOwp2YWwgOiBzdHJpbmc7CmtleV9pc19pbnQgOiBib29sOwp2YWxfaXNfaW50IDogYm9vbDsKfQpFbnVtUHJvcGVydHkgaWQ9NTIyOTg1NTEzIHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnJhbmdlIDogYXJyYXkoZmxvYXQpOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogc3RyaW5nOwpkYXRhX2lzX2ludCA6IGJvb2w7Cl9rZXlzIDogYXJyYXkoRW51bUtleVBhaXIpOwpfdmFsdWVzIDogYXJyYXkoRW51bUtleVBhaXIpOwpfdWlfdmFsdWVfbmFtZXMgOiBhcnJheShFbnVtS2V5UGFpcik7Cl9pY29ubWFwIDogYXJyYXkoRW51bUtleVBhaXIpOwpfaWNvbm1hcDIgOiBhcnJheShFbnVtS2V5UGFpcik7Cl9kZXNjcmlwdGlvbnMgOiBhcnJheShFbnVtS2V5UGFpcik7Cl9naXZlbiA6IGFycmF5KHN0cmluZyk7Cn0KRmxhZ1Byb3BlcnR5IGlkPTE1MTIzOTIzOSB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKZGF0YSA6IHN0cmluZzsKZGF0YV9pc19pbnQgOiBib29sOwpfa2V5cyA6IGFycmF5KEVudW1LZXlQYWlyKTsKX3ZhbHVlcyA6IGFycmF5KEVudW1LZXlQYWlyKTsKX3VpX3ZhbHVlX25hbWVzIDogYXJyYXkoRW51bUtleVBhaXIpOwpfaWNvbm1hcCA6IGFycmF5KEVudW1LZXlQYWlyKTsKX2ljb25tYXAyIDogYXJyYXkoRW51bUtleVBhaXIpOwpfZGVzY3JpcHRpb25zIDogYXJyYXkoRW51bUtleVBhaXIpOwpfZ2l2ZW4gOiBhcnJheShzdHJpbmcpOwp9CnRvb2xwcm9wLlZlYzJQcm9wZXJ0eSBpZD0xODEwNzA0MzgyIHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnJhZGl4IDogZmxvYXQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CmV4cFJhdGUgOiBmbG9hdDsKc3RlcCA6IGZsb2F0OwpzbGlkZVNwZWVkIDogZmxvYXQ7CnNsaWRlckRpc3BsYXlFeHAgOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKZGVjaW1hbFBsYWNlc1NldCA6IGJvb2w7Cmhhc1VuaWZvcm1TbGlkZXIgOiBib29sOwpkZXNjcmlwdGlvbnMgOiBhcnJheShFbnVtS2V5UGFpcik7Cmljb25tYXAgOiBhcnJheShFbnVtS2V5UGFpcik7CmRhdGEgOiB2ZWMyOwp9CnRvb2xwcm9wLlZlYzNQcm9wZXJ0eSBpZD0xMjQwMzAwMzM1IHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnJhZGl4IDogZmxvYXQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CmV4cFJhdGUgOiBmbG9hdDsKc3RlcCA6IGZsb2F0OwpzbGlkZVNwZWVkIDogZmxvYXQ7CnNsaWRlckRpc3BsYXlFeHAgOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKZGVjaW1hbFBsYWNlc1NldCA6IGJvb2w7Cmhhc1VuaWZvcm1TbGlkZXIgOiBib29sOwpkZXNjcmlwdGlvbnMgOiBhcnJheShFbnVtS2V5UGFpcik7Cmljb25tYXAgOiBhcnJheShFbnVtS2V5UGFpcik7CmRhdGEgOiB2ZWMzOwp9CnRvb2xwcm9wLlZlYzRQcm9wZXJ0eSBpZD0yMzQwMzgxNjQgewphcGluYW1lIDogc3RyaW5nOwp0eXBlIDogaW50OwpmbGFnIDogaW50OwpzdWJ0eXBlIDogb3B0aW9uYWwoaW50KTsKaWNvbiA6IGludDsKaWNvbjIgOiBpbnQ7CmJhc2VVbml0IDogc3RyaW5nOwpkaXNwbGF5VW5pdCA6IHN0cmluZzsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKcmFkaXggOiBmbG9hdDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKZXhwUmF0ZSA6IGZsb2F0OwpzdGVwIDogZmxvYXQ7CnNsaWRlU3BlZWQgOiBmbG9hdDsKc2xpZGVyRGlzcGxheUV4cCA6IGZsb2F0OwpkZWNpbWFsUGxhY2VzIDogaW50OwpkZWNpbWFsUGxhY2VzU2V0IDogYm9vbDsKaGFzVW5pZm9ybVNsaWRlciA6IGJvb2w7CmRlc2NyaXB0aW9ucyA6IGFycmF5KEVudW1LZXlQYWlyKTsKaWNvbm1hcCA6IGFycmF5KEVudW1LZXlQYWlyKTsKZGF0YSA6IHZlYzQ7Cn0KdG9vbHByb3AuUXVhdFByb3BlcnR5IGlkPTMyMzIzMjc2MyB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKZGF0YSA6IHZlYzQ7Cn0KdG9vbHByb3AuTWF0NFByb3BlcnR5IGlkPTEzMTU5MTM0NzUgewphcGluYW1lIDogc3RyaW5nOwp0eXBlIDogaW50OwpmbGFnIDogaW50OwpzdWJ0eXBlIDogb3B0aW9uYWwoaW50KTsKaWNvbiA6IGludDsKaWNvbjIgOiBpbnQ7CmJhc2VVbml0IDogc3RyaW5nOwpkaXNwbGF5VW5pdCA6IHN0cmluZzsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnN0ZXAgOiBmbG9hdDsKZXhwUmF0ZSA6IGZsb2F0OwpyYWRpeCA6IGZsb2F0OwpkZWNpbWFsUGxhY2VzIDogaW50Owp1aW5hbWUgOiBzdHJpbmc7Cndhc1NldCA6IGJvb2w7CnNjaGVtYVZlcnNpb24gOiBpbnQ7CmRhdGEgOiBtYXQ0Owp9CnRvb2xwcm9wLkxpc3RQcm9wZXJ0eSBpZD04MDk0NjY5MTcgewphcGluYW1lIDogc3RyaW5nOwp0eXBlIDogaW50OwpmbGFnIDogaW50OwpzdWJ0eXBlIDogb3B0aW9uYWwoaW50KTsKaWNvbiA6IGludDsKaWNvbjIgOiBpbnQ7CmJhc2VVbml0IDogc3RyaW5nOwpkaXNwbGF5VW5pdCA6IHN0cmluZzsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnN0ZXAgOiBmbG9hdDsKZXhwUmF0ZSA6IGZsb2F0OwpyYWRpeCA6IGZsb2F0OwpkZWNpbWFsUGxhY2VzIDogaW50Owp1aW5hbWUgOiBzdHJpbmc7Cndhc1NldCA6IGJvb2w7CnNjaGVtYVZlcnNpb24gOiBpbnQ7CnByb3AgOiBhYnN0cmFjdChUb29sUHJvcGVydHkpOwp2YWx1ZSA6IGFycmF5KGFic3RyYWN0KFRvb2xQcm9wZXJ0eSkpOwp9CnRvb2xwcm9wLlN0cmluZ1NldFByb3BlcnR5IGlkPTkyMzYyNDk2MiB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKdmFsdWUgOiBpdGVyKHN0cmluZyk7CnZhbHVlcyA6IGl0ZXJrZXlzKHN0cmluZyk7Cn0KQ1NTRm9udCBpZD0xNDA2NzA4Mzk4IHsKc2l6ZSA6IGZsb2F0Owpmb250IDogc3RyaW5nOwpzdHlsZSA6IHN0cmluZzsKY29sb3IgOiBzdHJpbmc7CnZhcmlhbnQgOiBzdHJpbmc7CndlaWdodCA6IHN0cmluZzsKfQpwYXRodXguQm94Qm9yZGVyIGlkPTc4MDg0NDIyIHsKaXNPdXRsaW5lIDogYm9vbDsKcmFkaXVzIDogZG91YmxlOwpjb2xvciA6IHN0cmluZzsKd2lkdGggOiBkb3VibGU7CnN0eWxlIDogc3RyaW5nOwpvZmZzZXQgOiBkb3VibGU7Cn0KQ3VydmVUeXBlRGF0YSBpZD0yMDQ0NDA0NDIwIHsKdHlwZSA6IHN0cmluZzsKfQpDdXJ2ZTFEUG9pbnQgaWQ9ODI1ODA2MzY2IHsKY28gOiB2ZWMyOwpyY28gOiB2ZWMyOwpzY28gOiB2ZWMyOwpzdGFydGNvIDogdmVjMjsKZWlkIDogaW50OwpmbGFnIDogaW50Owp0YW5nZW50IDogaW50Owp9CmN1cnZlMWQuQlNwbGluZUN1cnZlIGlkPTQ2NjkzMTEwMyB7CnR5cGUgOiBzdHJpbmc7CnBvaW50cyA6IGFycmF5KEN1cnZlMURQb2ludCk7CmhpZ2hsaWdodFBvaW50IDogaW50OwpkZWcgOiBpbnQ7CmVpZGdlbiA6IElER2VuOwppbnRlcnBvbGF0aW5nIDogYm9vbDsKfQpDdXJ2ZTFEIGlkPTEzNDE1MjQ2MTAgewpnZW5lcmF0b3JzIDogYXJyYXkoYWJzdHJhY3QoQ3VydmVUeXBlRGF0YSkpOwpfYWN0aXZlIDogc3RyaW5nOwpWRVJTSU9OIDogZmxvYXQ7CnVpWm9vbSA6IGZsb2F0Owp4UmFuZ2UgOiB2ZWMyOwp5UmFuZ2UgOiB2ZWMyOwpjbGlwVG9SYW5nZSA6IGJvb2w7Cn0KdG9vbHN5cy5SZWZ1c2FsIGlkPTE1MTUxMTQyMDMgewpyZWFzb24gOiBzdHJpbmc7CmRlc2NyaXB0aW9uIDogb3B0aW9uYWwoc3RyaW5nKTsKfQp0b29sc3lzLlRvb2xPcCBpZD0xODE5NTg5NTM1IHsKaW5wdXRzIDogYXJyYXkodG9vbHN5cy5Qcm9wS2V5KTsKb3V0cHV0cyA6IGFycmF5KHRvb2xzeXMuUHJvcEtleSk7Cn0KdG9vbHN5cy5Qcm9wS2V5IGlkPTEzMTYxNzg2NzkgewprZXkgOiBzdHJpbmc7CnZhbCA6IGFic3RyYWN0KFRvb2xQcm9wZXJ0eSk7Cn0KY3VydmUxZC5FcXVhdGlvbkN1cnZlIGlkPTEyMDIzMjQxODcgewp0eXBlIDogc3RyaW5nOwplcXVhdGlvbiA6IHN0cmluZzsKfQpjdXJ2ZTFkLkd1YXNzaWFuQ3VydmUgaWQ9NzkwNzM2NjgyIHsKdHlwZSA6IHN0cmluZzsKaGVpZ2h0IDogZmxvYXQ7Cm9mZnNldCA6IGZsb2F0OwpkZXZpYXRpb24gOiBmbG9hdDsKfQp0b29sc3lzLk1hY3JvTGluayBpZD0yMDY4NjI0NzQ2IHsKc291cmNlIDogaW50OwpkZXN0IDogaW50Owpzb3VyY2VQcm9wS2V5IDogc3RyaW5nOwpkZXN0UHJvcEtleSA6IHN0cmluZzsKc291cmNlUHJvcHMgOiBzdHJpbmc7CmRlc3RQcm9wcyA6IHN0cmluZzsKfQp0b29sc3lzLlRvb2xNYWNybyBpZD0xMDQyOTU5OTY1IHsKaW5wdXRzIDogYXJyYXkodG9vbHN5cy5Qcm9wS2V5KTsKb3V0cHV0cyA6IGFycmF5KHRvb2xzeXMuUHJvcEtleSk7CnRvb2xzIDogYXJyYXkoYWJzdHJhY3QodG9vbHN5cy5Ub29sT3ApKTsKY29ubmVjdExpbmtzIDogYXJyYXkodG9vbHN5cy5NYWNyb0xpbmspOwp9CnRvb2xzeXMuVG9vbFN0YWNrIGlkPTg5NTg4MTIzMiB7CmN1ciA6IGludDsKX3N0YWNrIDogYXJyYXkoYWJzdHJhY3QodG9vbHN5cy5Ub29sT3ApKTsKfQpQYXJhbUtleSBpZD04NjQ2ODU2OSB7CmtleSA6IHN0cmluZzsKdmFsIDogZmxvYXQ7Cn0KY3VydmUxZC5TaW1wbGVDdXJ2ZUJhc2UgaWQ9OTg2MDI1MTY0IHsKdHlwZSA6IHN0cmluZzsKcGFyYW1zIDogYXJyYXkoUGFyYW1LZXkpOwp9CmN1cnZlMWQuQm91bmNlQ3VydmUgaWQ9MTk0OTQ2MTE4OSB7CnR5cGUgOiBzdHJpbmc7CnBhcmFtcyA6IGFycmF5KFBhcmFtS2V5KTsKfQpjdXJ2ZTFkLkVsYXN0aWNDdXJ2ZSBpZD03MzgzOTY0Mjggewp0eXBlIDogc3RyaW5nOwpwYXJhbXMgOiBhcnJheShQYXJhbUtleSk7Cn0KY3VydmUxZC5FYXNlQ3VydmUgaWQ9MTY3MzkyMjIzMCB7CnR5cGUgOiBzdHJpbmc7CnBhcmFtcyA6IGFycmF5KFBhcmFtS2V5KTsKfQpjdXJ2ZTFkLlJhbmRDdXJ2ZSBpZD0xMTUwMjA5MTY5IHsKdHlwZSA6IHN0cmluZzsKcGFyYW1zIDogYXJyYXkoUGFyYW1LZXkpOwp9CkN1cnZlMURQcm9wZXJ0eSBpZD0yMDgwMzU2NDc2IHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnJhbmdlIDogYXJyYXkoZmxvYXQpOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogQ3VydmUxRDsKfQptYXRoLk1pbk1heCBpZD0zNTE3NTgwNDEgewptaW4gOiBhcnJheShmbG9hdCk7Cm1heCA6IGFycmF5KGZsb2F0KTsKdG90YXhpcyA6IGludDsKfQpwYXRodXguVVhNZXRhVGFnIGlkPTExNDE5MTE2Mjkgewp9CnBhdGh1eC5NZXRhVGFnU2V0IGlkPTgyNzMxNTk3MCB7CnRhZ3MgOiBhcnJheShhYnN0cmFjdChwYXRodXguVVhNZXRhVGFnKSk7Cn0KcGF0aHV4LlVYVG9vbE1ldGEgaWQ9MzczMTA5ODkwIHsKdHlwZSA6IHN0cmluZzsKdG9vbFBhdGggOiBzdHJpbmc7CnJlcXVpcmVtZW50cyA6IG9wdGlvbmFsKHN0cmluZyk7Cn0KcGF0aHV4LlBhdGhUb29sTWV0YSBpZD0xNjc3MDkzNzAzIHsKdHlwZSA6IHN0cmluZzsKdG9vbFBhdGggOiBzdHJpbmc7CnJlcXVpcmVtZW50cyA6IG9wdGlvbmFsKHN0cmluZyk7CmZ1bGxQYXRoIDogb3B0aW9uYWwoc3RyaW5nKTsKY2xhc3NQYXRoIDogb3B0aW9uYWwoc3RyaW5nKTsKfQpwYXRodXguU3RkVVhNZXRhIGlkPTQ4ODg5MDMzMiB7CndpZGdldFBhdGggOiBvcHRpb25hbChzdHJpbmcpOwpkZXNjcmlwdGlvbiA6IG9wdGlvbmFsKHN0cmluZyk7CnZhbHVlUGF0aCA6IG9wdGlvbmFsKHN0cmluZyk7CmVuYWJsZWQgOiBib29sOwpyZWZ1c2FsIDogb3B0aW9uYWwodG9vbHN5cy5SZWZ1c2FsKTsKdG9vbHMgOiBhcnJheShhYnN0cmFjdChwYXRodXguVVhUb29sTWV0YSkpOwp9CnNpbXBsZS5TY3JlZW5TbG90SG9sZGVyIGlkPTEwNTIxOTEwOTQgewpzY3JlZW4gOiBhYnN0cmFjdChPYmplY3QpOwp9CnNpbXBsZS5GaWxlSGVhZGVyIGlkPTQ2MDc1MzA2NSB7Cm1hZ2ljIDogc3RhdGljX3N0cmluZ1s0XTsKdmVyc2lvbl9tYWpvciA6IHNob3J0Owp2ZXJzaW9uX21pbm9yIDogc2hvcnQ7CnZlcnNpb25fbWljcm8gOiBzaG9ydDsKZmxhZ3MgOiBzaG9ydDsKc2NoZW1hIDogc3RyaW5nOwp9CkZpbGVGdWxsIGlkPTEwNjA2NzMzNTggewptYWdpYyA6IHN0YXRpY19zdHJpbmdbNF07CnZlcnNpb25fbWFqb3IgOiBzaG9ydDsKdmVyc2lvbl9taW5vciA6IHNob3J0Owp2ZXJzaW9uX21pY3JvIDogc2hvcnQ7CmZsYWdzIDogc2hvcnQ7CnNjaGVtYSA6IHN0cmluZzsKb2JqZWN0cyA6IGFycmF5KGFic3RyYWN0KE9iamVjdCkpOwpzY3JlZW4gOiBhYnN0cmFjdChPYmplY3QpOwpkZXNrdG9wU2NyZWVuIDogc3RyaW5nOwptb2JpbGVTY3JlZW4gOiBzdHJpbmc7Cn0KRW1wdHlTdHJ1Y3QgaWQ9MTM3OTI1OTEwMCB7Cn0KcGF0aHV4LkdyYXBoTGluayBpZD00NzI1NTU5MzAgewpzcmNOb2RlIDogc3RyaW5nOwpzcmNLZXkgOiBzdHJpbmc7CmRzdE5vZGUgOiBzdHJpbmc7CmRzdEtleSA6IHN0cmluZzsKfQpwYXRodXguR3JhcGggaWQ9MTkxNDgxNTI1MyB7ClZFUlNJT04gOiBmbG9hdDsKaWRnZW4gOiBpbnQ7Cm5vZGVzIDogYXJyYXkoYWJzdHJhY3QocGF0aHV4LkdyYXBoTm9kZSkpOwpsaW5rcyA6IGFycmF5KHBhdGh1eC5HcmFwaExpbmspOwp9CnBhdGh1eC5Ob2RlU29ja2V0QmFzZSBpZD0xNTIwNjk5Mzk1IHsKc29ja2V0SWQgOiBzdHJpbmc7Cm5hbWUgOiBzdHJpbmc7CnR5cGUgOiBzdHJpbmc7CmRpciA6IHN0cmluZzsKbXVsdGlTb2NrZXQgOiBib29sOwpkZWZhdWx0UHJvcCA6IGFic3RyYWN0KFRvb2xQcm9wZXJ0eSk7ClZFUlNJT04gOiBpbnQ7Cn0KcGF0aHV4LkdyYXBoTm9kZSBpZD0xMTY1NjgyNTMgewppZCA6IHN0cmluZzsKbGFiZWwgOiBvcHRpb25hbChzdHJpbmcpOwpwb3MgOiB2ZWMyOwpzaXplIDogdmVjMjsKdHlwZVZlcnNpb24gOiBpbnQ7CnByb3BzIDogYXJyYXkoYWJzdHJhY3QoVG9vbFByb3BlcnR5KSk7CmlucHV0cyA6IGFycmF5KGFic3RyYWN0KHBhdGh1eC5Ob2RlU29ja2V0QmFzZSkpOwpvdXRwdXRzIDogYXJyYXkoYWJzdHJhY3QocGF0aHV4Lk5vZGVTb2NrZXRCYXNlKSk7ClZFUlNJT04gOiBpbnQ7Cn0KZ3JhcGguRXhwb3NlZEVudHJ5IGlkPTE4NDM2Nzc2NzUgewpraW5kIDogc3RyaW5nOwpub2RlSWQgOiBzdHJpbmc7CnByb3BLZXkgOiBzdHJpbmc7CmxhYmVsIDogb3B0aW9uYWwoc3RyaW5nKTsKfQpncmFwaC5Hcm91cElucHV0Tm9kZSBpZD0xODI2MDQ5NzQ3IHsKaWQgOiBzdHJpbmc7CmxhYmVsIDogb3B0aW9uYWwoc3RyaW5nKTsKcG9zIDogdmVjMjsKc2l6ZSA6IHZlYzI7CnR5cGVWZXJzaW9uIDogaW50Owpwcm9wcyA6IGFycmF5KGFic3RyYWN0KFRvb2xQcm9wZXJ0eSkpOwppbnB1dHMgOiBhcnJheShhYnN0cmFjdChwYXRodXguTm9kZVNvY2tldEJhc2UpKTsKb3V0cHV0cyA6IGFycmF5KGFic3RyYWN0KHBhdGh1eC5Ob2RlU29ja2V0QmFzZSkpOwpWRVJTSU9OIDogaW50Owp9CmdyYXBoLkdyb3VwT3V0cHV0Tm9kZSBpZD0xODkwMjQxMTcyIHsKaWQgOiBzdHJpbmc7CmxhYmVsIDogb3B0aW9uYWwoc3RyaW5nKTsKcG9zIDogdmVjMjsKc2l6ZSA6IHZlYzI7CnR5cGVWZXJzaW9uIDogaW50Owpwcm9wcyA6IGFycmF5KGFic3RyYWN0KFRvb2xQcm9wZXJ0eSkpOwppbnB1dHMgOiBhcnJheShhYnN0cmFjdChwYXRodXguTm9kZVNvY2tldEJhc2UpKTsKb3V0cHV0cyA6IGFycmF5KGFic3RyYWN0KHBhdGh1eC5Ob2RlU29ja2V0QmFzZSkpOwpWRVJTSU9OIDogaW50Owp9CmdyYXBoLkdyb3VwRGVmIGlkPTE4MDIxNjM0MDEgewpzdWJncmFwaCA6IHBhdGh1eC5HcmFwaDsKaW5wdXRzIDogYXJyYXkoYWJzdHJhY3QocGF0aHV4Lk5vZGVTb2NrZXRCYXNlKSk7Cm91dHB1dHMgOiBhcnJheShhYnN0cmFjdChwYXRodXguTm9kZVNvY2tldEJhc2UpKTsKZXhwb3NlZCA6IGFycmF5KGdyYXBoLkV4cG9zZWRFbnRyeSk7Cn0KZ3JhcGguR3JvdXBOb2RlIGlkPTE3MTc4NzM4ODcgewppZCA6IHN0cmluZzsKbGFiZWwgOiBvcHRpb25hbChzdHJpbmcpOwpwb3MgOiB2ZWMyOwpzaXplIDogdmVjMjsKdHlwZVZlcnNpb24gOiBpbnQ7CnByb3BzIDogYXJyYXkoYWJzdHJhY3QoVG9vbFByb3BlcnR5KSk7CmlucHV0cyA6IGFycmF5KGFic3RyYWN0KHBhdGh1eC5Ob2RlU29ja2V0QmFzZSkpOwpvdXRwdXRzIDogYXJyYXkoYWJzdHJhY3QocGF0aHV4Lk5vZGVTb2NrZXRCYXNlKSk7ClZFUlNJT04gOiBpbnQ7CnJlZiA6IHN0cmluZzsKc3luY2VkSGFzaCA6IHN0cmluZzsKc3ViZ3JhcGggOiBwYXRodXguR3JhcGg7Cn0KcGF0aHV4LkZsb2F0U29ja2V0IGlkPTYyMzcwNzgxMCB7CnNvY2tldElkIDogc3RyaW5nOwpuYW1lIDogc3RyaW5nOwp0eXBlIDogc3RyaW5nOwpkaXIgOiBzdHJpbmc7Cm11bHRpU29ja2V0IDogYm9vbDsKZGVmYXVsdFByb3AgOiBhYnN0cmFjdChUb29sUHJvcGVydHkpOwpWRVJTSU9OIDogaW50Owp9CnBhdGh1eC5WZWMzU29ja2V0IGlkPTEzMTY4Mjc4MDEgewpzb2NrZXRJZCA6IHN0cmluZzsKbmFtZSA6IHN0cmluZzsKdHlwZSA6IHN0cmluZzsKZGlyIDogc3RyaW5nOwptdWx0aVNvY2tldCA6IGJvb2w7CmRlZmF1bHRQcm9wIDogYWJzdHJhY3QoVG9vbFByb3BlcnR5KTsKVkVSU0lPTiA6IGludDsKfQpwYXRodXguU3RyaW5nU29ja2V0IGlkPTg5MDY0NjQ5MiB7CnNvY2tldElkIDogc3RyaW5nOwpuYW1lIDogc3RyaW5nOwp0eXBlIDogc3RyaW5nOwpkaXIgOiBzdHJpbmc7Cm11bHRpU29ja2V0IDogYm9vbDsKZGVmYXVsdFByb3AgOiBhYnN0cmFjdChUb29sUHJvcGVydHkpOwpWRVJTSU9OIDogaW50Owp9CmNhcnJpZXIuUGxhaW5OdW1iZXJQcm9wZXJ0eSBpZD0xNDIzNDc5ODQxIHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnJhbmdlIDogYXJyYXkoZmxvYXQpOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogZG91YmxlOwp9CmNhcnJpZXIuUmVhZHNGaXJzdFByb3BlcnR5IGlkPTE1NzYzNTE1ODQgewphcGluYW1lIDogc3RyaW5nOwp0eXBlIDogaW50OwpmbGFnIDogaW50OwpzdWJ0eXBlIDogb3B0aW9uYWwoaW50KTsKaWNvbiA6IGludDsKaWNvbjIgOiBpbnQ7CmJhc2VVbml0IDogc3RyaW5nOwpkaXNwbGF5VW5pdCA6IHN0cmluZzsKcmFuZ2UgOiBhcnJheShmbG9hdCk7CnVpUmFuZ2UgOiBhcnJheShmbG9hdCk7CmRlc2NyaXB0aW9uIDogc3RyaW5nOwpzdGVwSXNSZWxhdGl2ZSA6IGJvb2w7CnN0ZXAgOiBmbG9hdDsKZXhwUmF0ZSA6IGZsb2F0OwpyYWRpeCA6IGZsb2F0OwpkZWNpbWFsUGxhY2VzIDogaW50Owp1aW5hbWUgOiBzdHJpbmc7Cndhc1NldCA6IGJvb2w7CnNjaGVtYVZlcnNpb24gOiBpbnQ7CmRhdGEgOiBkb3VibGU7Cn0KY2Fycmllci5Ob1N1cGVyUHJvcGVydHkgaWQ9MTkyOTk5ODcyMyB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKZGF0YSA6IGRvdWJsZTsKfQpjYXJyaWVyLlN1YkNhdGVnb3J5UHJvcGVydHkgaWQ9MTEzNzQ2NjUzOSB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwpyYW5nZSA6IGFycmF5KGZsb2F0KTsKdWlSYW5nZSA6IGFycmF5KGZsb2F0KTsKZGVzY3JpcHRpb24gOiBzdHJpbmc7CnN0ZXBJc1JlbGF0aXZlIDogYm9vbDsKc3RlcCA6IGZsb2F0OwpleHBSYXRlIDogZmxvYXQ7CnJhZGl4IDogZmxvYXQ7CmRlY2ltYWxQbGFjZXMgOiBpbnQ7CnVpbmFtZSA6IHN0cmluZzsKd2FzU2V0IDogYm9vbDsKc2NoZW1hVmVyc2lvbiA6IGludDsKZGF0YSA6IGRvdWJsZTsKfQpjYXJyaWVyLk93blJhbmdlUHJvcGVydHkgaWQ9MTk1MDE4MDcxOSB7CmFwaW5hbWUgOiBzdHJpbmc7CnR5cGUgOiBpbnQ7CmZsYWcgOiBpbnQ7CnN1YnR5cGUgOiBvcHRpb25hbChpbnQpOwppY29uIDogaW50OwppY29uMiA6IGludDsKYmFzZVVuaXQgOiBzdHJpbmc7CmRpc3BsYXlVbml0IDogc3RyaW5nOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogZG91YmxlOwpyYW5nZSA6IGFycmF5KGRvdWJsZSk7Cn0KY2Fycmllci5Qcm9wZXJ0eUhvbGRlciBpZD00OTY0ODU3MjEgewpwcm9wZXJ0aWVzIDogYXJyYXkoYWJzdHJhY3QoVG9vbFByb3BlcnR5KSk7Cn0KY2Fycmllci5OZWVkc0FyZ3VtZW50UHJvcGVydHkgaWQ9NjcyMDQ3NjU4IHsKYXBpbmFtZSA6IHN0cmluZzsKdHlwZSA6IGludDsKZmxhZyA6IGludDsKc3VidHlwZSA6IG9wdGlvbmFsKGludCk7Cmljb24gOiBpbnQ7Cmljb24yIDogaW50OwpiYXNlVW5pdCA6IHN0cmluZzsKZGlzcGxheVVuaXQgOiBzdHJpbmc7CnJhbmdlIDogYXJyYXkoZmxvYXQpOwp1aVJhbmdlIDogYXJyYXkoZmxvYXQpOwpkZXNjcmlwdGlvbiA6IHN0cmluZzsKc3RlcElzUmVsYXRpdmUgOiBib29sOwpzdGVwIDogZmxvYXQ7CmV4cFJhdGUgOiBmbG9hdDsKcmFkaXggOiBmbG9hdDsKZGVjaW1hbFBsYWNlcyA6IGludDsKdWluYW1lIDogc3RyaW5nOwp3YXNTZXQgOiBib29sOwpzY2hlbWFWZXJzaW9uIDogaW50OwpkYXRhIDogZG91YmxlOwp9ClNhdmVkRmlsZVRvb2wgaWQ9MTI1NTA5NTMzIHsKaW5wdXRzIDogYXJyYXkodG9vbHN5cy5Qcm9wS2V5KTsKb3V0cHV0cyA6IGFycmF5KHRvb2xzeXMuUHJvcEtleSk7Cn0KRGF0YVBhdGhTZXRPcCBpZD02ODYxOTE1NzcgewppbnB1dHMgOiBhcnJheSh0b29sc3lzLlByb3BLZXkpOwpvdXRwdXRzIDogYXJyYXkodG9vbHN5cy5Qcm9wS2V5KTsKfQpncmFwaC5TYXZlZEZpbGVOb2RlIGlkPTE3ODMxNzk4MjEgewppZCA6IHN0cmluZzsKbGFiZWwgOiBvcHRpb25hbChzdHJpbmcpOwpwb3MgOiB2ZWMyOwpzaXplIDogdmVjMjsKdHlwZVZlcnNpb24gOiBpbnQ7CnByb3BzIDogYXJyYXkoYWJzdHJhY3QoVG9vbFByb3BlcnR5KSk7CmlucHV0cyA6IGFycmF5KGFic3RyYWN0KHBhdGh1eC5Ob2RlU29ja2V0QmFzZSkpOwpvdXRwdXRzIDogYXJyYXkoYWJzdHJhY3QocGF0aHV4Lk5vZGVTb2NrZXRCYXNlKSk7ClZFUlNJT04gOiBpbnQ7Cn0KAQAAAFnFlx0DAAAACOPdNwkAAAB1bmRlZmluZWQgAAAAAAMAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAC8orHbvKKxWwAAAAAAAAAgQQAAAAAAAgAAAAIAAAAAAAAAAACAQHE9qj/NzMw9AACAPwAAgD8EAAAAAADAPwApICwfCQAAAHVuZGVmaW5lZAgAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAAAwAAAE9ORQACAAAAAQAAADAEAAAAWkVSTwAAAQAAADEDAAAAT05FAAACAAAABAAAAFpFUk8BAAAAMAABAwAAAE9ORQEAAAAxAAECAAAABAAAAFpFUk8EAAAAWmVybwAAAwAAAE9ORQMAAABPbmUAAAAAAAAAAAAAAgAAAAQAAABaRVJPBAAAAFplcm8AAAMAAABPTkUDAAAAT25lAAAAAAAAYDf1XQkAAAB1bmRlZmluZWQAAAAAAAEAAAEAAAAAAAAA//////////8JAAAAdW5kZWZpbmVkCQAAAHVuZGVmaW5lZAIAAAAAAIA/AACgQAIAAAC8orHbvKKxWwAAAAAAzczMPXE9qj8AACBBBAAAAAAAAAAAAgAAAAAAAAAAAAhA3NI1UgAAAAAAAAAA",
+  "json": {
+   "magic": "STRT",
+   "version_major": 0,
+   "version_minor": 0,
+   "version_micro": 0,
+   "flags": 0,
+   "schema": "Object id=1705927899 {\n}\nIDGen id=2026474282 {\ncur : int;\n}\nvec2 id=740246133 {\n0 : double;\n1 : double;\n}\nvec3 id=723468514 {\n0 : double;\n1 : double;\n2 : double;\n}\nvec4 id=639580419 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nquat id=1470834718 {\n0 : double;\n1 : double;\n2 : double;\n3 : double;\n}\nmat4 id=580447083 {\nmat : array(float);\nisPersp : int;\n}\nToolProperty id=1336940151 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\n}\ntoolprop.FloatArrayProperty id=249808902 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nvalue : array(float);\n}\ntoolprop.ArrayBufferProperty id=1327056326 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : arraybuffer(byte);\n}\nStringProperty id=1611894210 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\nReportProperty id=877349651 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\nmultiLineIdleTimeout : optional(int);\nrichTextFormat : optional(string);\n}\ntoolprop.IntProperty id=321702712 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndata : int;\n}\nFloatProperty id=937288456 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndata : float;\ndecimalPlacesSet : bool;\n}\ntoolprop.BoolProperty id=1358983078 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : bool;\n}\nEnumKeyPair id=195761936 {\nkey : string;\nval : string;\nkey_is_int : bool;\nval_is_int : bool;\n}\nEnumProperty id=522985513 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\nFlagProperty id=151239239 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n_given : array(string);\n}\ntoolprop.Vec2Property id=1810704382 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec2;\n}\ntoolprop.Vec3Property id=1240300335 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec3;\n}\ntoolprop.Vec4Property id=234038164 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndecimalPlacesSet : bool;\nhasUniformSlider : bool;\ndescriptions : array(EnumKeyPair);\niconmap : array(EnumKeyPair);\ndata : vec4;\n}\ntoolprop.QuatProperty id=323232763 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : vec4;\n}\ntoolprop.Mat4Property id=1315913475 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : mat4;\n}\ntoolprop.ListProperty id=809466917 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nprop : abstract(ToolProperty);\nvalue : array(abstract(ToolProperty));\n}\ntoolprop.StringSetProperty id=923624962 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nvalue : iter(string);\nvalues : iterkeys(string);\n}\nCSSFont id=1406708398 {\nsize : float;\nfont : string;\nstyle : string;\ncolor : string;\nvariant : string;\nweight : string;\n}\npathux.BoxBorder id=78084422 {\nisOutline : bool;\nradius : double;\ncolor : string;\nwidth : double;\nstyle : string;\noffset : double;\n}\nCurveTypeData id=2044404420 {\ntype : string;\n}\nCurve1DPoint id=825806366 {\nco : vec2;\nrco : vec2;\nsco : vec2;\nstartco : vec2;\neid : int;\nflag : int;\ntangent : int;\n}\ncurve1d.BSplineCurve id=466931103 {\ntype : string;\npoints : array(Curve1DPoint);\nhighlightPoint : int;\ndeg : int;\neidgen : IDGen;\ninterpolating : bool;\n}\nCurve1D id=1341524610 {\ngenerators : array(abstract(CurveTypeData));\n_active : string;\nVERSION : float;\nuiZoom : float;\nxRange : vec2;\nyRange : vec2;\nclipToRange : bool;\n}\ntoolsys.Refusal id=1515114203 {\nreason : string;\ndescription : optional(string);\n}\ntoolsys.ToolOp id=1819589535 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\ntoolsys.PropKey id=1316178679 {\nkey : string;\nval : abstract(ToolProperty);\n}\ncurve1d.EquationCurve id=1202324187 {\ntype : string;\nequation : string;\n}\ncurve1d.GuassianCurve id=790736682 {\ntype : string;\nheight : float;\noffset : float;\ndeviation : float;\n}\ntoolsys.MacroLink id=2068624746 {\nsource : int;\ndest : int;\nsourcePropKey : string;\ndestPropKey : string;\nsourceProps : string;\ndestProps : string;\n}\ntoolsys.ToolMacro id=1042959965 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\ntools : array(abstract(toolsys.ToolOp));\nconnectLinks : array(toolsys.MacroLink);\n}\ntoolsys.ToolStack id=895881232 {\ncur : int;\n_stack : array(abstract(toolsys.ToolOp));\n}\nParamKey id=86468569 {\nkey : string;\nval : float;\n}\ncurve1d.SimpleCurveBase id=986025164 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.BounceCurve id=1949461189 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.ElasticCurve id=738396428 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.EaseCurve id=1673922230 {\ntype : string;\nparams : array(ParamKey);\n}\ncurve1d.RandCurve id=1150209169 {\ntype : string;\nparams : array(ParamKey);\n}\nCurve1DProperty id=2080356476 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : Curve1D;\n}\nmath.MinMax id=351758041 {\nmin : array(float);\nmax : array(float);\ntotaxis : int;\n}\npathux.UXMetaTag id=1141911629 {\n}\npathux.MetaTagSet id=827315970 {\ntags : array(abstract(pathux.UXMetaTag));\n}\npathux.UXToolMeta id=373109890 {\ntype : string;\ntoolPath : string;\nrequirements : optional(string);\n}\npathux.PathToolMeta id=1677093703 {\ntype : string;\ntoolPath : string;\nrequirements : optional(string);\nfullPath : optional(string);\nclassPath : optional(string);\n}\npathux.StdUXMeta id=488890332 {\nwidgetPath : optional(string);\ndescription : optional(string);\nvaluePath : optional(string);\nenabled : bool;\nrefusal : optional(toolsys.Refusal);\ntools : array(abstract(pathux.UXToolMeta));\n}\nsimple.ScreenSlotHolder id=1052191094 {\nscreen : abstract(Object);\n}\nsimple.FileHeader id=460753065 {\nmagic : static_string[4];\nversion_major : short;\nversion_minor : short;\nversion_micro : short;\nflags : short;\nschema : string;\n}\nFileFull id=1060673358 {\nmagic : static_string[4];\nversion_major : short;\nversion_minor : short;\nversion_micro : short;\nflags : short;\nschema : string;\nobjects : array(abstract(Object));\nscreen : abstract(Object);\ndesktopScreen : string;\nmobileScreen : string;\n}\nEmptyStruct id=1379259100 {\n}\npathux.GraphLink id=472555930 {\nsrcNode : string;\nsrcKey : string;\ndstNode : string;\ndstKey : string;\n}\npathux.Graph id=1914815253 {\nVERSION : float;\nidgen : int;\nnodes : array(abstract(pathux.GraphNode));\nlinks : array(pathux.GraphLink);\n}\npathux.NodeSocketBase id=1520699395 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\npathux.GraphNode id=116568253 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\ngraph.ExposedEntry id=1843677675 {\nkind : string;\nnodeId : string;\npropKey : string;\nlabel : optional(string);\n}\ngraph.GroupInputNode id=1826049747 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\ngraph.GroupOutputNode id=1890241172 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\ngraph.GroupDef id=1802163401 {\nsubgraph : pathux.Graph;\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nexposed : array(graph.ExposedEntry);\n}\ngraph.GroupNode id=1717873887 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\nref : string;\nsyncedHash : string;\nsubgraph : pathux.Graph;\n}\npathux.FloatSocket id=623707810 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\npathux.Vec3Socket id=1316827801 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\npathux.StringSocket id=890646492 {\nsocketId : string;\nname : string;\ntype : string;\ndir : string;\nmultiSocket : bool;\ndefaultProp : abstract(ToolProperty);\nVERSION : int;\n}\ncarrier.PlainNumberProperty id=1423479841 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.ReadsFirstProperty id=1576351584 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.NoSuperProperty id=1929998723 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.SubCategoryProperty id=1137466539 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\ncarrier.OwnRangeProperty id=1950180719 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\nrange : array(double);\n}\ncarrier.PropertyHolder id=496485721 {\nproperties : array(abstract(ToolProperty));\n}\ncarrier.NeedsArgumentProperty id=672047658 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : double;\n}\nSavedFileTool id=125509533 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\nDataPathSetOp id=686191577 {\ninputs : array(toolsys.PropKey);\noutputs : array(toolsys.PropKey);\n}\ngraph.SavedFileNode id=1783179821 {\nid : string;\nlabel : optional(string);\npos : vec2;\nsize : vec2;\ntypeVersion : int;\nprops : array(abstract(ToolProperty));\ninputs : array(abstract(pathux.NodeSocketBase));\noutputs : array(abstract(pathux.NodeSocketBase));\nVERSION : int;\n}\n",
+   "objects": [
+    {
+     "properties": [
+      {
+       "apiname": "undefined",
+       "type": 32,
+       "flag": 768,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "undefined",
+       "displayUnit": "undefined",
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "radix": 10,
+       "uiname": "",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "range": [
+        0,
+        4
+       ],
+       "expRate": 1.33,
+       "step": 0.1,
+       "slideSpeed": 1,
+       "sliderDisplayExp": 1,
+       "decimalPlaces": 4,
+       "data": 1.5,
+       "decimalPlacesSet": false,
+       "_structName": "FloatProperty"
+      },
+      {
+       "apiname": "undefined",
+       "type": 8,
+       "flag": 256,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "undefined",
+       "displayUnit": "undefined",
+       "range": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "step": 0.05,
+       "expRate": 1.33,
+       "radix": 10,
+       "decimalPlaces": 4,
+       "uiname": "",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "data": "ONE",
+       "data_is_int": false,
+       "_keys": [
+        {
+         "key": "0",
+         "val": "ZERO",
+         "key_is_int": false,
+         "val_is_int": false
+        },
+        {
+         "key": "1",
+         "val": "ONE",
+         "key_is_int": false,
+         "val_is_int": false
+        }
+       ],
+       "_values": [
+        {
+         "key": "ZERO",
+         "val": "0",
+         "key_is_int": false,
+         "val_is_int": true
+        },
+        {
+         "key": "ONE",
+         "val": "1",
+         "key_is_int": false,
+         "val_is_int": true
+        }
+       ],
+       "_ui_value_names": [
+        {
+         "key": "ZERO",
+         "val": "Zero",
+         "key_is_int": false,
+         "val_is_int": false
+        },
+        {
+         "key": "ONE",
+         "val": "One",
+         "key_is_int": false,
+         "val_is_int": false
+        }
+       ],
+       "_iconmap": [],
+       "_iconmap2": [],
+       "_descriptions": [
+        {
+         "key": "ZERO",
+         "val": "Zero",
+         "key_is_int": false,
+         "val_is_int": false
+        },
+        {
+         "key": "ONE",
+         "val": "One",
+         "key_is_int": false,
+         "val_is_int": false
+        }
+       ],
+       "_given": [],
+       "_structName": "EnumProperty"
+      },
+      {
+       "apiname": "undefined",
+       "type": 0,
+       "flag": 256,
+       "subtype": 0,
+       "icon": -1,
+       "icon2": -1,
+       "baseUnit": "undefined",
+       "displayUnit": "undefined",
+       "range": [
+        1,
+        5
+       ],
+       "uiRange": [
+        -100000000000000000,
+        100000000000000000
+       ],
+       "description": "",
+       "stepIsRelative": false,
+       "step": 0.1,
+       "expRate": 1.33,
+       "radix": 10,
+       "decimalPlaces": 4,
+       "uiname": "",
+       "wasSet": false,
+       "schemaVersion": 2,
+       "data": 3,
+       "_structName": "carrier.ReadsFirstProperty"
+      }
+     ],
+     "_structName": "carrier.PropertyHolder"
+    }
+   ],
+   "screen": {
+    "_structName": "EmptyStruct"
+   },
+   "desktopScreen": "",
+   "mobileScreen": ""
+  }
+ },
+ "older": {
+  "an enum from before given descriptions were marked": {
+   "schema": "ToolProperty id=1336940151 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\n}\nEnumKeyPair id=195761936 {\nkey : string;\nval : string;\nkey_is_int : bool;\nval_is_int : bool;\n}\nEnumProperty id=522985513 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\ndata : string;\ndata_is_int : bool;\n_keys : array(EnumKeyPair);\n_values : array(EnumKeyPair);\n_ui_value_names : array(EnumKeyPair);\n_iconmap : array(EnumKeyPair);\n_iconmap2 : array(EnumKeyPair);\n_descriptions : array(EnumKeyPair);\n\n}\n",
+   "binary": "CQAAAHVuZGVmaW5lZAgAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbAAAAAADNzEw9cT2qPwAAIEEEAAAAAAAAAAACAAAABAAAAGRyYXcAAwAAAAEAAAAwBAAAAGRyYXcAAAEAAAAxBQAAAGVyYXNlAAABAAAAMgUAAABzbWVhcgAAAwAAAAQAAABkcmF3AQAAADAAAQUAAABlcmFzZQEAAAAxAAEFAAAAc21lYXIBAAAAMgABAwAAAAQAAABkcmF3BAAAAERyYXcAAAUAAABlcmFzZQUAAABFcmFzZQAABQAAAHNtZWFyBQAAAFNtZWFyAAAAAAAAAAAAAAMAAAAEAAAAZHJhdw0AAABQYWludCBzdHJva2VzAAAFAAAAZXJhc2UFAAAARXJhc2UAAAUAAABzbWVhcgUAAABTbWVhcgAA",
+   "json": {
+    "apiname": "undefined",
+    "type": 8,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "step": 0.05,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "data": "draw",
+    "data_is_int": false,
+    "_keys": [
+     {
+      "key": "0",
+      "val": "draw",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "1",
+      "val": "erase",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "2",
+      "val": "smear",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_values": [
+     {
+      "key": "draw",
+      "val": "0",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "erase",
+      "val": "1",
+      "key_is_int": false,
+      "val_is_int": true
+     },
+     {
+      "key": "smear",
+      "val": "2",
+      "key_is_int": false,
+      "val_is_int": true
+     }
+    ],
+    "_ui_value_names": [
+     {
+      "key": "draw",
+      "val": "Draw",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "erase",
+      "val": "Erase",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "smear",
+      "val": "Smear",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ],
+    "_iconmap": [],
+    "_iconmap2": [],
+    "_descriptions": [
+     {
+      "key": "draw",
+      "val": "Paint strokes",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "erase",
+      "val": "Erase",
+      "key_is_int": false,
+      "val_is_int": false
+     },
+     {
+      "key": "smear",
+      "val": "Smear",
+      "key_is_int": false,
+      "val_is_int": false
+     }
+    ]
+   }
+  },
+  "a float from before chosen decimal places were marked": {
+   "schema": "ToolProperty id=1336940151 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nrange : array(float);\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nstep : float;\nexpRate : float;\nradix : float;\ndecimalPlaces : int;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\n}\nFloatProperty id=937288456 {\napiname : string;\ntype : int;\nflag : int;\nsubtype : optional(int);\nicon : int;\nicon2 : int;\nbaseUnit : string;\ndisplayUnit : string;\nuiRange : array(float);\ndescription : string;\nstepIsRelative : bool;\nradix : float;\nuiname : string;\nwasSet : bool;\nschemaVersion : int;\nrange : array(float);\nexpRate : float;\nstep : float;\nslideSpeed : float;\nsliderDisplayExp : float;\ndecimalPlaces : int;\ndata : float;\n\n}\nEnumKeyPair id=195761936 {\nkey : string;\nval : string;\nkey_is_int : bool;\nval_is_int : bool;\n}\n",
+   "binary": "CQAAAHVuZGVmaW5lZCAAAAAAAQAAAQAAAAAAAAD//////////wkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAAAAAAAAACBBAAAAAAACAAAAAgAAALyisdu8orFbcT2qP83MzD0AAIA/AACAPwIAAAAAAIA+",
+   "json": {
+    "apiname": "undefined",
+    "type": 32,
+    "flag": 256,
+    "subtype": 0,
+    "icon": -1,
+    "icon2": -1,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "",
+    "stepIsRelative": false,
+    "radix": 10,
+    "uiname": "",
+    "wasSet": false,
+    "schemaVersion": 2,
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "expRate": 1.33,
+    "step": 0.1,
+    "slideSpeed": 1,
+    "sliderDisplayExp": 1,
+    "decimalPlaces": 2,
+    "data": 0.25
+   }
+  },
+  "a multiline string of version 1": {
+   "schema": "ToolProperty {\n  apiname : string;\n  type : int;\n  flag : int;\n  subtype : int;\n  icon : int;\n  icon2 : int;\n  baseUnit : string;\n  displayUnit : string;\n  range : array(float);\n  uiRange : array(float);\n  description : string;\n  stepIsRelative : bool;\n  step : float;\n  expRate : float;\n  radix : float;\n  decimalPlaces : int;\n  uiname : string;\n  wasSet : bool;\n}\nStringProperty {\n  apiname : string;\n  type : int;\n  flag : int;\n  subtype : int;\n  icon : int;\n  icon2 : int;\n  baseUnit : string;\n  displayUnit : string;\n  range : array(float);\n  uiRange : array(float);\n  description : string;\n  stepIsRelative : bool;\n  step : float;\n  expRate : float;\n  radix : float;\n  decimalPlaces : int;\n  uiname : string;\n  wasSet : bool;\n  data : string;\n  multiLine : bool;\n}\n",
+   "binary": "BAAAAG5vdGUCAAAAAgEAAAAAAAADAAAABAAAAAkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbBgAAAEEgbm90ZQDNzMw9cT2qPwAAIEEEAAAABAAAAE5vdGUBCQAAAHR3bwpsaW5lcwE=",
+   "json": {
+    "apiname": "note",
+    "type": 2,
+    "flag": 258,
+    "subtype": 0,
+    "icon": 3,
+    "icon2": 4,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "A note",
+    "stepIsRelative": false,
+    "step": 0.1,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Note",
+    "wasSet": true,
+    "data": "two\nlines",
+    "multiLine": true
+   }
+  },
+  "a single line string of version 1": {
+   "schema": "ToolProperty {\n  apiname : string;\n  type : int;\n  flag : int;\n  subtype : int;\n  icon : int;\n  icon2 : int;\n  baseUnit : string;\n  displayUnit : string;\n  range : array(float);\n  uiRange : array(float);\n  description : string;\n  stepIsRelative : bool;\n  step : float;\n  expRate : float;\n  radix : float;\n  decimalPlaces : int;\n  uiname : string;\n  wasSet : bool;\n}\nStringProperty {\n  apiname : string;\n  type : int;\n  flag : int;\n  subtype : int;\n  icon : int;\n  icon2 : int;\n  baseUnit : string;\n  displayUnit : string;\n  range : array(float);\n  uiRange : array(float);\n  description : string;\n  stepIsRelative : bool;\n  step : float;\n  expRate : float;\n  radix : float;\n  decimalPlaces : int;\n  uiname : string;\n  wasSet : bool;\n  data : string;\n  multiLine : bool;\n}\n",
+   "binary": "BAAAAG5vdGUCAAAAAgEAAAAAAAADAAAABAAAAAkAAAB1bmRlZmluZWQJAAAAdW5kZWZpbmVkAgAAALyisdu8orFbAgAAALyisdu8orFbBgAAAEEgbm90ZQDNzMw9cT2qPwAAIEEEAAAABAAAAE5vdGUBCAAAAG9uZSBsaW5lAA==",
+   "json": {
+    "apiname": "note",
+    "type": 2,
+    "flag": 258,
+    "subtype": 0,
+    "icon": 3,
+    "icon2": 4,
+    "baseUnit": "undefined",
+    "displayUnit": "undefined",
+    "range": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "uiRange": [
+     -100000000000000000,
+     100000000000000000
+    ],
+    "description": "A note",
+    "stepIsRelative": false,
+    "step": 0.1,
+    "expRate": 1.33,
+    "radix": 10,
+    "decimalPlaces": 4,
+    "uiname": "Note",
+    "wasSet": true,
+    "data": "one line",
+    "multiLine": false
+   }
+  },
+  "a float of the oldest form": {
+   "schema": "ToolProperty {\n  type : int;\n  flag : int;\n}\nFloatProperty {\n  type : int;\n  flag : int;\n  data : float;\n}\n",
+   "binary": "IAAAAAIAAAIAAEBA",
+   "json": {
+    "type": 32,
+    "flag": 33554434,
+    "data": 3
+   }
+  },
+  "a string of the oldest form": {
+   "schema": "ToolProperty {\n  type : int;\n  flag : int;\n}\nStringProperty {\n  type : int;\n  flag : int;\n  data : string;\n}\n",
+   "binary": "AgAAAAIAAAIDAAAAb2xk",
+   "json": {
+    "type": 2,
+    "flag": 33554434,
+    "data": "old"
+   }
+  }
+ }
+}

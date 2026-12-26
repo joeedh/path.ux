@@ -4,7 +4,7 @@ Five plans, in the order they land. Tasks 1, 2, 3 and 5 are written and pressure
 task 4 is named by task 2 and not yet written. Each plan records its own stage
 status; this file records only whether the plan is written and whether it has landed.
 
-Status: tasks 1, 2 and 5 have landed; task 3 is written and not started; task 4 is to be written. Tasks 1 and 2 were brought up to
+Status: tasks 1, 2 and 5 have landed; task 3 is under way; task 4 is to be written. Tasks 1 and 2 were brought up to
 date with `fb9c959a` on 2026-12-23, and task 5 was reworked against `b18da7de` the same day.
 
 <!-- toc -->
@@ -66,7 +66,7 @@ Plan: [`property-categories.md`](property-categories.md). Landed 2026-12-24.
 ## Task 3 — the property STRUCT format
 
 Plan: [`property-struct-format.md`](property-struct-format.md). Written and pressure-tested on 2026-12-26.
-Not started.
+Stage 1 is done.
 
 - Replaces the flat version-2 layout with one that serializes the categories, and bumps
   `TOOLPROP_SCHEMA_VERSION`.
