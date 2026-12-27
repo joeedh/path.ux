@@ -20,14 +20,21 @@ is on its repo's local `master`.
   - Test: `tests/integration/saved_tool_stack.test.ts`.
 - [ ] **W2. A file saved by the second fault of W1 still does not open.** The fix stops new ones from
       being written. Decide whether opening such a file should drop its tool stack and load the rest.
-- [ ] **W3. Undo of a sculpting stroke that was loaded from a file does nothing.** The stroke's undo data
-      is in the C++ mesh log, which is not saved, so `SculptPaintOp.undo` returns early and the stack
-      still moves back one step. It should refuse, with a reason. Read from the code, not yet tested.
+- [x] **W3. Tools that were loaded with a project cannot be undone.** Fixed.
+  - Every loaded tool was affected, not only sculpting strokes. A file holds a tool's inputs but not its
+    undo data. Undo of a loaded stroke moved the stack back a step and left the mesh as it was. Undo of
+    the material and selection tools threw a `TypeError`.
+  - Redo of a loaded stroke did nothing. The same went for the mesh tools that redo from the mesh log.
+  - Fix: `AppToolStack` refuses undo and rerun of a loaded tool, with a reason, until the tool has run
+    again. Redo runs the tool, and it can be undone after that.
+  - A second fault: a stroke that ran again was mirrored by the current symmetry setting, not by the one
+    it was made with. Fixed in its own commit.
+  - Test: `tests/integration/loaded_tool_undo.test.ts`.
 - [ ] **W4. Turning an addon on does not bring its classes back in the same session.** When a file with
       unknown classes is opened, `registerMissingStructGlobally` gives nstructjs a stand-in for each
       one. nstructjs then ignores the real class when the addon registers it, until the app restarts.
       Removing the stand-in is not enough, because an open placeholder needs its struct for a save.
-- [ ] **W5. Redo in the Edit menu runs undo.** `scripts/editors/menu/MainMenu.js` calls
+- [x] **W5. Redo in the Edit menu runs undo.** Fixed. `scripts/editors/menu/MainMenu.js` called
       `toolstack.undo()` for both items.
 - [ ] **W6. The generated data path catalogue is out of date.** Run `pnpm gen:paths`. It lacks the
       `image.load` paths and the `width` of `leafmesh.bevel_verts`, `litemesh.bevel_verts` and
@@ -42,6 +49,17 @@ is on its repo's local `master`.
   - The typecheck has 3 BigInt errors (TS2737) in the `wasiLoader.ts` of `sculptcore`.
   - `@litestl/tests` fails because the generated `test_binding_system.path.txt` is missing.
   - The loop cut preview ignores the object's matrix.
+  - The circle and path selection tools do not save what the pointer did, so redo of a loaded one selects
+    nothing.
+  - A stroke that runs again uses the current setting for backface culling, when its brush shares that
+    setting with the toolmode.
+- [ ] **W10. Subdividing a mesh crashes after a second project is opened.**
+  - `litemesh.subdivide` throws `memory access out of bounds` when mesh tools ran in the project that was
+    open before. In another run, undo and redo left the mesh with one extra vertex. Seen on the wasm backend; the native
+    one was not tried.
+  - Likely cause: all projects share one `SculptPaintOp.meshLog`. Nothing resets it when a file is
+    opened, so it keeps the old project's steps and a pointer to its mesh.
+  - The fault is older than W3. Redo of a loaded mesh tool can now reach it as well.
 
 ## path.ux
 
