@@ -33,6 +33,8 @@ export interface RunResult {
   readonly viewsDir: string;
   /** What `git diff` is pointed at after a stale view or an --update. */
   readonly diffDirs: readonly string[];
+  /** The JSON file of this run in the log folder, `last-run.json` unless a command has its own. */
+  readonly resultFile?: string;
 }
 
 /** "2 s", "4 m 08 s". */
@@ -76,7 +78,7 @@ function rows(run: StepRun): Row[] {
       const failed = pw.failures.filter((f) => f.project === project).length;
       const total = counts ? counts.passed + counts.failed + counts.flaky : 0;
       const label =
-        step.name === "model"
+        step.name === "model" || step.name === "export" || step.name === "check"
           ? step.label
           : `${project === "chromium" ? "desktop" : "touch"} ${PROJECT_LABEL[step.name] ?? step.name} (${project})`;
       const status =
@@ -121,6 +123,10 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The command that reruns one failure on its own. */
 export function rerunCommand(run: StepRun, f: Failure, shell: Shell, port: number | null): string {
+  // these two commands have a command line of their own, so a spec's file and project would mislead
+  if (run.step.name === "export" || run.step.name === "check") {
+    return `uxmodel ${run.step.name}`;
+  }
   if (f.project !== null) {
     const env: Record<string, string> = {};
     if (port !== null) env.PLAYWRIGHT_PORT = String(port);
@@ -227,7 +233,7 @@ export function reportText(r: RunResult, shell: Shell): string {
       out.push(`  ${i + 1}. ${first}`, ...rest.map((l) => `       ${l}`));
     });
   }
-  out.push(`Logs: ${r.logDir}/ (last-run.json has all of this)`);
+  out.push(`Logs: ${r.logDir}/ (${r.resultFile ?? "last-run.json"} has all of this)`);
   return out.join("\n");
 }
 

@@ -17,7 +17,7 @@ export interface GuardSettings {
 }
 
 /** The newest modification time of a .ts or .js file under the source folders. */
-function newestSource({ root, sourceDirs, skipDirs }: GuardSettings): number {
+export function newestSource({ root, sourceDirs, skipDirs }: GuardSettings): number {
   const skipped = new Set(skipDirs);
   let newest = 0;
   const walk = (rel: string) => {

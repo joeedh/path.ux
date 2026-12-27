@@ -46,18 +46,18 @@
 
 ## Stages
 
-- [ ] 1. Config, options and plans
+- [x] 1. Config, options and plans (done 2026-12-27)
   - `reader`, `protocols`, `exportFile` in `UxModelConfig`, and a helper that gives the export file's path.
   - `ExportOptions`, `CheckOptions`, their option specs and parsers, and `planExport` and `planCheck` as pure plans, with `--dry-run` text.
   - Gate: unit tests of the parsers and the plans, including a config with no `reader`.
-- [ ] 2. The specs
+- [x] 2. The specs (done 2026-12-27; the fixture exported and its export checked through Playwright)
   - `export.config.ts`, `export.spec.ts`, `check.spec.ts`, and the `check` project in `model.config.ts`.
   - The atomic write, the empty-states refusal and the export file's format live in one small module that the spec and the pre-check share.
   - Gate: the notes fixture exports, and the file checks, through a Playwright run.
-- [ ] 3. The runners and the commands
+- [x] 3. The runners and the commands (done 2026-12-27)
   - `runExport` and `runCheck`, the pre-checks and the staleness warning, and dispatch in `commands.ts` and `main.ts`.
   - Gate: subprocess tests of the usage errors, of a missing file and of a config with no `reader`.
-- [ ] 4. The fixture, `init`, docs and the gate
+- [x] 4. The fixture, `init`, docs and the gate (done 2026-12-27; the gate passed with 4 workers, the suite has 430 files, and the scratch consumer outside the checkout exported and checked)
   - The fixture config and the template get `reader`. The docs describe the workflow and its limits.
   - Gate: typecheck, `lint:check`, `pnpm run test`, `pnpm run uxmodel` with 4 workers, and the scratch consumer outside the checkout.
 
@@ -94,3 +94,11 @@ A fresh-context review found 4 high, 7 medium and several low findings. Each is 
 - **Paths, atomic writes and a committable default.** Resolved in the CLI, written atomically, and `exportFile` names a committed path.
 - **Bad and stale files, and an empty `states` list.** Pre-checks exit 3, and `export` refuses an empty list.
 - **Tests that need a browser.** The unit tier tests the parsers and plans, and the browser path is in the Stage 2 and Stage 4 gates.
+
+## Findings while building
+
+- **A mutation that changes nothing passes.** The first duplicate-label test edited a control with no command, which `distinctNames` skips. The check failed correctly once two commands in one scope shared a label, and the failure named the rule and the subject.
+- **The report shows only the first line of an error,** so `check.spec.ts` throws one message that names the first three faults, where `expect(...).toEqual` gave "deep equality".
+- **The tool lookup came before the file pre-check,** so a missing or bad file reported "cannot find @playwright/test" in a folder with no Playwright. The file is checked first now.
+- **`markdown-toc` rewrites the TOC of unrelated documents,** so the two it touched were restored before the commit.
+- **`model.config.ts` changed,** as the review said: `testMatch` moved into two projects.

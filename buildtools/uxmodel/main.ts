@@ -5,11 +5,13 @@ import { configArg, parseArgs, usage, UsageError } from "./args.ts";
 import { runCli } from "./cli.ts";
 import { commandOf, helpFor, masterUsage } from "./commands.ts";
 import { configRoot, type UxModelConfig } from "./config.ts";
+import { runCheck, runExport } from "./export_cli.ts";
+import { checkUsage, exportUsage, parseCheckArgs, parseExportArgs } from "./export_args.ts";
 import { runInit } from "./init.ts";
 
 // The uxmodel command line: `main.ts [command] [options]`. See commands.ts for the commands.
-// `run` loads the app's config, default ./uxmodel.config.ts in the working folder, and runs cli.ts
-// for it. Help and `init` load none, since `init` writes one
+// `run`, `export` and `check` load the app's config, default ./uxmodel.config.ts in the working
+// folder, and run for it. Help and `init` load none, since `init` writes one
 
 const argv = process.argv.slice(2);
 const choice = commandOf(argv);
@@ -27,14 +29,19 @@ if (choice.kind === "init") {
 }
 
 // a usage error or a request for help is answered before the config is looked for
+const reading = {
+  run   : { parse: parseArgs, usage: () => usage() },
+  export: { parse: parseExportArgs, usage: () => exportUsage },
+  check : { parse: parseCheckArgs, usage: () => checkUsage },
+}[choice.kind];
 try {
-  if (parseArgs(choice.args).help) {
-    console.log(usage());
+  if (reading.parse(choice.args).help) {
+    console.log(reading.usage());
     process.exit(0);
   }
 } catch (e) {
   if (!(e instanceof UsageError)) throw e;
-  console.error(`uxmodel: ${e.message}\n\n${usage()}`);
+  console.error(`uxmodel: ${e.message}\n\n${reading.usage()}`);
   process.exit(2);
 }
 
@@ -46,4 +53,6 @@ try {
   console.error(`uxmodel: cannot load the config ${file}: ${e instanceof Error ? e.message : e}`);
   process.exit(3);
 }
-process.exitCode = await runCli(choice.args, { config, root: configRoot(file, config) });
+const env = { config, root: configRoot(file, config) };
+const runner = { run: runCli, export: runExport, check: runCheck }[choice.kind];
+process.exitCode = await runner(choice.args, env);

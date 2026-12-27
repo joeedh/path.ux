@@ -7,6 +7,7 @@ export default defineUxModelConfig({
   name      : "notes",
   rules     : "uxmodel/rules.ts",
   model     : "uxmodel/model.ts",
+  reader    : { page: "uxmodel/index.html" },
   artifacts : "artifacts/uxmodel",
   viewsDir  : "views",
   traceViews: [],

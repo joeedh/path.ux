@@ -72,6 +72,18 @@ export interface UxModelConfig {
    * which needs no build and no browser, and `--only model` runs nothing else.
    */
   readonly model?: string;
+  /**
+   * The page that reads the app's model, for `export`: `page` is relative to the root and may
+   * carry a query, and `read` is the window function that returns it, `readAppModel` if omitted.
+   */
+  readonly reader?: { readonly page: string; readonly read?: string };
+  /**
+   * The module, relative to the root, that default-exports the `ProtocolDef[]` the app's claims
+   * name, for `check`. Without it `check` supplies the library's `Selection` alone.
+   */
+  readonly protocols?: string;
+  /** Where `export` writes and `check` reads, relative to the root; under the artifacts if omitted. */
+  readonly exportFile?: string;
   readonly build: BuildConfig;
   readonly specs: SpecsConfig;
   readonly projects: ProjectsConfig;
@@ -98,6 +110,21 @@ export const viewsOut = (config: UxModelConfig) => `${config.artifacts}/views`;
 /** The app's root as an absolute path, given the config file it was loaded from. */
 export const configRoot = (file: string, config: UxModelConfig) =>
   path.resolve(path.dirname(file), config.root ?? ".");
+
+/** The config has no `reader`, so there is nothing to export. */
+export class NoReader extends Error {}
+
+/** The reader page's settings, or a NoReader naming what the config lacks. */
+export function readerSettings(config: UxModelConfig) {
+  if (config.reader === undefined) {
+    throw new NoReader(`the ${config.name} config has no reader, so there is no export`);
+  }
+  return { page: config.reader.page, read: config.reader.read };
+}
+
+/** Where the export file is, relative to the root, when the command line names none. */
+export const exportFileOf = (config: UxModelConfig) =>
+  config.exportFile ?? `${config.artifacts}/export/model.json`;
 
 /** The config has no trace run, or no touch trace run for `--traces=all`. */
 export class NoTraceRun extends Error {}

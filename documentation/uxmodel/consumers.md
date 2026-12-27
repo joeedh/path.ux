@@ -15,6 +15,7 @@ below is shown running there.
 - [The specs](#the-specs)
 - [Rules and waivers](#rules-and-waivers)
   - [Review rules from the library](#review-rules-from-the-library)
+- [Exporting the model, and checking it](#exporting-the-model-and-checking-it)
 - [Starting from a design](#starting-from-a-design)
 - [What it does not cover yet](#what-it-does-not-cover-yet)
 - [Limits worth knowing](#limits-worth-knowing)
@@ -86,6 +87,8 @@ relative to the config's folder unless the config sets `root`.
 - `unit` lists the vitest filters. An empty list means no unit step.
 - `rules` names the module that default-exports the app's `UxRules`, and `model` names the module
   that default-exports the authored model (a `Model`, or a function returning one).
+- `reader`, `protocols` and `exportFile` serve `export` and `check`: see
+  [Exporting the model, and checking it](#exporting-the-model-and-checking-it).
 - `testDirs`, `diffDirs` and `restore` tell the runner which files an `--update` can rewrite,
   where a report points `git diff`, and which tracked paths to restore after a run.
 
@@ -190,6 +193,46 @@ option so that an app with recorded views or waivers keeps its own rule ids. The
 The trace rules judge nothing until the app has recorded traces, which a consumer cannot run yet.
 Paint's own rules that stay in `paint/uxmodel/rules_custom.ts` name its terms and commands, and are
 a guide to writing the same for another app.
+
+## Exporting the model, and checking it
+
+`export` saves the model that the running app describes, and `check` holds the saved file to the
+app's rules later, with no browser. The two are separate commands, so an export can be committed
+and checked in CI.
+
+```bash
+node extern/path.ux/buildtools/uxmodel/main.ts export --config uxmodel.config.ts
+node extern/path.ux/buildtools/uxmodel/main.ts check --config uxmodel.config.ts
+```
+
+- **The config.**
+  - `reader: { page: "uxmodel/index.html" }` names the reader page, relative to the app's root.
+    It may carry a query. `read` names the window function, `readAppModel` if omitted. A config
+    with no `reader` has no `export`.
+  - `exportFile` names the file, relative to the root. Without it the file is in the artifacts
+    folder, which git ignores, so an app that wants to commit its export sets `exportFile` or
+    passes `--out` and `--from`.
+  - `protocols` names a module that default-exports the `ProtocolDef[]` the app's claims name.
+    Without it `check` supplies the library's `Selection` alone, and a claim that names another
+    protocol is reported before anything runs.
+- **`export`** builds the app, serves its root, opens the reader page in Chromium and writes
+  `{ uxmodelExport: 1, name, output }`, where `output` is what `readModel` returns.
+  - The file has no time in it, so exporting an unchanged app again gives the same bytes.
+  - It refuses an export from a reader that entered no states, since such a model would pass for
+    the wrong reason.
+  - The write is atomic. A failed read leaves the old file alone.
+- **`check`** needs Playwright but no browser, no server, no build and no git repository.
+  - It builds the model from the file with the app's `rules`, and asserts what the harness spec
+    asserts of the read model: no problem from the reader or the model, nothing not proved and no
+    violated finding. The control texts are in the file, so the text rules judge it too.
+  - It checks the static tier only. It takes no snapshots, so the conformance rules do not run.
+  - A file that is missing, is not an export, has a layout this runner does not read or is of
+    another app exits 3 with the fix. A failed finding exits 1 and names the rule and the subject.
+  - It warns when the file is older than the app's source. The warning cannot see a rebuilt app
+    whose source did not change, so export again after a change.
+- **Not done.** The reader's `ready` condition is a function and cannot be in a config, so
+  `export` waits for the reader's own `readSnapshot`. Paint has no `reader`, since its rules live
+  in its specs.
 
 ## Starting from a design
 

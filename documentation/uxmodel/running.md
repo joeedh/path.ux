@@ -43,6 +43,7 @@ pnpm run uxmodel
 - The command line has a command word, `main.ts [command] [options]`, and `run` is the default, so `pnpm run uxmodel --traces` is `main.ts run --traces`:
   - `run` is everything above;
   - `init [--dir <folder>] [--name <app>] [--pathux <folder>] [--model]` writes the files an app needs, and loads no config. See [the files](consumers.md#the-files);
+  - `export [--out <file>]` and `check [--from <file>]` save the model a running app describes and hold the saved file to the app's rules with no browser. See [Exporting the model, and checking it](consumers.md#exporting-the-model-and-checking-it). Each has its own options, so `--update`, `--traces` and `--only` do not apply to them, and each writes `export-run.json` or `check-run.json` in the log folder, not `last-run.json`;
   - `help [command]` shows the commands, or one command's options. `--help` and `-h` before any other argument are the master help, and `run --help` is the run help. Neither loads a config.
 - An unknown option or command is a usage error: it exits 2 and prints the usage before any config is looked for. A word with no dash is a command or an error. `--traces all` is not `--traces=all`, and a command word after an option, as in `--update run`, is refused.
 - The exit code is 0 for a pass, 1 for a failure or a stale view, 3 when the run could not start

@@ -190,5 +190,6 @@ export function runInit(argv: readonly string[], io: InitIo = consoleIo): number
   io.out(
     `  2. ${options.model ? `${main} run --only model, until the model passes, then ` : ""}${main} run`
   );
+  io.out(`  3. to keep the model the app describes: ${main} export, then ${main} check`);
   return 0;
 }

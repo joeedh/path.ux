@@ -1,23 +1,26 @@
 import { initUsage } from "./init.ts";
 import { usage } from "./args.ts";
+import { checkUsage, exportUsage } from "./export_args.ts";
 
 // The commands of the uxmodel command line, and how an argument list picks one
 
 /** A command a person can name first. */
 export interface CommandInfo {
-  readonly name: "run" | "init" | "help";
+  readonly name: "run" | "init" | "export" | "check" | "help";
   readonly summary: string;
 }
 
 export const COMMANDS: readonly CommandInfo[] = [
   { name: "run", summary: "build the app and run the checker's specs and tests (the default)" },
   { name: "init", summary: "write the files an app needs to use the checker" },
+  { name: "export", summary: "read the running app's model and write it to a file" },
+  { name: "check", summary: "hold an exported model to the app's rules, with no browser" },
   { name: "help", summary: "show this text, or the options of one command" },
 ];
 
 /** What an argument list asks for. */
 export type Dispatch =
-  | { readonly kind: "run" | "init"; readonly args: readonly string[] }
+  | { readonly kind: "run" | "init" | "export" | "check"; readonly args: readonly string[] }
   | { readonly kind: "help"; readonly topic: CommandInfo["name"] | null }
   | { readonly kind: "error"; readonly message: string };
 
@@ -36,7 +39,7 @@ export function commandOf(argv: readonly string[]): Dispatch {
   if (first === "--help" || first === "-h") {
     return { kind: "help", topic: null };
   }
-  if (first === "run" || first === "init") {
+  if (first === "run" || first === "init" || first === "export" || first === "check") {
     return { kind: first, args: rest };
   }
   if (first === "help") {
@@ -52,7 +55,7 @@ export function commandOf(argv: readonly string[]): Dispatch {
 export const masterUsage = `Usage: uxmodel <command> [options]
 
 Commands:
-${COMMANDS.map((c) => `  ${c.name.padEnd(5)}  ${c.summary}`).join("\n")}
+${COMMANDS.map((c) => `  ${c.name.padEnd(6)}  ${c.summary}`).join("\n")}
 
 With no command, run is the default, so \`uxmodel --traces\` is \`uxmodel run --traces\`.
 \`uxmodel help <command>\` shows the options of one command.
@@ -62,5 +65,7 @@ Run it as: node <path.ux>/buildtools/uxmodel/main.ts <command>`;
 export function helpFor(topic: CommandInfo["name"] | null): string {
   if (topic === "run") return usage();
   if (topic === "init") return initUsage;
+  if (topic === "export") return exportUsage;
+  if (topic === "check") return checkUsage;
   return masterUsage;
 }

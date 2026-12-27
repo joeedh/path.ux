@@ -16,6 +16,10 @@ describe("commandOf", () => {
     [["run"], { kind: "run", args: [] }],
     [["run", "--traces"], { kind: "run", args: ["--traces"] }],
     [["init", "--model"], { kind: "init", args: ["--model"] }],
+    [["export", "--out", "a.json"], { kind: "export", args: ["--out", "a.json"] }],
+    [["check", "--from", "a.json"], { kind: "check", args: ["--from", "a.json"] }],
+    [["help", "export"], { kind: "help", topic: "export" }],
+    [["help", "check"], { kind: "help", topic: "check" }],
     [["--help"], { kind: "help", topic: null }],
     [["-h"], { kind: "help", topic: null }],
     [["help"], { kind: "help", topic: null }],
@@ -51,6 +55,8 @@ describe("the help", () => {
     expect(helpFor("run")).toMatch(/^Usage: uxmodel \[run\]/);
     expect(helpFor("init")).toMatch(/^Usage: uxmodel init/);
     expect(helpFor("help")).toBe(masterUsage);
+    expect(helpFor("export")).toMatch(/^Usage: uxmodel export/);
+    expect(helpFor("check")).toMatch(/^Usage: uxmodel check/);
   });
 });
 

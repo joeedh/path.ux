@@ -38,15 +38,15 @@ export interface CliEnv {
 }
 
 /** A run that cannot start, with the one fix to print. */
-class CannotRun extends Error {}
+export class CannotRun extends Error {}
 
-const say = (line: string) => console.log(`uxmodel: ${line}`);
+export const say = (line: string) => console.log(`uxmodel: ${line}`);
 
 const needsServer = (opts: RunOptions) =>
   opts.parts.some((p) => p === "desktop" || p === "touch") || opts.traces !== "none";
 
 /** The tools a plan starts, by the kind of its steps. */
-function toolsUsed(steps: readonly Step[]): ToolName[] {
+export function toolsUsed(steps: readonly Step[]): ToolName[] {
   const kinds = new Set(steps.map((s) => s.kind));
   return [
     ...(kinds.has("playwright") ? (["playwright"] as const) : []),
@@ -55,7 +55,7 @@ function toolsUsed(steps: readonly Step[]): ToolName[] {
 }
 
 /** Chooses the port: a free one from 5070, or the named one if free or this checkout's own. */
-async function choosePort(
+export async function choosePort(
   { config, root }: CliEnv,
   named: number | null
 ): Promise<{ port: number; ownPort: boolean }> {
@@ -75,7 +75,7 @@ async function choosePort(
 }
 
 /** What stops a run killed hard from being followed: the server it left on its port. */
-async function leftServer({ config, root }: CliEnv, lock: Lock): Promise<string | null> {
+export async function leftServer({ config, root }: CliEnv, lock: Lock): Promise<string | null> {
   const left = lock.replaced?.port;
   if (left === undefined || !(await servesCheckout(root, runDir(config), left))) return null;
   const pids = listeningPids(left);
