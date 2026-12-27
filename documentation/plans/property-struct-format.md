@@ -44,10 +44,9 @@ closed.
 - [x] Stage 3: the new layout (2026-12-26)
 - [x] Stage 4: documentation (2026-12-26)
 - [x] Stage 5: consumers, and closing the record (2026-12-26)
-  - visualnovel: checked. The change it needs is on its local branch `retired-node-migration` and has to
-    land with or before its next path.ux update.
-  - webgl-app-framework: checked. It needs no change.
-  - Neither app has been updated to the new path.ux yet.
+  - Both apps have used the new path.ux since 2026-12-27.
+  - visualnovel: the change it needed, for saved graphs with retired nodes, landed before the update.
+  - webgl-app-framework: it needed no change.
 
 ## Why change it
 
