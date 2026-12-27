@@ -1,0 +1,149 @@
+# UX model: `init` and library review rules
+
+Two items deferred by [the consumer plan](2026-12-26-uxmodel-for-consumers.md).
+
+## Goals
+
+- **Review rules:** a consumer gets paint's app-independent review rules from `path.ux/uxmodel` instead of copying them.
+- **`init`:** one command writes the files a consumer needs, for an existing app or one written model first.
+
+## Status
+
+Each stage is checked off here when it is done.
+
+- [ ] 1. Classify the rules
+- [ ] 2. Add the library rules
+- [ ] 3. Switch paint to them
+- [ ] 4. Use them in the fixture
+- [ ] 5. Rule docs
+- [ ] 6. `init` command
+- [ ] 7. Templates and the drift test
+- [ ] 8. Prove it in a scratch folder
+- [ ] 9. `init` docs
+- [ ] 10. Gate, `todos.md` and close
+
+## Pressure test
+
+A fresh-context agent read the first draft against the code. What it found, and what changed:
+
+- **`init` cannot go through the normal path.** `main.ts` loads `uxmodel.config.ts` before it dispatches, and `parseArgs` rejects unknown flags. `init` is a branch in `main.ts` that runs before the config loads, with its own small parser.
+- **The file list was short.** It left out `build.mjs` and the app's `tsconfig.json`.
+- **`page.ts` and `declarations.ts` are partly the app's.** They import the app's entry, tool paths and kinds. They are templated as skeletons, and a test marks the app's regions.
+- **The "throws if left" idea needed a design.** A throw at module scope breaks the page load and the spec times out with no message. The throw goes where the harness reports it. The marker is `INIT-TODO`, since `CLAUDENOTE:` is for scratch comments that must not ship.
+- **Several rules were wrongly called generic.**
+  - `refusalText`, `refusal-clears` and `quietPress` read paint's `lastRefusal` term.
+  - `typedValueSteps` reads `toolstack.cur`, the recorder's wordings and `prop:` names.
+  - `removalsUndoable` is a constant with paint's list, not a function.
+  - `missingState` is a helper that only paint's staying rules use.
+- **Name collision.** Paint has a private `reviewRules(model)`, so the library bundle needs another name.
+- **Ids.** An `id` option keeps every id in paint's views, `FROM_REVIEW`, a waiver in `rules_touch.ts` and `uxmodel_review_static.spec.ts`.
+- **Migration records.** None is forced: `path.ux/uxmodel` is `scripts/uxmodel/index.ts`, not the `pathux` barrel, the new names are additions, and the moved code is outside `scripts/`. The pressure test checked this.
+
+## Part A: review rules in the library
+
+### Classification
+
+Final after stage 1. The first pass, from reading the check functions:
+
+- **Generic as written:**
+  - `distinctNames(text)`
+  - `hotkeyText(text)`
+  - `tooltipNamesHotkey(text)`
+  - `boundKeysHeld(model)`, which rests on the recorder's "saw the key and did not prevent it" wording
+- **Generic with a parameter:**
+  - `removalsUndoable`, which becomes a function of the command ids, `removalsUndoable(ids)`
+  - `refusalText`, `refusal-clears` and `quietPress`, with the refusal term's path as an option and the rule left out when the model has no such term
+- **Decide in stage 1:**
+  - `typedValueSteps`, generic in logic but tied to the `cur` term and the recorder's wordings. It moves only if it runs on the fixture's model with the term as an option. Otherwise it stays in paint.
+- **Stays in paint:**
+  - the route rules that name paint's tools and scopes
+  - `selectionSteps`
+  - `brushSettingsUndoAlike`
+  - `newBrushCopiesActive`
+  - `blurHidesColor`
+  - `paint-mode-hides-shape-edits`
+  - `new-keeps-unsaved-work`
+  - `target-size`
+  - `missingState`, which only those use
+
+### Decisions
+
+- **Ids:** paint keeps its `paint.*` ids. A library rule takes an `id` option, defaulting to `house.<name>`.
+- **Text:** a moved rule's `why` and `text` are copied byte for byte. Stage 3 diffs the rules text output before and after.
+- **Opt in:** nothing is added to a consumer's rules unless it asks. The entry exports the rules and one bundle, `houseReviewRules(model, options)`, which returns the generic ones for a consumer to list. It takes the control texts, since some rules need them.
+- **Helpers:** the shared helpers (`termOf`, `firstLine`, `list`, `ControlTexts`) move with the rules into `scripts/uxmodel/`. Paint imports `termOf` from the library, since the rules that stay use it too.
+- **Where:** `scripts/uxmodel/review_rules.ts`, split by kind if it passes 35 KB. `tests/uxmodel/entry.test.ts` pins `Object.keys` of the entry exactly, so each new value name is added to its list. Type-only names do not appear there.
+- **Paint's imports:** `tests/paint/typed_value_steps.test.ts`, `rules_touch.ts` and the review spec import from paint's rule files. Stage 3 updates each import. Paint's rule files keep no re-exports.
+- **No migration record.**
+
+### Stages
+
+1. **Classify.** Read `typedValueSteps`, `refusal-clears` and `quietPress` against the fixture's model, finish the table above in this plan, and note which U-codes each library rule keeps.
+2. **Add the library rules.** Create `review_rules.ts` and export the rules and `houseReviewRules` from the entry, with unit tests: one passing and one failing model for each rule. Paint is untouched, so this commit builds on its own.
+3. **Switch paint.** Paint imports the library rules with its own ids, and its rule files shrink. Check:
+   - `pnpm run uxmodel` (the full gate, 600000 ms timeout)
+   - `tests/uxadapter/views/` unchanged
+   - the rules text output the same before and after
+   - paint's rule unit tests
+4. **Use them in the fixture.**
+   - `uxconsumer/uxmodel/rules.ts` replaces `notes.removals-undoable` with the library's `removalsUndoable`, and adds `distinctNames`, `hotkeyText` and `tooltipNamesHotkey`.
+   - The fixture has no hotkeys and one control per command, so each of those gets a breakage that makes it fail: a duplicate label, a hotkey text with a mismatched join, and a tooltip that names no key. The notes app gets those temporarily, and they are not committed.
+   - The fixture runs the `model` and `desktop` parts only, so the trace rules (`refusalText`, `boundKeysHeld`, the refusal rules) are covered by unit tests alone. The plan says so.
+5. **Rule docs.** `consumers.md` § Rules and waivers lists the library rules and how to opt in, and no longer implies a consumer writes its own copies of them. § What it does not cover yet names which trace rules need `--traces`.
+
+## Part B: `uxmodel init`
+
+### Behaviour
+
+- **Command:** `node <path.ux>/buildtools/uxmodel/main.ts init [--dir <folder>] [--name <app>] [--model]`.
+  - `main.ts` checks for `init` first, before it loads a config, and runs it with its own parser. A `package.json` script `uxmodel:init` does the same for this checkout.
+  - `--dir` is the app's root, default the current folder.
+  - `--name` is the app's name, default the folder's name.
+  - `--model` also writes an authored model and a `model` entry in the config.
+- **Writes:**
+  - `uxmodel.config.ts`
+  - `build.mjs`, a copy of the fixture's with the path.ux location as its one setting
+  - `tsconfig.json`, extending the checkout's
+  - `uxmodel/page.ts`, `uxmodel/index.html`, `uxmodel/declarations.ts` and `uxmodel/rules.ts`
+  - `uxmodel/model.ts`, with `--model`
+  - `specs/smoke.spec.ts`, `specs/harness.spec.ts` and `playwright.config.ts`
+- **Skeletons:** `page.ts` and `declarations.ts` import the app's own entry, tool paths and kinds, so each is written with the generic `installReader` and `readApp` wiring real and the app's parts (`states`, `kinds`, the entry import) left as marked regions.
+- **Never overwrites.** A file that exists is left alone and listed as skipped, and the command exits 0 when the rest was written. There is no `--force`.
+- **Marker:** an app-specific line is marked `INIT-TODO`. The skeleton makes the reader's `states` entry throw a message naming the file and the line, so the harness reports it and the page still loads. A test checks that no template contains `CLAUDENOTE`.
+- **Prints what to do next:** the lines to fill in, and the command to run.
+
+### Decisions
+
+- **Templates:** files named `*.tmpl` under `buildtools/uxmodel/templates/`, with `{{name}}` placeholders, so the typechecker and prettier skip them.
+- **Kept in step with the fixture:** each template is filled with the fixture's values and compared with the fixture's real file. Both sides are masked between `// init:begin app` and `// init:end app` lines first, which the fixture's files carry around the app's own parts. The test is in `tests/buildtools/uxmodel/`.
+- **Typechecks:** a second test fills the templates with sample values and runs `tsgo --noEmit` over the output, so a template that is not erasable syntax or does not typecheck is caught.
+- **No `bin` entry and no npm package.** Unchanged from the consumer plan.
+
+### Stages
+
+6. **Command.** The `init` branch in `main.ts`, its parser, the write-without-overwrite logic and the report, with unit tests on a temp folder: files written, existing files skipped, `--model` adds the model, a bad flag is refused.
+7. **Templates.** Write the templates from the fixture's files, add the `init:begin` and `init:end` markers to the fixture, and add the two tests.
+8. **Prove it.** In a scratch folder, copy only the notes app's own sources, run `init --model`, fill in the marked lines, set `PATHUX` by hand, and run `--only model` and then the specs. Say in the stage whether the scratch folder is a copy or a link to the checkout. Playwright's handling of `.ts` files reached through a link is still unverified, so this may find a runner problem; if it does, fix it in this plan. Exit criterion: every hand fix is folded back into stage 7's templates and the drift test passes again.
+9. **`init` docs.** `consumers.md` § The files starts from `init`, and `running.md` lists the command. `CLAUDE.md` changes only if its build list needs a line.
+
+## Close
+
+10. **Gate.**
+    - Run `pnpm run typecheck`, `pnpm run lint:check`, `pnpm run test`, and the full `pnpm run uxmodel` with a 600000 ms timeout, since `--serial` hides load flakes.
+    - Tick `todos.md` for anything this plan finishes.
+    - Tick the stage boxes in Status.
+    - Commits are terse bullets with the attribution lines. Every commit passes typecheck, test and lint, so stage 2 lands before stage 3.
+
+## Risks
+
+- **Over-promoting:** a rule that reads paint's own terms ends up in the library and fails elsewhere. Stage 1 reads each, and stage 4 runs the rules on a second app.
+- **Rule ids in views and waivers:** the `id` option avoids it, and stage 3 checks the views are unchanged.
+- **Templates drift from the fixture:** the stage 7 tests.
+- **`init` in a repo that has some of the files:** it skips and says what it skipped. Merging is out of scope.
+- **Stage 8:** may find a runner problem with links, as above.
+
+## Deferred
+
+- Touch gates and `--traces` for consumers.
+- npm-installed consumers and a `bin` entry.
+- `init` for an app whose files partly exist (a merge).
