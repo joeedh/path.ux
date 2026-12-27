@@ -87,9 +87,16 @@ is on its repo's local `master`.
   - Tests: `tests/screenarea_destroy.test.ts` in path.ux and
     `tests/integration/project_open_leak.test.ts` in the app.
   - The first project opened stays in memory. It does not add up over further openings.
-- [ ] **W15. Two faults around opening a file, found by reading the code and not reproduced.**
-  - File → New does not reset the tool stack when no startup file is saved, so the old steps stay.
-  - A GPU stroke that is still finishing when a file is opened writes to a mesh that was freed.
+- [x] **W15. Two faults around opening a file.**
+  - File → New did not reset the tool stack when no startup file was saved, so undo ran old steps on the
+    new scene. It now resets the stack and frees the old document.
+  - A GPU stroke that was still finishing when a file was opened wrote to a mesh that was freed, which
+    crashed the native build. Freeing the mesh or the mesh log now cancels the stroke.
+  - Tests: `tests/integration/file_new.test.ts` and `tests/integration/gpu_stroke_open_file.test.ts`.
+- [ ] **W16. A tool can run on a mesh while a GPU stroke on it is still finishing.** Found by reading the
+      code and not reproduced.
+  - Undo and redo of the stroke wait for it, but other tools do not.
+  - A tool that rebuilds the spatial tree, such as Subdivide, frees nodes that the stroke still uses.
 
 ## path.ux
 
