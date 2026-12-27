@@ -36,9 +36,16 @@ export function pushModal(
 
   function bindFunc(func: Function): (...args: unknown[]) => unknown {
     return function (this: unknown, ...args: unknown[]) {
+      // the handler sees the wrangler as it was at pushModal, and the live one is put back after,
+      // so a screen pass suspended between its push and pop still finds its entries
+      const live = contextWrangler.copy();
       _areaWrangler.copyTo(contextWrangler);
 
-      return func.apply(handlers, args);
+      try {
+        return func.apply(handlers, args);
+      } finally {
+        contextWrangler.replaceWith(live);
+      }
     };
   }
 

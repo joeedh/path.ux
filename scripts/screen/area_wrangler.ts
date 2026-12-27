@@ -85,6 +85,13 @@ export class AreaWrangler<CTX extends IContextBase = IContextBase> {
     ret.lastArea = this.lastArea;
   }
 
+  /** Makes this wrangler's stacks and last areas the same as another's, dropping any it has that the other lacks. */
+  replaceWith(from: this) {
+    this.stacks = new Map();
+    this.lasts = new Map();
+    from.copyTo(this);
+  }
+
   copy() {
     const ret = new AreaWrangler();
     this.copyTo(ret as this);
