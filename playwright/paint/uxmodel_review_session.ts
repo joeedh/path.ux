@@ -9,7 +9,7 @@ import { traceFromJSON, type TraceJSON } from "../../scripts/uxmodel/json_trace"
 import { measuredSizes } from "../../scripts/uxadapter/sizes";
 import { type SnapshotRead } from "../../scripts/uxadapter/snapshot";
 import { paintDesktopRules } from "../../paint/uxmodel/rules";
-import { type ControlTexts } from "../../paint/uxmodel/rules_custom";
+import { type ControlTexts } from "../../scripts/uxmodel/review_rules";
 import { screenPasses } from "./app";
 import { startRecording, type RecorderWindow } from "./uxmodel_recorder_session";
 import { readSchema } from "./uxmodel_run";

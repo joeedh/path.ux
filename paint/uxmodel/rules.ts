@@ -1,31 +1,33 @@
 import {
+  boundKeysHeld,
+  type ControlTexts,
   DeclaredWrites,
   DESKTOP,
+  distinctNames,
   eq,
+  hotkeyText,
   type Model,
   QuietRefusal,
+  quietPress,
+  refusalClears,
+  refusalText,
+  removalsUndoable,
   RestoringRows,
   type Rule,
   type RuleSet,
   ruleSetOf,
   slotRestored,
+  termOf,
+  tooltipNamesHotkey,
   type Waiver,
 } from "path.ux/uxmodel";
 import {
   blurHidesColor,
-  boundKeysHeld,
-  distinctNames,
-  hotkeyText,
+  brushSettingsUndoAlike,
   missingState,
   newBrushCopiesActive,
-  refusalText,
-  removalsUndoable,
   selectionSteps,
-  brushSettingsUndoAlike,
   typedValueSteps,
-  termOf,
-  tooltipNamesHotkey,
-  type ControlTexts,
 } from "./rules_custom";
 
 // The paint app's desktop rule set: the rules of step 4.4 (the house rules and the rules of the
@@ -57,6 +59,19 @@ export const FROM_REVIEW: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The commands a key over the canvas runs to choose a mode, a shape tool or the brush's size. */
+/** The term that holds the reason a command was refused. */
+const REFUSAL = "lastRefusal";
+
+// the commands that take away what the user made; New is left to paint.new-keeps-unsaved-work
+// (U38), because the review's remedy for it is a question before discarding, not an undo step
+const REMOVALS = [
+  "layer.delete()",
+  "layer.clear()",
+  "shape.delete()",
+  "shape.cut()",
+  "brush.delete()",
+];
+
 const TOOL_KEYS = [
   "toolmode.set(mode='PAINT')",
   "toolmode.set(mode='SHAPE')",
@@ -130,13 +145,7 @@ function reviewRules(model: Model): Rule[] {
       anyOf   : ["hotkey"],
       scope   : "paint_layers",
     },
-    {
-      kind   : "trace",
-      id     : "paint.refusal-clears",
-      why: "A refusal left in the status line after a command runs describes a state that has gone. The rule chose that a command that runs clears it; a refusal tied to the moment it happened, which the review also allows, would still fail it.",
-      at     : { ran: true },
-      ensures: eq(termOf(model, "lastRefusal"), ""),
-    },
+    refusalClears(model, { refusal: REFUSAL, id: "paint.refusal-clears" }),
     ...[
       "shape.cut()",
       "shape.copy()",
@@ -160,7 +169,7 @@ function reviewRules(model: Model): Rule[] {
           id   : "paint.new-keeps-unsaved-work",
           why  : newWhy,
           at   : { command: "paint.new()", before: eq(unsaved, true) },
-          keeps: { all: true, except: [termOf(model, "lastRefusal")] },
+          keeps: { all: true, except: [termOf(model, REFUSAL)] },
         },
     {
       kind: "min-target",
@@ -171,36 +180,11 @@ function reviewRules(model: Model): Rule[] {
   ];
 }
 
-/**
- * D2: the library's `trace.quiet-press`, narrowed. A press that leaves its machine in the start
- * state, refused or done at once, changes nothing but the refusal it shows. A press that starts a
- * gesture may change what its command declares, since the machine's restoring row can call the
- * gesture off and `trace.restoring-rows` holds that row to putting everything back.
- */
-export function quietPress(model: Model): Rule[] {
-  return [
-    {
-      kind : "trace",
-      id   : "paint.quiet-press.start",
-      why: "A press that starts nothing has nothing to call off, so it may only show why it was refused.",
-      at   : { step: { on: "press", to: "start" } },
-      keeps: { all: true, except: [termOf(model, "lastRefusal")] },
-    },
-    {
-      kind : "trace",
-      id   : "paint.quiet-press.away",
-      why: "A press that starts a gesture may change what its command declares, and Escape takes it back.",
-      at   : { step: { on: "press", to: "away" } },
-      keeps: { all: true, exceptWrites: true },
-    },
-  ];
-}
-
 /** The library's rules over a trace, with `quiet-press` narrowed (D2), and the slots each mode keeps. */
 function traceRules(model: Model): Rule[] {
   const mode = termOf(model, "tools.mode");
   return [
-    ...quietPress(model),
+    ...quietPress(model, { refusal: REFUSAL, prefix: "paint" }),
     RestoringRows,
     DeclaredWrites,
     QuietRefusal,
@@ -295,16 +279,16 @@ export function paintDesktopRules(model: Model, text: ControlTexts): RuleSet {
     rules: () => [
       ...traceRules(model),
       ...reviewRules(model),
-      distinctNames(text),
-      hotkeyText(text),
-      tooltipNamesHotkey(text),
-      refusalText(model),
+      distinctNames(text, { id: "paint.distinct-names" }),
+      hotkeyText(text, { id: "paint.hotkey-text" }),
+      tooltipNamesHotkey(text, { id: "paint.tooltip-names-hotkey" }),
+      refusalText(model, { refusal: REFUSAL, id: "paint.refusal-text" }),
       selectionSteps(model),
       typedValueSteps(model),
       brushSettingsUndoAlike(model),
-      removalsUndoable,
+      removalsUndoable(REMOVALS, { id: "paint.removals-undoable" }),
       newBrushCopiesActive(model),
-      boundKeysHeld(model),
+      boundKeysHeld(model, { id: "paint.bound-keys-held" }),
       blurHidesColor(model),
     ],
   });

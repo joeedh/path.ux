@@ -13,7 +13,7 @@ Each stage is checked off here when it is done.
 
 - [x] 1. Classify the rules (done 2026-12-27)
 - [x] 2. Add the library rules (done 2026-12-27)
-- [ ] 3. Switch paint to them
+- [x] 3. Switch paint to them (done 2026-12-27; the trace rule run waits for stage 10)
 - [ ] 4. Use them in the fixture
 - [ ] 5. Rule docs
 - [ ] 6. `init` command

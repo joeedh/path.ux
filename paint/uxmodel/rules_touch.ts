@@ -1,4 +1,5 @@
 import {
+  type ControlTexts,
   type CustomResult,
   eq,
   type Model,
@@ -26,7 +27,6 @@ import {
   targetSpacing,
   type TouchSide,
 } from "./rules_touch_custom";
-import { type ControlTexts } from "./rules_custom";
 
 // The paint app's rule set for touch: the desktop set moved by `toTouch`, then settled by hand
 // where the move hands a rule to a person. The decisions are O1 to O8 of

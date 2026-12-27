@@ -13,7 +13,7 @@ import { transformText } from "../../scripts/uxmodel/transform";
 import { SPEC_TRACE_DIR } from "./spec_traces";
 import { paintDesktopRules } from "../../paint/uxmodel/rules";
 import { paintTouchMoved, settledText } from "../../paint/uxmodel/rules_touch";
-import { type ControlTexts } from "../../paint/uxmodel/rules_custom";
+import { type ControlTexts } from "../../scripts/uxmodel/review_rules";
 import { runRules } from "./uxmodel_run";
 import { holdView, runView, SESSIONS, violatedOnDesktop } from "./uxmodel_trace_view";
 

@@ -13,7 +13,7 @@ import {
   type GestureSession,
 } from "./uxmodel_recorder_gestures";
 import { readModel, report, traceFindings } from "./uxmodel_recorder_session";
-import { quietPress } from "../../paint/uxmodel/rules";
+import { quietPress } from "../../scripts/uxmodel/review_rules";
 import { runRules } from "./uxmodel_run";
 import { check } from "../../scripts/uxmodel/check";
 import { openReader } from "./uxmodel_states";
@@ -357,7 +357,7 @@ test("F25: a click while the toolstack's lock is busy is ignored", async ({ page
   expect(found.filter((f) => f.status === "violated" && f.tier === "trace")).toEqual([]);
   // the narrowed quiet-press rules run with the review's rule set; the press is held to them
   const { model } = recorded.done;
-  const quiet = check(model, runRules(model, quietPress(model)), { trace }).filter(
+  const quiet = check(model, runRules(model, quietPress(model, { refusal: "lastRefusal", prefix: "paint" })), { trace }).filter(
     (f) => f.rule === "paint.quiet-press.start"
   );
   expect(quiet.map((f) => `${f.status} ${f.rule} ${f.subject}`)).toEqual([
