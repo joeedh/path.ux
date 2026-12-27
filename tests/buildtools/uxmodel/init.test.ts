@@ -58,6 +58,9 @@ describe("the arguments", () => {
 
   test("refuse an unknown option, a missing value and a name or folder that is not plain", () => {
     expect(() => parseInitArgs(["--force"], "/w")).toThrow(UsageError);
+    expect(() => parseInitArgs(["stray"], "/w")).toThrow(/unknown argument "stray"/);
+    expect(() => parseInitArgs(["--model=1"], "/w")).toThrow(/takes no value/);
+    expect(parseInitArgs(["-h"], "/w").help).toBe(true);
     expect(() => parseInitArgs(["--name"], "/w")).toThrow(/needs a value/);
     expect(() => parseInitArgs(["--name", 'a"b'], "/w")).toThrow(UsageError);
     expect(() => parseInitArgs(["--pathux", "a b"], "/w")).toThrow(UsageError);

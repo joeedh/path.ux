@@ -35,7 +35,7 @@
   - So `parseOptions` calls `parseArgs` with `tokens: true` and `strict: false`, and judges the tokens itself:
     - an option token that is not in the spec: `unknown argument "<raw>"`;
     - a boolean option with an inline value: `<flag> takes no value`;
-    - a string option with no value: `<flag> needs a value`, which also covers a value that is the next option;
+    - a string option with no value: `<flag> needs a value`. In non-strict mode `node:util` takes the next argument as the value whatever it looks like, so the engine refuses a next argument that starts with `--`, as the old parser did. A value that starts with one dash is a value, so `--port -1` still says `--port takes a port number`;
     - a positional token, or the `--` terminator: `unknown argument "<raw>"`. Neither `run` nor `init` takes a positional, which also settles `--traces all`.
   - Each row of the table in `args.test.ts` runs through the engine.
 
@@ -62,24 +62,24 @@
 - **`configArg` stays a hand-written pre-scan.** It must return null for an unknown flag or a missing value rather than throw, which `args.test.ts` pins. When `--config` repeats, the last one wins in both `configArg` and the engine, which is also `node:util`'s rule. A test pins that.
 - **Visible changes, all listed in the docs:**
   - a bare `--help` prints the master usage instead of the run usage;
-  - a value that starts with `-` is read as the next option, so `--port -1` now says `--port needs a value`, where it said `--port takes a port number`. `--port=-1` is the escape hatch;
-  - `init` accepts `-h`, as every command does.
+  - `init` accepts `-h`, as every command does;
+  - an unknown option in `init` reads `unknown argument "--x"`, where it read `unknown option --x`.
 
 ## Stages
 
-- [ ] 1. The engine, and `run` on it
+- [x] 1. The engine, and `run` on it (done 2026-12-27)
   - `options.ts` with `parseOptions` and `optionsHelp`.
   - `args.ts` rewritten on it. The existing `args.test.ts` passes without edits, and a test fixes the `--traces` normalizer.
   - A test table of the argument lists that the docs and scripts use: none, `--config <file>`, `--config <file> --only model`, `--traces`, `--update`, and `init --name X --pathux Y`. Each is pinned to its result.
   - The `--traces` normalizer is checked with `--dry-run --traces`, which needs a config and the built tools, so it is run from the repo root after `pnpm run build`.
   - Gate: `tests/buildtools` passes, including `plan.test.ts`, `planConsumer.test.ts` and `planGolden.test.ts`, which read `RunOptions`.
-- [ ] 2. `init` on it
+- [x] 2. `init` on it (done 2026-12-27)
   - `parseInitArgs` and `initUsage` come from the engine. `init.test.ts` passes without edits.
-- [ ] 3. The command table and `main.ts`
+- [x] 3. The command table and `main.ts` (done 2026-12-27)
   - `commands.ts`, `help`, an unknown command (exit 2, listing the commands) and the master usage.
   - Tests for dispatch: the empty list, `--help`, `-h`, `--update --help`, `--config x --help`, `run`, `run run`, `run init`, `--update run`, `init`, `init run`, `init foo`, `init --help --bogus`, `help`, `help run`, `help init`, `help help`, `help init extra`, `help nonsense`, `RUN`, an empty string, `--traces all` and a `--` terminator.
   - Gate: a real `main.ts --help`, `main.ts init --bogus` and `main.ts run --help` with no config in the folder, and `pnpm run uxmodel --dry-run` from the repo root after a build.
-- [ ] 4. Docs and the gate
+- [x] 4. Docs and the gate (done 2026-12-27; the gate passed in 4 m 56 s, and the fixture and its model step passed through `run`)
   - `running.md` gets the command list and the visible changes above, and its and `consumers.md`'s bare `main.ts --config …` examples take the `run` form.
   - The `init` "Next" text prints the `run` form, and `init.test.ts` is checked for a match on it.
   - `initUsage` stays an exported constant, now built from the spec. `todos.md` is updated.
@@ -112,9 +112,15 @@ A fresh-context review found 5 high, 5 medium and 3 low findings. Each is folded
 - **`--traces all` and `init foo` slip through as positionals.** Every positional is an error.
 - **The dispatch rules contradicted each other.** `commandOf` is exact.
 - **`run --help` needed a config.** Help never loads it, and parsing precedes the config load.
-- **Leading-dash values change behaviour.** Listed as a visible change, with `--port=-1` as the escape.
+- **Leading-dash values change behaviour.** Not so: the review assumed strict mode. Non-strict mode keeps a one-dash value, and the engine refuses a `--` one as before. Tests pin both.
 - **`configArg` and the engine disagree on a repeated flag.** The last wins in both.
 - **`--only`'s list rules and `init -h`.** Both stated.
 - **There is no old parser to compare against.** A table of argument lists is the oracle.
 - **Missing doc and test items.** Added to stages 3 and 4.
 - **No migration record.** Confirmed, with the reason written down.
+
+## Findings while building
+
+- **`node:util` in non-strict mode takes the next argument as a value whatever it is.** `--config --update` gave `--config` the value `--update`. The engine refuses a next argument that starts with `--`.
+- **A short option declared with `short: undefined` throws,** so the key is left out when there is none.
+- **`parseArgs` of `node:util` reports the `index` of each token,** so an error can quote the argument as it was typed, with its `=value`.

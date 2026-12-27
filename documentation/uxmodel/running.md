@@ -40,7 +40,11 @@ pnpm run uxmodel
 - `--update` rewrites the stale views and the mock apps' snapshots; read the diff afterwards, as
   [Saved views](#saved-views) says.
 - `--dry-run` prints the steps and their commands without running them.
-- `init` is not a run: `node <path.ux>/buildtools/uxmodel/main.ts init [--dir <folder>] [--name <app>] [--pathux <folder>] [--model]` writes the files an app needs, and loads no config. See [the files](consumers.md#the-files).
+- The command line has a command word, `main.ts [command] [options]`, and `run` is the default, so `pnpm run uxmodel --traces` is `main.ts run --traces`:
+  - `run` is everything above;
+  - `init [--dir <folder>] [--name <app>] [--pathux <folder>] [--model]` writes the files an app needs, and loads no config. See [the files](consumers.md#the-files);
+  - `help [command]` shows the commands, or one command's options. `--help` and `-h` before any other argument are the master help, and `run --help` is the run help. Neither loads a config.
+- An unknown option or command is a usage error: it exits 2 and prints the usage before any config is looked for. A word with no dash is a command or an error. `--traces all` is not `--traces=all`, and a command word after an option, as in `--update run`, is refused.
 - The exit code is 0 for a pass, 1 for a failure or a stale view, 3 when the run could not start
   (a busy lock, a port another program holds), and 130 after Ctrl-C.
 - An agent should give the command a 600000 ms timeout.

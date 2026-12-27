@@ -92,8 +92,8 @@ relative to the config's folder unless the config sets `root`.
 The runner reads the config with `--config <file>` and the app's root from the config's location:
 
 ```bash
-node extern/path.ux/buildtools/uxmodel/main.ts --config uxmodel.config.ts
-node extern/path.ux/buildtools/uxmodel/main.ts --config uxmodel.config.ts --only model
+node extern/path.ux/buildtools/uxmodel/main.ts run --config uxmodel.config.ts
+node extern/path.ux/buildtools/uxmodel/main.ts run --config uxmodel.config.ts --only model
 ```
 
 [Running the checker](running.md) describes the options, which are the same as paint's.

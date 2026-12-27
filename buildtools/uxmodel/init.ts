@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { UsageError } from "./args.ts";
+import { optionsHelp, parseOptions, UsageError, type OptionSpec } from "./options.ts";
 
 // uxmodel init: writes the files an app needs to use the UX model checker, from the templates in
 // templates/. It never overwrites a file, and it runs before any config is loaded
@@ -20,44 +20,38 @@ export interface InitOptions {
   readonly help: boolean;
 }
 
-export const initUsage = `Usage: node <path.ux>/buildtools/uxmodel/main.ts init [options]
+/** The options of the init command, declared once for the parser and the help. */
+export const INIT_OPTIONS: readonly OptionSpec[] = [
+  { name: "dir", value: "folder", summary: "the app's root, default the current folder" },
+  { name: "name", value: "app", summary: "the app's name, default the folder's name" },
+  {
+    name   : "pathux",
+    value  : "folder",
+    summary: "the path.ux checkout relative to the root, default extern/path.ux",
+  },
+  {
+    name   : "model",
+    summary: "also write an authored model, for an app started from its design",
+  },
+  { name: "help", short: "h", summary: "show this text" },
+];
+
+export const initUsage = `Usage: uxmodel init [options]
 
 Writes the files an app needs to use the UX model checker. A file that exists is left alone.
 
 Options:
-  --dir <folder>     the app's root, default the current folder
-  --name <app>       the app's name, default the folder's name
-  --pathux <folder>  the path.ux checkout relative to the root, default extern/path.ux
-  --model            also write an authored model, for an app started from its design
-  --help             show this text`;
+${optionsHelp(INIT_OPTIONS)}`;
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 _.-]*$/;
 const FOLDER = /^[A-Za-z0-9_./-]+$/;
 
 /** Reads the arguments after `init`. */
 export function parseInitArgs(argv: readonly string[], cwd: string): InitOptions {
-  let dir = cwd;
-  let name: string | undefined;
-  let pathux = "extern/path.ux";
-  let model = false;
-  let help = false;
-  for (let i = 0; i < argv.length; i++) {
-    const [flag, inline] = argv[i].split(/=(.*)/s);
-    const value = () => {
-      const v = inline ?? argv[++i];
-      if (v === undefined || v.startsWith("--")) {
-        throw new UsageError(`${flag} needs a value`);
-      }
-      return v;
-    };
-    if (flag === "--dir") dir = path.resolve(cwd, value());
-    else if (flag === "--name") name = value();
-    else if (flag === "--pathux") pathux = value();
-    else if (flag === "--model") model = true;
-    else if (flag === "--help") help = true;
-    else throw new UsageError(`unknown option ${argv[i]}`);
-  }
-  name ??= path.basename(dir);
+  const parsed = parseOptions(INIT_OPTIONS, argv);
+  const dir = path.resolve(cwd, parsed.last("dir") ?? ".");
+  const name = parsed.last("name") ?? path.basename(dir);
+  const pathux = parsed.last("pathux") ?? "extern/path.ux";
   if (!NAME.test(name)) {
     throw new UsageError(
       `the name ${JSON.stringify(name)} may hold letters, digits, space, _ . and -`
@@ -66,7 +60,13 @@ export function parseInitArgs(argv: readonly string[], cwd: string): InitOptions
   if (!FOLDER.test(pathux)) {
     throw new UsageError(`--pathux ${JSON.stringify(pathux)} must be a plain relative folder`);
   }
-  return { dir, name, pathux: pathux.replace(/\/+$/, ""), model, help };
+  return {
+    dir,
+    name,
+    pathux: pathux.replace(/\/+$/, ""),
+    model : parsed.has("model"),
+    help  : parsed.has("help"),
+  };
 }
 
 /** One file `init` writes: where it goes, and the template it comes from. */
@@ -188,7 +188,7 @@ export function runInit(argv: readonly string[], io: InitIo = consoleIo): number
   io.out("Next:");
   io.out("  1. fill in each line marked INIT-TODO: grep -rn INIT-TODO .");
   io.out(
-    `  2. ${options.model ? `${main} --only model, until the model passes, then ` : ""}${main}`
+    `  2. ${options.model ? `${main} run --only model, until the model passes, then ` : ""}${main} run`
   );
   return 0;
 }
