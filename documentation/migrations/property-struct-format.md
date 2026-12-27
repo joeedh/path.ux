@@ -2,7 +2,7 @@
 {
   "name"    : "property-struct-format",
   "plan"    : "documentation/plans/property-struct-format.md",
-  "status"  : "open",
+  "status"  : "closed",
   "surfaces": ["behaviour", "struct"],
   "searches": [
     "uiRange|ui_range",
@@ -147,6 +147,8 @@ None.
   its definition when the graph loads, and keeps the values that were set on it. This happens on each load
   until the graph is saved again.
 - A binary file is about the same size. The JSON of a graph is about a third larger.
+- fairmotion's `.fmo` files have not been tried, because fairmotion is pinned to a much older path.ux and
+  cannot run this one. The tests cover a property class written the way fairmotion's are.
 
 ## Compatibility
 

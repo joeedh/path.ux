@@ -4,7 +4,8 @@ Task 3 of [the property and tool system tasks](property-system-tasks.md). A save
 flat layout from before the categories. This plan replaces it with one that saves the categories, and
 raises `TOOLPROP_SCHEMA_VERSION` from 2 to 3. Files saved in the old layout keep loading.
 
-Status: written and pressure-tested on 2026-12-26. Stages 1 to 4 are done.
+Status: written and pressure-tested on 2026-12-26. All five stages are done, and the migration record is
+closed.
 
 <!-- toc -->
 
@@ -42,9 +43,11 @@ Status: written and pressure-tested on 2026-12-26. Stages 1 to 4 are done.
 - [x] Stage 2: loading faults that exist today (2026-12-26)
 - [x] Stage 3: the new layout (2026-12-26)
 - [x] Stage 4: documentation (2026-12-26)
-- [ ] Stage 5: consumers, and closing the record
-  - visualnovel: the change is on its local branch `retired-node-migration` and has not landed.
-  - webgl-app-framework: not checked yet.
+- [x] Stage 5: consumers, and closing the record (2026-12-26)
+  - visualnovel: checked. The change it needs is on its local branch `retired-node-migration` and has to
+    land with or before its next path.ux update.
+  - webgl-app-framework: checked. It needs no change.
+  - Neither app has been updated to the new path.ux yet.
 
 ## Why change it
 
@@ -410,6 +413,19 @@ Each consumer's commit and push is asked for separately.
 - **webgl-app-framework** needs no change. `DataRefProperty.loadSTRUCT` does not call `super`, and the
   accessors cover it. A project saved by its current pin opens, and so do several of the 20 projects in its
   `examples` folder, which are older. Any that does not open is tried with the current pin first.
+  - All 20 examples and 7 other project files were opened with the current pin and with the new path.ux.
+    Their objects, screen areas, property values and data blocks were the same. The app's default brushes
+    were left out, because the app adds them at a varying time.
+  - Two of the examples, `ts2` and `brush_asymmetric_toolstack`, have a saved tool stack with brush strokes.
+    Two more files were saved with the current pin: one whose tool stack has every registered tool, and one
+    with real edits. The properties in all four loaded with the same values.
+  - Files saved by the current pin opened in the new path.ux, and so did files the new path.ux saved. A
+    startup file and settings stored by the current pin loaded too.
+  - The very large examples open only with the native backend, on both versions.
+  - Its typecheck reports the same three errors on both versions, all in `sculptcore`. Its 644 unit tests
+    pass. One integration test, `draw-sharp displacement stays bounded`, fails on both versions.
+  - The two examples with a tool stack raise `tool.constructor.tooldef is not a function` on both versions.
+    The app loads their strokes as a placeholder class that its "last tool" panel cannot show.
 - **fairmotion** is pinned to a much older path.ux and cannot run the new one. The app class in the
   stage 1 fixtures stands in for it, and its own `.fmo` files are not tested. The record says so.
 - Close the migration record, set the status here and in `property-system-tasks.md`.
