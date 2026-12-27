@@ -124,15 +124,43 @@ function popupOpen(page: Page) {
   });
 }
 
+/**
+ * Pauses the screen's own update passes once the one in progress is done. A pass pushes every
+ * area's context in turn, so a fingerprint taken while one runs, or either side of a new one,
+ * differs from another with no read between them.
+ */
+async function pausePasses(page: Page) {
+  await page.evaluate(() => {
+    type Screen = { unlisten(): void; update(): void; _update_gen?: object };
+    const screen = (window as unknown as { C: { screen: Screen } }).C.screen;
+    screen.unlisten();
+    // the pass in progress is finished, as the screen's timer would have finished it
+    while (screen._update_gen !== undefined) {
+      screen.update();
+    }
+  });
+}
+
+function resumePasses(page: Page) {
+  return page.evaluate(() =>
+    (window as unknown as { C: { screen: { listen(): void } } }).C.screen.listen()
+  );
+}
+
 for (const state of STATES) {
   for (const how of ["readLive", "readSnapshot"] as const) {
     test(`${how} changes nothing: ${state.name}`, async ({ page }) => {
       await openReader(page);
       await state.setup(page);
       await screenPasses(page);
-      const before = await fingerprint(page);
-      await read(page, how);
-      expect(JSON.parse(await fingerprint(page))).toEqual(JSON.parse(before));
+      await pausePasses(page);
+      try {
+        const before = await fingerprint(page);
+        await read(page, how);
+        expect(JSON.parse(await fingerprint(page))).toEqual(JSON.parse(before));
+      } finally {
+        await resumePasses(page);
+      }
     });
   }
 }
@@ -144,14 +172,8 @@ for (const state of STATES) {
  * which would close an open menu.
  */
 async function holdOnLayers(page: Page) {
+  await pausePasses(page);
   return page.evaluate(() => {
-    type Screen = { unlisten(): void; update(): void; _update_gen?: object };
-    const screen = (window as unknown as { C: { screen: Screen } }).C.screen;
-    screen.unlisten();
-    // the pass in progress is finished, as the screen's timer would have finished it
-    while (screen._update_gen !== undefined) {
-      screen.update();
-    }
     const find = (root: ParentNode): Element | undefined => {
       for (const el of Array.from(root.querySelectorAll("*"))) {
         if (el.tagName.toLowerCase() === "paint-layers-editor-x") {
@@ -191,9 +213,7 @@ for (const state of [STATES[0], ...STATES.slice(3)]) {
         await read(page, how);
         expect(JSON.parse(await fingerprint(page))).toEqual(JSON.parse(before));
       } finally {
-        await page.evaluate(() =>
-          (window as unknown as { C: { screen: { listen(): void } } }).C.screen.listen()
-        );
+        await resumePasses(page);
       }
     });
   }
