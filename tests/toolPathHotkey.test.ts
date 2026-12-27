@@ -65,3 +65,12 @@ describe("getToolPathHotkey", () => {
     expect(api.getToolPathHotkey(ctx as never, "app.open()")).toBeUndefined();
   });
 });
+
+describe("HotKey.buildString", () => {
+  test("joins every part of a chord with a plus, however many modifiers it has", () => {
+    expect(new HotKey("N", [], "").buildString()).toBe("N");
+    expect(new HotKey("N", ["ctrl"], "").buildString()).toBe("Ctrl+N");
+    expect(new HotKey("N", ["ctrl", "shift"], "").buildString()).toBe("Ctrl+Shift+N");
+    expect(new HotKey("G", ["CTRL", "alt", "Shift"], "").buildString()).toBe("Ctrl+Alt+Shift+G");
+  });
+});

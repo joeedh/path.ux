@@ -95,7 +95,7 @@ Final after stage 1. The first pass, from reading the check functions:
 
 - **The rules needed the control texts.** `rules(model)` got none, so `defineUxRules` now passes `rules(model, side)`, where `side.text` comes from the reader's output (empty for the static model step). `ruleSetOf` takes it as a fourth argument, and the harness fills it in.
 - **The text rules found real faults in the notes app on their first run:** the Add button's tooltip did not name its hotkey, which the fixture now fixes.
-- **A library quirk:** `HotKey.buildString` in path-controller writes a chord with two modifiers as "Ctrl + Shift+N", so `hotkeyText` reads two styles and fails on the library's own redo key. It is left out of the fixture, with the reason in its rules file. A waiver cannot stand in for it, since the static model step has no texts and would call the waiver stale. Changing `buildString` is a library change that alters menu text in paint's views, so it needs the owner's say and is not part of this plan.
+- **A library quirk, since fixed:** `HotKey.buildString` in path-controller wrote a chord with two modifiers as "Ctrl + Shift+N", so `hotkeyText` read two styles and failed on the library's own redo key. The fixture left the rule out at first. `buildString` now writes "Ctrl+Shift+N" (migration record `hotkey-chord-text`), and the fixture lists `hotkeyText` and asserts it judged something.
 - **Mutation checks:** a tooltip without its key fails the fixture's spec, and so does a duplicate label (`menu.Notes label "Add Note"`). The trace rules are covered by unit tests only.
 
 ## Part B: `uxmodel init`

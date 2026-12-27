@@ -900,7 +900,7 @@ touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].radius | ha
 touch.target-spacing | paint_phone_context_row/prop:tools.brushes[n].strength | has room around it | in: s01 s07 s08 s19 s25 s26
 touch.target-spacing | paint_phone_context_row/prop:tools.fill | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36
 touch.target-spacing | paint_phone_context_row/prop:tools.stroke | has room around it | in: s02 s10 s11 s12 s14 s15 s17 s18 s20 s28 s29 s30 s32 s33 s35 s36
-touch.target-spacing | paint_phone_context_row/prop:tools.strokeWidth | has room around it | in: s02 s10 s11 s12 s15 s17 s18 s20 s28 s29 s30 s33 s35 s36
+touch.target-spacing | paint_phone_context_row/prop:tools.strokeWidth | has room around it | in: s02 s10 s11 s12 s15 s17 s18 s20 s28 s29 s30 s31 s33 s35 s36
 touch.target-spacing | paint_phone_context_row/prop:tools.useFill | has room around it | in: s02 s10 s11 s12 s13 s14 s15 s17 s18 s20 s28 s29 s30 s31 s32 s33 s35 s36
 touch.target-spacing | paint_phone_context_row/prop:tools.useStroke | has room around it | in: s02 s10 s11 s12 s14 s15 s17 s18 s20 s28 s29 s30 s32 s33 s35 s36
 touch.target-spacing | paint_phone_layer_add/cmd:layer.add(type='RASTER') | has room around it | in: s13 s31

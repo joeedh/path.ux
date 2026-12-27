@@ -179,8 +179,6 @@ option so that an app with recorded views or waivers keeps its own rule ids. The
 - `distinctNames(text)`: in one scope, controls that run different commands differ in label and in
   tooltip.
 - `hotkeyText(text)`: every hotkey text joins its parts and names its key the way the others do.
-  path.ux writes a chord with two modifiers as "Ctrl + Shift+N", which this rule reads as mixed
-  styles, so an app with such a chord, as the library's own redo has, fails it.
 - `tooltipNamesHotkey(text)`: a control whose command has a hotkey names it in its tooltip.
 - `removalsUndoable(commands)`: each listed command that takes the user's work away can be undone.
 - `boundKeysHeld(model)`: a key some keymap binds is never let through to the browser. It judges

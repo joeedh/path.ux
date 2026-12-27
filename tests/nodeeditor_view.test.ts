@@ -899,7 +899,7 @@ test("hotkeys() names the five keys; Tab enters the one selected group and other
     "Delete",
     "Shift+D",
     "Ctrl+G",
-    "Ctrl + Alt+G",
+    "Ctrl+Alt+G",
     "Tab",
   ]);
   const tab = keys[4];

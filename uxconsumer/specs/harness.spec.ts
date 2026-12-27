@@ -38,7 +38,7 @@ test("the notes app reads, claims nothing that fails, and conforms in each state
     "note.delete() proved",
   ]);
   // the control texts reach the rules: each of the rules about text judged something, and none failed
-  for (const id of ["notes.distinct-names", "notes.tooltip-names-hotkey"]) {
+  for (const id of ["notes.distinct-names", "notes.hotkey-text", "notes.tooltip-names-hotkey"]) {
     const found = claims.findings.filter((f) => f.rule === id);
     expect(found.length, id).toBeGreaterThan(0);
     expect(found.filter((f) => f.status === "violated").map((f) => f.subject)).toEqual([]);
