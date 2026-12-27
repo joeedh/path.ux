@@ -40,6 +40,7 @@ pnpm run uxmodel
 - `--update` rewrites the stale views and the mock apps' snapshots; read the diff afterwards, as
   [Saved views](#saved-views) says.
 - `--dry-run` prints the steps and their commands without running them.
+- `init` is not a run: `node <path.ux>/buildtools/uxmodel/main.ts init [--dir <folder>] [--name <app>] [--pathux <folder>] [--model]` writes the files an app needs, and loads no config. See [the files](consumers.md#the-files).
 - The exit code is 0 for a pass, 1 for a failure or a stale view, 3 when the run could not start
   (a busy lock, a port another program holds), and 130 after Ctrl-C.
 - An agent should give the command a 600000 ms timeout.

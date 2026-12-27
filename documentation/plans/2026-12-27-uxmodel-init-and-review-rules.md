@@ -18,9 +18,9 @@ Each stage is checked off here when it is done.
 - [x] 5. Rule docs (done 2026-12-27)
 - [x] 6. `init` command (done 2026-12-27)
 - [x] 7. Templates and the drift test (done 2026-12-27)
-- [ ] 8. Prove it in a scratch folder
-- [ ] 9. `init` docs
-- [ ] 10. Gate, `todos.md` and close
+- [x] 8. Prove it in a scratch folder (done 2026-12-27)
+- [x] 9. `init` docs (done 2026-12-27)
+- [x] 10. Gate, `todos.md` and close (done 2026-12-27; the `--traces` rule run is still to do)
 
 ## Pressure test
 
@@ -132,6 +132,19 @@ Final after stage 1. The first pass, from reading the check functions:
 7. **Templates.** Write the templates from the fixture's files, add the `init:begin` and `init:end` markers to the fixture, and add the two tests.
 8. **Prove it.** In a scratch folder, copy only the notes app's own sources, run `init --model`, fill in the marked lines, set `PATHUX` by hand, and run `--only model` and then the specs. Say in the stage whether the scratch folder is a copy or a link to the checkout. Playwright's handling of `.ts` files reached through a link is still unverified, so this may find a runner problem; if it does, fix it in this plan. Exit criterion: every hand fix is folded back into stage 7's templates and the drift test passes again.
 9. **`init` docs.** `consumers.md` § The files starts from `init`, and `running.md` lists the command. `CLAUDE.md` changes only if its build list needs a line.
+
+### Stage 8 findings
+
+The scratch folder held only the notes app's own sources, a git repo, and junctions for the checkout (at `extern/path.ux` and in `node_modules`), Playwright and esbuild. It is a copy of the sources and links to the checkout. After `init --model` and filling the app's lines, the static model step, the build and three desktop specs passed. What it found, all fixed:
+
+- **No git repository gave a raw stack trace.** The runner now says the root is not inside a repository, and exits 3.
+- **A package that is not `"type": "module"` broke the static model step.** Playwright loads the app's modules as CommonJS, and a dynamic `import()` wrapped the default once more. `model.spec.ts` unwraps it.
+- **The same package type broke `playwright.config.ts`** through `import.meta.dirname`, and then `path.ux/uxmodel/playwright`, which used `import.meta.url` to find `serve.ts` and imported `READY_PATH` from `serve.ts`. Playwright transpiles every file outside `node_modules`, `.mjs` included, so none can use `import.meta`. `uxmodelWebServer(root, serve)` takes the server script's path, `READY_PATH` has its own module, and the config templates pass the path.
+- **`serve.ts` did nothing when started through a link.** Its "am I the main script" test compared `process.argv[1]` with the real path. It compares real paths now.
+- **The template model was incomplete.** It lacked the `menu` and `menu.File` scopes and the node that opens the menu. A test now loads the written model and holds it to the static rules.
+- **The tsconfig template** needs path.ux's `scripts/global.d.ts` and the library's `lib` settings, and cannot set `erasableSyntaxOnly`.
+
+Not tried: another platform, a layout where the checkout is not at a fixed folder below the root, a package manager other than the junction setup used here, and the touch gate.
 
 ## Close
 

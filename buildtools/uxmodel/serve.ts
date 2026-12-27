@@ -3,12 +3,11 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { READY_PATH } from "./ready.ts";
+
 // A static file server for the specs: node serve.ts <root> <port>. It serves what is under the
 // root, never caches, and refuses a path that leaves the root. /__ready always answers 200, which
 // is what Playwright's webServer waits for, since the root may have no index page
-
-/** The path a client asks to learn that the server is up. */
-export const READY_PATH = "/__ready";
 
 const MIME: Record<string, string> = {
   ".html": "text/html",
@@ -54,7 +53,13 @@ export function startServer(root: string, port: number) {
   return server;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// real paths, since an app reaches this file through a link to the path.ux checkout
+const isMain = () =>
+  process.argv[1] !== undefined &&
+  fs.realpathSync(path.resolve(process.argv[1])) ===
+    fs.realpathSync(fileURLToPath(import.meta.url));
+
+if (isMain()) {
   const [root, port] = process.argv.slice(2);
   startServer(root, Number(port));
 }

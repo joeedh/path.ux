@@ -16,10 +16,17 @@ const need = (name: string) => {
   return value;
 };
 
-/** Loads a module of the app and takes its default export. */
+/**
+ * Loads a module of the app and takes its default export. Where the app's package is not
+ * `"type": "module"`, Playwright loads the file as CommonJS and the default is wrapped once more.
+ */
 async function load<T>(root: string, file: string): Promise<T> {
-  const module = (await import(pathToFileURL(path.resolve(root, file)).href)) as { default: T };
-  return module.default;
+  const module = (await import(pathToFileURL(path.resolve(root, file)).href)) as {
+    default: T | { default: T };
+  };
+  const value = module.default;
+  const wrapped = typeof value === "object" && value !== null && "default" in value;
+  return (wrapped ? (value as { default: T }).default : value) as T;
 }
 
 test("the authored model passes the checker's static rules", async () => {

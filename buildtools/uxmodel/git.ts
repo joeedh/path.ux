@@ -9,6 +9,15 @@ import path from "node:path";
 const git = (root: string, args: readonly string[]) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
+/** Whether the root is inside a git repository, which a run needs to tell what it changed. */
+export function insideRepo(root: string): boolean {
+  try {
+    return git(root, ["rev-parse", "--is-inside-work-tree"]).trim() === "true";
+  } catch {
+    return false;
+  }
+}
+
 /** The checkout's dirty paths, from `git status --porcelain`, with their two-letter codes. */
 export function dirtyPaths(root: string): Map<string, string> {
   const out = new Map<string, string>();

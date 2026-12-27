@@ -3,7 +3,11 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "vitest";
+
+import { checkModel } from "../../../playwright/uxmodel/harness";
+import type { Model } from "../../../scripts/uxmodel/model";
 
 import { UsageError } from "../../../buildtools/uxmodel/args.ts";
 import {
@@ -180,7 +184,7 @@ describe("the templates", () => {
 });
 
 describe("what it writes", () => {
-  test("typechecks, with and without a model", () => {
+  test("typechecks, with and without a model, and the model passes the static rules", async () => {
     // inside the checkout, so that path.ux resolves to it; paint/artifacts is ignored by git
     const under = path.resolve(import.meta.dirname, "../../../paint/artifacts");
     fs.mkdirSync(under, { recursive: true });
@@ -205,6 +209,14 @@ describe("what it writes", () => {
           });
         } catch (e) {
           throw new Error(String((e as { stdout?: string }).stdout ?? e), { cause: e });
+        }
+        if (model) {
+          // the model it writes is a design that holds up under the static rules
+          const made = (await import(pathToFileURL(path.join(dir, "uxmodel/model.ts")).href)) as {
+            default: () => Model;
+          };
+          const result = checkModel(made.default(), { name: "tasks" });
+          expect([result.problems, result.violated]).toEqual([[], []]);
         }
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });

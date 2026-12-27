@@ -26,7 +26,8 @@ below is shown running there.
 ## What you need
 
 - A path.ux checkout inside your repo (a submodule), and `path.ux` resolvable from your code as a
-  package, for example with a `link:` dependency on the checkout. The app, the specs and the
+  package, for example with a `link:` dependency on the checkout. Your repo is a git repository,
+  since a run uses git to tell what it changed. The app, the specs and the
   config all import `path.ux`, `path.ux/uxadapter` and `path.ux/uxmodel`.
 - Node 24 or later, which runs the runner and your config as TypeScript by stripping types. Your
   config, and the modules it names, use erasable syntax only: no enums, namespaces or parameter
@@ -39,20 +40,32 @@ below is shown running there.
 
 ## The files
 
-The example's layout, which a consumer copies:
+`init` writes them, and never overwrites a file that exists:
+
+```bash
+node extern/path.ux/buildtools/uxmodel/main.ts init --name notes --pathux extern/path.ux
+node extern/path.ux/buildtools/uxmodel/main.ts init --model   # also writes an authored model
+```
+
+`--dir` names the app's root, `--name` the app, and `--pathux` the checkout's folder relative to
+the root. Each line the app has to fill in is marked `INIT-TODO`; `grep -rn INIT-TODO .` finds
+them. The layout is the example's, which a consumer copies:
 
 - `uxmodel.config.ts` states what the runner needs: the app's name, the build, the specs, the
   views folder and the rest. See [the config](#the-config).
 - `build.mjs` bundles the app (`app.ts`) and the reader (`uxmodel/page.ts`). Its one setting is
   where the path.ux checkout is.
+- `tsconfig.json` types the app and its specs, and pulls in path.ux's global declarations.
 - `playwright.config.ts` holds the specs' folder, a Chromium project and the runner's static server
-  (`uxmodelWebServer`).
+  (`uxmodelWebServer`, given the path of the checkout's `serve.ts`). It avoids `import.meta`, so it
+  loads whether or not the app's package is a module.
 - `uxmodel/index.html` loads the reader bundle. `uxmodel/page.ts` starts the app and installs the
   reader.
 - `uxmodel/declarations.ts` holds what the adapter cannot read from the app.
 - `uxmodel/rules.ts` holds the app's own rules and waivers.
-- `uxmodel/model.ts` holds the authored model, for an app written model first.
-- `specs/` holds the specs the runner runs.
+- `uxmodel/model.ts` holds the authored model, for an app written model first. `init` writes one
+  command and one menu row to replace.
+- `specs/` holds the specs the runner runs: a smoke spec that reads the model, and a harness spec.
 
 ## The config
 
@@ -214,11 +227,13 @@ later from the read one, which `schemaText` prints.
   key the model declares and the app lacks. `unbuiltFor` does.
 - A path.ux that is not a checkout in your repo. There is no npm package for the runner or the
   harness.
-- A generator that scaffolds an app from a model. The model is the list of what to build, and the
-  steps above are written by hand.
-- Running from a repo other than path.ux itself. `uxconsumer/` is the stand-in, and sits inside
-  the path.ux checkout. The first consumer outside it may find resolution problems this page does
-  not know about, such as how Playwright transpiles files that reach path.ux through a link.
+- A generator that scaffolds an app from a model. `init` writes the checker's files, and the model is the list of what to build.
+- Running from a repo other than path.ux itself. `uxconsumer/` sits inside the checkout, so its
+  resolution is easy. The `init` output has also run from a folder outside the checkout on Windows,
+  with the checkout and `node_modules` reached through junctions, and the static model step, the
+  build and three desktop specs passed. That run is how the runner came to avoid `import.meta` in
+  the files Playwright loads and to compare real paths where a link is involved. A repo with a
+  different layout or on another platform may still find a problem this page does not know about.
 
 ## Limits worth knowing
 

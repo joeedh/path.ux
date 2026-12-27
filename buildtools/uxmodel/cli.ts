@@ -8,6 +8,7 @@ import {
   dirtyPaths,
   fileHashes,
   headCommit,
+  insideRepo,
   lineCounts,
   newlyDirty,
   restore,
@@ -258,6 +259,13 @@ export async function runCli(argv: readonly string[], env: CliEnv): Promise<numb
   }
   if (lacking.length > 0) {
     for (const message of lacking) console.error(`uxmodel: ${message}`);
+    return 3;
+  }
+
+  if (!insideRepo(root)) {
+    console.error(
+      `uxmodel: ${root} is not inside a git repository; a run uses git to tell what it changed`
+    );
     return 3;
   }
 

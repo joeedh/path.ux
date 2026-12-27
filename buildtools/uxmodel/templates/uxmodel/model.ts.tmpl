@@ -1,4 +1,4 @@
-import { bool, Model, state } from "path.ux/uxmodel";
+import { bool, Model, scope, state } from "path.ux/uxmodel";
 
 // The app's UX, written before the app and kept as its design. The static check (--only model)
 // proves what it can from this alone. The harness spec holds the app to it: what the model
@@ -14,6 +14,9 @@ export function makeModel(): Model {
   for (const term of Object.values(T)) {
     model.addTerm(term);
   }
+  model.addScope(scope("menu", "Menu Bar", "header"));
+  model.addScope(scope("menu.File", "File", "popup", "menu"));
+  model.addNode({ scope: "menu", key: "open:menu.File", roles: ["menu-opener"], opens: "menu.File" });
   // INIT-TODO: replace this example with your commands, controls, keys and routes; see
   // documentation/uxmodel/language.md in path.ux
   model.addCommand({
