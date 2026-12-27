@@ -109,7 +109,7 @@ const MODEL_SUFFIX = / \/\/ init:model$/;
 export function fillTemplate(text: string, values: FillValues): string {
   const lines: string[] = [];
   let skipping = false;
-  for (const line of text.split("\n")) {
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
     if (IF_MODEL.test(line)) {
       skipping = !values.model;
     } else if (END_IF.test(line)) {

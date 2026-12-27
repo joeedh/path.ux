@@ -111,6 +111,20 @@ describe("the files", () => {
   });
 });
 
+describe("fillTemplate", () => {
+  test("reads a template that was checked out with CRLF line endings the same way", () => {
+    const template = 'a: "{{name}}", // init:model\nb\n// init:if model\nc\n// init:end if\n';
+    const values = { name: "x", pathux: "p" };
+    for (const model of [false, true]) {
+      expect(fillTemplate(template.replaceAll("\n", "\r\n"), { ...values, model })).toBe(
+        fillTemplate(template, { ...values, model })
+      );
+    }
+    expect(fillTemplate(template, { ...values, model: true })).toBe('a: "x",\nb\nc\n');
+    expect(fillTemplate(template, { ...values, model: false })).toBe("b\n");
+  });
+});
+
 describe("the templates", () => {
   const files = INIT_FILES.map((f) => ({
     ...f,
