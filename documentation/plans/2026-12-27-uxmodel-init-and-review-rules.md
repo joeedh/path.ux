@@ -14,7 +14,7 @@ Each stage is checked off here when it is done.
 - [x] 1. Classify the rules (done 2026-12-27)
 - [x] 2. Add the library rules (done 2026-12-27)
 - [x] 3. Switch paint to them (done 2026-12-27; the trace rule run waits for stage 10)
-- [ ] 4. Use them in the fixture
+- [x] 4. Use them in the fixture (done 2026-12-27)
 - [ ] 5. Rule docs
 - [ ] 6. `init` command
 - [ ] 7. Templates and the drift test
@@ -90,6 +90,13 @@ Final after stage 1. The first pass, from reading the check functions:
    - The fixture has no hotkeys and one control per command, so each of those gets a breakage that makes it fail: a duplicate label, a hotkey text with a mismatched join, and a tooltip that names no key. The notes app gets those temporarily, and they are not committed.
    - The fixture runs the `model` and `desktop` parts only, so the trace rules (`refusalText`, `boundKeysHeld`, the refusal rules) are covered by unit tests alone. The plan says so.
 5. **Rule docs.** `consumers.md` § Rules and waivers lists the library rules and how to opt in, and no longer implies a consumer writes its own copies of them. § What it does not cover yet names which trace rules need `--traces`.
+
+### Stage 4 findings
+
+- **The rules needed the control texts.** `rules(model)` got none, so `defineUxRules` now passes `rules(model, side)`, where `side.text` comes from the reader's output (empty for the static model step). `ruleSetOf` takes it as a fourth argument, and the harness fills it in.
+- **The text rules found real faults in the notes app on their first run:** the Add button's tooltip did not name its hotkey, which the fixture now fixes.
+- **A library quirk:** `HotKey.buildString` in path-controller writes a chord with two modifiers as "Ctrl + Shift+N", so `hotkeyText` reads two styles and fails on the library's own redo key. It is left out of the fixture, with the reason in its rules file. A waiver cannot stand in for it, since the static model step has no texts and would call the waiver stale. Changing `buildString` is a library change that alters menu text in paint's views, so it needs the owner's say and is not part of this plan.
+- **Mutation checks:** a tooltip without its key fails the fixture's spec, and so does a duplicate label (`menu.Notes label "Add Note"`). The trace rules are covered by unit tests only.
 
 ## Part B: `uxmodel init`
 

@@ -12,6 +12,7 @@ import {
   type SchemaJSON,
 } from "../../scripts/uxmodel/json";
 import { Selection } from "../../scripts/uxmodel/library";
+import type { ControlTexts } from "../../scripts/uxmodel/review_rules";
 import { ruleSetOf, type UxRules } from "../../scripts/uxmodel/rule_set";
 
 export { TRACES_HINT, UPDATE_HINT, viewResult } from "../../buildtools/uxmodel/view_file.ts";
@@ -24,7 +25,11 @@ export type { ViewResult } from "../../buildtools/uxmodel/view_file.ts";
 /** What a reader page's functions answer, as `readApp` and `installReader` give them. */
 export interface ModelOutput {
   readonly schema: SchemaJSON;
-  readonly side: { readonly issues: readonly string[]; readonly states: readonly string[] };
+  readonly side: {
+    readonly issues: readonly string[];
+    readonly states: readonly string[];
+    readonly text?: ControlTexts;
+  };
   readonly problems: readonly string[];
 }
 
@@ -73,7 +78,11 @@ export function modelOf(output: ModelOutput, options: CheckOptions) {
     protocols: options.protocols ?? [Selection],
     terms    : [],
   });
-  return { read, model: read.model, rules: ruleSetOf(read.model, options.name, options.rules) };
+  return {
+    read,
+    model: read.model,
+    rules: ruleSetOf(read.model, options.name, options.rules, { text: output.side.text ?? {} }),
+  };
 }
 
 /**

@@ -40,3 +40,19 @@ describe("ruleSetOf", () => {
     expect(model.waivers).toContainEqual(waiver);
   });
 });
+
+describe("ruleSetOf with what the app showed", () => {
+  test("hands the app's rules the control texts, and an empty set where there are none", () => {
+    const { model } = makeNotesApp().app;
+    const seen: unknown[] = [];
+    const own = defineUxRules({
+      rules: (_m, side) => {
+        seen.push(side.text);
+        return [];
+      },
+    });
+    ruleSetOf(model, "notes", own);
+    ruleSetOf(model, "notes", own, { text: { a: { label: "A" } } });
+    expect(seen).toEqual([{}, { a: { label: "A" } }]);
+  });
+});

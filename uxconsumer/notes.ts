@@ -108,7 +108,7 @@ export class AddNoteOp extends ToolOp<{ text: StringProperty }, {}, ContextLike>
     return {
       uiname     : "Add Note",
       toolpath   : "note.add",
-      description: "Add a note at the end",
+      description: "Add a note at the end (Ctrl+Shift+N)",
       inputs     : { text: new StringProperty("A note").ignoreLastValue() },
       outputs    : {},
     };

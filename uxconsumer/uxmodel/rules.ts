@@ -1,29 +1,24 @@
-import { defineUxRules, type Rule } from "path.ux/uxmodel";
+import {
+  defineUxRules,
+  distinctNames,
+  removalsUndoable,
+  tooltipNamesHotkey,
+} from "path.ux/uxmodel";
 
 // The notes app's rules, beyond the house rules every app is held to. A rule carries its reason,
-// so a person who sees it fail knows what it protects
+// so a person who sees it fail knows what it protects. The review rules come from the library
+
+// hotkeyText is left out: path.ux writes a chord with two modifiers as "Ctrl + Shift+N", which it reads
+// as two styles, and this app's redo has one. The static model step has no control texts, so a waiver
+// for a rule about text would look stale there
 
 /** The commands that take a person's notes away. */
 const REMOVALS = ["note.delete()", "note.clear()"];
 
-/** A note removed with one click, with no question, has to be undoable. */
-const removalsUndoable: Rule = {
-  kind : "custom",
-  id   : "notes.removals-undoable",
-  why  : "Work taken away by one click, with no undo and no question, is lost to a slip",
-  text : `Each of ${REMOVALS.join(", ")} can be undone`,
-  reads: {},
-  check: (model) =>
-    REMOVALS.map((id) => ({
-      ok     : model.commands.get(id)?.undoable === true,
-      subject: id,
-      message:
-        model.commands.get(id) === undefined
-          ? "the model has no such command"
-          : `undoable is ${String(model.commands.get(id)?.undoable)}`,
-    })),
-};
-
 export default defineUxRules({
-  rules: () => [removalsUndoable],
+  rules: (_model, { text }) => [
+    removalsUndoable(REMOVALS, { id: "notes.removals-undoable" }),
+    distinctNames(text, { id: "notes.distinct-names" }),
+    tooltipNamesHotkey(text, { id: "notes.tooltip-names-hotkey" }),
+  ],
 });

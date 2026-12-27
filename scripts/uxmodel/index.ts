@@ -49,7 +49,7 @@ export {
   type RefusalOption,
   type RuleIdOption,
 } from "./review_rules";
-export { defineUxRules, ruleSetOf, type UxRules } from "./rule_set";
+export { defineUxRules, ruleSetOf, type RuleSide, type UxRules } from "./rule_set";
 export {
   implId,
   Model,
