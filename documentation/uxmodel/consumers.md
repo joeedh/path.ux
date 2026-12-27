@@ -60,6 +60,10 @@ them. The layout is the example's, which a consumer copies:
 - `playwright.config.ts` holds the specs' folder, a Chromium project and the runner's static server
   (`uxmodelWebServer`, given the path of the checkout's `serve.ts`). It avoids `import.meta`, so it
   loads whether or not the app's package is a module.
+- `uxmodel/package.json` holds only `"type": "module"`. The rules and the model import
+  `path.ux/uxmodel`, which is an ES module, and Playwright cannot load it from a file it reads as
+  CommonJS. An app whose own package is a module can delete the file. If you keep the rules, the model
+  or files they import in another folder, that folder needs the same setting.
 - `uxmodel/index.html` loads the reader bundle. `uxmodel/page.ts` starts the app and installs the
   reader.
 - `uxmodel/declarations.ts` holds what the adapter cannot read from the app.

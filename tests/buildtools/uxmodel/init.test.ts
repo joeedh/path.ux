@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -224,6 +224,25 @@ describe("what it writes", () => {
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
       }
+    }
+  }, 120_000);
+
+  test("passes the model step in an app whose package is not a module", () => {
+    // Playwright loads the rules and the model here, by the nearest package.json's type
+    const under = path.resolve(import.meta.dirname, "../../../paint/artifacts");
+    fs.mkdirSync(under, { recursive: true });
+    const dir = scratch("uxinit-cjs-", under);
+    try {
+      fs.writeFileSync(path.join(dir, "package.json"), '{ "name": "tasks", "private": true }\n');
+      expect(run(dir, "--pathux", "../../..", "--model").code).toBe(0);
+      const main = path.resolve(import.meta.dirname, "../../../buildtools/uxmodel/main.ts");
+      const step = spawnSync(process.execPath, [main, "run", "--only", "model"], {
+        cwd     : dir,
+        encoding: "utf8",
+      });
+      expect(step.status, step.stdout + step.stderr).toBe(0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   }, 120_000);
 });

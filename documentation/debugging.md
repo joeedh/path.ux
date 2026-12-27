@@ -740,3 +740,16 @@ Expected ID, not COMMA`.
 - The browser console keeps every object passed to `console.log` or `console.warn` alive, with DevTools closed
   as well. The snapshot names these edges "DevTools console". Log a name or an id in place of the object.
 - Class names in a snapshot of a bundle can start with `_`, and an element appears under its tag.
+
+## Playwright says `Cannot use import statement outside a module` for a file under `scripts/`
+
+- **Symptom.** `pnpm run uxmodel` reports "specs FAIL, exited with 1 and wrote no report". The specs log
+  names `scripts/uxmodel/check.ts`, which is an ES module and has not changed.
+- **Cause.** The fault is in the file that imports it. Playwright decides how to load a TypeScript file from
+  the `type` of the nearest `package.json`. `paint/package.json` had none, so `paint/uxmodel/rules.ts` was
+  loaded as CommonJS, and its import of `path.ux/uxmodel` failed one module further in.
+- **Fix.** Give the importing folder's nearest `package.json` `"type": "module"`. `uxmodel init` writes
+  `uxmodel/package.json` for this.
+- **How to check.** `pnpm exec playwright test --list` loads every spec without running one.
+  `PLAYWRIGHT_FORCE_ASYNC_LOADER=1` gives a clearer message, that the file "does not provide an export
+  named" one it does export.

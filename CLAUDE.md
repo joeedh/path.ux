@@ -148,7 +148,8 @@ DevTools window automatically (pass `--no-devtools` to suppress it). Pass
 `nwjs_app.html`, which sets `window.haveNwjs` so the app picks the NW.js
 platform backend (`scripts/platforms/nwjs/`). Electron ignores that field —
 `pnpm electron` runs `paint/electron_app.cjs` directly, whose `electron_app.html`
-sets `window.haveElectron`.
+sets `window.haveElectron`. Its `"type": "module"` is for Playwright, which loads paint's
+rules from there and cannot load `path.ux/uxmodel` from a file it reads as CommonJS.
 
 Drive the running app (either runtime) over CDP with `pnpm cdp` (each
 invocation connects, acts, and disconnects; the app keeps running):

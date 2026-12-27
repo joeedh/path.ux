@@ -82,6 +82,8 @@ export const INIT_FILES: readonly InitFile[] = [
   { out: "build.mjs", template: "build.mjs.tmpl" },
   { out: "tsconfig.json", template: "tsconfig.json.tmpl" },
   { out: "playwright.config.ts", template: "playwright.config.ts.tmpl" },
+  // makes the folder's files ES modules in an app whose own package is not one
+  { out: "uxmodel/package.json", template: "uxmodel/package.json.tmpl" },
   { out: "uxmodel/index.html", template: "uxmodel/index.html.tmpl" },
   { out: "uxmodel/page.ts", template: "uxmodel/page.ts.tmpl" },
   { out: "uxmodel/declarations.ts", template: "uxmodel/declarations.ts.tmpl" },
