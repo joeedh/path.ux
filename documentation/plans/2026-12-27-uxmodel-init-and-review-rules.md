@@ -15,7 +15,7 @@ Each stage is checked off here when it is done.
 - [x] 2. Add the library rules (done 2026-12-27)
 - [x] 3. Switch paint to them (done 2026-12-27; the trace rule run waits for stage 10)
 - [x] 4. Use them in the fixture (done 2026-12-27)
-- [ ] 5. Rule docs
+- [x] 5. Rule docs (done 2026-12-27)
 - [ ] 6. `init` command
 - [ ] 7. Templates and the drift test
 - [ ] 8. Prove it in a scratch folder

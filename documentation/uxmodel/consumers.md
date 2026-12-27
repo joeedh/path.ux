@@ -14,6 +14,7 @@ below is shown running there.
 - [What to declare](#what-to-declare)
 - [The specs](#the-specs)
 - [Rules and waivers](#rules-and-waivers)
+  - [Review rules from the library](#review-rules-from-the-library)
 - [Starting from a design](#starting-from-a-design)
 - [What it does not cover yet](#what-it-does-not-cover-yet)
 - [Limits worth knowing](#limits-worth-knowing)
@@ -139,19 +140,45 @@ own in a module that default-exports `defineUxRules` (from `path.ux/uxmodel`):
 
 ```ts
 export default defineUxRules({
-  rules  : (model) => [removalsUndoable],
+  rules  : (model, { text }) => [removalsUndoable(["note.delete()"]), distinctNames(text)],
   waivers: [{ rule: "house.every-command-is-visible", subject: "note.add()", why: "…" }],
   profile: DESKTOP,
 });
 ```
 
 - A custom rule carries its `why`, a `text` that says what holds, and a `check` that returns one
-  `{ ok, subject, message }` for each subject. `uxconsumer/uxmodel/rules.ts` has one, and paint's
-  `paint/uxmodel/rules_custom.ts` has about twenty.
+  `{ ok, subject, message }` for each subject. `uxconsumer/uxmodel/rules.ts` lists library rules,
+  and paint's `paint/uxmodel/rules_custom.ts` has the rules that name paint's own terms.
+- `rules` gets the model and what the app showed. `text` is the label, tooltip and hotkey each
+  control displayed, by node id. It is empty in the static `model` step, which reads no app, so a
+  rule about text judges nothing there and a waiver for one looks stale.
 - A waiver names a rule and a subject and gives the reason. It excuses that finding for the
   profiles it was judged for, so a waiver written for desktop does not carry to a touch rule set.
 - `ruleSetOf(model, name, rules)` puts the waivers on the model and builds the rule set, and the
   harness calls it. Call it yourself in a vitest test to run the rules on a model by hand.
+
+### Review rules from the library
+
+These come from `path.ux/uxmodel` and name nothing of one app. Each is opt-in, and takes an `id`
+option so that an app with recorded views or waivers keeps its own rule ids. The default id is
+`house.<name>`.
+
+- `distinctNames(text)`: in one scope, controls that run different commands differ in label and in
+  tooltip.
+- `hotkeyText(text)`: every hotkey text joins its parts and names its key the way the others do.
+  path.ux writes a chord with two modifiers as "Ctrl + Shift+N", which this rule reads as mixed
+  styles, so an app with such a chord, as the library's own redo has, fails it.
+- `tooltipNamesHotkey(text)`: a control whose command has a hotkey names it in its tooltip.
+- `removalsUndoable(commands)`: each listed command that takes the user's work away can be undone.
+- `boundKeysHeld(model)`: a key some keymap binds is never let through to the browser. It judges
+  traces.
+- `refusalText`, `refusalClears` and `quietPress`, which judge traces and take the path of the
+  term that holds the latest refusal as `refusal`. Without such a term, leave them out.
+- `houseReviewRules(model, { text, removals, refusal })` lists the ones its options let it build.
+
+The trace rules judge nothing until the app has recorded traces, which a consumer cannot run yet.
+Paint's own rules that stay in `paint/uxmodel/rules_custom.ts` name its terms and commands, and are
+a guide to writing the same for another app.
 
 ## Starting from a design
 
