@@ -264,6 +264,9 @@ the undo stack overrides both: `undoPre` saves what the tool is about to change,
 restores it. A tool that changes nothing the undo stack should restore (a view change, a file
 save) sets `undoflag: UndoFlags.NO_UNDO` in its `tooldef()` and is not pushed.
 
+A tool that keeps its undo data outside itself overrides `onUndoDestroy` to free it. The toolstack
+calls it on each op that `limitMemory` drops.
+
 `setDefaultUndoHandlers` stores a pair of handlers, but no code calls them, so it does not give
 tools an undo. An app that wants a brute-force undo (saving the whole state and loading it back)
 writes it in a base class of its own tools.
@@ -402,7 +405,7 @@ undo entry. The steps before the gesture run at once, and the steps after it run
   undone. A member with no gesture that throws after it changed something is not, as for any op.
 - A macro may be a member of another. A cancel or a throw in the inner one ends both.
 - Undo, redo and a rerun cover only the members that ran, which `macro.ranTools` lists. The last-tool
-  panel leaves out the inputs of the others.
+  panel leaves out the inputs of the others. `onUndoDestroy` goes to the same members.
 - `gestureOf(macro).end(true)` cancels the whole macro: it undoes every member that ran and drops the
   entry. A macro with `NO_UNDO` is not undone, as no op with that flag is.
 

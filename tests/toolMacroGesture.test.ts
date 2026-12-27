@@ -26,6 +26,8 @@ beforeAll(() => {
 
 /** The document: the numbers that have been added, in order. */
 let added: number[] = [];
+/** The amounts of the ops whose undo data was dropped, in order. */
+let dropped: number[] = [];
 let hooks: string[] = [];
 let errors: ReturnType<typeof vi.spyOn>;
 let warnings: ReturnType<typeof vi.spyOn>;
@@ -44,6 +46,7 @@ let ctx: ContextLike;
 
 beforeEach(() => {
   added = [];
+  dropped = [];
   hooks = [];
   errors = vi.spyOn(console, "error").mockImplementation(() => {});
   warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -92,6 +95,9 @@ class AddOp extends ToolOp<{ amount: IntProperty }, { sum: IntProperty }> {
   }
   override calcUndoMem() {
     return this.before.length * 8;
+  }
+  override onUndoDestroy() {
+    dropped.push(this.inputs.amount.getValue());
   }
 }
 
@@ -520,6 +526,32 @@ describe("a member that throws ends the macro", () => {
     expect(stack.activeHandler).toBeUndefined();
     expect(phases).toEqual(["modalStart"]);
     expect(hooks).toEqual(["start ToolMacro", "cancel ToolMacro"]);
+  });
+});
+
+describe("a macro dropped by the memory limit", () => {
+  /** Puts enough ops on top of what is there for the limit to drop it. */
+  const dropOldest = async () => {
+    for (let i = 0; i < 3; i++) {
+      await stack.execTool(ctx, new AddOp(100 + i));
+    }
+    stack.limitMemory(0);
+    expect(stack).toHaveLength(3);
+  };
+
+  test("tells each member to free its undo data, also in a macro inside it", async () => {
+    await stack.execTool(ctx, macroOf(new AddOp(1), macroOf(new AddOp(2), new AddOp(3))));
+    await dropOldest();
+    expect(dropped).toEqual([1, 2, 3]);
+  });
+
+  test("leaves out the members that did not run", async () => {
+    const move = new DragOp();
+    const { handler } = await begin(new AddOp(1), move, new AddOp(3));
+    drag(move).end(true);
+    await handler.done;
+    await dropOldest();
+    expect(dropped).toEqual([1]);
   });
 });
 

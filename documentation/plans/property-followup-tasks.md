@@ -71,10 +71,12 @@ is on its repo's local `master`.
   - Test: `tests/integration/mesh_log_reset.test.ts`.
 - [ ] **W12. Four native engine tests fail in `sculptcore`.** They are `test_live_stroke`, `test_bsmooth`,
       `test_automask_gpu` and `test_spatial_boundary_normals`. They fail the same way without the W10 fix.
-- [ ] **W13. Some tools do not free their mesh log step when the undo memory limit drops them.**
-  - `ReorderLocalityOp` has no `onUndoDestroy`.
-  - `ToolMacro` in path.ux does not pass `onUndoDestroy` on to its members, so the steps of an extrude
-    macro stay. This part is a path.ux change.
+- [x] **W13. Some tools do not free their mesh log step when the undo memory limit drops them.**
+  - `ReorderLocalityOp` had no `onUndoDestroy`. It now frees its step.
+  - `ToolMacro` in path.ux did not pass `onUndoDestroy` on to its members, so the steps of an extrude
+    macro stayed. It now does. See the migration record `macro-undo-destroy`.
+  - Tests: `tests/toolMacroGesture.test.ts` in path.ux and
+    `tests/integration/sculptcore_undomem.test.ts` in the app.
 - [x] **W14. The process grows by about 45 MB each time a project is opened.** Each opened project kept the
       one before it in memory, with its screen, scene, mesh and editors.
   - The scene's message bus subscription held the scene. It now holds it through a `WeakRef`.
