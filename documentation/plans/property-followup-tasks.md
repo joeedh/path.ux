@@ -63,10 +63,24 @@ is on its repo's local `master`.
   - Fix: the log moves to the column of the mesh being edited.
   - Tests: `sculptcore/tests/test_meshlog_mesh_switch.cc` and
     `tests/integration/mesh_log_second_mesh.test.ts`.
-- [ ] **W11. The mesh log keeps the steps of a closed project in memory** until the app exits. Nothing
-      clears the log when a file is opened, and it has no step limit by default.
+- [x] **W11. The mesh log keeps the steps of a closed project in memory** until the app exits. Fixed.
+  - The log of a mesh with about 200,000 vertices held 625 MB.
+  - Fix: resetting the tool stack clears the undo data that addons keep outside their tools. An addon
+    registers that data with `api.registerUndoStorage`. The `litemesh` addon replaces its log with an
+    empty one.
+  - Test: `tests/integration/mesh_log_reset.test.ts`.
 - [ ] **W12. Four native engine tests fail in `sculptcore`.** They are `test_live_stroke`, `test_bsmooth`,
       `test_automask_gpu` and `test_spatial_boundary_normals`. They fail the same way without the W10 fix.
+- [ ] **W13. Some tools do not free their mesh log step when the undo memory limit drops them.**
+  - `ReorderLocalityOp` has no `onUndoDestroy`.
+  - `ToolMacro` in path.ux does not pass `onUndoDestroy` on to its members, so the steps of an extrude
+    macro stay. This part is a path.ux change.
+- [ ] **W14. The process grows by about 45 MB each time a project is opened**, with and without the W11
+      fix. Measured over eight openings of a small mesh on the wasm backend. Find out first whether it is
+      a leak or garbage that was not collected yet.
+- [ ] **W15. Two faults around opening a file, found by reading the code and not reproduced.**
+  - File → New does not reset the tool stack when no startup file is saved, so the old steps stay.
+  - A GPU stroke that is still finishing when a file is opened writes to a mesh that was freed.
 
 ## path.ux
 
