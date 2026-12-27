@@ -31,6 +31,24 @@ export {
 } from "./library";
 export { DESKTOP, transitionText, type Profile } from "./machine";
 export { houseRules } from "./mockapps/house_rules";
+export {
+  boundKeysHeld,
+  distinctNames,
+  hotkeyText,
+  houseReviewRules,
+  quietPress,
+  refusalClears,
+  refusalText,
+  removalsUndoable,
+  termOf,
+  tooltipNamesHotkey,
+  type ControlTextLike,
+  type ControlTexts,
+  type HouseReviewOptions,
+  type QuietPressOption,
+  type RefusalOption,
+  type RuleIdOption,
+} from "./review_rules";
 export { defineUxRules, ruleSetOf, type UxRules } from "./rule_set";
 export {
   implId,

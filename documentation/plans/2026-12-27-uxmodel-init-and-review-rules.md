@@ -11,8 +11,8 @@ Two items deferred by [the consumer plan](2026-12-26-uxmodel-for-consumers.md).
 
 Each stage is checked off here when it is done.
 
-- [ ] 1. Classify the rules
-- [ ] 2. Add the library rules
+- [x] 1. Classify the rules (done 2026-12-27)
+- [x] 2. Add the library rules (done 2026-12-27)
 - [ ] 3. Switch paint to them
 - [ ] 4. Use them in the fixture
 - [ ] 5. Rule docs
@@ -52,9 +52,9 @@ Final after stage 1. The first pass, from reading the check functions:
   - `boundKeysHeld(model)`, which rests on the recorder's "saw the key and did not prevent it" wording
 - **Generic with a parameter:**
   - `removalsUndoable`, which becomes a function of the command ids, `removalsUndoable(ids)`
-  - `refusalText`, `refusal-clears` and `quietPress`, with the refusal term's path as an option and the rule left out when the model has no such term
-- **Decide in stage 1:**
-  - `typedValueSteps`, generic in logic but tied to the `cur` term and the recorder's wordings. It moves only if it runs on the fixture's model with the term as an option. Otherwise it stays in paint.
+  - `refusalText`, `refusal-clears` and `quietPress`, with the refusal term's path as an option (`refusal`, no default) and the rule left out when the model has no such term. Stage 1 read all three: apart from the term's name they hold nothing of paint's. `quietPress` keeps its two ids as `<prefix>.quiet-press.*`, from an `id` prefix option
+- **Stays in paint, decided in stage 1:**
+  - `typedValueSteps`. Its logic is generic, but it reads the `toolstack.cur` term, the recorder's `by widget` and key wordings and `prop:` field names, and it is the largest and most delicate rule. Moving it is deferred until a second app needs it.
 - **Stays in paint:**
   - the route rules that name paint's tools and scopes
   - `selectionSteps`
@@ -145,5 +145,6 @@ Final after stage 1. The first pass, from reading the check functions:
 ## Deferred
 
 - Touch gates and `--traces` for consumers.
+- `typedValueSteps` in the library.
 - npm-installed consumers and a `bin` entry.
 - `init` for an app whose files partly exist (a merge).

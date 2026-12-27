@@ -6,6 +6,16 @@ import * as entry from "../../scripts/uxmodel/index";
 // is a decision and not a side effect of editing a module behind the entry
 
 const VALUES = [
+  "tooltipNamesHotkey",
+  "termOf",
+  "removalsUndoable",
+  "refusalText",
+  "refusalClears",
+  "quietPress",
+  "houseReviewRules",
+  "hotkeyText",
+  "distinctNames",
+  "boundKeysHeld",
   "always",
   "and",
   "atLeast",
