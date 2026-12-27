@@ -53,13 +53,20 @@ is on its repo's local `master`.
     nothing.
   - A stroke that runs again uses the current setting for backface culling, when its brush shares that
     setting with the toolmode.
-- [ ] **W10. Subdividing a mesh crashes after a second project is opened.**
-  - `litemesh.subdivide` throws `memory access out of bounds` when mesh tools ran in the project that was
-    open before. In another run, undo and redo left the mesh with one extra vertex. Seen on the wasm backend; the native
-    one was not tried.
-  - Likely cause: all projects share one `SculptPaintOp.meshLog`. Nothing resets it when a file is
-    opened, so it keeps the old project's steps and a pointer to its mesh.
-  - The fault is older than W3. Redo of a loaded mesh tool can now reach it as well.
+- [x] **W10. Mesh tools crash after another mesh was edited.** Fixed, in `sculptcore`.
+  - `litemesh.subdivide` threw `memory access out of bounds` when mesh tools had run in the project that was
+    open before. It also happened inside one project, for example after adding a second cube. Both
+    backends crashed.
+  - Cause: the app has one mesh log for all meshes. The log marks which elements it has saved in a
+    column of the mesh. It kept using the column of the first mesh that was edited, also after that mesh
+    was freed.
+  - Fix: the log moves to the column of the mesh being edited.
+  - Tests: `sculptcore/tests/test_meshlog_mesh_switch.cc` and
+    `tests/integration/mesh_log_second_mesh.test.ts`.
+- [ ] **W11. The mesh log keeps the steps of a closed project in memory** until the app exits. Nothing
+      clears the log when a file is opened, and it has no step limit by default.
+- [ ] **W12. Four native engine tests fail in `sculptcore`.** They are `test_live_stroke`, `test_bsmooth`,
+      `test_automask_gpu` and `test_spatial_boundary_normals`. They fail the same way without the W10 fix.
 
 ## path.ux
 
