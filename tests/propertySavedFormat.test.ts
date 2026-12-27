@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import * as nstructjs from "../scripts/path-controller/util/nstructjs";
-import type { ToolPropertyBase } from "../scripts/path-controller/toolsys/toolprop";
+import { Mat4Property, type ToolPropertyBase } from "../scripts/path-controller/toolsys/toolprop";
 import {
   bytesOf,
   migrated,
@@ -64,7 +64,18 @@ describe("a saved property", () => {
   test.each(cases)("$name: loads its `toJSON` form as before", ({ name, fresh }) => {
     const { toJSON, reloaded } = oldProperties.properties[name];
     const loaded = fresh().loadJSON(structuredClone(toJSON) as Record<string, unknown>);
-    expect(plain(loaded.toJSON())).toEqual(reloaded);
+    // the one change since version 2: a QuatProperty used to drop the range and the step it loaded
+    const kept = name === "QuatProperty, changed" ? { range: toJSON.range, step: toJSON.step } : {};
+    expect(plain(loaded.toJSON())).toEqual({ ...(reloaded as object), ...kept });
+  });
+
+  test("a matrix saved as version 2 loads with a bool for isPersp", () => {
+    const old = oldProperties.properties["Mat4Property, changed"];
+    const loaded = readerOf(oldProperties.schema).readObject(
+      new DataView(bytesOf(old).buffer),
+      Mat4Property
+    );
+    expect(loaded.data.isPersp).toBe(false);
   });
 
   test.each(cases)("$name: of version 2 is saved the same way each time", ({ name, fresh }) => {
