@@ -75,9 +75,16 @@ is on its repo's local `master`.
   - `ReorderLocalityOp` has no `onUndoDestroy`.
   - `ToolMacro` in path.ux does not pass `onUndoDestroy` on to its members, so the steps of an extrude
     macro stay. This part is a path.ux change.
-- [ ] **W14. The process grows by about 45 MB each time a project is opened**, with and without the W11
-      fix. Measured over eight openings of a small mesh on the wasm backend. Find out first whether it is
-      a leak or garbage that was not collected yet.
+- [x] **W14. The process grows by about 45 MB each time a project is opened.** Each opened project kept the
+      one before it in memory, with its screen, scene, mesh and editors.
+  - The scene's message bus subscription held the scene. It now holds it through a `WeakRef`.
+  - The message bus logged dead subscriber objects, which the browser console keeps alive. It now logs
+    only their event names.
+  - path.ux did not destroy the widgets of editors in background tabs when a screen closed. See the
+    migration record `background-editor-teardown`.
+  - Tests: `tests/screenarea_destroy.test.ts` in path.ux and
+    `tests/integration/project_open_leak.test.ts` in the app.
+  - The first project opened stays in memory. It does not add up over further openings.
 - [ ] **W15. Two faults around opening a file, found by reading the code and not reproduced.**
   - File → New does not reset the tool stack when no startup file is saved, so the old steps stay.
   - A GPU stroke that is still finishing when a file is opened writes to a mesh that was freed.

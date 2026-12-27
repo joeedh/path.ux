@@ -728,3 +728,15 @@ Expected ID, not COMMA`.
   each token against the option spec, and refuses a next argument that starts with `--`.
 - **How to check.** `tests/buildtools/uxmodel/options.test.ts`, the "a value may start with one dash, and
   not with two" test.
+
+## A closed screen or document is never garbage collected
+
+- Hold the object in a `WeakRef`, run with `--js-flags=--expose-gc`, call `gc()` a few times with a pause
+  between the calls, and check `deref()`. Growth of the process alone does not show a leak.
+- Take a heap snapshot over CDP (`HeapProfiler.takeHeapSnapshot`) and follow the shortest strong path from
+  the roots. `v8.writeHeapSnapshot` writes an empty file in NW.js.
+- An object can have several holders, and each one alone keeps it alive. Remove one holder at a time and
+  measure again. A fix that changes nothing on its own may still be needed.
+- The browser console keeps every object passed to `console.log` or `console.warn` alive, with DevTools closed
+  as well. The snapshot names these edges "DevTools console". Log a name or an id in place of the object.
+- Class names in a snapshot of a bundle can start with `_`, and an element appears under its tag.

@@ -62,6 +62,19 @@ export { contextWrangler };
 
 window._contextWrangler = contextWrangler;
 
+/** Removes and destroys every widget below `widget`, starting with the innermost ones. */
+function destroyChildWidgets(widget: UIBase) {
+  const children: UIBase[] = [];
+  widget._forEachChildWidget((child) => {
+    children.push(child);
+  });
+
+  for (const child of children) {
+    destroyChildWidgets(child);
+    child.remove();
+  }
+}
+
 export const BorderMask = {
   LEFT  : 1,
   BOTTOM: 2,
@@ -1155,6 +1168,8 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
     for (const editor of this.editors) {
       if (editor === this.area) continue;
 
+      // the screen only reaches widgets in the DOM, so an editor in a background tab is taken apart here
+      destroyChildWidgets(editor);
       editor._ondestroy();
     }
   }
