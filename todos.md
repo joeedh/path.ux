@@ -204,3 +204,9 @@ JSX pages, event graph, log editor and workspace editor. Do not copy `example/`'
 [ ]: `migration.mjs plan` prints only how many times each file of an app matches. Print the line numbers and
 the search that matched, so that an app's updater does not have to search again. It also prints "None
 described" under New names when a record describes them.
+[ ]: uxmodel: add a `bin` entry once path.ux is npm-installed. Node does not strip types under node_modules, so
+a `bin` that points at buildtools/uxmodel/main.ts fails there. Part of the plan for npm-installed consumers.
+[ ]: uxmodel: `--traces` and the touch gate for consumers. The runner and the harness have the parts, and the
+consumer config has no fields for them.
+[ ]: uxmodel: give paint a `reader` and a `rules` module so `export` and `check` run on it. Its rules live in
+its specs today, so a `check` there would run the house rules only.

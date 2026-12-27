@@ -12,6 +12,7 @@ and prints one report.
 <!-- toc -->
 
 - [On every commit to paint](#on-every-commit-to-paint)
+- [On a machine short of memory](#on-a-machine-short-of-memory)
 - [Reading the report](#reading-the-report)
 - [Running a spec by hand](#running-a-spec-by-hand)
 - [The rule run over traces](#the-rule-run-over-traces)
@@ -52,6 +53,21 @@ pnpm run uxmodel
 
 Then the usual gate: `pnpm run typecheck`, `pnpm run lint:eslint:check`, `pnpm run lint:prose`,
 and `pnpm run test` for a library change.
+
+## On a machine short of memory
+
+- The record step of `--traces` runs 551 specs across as many Playwright workers as half the cores,
+  each with its own Chromium, and the unit step runs vitest's pool beside them. On a machine with
+  about 14 GB the operating system's memory pressure could end the run partway.
+- `UXMODEL_WORKERS=4` caps Playwright's workers, and `VITEST_MAX_WORKERS=4` caps vitest's:
+
+  ```bash
+  UXMODEL_WORKERS=4 VITEST_MAX_WORKERS=4 pnpm run uxmodel --traces --serial
+  ```
+
+- `--serial` runs the steps one after another, which lowers the peak further. A 10 GB page file
+  helped as well on the machine where this was found.
+- With neither variable set, the worker counts are the defaults, and CI still runs one worker.
 
 ## Reading the report
 
@@ -105,7 +121,7 @@ the schema spec, and skips it when that view is stale.
 ## The rule run over traces
 
 The full desktop rule set, with the rules written from paint's UX review, runs over traces. It
-takes about 17 minutes, so it runs at the end of a piece of work, and on any commit that changes
+takes about 17 minutes with every core, or about 25 at 4 workers, so it runs at the end of a piece of work, and on any commit that changes
 the rule set or its waivers:
 
 ```bash

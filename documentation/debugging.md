@@ -704,3 +704,27 @@ Expected ID, not COMMA`.
   [the record](migrations/modal-wrangler-restore.md).
 - **How to check.** `tests/modalWrangler.test.ts` makes a push after `pushModal`, sends a modal move and
   pops.
+
+## `uxmodel --traces` is ended partway on a machine short of memory
+
+- **Symptom.** The record step, which runs 551 specs, stops with the background task reported as ended
+  for low memory, after about ten minutes. Two runs in a row ended the same way.
+- **Cause.** Playwright starts half the cores as workers, each with its own Chromium, while vitest's pool
+  runs beside them. With 16 logical cores and about 14 GB of memory, the free physical memory fell to
+  about 2 GB, and the commit limit left under 500 MB.
+- **Fix.** Cap both pools: `UXMODEL_WORKERS=4 VITEST_MAX_WORKERS=4 pnpm run uxmodel --traces --serial`.
+  A larger fixed page file (10 GB here) raised the commit limit as well. The run then passed in 24 m 48 s.
+- **How to check.** `UXMODEL_WORKERS=4 pnpm exec playwright test …` prints "Running N tests using 4
+  workers".
+
+## `util.parseArgs` in non-strict mode takes the next argument as a value
+
+- **Symptom.** `--config --update` gave `--config` the value `--update`, where the old parser said
+  `--config needs a value`.
+- **Cause.** With `strict: false` Node accepts any next argument as a string option's value, whatever it
+  looks like. In strict mode the same input is an error, but strict mode gives one error code for a
+  missing value, a value on a flag and an unknown option, and only the message text tells them apart.
+- **Fix.** The engine in `buildtools/uxmodel/options.ts` uses `tokens: true` with `strict: false`, judges
+  each token against the option spec, and refuses a next argument that starts with `--`.
+- **How to check.** `tests/buildtools/uxmodel/options.test.ts`, the "a value may start with one dash, and
+  not with two" test.

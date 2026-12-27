@@ -98,11 +98,21 @@ pnpm run lint              # lint:eslint, lint:prose, then lint:migrations
 pnpm run lint:check        # lint:eslint:check, lint:prose, then lint:migrations
 pnpm run uxmodel           # the UX model checker's gate: build, specs on both projects, unit tests
 pnpm run uxmodel --update  # rewrite stale views, then read the diff
-pnpm run uxmodel --traces  # the rule run over recorded traces, about 17 minutes
+pnpm run uxmodel --traces  # the rule run over recorded traces, about 25 minutes at 4 workers
+pnpm run uxmodel:init      # init: write the files an app needs to use the checker
+pnpm run uxmodel:fixture   # the notes fixture's gate (uxconsumer/), run through the same runner
 ```
 
+The runner is `node buildtools/uxmodel/main.ts [command] [options]`, and `pnpm run uxmodel` is that
+with no command, which is `run`. The commands are `run` (the default), `init`, `export`, `check` and
+`help [command]`; a command's options come after its word, and `--help` lists them. `export` saves
+the model a running app describes and `check` holds that file to the app's rules with no browser,
+for an app whose config names a `reader`. Paint's has none.
+
 `pnpm run uxmodel` runs on every commit to paint and takes about five and a half minutes. An agent
-gives it a 600000 ms timeout, and runs `--traces` in the background. See
+gives it a 600000 ms timeout, and runs `--traces` in the background. On a machine short of memory,
+`UXMODEL_WORKERS=4` caps Playwright's workers and `VITEST_MAX_WORKERS=4` caps vitest's, and both
+are needed for `--traces` to finish. See
 [documentation/uxmodel/running.md](documentation/uxmodel/running.md).
 
 `format` and `format:check` cover `{scripts,paint}/**/*.{ts,js}`, `tests/support/` and
@@ -502,7 +512,8 @@ leaving the old callback in place and `@deprecated`.
 model (`scripts/uxmodel/`), declare what the adapter (`scripts/uxadapter/`) cannot read, run the
 checker with `pnpm run uxmodel`, and read and fix or waive its findings, with
 paint as the worked example. [Using the UX model in your own app](documentation/uxmodel/consumers.md)
-covers a repo that pins path.ux, including starting an app from its model.
+covers a repo that pins path.ux: `init` writes its files, `run` checks it, `export` and `check` save
+and re-check the model its running app describes, and an app can start from its model.
 
 ## Context
 

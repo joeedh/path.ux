@@ -25,12 +25,14 @@ paint app (`paint/`) uses all of it, so the examples come from there.
    and checked.
 3. [Declaring what the adapter cannot read](declaring.md), with paint's declarations as the
    example.
-4. [Running the checker](running.md): the specs, the commands to run on each commit, saved views
-   and when to regenerate them, and traces.
+4. [Running the checker](running.md): the command line (`run`, `init`, `export`, `check` and
+   `help`), the specs, the commands to run on each commit, saved views and when to regenerate them,
+   and traces.
 5. [Reading findings](findings.md): statuses, `given`, the finding codes and their fixes, waivers,
    and common mistakes.
 6. [Using the UX model in your own app](consumers.md): setting up the runner, the reader, the
-   specs and the rules in a repo that pins path.ux, and starting an app from its model.
+   specs and the rules in a repo that pins path.ux, saving the model the running app describes
+   and checking it later, and starting an app from its model.
 
 ## What the model is for
 
