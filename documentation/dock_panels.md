@@ -7,9 +7,10 @@ tab rails. Layouts serialize with nstructjs and per-panel widget state is
 cached with `saveUIData`, keyed by panel id so reorders don't break restore.
 
 The implementation lives in `scripts/screen/dock_panels.ts` and is re-exported
-from the `scripts/pathux.ts` package entry. No app in this repo uses dock panels yet; the
-showcase app in todos.md will hold a converted editor. Until then,
-[`tests/dock_panels.test.ts`](../tests/dock_panels.test.ts) is the worked example.
+from the `scripts/pathux.ts` package entry. The showcase app's Dock Panels section
+(showcase/sections/dockpanels/section.ts) is a worked editor, driven by
+playwright/showcase/dockpanels.spec.ts, and
+[`tests/dock_panels.test.ts`](../tests/dock_panels.test.ts) covers the manager without an app.
 
 ## Declaring panels
 

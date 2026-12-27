@@ -126,6 +126,13 @@ export default defineConfig([
     },
   },
   {
+    // The showcase app has its own data API, catalogued by `pnpm run gen:paths:showcase`.
+    files: ["showcase/**/*.{ts,tsx}"],
+    rules: {
+      "pathux/valid-datapath": ["warn", { catalogPath: "generated/showcase/api-paths.json" }],
+    },
+  },
+  {
     // The notes fixture has its own data API, catalogued by `pnpm run gen:paths:uxconsumer`.
     files: ["uxconsumer/**/*.ts"],
     rules: {

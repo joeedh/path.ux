@@ -197,10 +197,24 @@ buildtools/eslint-rules, so that path is missing from the published package. Shi
 the modules it imports) or change the instructions.
 [ ]: buildtools/build_package_new.sh copies all of dist/ into the package, so a local build ships
 paint's app bundle in dist/paint/. Exclude app bundles from the package.
-[ ]: write a showcase app from scratch to replace what `example/` showed before paint replaced it: the
+[x]: write a showcase app from scratch to replace what `example/` showed before paint replaced it: the
 node editor, asset gallery, rich text with forms and markdown, theme editor, dock panels, xmlpage and
 JSX pages, event graph, log editor and workspace editor. Do not copy `example/`'s code (owner,
-2026-12-21).
+2026-12-21). Plan: documentation/plans/2026-12-27-showcase-app.md. All stages are done, and the app has nine sections. The event graph, log editor and workspace editor
+became the Dependencies and Tool Log sections, and the workspace is the area and dock-panel layout.
+[ ]: `UIBase.dependsOn` follows only some widget-originated edits. The showcase's Dependencies section
+found this on 2026-12-27. A source widget flags its `value` socket from `pathSocketUpdate`, which
+`setPathValue` calls, so a checkbox click propagates. A change through `api.setValue` does not
+propagate, and neither does a value typed into a numeric slider, so the dependent never runs. The
+first state does not propagate either, so an app calls `source.flagPropSocketUpdate("value")` once the
+source has read its datapath. The `srcCallback` argument never runs, because `dependsOn` registers it
+on the source socket and nothing calls that socket's setter. `dstCallback` is accepted and dropped.
+Decide whether the watcher protocol should flag the socket from `updateFromPath`, and fix or remove
+the two callbacks.
+[ ]: documentation/richtext.md and markdown_syntax.md tell a consumer to import
+`path.ux/scripts/widgets/richtext/markdown`. TypeScript resolves that through the `./*` export only with a
+`.ts` suffix, so the instruction fails a typecheck as written. Name the suffix, or add a `./richtext/markdown`
+entry to the exports map.
 [ ]: `migration.mjs plan` prints only how many times each file of an app matches. Print the line numbers and
 the search that matched, so that an app's updater does not have to search again. It also prints "None
 described" under New names when a record describes them.

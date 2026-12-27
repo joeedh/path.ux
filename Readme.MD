@@ -33,10 +33,18 @@ pnpm run build
 node serv.js
 ```
 
+# Running the showcase
+
+The showcase app under `showcase/` has one section for each major feature: the node editor, widget
+dependencies, the asset gallery, rich text, forms, the theme editor, dock panels, xmlpage and JSX pages,
+and a tool log. After `pnpm run build`, serve it with `node serv.js` and open
+<http://localhost:5002/showcase/index.html>. Its plan is
+[documentation/plans/2026-12-27-showcase-app.md](documentation/plans/2026-12-27-showcase-app.md).
+
 # Checks
 
 ```bash
-pnpm run typecheck   # the library, then paint/
+pnpm run typecheck   # the library, paint/, the showcase and the rest
 pnpm run test        # vitest
 pnpm run lint        # eslint + the comment prose linter
 pnpm run format      # prettier

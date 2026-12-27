@@ -269,4 +269,5 @@ class ListBoxChangeEvent extends Event {
 
 See [`tests/ui_listbox.test.ts`](../tests/ui_listbox.test.ts) and
 [`tests/ui_listbox_datalist.test.ts`](../tests/ui_listbox_datalist.test.ts) for
-worked examples. A live data-bound listbox waits for the showcase app in todos.md.
+worked examples. The showcase app's Tool Log section (showcase/sections/toollog/section.ts) is a live
+manual-mode listbox. A `DataList`-backed one has no live demo yet.

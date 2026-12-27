@@ -24,6 +24,7 @@ let onEndPlugin = {
 // stays out of the package, which ships all of dist
 const apps = [
   { name: "paint", entry: "paint/app.ts", out: "app" },
+  { name: "showcase", entry: "showcase/app.ts", out: "app" },
   { name: "paint", entry: "paint/uxmodel/page.ts", out: "uxmodel", outdir: "paint/dist" },
   // the Playwright test host, for opening by hand; its specs bundle it themselves
   { name: "host", entry: "playwright/host/host.ts", out: "host", outdir: "playwright/host/dist" },

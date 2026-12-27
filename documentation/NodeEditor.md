@@ -826,9 +826,17 @@ interface NodeGraphDelegate {
 
 ## Registering it in an app
 
-- The showcase app in todos.md will carry a worked registration. Until it exists, the unit
-  tests named under [API reference](#api-reference) build the editor without an app, and
-  the sketch below shows the pattern.
+- The showcase app carries a worked registration in showcase/sections/nodeeditor/ (node types in
+  nodes.ts, the group store in groups.ts, the editor in section.ts) and showcase/core/doc.ts (the
+  document that owns the graph and the group definitions). The sketch below shows the pattern.
+- Three points the sketch leaves out, all found while writing the showcase:
+  - The subclass needs its own STRUCT (`nstructjs.inherit` from `NodeEditor`, then `register`),
+    its own `areaname`, and a static `defineAPI` that maps `_area_id`, or the data API fails to build.
+  - The library resolves values along links but runs no node, so the app evaluates the graph. The
+    showcase does so in the editor's `update()` whenever `graph.dirtyNodes` is not empty, and again
+    after `resolveGroups()` settles.
+  - The group definitions are a serialized field of the document, so a saved file restores them.
+    The document wires the three store seams again in its `loadSTRUCT`.
 - An app defines its node types (with `FloatSocket`, `Vec3Socket`, `StringSocket` and the
   rest), a store behind the three group seams, and a factory for its starting graph.
 - It subclasses the editor and registers it. The Add dropdown below lists the node types
@@ -1271,5 +1279,6 @@ class TerminalDot<CTX> extends HTMLElement {
   (the last one runs in plain Node, stating the no-DOM contract).
 - [`tests/nodeeditor_view.test.ts`](../tests/nodeeditor_view.test.ts) and
   [`tests/nodeeditor_edit.test.ts`](../tests/nodeeditor_edit.test.ts) for the editor.
-- No live instance ships while the showcase app in todos.md is pending. The `nodeeditor_*`
-  and `graph_*` tests in tests/ cover the editor and the graph.
+- The live instance is the showcase app's Node Editor section (showcase/), driven by
+  playwright/showcase/nodeeditor.spec.ts. The `nodeeditor_*` and `graph_*` tests in tests/ cover
+  the editor and the graph.
