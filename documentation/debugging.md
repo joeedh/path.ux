@@ -681,3 +681,26 @@ Expected ID, not COMMA`.
   With an unexported interface in it, an app that emits declarations for a subclass of its own gets the
   error instead.
 - **How to check.** `pnpm run typecheck` runs its first pass with `--declaration`, which reports both errors.
+
+## A uxmodel spec passes alone and fails under parallel workers
+
+- **Symptom.** `uxmodel_read_unchanged` fails 1 to 3 of 18 tests when run in parallel, and passes serially.
+  A control run with the read removed fails too.
+- **Cause.** The screen runs its own update passes on a timer. A pass pushes every area's context in
+  turn, so `activeArea`, `lastArea` and the wrangler's `stack` move while it runs. A pass that starts between
+  two fingerprints looks like a change.
+- **Fix.** Pause the passes around the comparison with `pausePasses` and `resumePasses`, which finish the
+  pass in progress first.
+- **How to check.** Run the spec with `--repeat-each=3 --workers=12`, and again with the read made a no-op.
+  If the control fails, the spec is racing something other than the code under test.
+
+## `pop_ctx_area called in error` during a slider drag
+
+- **Symptom.** A drag test that asserts no page errors fails about once in 30 runs under load, with
+  `pop_ctx_area called in error`.
+- **Cause.** Each modal handler call restored the wrangler snapshot taken at `pushModal` and left it.
+  A screen pass suspended between its `push` and `pop` then found its stack empty.
+- **Fix.** `pushModal` puts the live wrangler back after each call (`AreaWrangler.replaceWith`). See
+  [the record](migrations/modal-wrangler-restore.md).
+- **How to check.** `tests/modalWrangler.test.ts` makes a push after `pushModal`, sends a modal move and
+  pops.
