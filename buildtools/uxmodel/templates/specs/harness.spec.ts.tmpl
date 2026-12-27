@@ -1,0 +1,83 @@
+import { expect, test } from "@playwright/test";
+
+import {
+  // init:if model
+  againstAuthored,
+  // init:end if
+  checkClaims,
+  checkSnapshots,
+  openReader,
+  readModel,
+  takeSnapshots,
+  // init:if model
+  unbuiltFor,
+  undeclaredFor,
+  // init:end if
+} from "path.ux/uxmodel/harness";
+// init:if model
+import makeModel from "../uxmodel/model.ts";
+// init:end if
+import rules from "../uxmodel/rules.ts";
+import { uxmodelHost } from "path.ux/uxmodel/playwright";
+
+// What a spec says through the harness: open the reader, read the model, hold it to the
+// static rules, then take a snapshot in each state and hold those to the conformance rules
+
+const reader = { url: `${uxmodelHost()}/uxmodel/index.html` };
+
+test("the {{name}} app reads, claims nothing that fails, and conforms in each state", async ({
+  page,
+}) => {
+  await openReader(page, reader);
+  const output = await readModel(page, reader);
+  expect(output.problems).toEqual([]);
+
+  const options = { name: "{{name}}", protocols: [], rules };
+  const claims = checkClaims(output, options);
+  expect(claims.model.problems).toEqual([]);
+  expect(claims.notProved).toEqual([]);
+  // init:begin app
+  // INIT-TODO: assert what your rules found, such as that each rule you list judged something
+  // init:end app
+
+  // reading the model drove the app through its states, so the snapshots start on a fresh page
+  await openReader(page, reader);
+  const taken = await takeSnapshots(page, output);
+  // init:begin app
+  // INIT-TODO: name your states, as page.ts lists them
+  expect(taken.length).toBeGreaterThan(0);
+  // init:end app
+
+  const runs = checkSnapshots(output, taken, options);
+  for (const run of runs) {
+    // a run that judged nothing would pass for the wrong reason
+    expect(run.findings.length).toBeGreaterThan(0);
+    // the app breaks no assumption the model made about its keys, controls, presence or commands
+    const broken = run.findings.filter((f) => f.rule.startsWith("conformance."));
+    expect(broken.map((f) => `${f.rule} ${f.subject}`)).toEqual([]);
+  }
+});
+
+// init:if model
+test("the app shows what the authored model declares, and the model mentions what the app has", async ({
+  page,
+}) => {
+  await openReader(page, reader);
+  const output = await readModel(page, reader);
+  const options = { name: "{{name}}", protocols: [], rules };
+  const authored = makeModel();
+
+  // the app has nothing the model leaves out, and the model has nothing the app lacks
+  expect(undeclaredFor(output, authored, options)).toEqual([]);
+  expect(unbuiltFor(output, authored, options)).toEqual([]);
+
+  // and the app shows each command, control and key the model declares, in each state
+  const against = againstAuthored(output, authored);
+  await openReader(page, reader);
+  const taken = await takeSnapshots(page, against);
+  for (const run of checkSnapshots(against, taken, options)) {
+    const broken = run.findings.filter((f) => f.rule.startsWith("conformance."));
+    expect(broken.map((f) => `${f.rule} ${f.subject} ${f.message}`)).toEqual([]);
+  }
+});
+// init:end if

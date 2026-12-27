@@ -14,7 +14,7 @@ import makeModel from "../uxmodel/model.ts";
 import rules from "../uxmodel/rules.ts";
 import { uxmodelHost } from "path.ux/uxmodel/playwright";
 
-// What a consumer's spec says through the harness: open the reader, read the model, hold it to the
+// What a spec says through the harness: open the reader, read the model, hold it to the
 // static rules, then take a snapshot in each state and hold those to the conformance rules
 
 const reader = { url: `${uxmodelHost()}/uxmodel/index.html` };
@@ -30,6 +30,7 @@ test("the notes app reads, claims nothing that fails, and conforms in each state
   const claims = checkClaims(output, options);
   expect(claims.model.problems).toEqual([]);
   expect(claims.notProved).toEqual([]);
+  // init:begin app
   // the app's own rule is in the set, and it holds
   const own = claims.findings.filter((f) => f.rule === "notes.removals-undoable");
   expect(own.map((f) => `${f.subject} ${f.status}`).sort()).toEqual([
@@ -42,11 +43,14 @@ test("the notes app reads, claims nothing that fails, and conforms in each state
     expect(found.length, id).toBeGreaterThan(0);
     expect(found.filter((f) => f.status === "violated").map((f) => f.subject)).toEqual([]);
   }
+  // init:end app
 
   // reading the model drove the app through its states, so the snapshots start on a fresh page
   await openReader(page, reader);
   const taken = await takeSnapshots(page, output);
+  // init:begin app
   expect(taken.map((t) => t.name)).toEqual(["empty", "with notes"]);
+  // init:end app
 
   const runs = checkSnapshots(output, taken, options);
   for (const run of runs) {

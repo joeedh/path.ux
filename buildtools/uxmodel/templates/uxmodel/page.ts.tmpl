@@ -1,0 +1,30 @@
+// first, so that a recorder would hear each input ahead of every listener path.ux and the app add
+import "path.ux/uxadapter/input_tap";
+import { installReader, readApp, type AdapterContext, type AppStateDef } from "path.ux/uxadapter";
+
+// init:begin app
+import { start } from "../app"; // INIT-TODO: the function that starts your app and returns its state
+import { declarations } from "./declarations";
+// init:end app
+
+// the entry of the page a test loads to read the app's model: the app itself, plus a reader the
+// test calls through the window
+
+const state = start();
+const adapterCtx = state.ctx as unknown as AdapterContext;
+
+// init:begin app
+/** The states the app's controls are read in, in order. Each starts from where the last left it. */
+const states: readonly AppStateDef[] = [
+  // INIT-TODO: add a state for each situation the controls differ in, such as an empty and a full document
+  { name: "start", enter: () => {} },
+];
+// init:end app
+
+// readSnapshot, refusals, readsNow, the recorder and the rest of the generic window API
+installReader({ ctx: adapterCtx });
+
+Object.assign(window, {
+  readAppModel: () => readApp(adapterCtx, { states, declare: declarations }),
+  enterState  : (i: number) => Promise.resolve(states[i].enter(adapterCtx)),
+});

@@ -1,0 +1,36 @@
+import { expect, test } from "@playwright/test";
+
+import { foreignServer, staleBuild } from "path.ux/uxmodel/guard";
+import { runDir } from "path.ux/uxmodel/config";
+import { openReader, readModel } from "path.ux/uxmodel/harness";
+import { uxmodelHost, uxmodelPort } from "path.ux/uxmodel/playwright";
+import config from "../uxmodel.config.ts";
+
+// The first thing to pass: the app builds, its reader page loads, and the model reads with no
+// problems. The runner builds first; by hand, run node build.mjs
+
+const reader = { url: `${uxmodelHost()}/uxmodel/index.html` };
+
+// Playwright runs from the app's root, where the runner starts it
+const guard = () => ({
+  root      : process.cwd(),
+  bundles   : config.build.bundles,
+  sourceDirs: config.build.sourceDirs,
+  skipDirs  : config.build.skipDirs,
+  runDir    : runDir(config),
+  port      : uxmodelPort(),
+});
+
+test.beforeAll(async () => {
+  const problem =
+    staleBuild(guard(), (bundle) => `${bundle} is older than the source; run node build.mjs`) ??
+    (await foreignServer(guard()));
+  if (problem) throw new Error(problem);
+});
+
+test("the {{name}} app's model reads with no problems", async ({ page }) => {
+  await openReader(page, reader);
+  const output = await readModel(page, reader);
+  expect(output.problems).toEqual([]);
+  expect(output.side.issues).toEqual([]);
+});

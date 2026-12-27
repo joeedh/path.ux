@@ -1,0 +1,12 @@
+import { defineUxRules, distinctNames, tooltipNamesHotkey } from "path.ux/uxmodel";
+
+// The app's rules, beyond the house rules every app is held to. A rule carries its reason, so a
+// person who sees it fail knows what it protects. The review rules come from path.ux/uxmodel
+
+export default defineUxRules({
+  rules: (_model, { text }) => [
+    // INIT-TODO: add removalsUndoable([...your commands that take the user's work away]) and your own rules
+    distinctNames(text),
+    tooltipNamesHotkey(text),
+  ],
+});

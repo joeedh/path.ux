@@ -1,0 +1,23 @@
+import { libraryAvailability, libraryFinishesLater, type Declarations } from "path.ux/uxadapter";
+
+// init:begin app
+// INIT-TODO: import the tables your tools declare when they may run
+// init:end app
+
+// what the adapter cannot read from the app, written by hand. The library's tools, and undo and
+// redo, come from path.ux/uxadapter
+
+// init:begin app
+/** The kinds of thing the app holds in lists, which the adapter cannot tell from a path. */
+const kinds: Declarations["kinds"] = []; // INIT-TODO: { name, lists: [paths], struct } for each
+
+/** When each of the app's own commands may run and what it changes. */
+const availability: NonNullable<Declarations["availability"]> = {}; // INIT-TODO: by "tool.path()"
+// init:end app
+
+/** Everything the app's model needs written by hand. */
+export const declarations: Declarations = {
+  kinds,
+  availability : { ...libraryAvailability, ...availability },
+  finishesLater: libraryFinishesLater,
+};

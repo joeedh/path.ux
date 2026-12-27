@@ -16,8 +16,8 @@ Each stage is checked off here when it is done.
 - [x] 3. Switch paint to them (done 2026-12-27; the trace rule run waits for stage 10)
 - [x] 4. Use them in the fixture (done 2026-12-27)
 - [x] 5. Rule docs (done 2026-12-27)
-- [ ] 6. `init` command
-- [ ] 7. Templates and the drift test
+- [x] 6. `init` command (done 2026-12-27)
+- [x] 7. Templates and the drift test (done 2026-12-27)
 - [ ] 8. Prove it in a scratch folder
 - [ ] 9. `init` docs
 - [ ] 10. Gate, `todos.md` and close
@@ -116,14 +116,14 @@ Final after stage 1. The first pass, from reading the check functions:
   - `specs/smoke.spec.ts`, `specs/harness.spec.ts` and `playwright.config.ts`
 - **Skeletons:** `page.ts` and `declarations.ts` import the app's own entry, tool paths and kinds, so each is written with the generic `installReader` and `readApp` wiring real and the app's parts (`states`, `kinds`, the entry import) left as marked regions.
 - **Never overwrites.** A file that exists is left alone and listed as skipped, and the command exits 0 when the rest was written. There is no `--force`.
-- **Marker:** an app-specific line is marked `INIT-TODO`. The skeleton makes the reader's `states` entry throw a message naming the file and the line, so the harness reports it and the page still loads. A test checks that no template contains `CLAUDENOTE`.
+- **Marker:** an app-specific line is marked `INIT-TODO`. No explicit throw was needed: the page's import of the app's start function does not resolve until the app has one, so the build fails and names it. A test checks that no template contains `CLAUDENOTE`.
 - **Prints what to do next:** the lines to fill in, and the command to run.
 
 ### Decisions
 
-- **Templates:** files named `*.tmpl` under `buildtools/uxmodel/templates/`, with `{{name}}` placeholders, so the typechecker and prettier skip them.
+- **Templates:** files named `*.tmpl` under `buildtools/uxmodel/templates/`, with `{{name}}` and `{{pathux}}` placeholders, and `init:if model` lines for the parts only a model needs, so the typechecker and prettier skip them.
 - **Kept in step with the fixture:** each template is filled with the fixture's values and compared with the fixture's real file. Both sides are masked between `// init:begin app` and `// init:end app` lines first, which the fixture's files carry around the app's own parts. The test is in `tests/buildtools/uxmodel/`.
-- **Typechecks:** a second test fills the templates with sample values and runs `tsgo --noEmit` over the output, so a template that is not erasable syntax or does not typecheck is caught.
+- **Typechecks:** a second test fills the templates and runs `tsgo --noEmit` over the output, with and without `--model`. The tsconfig template cannot set `erasableSyntaxOnly`, because path.ux's own sources use enums, so that is not tested.
 - **No `bin` entry and no npm package.** Unchanged from the consumer plan.
 
 ### Stages

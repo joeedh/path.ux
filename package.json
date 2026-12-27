@@ -28,6 +28,7 @@
     "watch": "node buildtools/esbuild.mjs --watch",
     "typecheck": "npx tsgo --noEmit --declaration && npx tsgo --noEmit -p paint/tsconfig.json && npx tsgo --noEmit -p buildtools/uxmodel/tsconfig.json && npx tsgo --noEmit -p uxconsumer/tsconfig.json",
     "uxmodel": "node buildtools/uxmodel/main.ts",
+    "uxmodel:init": "node buildtools/uxmodel/main.ts init",
     "uxmodel:fixture": "node buildtools/uxmodel/main.ts --config uxconsumer/uxmodel.config.ts",
     "emitTypes": "npx tsgo --project tsconfigDecl.json",
     "buildPackage": "bash buildtools/build_package_new.sh",

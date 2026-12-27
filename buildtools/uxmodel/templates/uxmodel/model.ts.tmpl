@@ -1,0 +1,42 @@
+import { bool, Model, state } from "path.ux/uxmodel";
+
+// The app's UX, written before the app and kept as its design. The static check (--only model)
+// proves what it can from this alone. The harness spec holds the app to it: what the model
+// declares, the app must show, and what the app has, the model must mention
+
+/** The state the model can see, each term built once and shared. */
+const T = {
+  ready: state("doc.ready", bool),
+};
+
+export function makeModel(): Model {
+  const model = new Model();
+  for (const term of Object.values(T)) {
+    model.addTerm(term);
+  }
+  // INIT-TODO: replace this example with your commands, controls, keys and routes; see
+  // documentation/uxmodel/language.md in path.ux
+  model.addCommand({
+    id      : "doc.example()",
+    name    : "Example",
+    opaque  : false,
+    reads   : [],
+    writes  : [T.ready],
+    undoable: true,
+  });
+  model.addNode({
+    scope  : "menu.File",
+    key    : "cmd:doc.example()",
+    roles  : ["menu-row"],
+    command: "doc.example()",
+  });
+  model.addRoute({
+    command: "doc.example()",
+    via    : "menu",
+    scope  : "menu.File",
+    node   : "menu.File/cmd:doc.example()",
+  });
+  return model;
+}
+
+export default makeModel;
