@@ -13,14 +13,14 @@ Each stage is checked off here when it is done.
 
 - [x] 1. Classify the rules (done 2026-12-27)
 - [x] 2. Add the library rules (done 2026-12-27)
-- [x] 3. Switch paint to them (done 2026-12-27; the trace rule run waits for stage 10)
+- [x] 3. Switch paint to them (done 2026-12-27; the trace rule run passed in stage 10)
 - [x] 4. Use them in the fixture (done 2026-12-27)
 - [x] 5. Rule docs (done 2026-12-27)
 - [x] 6. `init` command (done 2026-12-27)
 - [x] 7. Templates and the drift test (done 2026-12-27)
 - [x] 8. Prove it in a scratch folder (done 2026-12-27)
 - [x] 9. `init` docs (done 2026-12-27)
-- [x] 10. Gate, `todos.md` and close (done 2026-12-27; the `--traces` rule run is still to do)
+- [x] 10. Gate, `todos.md` and close (done 2026-12-27; `pnpm run uxmodel --traces --serial` passed in 24 m 48 s, with 551 of 551 record tests and the trace rule run's 3 of 3)
 
 ## Pressure test
 
@@ -153,6 +153,10 @@ Not tried: another platform, a layout where the checkout is not at a fixed folde
     - Tick `todos.md` for anything this plan finishes.
     - Tick the stage boxes in Status.
     - Commits are terse bullets with the attribution lines. Every commit passes typecheck, test and lint, so stage 2 lands before stage 3.
+
+### The `--traces` run
+
+Two runs and an attempt at a third were killed by the memory reaper at the default worker count, which is half the logical cores. The fourth ran with `UXMODEL_WORKERS=4 VITEST_MAX_WORKERS=4` and a 10 GB pagefile, and passed. `UXMODEL_WORKERS` is read by `playwright.config.ts` and caps Playwright's workers; vitest's own `VITEST_MAX_WORKERS` caps its pool.
 
 ## Risks
 
