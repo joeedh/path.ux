@@ -74,8 +74,14 @@ is on its repo's local `master`.
     registers that data with `api.registerUndoStorage`. The `litemesh` addon replaces its log with an
     empty one.
   - Test: `tests/integration/mesh_log_reset.test.ts`.
-- [ ] **W12. Four native engine tests fail in `sculptcore`.** They are `test_live_stroke`, `test_bsmooth`,
-      `test_automask_gpu` and `test_spatial_boundary_normals`. They fail the same way without the W10 fix.
+- [x] **W12. Four native engine tests failed in `sculptcore`.** Fixed. The faults were in the tests.
+  - The tests need the WGSL kernels, which a default build does not have. They now skip their GPU parts in
+    such a build. CI does not build these tests.
+  - `test_live_stroke` no longer reached the crash it guards against, and it returned success when a check
+    failed. Both are fixed.
+  - The CPU and GPU comparison in `test_bsmooth` moved no vertices, so it could not fail. It now does move
+    them, and the two match.
+  - All 209 engine tests pass, both in a default build and in one with the GPU kernels.
 - [x] **W13. Some tools do not free their mesh log step when the undo memory limit drops them.**
   - `ReorderLocalityOp` had no `onUndoDestroy`. It now frees its step.
   - `ToolMacro` in path.ux did not pass `onUndoDestroy` on to its members, so the steps of an extrude
