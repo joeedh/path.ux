@@ -93,10 +93,15 @@ is on its repo's local `master`.
   - A GPU stroke that was still finishing when a file was opened wrote to a mesh that was freed, which
     crashed the native build. Freeing the mesh or the mesh log now cancels the stroke.
   - Tests: `tests/integration/file_new.test.ts` and `tests/integration/gpu_stroke_open_file.test.ts`.
-- [ ] **W16. A tool can run on a mesh while a GPU stroke on it is still finishing.** Found by reading the
-      code and not reproduced.
-  - Undo and redo of the stroke wait for it, but other tools do not.
-  - A tool that rebuilds the spatial tree, such as Subdivide, frees nodes that the stroke still uses.
+- [x] **W16. A tool could run on a mesh while a GPU stroke on it was still finishing.**
+  - Subdivide or a second stroke, run right after a stroke, lost the first stroke and its undo step. The
+    native build crashed.
+  - The stroke now holds the tool stack until it has finished, so later tools, undo and redo wait.
+  - A press during that wait keeps its pointer events, so a quick drag still makes its stroke.
+  - Test: `tests/integration/gpu_stroke_then_tool.test.ts`.
+- [ ] **W17. A quick orbit, pan or zoom right after a GPU stroke may stay active after the release.** Found
+      by reading the code and not reproduced. If the pointer lifts before the tool stack is free, the
+      view tool never hears the release.
 
 ## path.ux
 
