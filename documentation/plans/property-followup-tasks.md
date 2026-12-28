@@ -137,12 +137,11 @@ is on its repo's local `master`.
       suite was still running could miss the 120 s launch limit.
   - The app tests now start after the tests of the other packages (`turbo.json`). A full run without the
     cache passes. It takes about 15 minutes, up from 13 and a half.
-- [ ] **W21. `pnpm test` in the app can report an old pass.** Turbo keeps the result of a test run and repeats
-      it while the package's files are the same.
-  - The app's source is not part of that check, for the unit tests or for the app tests. After a change under
-    `scripts/`, both keep their old cache key. The app tests also use `build/`, which is not checked either.
-  - Until this is fixed, `pnpm test --force` always runs the tests.
-  - Likely fix: turn the cache off for both packages in `turbo.json`.
+- [x] **W21. `pnpm test` in the app could report an old pass.** Turbo keeps the result of a test run and repeats
+      it while the package's files are the same. The app's source is outside the two test packages, so a change
+      to it did not run their tests again.
+  - The cache is off for the unit tests and the app tests (`turbo.json`), so they run every time. The other
+    packages still use it.
 
 ## path.ux
 
