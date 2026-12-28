@@ -208,6 +208,6 @@ is on its repo's local `master`.
 
 ## `visualnovel`
 
-- [ ] **V1. Git still lists four worktrees whose folders are gone**: `visualnovel-deleting-things`,
-      `visualnovel-gemini-cache`, `visualnovel-git-editor` and `visualnovel-multiple-windows`.
-      `git worktree prune` clears the records and keeps the branches.
+- [x] **V1. Git still listed four worktrees whose folders were gone**: `visualnovel-deleting-things`,
+      `visualnovel-gemini-cache`, `visualnovel-git-editor` and `visualnovel-multiple-windows`. Fixed.
+      `git worktree prune` cleared the records. The branches are still there.
