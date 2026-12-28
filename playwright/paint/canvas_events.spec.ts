@@ -44,7 +44,7 @@ function countKeyupWatchers() {
 function run(page: Page, path: string) {
   return page.evaluate((path) => {
     const C = (window as unknown as ViewWindow).C;
-    return C.api.execTool(C, path);
+    return C.api.execTool(C, path).then(() => undefined);
   }, path);
 }
 

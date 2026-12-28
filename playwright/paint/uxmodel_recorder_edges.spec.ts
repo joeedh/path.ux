@@ -265,9 +265,10 @@ test("a tool a test's code runs at once after a key is the code's, not the key's
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press("F7");
     await page.evaluate(() => {
-      type Api = { execTool(ctx: unknown, path: string): unknown };
+      type Api = { execTool(ctx: unknown, path: string): Promise<unknown> };
       const C = (window as unknown as { C: { api: Api } }).C;
-      return C.api.execTool(C, "layer.add(type='RASTER')");
+      // the op holds its undo data, which Playwright would copy out of the page
+      return C.api.execTool(C, "layer.add(type='RASTER')").then(() => undefined);
     });
   }
   await screenPasses(page);

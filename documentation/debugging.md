@@ -760,3 +760,22 @@ Expected ID, not COMMA`.
 - **Cause.** The image did not load. The browser then lays out the `alt` text, and its width was measured.
 - **Fix.** Use an image the test supplies, such as a data URI. The test host does this with `resolveSrc`.
 - **How to check.** `img.naturalWidth` is 0 for an image that did not load.
+
+## A command acts on the wrong editor, or on a closed one, when the app is busy
+
+- **Symptom.** `Area.getActiveArea(cls)` returns an editor that was closed. It happens in some runs only, and
+  more often on a slow machine.
+- **Cause.** The screen's update pass pauses after 20 ms. It used to pause with its area still pushed on
+  `contextWrangler.stack`, and a `completeUpdate()` during the pause ended the pass before it popped the area.
+- **Fix.** The pass pops its areas before it pauses and pushes them again when it goes on. It also pops them
+  when it ends early or a widget throws.
+- **How to check.** Between events, `contextWrangler.stack` is empty. `tests/updatePassContext.test.ts` pauses a
+  pass inside an area by making that area's `update()` take 25 ms.
+
+## A browser test gets slower with each tool it runs
+
+- **Symptom.** A test that runs a tool with `page.evaluate` in a loop times out when other tests run beside it.
+- **Cause.** The callback returned what `execTool` resolves to, which is the tool op. Playwright copies the
+  returned value out of the page, with all of the op's undo data.
+- **Fix.** End the callback with `.then(() => undefined)`.
+- **How to check.** Log the time of each `page.evaluate`. It grows with the document.

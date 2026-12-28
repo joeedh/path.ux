@@ -125,10 +125,15 @@ is on its repo's local `master`.
   - The image resize test in `playwright/richtext/markdown.spec.ts` used `myicon2.png`, a file that was never
     in the repo, so it measured the alt text. The test page now supplies a 16 px icon.
   - Checked in Chromium only. Playwright's Firefox is not installed on this machine.
-- [ ] **P2. Two paint browser tests fail.** `playwright/paint/canvas_in_use.spec.ts:62`, which
-      `todos.md` lists as flaky, and `playwright/paint/uxmodel_recorder_edges.spec.ts:259`.
-- [ ] **P3. `pnpm run uxmodel --traces` has 2 failures in 551 tests.** The logs do not name them. Find
-      out first whether they are the two tests of P2.
+- [x] **P2. Two paint browser tests failed in some runs.** Fixed. They had separate causes.
+  - `playwright/paint/canvas_in_use.spec.ts:62` found a fault in the library. An area stayed active for good
+    if the screen's update pass had paused in it and a complete update followed, as it does when an area is
+    closed. See `documentation/migrations/paused-pass-context.md`.
+  - `playwright/paint/uxmodel_recorder_edges.spec.ts:259` timed out on a busy machine, because the test
+    copied each tool's undo data out of the page.
+  - With both fixes, each test passed 12 of 12 runs with 8 workers. Before, they failed 1 and 2 of 6.
+- [x] **P3. `pnpm run uxmodel --traces` had 2 failures in 551 tests.** All 551 pass with the fixes for P2. The
+      old logs did not name the failures, so it is likely but not certain that they were the tests of P2.
 - [ ] **P4. Some unit tests reach their 5 s limit in a full run.**
   - Seen most often: `tests/paint/raw_listeners.test.ts` and `tests/readOnlyWidgets.test.ts`.
   - Seen sometimes: `tests/nodeeditor_edit.test.ts`, `tests/nodeeditor_lazy.test.ts`, and the stress
