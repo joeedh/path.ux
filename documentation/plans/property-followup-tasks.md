@@ -148,10 +148,15 @@ is on its repo's local `master`.
       to it did not run their tests again.
   - The cache is off for the unit tests and the app tests (`turbo.json`), so they run every time. The other
     packages still use it.
-- [ ] **W22. A click in a LeafMesh selects only what is within 1 pixel of it.** Found by reading the code.
-  - Click select passed 1 to `findNearest` as its last argument, which is a radius in pixels with a default
-    of 25. Hover does the same. The 1 was probably meant as a number of results.
-  - W19 kept the radius of click select as it was, in `CLICK_RADIUS` in `select_ops.ts`.
+- [x] **W22. A click in a LeafMesh selected only what was within 1 pixel of it.** Fixed.
+  - Click select and hover passed 1 to `findNearest` as its last argument, which is a radius in pixels. Both
+    use the default of 25 now.
+  - Test: `tests/integration/gesture_replay.test.ts`.
+- [ ] **W23. A click on a LeafMesh face or edge must be near its middle.** Found by reading the code.
+  - The distance to a face is measured to the mean of its vertices, and the distance to an edge to its
+    midpoint. A click anywhere else on a large face or a long edge selects nothing, and clears the selection.
+  - Picking does not test what is hidden, so a vertex on the far side of the mesh can win if it is nearer to
+    the pointer.
 
 ## path.ux
 
