@@ -195,8 +195,28 @@ describe("inline content", () => {
         },
       ],
     };
-    expect(markdownText(doc)).toBe("**abc*def****ghi*\n");
+    expect(markdownText(doc)).toBe("**ab&#x63;_&#x64;ef_**_ghi_\n");
     expect(parse(markdownText(doc)).blocks[0].marks).toEqual(doc.blocks[0].marks);
+  });
+
+  test("bold and italic that overlap across words keep their marks", () => {
+    const doc: MdDoc = {
+      blocks: [
+        {
+          kind : "paragraph",
+          id   : "a",
+          text : "one two three",
+          marks: [
+            { name: "bold", from: 0, to: 7 },
+            { name: "italic", from: 4, to: 13 },
+          ],
+          atoms: [],
+        },
+      ],
+    };
+    const [block] = parse(markdownText(doc)).blocks;
+    expect(block.text).toBe("one two three");
+    expect(block.marks).toEqual(doc.blocks[0].marks);
   });
 
   test("a hard break is a marked newline and a soft one a bare newline", () => {

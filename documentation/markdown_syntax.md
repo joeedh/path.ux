@@ -113,9 +113,11 @@ backslash form in a source the editor will save.
 
 ## Emphasis
 
-Asterisks and underscores both read as emphasis and both come back as asterisks. Three
-asterisks are bold and italic together. GFM strikethrough is two tildes. Markdown has no
-underline, so `<u>` is read as the `underline` mark and written back as `<u>`.
+Asterisks and underscores both read as emphasis, and both come back as asterisks where the
+markers of bold and italic do not touch. Where they touch, one of the two comes back with
+underscores, so text that is both bold and italic is written `**_both_**`. GFM strikethrough
+is two tildes. Markdown has no underline, so `<u>` is read as the `underline` mark and written
+back as `<u>`.
 
 ```markdown
 *italic*, _italic_, **bold**, __bold__, ***both***, ~~struck~~ and <u>underlined</u>.
@@ -124,7 +126,7 @@ underline, so `<u>` is read as the `underline` mark and written back as `<u>`.
 <!-- expect: kinds=paragraph; marks=bold,italic,strikethrough,underline; out=next -->
 
 ```markdown
-*italic*, *italic*, **bold**, **bold**, ***both***, ~~struck~~ and <u>underlined</u>.
+*italic*, *italic*, **bold**, **bold**, **_both_**, ~~struck~~ and <u>underlined</u>.
 ```
 
 <!-- expect: kinds=paragraph; marks=bold,italic,strikethrough,underline; out=same -->

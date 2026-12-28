@@ -143,11 +143,14 @@ is on its repo's local `master`.
   - Seen most often: `tests/paint/raw_listeners.test.ts` and `tests/readOnlyWidgets.test.ts`.
   - Seen sometimes: `tests/nodeeditor_edit.test.ts`, `tests/nodeeditor_lazy.test.ts`, and the stress
     and crash tests under `tests/uxmodel/`.
-- [ ] **P5. Two samples of `tests/richtext/markdownSyntax.test.ts` fail inside `webgl-app-framework`.**
-  - That app installs `mdast-util-to-markdown` 2.1.3, which writes text that is both bold and italic as
-    `**_both_**`. path.ux's own lockfile has 2.1.2, which writes `***both***`.
-  - An app that installs path.ux today gets 2.1.3 too, because path.ux accepts `^2.1.2`. Update path.ux,
-    the samples and `documentation/markdown_syntax.md` together.
+- [x] **P5. Two samples of `tests/richtext/markdownSyntax.test.ts` failed inside `webgl-app-framework`.**
+      Fixed by moving path.ux to `mdast-util-to-markdown` 2.2.6 and updating the samples and the guide. The
+      record is `documentation/migrations/markdown-bold-italic.md`.
+  - The old version lost or changed marks in 402 of 6,000 random paragraphs with bold and italic text. The
+    new one kept them all.
+  - The app gets the fix when it next updates path.ux and installs.
+  - That app installs 2.1.3, which writes text that is both bold and italic as `**_both_**`. path.ux had
+    2.1.2, which writes `***both***`.
 - [x] **P6. A Constant curve had no valid value at 1.** Fixed, in `path-controller`.
   - `SplineTemplates.CONSTANT` has two points at x = 1, and `BSplineCurve.evaluate` divided by the
     distance between them. Any curve of two points at one x had the same fault.

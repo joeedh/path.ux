@@ -265,9 +265,10 @@ export function markdownTree(doc: MdDoc): Root {
 }
 
 /**
- * Serializes `doc` to markdown. The forms are fixed: `-` bullets, `*` emphasis and strong,
- * fenced code, `---` rules, ATX headings; a wikilink, an underline and a sized image are
- * inline HTML, and a block the model marks as HTML is one HTML block.
+ * Serializes `doc` to markdown. The forms are fixed: `-` bullets, `*` emphasis and strong
+ * (`_` for one of the two where their markers touch), fenced code, `---` rules, ATX headings;
+ * a wikilink, an underline and a sized image are inline HTML, and a block the model marks as
+ * HTML is one HTML block.
  */
 export function markdownText(doc: MdDoc): string {
   const retained = doc.blocks.find((b) => b.retainedSource)?.retainedSource;
