@@ -36,7 +36,7 @@ is on its repo's local `master`.
       Removing the stand-in is not enough, because an open placeholder needs its struct for a save.
 - [x] **W5. Redo in the Edit menu runs undo.** Fixed. `scripts/editors/menu/MainMenu.js` called
       `toolstack.undo()` for both items.
-- [ ] **W6. The generated data path catalogue is out of date.** Run `pnpm gen:paths`. It lacks the
+- [x] **W6. The generated data path catalogue was out of date.** Fixed with `pnpm gen:paths`. It lacked the
       `image.load` paths and the `width` of `leafmesh.bevel_verts`, `litemesh.bevel_verts` and
       `litemesh.inset_region`.
 - [x] **W7. The sharp brush doubled its displacement on every dab.** Fixed, in `sculptcore`. The test
@@ -50,14 +50,17 @@ is on its repo's local `master`.
   - The prose check has 84 findings.
   - `lint:eslint` cannot start, because `tsx` is not a dependency.
   - ESLint, run directly, reports 6 errors.
-- [ ] **W9. Smaller known faults.**
-  - The typecheck has 3 BigInt errors (TS2737) in the `wasiLoader.ts` of `sculptcore`.
-  - `@litestl/tests` fails because the generated `test_binding_system.path.txt` is missing.
-  - The loop cut preview ignores the object's matrix.
-  - The circle and path selection tools do not save what the pointer did, so redo of a loaded one selects
-    nothing.
-  - A stroke that runs again uses the current setting for backface culling, when its brush shares that
-    setting with the toolmode.
+- [x] **W9. Smaller known faults.** Fixed.
+  - The typecheck had 3 BigInt errors (TS2737) in the `wasiLoader.ts` of `sculptcore`.
+  - `@litestl/tests` failed because the generated `test_binding_system.path.txt` was missing. The file is
+    there now, and the tests pass.
+  - The loop cut preview ignored the object's position, rotation and scale.
+  - The circle and path selection tools did not save what the pointer did, so redo of a loaded one selected
+    nothing. The circle selection of a LeafMesh had the same fault. These tools now keep it in their inputs.
+  - A stroke that ran again used the current setting for backface culling, when its brush shares that
+    setting with the toolmode. The stroke now keeps the setting in its own copy of the brush.
+  - A tool loaded from a file that was saved before the tool gained an input now gets that input's default.
+  - Test: `tests/integration/gesture_replay.test.ts`.
 - [x] **W10. Mesh tools crash after another mesh was edited.** Fixed, in `sculptcore`.
   - `litemesh.subdivide` threw `memory access out of bounds` when mesh tools had run in the project that was
     open before. It also happened inside one project, for example after adding a second cube. Both
@@ -115,6 +118,21 @@ is on its repo's local `master`.
   - The app's tool stack now keeps the pointer's events from the press on, and replays them when the drag
     starts. Strokes use the same code.
   - Test: `tests/integration/gpu_stroke_then_tool.test.ts`.
+- [ ] **W18. Backface culling and the view-normal mask do nothing in strokes that run on the CPU.** This is
+      a fault in `sculptcore`, and it affects the wasm and the native build.
+  - A draw stroke gives the same mesh with either setting on or off, even with an angle limit of 10°.
+  - Likely cause: the mask reads the vertex normals through `ctx.m`, and `CommandExecutor::execProgram` never
+    sets it. All CPU strokes in the app go through that function. The code has been this way since
+    `3335387d` (26 July 2026).
+  - `test_automask_view_normal` passes because it takes the path for a single brush, which does set `ctx.m`.
+  - A fix changes how strokes behave by default, because new brushes have the view-normal mask on.
+- [ ] **W19. Other tools that do not redo well after their project is opened again.** Found by reading the
+      code.
+  - Marking seams and sharp edges interactively keeps the marked path outside the tool's inputs, so redo
+    marks nothing.
+  - Box select and click select save screen coordinates, so redo depends on the current view and selection
+    mode.
+  - The lines that the seam tool draws over a marked path ignore the object's position, rotation and scale.
 
 ## path.ux
 
