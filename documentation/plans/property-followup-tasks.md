@@ -99,9 +99,11 @@ is on its repo's local `master`.
   - The stroke now holds the tool stack until it has finished, so later tools, undo and redo wait.
   - A press during that wait keeps its pointer events, so a quick drag still makes its stroke.
   - Test: `tests/integration/gpu_stroke_then_tool.test.ts`.
-- [ ] **W17. A quick orbit, pan or zoom right after a GPU stroke may stay active after the release.** Found
-      by reading the code and not reproduced. If the pointer lifts before the tool stack is free, the
-      view tool never hears the release.
+- [x] **W17. A quick orbit, pan or zoom right after a GPU stroke stayed active after the release.**
+  - The pointer lifted before the tool stack was free, so the view tool never heard the release.
+  - The app's tool stack now keeps the pointer's events from the press on, and replays them when the drag
+    starts. Strokes use the same code.
+  - Test: `tests/integration/gpu_stroke_then_tool.test.ts`.
 
 ## path.ux
 
