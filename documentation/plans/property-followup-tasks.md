@@ -39,8 +39,13 @@ is on its repo's local `master`.
 - [ ] **W6. The generated data path catalogue is out of date.** Run `pnpm gen:paths`. It lacks the
       `image.load` paths and the `width` of `leafmesh.bevel_verts`, `litemesh.bevel_verts` and
       `litemesh.inset_region`.
-- [ ] **W7. The test "draw-sharp displacement stays bounded" fails** in `sculptcore_brushes`, on the wasm
-      and the native backend. It receives 2.67.
+- [x] **W7. The sharp brush doubled its displacement on every dab.** Fixed, in `sculptcore`. The test
+      "draw-sharp displacement stays bounded" failed because of it.
+  - It happened in strokes that run on the CPU with accumulate off, which is the default for this brush.
+    Eight dabs in one place pushed the surface 64 times as far as the draw brush does.
+  - The brush moves each vertex twice per dab. The second move added the whole stroke so far again.
+  - The test also had a limit from before the brush pushed outward. It now allows half a radius per dab.
+  - Tests: `sculptcore/tests/test_brush_nonaccum.cc` and `tests/integration/sculptcore_brushes.test.ts`.
 - [ ] **W8. `pnpm lint` does not pass.**
   - The prose check has 84 findings.
   - `lint:eslint` cannot start, because `tsx` is not a dependency.
@@ -123,6 +128,9 @@ is on its repo's local `master`.
     `**_both_**`. path.ux's own lockfile has 2.1.2, which writes `***both***`.
   - An app that installs path.ux today gets 2.1.3 too, because path.ux accepts `^2.1.2`. Update path.ux,
     the samples and `documentation/markdown_syntax.md` together.
+- [ ] **P6. The Constant falloff curve has no valid value at 1.** `SplineTemplates.CONSTANT` returns 1 below
+      that and no number at exactly 1, which is the centre of a brush. Seen while sampling the brush curves
+      for W7. Not checked in a stroke; it may put invalid positions in the mesh.
 
 ## `visualnovel`
 
