@@ -46,23 +46,6 @@ test("update walk with dontSetLastRef still moves lasts to the last instance vis
   expect(read()).toBe("B");
 });
 
-test("a time-sliced update that yields inside an area leaves that area on the stack", () => {
-  contextWrangler.reset();
-  const A = makeInstance("A");
-  const B = makeInstance("B");
-
-  B.push();
-  B.pop();
-  expect(read()).toBe("B");
-
-  // update_intern pushes A and yields after 20 ms before reaching AREA_CTX_POP
-  A.push(true);
-
-  // an unwrapped listener (raw HTMLElement, rAF, timer, watcher flush) now reads A,
-  // whatever instance the user last touched
-  expect(read()).toBe("A");
-});
-
 test("an async gap lets a hover over the other copy change the answer", async () => {
   contextWrangler.reset();
   const A = makeInstance("A");

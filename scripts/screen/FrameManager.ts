@@ -74,6 +74,8 @@ export function registerToolStackGetter(func: () => ToolStack) {
 
 class UpdateStack extends Array<UIBase | HTMLElement | undefined> {
   cur = 0;
+  /** Counts the passes begun; a paused pass ends once another has begun and taken the stack. */
+  pass = 0;
 }
 const update_stack = new UpdateStack();
 update_stack.cur = 0;
@@ -1305,6 +1307,7 @@ export class Screen<
 
     return (function* () {
       const stack = update_stack;
+      const pass = ++stack.pass;
       stack.cur = 0;
 
       function push(n: any) {
@@ -1325,7 +1328,7 @@ export class Screen<
       const AREA_CTX_POP = Symbol("pop2");
 
       const scopestack = [];
-      const areastack = [];
+      const areastack: Area[] = [];
 
       let t = util.time_ms();
       push(this2);
@@ -1334,75 +1337,97 @@ export class Screen<
         push(p);
       }
 
-      while (stack.cur > 0) {
-        const n = pop()!;
+      try {
+        while (stack.cur > 0) {
+          const n = pop()!;
 
-        if (n === undefined) {
-          //console.log("eek!", stack.length);
-          continue;
-        } else if (n === SCOPE_POP) {
-          scopestack.pop();
-          continue;
-        } else if (n === AREA_CTX_POP) {
-          //console.log("POP", areastack[areastack.length-1].constructor.name);
+          if (n === undefined) {
+            //console.log("eek!", stack.length);
+            continue;
+          } else if (n === SCOPE_POP) {
+            scopestack.pop();
+            continue;
+          } else if (n === AREA_CTX_POP) {
+            //console.log("POP", areastack[areastack.length-1].constructor.name);
+            areastack.pop()!.pop_ctx_active(true);
+            continue;
+          }
+
+          if (n instanceof Area) {
+            //console.log("PUSH", n.constructor.name);
+            areastack.push(n);
+            n.push_ctx_active(true);
+            push(AREA_CTX_POP);
+          }
+
+          if (!n.hidden && n !== this2 && n instanceof UIBase) {
+            if (!n._ctx) {
+              n._ctx = ctx;
+            }
+
+            if (n._screenStyleUpdateHash !== cssTextHash) {
+              n._screenStyleTag.textContent = cssText;
+              n._screenStyleUpdateHash = cssTextHash;
+            }
+
+            if (scopestack.length > 0 && scopestack[scopestack.length - 1]) {
+              n.parentWidget = scopestack[scopestack.length - 1];
+
+              //if (n.parentWidget && n._useDataPathUndo === undefined && n.parentWidget._useDataPathUndo !== undefined) {
+              //  n._useDataPathUndo = n.parentWidget._useDataPathUndo;
+              //}
+            }
+
+            n.update();
+            if (stack.pass !== pass) {
+              // the update started a complete pass, which has reached every widget
+              return;
+            }
+          }
+
+          if (util.time_ms() - t > 20) {
+            // what runs during the pause must not find this pass's areas active
+            const paused = areastack.splice(0);
+            for (let i = paused.length - 1; i >= 0; i--) {
+              paused[i].pop_ctx_active(true);
+            }
+            yield;
+            if (stack.pass !== pass) {
+              return;
+            }
+            for (const area of paused) {
+              areastack.push(area);
+              area.push_ctx_active(true);
+            }
+            t = util.time_ms();
+          }
+
+          for (const n2 of n.childNodes) {
+            if (!(n2 instanceof UIBase) || !(n2.packflag & PackFlags.NO_UPDATE)) {
+              push(n2);
+            }
+          }
+
+          if (n.shadow === undefined) {
+            continue;
+          }
+
+          for (const n2 of n.shadow.childNodes) {
+            if (!(n2 instanceof UIBase) || !(n2.packflag & PackFlags.NO_UPDATE)) {
+              push(n2);
+            }
+          }
+
+          if (n instanceof UIBase) {
+            if (!(n.packflag & PackFlags.NO_UPDATE)) {
+              scopestack.push(n);
+              push(SCOPE_POP);
+            }
+          }
+        }
+      } finally {
+        while (areastack.length > 0) {
           areastack.pop()!.pop_ctx_active(true);
-          continue;
-        }
-
-        if (n instanceof Area) {
-          //console.log("PUSH", n.constructor.name);
-          areastack.push(n);
-          n.push_ctx_active(true);
-          push(AREA_CTX_POP);
-        }
-
-        if (!n.hidden && n !== this2 && n instanceof UIBase) {
-          if (!n._ctx) {
-            n._ctx = ctx;
-          }
-
-          if (n._screenStyleUpdateHash !== cssTextHash) {
-            n._screenStyleTag.textContent = cssText;
-            n._screenStyleUpdateHash = cssTextHash;
-          }
-
-          if (scopestack.length > 0 && scopestack[scopestack.length - 1]) {
-            n.parentWidget = scopestack[scopestack.length - 1];
-
-            //if (n.parentWidget && n._useDataPathUndo === undefined && n.parentWidget._useDataPathUndo !== undefined) {
-            //  n._useDataPathUndo = n.parentWidget._useDataPathUndo;
-            //}
-          }
-
-          n.update();
-        }
-
-        if (util.time_ms() - t > 20) {
-          yield;
-          t = util.time_ms();
-        }
-
-        for (const n2 of n.childNodes) {
-          if (!(n2 instanceof UIBase) || !(n2.packflag & PackFlags.NO_UPDATE)) {
-            push(n2);
-          }
-        }
-
-        if (n.shadow === undefined) {
-          continue;
-        }
-
-        for (const n2 of n.shadow.childNodes) {
-          if (!(n2 instanceof UIBase) || !(n2.packflag & PackFlags.NO_UPDATE)) {
-            push(n2);
-          }
-        }
-
-        if (n instanceof UIBase) {
-          if (!(n.packflag & PackFlags.NO_UPDATE)) {
-            scopestack.push(n);
-            push(SCOPE_POP);
-          }
         }
       }
     })();

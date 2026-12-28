@@ -1715,16 +1715,16 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
         screen!.regenBorders();
         this.on_resize(oldsize);
       } //*/
-
-      this.area.push_ctx_active(true);
     }
 
-    this._forEachChildWidget((n) => {
-      n.update();
-    });
-
-    if (this.area !== undefined) {
-      this.area.pop_ctx_active(true);
+    const area = this.area;
+    area?.push_ctx_active(true);
+    try {
+      this._forEachChildWidget((n) => {
+        n.update();
+      });
+    } finally {
+      area?.pop_ctx_active(true);
     }
   }
 

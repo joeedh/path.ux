@@ -139,7 +139,7 @@ app holds the arrows back over Properties until then (J60). Before building:
 [x]: scripts/widgets/ui_colorpicker2.ts is 46.5 KB, over the 35 KB rule. It was 44.4 KB before the
 read-only colour fix (documentation/plans/2026-12-15-owner-decisions-j23-j24-j55-j65-j70.md). Split
 it.
-[ ]: playwright/paint/canvas_in_use.spec.ts:62 ("a closed canvas in use…") is flaky: it failed 3 of
+[x]: playwright/paint/canvas_in_use.spec.ts:62 ("a closed canvas in use…") is flaky: it failed 3 of
 8 runs on master on 2026-12-15, expecting area 1 and getting 11 at line 77. Find why.
 [x]: scripts/widgets/ui_numsliders.ts is 64 KB, over the 35 KB rule. It was 58 KB before PR #29
 (mounted models) added to it. Split it.
