@@ -18,8 +18,12 @@ is on its repo's local `master`.
     the build does not have loads as a `MissingToolOp`, which a re-save keeps and which refuses undo and
     redo.
   - Test: `tests/integration/saved_tool_stack.test.ts`.
-- [ ] **W2. A file saved by the second fault of W1 still does not open.** The fix stops new ones from
-      being written. Decide whether opening such a file should drop its tool stack and load the rest.
+- [x] **W2. A file saved by the second fault of W1 did not open.** Fixed.
+  - Reading its tool stack threw `Unknown struct type` after the old project was already closed.
+  - Such a file now opens without its tool stack, and a warning says that the undo history was left out.
+    This covers any tool stack that cannot be read. The error itself goes to the console.
+  - A replay of the tools from the start reloads the file, and no longer reads the tool stack in it.
+  - Test: `tests/integration/saved_tool_stack.test.ts`.
 - [x] **W3. Tools that were loaded with a project cannot be undone.** Fixed.
   - Every loaded tool was affected, not only sculpting strokes. A file holds a tool's inputs but not its
     undo data. Undo of a loaded stroke moved the stack back a step and left the mesh as it was. Undo of
