@@ -118,14 +118,14 @@ is on its repo's local `master`.
   - The app's tool stack now keeps the pointer's events from the press on, and replays them when the drag
     starts. Strokes use the same code.
   - Test: `tests/integration/gpu_stroke_then_tool.test.ts`.
-- [ ] **W18. Backface culling and the view-normal mask do nothing in strokes that run on the CPU.** This is
-      a fault in `sculptcore`, and it affects the wasm and the native build.
-  - A draw stroke gives the same mesh with either setting on or off, even with an angle limit of 10°.
-  - Likely cause: the mask reads the vertex normals through `ctx.m`, and `CommandExecutor::execProgram` never
-    sets it. All CPU strokes in the app go through that function. The code has been this way since
-    `3335387d` (26 July 2026).
-  - `test_automask_view_normal` passes because it takes the path for a single brush, which does set `ctx.m`.
-  - A fix changes how strokes behave by default, because new brushes have the view-normal mask on.
+- [x] **W18. Backface culling and the view-normal mask did nothing in strokes that run on the CPU.** This was
+      a fault in `sculptcore`, and it affected the wasm and the native build.
+  - The mask reads the vertex normals through `ctx.m`, and `CommandExecutor::execProgram` never set it. All
+    CPU strokes in the app go through that function. It sets `ctx.m` now.
+  - Strokes behave differently by default, because new brushes have the view-normal mask on: they fade out
+    where the surface turns edge-on to the view. Grab, snake hook and similar brushes have the mask off.
+  - Tests: `test_automask_view_normal` in `sculptcore` runs a brush program too, and
+    `tests/integration/gesture_replay.test.ts` checks which vertices a culled stroke moves.
 - [ ] **W19. Other tools that do not redo well after their project is opened again.** Found by reading the
       code.
   - Marking seams and sharp edges interactively keeps the marked path outside the tool's inputs, so redo
@@ -133,6 +133,11 @@ is on its repo's local `master`.
   - Box select and click select save screen coordinates, so redo depends on the current view and selection
     mode.
   - The lines that the seam tool draws over a marked path ignore the object's position, rotation and scale.
+- [ ] **W20. `pnpm test` in the app fails on a launch timeout.** An app test that starts while path.ux's own
+      suite is still running can miss the 120 s launch limit.
+  - Seen in `loaded_tool_undo` and in `gesture_replay`, whichever started first. Both pass when the app
+    tests run by themselves.
+  - Likely fix: start the app tests after the other packages' tests, in `turbo.json`.
 
 ## path.ux
 
