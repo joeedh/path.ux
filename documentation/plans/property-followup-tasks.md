@@ -128,9 +128,12 @@ is on its repo's local `master`.
     `**_both_**`. path.ux's own lockfile has 2.1.2, which writes `***both***`.
   - An app that installs path.ux today gets 2.1.3 too, because path.ux accepts `^2.1.2`. Update path.ux,
     the samples and `documentation/markdown_syntax.md` together.
-- [ ] **P6. The Constant falloff curve has no valid value at 1.** `SplineTemplates.CONSTANT` returns 1 below
-      that and no number at exactly 1, which is the centre of a brush. Seen while sampling the brush curves
-      for W7. Not checked in a stroke; it may put invalid positions in the mesh.
+- [x] **P6. A Constant curve had no valid value at 1.** Fixed, in `path-controller`.
+  - `SplineTemplates.CONSTANT` has two points at x = 1, and `BSplineCurve.evaluate` divided by the
+    distance between them. Any curve of two points at one x had the same fault.
+  - In `webgl-app-framework`, a brush whose strength or radius had a Constant pressure curve did nothing
+    when used with a mouse, because a mouse has a pressure of exactly 1. The mesh stayed valid.
+  - Test: `tests/curveBSpline.test.ts`.
 
 ## `visualnovel`
 
