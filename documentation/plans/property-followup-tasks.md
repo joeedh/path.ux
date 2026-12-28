@@ -152,11 +152,12 @@ is on its repo's local `master`.
   - Click select and hover passed 1 to `findNearest` as its last argument, which is a radius in pixels. Both
     use the default of 25 now.
   - Test: `tests/integration/gesture_replay.test.ts`.
-- [ ] **W23. A click on a LeafMesh face or edge must be near its middle.** Found by reading the code.
-  - The distance to a face is measured to the mean of its vertices, and the distance to an edge to its
-    midpoint. A click anywhere else on a large face or a long edge selects nothing, and clears the selection.
-  - Picking does not test what is hidden, so a vertex on the far side of the mesh can win if it is nearer to
-    the pointer.
+- [x] **W23. A click on a LeafMesh face or edge had to be near its middle.** Fixed.
+  - A click selects the face under the pointer. An edge counts over its whole length.
+  - Vertices and edges that a surface hides are not selected. Before, one on the far side of the mesh could
+    win. The box and circle tools still reach through the mesh.
+  - The hover highlight follows the same rules.
+  - Tests: `tests/unit/leafmesh/pick_geom.test.ts` and `tests/integration/gesture_replay.test.ts`.
 
 ## path.ux
 
