@@ -46,10 +46,11 @@ is on its repo's local `master`.
   - The brush moves each vertex twice per dab. The second move added the whole stroke so far again.
   - The test also had a limit from before the brush pushed outward. It now allows half a radius per dab.
   - Tests: `sculptcore/tests/test_brush_nonaccum.cc` and `tests/integration/sculptcore_brushes.test.ts`.
-- [ ] **W8. `pnpm lint` does not pass.**
-  - The prose check has 84 findings.
-  - `lint:eslint` cannot start, because `tsx` is not a dependency.
-  - ESLint, run directly, reports 6 errors.
+- [x] **W8. `pnpm lint` did not pass.** Fixed.
+  - `lint:eslint` needed `tsx`, which was never a dependency. It now runs under `node`, which can run
+    TypeScript itself.
+  - The six ESLint errors were formatting, in three files.
+  - The 85 comments that the prose check reported are reworded. No code changed.
 - [x] **W9. Smaller known faults.** Fixed.
   - The typecheck had 3 BigInt errors (TS2737) in the `wasiLoader.ts` of `sculptcore`.
   - `@litestl/tests` failed because the generated `test_binding_system.path.txt` was missing. The file is
