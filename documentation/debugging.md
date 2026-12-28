@@ -753,3 +753,10 @@ Expected ID, not COMMA`.
 - **How to check.** `pnpm exec playwright test --list` loads every spec without running one.
   `PLAYWRIGHT_FORCE_ASYNC_LOADER=1` gives a clearer message, that the file "does not provide an export
   named" one it does export.
+
+## An image in a browser test has the wrong size
+
+- **Symptom.** The image resize test read a width of 124 where it expected 51.
+- **Cause.** The image did not load. The browser then lays out the `alt` text, and its width was measured.
+- **Fix.** Use an image the test supplies, such as a data URI. The test host does this with `resolveSrc`.
+- **How to check.** `img.naturalWidth` is 0 for an image that did not load.

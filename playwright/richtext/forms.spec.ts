@@ -100,11 +100,20 @@ test("nested JSON controls preserve unknown authored values and omission remains
   expect(await page.evaluate(() => window.forms.source())).toContain("unknown: [authored, value]");
   expect(await page.evaluate(() => window.forms.source())).toContain('"outfits":');
   const embedded = page.locator("#plugin0");
-  await embedded.getByRole("button", { name: "Omit name", exact: true }).click();
+  const omitName = embedded.getByRole("button", { name: "Omit name", exact: true });
+  await omitName.click();
+  expect(await page.evaluate(() => window.forms.pluginSession.prepareSave())).toMatchObject({
+    status: "unencodable",
+  });
+  expect(await page.evaluate(() => window.forms.pluginSource())).toContain('"name":"Ada"');
+  // the button reads Keep now, and puts the required answer back
+  await omitName.click();
+  await embedded.getByRole("button", { name: "Omit max", exact: true }).click();
   expect(await page.evaluate(() => window.forms.pluginSession.prepareSave())).toMatchObject({
     status: "ready",
   });
-  expect(await page.evaluate(() => window.forms.pluginSource())).not.toContain('"name"');
+  expect(await page.evaluate(() => window.forms.pluginSource())).toContain('"name":"Ada"');
+  expect(await page.evaluate(() => window.forms.pluginSource())).not.toContain('"max"');
 });
 
 test("a late validator cannot accept changed answers", async ({ page }) => {
@@ -186,7 +195,7 @@ test("a custom field control sits in the Tab order and its input is the form's d
   await expect(form.getByRole("button", { name: "Omit palette" })).toBeFocused();
 });
 
-test("incomplete and cross-field-invalid embedded answers save but cannot be submitted", async ({
+test("incomplete and cross-field-invalid embedded answers stay in the draft until they pass", async ({
   page,
 }) => {
   const form = page.locator("#plugin0");
@@ -195,14 +204,24 @@ test("incomplete and cross-field-invalid embedded answers save but cannot be sub
   await form.getByRole("button", { name: "Validate submission" }).click();
   await expect(form.getByRole("status")).toContainText("Name is required");
   await expect(form.getByRole("status")).toContainText("Maximum must be at least minimum");
+  const before = await page.evaluate(() => window.forms.pluginSource());
+  expect(await page.evaluate(() => window.forms.pluginSession.prepareSave())).toMatchObject({
+    status: "unencodable",
+  });
+  expect(await page.evaluate(() => window.forms.pluginSource())).toBe(before);
+  expect(await page.evaluate(() => window.forms.pluginStack.length)).toBe(0);
+  await expect(form.getByRole("textbox", { name: "min", exact: true })).toHaveValue("7");
+  const other = page.locator("#plugin1").getByRole("textbox", { name: "min", exact: true });
+  await expect(other).toHaveValue("2");
+
+  await form.getByRole("textbox", { name: "name", exact: true }).fill("Bea");
+  await form.getByRole("textbox", { name: "max", exact: true }).fill("9");
   expect(await page.evaluate(() => window.forms.pluginSession.prepareSave())).toMatchObject({
     status: "ready",
   });
-  expect(await page.evaluate(() => window.forms.pluginSource())).toContain('"name":""');
+  expect(await page.evaluate(() => window.forms.pluginSource())).toContain('"name":"Bea"');
   expect(await page.evaluate(() => window.forms.pluginSource())).not.toContain('"tags"');
-  await expect(
-    page.locator("#plugin1").getByRole("textbox", { name: "min", exact: true })
-  ).toHaveValue("7");
+  await expect(other).toHaveValue("7");
   expect(await page.evaluate(() => window.forms.pluginStack.length)).toBe(1);
   await page.evaluate(() => window.forms.pluginStack.undo());
   await expect(form.getByRole("textbox", { name: "name", exact: true })).toHaveValue("Ada");
@@ -221,7 +240,7 @@ test("two views conflict instead of overwriting drafts", async ({ page }) => {
   expect(await page.evaluate(() => window.forms.pluginStack.length)).toBe(1);
 });
 
-test("standalone controls use the same draft barrier and reject unencodable input", async ({
+test("standalone controls use the same draft barrier and reject invalid input", async ({
   page,
 }) => {
   const form = page.locator("#standalone");
@@ -231,10 +250,18 @@ test("standalone controls use the same draft barrier and reject unencodable inpu
   });
   await form.getByRole("textbox", { name: "age", exact: true }).fill("-2");
   expect(await page.evaluate(() => window.forms.session.prepareSave())).toMatchObject({
-    status: "ready",
+    status: "unencodable",
   });
   expect(await page.evaluate(() => window.forms.standalone.validateSubmission())).toMatchObject({
     success: false,
+  });
+  expect(await page.evaluate(() => window.forms.stack.length)).toBe(0);
+  await form.getByRole("textbox", { name: "age", exact: true }).fill("2");
+  expect(await page.evaluate(() => window.forms.session.prepareSave())).toMatchObject({
+    status: "ready",
+  });
+  expect(await page.evaluate(() => window.forms.standalone.validateSubmission())).toMatchObject({
+    success: true,
   });
   expect(await page.evaluate(() => window.forms.stack.length)).toBe(1);
 });
@@ -378,9 +405,15 @@ for (const [index, id] of ["nstruct", "declarative"].entries()) {
     await form.getByRole("button", { name: "Validate submission" }).click();
     await expect(form.getByRole("status")).toContainText("outside schema bounds");
     expect(await page.evaluate(() => window.forms.adapters.session.prepareSave())).toMatchObject({
+      status: "unencodable",
+    });
+    await expect(other.getByRole("textbox", { name: "age", exact: true })).toHaveValue("32");
+    expect(await page.evaluate(() => window.forms.adapters.stack.length)).toBe(0);
+    await form.getByRole("textbox", { name: "age", exact: true }).fill("33");
+    expect(await page.evaluate(() => window.forms.adapters.session.prepareSave())).toMatchObject({
       status: "ready",
     });
-    await expect(other.getByRole("textbox", { name: "age", exact: true })).toHaveValue("-1");
+    await expect(other.getByRole("textbox", { name: "age", exact: true })).toHaveValue("33");
     expect(await page.evaluate(() => window.forms.adapters.stack.length)).toBe(1);
     expect(await page.evaluate(() => window.forms.adapters.source())).toContain(
       '"unknown":"retained"'
@@ -536,8 +569,19 @@ test("adapter migration conflicts and history obey shared session authorization"
 test("schema migrations preserve incomplete answers and stale prepared changes refuse", async ({
   page,
 }) => {
-  const form = page.locator("#adapter0 .schema-form").first();
-  await form.getByRole("button", { name: "Omit name", exact: true }).click();
+  // a document can hold answers the form would refuse, written by another app or by hand
+  expect(
+    await page.evaluate(async () => {
+      const api = window.forms.adapters;
+      const snapshot = api.provider.widgets.read(api.session.doc, "nstruct")!;
+      const result = await api.host.update(
+        snapshot,
+        { schema: { id: "intake", version: 1 }, values: { age: 32 } },
+        api.editors[0].ctx
+      );
+      return result.status;
+    })
+  ).toBe("applied");
   expect(await page.evaluate(() => window.forms.adapters.migrate("nstruct"))).toBe("applied");
   expect(
     await page.evaluate(() => {

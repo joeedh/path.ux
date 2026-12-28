@@ -118,9 +118,13 @@ is on its repo's local `master`.
 
 ## path.ux
 
-- [ ] **P1. Seven library browser tests fail.**
-  - `playwright/richtext/forms.spec.ts`, lines 82, 189, 224, 371 (two variants) and 536.
-  - `playwright/richtext/markdown.spec.ts`, line 695.
+- [x] **P1. Seven library browser tests failed.** Fixed. The faults were in the tests.
+  - Six in `playwright/richtext/forms.spec.ts` expected a form to save answers that its schema refuses. Since
+    `b9ba8c46` such answers stay in the draft. The tests now check that, and that they save once they are
+    valid.
+  - The image resize test in `playwright/richtext/markdown.spec.ts` used `myicon2.png`, a file that was never
+    in the repo, so it measured the alt text. The test page now supplies a 16 px icon.
+  - Checked in Chromium only. Playwright's Firefox is not installed on this machine.
 - [ ] **P2. Two paint browser tests fail.** `playwright/paint/canvas_in_use.spec.ts:62`, which
       `todos.md` lists as flaky, and `playwright/paint/uxmodel_recorder_edges.spec.ts:259`.
 - [ ] **P3. `pnpm run uxmodel --traces` has 2 failures in 551 tests.** The logs do not name them. Find

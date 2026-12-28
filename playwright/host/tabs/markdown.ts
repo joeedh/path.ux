@@ -25,6 +25,13 @@ import { createFormsDemo } from "../../../tests/support/richtext/forms_demo";
 import { notePlugin } from "../../../tests/support/richtext/note_plugin";
 import { MARKDOWN_SAMPLE } from "../../../tests/support/richtext/markdown_sample";
 
+/** What the sample document's `myicon2.png` loads; 16 px wide, which the resize spec counts on. */
+const TINY_ICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="7" fill="teal"/></svg>'
+  );
+
 /**
  * Fills the Markdown tab: an editor over the sample document on its own toolstack, with a
  * Read-only toggle, a Save button, an outline of the headings that selects one on click,
@@ -66,7 +73,10 @@ export function buildMarkdown(tab: Container, ctx: IContextBase) {
   const registry = new WidgetRegistry();
   registry.register(notePlugin);
   let pluginHost: DocumentWidgetHost<MdDoc> | undefined;
-  const provider = new MarkdownProvider({ onWikilinkStart: completeWikilink });
+  const provider = new MarkdownProvider({
+    onWikilinkStart: completeWikilink,
+    resolveSrc     : (src) => (src === "myicon2.png" ? TINY_ICON : undefined),
+  });
   const editor = UIBase.constructElement<RichTextEditor<IContextBase, MdDoc>>(
     RichTextEditor.define().tagname,
     ctx
