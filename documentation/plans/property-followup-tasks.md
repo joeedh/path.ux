@@ -126,13 +126,19 @@ is on its repo's local `master`.
     where the surface turns edge-on to the view. Grab, snake hook and similar brushes have the mask off.
   - Tests: `test_automask_view_normal` in `sculptcore` runs a brush program too, and
     `tests/integration/gesture_replay.test.ts` checks which vertices a culled stroke moves.
-- [ ] **W19. Other tools that do not redo well after their project is opened again.** Found by reading the
-      code.
-  - Marking seams and sharp edges interactively keeps the marked path outside the tool's inputs, so redo
-    marks nothing.
-  - Box select and click select save screen coordinates, so redo depends on the current view and selection
-    mode.
-  - The lines that the seam tool draws over a marked path ignore the object's position, rotation and scale.
+- [x] **W19. Other tools that did not redo well after their project was opened again.** Fixed. These were the
+      faults:
+  - Marking seams and sharp edges interactively kept the marked path outside the tool's inputs, so redo
+    marked nothing.
+  - Box select and click select saved screen coordinates, so redo depended on the current view and selection
+    mode. The same was true of loop select, poly group select and assigning a material by poly group.
+  - The lines that the seam tool draws over a marked path ignored the object's position, rotation and scale.
+  - Saving a mesh can renumber its elements. Path select and the LeafMesh circle select saved element
+    numbers since W9, so their redo could select the wrong elements.
+  - The tools now save positions in the object's space, or the view they picked in, and never rely on element
+    numbers alone. In a project that was saved before this fix, redoing one of them does nothing.
+  - Tests: `tests/integration/gesture_replay.test.ts` runs 19 gestures, saves a mesh whose elements get
+    renumbered, and redoes them from another view.
 - [x] **W20. `pnpm test` in the app failed on a launch timeout.** An app test that started while path.ux's own
       suite was still running could miss the 120 s launch limit.
   - The app tests now start after the tests of the other packages (`turbo.json`). A full run without the
@@ -142,6 +148,10 @@ is on its repo's local `master`.
       to it did not run their tests again.
   - The cache is off for the unit tests and the app tests (`turbo.json`), so they run every time. The other
     packages still use it.
+- [ ] **W22. A click in a LeafMesh selects only what is within 1 pixel of it.** Found by reading the code.
+  - Click select passed 1 to `findNearest` as its last argument, which is a radius in pixels with a default
+    of 25. Hover does the same. The 1 was probably meant as a number of results.
+  - W19 kept the radius of click select as it was, in `CLICK_RADIUS` in `select_ops.ts`.
 
 ## path.ux
 
