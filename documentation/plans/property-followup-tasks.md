@@ -134,7 +134,12 @@ is on its repo's local `master`.
   - With both fixes, each test passed 12 of 12 runs with 8 workers. Before, they failed 1 and 2 of 6.
 - [x] **P3. `pnpm run uxmodel --traces` had 2 failures in 551 tests.** All 551 pass with the fixes for P2. The
       old logs did not name the failures, so it is likely but not certain that they were the tests of P2.
-- [ ] **P4. Some unit tests reach their 5 s limit in a full run.**
+- [x] **P4. Some unit tests reached their 5 s limit in a full run.** Fixed in `vitest.config.ts`. The default
+      limits are now 30 s for a test and 60 s for a hook.
+  - The tests take 0.5 to 2 s alone, and several times that when every core is busy. With two full runs at
+    once, the slowest that has no limit of its own took 13.5 s.
+  - About a third of the time in the widget tests goes to `happy-dom`, which copies every style property of
+    an element each time one is set. This was measured with version 20.14.0.
   - Seen most often: `tests/paint/raw_listeners.test.ts` and `tests/readOnlyWidgets.test.ts`.
   - Seen sometimes: `tests/nodeeditor_edit.test.ts`, `tests/nodeeditor_lazy.test.ts`, and the stress
     and crash tests under `tests/uxmodel/`.

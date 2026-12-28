@@ -33,6 +33,10 @@ export default defineConfig({
     // Widget tests need a DOM (custom elements + shadow DOM). The pure
     // data-api tests shim `window` in beforeAll and are unaffected by this.
     environment: "happy-dom",
+    // building widgets in happy-dom takes up to 2 s alone, and several times that in a full run
+    testTimeout: 30000,
+    // the migration tests set up and delete whole git repositories in their hooks
+    hookTimeout: 60000,
     // the theme editor builds a panel per style class of the whole default theme,
     // including a sub-panel per CSSFont and BoxBorder, which outgrows node's default
     // heap over a file's worth of editors
