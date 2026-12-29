@@ -34,14 +34,16 @@ is on its repo's local `master`.
   - A second fault: a stroke that ran again was mirrored by the current symmetry setting, not by the one
     it was made with. Fixed in its own commit.
   - Test: `tests/integration/loaded_tool_undo.test.ts`.
-- [ ] **W4. Turning an addon on does not bring its classes back in the same session.** When a file with
+- [x] **W4. Turning an addon on did not bring its classes back in the same session.** Fixed. When a file with
       unknown classes is opened, `registerMissingStructGlobally` gives nstructjs a stand-in for each
-      one. nstructjs then ignores the real class when the addon registers it, until the app restarts.
-      Removing the stand-in is not enough, because an open placeholder needs its struct for a save.
-  - Turning an addon off has the opposite problem. If the open project uses the addon's data, or one of its
-    editors is open, the project can no longer be saved.
+      one. nstructjs then ignored the real class when the addon registered it, until the app restarted.
+  - Turning an addon off had the opposite problem. If the open project used the addon's data, or one of its
+    editors was open, the project could no longer be saved.
+  - The app now saves the project in memory, changes the addon and loads the copy. Installing and
+    uninstalling an addon do the same.
   - The plan is `documentation/plans/2026-12-28-1700-addon-toggle-with-open-project.md` in
-    `webgl-app-framework`. Stages 1 and 2 are done.
+    `webgl-app-framework`.
+  - Test: `tests/integration/addon_toggle.test.ts`.
 - [x] **W5. Redo in the Edit menu runs undo.** Fixed. `scripts/editors/menu/MainMenu.js` called
       `toolstack.undo()` for both items.
 - [x] **W6. The generated data path catalogue was out of date.** Fixed with `pnpm gen:paths`. It lacked the
@@ -205,6 +207,16 @@ is on its repo's local `master`.
   - The debug dump and the debug program's GPU stroke made the same mistake and are fixed too.
   - Tests: `sculptcore/tests/test_gpu_brush_seam.cc` and
     `tests/integration/sculptcore_gpu_brush.test.ts`, each with a mesh that has gaps in its numbers.
+- [ ] **W31. Saving a project while an addon is off can damage data from another version of that addon.** The
+      saved data then cannot be read when the addon is on, and loading stops with "Offset is outside the
+      bounds of the DataView".
+  - To reproduce, use an addon that stores its fields in a different order than the version that wrote the
+    file. Turn it off, open the file, and turn it on. The app reverts the change and the data stays a
+    placeholder. With the same version of the addon it works.
+  - The file on disk stays good until it is saved over.
+  - The likely cause is `preserveMissingBlockSchemas` in `scripts/core/missing_addon.ts`. It skips a struct
+    name that is already registered, and an addon registers its structs when it is imported, even if it is
+    off. The old data is then saved with the new layout.
 
 ## path.ux
 
