@@ -195,16 +195,16 @@ is on its repo's local `master`.
     the elements with high numbers.
   - Tests: `sculptcore/tests/test_freed_elems.cc`, and `tests/integration/undo_reload.test.ts`, which now
     generates UVs after its strokes.
-- [ ] **W30. The GPU brush sizes its buffers by the vertex count.** The Kelvinlet brush uses the GPU by
-      default. After a stroke with dynamic topology, turn dynamic topology off and use that brush. The
-      vertices with numbers above the count have no place in its buffers.
-  - This was found by reading the code and has not been reproduced. The likely results are vertices that
-    do not move, and writes past the end of an array in `GpuNormalTopology::buildFromArrays`.
-  - The code is `packGeometry`, `packAutomask` and `GpuNormalTopology::build` in
-    `sculptcore/source/brush/gpu_marshal.cc`. `GpuBrush_applyCo` and `GpuBrush_endStroke` in
-    `sculptcore/source/brush/c-api/gpu_brush_c_api.cc` copy the results back in the same way.
-  - The debug dump in `sculptcore/source/debug/state_dump.cc` also counts this way. Only the debug
-    program uses it.
+- [x] **W30. The GPU brush gave wrong results after a dynamic topology stroke.** Fixed. The Kelvinlet
+      brush uses the GPU by default, and its buffers were as long as the vertex count. After such a stroke
+      some vertex numbers are higher than the count, and those vertices had no place in the buffers. In a
+      test the result differed from the CPU brush by up to 0.41 units.
+  - The buffers now have room for the highest vertex number in use.
+  - The app's own check of the GPU result ignored values that were not numbers, so it reported no fault.
+    It now counts them as errors.
+  - The debug dump and the debug program's GPU stroke made the same mistake and are fixed too.
+  - Tests: `sculptcore/tests/test_gpu_brush_seam.cc` and
+    `tests/integration/sculptcore_gpu_brush.test.ts`, each with a mesh that has gaps in its numbers.
 
 ## path.ux
 
