@@ -38,6 +38,10 @@ is on its repo's local `master`.
       unknown classes is opened, `registerMissingStructGlobally` gives nstructjs a stand-in for each
       one. nstructjs then ignores the real class when the addon registers it, until the app restarts.
       Removing the stand-in is not enough, because an open placeholder needs its struct for a save.
+  - Turning an addon off has the opposite problem. If the open project uses the addon's data, or one of its
+    editors is open, the project can no longer be saved.
+  - The plan is `documentation/plans/2026-12-28-1700-addon-toggle-with-open-project.md` in
+    `webgl-app-framework`. No code has been written.
 - [x] **W5. Redo in the Edit menu runs undo.** Fixed. `scripts/editors/menu/MainMenu.js` called
       `toolstack.undo()` for both items.
 - [x] **W6. The generated data path catalogue was out of date.** Fixed with `pnpm gen:paths`. It lacked the
@@ -163,6 +167,14 @@ is on its repo's local `master`.
     win. The box and circle tools still reach through the mesh.
   - The hover highlight follows the same rules.
   - Tests: `tests/unit/leafmesh/pick_geom.test.ts` and `tests/integration/gesture_replay.test.ts`.
+- [ ] **W24. Undoing a dynamic topology stroke can crash after a tool that undoes by reloading.** On
+      `litemesh-cube`, make a stroke with dynamic topology on, add a light, and undo twice. The engine
+      aborts and leaves the mesh half changed. Stage 2 of the W4 plan fixes it.
+- [ ] **W25. Undoing a vertex move fails after a tool that undoes by reloading.** Select all vertices of a
+      LiteMesh, move them, add a light, and undo twice. The undo throws and the vertices stay moved. Stage 2
+      of the W4 plan fixes it.
+- [ ] **W26. Turning `litemesh` off and on loads a second engine.** New strokes then do nothing. Stage 1 of
+      the W4 plan fixes it.
 
 ## path.ux
 
