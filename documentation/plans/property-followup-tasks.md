@@ -184,11 +184,16 @@ is on its repo's local `master`.
       units.
   - No reload is needed, and both backends do it. Redo restores the second stroke exactly.
   - The cause is not known.
-- [ ] **W28. Undoing a UV edit does nothing after a stroke was made and undone.** On a LiteMesh with UVs, run
-      `uveditor.reset_uvs`, make a stroke with dynamic topology on, and undo twice. The second undo leaves
-      the UVs as they are and shows no error.
-  - UV undo refuses a mesh whose `topoStamp` has changed. Undoing the stroke does not bring the old stamp
-    back.
+- [x] **W28. Undoing a UV edit did nothing after a stroke was made and undone.** Fixed. On a LiteMesh with
+      UVs, a run of `uveditor.reset_uvs`, a stroke with dynamic topology on and two undos left the UVs as
+      they were and showed no error.
+  - Cause: UV undo refuses a mesh whose `topoStamp` has changed. Undoing the stroke did not bring the old
+    stamp back.
+  - Fix, in `sculptcore`: each step of the mesh log notes the stamp before and after it, and undo and redo
+    give the mesh the matching one. The extrude, split, subdivide, loop cut, inset and bevel tools and the
+    reorder of the layout do the same. An edit made after an undo still gets a stamp of its own.
+  - If the mesh was changed outside the log, the old stamps stay invalid, so UV undo still refuses it.
+  - Tests: `sculptcore/tests/test_undo_reload.cc` and `tests/integration/undo_reload.test.ts`.
 - [x] **W29. Generating UVs on a mesh that had a dynamic topology stroke could crash or hang the app.**
       Fixed. Such a stroke leaves gaps in the element numbers, so some numbers are higher than the element
       count. The UV code made its arrays as long as the count and wrote past their ends.
