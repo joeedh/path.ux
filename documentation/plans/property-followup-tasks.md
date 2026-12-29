@@ -41,7 +41,7 @@ is on its repo's local `master`.
   - Turning an addon off has the opposite problem. If the open project uses the addon's data, or one of its
     editors is open, the project can no longer be saved.
   - The plan is `documentation/plans/2026-12-28-1700-addon-toggle-with-open-project.md` in
-    `webgl-app-framework`. Stage 1 is done.
+    `webgl-app-framework`. Stages 1 and 2 are done.
 - [x] **W5. Redo in the Edit menu runs undo.** Fixed. `scripts/editors/menu/MainMenu.js` called
       `toolstack.undo()` for both items.
 - [x] **W6. The generated data path catalogue was out of date.** Fixed with `pnpm gen:paths`. It lacked the
@@ -167,14 +167,33 @@ is on its repo's local `master`.
     win. The box and circle tools still reach through the mesh.
   - The hover highlight follows the same rules.
   - Tests: `tests/unit/leafmesh/pick_geom.test.ts` and `tests/integration/gesture_replay.test.ts`.
-- [ ] **W24. Undoing a dynamic topology stroke can crash after a tool that undoes by reloading.** On
-      `litemesh-cube`, make a stroke with dynamic topology on, add a light, and undo twice. The engine
-      aborts and leaves the mesh half changed. Stage 2 of the W4 plan fixes it.
-- [ ] **W25. Undoing a vertex move fails after a tool that undoes by reloading.** Select all vertices of a
-      LiteMesh, move them, add a light, and undo twice. The undo throws and the vertices stay moved. Stage 2
-      of the W4 plan fixes it.
+- [x] **W24. Undoing a dynamic topology stroke could crash after a tool that undoes by reloading.** Fixed in
+      stage 2 of the W4 plan. The reload renumbered the mesh, and the mesh log finds elements by their
+      numbers. The copies that undo makes now keep the numbers.
+  - Test: `tests/integration/undo_reload.test.ts`, and `tests/test_undo_reload.cc` in `sculptcore`.
+- [x] **W25. Undoing a vertex move failed after a tool that undoes by reloading.** Fixed in stage 2 of the W4
+      plan. The undo data held the mesh object that the reload replaced.
+  - Test: `tests/integration/undo_reload.test.ts`.
 - [x] **W26. Turning `litemesh` off and on loaded a second engine.** Fixed. New strokes did nothing after it.
   - Test: `tests/integration/litemesh_toggle.test.ts`.
+- [ ] **W27. Undoing a second dynamic topology stroke leaves some vertices in the wrong place.** On
+      `litemesh-cube`, make two strokes next to each other with dynamic topology on, and undo once. About 18
+      of 21,651 vertices do not return to where the first stroke left them. They are off by about 0.05
+      units.
+  - No reload is needed, and both backends do it. Redo restores the second stroke exactly.
+  - The cause is not known.
+- [ ] **W28. Undoing a UV edit does nothing after a stroke was made and undone.** On a LiteMesh with UVs, run
+      `uveditor.reset_uvs`, make a stroke with dynamic topology on, and undo twice. The second undo leaves
+      the UVs as they are and shows no error.
+  - UV undo refuses a mesh whose `topoStamp` has changed. Undoing the stroke does not bring the old stamp
+    back.
+- [ ] **W29. Generating UVs on a mesh that had a dynamic topology stroke can crash or hang the app.** On
+      `litemesh-cube`, make one stroke with dynamic topology on and run `litemesh.generate_uv`. With the
+      native engine the app did not come back in any of four runs.
+  - `generateUVFromSeams` in `sculptcore/source/mesh/uvgen.cc` makes its arrays as long as the number of
+    faces and corners, and then uses element numbers as positions in them. After such a stroke some numbers
+    are higher than the count.
+  - `Mesh::markAllSeams` and `Mesh::fillVertexColorFromPosition` count in the same way.
 
 ## path.ux
 
