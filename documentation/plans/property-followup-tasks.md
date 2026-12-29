@@ -187,13 +187,24 @@ is on its repo's local `master`.
       the UVs as they are and shows no error.
   - UV undo refuses a mesh whose `topoStamp` has changed. Undoing the stroke does not bring the old stamp
     back.
-- [ ] **W29. Generating UVs on a mesh that had a dynamic topology stroke can crash or hang the app.** On
-      `litemesh-cube`, make one stroke with dynamic topology on and run `litemesh.generate_uv`. With the
-      native engine the app did not come back in any of four runs.
-  - `generateUVFromSeams` in `sculptcore/source/mesh/uvgen.cc` makes its arrays as long as the number of
-    faces and corners, and then uses element numbers as positions in them. After such a stroke some numbers
-    are higher than the count.
-  - `Mesh::markAllSeams` and `Mesh::fillVertexColorFromPosition` count in the same way.
+- [x] **W29. Generating UVs on a mesh that had a dynamic topology stroke could crash or hang the app.**
+      Fixed. Such a stroke leaves gaps in the element numbers, so some numbers are higher than the element
+      count. The UV code made its arrays as long as the count and wrote past their ends.
+  - Other functions of `Mesh` made the same mistake and are fixed too. Marking a seam along a path could
+    fail or write past its arrays. Face groups, material slots, vertex colors and the bounding box missed
+    the elements with high numbers.
+  - Tests: `sculptcore/tests/test_freed_elems.cc`, and `tests/integration/undo_reload.test.ts`, which now
+    generates UVs after its strokes.
+- [ ] **W30. The GPU brush sizes its buffers by the vertex count.** The Kelvinlet brush uses the GPU by
+      default. After a stroke with dynamic topology, turn dynamic topology off and use that brush. The
+      vertices with numbers above the count have no place in its buffers.
+  - This was found by reading the code and has not been reproduced. The likely results are vertices that
+    do not move, and writes past the end of an array in `GpuNormalTopology::buildFromArrays`.
+  - The code is `packGeometry`, `packAutomask` and `GpuNormalTopology::build` in
+    `sculptcore/source/brush/gpu_marshal.cc`. `GpuBrush_applyCo` and `GpuBrush_endStroke` in
+    `sculptcore/source/brush/c-api/gpu_brush_c_api.cc` copy the results back in the same way.
+  - The debug dump in `sculptcore/source/debug/state_dump.cc` also counts this way. Only the debug
+    program uses it.
 
 ## path.ux
 
