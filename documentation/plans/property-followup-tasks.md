@@ -41,7 +41,7 @@ is on its repo's local `master`.
   - Turning an addon off has the opposite problem. If the open project uses the addon's data, or one of its
     editors is open, the project can no longer be saved.
   - The plan is `documentation/plans/2026-12-28-1700-addon-toggle-with-open-project.md` in
-    `webgl-app-framework`. No code has been written.
+    `webgl-app-framework`. Stage 1 is done.
 - [x] **W5. Redo in the Edit menu runs undo.** Fixed. `scripts/editors/menu/MainMenu.js` called
       `toolstack.undo()` for both items.
 - [x] **W6. The generated data path catalogue was out of date.** Fixed with `pnpm gen:paths`. It lacked the
@@ -173,8 +173,8 @@ is on its repo's local `master`.
 - [ ] **W25. Undoing a vertex move fails after a tool that undoes by reloading.** Select all vertices of a
       LiteMesh, move them, add a light, and undo twice. The undo throws and the vertices stay moved. Stage 2
       of the W4 plan fixes it.
-- [ ] **W26. Turning `litemesh` off and on loads a second engine.** New strokes then do nothing. Stage 1 of
-      the W4 plan fixes it.
+- [x] **W26. Turning `litemesh` off and on loaded a second engine.** Fixed. New strokes did nothing after it.
+  - Test: `tests/integration/litemesh_toggle.test.ts`.
 
 ## path.ux
 
