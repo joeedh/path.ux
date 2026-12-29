@@ -178,12 +178,17 @@ is on its repo's local `master`.
   - Test: `tests/integration/undo_reload.test.ts`.
 - [x] **W26. Turning `litemesh` off and on loaded a second engine.** Fixed. New strokes did nothing after it.
   - Test: `tests/integration/litemesh_toggle.test.ts`.
-- [ ] **W27. Undoing a second dynamic topology stroke leaves some vertices in the wrong place.** On
-      `litemesh-cube`, make two strokes next to each other with dynamic topology on, and undo once. About 18
-      of 21,651 vertices do not return to where the first stroke left them. They are off by about 0.05
-      units.
-  - No reload is needed, and both backends do it. Redo restores the second stroke exactly.
-  - The cause is not known.
+- [x] **W27. Undoing a second dynamic topology stroke left some vertices in the wrong place.** Fixed. After
+      two strokes next to each other on `litemesh-cube` and one undo, about 18 of 21,651 vertices did not
+      return to where the first stroke left them. They were off by about 0.05 units.
+  - First cause: a stroke changes the topology on some of its dabs only. The other dabs left the undo log's
+    topology record open, so a later dab wrote positions from the middle of the stroke into a record that
+    undo applies last. Every dab now closes its record.
+  - Second cause: collapsing an edge moved the vertex that stays before the undo log had stored its
+    position. The log now stores it first.
+  - Both fixes are in `sculptcore`.
+  - Tests: `sculptcore/tests/test_dyntopo_spaced_undo.cc`, and `tests/integration/undo_reload.test.ts`, which
+    now checks the first undo after two strokes.
 - [x] **W28. Undoing a UV edit did nothing after a stroke was made and undone.** Fixed. On a LiteMesh with
       UVs, a run of `uveditor.reset_uvs`, a stroke with dynamic topology on and two undos left the UVs as
       they were and showed no error.
