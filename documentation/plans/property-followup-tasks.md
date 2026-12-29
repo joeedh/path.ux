@@ -207,16 +207,18 @@ is on its repo's local `master`.
   - The debug dump and the debug program's GPU stroke made the same mistake and are fixed too.
   - Tests: `sculptcore/tests/test_gpu_brush_seam.cc` and
     `tests/integration/sculptcore_gpu_brush.test.ts`, each with a mesh that has gaps in its numbers.
-- [ ] **W31. Saving a project while an addon is off can damage data from another version of that addon.** The
-      saved data then cannot be read when the addon is on, and loading stops with "Offset is outside the
-      bounds of the DataView".
-  - To reproduce, use an addon that stores its fields in a different order than the version that wrote the
-    file. Turn it off, open the file, and turn it on. The app reverts the change and the data stays a
-    placeholder. With the same version of the addon it works.
-  - The file on disk stays good until it is saved over.
-  - The likely cause is `preserveMissingBlockSchemas` in `scripts/core/missing_addon.ts`. It skips a struct
-    name that is already registered, and an addon registers its structs when it is imported, even if it is
-    off. The old data is then saved with the new layout.
+- [x] **W31. Saving a project while an addon was off could damage data from another version of that addon.**
+      Fixed. The saved data could not be read when the addon was on, and loading stopped with "Offset is
+      outside the bounds of the DataView".
+  - A file has one layout for each struct name. The data of an addon that is off is saved as it was read, but
+    the layout came from the version of the addon that the app has.
+  - Such data now has its own layouts in the file, if they differ. Other files do not change. An older build
+    ignores the new record and reads the data as it did before.
+  - Tool modes had a related fault. If two files came from different versions of an addon, the second was
+    saved with the layout of the first and lost the fields that the first did not have. The same fix
+    covers nodes, sockets and tools, but the test has only a tool mode.
+  - Files that were already damaged are not repaired.
+  - Test: `tests/integration/addon_toggle.test.ts`.
 
 ## path.ux
 
