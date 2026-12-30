@@ -852,15 +852,7 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
       const screen = this.getScreen() as Screen<CTX> | undefined;
       if (!screen) return;
 
-      if (screen.sareas.active !== this && screen.sareas.active?.area) {
-        screen.sareas.active.area.on_area_blur();
-      }
-
-      if (this.area && screen.sareas.active !== this) {
-        this.area.on_area_focus();
-      }
-
-      screen.sareas.active = this;
+      screen.setActiveArea(this);
     });
 
     //this.addEventListener("mouseleave", (e) => {
@@ -1355,7 +1347,7 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
     if (!screen) return;
 
     for (const b of this._borders) {
-      screen.freeBorder(b);
+      screen.freeBorder(b, this);
     }
 
     this.makeBorders(screen);

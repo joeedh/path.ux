@@ -95,6 +95,8 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
   startVerts: [ScreenVert<CTX>, number, number][];
   startSize: Vector2;
   startPos: Vector2;
+  /** The same layout as boxes, for when the mesh was rebuilt and `startVerts` are gone. */
+  startBoxes: [ScreenAreaAny, Vector2, Vector2][];
 
   constructor(screen: Screen<CTX>, border: ScreenBorderAny, mpos: Vector2 | number[]) {
     super(screen);
@@ -113,16 +115,31 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
     this.startVerts = screen.screenverts.map((v) => [v, v[0], v[1]]);
     this.startSize = new Vector2(screen.size);
     this.startPos = new Vector2(screen.pos);
+    this.startBoxes = screen.sareas.map((s) => [s, new Vector2(s.pos), new Vector2(s.size)]);
   }
 
   /** Puts the borders back where the drag found them. */
   protected override restore() {
-    for (const [v, x, y] of this.startVerts) {
-      v[0] = x;
-      v[1] = y;
+    const { screen } = this;
+    screen.size.load(this.startSize);
+    screen.pos.load(this.startPos);
+
+    const verts = new Set(screen.screenverts);
+    if (this.startVerts.every(([v]) => verts.has(v))) {
+      for (const [v, x, y] of this.startVerts) {
+        v[0] = x;
+        v[1] = y;
+      }
+      return;
     }
-    this.screen.size.load(this.startSize);
-    this.screen.pos.load(this.startPos);
+
+    for (const [sarea, pos, size] of this.startBoxes) {
+      if (screen.sareas.includes(sarea)) {
+        sarea.pos.load(pos);
+        sarea.size.load(size);
+      }
+    }
+    screen.regenBorders();
   }
 
   get border() {
@@ -488,10 +505,9 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
 
     can_rip = can_rip || expand;
 
-    console.log("can_rip:", can_rip, expand);
-
     if (can_rip) {
-      screen.removeArea(sa);
+      // the tile is put back below, so its background tabs have to live
+      screen.removeArea(sa, false);
       screen.snapScreenVerts();
     }
 
@@ -507,8 +523,6 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
           mm = screen.minmaxArea(src);
           screen.minmaxArea(dst, mm);
         }
-
-        console.log("replacing. . .", expand);
 
         if (src.floating) {
           const old = dst.editors;
@@ -576,17 +590,18 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
           dst.flushSetCSS();
           dst.flushUpdate();
 
-          screen.removeArea(src);
+          // off the screen already; its editors moved to dst, so only the empty tile is destroyed
+          src.remove();
           screen.snapScreenVerts();
+          screen.setActiveArea(dst);
 
           return;
         } else {
           screen.replaceArea(dst, src);
+          screen.setActiveArea(src);
         }
 
         if (expand) {
-          console.log("\nEXPANDING:", src.size[0], src.size[1]);
-
           src.pos[0] = mm!.min[0];
           src.pos[1] = mm!.min[1];
 
@@ -598,7 +613,9 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
           screen._internalRegenAll();
         }
       } else {
-        screen.replaceArea(dst as ScreenArea<CTX>, src.copy(screen));
+        const landed = src.copy(screen);
+        screen.replaceArea(dst as ScreenArea<CTX>, landed);
+        screen.setActiveArea(landed);
         screen._internalRegenAll();
       }
     } else {
@@ -613,11 +630,9 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
         nsa = dst;
       }
 
-      if (can_rip) {
-        screen.replaceArea(nsa, src);
-      } else {
-        screen.replaceArea(nsa, src.copy(screen));
-      }
+      const landed = can_rip ? src : src.copy(screen);
+      screen.replaceArea(nsa, landed);
+      screen.setActiveArea(landed);
 
       screen._internalRegenAll();
     }

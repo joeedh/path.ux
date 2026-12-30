@@ -55,6 +55,8 @@ export class ScreenVert<CTX extends IContextBase = IContextBase> extends Vector2
   sareas: ScreenAreaAny[];
   borders: ScreenBorderAny[];
   _id: number;
+  /** The key the screen filed this vert under, if it can be shared. The vert may have moved since. */
+  _key?: string;
 
   constructor(pos?: Vector2 | number[], id?: number, added_id?: string) {
     super(pos);
@@ -67,11 +69,15 @@ export class ScreenVert<CTX extends IContextBase = IContextBase> extends Vector2
     this._id = id ?? -1;
   }
 
-  static hash(pos: Vector2 | number[], added_id: string, limit?: number) {
+  /**
+   * The key two tiles share a vert by, which is its position alone. `_added_id` is left out: it is
+   * the index of the corner, which differs between the tiles that meet there.
+   */
+  static hash(pos: Vector2 | number[], _added_id: string, limit?: number) {
     const x = snap(pos[0] as number, limit);
     const y = snap(pos[1] as number, limit);
 
-    return "" + x + ":" + y + ": + added_id";
+    return x + ":" + y;
   }
 
   valueOf() {
@@ -236,11 +242,7 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
   }
 
   getOtherSarea(sarea: ScreenArea<CTX>) {
-    console.log(this.halfedges, this.halfedges.length);
-
     for (const he of this.halfedges) {
-      console.log(he);
-
       let ok = he.sarea !== sarea;
       ok = ok && he.sarea._verts.includes(this.v1!);
       ok = ok && he.sarea._verts.includes(this.v2!);

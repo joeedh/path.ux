@@ -27,10 +27,13 @@ describe("a widget that throws from update()", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     counted(tiles[which].area!, new Error("boom"));
     const good = counted(other.area!);
-    for (let i = 0; i < 12; i++) {
-      screen.update();
+    // the tile updates its editor and the pass visits it again, so it is two a pass
+    for (let pass = 1; pass <= 3; pass++) {
+      do {
+        screen.update();
+      } while (screen._update_gen);
+      expect(good.updates).toBe(pass * 2);
     }
-    expect(good.updates).toBe(12);
     expect(log.mock.calls.filter(([m]) => String(m).includes("boom")).length).toBeGreaterThan(0);
     log.mockRestore();
   });

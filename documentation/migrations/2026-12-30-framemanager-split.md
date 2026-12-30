@@ -4,7 +4,19 @@
   "plan"    : "documentation/plans/2026-12-30-framemanager-split.md",
   "status"  : "open",
   "surfaces": ["behaviour"],
-  "searches": ["\\bcompleteUpdate\\b", "\\bgetHotKey\\b", "\\bsetKeyboardDom\\b"],
+  "searches": [
+    "sareas\\.active",
+    "\\bcollapseArea\\b",
+    "\\bremoveArea\\b",
+    "\\bfreeBorder\\b",
+    "\\bon_resize\\b",
+    "addEventListener\\(\\s*[\"']resize",
+    "\\bmergeGlobalCSS\\b",
+    "\\bfromJSON\\b",
+    "\\bcompleteUpdate\\b",
+    "\\bgetHotKey\\b",
+    "\\bsetKeyboardDom\\b"
+  ],
   "shims"   : []
 }
 ```
@@ -41,12 +53,43 @@ window path.ux runs in.
 
 **The screen's own keymap works while the active tile has no editor.** The key press used to be dropped.
 
+**`resize` listeners on the screen fire once for a window resize.** They used to fire twice, and both calls got
+the new size where the old one belongs. The one call now comes after the tiles have settled, with the size
+from before. An override of `on_resize` is also called once, not twice.
+
+**`screen.collapseArea(tile)` can refuse.** It used to warn about a locked border and remove the tile anyway. It
+now reports a refusal and returns `undefined` when a lock holds the tile, or when removing it would leave a
+hole. A tile beside a stack of several tiles now gives its space to all of them.
+
+**`screen.sareas.active` no longer names a tile that is gone.** It is `undefined` after `removeArea` takes the
+active tile, and the tile that grew after `collapseArea` does. `floatArea` and a finished tile drag make the
+tile they moved active. It also follows the first mouse move over a tile, where it used to follow about one
+move in ten, and it stays put while a modal tool runs.
+
+**`screen.setActiveArea(tile)` is new.** It sets `sareas.active` and calls `on_area_blur` and `on_area_focus`.
+Assigning `sareas.active` still works, and still calls neither.
+
+**A tile drag keeps the tile's background tabs.** They used to be destroyed when the tile moved.
+
+**Size limits are applied to every tile in each round.** A tile whose limit could not be met used to stop the
+others from getting theirs. Where the limits of several tiles conflict, the result can differ.
+
+**The promise of `mergeGlobalCSS` settles.** It used to stay pending. Rules merged into a screen now also
+survive its `clear()`, which loading a file into that screen calls.
+
+**`Screen.fromJSON` and `screen.loadJSON` return the screen.** They returned `undefined`.
+
 ## Mechanical rewrites
 
 None.
 
 ## Semantic changes
 
+- Code that reads `sareas.active` after a tile was closed has to handle `undefined`.
+- Code that calls `collapseArea` and assumes the tile went has to check the result. It is the screen on
+  success and `undefined` on a refusal.
+- A `resize` listener that worked around the wrong old size can use its argument.
+- `freeBorder(border, tile)` needs its second argument. Without a tile the call did nothing.
 - Code after a `completeUpdate()` that throws can find more of the UI updated than before.
 - A `getHotKey` call that passes only the start of a path finds nothing now. Pass the whole path.
 
@@ -60,4 +103,6 @@ No shims.
 
 ## Validation
 
+- Close a tile next to a locked bar, and one beside two stacked tiles, and check that no hole is left.
+- Resize the window with a sheet or a floating panel open.
 - Open a menu that shows hotkeys, and check that each item shows its own.

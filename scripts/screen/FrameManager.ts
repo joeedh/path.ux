@@ -61,6 +61,8 @@ import { StructReader } from "../util/nstructjs";
 import { IAreaConstructor } from "./area_base";
 import "./AreaDocker";
 import { refuseLayoutChange } from "./fixed_layout";
+import { reportRefusal } from "../path-controller/toolsys/refusal";
+import { ToolRefusedError } from "../path-controller/toolsys/toolop";
 
 const list = Array.from;
 
@@ -85,6 +87,80 @@ let screen_idgen = 0;
 export function purgeUpdateStack() {
   for (let i = 0; i < update_stack.length; i++) {
     update_stack[i] = undefined;
+  }
+}
+
+/** Verts are snapped to whole pixels, so edges that meet can be this far apart. */
+const EDGE_SLOP = 2;
+
+/** The side of a neighbour that meets `side`, both numbered as in `BorderSides`. */
+const oppositeSide = (side: number) => side ^ 2;
+
+/** The docked tiles that touch `side` of `sarea` and cover it exactly, or none. */
+function tilesCovering(sareas: ScreenAreaAny[], sarea: ScreenAreaAny, side: number) {
+  const out: ScreenAreaAny[] = [];
+  if (sarea.floating) {
+    return out;
+  }
+  const axis = (side & 1) as Number2;
+  const along = (axis ^ 1) as Number2;
+  // the left and top sides are at the tile's position, the others at its far edge
+  const atPos = side === 0 || side === 3;
+  const edge = sarea.pos[axis] + (atPos ? 0 : sarea.size[axis]);
+  const start = sarea.pos[along];
+  const end = start + sarea.size[along];
+
+  let covered = 0;
+  for (const other of sareas) {
+    if (other === sarea || other.floating || other.hidden) continue;
+    if (Math.abs(other.pos[axis] + (atPos ? other.size[axis] : 0) - edge) > EDGE_SLOP) continue;
+
+    const a = other.pos[along];
+    const b = a + other.size[along];
+    if (b <= start + EDGE_SLOP || a >= end - EDGE_SLOP) continue;
+    if (a < start - EDGE_SLOP || b > end + EDGE_SLOP) return [];
+
+    covered += b - a;
+    out.push(other);
+  }
+  return Math.abs(covered - (end - start)) <= EDGE_SLOP * out.length ? out : [];
+}
+
+/** Whether a lock keeps `sarea` from merging over `side` into `others`. */
+function sideLocked(sarea: ScreenAreaAny, side: number, others: ScreenAreaAny[]) {
+  const holds = (tile: ScreenAreaAny, at: number) =>
+    Boolean(tile.borderLock & (1 << at)) || Boolean(tile.flag & AreaFlags.NO_COLLAPSE);
+  return holds(sarea, side) || others.some((other) => holds(other, oppositeSide(side)));
+}
+
+/** Grows `other` over the space of `sarea`, which it touches on `side` of `sarea`. */
+function growOver(other: ScreenAreaAny, sarea: ScreenAreaAny, side: number) {
+  const axis = (side & 1) as Number2;
+  const start = Math.min(other.pos[axis], sarea.pos[axis]);
+  const end = Math.max(other.pos[axis] + other.size[axis], sarea.pos[axis] + sarea.size[axis]);
+  other.pos[axis] = start;
+  other.size[axis] = end - start;
+}
+
+/** Merges the rules of `from` into those of `into`, by selector. */
+function mergeStyleRules(into: CSSStyleSheet, from: CSSStyleSheet) {
+  const map: Record<string, CSSStyleRule> = {};
+  for (const rule of into.cssRules) {
+    if (rule instanceof CSSStyleRule) {
+      map[rule.selectorText] = rule;
+    }
+  }
+
+  for (const rule of from.cssRules) {
+    if (!(rule instanceof CSSStyleRule)) continue;
+
+    const existing = map[rule.selectorText];
+    if (existing) {
+      // joined as text, since typed values lose the commas of a list such as background-image
+      existing.style.cssText = `${existing.style.cssText} ${rule.style.cssText}`;
+    } else {
+      into.insertRule(rule.cssText);
+    }
   }
 }
 
@@ -177,6 +253,8 @@ export class Screen<
   _aabb: [Vector2, Vector2];
   listen_timer?: any;
   _last_ckey1?: string;
+  /** Set while the window resizes the screen: `on_resize` then settles the mesh with a second pass. */
+  private _settleResize = false;
   // holds the screen's height while an on-screen keyboard is up (D4)
   private _keyboard = new KeyboardViewport();
   _update_gen?: Generator<void>;
@@ -235,19 +313,12 @@ export class Screen<
     this._aabb = [new Vector2(), new Vector2()];
 
     const on_mousemove = (e: MouseEvent, x: number, y: number) => {
-      //let elem = this.pickElement(x, y, 1, 1, ScreenArea);
       let dragging = e.type === "mousemove" || e.type === "touchmove" || e.type === "pointermove";
       dragging = dragging && isMouseDown(e);
 
-      /*
-      make sure active area is up to date.
-      but don't call pickElement too often as it's slow
-      */
-      if (!dragging && Math.random() > 0.9) {
-        const elem = this.pickElement<ScreenArea>(x, y, {
-          nodeclass : ScreenArea,
-          mouseEvent: e,
-        });
+      // make sure active area is up to date
+      if (!dragging && !haveModal()) {
+        const elem = e.composedPath().find((n): n is ScreenArea => n instanceof ScreenArea);
 
         if (elem !== undefined) {
           if (elem.area) {
@@ -256,7 +327,7 @@ export class Screen<
             elem.area.pop_ctx_active();
           }
 
-          this.sareas.active = elem;
+          this.setActiveArea(elem);
         }
       }
 
@@ -390,68 +461,17 @@ export class Screen<
       let sheet: CSSStyleSheet | undefined;
 
       const finish = () => {
-        const sheet2 = this.globalCSS.sheet;
-        if (!sheet2) {
+        const into = this.globalCSS.sheet;
+        if (!into) {
           this.doOnce(finish);
           return;
         }
 
-        const map: Record<string, CSSStyleRule> = {};
-        for (const rule of sheet2.cssRules) {
-          if (rule instanceof CSSStyleRule) {
-            map[rule.selectorText] = rule;
-          }
-        }
-
-        for (const rule of sheet!.cssRules) {
-          if (!(rule instanceof CSSStyleRule)) continue;
-          const k = rule.selectorText;
-          if (k in map) {
-            const rule2 = map[k];
-
-            if (!(rule as any).styleMap) {
-              //handle firefox
-
-              for (const k in rule.style) {
-                const desc = Object.getOwnPropertyDescriptor(rule.style, k);
-
-                if (!desc?.writable) {
-                  continue;
-                }
-                const v = (rule.style as any)[k];
-
-                if (v) {
-                  (rule2.style as any)[k] = (rule.style as any)[k];
-                }
-              }
-              continue;
-            }
-            for (const [key, val] of Array.from(rule.styleMap.entries())) {
-              // Was `1 || rule2.styleMap.has(key)`, which always took this
-              // branch; the `1 ||` short-circuited the intended has() check.
-              if (rule2.styleMap.has(key)) {
-                //rule2.styleMap.delete(key);
-                let sval = "";
-
-                if (Array.isArray(val)) {
-                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                  for (const item of val) {
-                    sval += " " + val;
-                  }
-                  sval = sval.trim();
-                } else {
-                  sval = ("" + val).trim();
-                }
-
-                (rule2.style as any)[key] = sval;
-                (rule2 as any).styleMap.set(key, val);
-              } else {
-                (rule2 as any).styleMap.append(key, val);
-              }
-            }
-          } else {
-            sheet2.insertRule(rule.cssText);
-          }
+        try {
+          mergeStyleRules(into, sheet!);
+          accept();
+        } catch (error) {
+          reject(error);
         }
       };
 
@@ -825,8 +845,12 @@ export class Screen<
       //console.log("resizing", key, this._last_ckey1);
       this._last_ckey1 = key;
 
-      this.on_resize(this.size, [width, height], false);
-      this.on_resize(this.size, this.size, false);
+      this._settleResize = true;
+      try {
+        this.on_resize(this.size, [width, height], false);
+      } finally {
+        this._settleResize = false;
+      }
 
       this.regenBorders();
 
@@ -935,7 +959,10 @@ export class Screen<
       child.remove();
     }
     for (const child of list(this.shadow.childNodes)) {
-      child.remove();
+      // the merged rules live in the tag's sheet, which taking the tag out would drop
+      if (child !== this.globalCSS) {
+        child.remove();
+      }
     }
   }
 
@@ -969,6 +996,8 @@ export class Screen<
         this.on_resize(this.size, [window.innerWidth, window.innerHeight]);
       }, 50);
     }
+
+    return this;
   }
 
   /**
@@ -1260,7 +1289,9 @@ export class Screen<
 
       //console.log("updating scrollbar styling");
 
-      this.mergeGlobalCSS(styleScrollBars(s.color, s.color2, s.contrast, s.width, s.border, "*"));
+      this.mergeGlobalCSS(
+        styleScrollBars(s.color, s.color2, s.contrast, s.width, s.border, "*")
+      ).catch((error) => util.print_stack(error));
     }
   }
 
@@ -1461,48 +1492,51 @@ export class Screen<
     this.setCSS();
   }
 
-  /** merges sarea into the screen area opposite to sarea*/
+  /**
+   * Removes `sarea` and gives its space to the tiles along one of its sides: the side of `border`
+   * if the tile has that border, then the first side one tile covers, then one several cover. A
+   * side is out while a lock holds it. Refuses, and returns undefined, if that leaves no side,
+   * unless the tile floats or spans the screen and so leaves no hole.
+   */
   collapseArea(sarea: ScreenAreaAny, border?: ScreenBorder) {
-    if (refuseLayoutChange(this)) {
+    if (refuseLayoutChange(this) || !this.sareas.includes(sarea)) {
       return;
     }
 
-    let sarea2;
+    const sides = [0, 1, 2, 3].map((side) => {
+      const tiles = tilesCovering(this.sareas, sarea, side);
+      return { side, tiles, locked: sideLocked(sarea, side, tiles) };
+    });
+    const given = border ? sides[sarea._borders.indexOf(border)] : undefined;
+    const open = sides.filter(({ tiles, locked }) => tiles.length > 0 && !locked);
+    const into =
+      open.find((side) => side === given) ??
+      open.find(({ tiles }) => tiles.length === 1) ??
+      open[0];
 
-    if (!border) {
-      for (const b of sarea._borders) {
-        const sarea2 = b.getOtherSarea(sarea);
-
-        if (sarea2 && !b.locked) {
-          border = b;
-          break;
-        }
-      }
-    } else if (border.locked) {
-      console.warn("Cannot remove screen border");
+    const spans = [0, 1].some(
+      (axis) => sarea.size[axis as Number2] >= this.size[axis as Number2] - EDGE_SLOP
+    );
+    const held =
+      Boolean(sarea.flag & AreaFlags.NO_COLLAPSE) ||
+      sides.some(({ tiles, locked }) => tiles.length > 0 && locked);
+    const lockedGiven = given?.locked && given.tiles.length > 0;
+    if (lockedGiven || (!into && !sarea.floating && (held || !spans))) {
+      const reason = "This area is locked in place, or has no neighbor to give its space to.";
+      reportRefusal(new ToolRefusedError(reason), this.ctx);
+      return;
     }
 
-    console.warn("SAREA2", border, sarea2, sarea2 !== sarea);
-
-    if (border) {
-      sarea2 = border.getOtherSarea(sarea);
-
-      if (!sarea2) {
-        console.error("Error merging sarea");
-        return;
-      }
-
-      const size1 = new Vector2(sarea.pos).add(sarea.size);
-      const size2 = new Vector2(sarea2.pos).add(sarea2.size);
-
-      sarea2.pos.min(sarea.pos);
-      sarea2.size.load(size1).max(size2).sub(sarea2.pos);
-
-      sarea2.loadFromPosSize();
+    for (const tile of into?.tiles ?? []) {
+      growOver(tile, sarea, into!.side);
     }
 
     this.sareas.remove(sarea);
     sarea.remove();
+
+    if (this.sareas.active === sarea) {
+      this.setActiveArea(into?.tiles[0]);
+    }
 
     this.regenScreenMesh();
     this._internalRegenAll();
@@ -1563,14 +1597,27 @@ export class Screen<
     //XXX not sure if this is right place to do this or really necassary
     if (s2.area !== undefined) s2.area.onadd();
 
-    const old = this.sareas.active;
-    if (activate && old !== s2) {
-      old?.area?.on_area_blur();
-      s2.area?.on_area_focus();
-      this.sareas.active = s2;
+    if (activate) {
+      this.setActiveArea(s2);
     }
 
     return s2;
+  }
+
+  /**
+   * Makes `sarea` the tile that takes the keys, or none. The editor that loses the focus hears
+   * `on_area_blur`, unless its tile was destroyed, and the one that gains it `on_area_focus`.
+   */
+  setActiveArea(sarea: ScreenAreaAny | undefined) {
+    const old = this.sareas.active;
+    if (old === sarea) {
+      return;
+    }
+    if (!old?.dead) {
+      old?.area?.on_area_blur();
+    }
+    sarea?.area?.on_area_focus();
+    this.sareas.active = sarea;
   }
 
   setCSS() {
@@ -1658,40 +1705,29 @@ export class Screen<
   killScreenVertex(v: ScreenVert) {
     this.screenverts.remove(v);
 
-    delete this._edgemap[ScreenVert.hash(v, v.added_id, this.snapLimit)];
+    // the vert may have moved since it was made, and another may hold the key by now
+    if (v._key !== undefined && this._vertmap[v._key] === v) {
+      delete this._vertmap[v._key];
+    }
     delete this._idmap[v._id];
 
     return this;
   }
 
-  freeBorder(b: FrameManager_mesh.ScreenBorderAny, sarea?: ScreenAreaAny) {
-    if (sarea && b.sareas.includes(sarea!)) {
+  /** Takes `sarea` off a border and its verts, and removes the border if no tile is left on it. */
+  freeBorder(b: FrameManager_mesh.ScreenBorderAny, sarea: ScreenAreaAny) {
+    if (b.sareas.includes(sarea)) {
       b.sareas.remove(sarea);
     }
 
-    const dels = [] as [ScreenBorder, ScreenHalfEdge][];
-
-    for (const he of b.halfedges) {
-      if (he.sarea === sarea) {
-        dels.push([b, he]);
-      }
-
-      for (const he2 of he.border.halfedges) {
-        if (he2 === he) continue;
-
-        if (he2.sarea === sarea) {
-          dels.push([he.border, he2]);
-        }
-      }
+    for (const border of new Set([b, ...b.halfedges.map((he) => he.border)])) {
+      border.halfedges = border.halfedges.filter((he) => he.sarea !== sarea);
     }
 
-    for (const d of dels) {
-      if (!d[0].halfedges.includes(d[1])) {
-        console.warn("Double remove detected; use util.set?");
-        continue;
+    for (const v of [b.v1, b.v2]) {
+      if (v.sareas.includes(sarea) && !v.borders.some((b2) => b2.sareas.includes(sarea))) {
+        v.sareas.remove(sarea);
       }
-
-      d[0].halfedges.remove(d[1]);
     }
 
     if (b.sareas.length === 0) {
@@ -1700,10 +1736,7 @@ export class Screen<
   }
 
   killBorder(b: ScreenBorder) {
-    console.log("killing border", b._id, b);
-
     if (!this.screenborders.includes(b)) {
-      console.log("unknown border", b);
       b.remove();
       return;
     }
@@ -1886,7 +1919,11 @@ export class Screen<
     }
   }
 
-  checkAreaConstraint(sarea: ScreenAreaAny, checkOnly = false) {
+  /**
+   * Moves the borders of `sarea` until it is within its minimum and maximum size, and returns a
+   * mask of what was wrong, or false. `_checkOnly` has no effect: the borders move all the same.
+   */
+  checkAreaConstraint(sarea: ScreenAreaAny, _checkOnly = false) {
     const min = sarea.minSize;
     const max = sarea.maxSize;
     let chg = 0.0;
@@ -1899,7 +1936,7 @@ export class Screen<
 
       for (let i = 0; i < 2; i++) {
         const b = i ? b2 : b1;
-        let bad2 = Boolean(sarea.borderLock & (1 << sidea));
+        let bad2 = Boolean(sarea.borderLock & (1 << (i ? sideb : sidea)));
 
         bad2 = bad2 || !b.movable;
         bad2 = bad2 || this.isBorderOuter(b);
@@ -2225,7 +2262,8 @@ export class Screen<
 
       for (const sarea of this.sareas) {
         if (sarea.hidden) continue;
-        repeat = repeat || Boolean(this.checkAreaConstraint(sarea));
+        // every tile gets its turn, or one that can't be satisfied would use up the iterations
+        repeat = Boolean(this.checkAreaConstraint(sarea)) || repeat;
       }
 
       found = found || repeat;
@@ -2340,9 +2378,21 @@ export class Screen<
     }
   }
 
+  /** Scales the tiles from `oldsize` to `newsize`, then calls the `resize` listeners. */
   on_resize(oldsize: Vector2 | number[], newsize: Vector2 | number[] = this.size, _set_key = true) {
-    //console.warn("resizing");
+    // callers pass this.size, which the resize changes
+    const old = new Vector2(oldsize);
 
+    this._resizeMesh(old, newsize, _set_key);
+    if (this._settleResize) {
+      this._resizeMesh(this.size, this.size, false);
+    }
+    this.calcTabOrder();
+
+    this._fireResizeCB(old);
+  }
+
+  private _resizeMesh(oldsize: Vector2, newsize: Vector2 | number[], _set_key: boolean) {
     if (_set_key) {
       this._last_ckey1 = this._calcSizeKey(
         newsize[0],
@@ -2398,30 +2448,32 @@ export class Screen<
 
     this.regenBorders();
     this.setCSS();
-    this.calcTabOrder();
-
-    this._fireResizeCB(new Vector2(oldsize));
   }
 
   _fireResizeCB(oldsize = this.size) {
-    for (const cb of this._resize_callbacks) {
+    // a listener may remove itself
+    for (const cb of [...this._resize_callbacks]) {
       cb(new Vector2(oldsize));
     }
   }
 
   getScreenVert(pos: Vector2 | number[], added_id = "", floating = false) {
     const key = ScreenVert.hash(pos, added_id, this.snapLimit);
-
-    if (floating || !(key in this._vertmap)) {
-      const v = new ScreenVert(pos, this.idgen++, added_id);
-
-      this._vertmap[key] = v;
-      this._idmap[v._id] = v;
-
-      this.screenverts.push(v);
+    const shared = floating ? undefined : this._vertmap[key];
+    if (shared) {
+      return shared;
     }
 
-    return this._vertmap[key];
+    const v = new ScreenVert(pos, this.idgen++, added_id);
+    this._idmap[v._id] = v;
+    this.screenverts.push(v);
+
+    // no other tile shares a floating tile's verts
+    if (!floating) {
+      v._key = key;
+      this._vertmap[key] = v;
+    }
+    return v;
   }
 
   isBorderOuter(border: ScreenBorder) {
@@ -2559,15 +2611,12 @@ export class Screen<
       this.shadow.appendChild(src);
     }
 
-    if (this.sareas.active === dst) {
-      this.sareas.active = src;
-    }
-
-    //this.sareas.remove(dst);
-    //dst.remove();
-
     this.sareas.remove(dst);
     dst.remove();
+
+    if (this.sareas.active === dst) {
+      this.setActiveArea(src);
+    }
 
     this.regenScreenMesh();
     this.snapScreenVerts();
@@ -2593,14 +2642,19 @@ export class Screen<
     this.update();
   }
 
-  removeArea(sarea: ScreenAreaAny) {
+  /** Takes a tile off the screen. With `destroy` false its widgets live on, to be put back. */
+  removeArea(sarea: ScreenAreaAny, destroy = true) {
     if (!this.sareas.includes(sarea)) {
       console.warn(sarea, "<- Warning: tried to remove unknown area");
       return;
     }
 
     this.sareas.remove(sarea);
-    sarea.remove();
+    sarea.remove(destroy);
+
+    if (this.sareas.active === sarea) {
+      this.setActiveArea(undefined);
+    }
 
     for (let i = 0; i < 2; i++) {
       this.snapScreenVerts();
@@ -2637,7 +2691,9 @@ export class Screen<
         (child as any)._has_evts = true;
 
         const onfocus = () => {
-          this.sareas.active = child;
+          if (!haveModal()) {
+            this.setActiveArea(child);
+          }
         };
 
         const onblur = () => {
@@ -2703,7 +2759,7 @@ export class Screen<
     }
 
     const mpos = this.mpos;
-    const tool = new FrameManager_ops.AreaDragTool(this, this.sareas.active, mpos);
+    const tool = new FrameManager_ops.AreaDragTool(this, sarea, mpos);
 
     tool.start(this.ctx);
   }
@@ -2819,6 +2875,7 @@ export class Screen<
 
     sarea2.loadFromPosSize();
     sarea2.bringToFront();
+    this.setActiveArea(sarea2);
 
     this.mergeBlankAreas();
     this.cleanupBorders();

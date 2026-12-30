@@ -133,8 +133,9 @@ Line numbers are those of commit `0831f7af`. "Reproduced" means a temporary test
 
 - **The promise of `mergeGlobalCSS` never resolves.** Reproduced (`:381`). Resolve it when the rules are merged
   and reject it on an error, which `updateScrollStyling` has to catch.
-  - `styleMap.append` throws for ordinary properties in Chromium (`:442`). Use `set` with the values spread.
-  - `clear()` takes the style tag out of the shadow root, and the merge then retries for ever. Put the tag back.
+  - `styleMap.append` throws for ordinary properties in Chromium (`:442`), and `styleMap.set` writes a
+    `background-image` list back with no commas. Join the text of the two declaration blocks.
+  - `clear()` takes the style tag out of the shadow root, and the merge then retries for ever. Leave the tag in.
 - **A window resize calls the `resize` listeners twice, with the new size as the old one.** Reproduced
   (`:821`, `:2390`).
   - `on_resize` copies the old size on entry. `updateSize` sets a private flag that makes `on_resize` settle the

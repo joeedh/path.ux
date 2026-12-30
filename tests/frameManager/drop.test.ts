@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { FirstEditor, SecondEditor } from "../fixedLayout/app";
 import { box, leftAndStack, leftRight, settle } from "./support";
 import { AreaDragTool } from "../../scripts/screen/FrameManager_ops";
@@ -55,7 +55,7 @@ describe("a drop on a neighbour", () => {
   test("replacing it takes both tiles' space", () => {
     const { screen, left, right } = leftRight();
     drop(screen, right, left, -1, -1);
-    expect(screen.sareas).toEqual([right]);
+    expect([...screen.sareas]).toEqual([right]);
     expect(box(right)).toEqual([0, 0, 1024, 768]);
   });
 
@@ -77,4 +77,39 @@ test("a drop on itself changes nothing", () => {
   const before = layout(screen);
   drop(screen, top, top, -1, -1);
   expect(layout(screen)).toEqual(before);
+});
+
+describe("the dropped tile", () => {
+  test("takes the keys where it lands", () => {
+    const { screen, left, right } = leftRight();
+    screen.sareas.active = left;
+    drop(screen, right, left, -1, -1);
+    expect(screen.sareas.active).toBe(right);
+    expect(right.dead).toBe(false);
+  });
+
+  test("keeps the widgets of its background tabs", () => {
+    const { screen, left, right } = leftRight();
+    const hidden = right.area!;
+    right.switchEditor(FirstEditor);
+    settle(screen);
+    const destroyed = vi.spyOn(hidden, "_ondestroy");
+    drop(screen, right, left, -1, -1);
+    expect(right.editors).toContain(hidden);
+    expect(destroyed).not.toHaveBeenCalled();
+  });
+
+  test("hands its editors to the tile it replaces when it floats, and is destroyed", () => {
+    const { screen, left, right } = leftRight();
+    right.switchEditor(FirstEditor);
+    settle(screen);
+    const second = right.editors.find((e) => e instanceof SecondEditor)!;
+    right.switchEditor(SecondEditor);
+    const floating = screen.floatArea(second);
+    drop(screen, floating, left, -1, -1);
+    expect(left.area).toBe(second);
+    expect(screen.sareas.active).toBe(left);
+    expect(floating.dead).toBe(true);
+    expect(screen.sareas.includes(floating)).toBe(false);
+  });
 });
