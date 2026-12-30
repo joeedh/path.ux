@@ -20,7 +20,6 @@ import type { Menu } from "../menu/menu";
 import { startMenuEventWrangling, setWranglerScreen } from "../menu/wrangler";
 import "../path-controller/util/struct";
 import { KeyMap } from "../path-controller/util/simple_events";
-import { keymap } from "../path-controller/util/simple_events";
 
 import { ScreenBorder, ScreenVert, SnapLimit } from "./FrameManager_mesh";
 
@@ -36,8 +35,6 @@ import "../widgets/ui_noteframe";
 import "../widgets/ui_listbox";
 import "../widgets/ui_table";
 import { AreaFlags } from "./ScreenArea";
-import { checkForTextBox } from "../widgets/ui_textbox";
-import { keyDispatchProbe, type KeyDispatch } from "./key_probe";
 import { startMenu } from "../menu/menu_ops";
 import { IsScreenTag, ZIndexes } from "./constants";
 import {
@@ -58,28 +55,23 @@ import * as solver from "./frame/solver";
 import * as meshBuild from "./frame/mesh_build";
 import * as updatePass from "./frame/update_pass";
 export { purgeUpdateStack } from "./frame/update_pass";
+import * as keys from "./frame/keys";
+export {
+  startEvents,
+  stopEvents,
+  setKeyboardDom,
+  setKeyboardOpts,
+  _onEventsStart,
+  _onEventsStop,
+} from "./frame/keys";
 
 startMenuEventWrangling();
-
-let _events_started = false;
 
 export function registerToolStackGetter(func: () => ToolStack) {
   FrameManager_ops.registerToolStackGetter(func);
 }
 
 let screen_idgen = 0;
-
-/** Whether a hotkey's action runs the tool at `toolpath`, with or without arguments. */
-function runsTool(action: string, toolpath: string) {
-  const path = toolpath.trim();
-  const written = action.trim();
-  return written.startsWith(path) && !/^[\w.$]/.test(written.slice(path.length));
-}
-
-/** A key's identity across its press and release; `key` can change between them, `code` cannot. */
-function keyId(e: KeyboardEvent) {
-  return e.code || e.key;
-}
 
 /**
  * Base class for app workspaces
@@ -651,7 +643,7 @@ export class Screen<
     setWranglerScreen(this);
 
     const ctx = this.ctx;
-    startEvents(() => ctx.screen);
+    keys.startEvents(() => ctx.screen);
 
     if (this.listen_timer !== undefined) {
       return; //already listening
@@ -738,44 +730,7 @@ export class Screen<
   }
 
   getHotKey(toolpath: string) {
-    const test = (keymap: KeyMap) => {
-      for (const hk of keymap) {
-        if (typeof hk.action != "string") continue;
-
-        if (runsTool(hk.action, toolpath)) {
-          return hk;
-        }
-      }
-    };
-
-    let ret = test(this.keymap);
-    if (ret) return ret;
-
-    for (const keymap of this.sareas.active?.area?.getKeyMaps() ?? []) {
-      ret = test(keymap);
-
-      if (ret) return ret;
-    }
-
-    if (ret === undefined) {
-      //just to be safe, check all areas in case the
-      //context is confused as to which area is currently "active"
-
-      for (const sarea of this.sareas) {
-        const area = sarea.area;
-        if (!area) continue;
-
-        for (const keymap of area.getKeyMaps()) {
-          ret = test(keymap);
-
-          if (ret) {
-            return ret;
-          }
-        }
-      }
-    }
-
-    return undefined;
+    return keys.getHotKey(this, toolpath);
   }
 
   addEventListener(type: string, cb: any, options?: boolean | AddEventListenerOptions) {
@@ -795,53 +750,7 @@ export class Screen<
   }
 
   execKeyMap(e: KeyboardEvent) {
-    let handled = false;
-    let taken: KeyDispatch | undefined;
-
-    if (window.DEBUG?.keymap) {
-      console.warn("execKeyMap called", e.keyCode, document.activeElement?.tagName);
-    }
-
-    const tryArea = (area: AreaAny) => {
-      area.push_ctx_active();
-      try {
-        for (const keymap of area.getKeyMaps()) {
-          if (keymap?.handle(area.ctx, e)) {
-            handled = true;
-            taken = { kind: "keymap", keymap, area };
-            break;
-          }
-        }
-      } finally {
-        area.pop_ctx_active();
-      }
-    };
-
-    if (this.sareas.active?.area) {
-      tryArea(this.sareas.active.area);
-    }
-
-    if (!handled && this.keymap.handle(this.ctx, e)) {
-      handled = true;
-      taken = { kind: "keymap", keymap: this.keymap };
-    }
-
-    if (!handled && this.testAllKeyMaps) {
-      for (const sarea of this.sareas) {
-        if (handled) {
-          break;
-        }
-
-        if (sarea.area) {
-          tryArea(sarea.area);
-        }
-      }
-    }
-
-    if (taken !== undefined) {
-      keyDispatchProbe()?.(taken);
-    }
-    return handled;
+    return keys.execKeyMap(this, e);
   }
 
   calcTabOrder() {
@@ -1279,46 +1188,12 @@ export class Screen<
   }
 
   on_keydown(e: KeyboardEvent) {
-    const probe = keyDispatchProbe();
-    if (checkForTextBox(this, this.mpos[0], this.mpos[1])) {
-      console.log("textbox detected");
-      probe?.({ kind: "text" });
-      return;
-    }
-
-    if (!haveModal() && this.execKeyMap(e)) {
-      e.preventDefault();
-      return;
-    }
-
-    const active = this.sareas.active;
-    if (!haveModal() && active?.on_keydown) {
-      this.keysDown.set(keyId(e), active);
-      if (probe === undefined) {
-        return active.on_keydown(e);
-      }
-      const was = e.defaultPrevented;
-      const result = active.on_keydown(e);
-      probe({
-        kind     : "handler",
-        area     : active.area ?? active,
-        prevented: !was && e.defaultPrevented,
-      });
-      return result;
-    }
-    probe?.(haveModal() ? { kind: "modal" } : { kind: "none" });
+    return keys.on_keydown(this, e);
   }
 
   // a key-up goes where its key-down went, whatever is under the pointer by the time it comes
   on_keyup(e: KeyboardEvent) {
-    const id = keyId(e);
-    const sarea = this.keysDown.get(id);
-    if (sarea === undefined) {
-      return;
-    }
-
-    this.keysDown.delete(id);
-    return sarea.on_keyup?.(e);
+    return keys.on_keyup(this, e);
   }
 
   on_keypress(e: KeyboardEvent) {
@@ -1356,93 +1231,3 @@ export class Screen<
 UIBase.internalRegister(Screen);
 
 _setScreenClass(Screen);
-
-let get_screen_cb: () => Screen;
-/** Removes the key listeners from the window they were added to. */
-let removeKeyListeners: (() => void) | undefined;
-let keyboardDom: Window | undefined;
-
-const start_cbs = [] as (() => void)[];
-const stop_cbs = [] as (() => void)[];
-
-let key_event_opts: AddEventListenerOptions | undefined;
-
-export function startEvents(getScreenFunc: () => Screen | undefined) {
-  get_screen_cb = getScreenFunc as unknown as typeof get_screen_cb;
-
-  if (_events_started) {
-    return;
-  }
-
-  _events_started = true;
-
-  const on_keydown = (e: KeyboardEvent) => {
-    /* Prevent browser from unfocuing the page with the alt key.
-     * Happens during touch/pen event handing in Chrome (Oct2023).
-     */
-    if (e.keyCode === keymap["Alt"]) {
-      e.preventDefault();
-    }
-
-    const screen = get_screen_cb();
-
-    return screen.on_keydown(e);
-  };
-
-  const on_keyup = (e: KeyboardEvent) => get_screen_cb()?.on_keyup(e);
-
-  const dom = keyboardDom ?? window;
-  const opts = key_event_opts;
-  dom.addEventListener("keydown", on_keydown, opts);
-  dom.addEventListener("keyup", on_keyup, opts);
-  removeKeyListeners = () => {
-    dom.removeEventListener("keydown", on_keydown, opts);
-    dom.removeEventListener("keyup", on_keyup, opts);
-  };
-
-  for (const cb of start_cbs) {
-    cb();
-  }
-}
-
-export function stopEvents() {
-  removeKeyListeners?.();
-  removeKeyListeners = undefined;
-  _events_started = false;
-
-  for (const cb of stop_cbs) {
-    try {
-      cb();
-    } catch (error) {
-      util.print_stack(error as Error);
-    }
-  }
-
-  return get_screen_cb;
-}
-
-/** Listens for keys on `dom` in place of this window, now or once the events start. */
-export function setKeyboardDom(dom: Window) {
-  const started = _events_started;
-  if (started) {
-    stopEvents();
-  }
-  keyboardDom = dom;
-
-  if (started) {
-    startEvents(get_screen_cb);
-  }
-}
-
-/** Sets options passed to addEventListener() for on_keydown hotkey handler */
-export function setKeyboardOpts(opts: AddEventListenerOptions) {
-  key_event_opts = opts;
-}
-
-export function _onEventsStart(cb: () => void) {
-  start_cbs.push(cb);
-}
-
-export function _onEventsStop(cb: () => void) {
-  stop_cbs.push(cb);
-}
