@@ -16,7 +16,7 @@
 | 1     | Tests of what the mesh, solver and drop do | done        |
 | 2     | Bug fixes, each with a test                | done        |
 | 3     | The split                                  | done        |
-| 4     | Update pass, layout commit, drop planner   | not started |
+| 4     | Update pass, layout commit, drop planner   | done        |
 | 5     | Docs, and close the migration record       | not started |
 
 ## Constraints
@@ -210,6 +210,24 @@ Line numbers are those of commit `0831f7af`. "Reproduced" means a temporary test
 - **Drop planner.** `doSplitDrop` becomes a pure function that names the drop (`replace`, `expand`, `merge`,
   `split`, `none`) and one that applies it.
 - **Console output.** Remove the unconditional `console.log` calls, or put them behind a `cconst.DEBUG` flag.
+
+### What was decided
+
+- `purgeUpdateStack` bumps a counter that every pass checks, so no list of the live screens is kept.
+- `commitLayout` in `frame/commit.ts` rebuilds the mesh, snaps it, applies the size limits and rebuilds it again,
+  since the mesh finds verts by position and the two steps between move them.
+- `replaceArea` and `removeArea` keep the timed update and the others the complete one. A complete update throws
+  what a widget throws, and `removeArea` can be called from a widget's own update.
+- `planDrop` and `applyDrop` are in `frame/drop.ts`. The tests found two more faults there: a drop on a neighbor
+  resized the other tiles, and a floating tile left the editor it replaced hidden in the page.
+- `Screen._test_save` still logs, since that is all it is for, and so do the messages about errors.
+
+### Gates
+
+- The unit suite, plain and tracked, fails only the four markdown tests named under stage 2. `pnpm run uxmodel` and
+  the Playwright specs pass, but for the three specs named there.
+- Chromium finishes in nine minutes as three runs against one `pnpm serv 5050`: `uxmodel_writes` with one worker,
+  the other `paint/uxmodel_` specs with two, and the rest with three.
 
 Left for a plan of its own: a `ScreenMesh` class with no DOM in it. `ScreenBorder` is both an edge of the mesh and
 a custom element, and apps can hold one, so separating them is a larger change.
