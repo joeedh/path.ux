@@ -166,16 +166,16 @@ Line numbers are those of commit `0831f7af`. "Reproduced" means a temporary test
 - The new modules are never `export *`-ed, and `FrameManager.ts` re-exports only what it exports now.
 - A new module uses `import type` for `Screen`, so no runtime cycle is added.
 
-| Module             | Takes                                                   | KB  |
-| ------------------ | ------------------------------------------------------- | --- |
-| `mesh_build.ts`    | borders, verts, `walkBorderLine`, `moveBorder`          | 8.9 |
-| `solver.ts`        | constraints, `snapScreenVerts`, `on_resize`, the bounds | 7.1 |
-| `update_pass.ts`   | the update stack and walk                               | 6.5 |
-| `keys.ts`          | key dispatch, `getHotKey`, the window's key events      | 5.7 |
-| `layout_ops.ts`    | split, collapse, replace, remove, float, merge          | 5.6 |
-| `lifecycle.ts`     | destroy, clear, copy, JSON and STRUCT loading           | 5.0 |
-| `global_css.ts`    | `mergeGlobalCSS`, scrollbar styling                     | 3.7 |
-| `debug_overlay.ts` | `updateDebugBoxes`                                      | 3.3 |
+| Module             | Takes                                                   | KB   |
+| ------------------ | ------------------------------------------------------- | ---- |
+| `mesh_build.ts`    | borders, verts, `walkBorderLine`, `moveBorder`          | 9.6  |
+| `solver.ts`        | constraints, `snapScreenVerts`, `on_resize`, the bounds | 7.5  |
+| `update_pass.ts`   | the update stack and walk                               | 5.6  |
+| `keys.ts`          | key dispatch, `getHotKey`, the window's key events      | 6.5  |
+| `layout_ops.ts`    | split, collapse, replace, remove, float, adopt          | 10.3 |
+| `lifecycle.ts`     | destroy, clear, copy, JSON and STRUCT loading           | 4.8  |
+| `global_css.ts`    | `mergeGlobalCSS`, scrollbar styling                     | 3.4  |
+| `debug_overlay.ts` | `updateDebugBoxes`                                      | 3.5  |
 
 - A moved function calls other `Screen` methods as `screen.method()`, never the function in the next module.
   Otherwise an app's override is skipped, and no type check shows it.
@@ -184,7 +184,8 @@ Line numbers are those of commit `0831f7af`. "Reproduced" means a temporary test
   Name the functions, and regenerate the views with `pnpm run uxmodel --update`.
 - Delete about 4 KB of dead code: `moveBorderUnused`, `moveBorderWithoutVerts`, and the comment block at the
   end of the file. The record names the two methods.
-- `FrameManager.ts` should end at about 27 KB.
+- `FrameManager.ts` ends at 33 KB, not the 27 KB first estimated: the fields, the documented delegates and the
+  popup methods stay. The sizes above are the measured ones.
 - One commit per module. After each, compare the sorted export names of `dist/pathux.js` with a baseline taken
   before stage 3, and check that the `.d.ts` of `FrameManager` changed only by the deleted methods.
 

@@ -547,11 +547,11 @@ keymap toolmode.shape when tools.mode = SHAPE
   Down -> shape.translate(dy=1)
 keys paint_canvas: focused text input > gesture in progress > toolmode.paint > toolmode.shape > paint_canvas.keymap > screen.keymap > paint_canvas.on_keydown (own handler)
 keys paint_layers: focused text input > gesture in progress > toolmode.shape > paint_canvas.keymap > screen.keymap
-dispatch keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/FrameManager.ts:2746, haveModal)
-dispatch keys: a text box under the pointer takes the key first (scripts/screen/FrameManager.ts:2741, checkForTextBox)
-dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)
-dispatch keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts:1029-1036 and 934-948)
-dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)
+dispatch keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/frame/keys.ts, on_keydown)
+dispatch keys: a text box under the pointer takes the key first (scripts/screen/frame/keys.ts, on_keydown)
+dispatch keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/frame/keys.ts, execKeyMap)
+dispatch keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts, KeyMap.handle and HotKey.exec)
+dispatch keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/frame/keys.ts, on_keydown)
 refusal writes lastRefusal
 machine canvas.paint starts idle when tools.mode = PAINT
   idle --press--> panning [pointer.blocked = false and (pointer.button = middle or (pointer.button = left and pointer.space = true))]

@@ -30,8 +30,8 @@ the findings), start with [the UX model guide](uxmodel/index.md).
   - A keymap with no `pathid` is named `<areaname>.keymap`. A second one an editor returns in
     the same state is named `<areaname>.keymap#2`, and the clash is an issue. Two keymaps under
     one name that bind different keys are an issue too.
-  - The dispatch order is written into `model.hostNotes` with the `FrameManager` lines that
-    implement it: modal tool, text box, area keymaps, screen keymap, `on_keydown`.
+  - The dispatch order is written into `model.hostNotes` with the functions that implement
+    it: modal tool, text box, area keymaps, screen keymap, `on_keydown`.
 - **Menus** (`menus.ts`)
   - Rows come from each menu bar `DropBox`'s `template`, without opening the menu.
   - A row that is code (a function, a built `Menu`, a custom entry) is reported as unreadable.

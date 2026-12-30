@@ -74,11 +74,11 @@ export interface AdapterOutput {
 
 /** How path.ux dispatches input, with the source each fact was read from. */
 export const PATHUX_DISPATCH = [
-  "keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/FrameManager.ts:2746, haveModal)",
-  "keys: a text box under the pointer takes the key first (scripts/screen/FrameManager.ts:2741, checkForTextBox)",
-  "keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/FrameManager.ts:1025-1055, execKeyMap)",
-  "keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts:1029-1036 and 934-948)",
-  "keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/FrameManager.ts:2751-2754)",
+  "keys: a running modal tool takes every key, and the keymaps see none (scripts/screen/frame/keys.ts, on_keydown)",
+  "keys: a text box under the pointer takes the key first (scripts/screen/frame/keys.ts, on_keydown)",
+  "keys: the active area's getKeyMaps() are tried in order, then the screen keymap (scripts/screen/frame/keys.ts, execKeyMap)",
+  "keys: a matching hotkey takes the key even when its command refuses, since the tool runs after handle returns (scripts/path-controller/util/simple_events.ts, KeyMap.handle and HotKey.exec)",
+  "keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/frame/keys.ts, on_keydown)",
 ];
 
 export function areaDef(area: AreaLike): { areaname: string; uiname?: string } {
