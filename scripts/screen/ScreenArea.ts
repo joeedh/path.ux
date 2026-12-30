@@ -1089,9 +1089,13 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
 
   on_keydown(e: KeyboardEvent) {
     if ((this.area as Area<CTX> & { on_keydown?: (e: KeyboardEvent) => void })?.on_keydown) {
-      this.area!.push_ctx_active();
-      (this.area as Area<CTX> & { on_keydown: (e: KeyboardEvent) => void }).on_keydown(e);
-      this.area!.pop_ctx_active();
+      const area = this.area as Area<CTX> & { on_keydown: (e: KeyboardEvent) => void };
+      area.push_ctx_active();
+      try {
+        area.on_keydown(e);
+      } finally {
+        area.pop_ctx_active();
+      }
     }
   }
 
@@ -1100,8 +1104,11 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
     const area = this.area as (Area<CTX> & { on_keyup?: (e: KeyboardEvent) => void }) | undefined;
     if (area?.on_keyup) {
       area.push_ctx_active();
-      area.on_keyup(e);
-      area.pop_ctx_active();
+      try {
+        area.on_keyup(e);
+      } finally {
+        area.pop_ctx_active();
+      }
     }
   }
 

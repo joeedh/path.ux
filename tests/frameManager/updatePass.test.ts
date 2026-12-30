@@ -1,0 +1,64 @@
+import { describe, expect, test, vi } from "vitest";
+import { leftRight, settle } from "./support";
+import type { AreaAny } from "../../scripts/screen/ScreenArea";
+import { DataPathError } from "../../scripts/path-controller/controller/controller";
+
+// A widget whose update throws does not stop the updates of the others
+
+/** Counts `area`'s updates, and throws from each one if `error` is given. */
+function counted(area: AreaAny, error?: Error) {
+  const update = area.update;
+  const count = { updates: 0 };
+  area.update = function () {
+    count.updates++;
+    if (error) {
+      throw error;
+    }
+    update.call(this);
+  };
+  return count;
+}
+
+describe("a widget that throws from update()", () => {
+  test.each(["left", "right"] as const)("in the %s tile leaves the other tile updating", (which) => {
+    const tiles = leftRight();
+    const { screen } = tiles;
+    const other = which === "left" ? tiles.right : tiles.left;
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    counted(tiles[which].area!, new Error("boom"));
+    const good = counted(other.area!);
+    for (let i = 0; i < 12; i++) {
+      screen.update();
+    }
+    expect(good.updates).toBe(12);
+    expect(log.mock.calls.filter(([m]) => String(m).includes("boom")).length).toBeGreaterThan(0);
+    log.mockRestore();
+  });
+
+  test("makes completeUpdate throw once every widget has been updated", () => {
+    const { screen, left, right } = leftRight();
+    counted(right.area!, new Error("boom"));
+    const good = counted(left.area!);
+    expect(() => screen.completeUpdate()).toThrow("boom");
+    expect(good.updates).toBeGreaterThan(0);
+  });
+
+  test("is reported once in a pass, and a data path error not at all", () => {
+    const { screen, left, right } = leftRight();
+    counted(left.area!, new Error("boom"));
+    counted(right.area!, new DataPathError("no such path"));
+    const heard: unknown[] = [];
+    vi.spyOn(console, "log").mockImplementation((m) => heard.push(m));
+    screen._update_gen = undefined;
+    screen.update();
+    while (screen._update_gen) {
+      screen.update();
+    }
+    vi.restoreAllMocks();
+    expect(heard.filter((m) => String(m).includes("boom"))).toHaveLength(1);
+    expect(heard.filter((m) => String(m).includes("no such path"))).toHaveLength(0);
+    delete (left.area as Partial<AreaAny>).update;
+    delete (right.area as Partial<AreaAny>).update;
+    settle(screen);
+  });
+});

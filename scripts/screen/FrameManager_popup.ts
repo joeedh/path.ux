@@ -298,11 +298,11 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
       }
     };
 
-    const mousepickWithTimout = (e: PointerEvent) => mousepickBase(e, true);
+    this.mousepickWithTimout = (e: PointerEvent) => mousepickBase(e, true);
     this.mousepick = mousepickBase;
 
     this.closeEventSource!.addEventListener("pointerdown", this.mousepick!, true);
-    this.closeEventSource!.addEventListener("pointermove", mousepickWithTimout, {
+    this.closeEventSource!.addEventListener("pointermove", this.mousepickWithTimout, {
       passive: true,
     });
     this.closeEventSource!.addEventListener("pointerup", this.mousepick!, true);
@@ -394,10 +394,7 @@ export class PopupContainer<CTX extends IContextBase = IContextBase> extends Con
     if (this.mousepick) {
       this.closeEventSource?.removeEventListener("pointerdown", this.mousepick, true);
       if (this.mousepickWithTimout) {
-        //@ts-expect-error this error makes no sense
-        this.closeEventSource?.removeEventListener("pointermove", this.mousepickWithTimout, {
-          passive: true,
-        });
+        this.closeEventSource?.removeEventListener("pointermove", this.mousepickWithTimout);
       }
       this.closeEventSource?.removeEventListener("pointerup", this.mousepick, true);
       this.mousepick = undefined;

@@ -88,6 +88,13 @@ export function purgeUpdateStack() {
   }
 }
 
+/** Whether a hotkey's action runs the tool at `toolpath`, with or without arguments. */
+function runsTool(action: string, toolpath: string) {
+  const path = toolpath.trim();
+  const written = action.trim();
+  return written.startsWith(path) && !/^[\w.$]/.test(written.slice(path.length));
+}
+
 /** A key's identity across its press and release; `key` can change between them, `code` cannot. */
 function keyId(e: KeyboardEvent) {
   return e.code || e.key;
@@ -991,7 +998,7 @@ export class Screen<
       for (const hk of keymap) {
         if (typeof hk.action != "string") continue;
 
-        if (hk.action.trim().startsWith(toolpath.trim())) {
+        if (runsTool(hk.action, toolpath)) {
           return hk;
         }
       }
@@ -1000,14 +1007,10 @@ export class Screen<
     let ret = test(this.keymap);
     if (ret) return ret;
 
-    if (this.sareas.active?.keymap) {
-      const area = this.sareas.active.area;
+    for (const keymap of this.sareas.active?.area?.getKeyMaps() ?? []) {
+      ret = test(keymap);
 
-      for (const keymap of area!.getKeyMaps()) {
-        ret = test(keymap);
-
-        if (ret) return ret;
-      }
+      if (ret) return ret;
     }
 
     if (ret === undefined) {
@@ -1055,28 +1058,23 @@ export class Screen<
       console.warn("execKeyMap called", e.keyCode, document.activeElement?.tagName);
     }
 
-    if (this.sareas.active) {
-      const area = this.sareas.active.area;
-
-      if (!area) {
-        return;
-      }
-
+    const tryArea = (area: AreaAny) => {
       area.push_ctx_active();
-
-      for (const keymap of area.getKeyMaps()) {
-        if (keymap === undefined) {
-          continue;
+      try {
+        for (const keymap of area.getKeyMaps()) {
+          if (keymap?.handle(area.ctx, e)) {
+            handled = true;
+            taken = { kind: "keymap", keymap, area };
+            break;
+          }
         }
-
-        if (keymap.handle(area.ctx, e)) {
-          handled = true;
-          taken = { kind: "keymap", keymap, area };
-          break;
-        }
+      } finally {
+        area.pop_ctx_active();
       }
+    };
 
-      area.pop_ctx_active();
+    if (this.sareas.active?.area) {
+      tryArea(this.sareas.active.area);
     }
 
     if (!handled && this.keymap.handle(this.ctx, e)) {
@@ -1090,18 +1088,9 @@ export class Screen<
           break;
         }
 
-        if (!sarea.area) continue;
-        sarea.area.push_ctx_active();
-
-        for (const keymap of sarea.area.getKeyMaps()) {
-          if (keymap!.handle(sarea.area.ctx, e)) {
-            handled = true;
-            taken = { kind: "keymap", keymap: keymap!, area: sarea.area };
-            break;
-          }
+        if (sarea.area) {
+          tryArea(sarea.area);
         }
-
-        sarea.area.pop_ctx_active();
       }
     }
 
@@ -1212,10 +1201,7 @@ export class Screen<
       try {
         ret = this._update_gen.next();
       } catch (error) {
-        if (!(error instanceof DataPathError)) {
-          util.print_stack(error as Error);
-          console.log("error in update_intern tasklet");
-        }
+        this._reportUpdateError(error);
         return;
       }
 
@@ -1248,10 +1234,15 @@ export class Screen<
     rec(this);
   }
 
+  /** Updates every widget now. If any of them threw, throws the first error once all have run. */
   completeUpdate() {
+    const errors: unknown[] = [];
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    for (const _step of this.update_intern()) {
+    for (const _step of this.update_intern((error) => errors.push(error))) {
       //
+    }
+    if (errors.length > 0) {
+      throw errors[0];
     }
   }
 
@@ -1273,8 +1264,20 @@ export class Screen<
     }
   }
 
+  /** Logs what a widget's update threw in the timed pass, except a data path error. */
+  private _reportUpdateError(error: unknown) {
+    if (!(error instanceof DataPathError)) {
+      util.print_stack(error);
+      console.log("error in update_intern tasklet");
+    }
+  }
+
+  /**
+   * Begins an update pass over every widget and returns its steps. A widget that throws does not
+   * end the pass: `onError` hears of it, once for each message, and the pass goes on.
+   */
   //XXX race condition warning
-  update_intern() {
+  update_intern(onError: (error: unknown) => void = (error) => this._reportUpdateError(error)) {
     this.updateScrollStyling();
 
     const popups = this._popups;
@@ -1329,6 +1332,8 @@ export class Screen<
 
       const scopestack = [];
       const areastack: Area[] = [];
+      // a tile updates its children and the pass visits them again, so one fault throws twice
+      const reported = new Set<string>();
 
       let t = util.time_ms();
       push(this2);
@@ -1378,7 +1383,15 @@ export class Screen<
               //}
             }
 
-            n.update();
+            try {
+              n.update();
+            } catch (error) {
+              const message = String(error);
+              if (!reported.has(message)) {
+                reported.add(message);
+                onError(error);
+              }
+            }
             if (stack.pass !== pass) {
               // the update started a complete pass, which has reached every widget
               return;
@@ -2937,8 +2950,9 @@ UIBase.internalRegister(Screen);
 _setScreenClass(Screen);
 
 let get_screen_cb: () => Screen;
-let _on_keydown: ((e: KeyboardEvent) => void) | undefined;
-let _on_keyup: ((e: KeyboardEvent) => void) | undefined;
+/** Removes the key listeners from the window they were added to. */
+let removeKeyListeners: (() => void) | undefined;
+let keyboardDom: Window | undefined;
 
 const start_cbs = [] as (() => void)[];
 const stop_cbs = [] as (() => void)[];
@@ -2954,7 +2968,7 @@ export function startEvents(getScreenFunc: () => Screen | undefined) {
 
   _events_started = true;
 
-  _on_keydown = (e: KeyboardEvent) => {
+  const on_keydown = (e: KeyboardEvent) => {
     /* Prevent browser from unfocuing the page with the alt key.
      * Happens during touch/pen event handing in Chrome (Oct2023).
      */
@@ -2967,10 +2981,16 @@ export function startEvents(getScreenFunc: () => Screen | undefined) {
     return screen.on_keydown(e);
   };
 
-  window.addEventListener("keydown", _on_keydown, key_event_opts);
+  const on_keyup = (e: KeyboardEvent) => get_screen_cb()?.on_keyup(e);
 
-  _on_keyup = (e: KeyboardEvent) => get_screen_cb()?.on_keyup(e);
-  window.addEventListener("keyup", _on_keyup, key_event_opts);
+  const dom = keyboardDom ?? window;
+  const opts = key_event_opts;
+  dom.addEventListener("keydown", on_keydown, opts);
+  dom.addEventListener("keyup", on_keyup, opts);
+  removeKeyListeners = () => {
+    dom.removeEventListener("keydown", on_keydown, opts);
+    dom.removeEventListener("keyup", on_keyup, opts);
+  };
 
   for (const cb of start_cbs) {
     cb();
@@ -2978,10 +2998,8 @@ export function startEvents(getScreenFunc: () => Screen | undefined) {
 }
 
 export function stopEvents() {
-  window.removeEventListener("keydown", _on_keydown!, key_event_opts);
-  window.removeEventListener("keyup", _on_keyup!, key_event_opts);
-  _on_keydown = undefined;
-  _on_keyup = undefined;
+  removeKeyListeners?.();
+  removeKeyListeners = undefined;
   _events_started = false;
 
   for (const cb of stop_cbs) {
@@ -2995,11 +3013,13 @@ export function stopEvents() {
   return get_screen_cb;
 }
 
+/** Listens for keys on `dom` in place of this window, now or once the events start. */
 export function setKeyboardDom(dom: Window) {
   const started = _events_started;
   if (started) {
     stopEvents();
   }
+  keyboardDom = dom;
 
   if (started) {
     startEvents(get_screen_cb);
