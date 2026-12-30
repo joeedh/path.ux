@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { FirstEditor, SecondEditor } from "../fixedLayout/app";
-import { box, leftAndStack, leftRight, settle } from "./support";
+import { box, leftAndStack, leftRight, oneTile, settle } from "./support";
 import { AreaDragTool } from "../../scripts/screen/FrameManager_ops";
+import { planDrop } from "../../scripts/screen/frame/drop";
 import type { Screen } from "../../scripts/screen/FrameManager";
 import type { ScreenAreaAny } from "../../scripts/screen/ScreenArea";
 
@@ -111,5 +112,78 @@ describe("the dropped tile", () => {
     expect(screen.sareas.active).toBe(left);
     expect(floating.dead).toBe(true);
     expect(screen.sareas.includes(floating)).toBe(false);
+  });
+
+  test("replaces an editor of the same kind when it floats, and destroys that one", () => {
+    const { screen, left, right } = leftRight();
+    right.switchEditor(FirstEditor);
+    settle(screen);
+    const old = left.area!;
+    const moved = right.area!;
+    const floating = screen.floatArea(moved);
+    drop(screen, floating, left, -1, -1);
+    expect(left.area).toBe(moved);
+    expect(left.editors).toEqual([moved]);
+    expect(old.dead).toBe(true);
+    expect(old.isConnected).toBe(false);
+  });
+
+  test("leaves the other tiles their sizes when it grows over its neighbor", () => {
+    const { screen, left, right } = leftRight();
+    const last = screen.splitArea(right, 0.5, false);
+    settle(screen);
+    drop(screen, last, right, -1, -1);
+    expect(box(left)).toEqual([0, 0, 512, 768]);
+    expect(box(last)).toEqual([512, 0, 512, 768]);
+    expect(screen.sareas).toHaveLength(2);
+  });
+});
+
+describe("planDrop", () => {
+  const whole = { horiz: -1, t: -1, side: -1 };
+  const half = { horiz: true, t: 0.5, side: "t" };
+
+  test("copies a tile that would leave a hole, and moves one that would not", () => {
+    const { screen, left, top } = leftAndStack();
+    expect(planDrop(screen, top, { sarea: left, ...whole })).toEqual({
+      kind: "replace",
+      copy: true,
+    });
+    expect(planDrop(screen, top, { sarea: left, ...half })).toEqual({ kind: "split", copy: true });
+    expect(planDrop(screen, left, { sarea: top, ...whole })).toEqual({
+      kind: "replace",
+      copy: false,
+    });
+    expect(planDrop(screen, left, { sarea: top, ...half })).toEqual({ kind: "split", copy: false });
+  });
+
+  test("grows over a neighbor, and copies when splitting one", () => {
+    const { screen, top, bottom } = leftAndStack();
+    expect(planDrop(screen, top, { sarea: bottom, ...whole })).toEqual({ kind: "expand" });
+    expect(planDrop(screen, top, { sarea: bottom, ...half })).toEqual({
+      kind: "split",
+      copy: true,
+    });
+  });
+
+  test("merges a floating tile, or moves it into a split", () => {
+    const { screen, left, right } = leftRight();
+    right.switchEditor(FirstEditor);
+    settle(screen);
+    const floating = screen.floatArea(right.area!);
+    expect(planDrop(screen, floating, { sarea: left, ...whole })).toEqual({ kind: "merge" });
+    expect(planDrop(screen, floating, { sarea: left, ...half })).toEqual({
+      kind: "split",
+      copy: false,
+    });
+  });
+
+  test("on the tile itself does nothing, or splits it", () => {
+    const screen = oneTile();
+    const tile = screen.sareas[0];
+    const before = layout(screen);
+    expect(planDrop(screen, tile, { sarea: tile, ...whole })).toEqual({ kind: "none" });
+    expect(planDrop(screen, tile, { sarea: tile, ...half })).toEqual({ kind: "split", copy: true });
+    expect(layout(screen)).toEqual(before);
   });
 });

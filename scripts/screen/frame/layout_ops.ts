@@ -55,6 +55,11 @@ function sideLocked(sarea: ScreenAreaAny, side: number, others: ScreenAreaAny[])
   return holds(sarea, side) || others.some((other) => holds(other, oppositeSide(side)));
 }
 
+/** Whether `sarea` is as wide or as high as the screen, so that taking it out leaves no hole. */
+export function spansScreen(screen: AnyScreen, sarea: ScreenAreaAny) {
+  return ([0, 1] as const).some((axis) => sarea.size[axis] >= screen.size[axis] - EDGE_SLOP);
+}
+
 /** Grows `other` over the space of `sarea`, which it touches on `side` of `sarea`. */
 function growOver(other: ScreenAreaAny, sarea: ScreenAreaAny, side: number) {
   const axis = (side & 1) as Number2;
@@ -82,9 +87,7 @@ export function collapseArea<S extends AnyScreen>(
   const into =
     open.find((side) => side === given) ?? open.find(({ tiles }) => tiles.length === 1) ?? open[0];
 
-  const spans = [0, 1].some(
-    (axis) => sarea.size[axis as Number2] >= screen.size[axis as Number2] - EDGE_SLOP
-  );
+  const spans = spansScreen(screen, sarea);
   const held =
     Boolean(sarea.flag & AreaFlags.NO_COLLAPSE) ||
     sides.some(({ tiles, locked }) => tiles.length > 0 && locked);

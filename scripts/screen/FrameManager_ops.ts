@@ -24,9 +24,9 @@ export function registerToolStackGetter(func: () => ToolStack) {
 
 import { IContextBase } from "../core/context_base";
 import { ScreenArea, ScreenAreaAny } from "./ScreenArea";
-import { IAreaConstructor } from "./area_base";
 import { refuseLayoutChange } from "./fixed_layout";
 import { commitLayout } from "./frame/commit";
+import { applyDrop, planDrop } from "./frame/drop";
 
 /**
  * The base of the screen's tools. They run no op and never reach the toolstack; `start(ctx, how)`
@@ -479,159 +479,10 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
     screen._internalRegenAll();
   }
 
+  /** Drops the dragged tile on `b`. */
   doSplitDrop(b: DragBox<CTX>) {
-    // Replacing an area with itself changes nothing.
-    if (b.horiz === -1 && b.sarea === this.sarea) {
-      return;
-    }
-
-    let can_rip: boolean;
-    const sa = this.sarea!;
-    const screen = this.screen;
-
-    // An area can be ripped out only if removing it leaves the rest rectangular: it spans the
-    // full screen in one axis, or it floats. Dropping onto itself (or onto a neighbor it would
-    // split against) is not a rip
-    can_rip = sa.size[0] === screen.size[0] || sa.size[1] === screen.size[1];
-    can_rip = can_rip || sa.floating;
-    can_rip = can_rip && b.sarea !== sa;
-    can_rip = can_rip && (b.horiz === -1 || !screen.areasBorder(sa, b.sarea));
-
-    const expand = b.horiz === -1 && b.sarea !== sa && screen.areasBorder(b.sarea, sa);
-
-    can_rip = can_rip || expand;
-
-    if (can_rip) {
-      // the tile is put back below, so its background tabs have to live
-      screen.removeArea(sa, false);
-      screen.snapScreenVerts();
-    }
-
-    if (b.horiz === -1) {
-      const src = this.sarea!;
-      const dst = b.sarea as ScreenArea<CTX>;
-
-      if (can_rip && src !== dst) {
-        let mm: ReturnType<Screen<CTX>["minmaxArea"]> | undefined;
-
-        // An expanding drop takes over the consumed area's extent as well as its slot.
-        if (expand) {
-          mm = screen.minmaxArea(src);
-          screen.minmaxArea(dst, mm);
-        }
-
-        if (src.floating) {
-          const old = dst.editors;
-
-          dst.editors = [];
-          dst.editormap = {};
-
-          if (
-            dst.area &&
-            !(
-              (dst.area.constructor as unknown as IAreaConstructor).define().areaname! in
-              src.editormap
-            )
-          ) {
-            dst.area.push_ctx_active();
-            dst.area.on_area_inactive();
-            dst.area.remove();
-            dst.area.pop_ctx_active();
-          }
-
-          for (const editor of old) {
-            const def = (editor.constructor as unknown as IAreaConstructor).define();
-
-            let bad = false;
-
-            for (const editor2 of src.editors) {
-              if (editor.constructor === editor2.constructor) {
-                bad = true;
-                break;
-              }
-            }
-
-            if (!bad) {
-              dst.editors.push(editor);
-              dst.editormap[def.areaname!] = editor;
-            }
-          }
-
-          for (const editor of src.editors) {
-            const def = (editor.constructor as unknown as IAreaConstructor).define();
-
-            dst.editormap[def.areaname!] = editor;
-            dst.editors.push(editor);
-
-            if (editor.owning_sarea) {
-              editor.owning_sarea = dst;
-            }
-
-            if (editor.parentWidget) {
-              editor.parentWidget = dst;
-            }
-          }
-
-          dst.switcher?.flagUpdate();
-
-          dst.area = src.area;
-          dst.shadow.appendChild(src.area!);
-
-          src.area = undefined;
-          src.editors = [];
-          src.editormap = {};
-
-          dst.on_resize(dst.size);
-
-          dst.flushSetCSS();
-          dst.flushUpdate();
-
-          // off the screen already; its editors moved to dst, so only the empty tile is destroyed
-          src.remove();
-          screen.snapScreenVerts();
-          screen.setActiveArea(dst);
-
-          return;
-        } else {
-          screen.replaceArea(dst, src);
-          screen.setActiveArea(src);
-        }
-
-        if (expand) {
-          src.pos[0] = mm!.min[0];
-          src.pos[1] = mm!.min[1];
-
-          src.size[0] = mm!.max[0] - mm!.min[0];
-          src.size[1] = mm!.max[1] - mm!.min[1];
-
-          src.loadFromPosSize();
-
-          screen._internalRegenAll();
-        }
-      } else {
-        const landed = src.copy(screen);
-        screen.replaceArea(dst as ScreenArea<CTX>, landed);
-        screen.setActiveArea(landed);
-        screen._internalRegenAll();
-      }
-    } else {
-      const src = this.sarea!;
-      const dst = b.sarea as ScreenArea<CTX>;
-
-      const t = b.t;
-
-      let nsa = screen.splitArea(dst, t, b.horiz as boolean);
-
-      if (b.side === "l" || b.side === "t") {
-        nsa = dst;
-      }
-
-      const landed = can_rip ? src : src.copy(screen);
-      screen.replaceArea(nsa, landed);
-      screen.setActiveArea(landed);
-
-      screen._internalRegenAll();
-    }
+    const src = this.sarea!;
+    applyDrop(this.screen, src, b, planDrop(this.screen, src, b));
   }
 
   makeBoxes(sa: ScreenArea<CTX>) {
@@ -829,9 +680,6 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
 
     if (this.running) {
       this.end();
-    } else {
-      // the drop ended the tool and then changed the areas
-      this.finish();
     }
   }
 

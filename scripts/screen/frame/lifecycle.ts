@@ -3,7 +3,7 @@ import * as util from "../../path-controller/util/util";
 import { Vector2 } from "../../path-controller/util/vectormath";
 import type { StructReader } from "../../util/nstructjs";
 import type { Screen } from "../FrameManager";
-import type { ScreenArea } from "../ScreenArea";
+import type { AreaAny, ScreenArea } from "../ScreenArea";
 
 type AnyScreen = Screen<any, any>;
 
@@ -51,6 +51,25 @@ export function destroyWidgets(screen: AnyScreen) {
 
   recurse(screen, id, undefined);
   recurse(screen, id + 1, undefined);
+}
+
+/** Removes and destroys every widget below `widget`, starting with the innermost ones. */
+function destroyChildWidgets(widget: UIBase) {
+  const children: UIBase[] = [];
+  widget._forEachChildWidget((child) => {
+    children.push(child);
+  });
+
+  for (const child of children) {
+    destroyChildWidgets(child);
+    child.remove();
+  }
+}
+
+/** Destroys an editor that is out of the DOM, where `destroyWidgets` does not reach it. */
+export function destroyDetachedEditor(editor: AreaAny) {
+  destroyChildWidgets(editor);
+  editor._ondestroy();
 }
 
 export function clear(screen: AnyScreen) {

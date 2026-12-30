@@ -75,6 +75,12 @@ Assigning `sareas.active` still works, and still calls neither.
 
 **A tile drag keeps the tile's background tabs.** They used to be destroyed when the tile moved.
 
+**A tile dropped on its neighbor takes only the neighbor's space.** The other tiles in the row used to change
+size as well.
+
+**A floating tile dropped on a tile that shows the same kind of editor replaces that editor.** The old one is
+destroyed. It used to stay in the page beneath the new one, with no tab to reach it.
+
 **Size limits are applied to every tile in each round.** A tile whose limit could not be met used to stop the
 others from getting theirs. Where the limits of several tiles conflict, the result can differ.
 

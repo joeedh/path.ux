@@ -11,6 +11,7 @@ import nstructjs from "../path-controller/util/struct";
 import { BORDER_ZINDEX_BASE, ScreenBorder, ScreenBorderAny, snap } from "./FrameManager_mesh";
 import { contextWrangler } from "./area_wrangler";
 import { IsScreenTag } from "./constants";
+import { destroyDetachedEditor } from "./frame/lifecycle";
 import { IContextBase } from "../core/context_base";
 import { Vector2 } from "../path-controller/util/vectormath";
 import { StructReader } from "../util/nstructjs";
@@ -61,19 +62,6 @@ export * from "./area_wrangler";
 export { contextWrangler };
 
 window._contextWrangler = contextWrangler;
-
-/** Removes and destroys every widget below `widget`, starting with the innermost ones. */
-function destroyChildWidgets(widget: UIBase) {
-  const children: UIBase[] = [];
-  widget._forEachChildWidget((child) => {
-    children.push(child);
-  });
-
-  for (const child of children) {
-    destroyChildWidgets(child);
-    child.remove();
-  }
-}
 
 export const BorderMask = {
   LEFT  : 1,
@@ -1167,9 +1155,7 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
     for (const editor of this.editors) {
       if (editor === this.area) continue;
 
-      // the screen only reaches widgets in the DOM, so an editor in a background tab is taken apart here
-      destroyChildWidgets(editor);
-      editor._ondestroy();
+      destroyDetachedEditor(editor);
     }
   }
 
