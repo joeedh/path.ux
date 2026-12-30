@@ -342,16 +342,6 @@ export class Screen<
       },
       { passive: true }
     );
-
-    /*UIBase forwards touch events already
-    this.shadow.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 0) {
-        return;
-      }
-
-      return on_mousemove(e, e.touches[0].pageX, e.touches[0].pagesY);
-    }, {passive : true});
-    */
   }
 
   get borders() {
@@ -1218,15 +1208,6 @@ export class Screen<
     if (this._update_gen) {
       let ret;
 
-      /*
-      if (cconst.DEBUG.debugUIUpdatePerf) {
-          for (ret = this._update_gen.next(); !ret.done; ret = this._update_gen.next()) {}
-
-        this._update_gen = this.update_intern();
-        return;
-      }
-      //*/
-
       try {
         ret = this._update_gen.next();
       } catch (error) {
@@ -1408,10 +1389,6 @@ export class Screen<
 
             if (scopestack.length > 0 && scopestack[scopestack.length - 1]) {
               n.parentWidget = scopestack[scopestack.length - 1];
-
-              //if (n.parentWidget && n._useDataPathUndo === undefined && n.parentWidget._useDataPathUndo !== undefined) {
-              //  n._useDataPathUndo = n.parentWidget._useDataPathUndo;
-              //}
             }
 
             try {
@@ -2050,28 +2027,6 @@ export class Screen<
     return ret2.concat(ret);
   }
 
-  moveBorderWithoutVerts(halfedge: ScreenHalfEdge, df: number) {
-    const side = halfedge.side;
-    const sarea = halfedge.sarea;
-
-    switch (side) {
-      case 0:
-        sarea.pos[0] += df;
-        sarea.size[0] -= df;
-        break;
-      case 1:
-        sarea.size[1] += df;
-        break;
-      case 2:
-        sarea.size[0] += df;
-        break;
-      case 3:
-        sarea.pos[1] += df;
-        sarea.size[1] -= df;
-        break;
-    }
-  }
-
   moveBorder(b: ScreenBorder, df: number, strict = true) {
     return this.moveBorderSimple(b, df, strict);
   }
@@ -2109,145 +2064,6 @@ export class Screen<
         }
       }
     }
-    return true;
-  }
-
-  moveBorderUnused(b: ScreenBorder, df: number, strict = true) {
-    if (!b) {
-      console.warn("missing border");
-      return false;
-    }
-
-    const axis = (b.horiz ? 1 : 0) as Number2;
-    const vs = new Set<ScreenVert>();
-    const axis2 = (axis ^ 1) as Number2;
-
-    const min = Math.min(b.v1![axis2] as number, b.v2![axis2] as number);
-    const max = Math.max(b.v1![axis2] as number, b.v2![axis2] as number);
-
-    const test = (v: ScreenVert) => {
-      return (v[axis2] as number) >= min && (v[axis2] as number) <= max;
-    };
-
-    let first = true;
-    let found = false;
-    const halfedges = new Set<ScreenHalfEdge>();
-    const borders = new Set<ScreenBorder>();
-
-    for (const b2 of this.walkBorderLine(b)) {
-      /*
-      if (first) {
-        first = false;
-        df = Math.max(Math.abs(df), FrameManager_mesh.SnapLimit) * Math.sign(df);
-      }
-      found = true;
-      for (let sarea of b2.sareas) {
-        halfedges.add(new ScreenHalfEdge(b2, sarea))
-      }
-      vs.add(b2.v1);
-      vs.add(b2.v2);
-      continue;
-      //*/
-
-      if (!strict) {
-        vs.add(b2.v1);
-        vs.add(b2.v2);
-        continue;
-      }
-
-      const t1 = test(b2.v1);
-      const t2 = test(b2.v2);
-
-      if (!t1 || !t2) {
-        found = true;
-
-        if (first) {
-          first = false;
-          df = Math.max(Math.abs(df), FrameManager_mesh.SnapLimit) * Math.sign(df);
-        }
-      }
-      if (!t1 && !t2) {
-        continue;
-      }
-
-      borders.add(b2);
-
-      //make dummy half edges to keep track of border/sarea pairs
-      //and especailly what the border side is
-      for (const sarea of b2.sareas) {
-        halfedges.add(new ScreenHalfEdge(b2, sarea));
-      }
-
-      vs.add(b2.v1);
-      vs.add(b2.v2);
-    }
-
-    for (const b2 of this.walkBorderLine(b)) {
-      if (borders.has(b2)) {
-        continue;
-      }
-
-      for (const he of b2.halfedges) {
-        borders.delete(he.border);
-        if (halfedges.has(he)) {
-          halfedges.delete(he);
-        }
-      }
-    }
-
-    for (const v of vs) {
-      const ok = v[axis2] >= min && v[axis2] <= max;
-
-      if (!ok && strict) {
-        //   return false;
-      }
-    }
-
-    if (!found || !strict) {
-      for (const v of vs) {
-        v[axis] += df;
-      }
-    } else {
-      const borders = new Set<ScreenBorder>();
-
-      for (const he of halfedges) {
-        borders.add(he.border);
-        this.moveBorderWithoutVerts(he, df);
-      }
-
-      for (const he of halfedges) {
-        he.sarea.loadFromPosSize();
-      }
-
-      for (const b of borders) {
-        const sareas = b.sareas.slice(0, b.sareas.length);
-
-        this.killBorder(b);
-        for (const sarea of sareas) {
-          sarea.loadFromPosSize();
-        }
-      }
-
-      return halfedges.size > 0;
-    }
-
-    for (const sarea of b.sareas) {
-      sarea.loadFromVerts();
-    }
-
-    for (const he of b.halfedges) {
-      he.sarea.loadFromVerts();
-
-      for (const sarea of he.border.sareas) {
-        sarea.loadFromVerts();
-        for (const b2 of sarea._borders) {
-          b2.setCSS();
-        }
-      }
-    }
-
-    b.setCSS();
-
     return true;
   }
 
@@ -2666,13 +2482,6 @@ export class Screen<
   }
 
   appendChild<T extends Node>(child: T): T {
-    /*
-    if (child instanceof UIBase) {
-      if (child._useDataPathUndo === undefined) {
-        child.useDataPathUndo = this.useDataPathUndo;
-      }
-    }*/
-
     if (child instanceof ScreenArea) {
       child.screen = this;
       if (child.ctx === undefined) {
@@ -2716,7 +2525,6 @@ export class Screen<
     }
 
     return this.shadow.appendChild(child);
-    //return super.appendChild(child);
   }
 
   add(child: Node) {
@@ -2730,7 +2538,6 @@ export class Screen<
 
   removeAreaTool(border?: ScreenBorder) {
     const tool = new FrameManager_ops.RemoveAreaTool(this, border);
-    //let tool = new FrameManager_ops.AreaDragTool(this, undefined, this.mpos);
     tool.start(this.ctx);
   }
 
@@ -2748,7 +2555,6 @@ export class Screen<
 
   splitTool() {
     const tool = new FrameManager_ops.SplitTool(this);
-    //let tool = new FrameManager_ops.AreaDragTool(this, undefined, this.mpos);
     tool.start(this.ctx);
   }
 
@@ -2956,15 +2762,6 @@ export class Screen<
     const sareas = this.sareas;
     this.sareas = [];
 
-    /*
-    let push = this.sareas.push;
-
-    this.sareas.push = function(item) {
-      console.error("this.sareas.push", item);
-      push.call(this, item);
-    }
-    */
-
     for (const sarea of sareas) {
       sarea.screen = this;
       sarea.parentWidget = this;
@@ -3095,27 +2892,3 @@ export function _onEventsStart(cb: () => void) {
 export function _onEventsStop(cb: () => void) {
   stop_cbs.push(cb);
 }
-
-/*
-document.addEventListener("touchstart", (e) => {
-  e.preventDefault();
-}, {capture : true});
-document.addEventListener("touchmove", (e) => {
-  e.preventDefault();
-}, {capture : true});
-document.addEventListener("scroll", (e) => {
-  e.preventDefault();
-}, {capture : true});
-document.addEventListener("resize", (e) => {
-  e.preventDefault();
-}, {capture : true});
-document.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-}, {capture : true});
-document.addEventListener("pointerstart", (e) => {
-  e.preventDefault();
-}, {capture : true});
-document.addEventListener("pointermove", (e) => {
-  e.preventDefault();
-}, {capture : true});
-*/
