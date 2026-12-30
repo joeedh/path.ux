@@ -1,6 +1,7 @@
 <!-- toc -->
 
 - [FrameManager: Screens, Areas, and Dockable Panels](#framemanager-screens-areas-and-dockable-panels)
+  - [Where the code is](#where-the-code-is)
   - [Defining an editor](#defining-an-editor)
     - [AreaFlags](#areaflags)
     - [A fixed layout](#a-fixed-layout)
@@ -50,6 +51,29 @@ Core classes:
 `simple.Editor` (`scripts/simple/editor.ts`) is a convenience Area
 subclass used by the `simple` app framework; `simple.AppState.makeScreen()`
 performs the screen setup described below automatically.
+
+## Where the code is
+
+`Screen` holds the fields and the public methods. Most of the work is in `scripts/screen/frame/`, in functions
+that take the screen as their first argument, and the methods call them.
+
+| Module             | What it does                                                             |
+| ------------------ | ------------------------------------------------------------------------ |
+| `mesh_build.ts`    | Makes, removes, finds and moves borders and verts                        |
+| `solver.ts`        | Applies size limits, fits the mesh to the screen, scales it on a resize  |
+| `layout_ops.ts`    | Splits, collapses, replaces, removes and floats tiles                    |
+| `commit.ts`        | Ends every layout operation: mesh, limits, CSS and updates, in one order |
+| `drop.ts`          | Decides what a dropped tile does (`planDrop`), and does it (`applyDrop`) |
+| `update_pass.ts`   | Walks the widgets in timed steps, and numbers them for the tab key       |
+| `keys.ts`          | Sends key events to keymaps and editors                                  |
+| `lifecycle.ts`     | Copies, clears, destroys and loads a screen                              |
+| `global_css.ts`    | Merges global CSS and styles the scrollbars                              |
+| `debug_overlay.ts` | Draws the mesh while `DEBUG.screenborders` is on                         |
+
+- These modules are internal. An app calls the methods of `Screen`, and the `pathux` barrel exports none of them.
+- Apps override `Screen` methods such as `regenBorders`, `on_resize` and `setCSS`. A function in `frame/` that needs
+  another operation calls `screen.method()`, never the function in the next module, or the override is skipped.
+  No type check finds that mistake.
 
 ## Defining an editor
 
@@ -164,7 +188,8 @@ its borders.
 - `on_area_active()` / `on_area_inactive()` — the editor became / stopped
   being the tile's visible editor. **Call super**: the base class shows
   and hides the editor's floating dock panels.
-- `on_area_focus()` / `on_area_blur()` — the mouse entered/left the tile.
+- `on_area_focus()` / `on_area_blur()` — the tile became or stopped being the active one, which takes the
+  keys. The pointer entering a tile makes it active; the pointer leaving the screen changes nothing.
 - `on_resize(size)` — the tile changed size.
 - `draw()` — called via `Screen.draw()` for canvas-style editors.
 - `on_fileload(isActiveEditor)` — a new file was loaded.
@@ -198,6 +223,11 @@ Notes:
 - `screen.listen()` polls `screen.update()` on a timer; `unlisten()`
   stops it. `update()` runs an incremental generator that walks the
   widget tree in ~20ms slices; `completeUpdate()` drains it synchronously.
+- A widget that throws from `update()` does not stop the others. The timed pass logs the error, and
+  `completeUpdate()` throws the first one after it has updated every widget.
+- Each screen has its own update pass. `screen.purgeUpdateStack()` ends it, and the exported
+  `purgeUpdateStack()` ends the pass of every screen.
+- `screen.addEventListener("resize", cb)` calls `cb(oldSize)` once for each resize, after the tiles have settled.
 - By default the screen tracks the browser window size. Set the
   `inherit-scale` attribute (or `screen.fullScreen = false`) to size it
   from its own CSS instead. `setPosSize(x, y, w, h)` sets an explicit
@@ -213,7 +243,7 @@ Notes:
   app pairs this with `interactive-widget=resizes-visual` in its viewport
   meta tag.
 - `screen.mergeGlobalCSS(cssTextOrSheet)` merges rules into the style
-  sheet that every widget shadow root copies.
+  sheet that every widget shadow root copies. It returns a promise, which resolves once the rules are in.
 - With the `simple` framework all of this is `new AppState(...).start()`.
 
 ## The screen mesh
@@ -246,7 +276,32 @@ screen.collapseArea(sarea); //merge into a neighbor
 screen.removeArea(sarea); //remove outright
 screen.replaceArea(dst, src); //swap a tile in place
 screen.floatArea(area); //tear an editor into a floating tile
+screen.setActiveArea(sarea); //give a tile the keys, or none with undefined
 ```
+
+- `collapseArea` returns the screen, or `undefined` when it refuses. It refuses when no side of the tile is open. A
+  side is open when the neighbors there cover it exactly and neither a border lock nor `NO_COLLAPSE` holds it. If the
+  call names a border, a lock on that side is enough to refuse.
+- A tile beside a stack gives its space to the whole stack.
+- `screen.sareas.active` is `undefined` after `removeArea` takes the active tile. After `collapseArea` it is a tile
+  that grew.
+- When `collapseArea`, `removeArea` or `replaceArea` returns, the mesh matches the tiles and the size limits have been
+  applied. `collapseArea` has also updated every widget; the other two leave that to the timed pass.
+- Every call that changes the layout replaces the `ScreenBorder` elements. Find a border again through `sarea._borders`, and do not keep one.
+
+What dropping a dragged tile does:
+
+| Dropped on                    | The dragged tile docked                     | The dragged tile floating        |
+| ----------------------------- | ------------------------------------------- | -------------------------------- |
+| The middle of a neighbor      | Grows over it                               | Hands over its editors, and goes |
+| The middle of another tile    | Takes its place, or a copy does             | Hands over its editors, and goes |
+| An edge box                   | Takes that part of the tile, or a copy does | Takes that part of the tile      |
+| The middle of the tile itself | Nothing                                     | Cannot happen                    |
+
+- A neighbor here shares a whole side with the dragged tile.
+- A copy lands, and the dragged tile stays, when taking it out would leave a hole. It leaves none if it is as wide or
+  as high as the screen. An edge box of a neighbor always gets a copy.
+- An editor handed over replaces one of the same kind. The other editors of the tile stay as tabs.
 
 Interactive. Each is a `ScreenTool` (`FrameManager_ops.ts`), a `ToolHandler` with no op, which never
 reaches the toolstack:
@@ -340,10 +395,12 @@ operators lock them (`AreaWrangler.lock`) so popups don't retarget.
 2. Tries the active editor's `getKeyMaps()` (with its context pushed).
 3. Falls back to `screen.keymap`.
 4. If `screen.testAllKeyMaps` is set, tries every visible editor.
+5. Calls `on_keydown` of the active tile, if no keymap took the key. That tile also gets the key-up.
 
 `screen.getHotKey("tool.path")` finds the hotkey bound to a tool path for
-display in menus. `stopEvents()` / `setKeyboardOpts(opts)` manage the
-global listener.
+display in menus. It compares whole paths, so `app.undo` does not find a hotkey for `app.undo_all`.
+`stopEvents()` / `setKeyboardOpts(opts)` manage the global listener, and `setKeyboardDom(window)` moves it to
+another window.
 
 ## Serialization
 

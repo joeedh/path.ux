@@ -779,3 +779,30 @@ Expected ID, not COMMA`.
   returned value out of the page, with all of the op's undo data.
 - **Fix.** End the callback with `.then(() => undefined)`.
 - **How to check.** Log the time of each `page.evaluate`. It grows with the document.
+
+## Dragging a border moves one tile and not its neighbor
+
+- **Symptom.** After some layout change, the border between two tiles moves only one of them, or a gap opens.
+- **Cause.** The screen's mesh finds a shared vert by its position, under a key made when the vert was. Code that
+  moves verts without rebuilding the mesh, as `snapScreenVerts` and `moveBorder` do, leaves the keys out of date.
+  The next tile to look for its corner then gets a vert of its own.
+- **Fix.** End a layout operation with `commitLayout(screen, complete)` from `scripts/screen/frame/commit.ts`.
+  Code outside `scripts/screen` calls `screen.regenBorders()` after it moves verts.
+- **How to check.** `expectCommitted` in `tests/frameManager/commit.test.ts` compares the tiles, the verts and the
+  keys. `cconst.DEBUG.screenborders` draws the mesh.
+
+## Three specs in `playwright/uxmodel` fail in a plain Playwright run
+
+- **Symptom.** `check.spec.ts`, `model.spec.ts` and `export.spec.ts` fail with "UXMODEL_ROOT is not set" or
+  "UXMODEL_READER_PAGE is not set".
+- **Cause.** They get their input from the environment that the uxmodel runner sets.
+- **Fix.** None is needed. `pnpm run uxmodel` runs the ones that apply. Leave them out of a plain run with
+  `--grep-invert`.
+
+## Markdown tests about overlapping bold and italic fail after a pull
+
+- **Symptom.** Two tests in `tests/richtext/markdown.test.ts` and the fences at lines 122 and 128 in
+  `markdownSyntax.test.ts` fail. No source file has changed.
+- **Cause.** `node_modules` holds an `mdast-util-to-markdown` older than the 2.2.6 in `package.json`.
+- **Fix.** Run `pnpm install`.
+- **How to check.** `grep '"version"' node_modules/mdast-util-to-markdown/package.json`.

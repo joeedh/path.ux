@@ -2,7 +2,7 @@
 {
   "name"    : "2026-12-30-framemanager-split",
   "plan"    : "documentation/plans/2026-12-30-framemanager-split.md",
-  "status"  : "open",
+  "status"  : "closed",
   "surfaces": ["behaviour"],
   "searches": [
     "sareas\\.active",
@@ -13,9 +13,11 @@
     "\\bon_resize\\b",
     "addEventListener\\(\\s*[\"']resize",
     "\\bmergeGlobalCSS\\b",
-    "\\bfromJSON\\b",
+    "\\bScreen\\.fromJSON\\b",
     "\\b_internalRegenAll\\b",
-    "\\b(setSize|setPosSize|setPos)\\b",
+    "[sS]creen!?\\.(setSize|setPosSize|setPos)\\b",
+    "\\bScreenBorder\\b",
+    "\\bon_area_(focus|blur)\\b",
     "\\bcompleteUpdate\\b",
     "\\bpurgeUpdateStack\\b",
     "\\bgetHotKey\\b",
@@ -71,7 +73,8 @@ tile they moved active. It also follows the first mouse move over a tile, where 
 move in ten, and it stays put while a modal tool runs.
 
 **`screen.setActiveArea(tile)` is new.** It sets `sareas.active` and calls `on_area_blur` and `on_area_focus`.
-Assigning `sareas.active` still works, and still calls neither.
+Assigning `sareas.active` still works, and still calls neither. Closing, floating or dropping a tile now calls
+the two hooks as well, so an editor can hear them without the pointer moving.
 
 **A tile drag keeps the tile's background tabs.** They used to be destroyed when the tile moved.
 
@@ -130,3 +133,5 @@ No shims.
 - Close a tile next to a locked bar, and one beside two stacked tiles, and check that no hole is left.
 - Resize the window with a sheet or a floating panel open.
 - Open a menu that shows hotkeys, and check that each item shows its own.
+- Drag a tile onto its neighbor, and a floating editor onto a docked one.
+- `moveBorderUnused` and `moveBorderWithoutVerts` must find nothing.

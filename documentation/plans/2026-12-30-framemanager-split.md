@@ -10,14 +10,14 @@
 
 ## Status
 
-| Stage | What                                       | Status      |
-| ----- | ------------------------------------------ | ----------- |
-| 0     | Pressure test of this plan                 | done        |
-| 1     | Tests of what the mesh, solver and drop do | done        |
-| 2     | Bug fixes, each with a test                | done        |
-| 3     | The split                                  | done        |
-| 4     | Update pass, layout commit, drop planner   | done        |
-| 5     | Docs, and close the migration record       | not started |
+| Stage | What                                       | Status |
+| ----- | ------------------------------------------ | ------ |
+| 0     | Pressure test of this plan                 | done   |
+| 1     | Tests of what the mesh, solver and drop do | done   |
+| 2     | Bug fixes, each with a test                | done   |
+| 3     | The split                                  | done   |
+| 4     | Update pass, layout commit, drop planner   | done   |
+| 5     | Docs, and close the migration record       | done   |
 
 ## Constraints
 
@@ -236,6 +236,14 @@ a custom element, and apps can hold one, so separating them is a larger change.
 
 - Update documentation/FrameManager.md and documentation/debugging.md.
 - Close the migration record.
+
+### What was decided
+
+- FrameManager.md now says where the code is, what each layout call guarantees and what a drop does.
+- The record's searches for `setSize`, `setPos` and `setPosSize` ask for a screen in front, and its search for
+  `fromJSON` asks for `Screen`. Without that they matched unrelated calls in the apps.
+- The four markdown tests named under stage 2 pass with `mdast-util-to-markdown` 2.2.6, which the lock file already
+  asks for. The checkout had 2.1.2 installed, and `pnpm install` brings it up to date.
 
 ## Pressure test
 
