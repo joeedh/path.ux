@@ -13,8 +13,8 @@
 | Stage | What                                       | Status      |
 | ----- | ------------------------------------------ | ----------- |
 | 0     | Pressure test of this plan                 | done        |
-| 1     | Tests of what the mesh, solver and drop do | in progress |
-| 2     | Bug fixes, each with a test                | not started |
+| 1     | Tests of what the mesh, solver and drop do | done        |
+| 2     | Bug fixes, each with a test                | in progress |
 | 3     | The split                                  | not started |
 | 4     | Update pass, layout commit, drop planner   | not started |
 | 5     | Docs, and close the migration record       | not started |
@@ -45,7 +45,7 @@ screen. The bug fixes change the solver and the drop, so pin these on a real scr
 - `on_resize` scaling, including an old size with a zero axis.
 - Each drop of `AreaDragTool`: split left, right, top and bottom, replace, and expand into a neighbour.
 - `floatArea` and `replaceArea`.
-- `copy`, and a save and load through nstructjs.
+- `copy`. `tests/fixedLayout/screenSlots.test.ts` already covers a save and load through nstructjs.
 - A subclass that overrides `regenBorders`, `on_resize` and `setCSS` hears each of them.
 
 ## Stage 2: bug fixes
