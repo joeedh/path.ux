@@ -15,7 +15,7 @@
 | 0     | Pressure test of this plan                 | done        |
 | 1     | Tests of what the mesh, solver and drop do | done        |
 | 2     | Bug fixes, each with a test                | done        |
-| 3     | The split                                  | not started |
+| 3     | The split                                  | done        |
 | 4     | Update pass, layout commit, drop planner   | not started |
 | 5     | Docs, and close the migration record       | not started |
 
@@ -188,6 +188,15 @@ Line numbers are those of commit `0831f7af`. "Reproduced" means a temporary test
   popup methods stay. The sizes above are the measured ones.
 - One commit per module. After each, compare the sorted export names of `dist/pathux.js` with a baseline taken
   before stage 3, and check that the `.d.ts` of `FrameManager` changed only by the deleted methods.
+
+### Gates
+
+- Each commit passed the typecheck, the lint and the 99 test files that import `FrameManager.ts`. The last one
+  passed the whole unit suite, plain and tracked, but for the four markdown tests named under stage 2.
+- `dist/pathux.js` would export the same 647 names. The bundle in the repo was not rebuilt.
+- `pnpm run uxmodel` and the Playwright specs pass, but for the three specs named under stage 2.
+- The whole Chromium project takes more than ten minutes with six workers. `uxmodel_writes.spec.ts` alone takes
+  seven, so start it first or give the run a longer limit.
 
 ## Stage 4: causes
 
