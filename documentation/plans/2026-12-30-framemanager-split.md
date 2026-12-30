@@ -14,7 +14,7 @@
 | ----- | ------------------------------------------ | ----------- |
 | 0     | Pressure test of this plan                 | done        |
 | 1     | Tests of what the mesh, solver and drop do | done        |
-| 2     | Bug fixes, each with a test                | in progress |
+| 2     | Bug fixes, each with a test                | done        |
 | 3     | The split                                  | not started |
 | 4     | Update pass, layout commit, drop planner   | not started |
 | 5     | Docs, and close the migration record       | not started |
@@ -143,6 +143,14 @@ Line numbers are those of commit `0831f7af`. "Reproduced" means a temporary test
   - Call a copy of the listener list. A sheet that removes itself in its listener makes the next listener miss
     the event, which the second call hides today.
 - **`Screen.fromJSON` returns `undefined`** (`:327`), because `loadJSON` returns nothing. Return the screen.
+
+### Gates
+
+- The unit suite, plain and tracked, fails only four markdown tests. They failed before stage 2 as well: the
+  installed `mdast-util-to-markdown` is older than the one package.json asks for.
+- `pnpm run uxmodel` passes.
+- The Playwright specs pass, except three in `playwright/uxmodel/` that need the environment the `uxmodel`
+  runner sets. On a machine with 14 GB of memory, run them with `UXMODEL_WORKERS=4`.
 
 ### Not changed
 
