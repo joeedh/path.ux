@@ -49,14 +49,11 @@ import {
 } from "./FrameManager_popup";
 import { IContextBase } from "../core/context_base";
 import { StructReader } from "../util/nstructjs";
-import { IAreaConstructor } from "./area_base";
 import "./AreaDocker";
-import { refuseLayoutChange } from "./fixed_layout";
-import { reportRefusal } from "../path-controller/toolsys/refusal";
-import { ToolRefusedError } from "../path-controller/toolsys/toolop";
 import * as debugOverlay from "./frame/debug_overlay";
 import * as globalCSS from "./frame/global_css";
 import * as lifecycle from "./frame/lifecycle";
+import * as layoutOps from "./frame/layout_ops";
 
 startMenuEventWrangling();
 
@@ -80,58 +77,6 @@ export function purgeUpdateStack() {
   for (let i = 0; i < update_stack.length; i++) {
     update_stack[i] = undefined;
   }
-}
-
-/** Verts are snapped to whole pixels, so edges that meet can be this far apart. */
-const EDGE_SLOP = 2;
-
-/** The side of a neighbour that meets `side`, both numbered as in `BorderSides`. */
-const oppositeSide = (side: number) => side ^ 2;
-
-/** The docked tiles that touch `side` of `sarea` and cover it exactly, or none. */
-function tilesCovering(sareas: ScreenAreaAny[], sarea: ScreenAreaAny, side: number) {
-  const out: ScreenAreaAny[] = [];
-  if (sarea.floating) {
-    return out;
-  }
-  const axis = (side & 1) as Number2;
-  const along = (axis ^ 1) as Number2;
-  // the left and top sides are at the tile's position, the others at its far edge
-  const atPos = side === 0 || side === 3;
-  const edge = sarea.pos[axis] + (atPos ? 0 : sarea.size[axis]);
-  const start = sarea.pos[along];
-  const end = start + sarea.size[along];
-
-  let covered = 0;
-  for (const other of sareas) {
-    if (other === sarea || other.floating || other.hidden) continue;
-    if (Math.abs(other.pos[axis] + (atPos ? other.size[axis] : 0) - edge) > EDGE_SLOP) continue;
-
-    const a = other.pos[along];
-    const b = a + other.size[along];
-    if (b <= start + EDGE_SLOP || a >= end - EDGE_SLOP) continue;
-    if (a < start - EDGE_SLOP || b > end + EDGE_SLOP) return [];
-
-    covered += b - a;
-    out.push(other);
-  }
-  return Math.abs(covered - (end - start)) <= EDGE_SLOP * out.length ? out : [];
-}
-
-/** Whether a lock keeps `sarea` from merging over `side` into `others`. */
-function sideLocked(sarea: ScreenAreaAny, side: number, others: ScreenAreaAny[]) {
-  const holds = (tile: ScreenAreaAny, at: number) =>
-    Boolean(tile.borderLock & (1 << at)) || Boolean(tile.flag & AreaFlags.NO_COLLAPSE);
-  return holds(sarea, side) || others.some((other) => holds(other, oppositeSide(side)));
-}
-
-/** Grows `other` over the space of `sarea`, which it touches on `side` of `sarea`. */
-function growOver(other: ScreenAreaAny, sarea: ScreenAreaAny, side: number) {
-  const axis = (side & 1) as Number2;
-  const start = Math.min(other.pos[axis], sarea.pos[axis]);
-  const end = Math.max(other.pos[axis] + other.size[axis], sarea.pos[axis] + sarea.size[axis]);
-  other.pos[axis] = start;
-  other.size[axis] = end - start;
 }
 
 /** Whether a hotkey's action runs the tool at `toolpath`, with or without arguments. */
@@ -1253,49 +1198,7 @@ export class Screen<
    * unless the tile floats or spans the screen and so leaves no hole.
    */
   collapseArea(sarea: ScreenAreaAny, border?: ScreenBorder) {
-    if (refuseLayoutChange(this) || !this.sareas.includes(sarea)) {
-      return;
-    }
-
-    const sides = [0, 1, 2, 3].map((side) => {
-      const tiles = tilesCovering(this.sareas, sarea, side);
-      return { side, tiles, locked: sideLocked(sarea, side, tiles) };
-    });
-    const given = border ? sides[sarea._borders.indexOf(border)] : undefined;
-    const open = sides.filter(({ tiles, locked }) => tiles.length > 0 && !locked);
-    const into =
-      open.find((side) => side === given) ??
-      open.find(({ tiles }) => tiles.length === 1) ??
-      open[0];
-
-    const spans = [0, 1].some(
-      (axis) => sarea.size[axis as Number2] >= this.size[axis as Number2] - EDGE_SLOP
-    );
-    const held =
-      Boolean(sarea.flag & AreaFlags.NO_COLLAPSE) ||
-      sides.some(({ tiles, locked }) => tiles.length > 0 && locked);
-    const lockedGiven = given?.locked && given.tiles.length > 0;
-    if (lockedGiven || (!into && !sarea.floating && (held || !spans))) {
-      const reason = "This area is locked in place, or has no neighbor to give its space to.";
-      reportRefusal(new ToolRefusedError(reason), this.ctx);
-      return;
-    }
-
-    for (const tile of into?.tiles ?? []) {
-      growOver(tile, sarea, into!.side);
-    }
-
-    this.sareas.remove(sarea);
-    sarea.remove();
-
-    if (this.sareas.active === sarea) {
-      this.setActiveArea(into?.tiles[0]);
-    }
-
-    this.regenScreenMesh();
-    this._internalRegenAll();
-
-    return this;
+    return layoutOps.collapseArea(this, sarea, border);
   }
 
   /**
@@ -1303,59 +1206,7 @@ export class Screen<
    * the new area takes the keys at once; a split from code leaves the active area alone.
    */
   splitArea(sarea: ScreenAreaAny, t = 0.5, horiz = true, activate = false) {
-    const w = sarea.size[0];
-    const h = sarea.size[1];
-    let s1;
-    let s2;
-
-    if (!horiz) {
-      s1 = sarea;
-      if (s1.ctx === undefined) {
-        s1.ctx = this.ctx;
-      }
-      s2 = s1.copy(this);
-
-      s1.size[0] *= t;
-      s2.size[0] *= 1.0 - t;
-
-      s2.pos[0] += w * t;
-    } else {
-      s1 = sarea;
-      if (s1.ctx === undefined) {
-        s1.ctx = this.ctx;
-      }
-      s2 = s1.copy(this);
-
-      s1.size[1] *= t;
-      s2.size[1] *= 1.0 - t;
-
-      s2.pos[1] += h * t;
-    }
-
-    if (s2.ctx === undefined) {
-      s2.ctx = this.ctx;
-    }
-    this.appendChild(s2);
-
-    s1.on_resize(s1.size);
-    s2.on_resize(s2.size);
-
-    this.regenBorders();
-    this.solveAreaConstraints();
-
-    s1.setCSS();
-    s2.setCSS();
-
-    this.setCSS();
-
-    //XXX not sure if this is right place to do this or really necassary
-    if (s2.area !== undefined) s2.area.onadd();
-
-    if (activate) {
-      this.setActiveArea(s2);
-    }
-
-    return s2;
+    return layoutOps.splitArea(this, sarea, t, horiz, activate);
   }
 
   /**
@@ -2094,35 +1945,9 @@ export class Screen<
     return false;
   }
 
-  //regenerates borders, sets css and calls this.update
-
+  /** Puts `src` in the place of `dst`, which is removed. */
   replaceArea(dst: ScreenAreaAny, src: ScreenAreaAny) {
-    if (dst === src) return;
-
-    src.pos[0] = dst.pos[0];
-    src.pos[1] = dst.pos[1];
-    src.size[0] = dst.size[0];
-    src.size[1] = dst.size[1];
-
-    src.floating = dst.floating;
-    src._borders = dst._borders;
-    src._verts = dst._verts;
-
-    if (!this.sareas.includes(src)) {
-      this.sareas.push(src);
-      this.shadow.appendChild(src);
-    }
-
-    this.sareas.remove(dst);
-    dst.remove();
-
-    if (this.sareas.active === dst) {
-      this.setActiveArea(src);
-    }
-
-    this.regenScreenMesh();
-    this.snapScreenVerts();
-    this._updateAll();
+    layoutOps.replaceArea(this, dst, src);
   }
 
   _internalRegenAll() {
@@ -2146,68 +1971,12 @@ export class Screen<
 
   /** Takes a tile off the screen. With `destroy` false its widgets live on, to be put back. */
   removeArea(sarea: ScreenAreaAny, destroy = true) {
-    if (!this.sareas.includes(sarea)) {
-      console.warn(sarea, "<- Warning: tried to remove unknown area");
-      return;
-    }
-
-    this.sareas.remove(sarea);
-    sarea.remove(destroy);
-
-    if (this.sareas.active === sarea) {
-      this.setActiveArea(undefined);
-    }
-
-    for (let i = 0; i < 2; i++) {
-      this.snapScreenVerts();
-      this.regenScreenMesh();
-    }
-
-    this._updateAll();
-    this.drawUpdate();
+    layoutOps.removeArea(this, sarea, destroy);
   }
 
   appendChild<T extends Node>(child: T): T {
     if (child instanceof ScreenArea) {
-      child.screen = this;
-      if (child.ctx === undefined) {
-        child.ctx = this.ctx;
-      }
-      child.parentWidget = this;
-
-      this.sareas.push(child);
-
-      if (child.size.dot(child.size) === 0) {
-        child.size[0] = this.size[0];
-        child.size[1] = this.size[1];
-      }
-
-      if (!(child as any)._has_evts) {
-        (child as any)._has_evts = true;
-
-        const onfocus = () => {
-          if (!haveModal()) {
-            this.setActiveArea(child);
-          }
-        };
-
-        const onblur = () => {
-          //XXX this is causing bugs
-          //if (this.sareas.active === child) {
-          //  this.sareas.active = undefined;
-          //}
-        };
-
-        child.addEventListener("focus", onfocus);
-        child.addEventListener("mouseenter", onfocus);
-        child.addEventListener("blur", onblur);
-        child.addEventListener("mouseleave", onblur);
-      }
-
-      this.regenBorders();
-      child.setCSS();
-      this.drawUpdate();
-      child.checkInit();
+      layoutOps.adoptTile(this, child);
     }
 
     return this.shadow.appendChild(child);
@@ -2278,101 +2047,11 @@ export class Screen<
   }
 
   mergeBlankAreas() {
-    for (const b of this.screenborders) {
-      if (b.locked) {
-        continue;
-      }
-
-      let blank: ScreenArea | undefined;
-      let sarea: ScreenArea | undefined;
-
-      for (const he of b.halfedges) {
-        if (!he.sarea.area) {
-          blank = he.sarea;
-          sarea = b.getOtherSarea(blank);
-
-          const axis = b.horiz ? 1 : 0;
-
-          if (blank && sarea && blank.size[axis] !== sarea.size[axis]) {
-            blank = sarea = undefined;
-          }
-
-          if (blank && sarea) {
-            break;
-          } else {
-            blank = undefined;
-            sarea = undefined;
-          }
-        }
-      }
-
-      if (blank && sarea && blank !== sarea) {
-        this.collapseArea(blank, b);
-      }
-    }
-
-    this.cleanupBorders();
+    layoutOps.mergeBlankAreas(this);
   }
 
   floatArea(area: AreaAny) {
-    const sarea = area.parentWidget as ScreenArea;
-
-    /* already floating? */
-    if (sarea.floating || refuseLayoutChange(this)) {
-      return sarea;
-    }
-
-    sarea.editors.remove(area);
-    delete sarea.editormap[(area.constructor as unknown as IAreaConstructor).define().areaname!];
-    sarea.area = undefined;
-
-    HTMLElement.prototype.remove.call(area);
-
-    const sarea2 = UIBase.createElement("screenarea-x", true) as ScreenArea;
-    sarea2.floating = true;
-
-    sarea2.pos = new Vector2(sarea.pos);
-    sarea2.pos.addScalar(5);
-
-    sarea2.size = new Vector2(sarea.size);
-
-    sarea2.editors.push(area);
-    sarea2.editormap[Area.getAreaName(area)] = area;
-
-    sarea2.shadow.appendChild(area);
-    sarea2.area = area;
-
-    area.push_ctx_active();
-    area.pop_ctx_active();
-
-    sarea2._syncAreaBox();
-    area.parentWidget = sarea2;
-    area.owning_sarea = sarea2;
-
-    sarea.flushSetCSS();
-    sarea.flushUpdate();
-
-    sarea2.flushSetCSS();
-    sarea2.flushUpdate();
-
-    this.appendChild(sarea2);
-
-    if (sarea.editors.length > 0) {
-      const area2 = sarea.editors[0];
-      sarea.switch_editor(area2.constructor);
-
-      sarea.flushSetCSS();
-      sarea.flushUpdate();
-    }
-
-    sarea2.loadFromPosSize();
-    sarea2.bringToFront();
-    this.setActiveArea(sarea2);
-
-    this.mergeBlankAreas();
-    this.cleanupBorders();
-
-    return sarea2;
+    return layoutOps.floatArea(this, area);
   }
 
   on_keydown(e: KeyboardEvent) {
