@@ -25,16 +25,7 @@ import { keymap } from "../path-controller/util/simple_events";
 import { ScreenBorder, ScreenVert, ScreenHalfEdge, SnapLimit } from "./FrameManager_mesh";
 
 export { ScreenBorder, ScreenVert, ScreenHalfEdge } from "./FrameManager_mesh";
-import {
-  theme,
-  PackFlags,
-  UIBase,
-  styleScrollBars,
-  saveUIData,
-  loadUIData,
-  IUIBaseConstructor,
-  ThemeScrollBars,
-} from "../core/ui_base";
+import { PackFlags, UIBase, saveUIData, loadUIData, IUIBaseConstructor } from "../core/ui_base";
 import * as FrameManager_mesh from "./FrameManager_mesh";
 import { makePopupArea, type PopupAreaArgs, type PopupAreaClass } from "../widgets/ui_dialog";
 
@@ -64,6 +55,7 @@ import { refuseLayoutChange } from "./fixed_layout";
 import { reportRefusal } from "../path-controller/toolsys/refusal";
 import { ToolRefusedError } from "../path-controller/toolsys/toolop";
 import * as debugOverlay from "./frame/debug_overlay";
+import * as globalCSS from "./frame/global_css";
 
 const list = Array.from;
 
@@ -141,28 +133,6 @@ function growOver(other: ScreenAreaAny, sarea: ScreenAreaAny, side: number) {
   const end = Math.max(other.pos[axis] + other.size[axis], sarea.pos[axis] + sarea.size[axis]);
   other.pos[axis] = start;
   other.size[axis] = end - start;
-}
-
-/** Merges the rules of `from` into those of `into`, by selector. */
-function mergeStyleRules(into: CSSStyleSheet, from: CSSStyleSheet) {
-  const map: Record<string, CSSStyleRule> = {};
-  for (const rule of into.cssRules) {
-    if (rule instanceof CSSStyleRule) {
-      map[rule.selectorText] = rule;
-    }
-  }
-
-  for (const rule of from.cssRules) {
-    if (!(rule instanceof CSSStyleRule)) continue;
-
-    const existing = map[rule.selectorText];
-    if (existing) {
-      // joined as text, since typed values lose the commas of a list such as background-image
-      existing.style.cssText = `${existing.style.cssText} ${rule.style.cssText}`;
-    } else {
-      into.insertRule(rule.cssText);
-    }
-  }
 }
 
 /** Whether a hotkey's action runs the tool at `toolpath`, with or without arguments. */
@@ -448,61 +418,7 @@ export class Screen<
    * @returns Promise fulfilled when style has been merged
    */
   mergeGlobalCSS(style: string | CSSStyleSheet | HTMLStyleElement) {
-    return new Promise<void>((accept, reject) => {
-      let sheet: CSSStyleSheet | undefined;
-
-      const finish = () => {
-        const into = this.globalCSS.sheet;
-        if (!into) {
-          this.doOnce(finish);
-          return;
-        }
-
-        try {
-          mergeStyleRules(into, sheet!);
-          accept();
-        } catch (error) {
-          reject(error);
-        }
-      };
-
-      if (typeof style === "string") {
-        try {
-          //stupid firefox
-          sheet = new CSSStyleSheet();
-        } catch (error) {
-          sheet = undefined;
-        }
-
-        if (sheet?.replaceSync) {
-          sheet.replaceSync(style);
-          finish();
-        } else {
-          const tag = document.createElement("style");
-          tag.textContent = style;
-          document.body.appendChild(tag);
-
-          const cb = () => {
-            if (!tag.sheet) {
-              this.doOnce(cb);
-              return;
-            }
-
-            sheet = tag.sheet;
-            finish();
-            tag.remove();
-          };
-
-          this.doOnce(cb);
-        }
-      } else if (!(style instanceof CSSStyleSheet)) {
-        sheet = style.sheet ?? undefined;
-        finish();
-      } else {
-        sheet = style;
-        finish();
-      }
-    });
+    return globalCSS.mergeGlobalCSS(this, style);
   }
 
   newScreenArea() {
@@ -1258,23 +1174,7 @@ export class Screen<
   }
 
   updateScrollStyling() {
-    const s = theme.scrollbars;
-    if (!(s instanceof ThemeScrollBars)) {
-      return;
-    }
-
-    // s's members are allowed to be undefined, styleScrollBars has defaults
-    const key = "" + s.color + ":" + s.color2 + ":" + s.border + ":" + s.contrast + ":" + s.width;
-
-    if (key !== this._last_scrollstyle_key) {
-      this._last_scrollstyle_key = key;
-
-      //console.log("updating scrollbar styling");
-
-      this.mergeGlobalCSS(
-        styleScrollBars(s.color, s.color2, s.contrast, s.width, s.border, "*")
-      ).catch((error) => util.print_stack(error));
-    }
+    globalCSS.updateScrollStyling(this);
   }
 
   /** Logs what a widget's update threw in the timed pass, except a data path error. */
@@ -1295,15 +1195,7 @@ export class Screen<
 
     const popups = this._popups;
 
-    let cssText = "";
-    const sheet = this.globalCSS.sheet;
-    if (sheet) {
-      for (const rule of sheet.rules) {
-        cssText += rule.cssText + "\n";
-      }
-
-      window.cssText = cssText;
-    }
+    const cssText = globalCSS.globalCSSText(this);
     const cssTextHash = util.strhash(cssText);
 
     if (this.needsBorderRegen) {
