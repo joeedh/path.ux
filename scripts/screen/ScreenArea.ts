@@ -869,8 +869,6 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
 
     for (let area of this.editors) {
       if (area.areaType == type) {
-        console.log("             found saved area type");
-
         this.switchEditor(area.constructor);
       }
     }
@@ -1836,7 +1834,6 @@ export class ScreenArea<CTX extends IContextBase = IContextBase> extends UIBase<
         }
 
         if (!this.ctx?.screen?.listening || !this.ctx || !this.parentNode) {
-          console.log("waiting to start. . .");
           this.doOnce(f);
           return;
         }

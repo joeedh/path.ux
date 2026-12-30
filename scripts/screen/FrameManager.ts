@@ -660,7 +660,6 @@ export class Screen<
 
     this.listen_timer = window.setInterval(() => {
       if (this.isDead()) {
-        console.log("dead screen");
         this.unlisten();
         return;
       }
@@ -793,7 +792,6 @@ export class Screen<
         const movable = this.isBorderMovable(b);
 
         if (movable !== b.movable) {
-          console.log("detected change in movable borders");
           this.regenBorders();
           break outer;
         }

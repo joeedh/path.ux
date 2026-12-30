@@ -115,7 +115,6 @@ export function execKeyMap(screen: AnyScreen, e: KeyboardEvent) {
 export function on_keydown(screen: AnyScreen, e: KeyboardEvent) {
   const probe = keyDispatchProbe();
   if (checkForTextBox(screen, screen.mpos[0], screen.mpos[1])) {
-    console.log("textbox detected");
     probe?.({ kind: "text" });
     return;
   }

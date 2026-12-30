@@ -106,7 +106,6 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
 
     this.sarea = border.sareas[0];
     if (!this.sarea || border.dead) {
-      console.log(border.dead, border);
       throw new Error("border corruption");
     }
 
@@ -208,7 +207,6 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
     }
 
     if (bad) {
-      console.log("border is not movable");
       return;
     }
 
@@ -252,8 +250,6 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
     this.screen.setCSS();
 
     if (check() != badcount) {
-      console.log("bad");
-
       for (const border of borders) {
         border.v1.load(border.oldv1);
         border.v2.load(border.oldv2);
@@ -530,8 +526,6 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
           return; // a non-left button is handled by the cancel path instead
         }
 
-        console.log("split click");
-
         if (this.running) {
           this.end();
           this.doSplit(b);
@@ -665,8 +659,6 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
   }
 
   override on_pointerup(e: PointerEvent) {
-    console.log("e.button", e.button, e, e.x, e.y, this.getActiveBox(e.x, e.y));
-
     if (e.button) {
       e.stopPropagation();
       e.preventDefault();

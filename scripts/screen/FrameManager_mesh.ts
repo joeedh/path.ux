@@ -185,7 +185,6 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
         }
 
         if (!ok) {
-          console.log("border is not movable");
           return;
         }
 
@@ -217,7 +216,6 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
         [
           "Collapse Area",
           () => {
-            console.log("Collapse Area!");
             (elem as UIBase).ctx.screen.removeAreaTool(
               elem instanceof ScreenBorder ? elem : undefined
             );
