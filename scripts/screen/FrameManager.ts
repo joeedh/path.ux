@@ -3,7 +3,7 @@ import "../widgets/ui_widgets2";
 import "../widgets/ui_panel";
 import "../widgets/ui_treeview";
 
-import { DataPathError, isMouseDown, nstructjs, ToolStack } from "../path-controller/controller";
+import { isMouseDown, nstructjs, ToolStack } from "../path-controller/controller";
 
 import "../util/ScreenOverdraw";
 import cconst from "../config/const";
@@ -11,7 +11,7 @@ import { haveModal, _setScreenClass } from "../path-controller/util/simple_event
 import * as util from "../path-controller/util/util";
 import "../widgets/ui_curvewidget";
 import { Vector2 } from "../path-controller/util/vectormath";
-import { ScreenArea, Area, ScreenAreaAny, AreaAny } from "./ScreenArea";
+import { ScreenArea, ScreenAreaAny, AreaAny } from "./ScreenArea";
 import * as FrameManager_ops from "./FrameManager_ops";
 import { ToolTipViewer, type HelpPickerWatcher } from "./tooltip_viewer";
 import { KeyboardViewport } from "./keyboard_viewport";
@@ -56,6 +56,8 @@ import * as lifecycle from "./frame/lifecycle";
 import * as layoutOps from "./frame/layout_ops";
 import * as solver from "./frame/solver";
 import * as meshBuild from "./frame/mesh_build";
+import * as updatePass from "./frame/update_pass";
+export { purgeUpdateStack } from "./frame/update_pass";
 
 startMenuEventWrangling();
 
@@ -65,21 +67,7 @@ export function registerToolStackGetter(func: () => ToolStack) {
   FrameManager_ops.registerToolStackGetter(func);
 }
 
-class UpdateStack extends Array<UIBase | HTMLElement | undefined> {
-  cur = 0;
-  /** Counts the passes begun; a paused pass ends once another has begun and taken the stack. */
-  pass = 0;
-}
-const update_stack = new UpdateStack();
-update_stack.cur = 0;
-
 let screen_idgen = 0;
-
-export function purgeUpdateStack() {
-  for (let i = 0; i < update_stack.length; i++) {
-    update_stack[i] = undefined;
-  }
-}
 
 /** Whether a hotkey's action runs the tool at `toolpath`, with or without arguments. */
 function runsTool(action: string, toolpath: string) {
@@ -857,48 +845,7 @@ export class Screen<
   }
 
   calcTabOrder() {
-    this.needsTabRecalc = false;
-    this.tabRecalcTime = this.tabRecalcLimit = 0;
-
-    const nodes: any[] = [];
-    const visit: Record<string, number> = {};
-
-    const rec = (n: any) => {
-      let bad = n.tabIndex < 0 || n.tabIndex === undefined || n.tabIndex === null;
-      bad = bad || !(n instanceof UIBase);
-
-      if (n._id in visit || n.hidden) {
-        return;
-      }
-
-      visit[n._id] = 1;
-
-      if (!bad) {
-        n.__pos = n.getClientRects()[0];
-        if (n.__pos) {
-          nodes.push(n);
-        }
-      }
-
-      n._forEachChildWidget((n2: any) => {
-        rec(n2);
-      });
-    };
-
-    for (const sarea of this.sareas) {
-      rec(sarea);
-    }
-
-    for (const popup of this._popups) {
-      rec(popup);
-    }
-
-    //console.log("nodes2", nodes2);
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i as unknown as keyof typeof nodes] as unknown as any;
-      n.tabIndex = i + 1;
-      //console.log(n.tabIndex);
-    }
+    updatePass.calcTabOrder(this);
   }
 
   drawUpdate() {
@@ -948,7 +895,7 @@ export class Screen<
       try {
         ret = this._update_gen.next();
       } catch (error) {
-        this._reportUpdateError(error);
+        updatePass.reportUpdateError(error);
         return;
       }
 
@@ -962,7 +909,7 @@ export class Screen<
 
   purgeUpdateStack() {
     this._update_gen = undefined;
-    purgeUpdateStack();
+    updatePass.purgeUpdateStack();
   }
 
   completeSetCSS() {
@@ -997,20 +944,12 @@ export class Screen<
     globalCSS.updateScrollStyling(this);
   }
 
-  /** Logs what a widget's update threw in the timed pass, except a data path error. */
-  private _reportUpdateError(error: unknown) {
-    if (!(error instanceof DataPathError)) {
-      util.print_stack(error);
-      console.log("error in update_intern tasklet");
-    }
-  }
-
   /**
    * Begins an update pass over every widget and returns its steps. A widget that throws does not
    * end the pass: `onError` hears of it, once for each message, and the pass goes on.
    */
   //XXX race condition warning
-  update_intern(onError: (error: unknown) => void = (error) => this._reportUpdateError(error)) {
+  update_intern(onError: (error: unknown) => void = updatePass.reportUpdateError) {
     this.updateScrollStyling();
 
     const popups = this._popups;
@@ -1024,7 +963,6 @@ export class Screen<
     }
 
     super.update();
-    const this2 = this;
 
     //ensure each area has proper ctx set
     for (const sarea of this.sareas) {
@@ -1033,138 +971,7 @@ export class Screen<
       }
     }
 
-    return (function* () {
-      const stack = update_stack;
-      const pass = ++stack.pass;
-      stack.cur = 0;
-
-      function push(n: any) {
-        stack[stack.cur++] = n as any;
-      }
-
-      function pop(_n?: any): any {
-        if (stack.cur < 0) {
-          throw new Error("Screen.update(): stack overflow!");
-        }
-
-        return stack[--stack.cur];
-      }
-
-      const ctx = this2.ctx;
-
-      const SCOPE_POP = Symbol("pop");
-      const AREA_CTX_POP = Symbol("pop2");
-
-      const scopestack = [];
-      const areastack: Area[] = [];
-      // a tile updates its children and the pass visits them again, so one fault throws twice
-      const reported = new Set<string>();
-
-      let t = util.time_ms();
-      push(this2);
-
-      for (const p of popups) {
-        push(p);
-      }
-
-      try {
-        while (stack.cur > 0) {
-          const n = pop()!;
-
-          if (n === undefined) {
-            //console.log("eek!", stack.length);
-            continue;
-          } else if (n === SCOPE_POP) {
-            scopestack.pop();
-            continue;
-          } else if (n === AREA_CTX_POP) {
-            //console.log("POP", areastack[areastack.length-1].constructor.name);
-            areastack.pop()!.pop_ctx_active(true);
-            continue;
-          }
-
-          if (n instanceof Area) {
-            //console.log("PUSH", n.constructor.name);
-            areastack.push(n);
-            n.push_ctx_active(true);
-            push(AREA_CTX_POP);
-          }
-
-          if (!n.hidden && n !== this2 && n instanceof UIBase) {
-            if (!n._ctx) {
-              n._ctx = ctx;
-            }
-
-            if (n._screenStyleUpdateHash !== cssTextHash) {
-              n._screenStyleTag.textContent = cssText;
-              n._screenStyleUpdateHash = cssTextHash;
-            }
-
-            if (scopestack.length > 0 && scopestack[scopestack.length - 1]) {
-              n.parentWidget = scopestack[scopestack.length - 1];
-            }
-
-            try {
-              n.update();
-            } catch (error) {
-              const message = String(error);
-              if (!reported.has(message)) {
-                reported.add(message);
-                onError(error);
-              }
-            }
-            if (stack.pass !== pass) {
-              // the update started a complete pass, which has reached every widget
-              return;
-            }
-          }
-
-          if (util.time_ms() - t > 20) {
-            // what runs during the pause must not find this pass's areas active
-            const paused = areastack.splice(0);
-            for (let i = paused.length - 1; i >= 0; i--) {
-              paused[i].pop_ctx_active(true);
-            }
-            yield;
-            if (stack.pass !== pass) {
-              return;
-            }
-            for (const area of paused) {
-              areastack.push(area);
-              area.push_ctx_active(true);
-            }
-            t = util.time_ms();
-          }
-
-          for (const n2 of n.childNodes) {
-            if (!(n2 instanceof UIBase) || !(n2.packflag & PackFlags.NO_UPDATE)) {
-              push(n2);
-            }
-          }
-
-          if (n.shadow === undefined) {
-            continue;
-          }
-
-          for (const n2 of n.shadow.childNodes) {
-            if (!(n2 instanceof UIBase) || !(n2.packflag & PackFlags.NO_UPDATE)) {
-              push(n2);
-            }
-          }
-
-          if (n instanceof UIBase) {
-            if (!(n.packflag & PackFlags.NO_UPDATE)) {
-              scopestack.push(n);
-              push(SCOPE_POP);
-            }
-          }
-        }
-      } finally {
-        while (areastack.length > 0) {
-          areastack.pop()!.pop_ctx_active(true);
-        }
-      }
-    })();
+    return updatePass.updateSteps(this, popups, cssText, cssTextHash, onError);
   }
 
   //load pos/size from screenverts
