@@ -47,6 +47,7 @@ import {
 import { IContextBase } from "../core/context_base";
 import { StructReader } from "../util/nstructjs";
 import "./AreaDocker";
+import { commitLayout } from "./frame/commit";
 import * as debugOverlay from "./frame/debug_overlay";
 import * as globalCSS from "./frame/global_css";
 import * as lifecycle from "./frame/lifecycle";
@@ -1096,15 +1097,9 @@ export class Screen<
     layoutOps.replaceArea(this, dst, src);
   }
 
+  /** Brings the mesh, the CSS and every widget up to date after a change to the layout. */
   _internalRegenAll() {
-    this.snapScreenVerts();
-    this._recalcAABB();
-    this.calcTabOrder();
-    this.setCSS();
-
-    this.completeUpdate();
-    this.completeSetCSS();
-    this.completeUpdate();
+    commitLayout(this, true);
   }
 
   _updateAll() {

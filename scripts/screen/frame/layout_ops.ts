@@ -8,6 +8,7 @@ import { refuseLayoutChange } from "../fixed_layout";
 import type { Screen } from "../FrameManager";
 import type { ScreenBorder } from "../FrameManager_mesh";
 import { Area, AreaFlags, type AreaAny, type ScreenArea, type ScreenAreaAny } from "../ScreenArea";
+import { commitLayout } from "./commit";
 
 type AnyScreen = Screen<any, any>;
 
@@ -105,8 +106,7 @@ export function collapseArea<S extends AnyScreen>(
     screen.setActiveArea(into?.tiles[0]);
   }
 
-  screen.regenScreenMesh();
-  screen._internalRegenAll();
+  commitLayout(screen, true);
 
   return screen;
 }
@@ -197,9 +197,7 @@ export function replaceArea(screen: AnyScreen, dst: ScreenAreaAny, src: ScreenAr
     screen.setActiveArea(src);
   }
 
-  screen.regenScreenMesh();
-  screen.snapScreenVerts();
-  screen._updateAll();
+  commitLayout(screen, false);
 }
 
 export function removeArea(screen: AnyScreen, sarea: ScreenAreaAny, destroy: boolean) {
@@ -215,12 +213,7 @@ export function removeArea(screen: AnyScreen, sarea: ScreenAreaAny, destroy: boo
     screen.setActiveArea(undefined);
   }
 
-  for (let i = 0; i < 2; i++) {
-    screen.snapScreenVerts();
-    screen.regenScreenMesh();
-  }
-
-  screen._updateAll();
+  commitLayout(screen, false);
   screen.drawUpdate();
 }
 

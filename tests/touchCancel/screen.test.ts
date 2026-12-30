@@ -89,6 +89,7 @@ function fakeScreen() {
     _borders       : [border],
     _side          : () => 0,
     loadFromPosSize: () => {},
+    loadFromVerts  : () => {},
   };
   border.sareas.push(sarea);
 
@@ -112,7 +113,7 @@ function fakeScreen() {
     regenBorders        : () => {},
     updateDebugBoxes    : () => {},
     _fireResizeCB       : () => {},
-    _recalcAABB         : () => {},
+    _updateAll          : () => {},
     splitArea: () => {
       throw new Error("a cancelled split must not split");
     },

@@ -14,6 +14,8 @@
     "addEventListener\\(\\s*[\"']resize",
     "\\bmergeGlobalCSS\\b",
     "\\bfromJSON\\b",
+    "\\b_internalRegenAll\\b",
+    "\\b(setSize|setPosSize|setPos)\\b",
     "\\bcompleteUpdate\\b",
     "\\bpurgeUpdateStack\\b",
     "\\bgetHotKey\\b",
@@ -85,6 +87,11 @@ survive its `clear()`, which loading a file into that screen calls.
 short the paused pass of the other. The exported `purgeUpdateStack()` still ends the pass of every screen, and
 `screen.purgeUpdateStack()` now ends only its own.
 
+**Every layout operation leaves the screen in the same state.** `collapseArea`, `replaceArea`, `removeArea`,
+`setSize`, `setPos`, `setPosSize`, `_internalRegenAll` and the screen's tools now all rebuild the borders and
+apply the size limits before they return. Some used to leave one or both to the next update. As before,
+`replaceArea` and `removeArea` leave the widgets to the timed update, and the others update them at once.
+
 **`screen.moveBorderUnused` and `screen.moveBorderWithoutVerts` are gone.** Nothing in path.ux called the first,
 and only the first called the second. Use `screen.moveBorder(border, distance)`.
 
@@ -98,6 +105,8 @@ None.
 - Code that calls `collapseArea` and assumes the tile went has to check the result. It is the screen on
   success and `undefined` on a refusal.
 - A `resize` listener that worked around the wrong old size can use its argument.
+- Do not keep a `ScreenBorder` across `setSize`, `setPos`, `setPosSize` or `_internalRegenAll`. They replace the
+  borders now, as the other operations did already. Find it again through the tile's `_borders`.
 - `freeBorder(border, tile)` needs its second argument. Without a tile the call did nothing.
 - Code after a `completeUpdate()` that throws can find more of the UI updated than before.
 - A `getHotKey` call that passes only the start of a path finds nothing now. Pass the whole path.

@@ -26,6 +26,7 @@ import { IContextBase } from "../core/context_base";
 import { ScreenArea, ScreenAreaAny } from "./ScreenArea";
 import { IAreaConstructor } from "./area_base";
 import { refuseLayoutChange } from "./fixed_layout";
+import { commitLayout } from "./frame/commit";
 
 /**
  * The base of the screen's tools. They run no op and never reach the toolstack; `start(ctx, how)`
@@ -130,6 +131,9 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
         v[0] = x;
         v[1] = y;
       }
+      for (const sarea of screen.sareas) {
+        sarea.loadFromVerts();
+      }
       return;
     }
 
@@ -176,10 +180,7 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
   }
 
   protected override finish() {
-    this.screen.snapScreenVerts();
-    this.screen.regenBorders();
-    this.screen.snapScreenVerts();
-    this.screen.loadFromVerts();
+    commitLayout(this.screen, false);
   }
 
   on_pointermove(e: PointerEvent) {
@@ -349,7 +350,6 @@ export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends Scr
     }
 
     screen.collapseArea(sarea, this._border);
-    screen._internalRegenAll();
   }
 
   on_pointermove(e: PointerEvent) {
@@ -425,12 +425,8 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
     this.screen = screen;
   }
 
-  /** Brings the borders and the bounds up to date with the areas. */
   protected override finish() {
-    this.screen.regenBorders();
-    this.screen.solveAreaConstraints();
-    this.screen.snapScreenVerts();
-    this.screen._recalcAABB();
+    commitLayout(this.screen, false);
   }
 
   getBoxRect(b: DragBox<CTX>) {
