@@ -54,6 +54,7 @@ import * as debugOverlay from "./frame/debug_overlay";
 import * as globalCSS from "./frame/global_css";
 import * as lifecycle from "./frame/lifecycle";
 import * as layoutOps from "./frame/layout_ops";
+import * as solver from "./frame/solver";
 
 startMenuEventWrangling();
 
@@ -541,18 +542,7 @@ export class Screen<
   }
 
   _recalcAABB(save = true) {
-    const mm = new math.MinMax(2);
-
-    for (const v of this.screenverts) {
-      mm.minmax(v);
-    }
-
-    if (save) {
-      this._aabb[0].load(mm.min as unknown as number[]);
-      this._aabb[1].load(mm.max as unknown as number[]);
-    }
-
-    return [new Vector2(mm.min as unknown as number[]), new Vector2(mm.max as unknown as number[])];
+    return solver.recalcAABB(this, save);
   }
 
   //XXX look at if this is referenced anywhere
@@ -1438,100 +1428,7 @@ export class Screen<
    * mask of what was wrong, or false. `_checkOnly` has no effect: the borders move all the same.
    */
   checkAreaConstraint(sarea: ScreenAreaAny, _checkOnly = false) {
-    const min = sarea.minSize;
-    const max = sarea.maxSize;
-    let chg = 0.0;
-    let mask = 0;
-
-    const moveBorder = (sidea: number, sideb: number, dh: number) => {
-      const b1 = sarea._borders[sidea];
-      const b2 = sarea._borders[sideb];
-      let bad = 0;
-
-      for (let i = 0; i < 2; i++) {
-        const b = i ? b2 : b1;
-        let bad2 = Boolean(sarea.borderLock & (1 << (i ? sideb : sidea)));
-
-        bad2 = bad2 || !b.movable;
-        bad2 = bad2 || this.isBorderOuter(b);
-
-        if (bad2) bad |= 1 << i;
-      }
-
-      if (bad === 0) {
-        this.moveBorder(b1, dh * 0.5);
-        this.moveBorder(b2, -dh * 0.5);
-      } else if (bad === 1) {
-        this.moveBorder(b2, -dh);
-      } else if (bad === 2) {
-        this.moveBorder(b1, dh);
-      } else if (bad === 3) {
-        //both borders are bad, yet we need to move anyway. . .
-        //console.warn("got case of two borders being bad");
-
-        if (!this.isBorderOuter(b1)) {
-          this.moveBorder(b1, dh);
-        } else if (!this.isBorderOuter(b2)) {
-          this.moveBorder(b2, -dh);
-        } else {
-          this.moveBorder(b1, dh * 0.5);
-          this.moveBorder(b2, -dh * 0.5);
-        }
-      }
-    };
-
-    if (max[0] !== undefined && sarea.size[0] > max[0]) {
-      const dh = sarea.size[0] - max[0];
-      chg += Math.abs(dh);
-      mask |= 1;
-
-      moveBorder(0, 2, dh);
-    }
-
-    if (min[0] !== undefined && sarea.size[0] < min[0]) {
-      const dh = min[0] - sarea.size[0];
-      chg += Math.abs(dh);
-      mask |= 2;
-
-      moveBorder(2, 0, dh);
-    }
-
-    if (max[1] !== undefined && sarea.size[1] > max[1]) {
-      const dh = sarea.size[1] - max[1];
-      chg += Math.abs(dh);
-      mask |= 4;
-
-      moveBorder(3, 1, dh);
-    }
-
-    if (min[1] !== undefined && sarea.size[1] < min[1]) {
-      const dh = min[1] - sarea.size[1];
-      chg += Math.abs(dh);
-      mask |= 8;
-
-      moveBorder(1, 3, dh);
-    }
-
-    if (sarea.pos[0] + sarea.size[0] > this.size[0]) {
-      mask |= 16;
-      const dh = this.size[0] - sarea.size[0] - sarea.pos[0];
-
-      chg += Math.abs(dh);
-
-      if (sarea.floating) {
-        sarea.pos[0] = this.size[0] - sarea.size[0];
-        sarea.loadFromPosSize();
-      } else {
-        this.moveBorder(sarea._borders[0], dh);
-        this.moveBorder(sarea._borders[2], dh);
-      }
-    }
-
-    if (chg === 0.0) {
-      return false;
-    }
-
-    return mask;
+    return solver.checkAreaConstraint(this, sarea);
   }
 
   walkBorderLine(b: ScreenBorder) {
@@ -1605,130 +1502,11 @@ export class Screen<
   }
 
   solveAreaConstraints(snapArgument = true) {
-    let repeat: boolean;
-    let found = false;
-
-    let time = util.time_ms();
-
-    for (let i = 0; i < 10; i++) {
-      repeat = false;
-
-      for (const sarea of this.sareas) {
-        if (sarea.hidden) continue;
-        // every tile gets its turn, or one that can't be satisfied would use up the iterations
-        repeat = Boolean(this.checkAreaConstraint(sarea)) || repeat;
-      }
-
-      found = found || repeat;
-
-      if (repeat) {
-        for (const sarea of this.sareas) {
-          sarea.loadFromVerts();
-        }
-
-        this.snapScreenVerts(snapArgument);
-      } else {
-        break;
-      }
-    }
-
-    if (found) {
-      this.snapScreenVerts(snapArgument);
-      if (cconst.DEBUG.areaConstraintSolver) {
-        time = util.time_ms() - time;
-
-        console.log(`enforced area constraint ${time.toFixed(2)}ms`);
-      }
-      this._recalcAABB();
-      this.setCSS();
-    }
+    solver.solveAreaConstraints(this, snapArgument);
   }
 
   snapScreenVerts(fitToSize = true) {
-    const this2 = this;
-
-    function* screenverts() {
-      for (const v of this2.screenverts) {
-        let ok = 0;
-
-        for (const sarea of v.sareas) {
-          if (!(sarea.flag & AreaFlags.INDEPENDENT)) {
-            ok = 1;
-          }
-        }
-
-        if (ok) {
-          yield v;
-        }
-      }
-    }
-
-    const mm = new math.MinMax(2);
-    for (const v of screenverts()) {
-      mm.minmax(v);
-    }
-
-    let min = new Vector2(mm.min);
-    let max = new Vector2(mm.max);
-
-    //snap(min);
-    //snapi(max);
-
-    if (fitToSize) {
-      //fit entire screen to, well, the entire screen (size)
-      const vec = new Vector2(max).sub(min);
-      const sz = new Vector2(this.size);
-
-      sz.div(vec);
-
-      for (const v of screenverts()) {
-        v.sub(min as any).mul(sz as any);
-        //snap(v.sub(min).mul(sz));//.add(this.pos);
-      }
-
-      for (const v of screenverts()) {
-        v[0] += this.pos[0];
-        v[1] += this.pos[1];
-      }
-
-      //this.pos.zero();
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      for (const v of screenverts()) {
-        //snap(v);
-      }
-
-      [min, max] = this._recalcAABB();
-
-      //snap(min);
-      //snapi(max);
-
-      this.size.load(max).sub(min);
-      //this.pos.zero();
-      //this.pos.load(min);
-    }
-
-    let found = true;
-
-    for (const sarea of this.sareas) {
-      if (sarea.hidden) continue;
-
-      const old = new Vector2(sarea.size);
-      const oldpos = new Vector2(sarea.pos);
-
-      sarea.loadFromVerts();
-
-      found = found || old.vectorDistance(sarea.size) > 1;
-      found = found || oldpos.vectorDistance(sarea.pos) > 1;
-
-      sarea.on_resize(old);
-    }
-
-    if (found) {
-      //this.regenBorders();
-      this._recalcAABB();
-      this.setCSS();
-    }
+    solver.snapScreenVerts(this, fitToSize);
   }
 
   /** Scales the tiles from `oldsize` to `newsize`, then calls the `resize` listeners. */
@@ -1736,71 +1514,13 @@ export class Screen<
     // callers pass this.size, which the resize changes
     const old = new Vector2(oldsize);
 
-    this._resizeMesh(old, newsize, _set_key);
+    solver.resizeMesh(this, old, newsize, _set_key);
     if (this._settleResize) {
-      this._resizeMesh(this.size, this.size, false);
+      solver.resizeMesh(this, this.size, this.size, false);
     }
     this.calcTabOrder();
 
     this._fireResizeCB(old);
-  }
-
-  private _resizeMesh(oldsize: Vector2, newsize: Vector2 | number[], _set_key: boolean) {
-    if (_set_key) {
-      this._last_ckey1 = this._calcSizeKey(
-        newsize[0],
-        newsize[1],
-        this.pos[0],
-        this.pos[1],
-        devicePixelRatio,
-        visualViewport!.scale
-      );
-    }
-
-    /* A screen whose old size has a zero or non-finite axis carries no layout
-       to scale; dividing through it makes every screenvert NaN, and NaN never
-       washes out -- the areas stay 0x0 through every later resize. Fall back
-       to 1:1 and let the constraint solver place them. */
-    const axisRatio = (a: number, b: number) => (b > 0 && isFinite(a / b) ? a / b : 1);
-
-    const ratio = [axisRatio(newsize[0], oldsize[0]), axisRatio(newsize[1], oldsize[1])];
-
-    const offx = this.pos[0] - this.oldpos[0];
-    const offy = this.pos[1] - this.oldpos[1];
-
-    this.oldpos.load(this.pos);
-
-    //console.log("resize!", ratio);
-
-    for (const v of this.screenverts) {
-      v[0] *= ratio[0];
-      v[1] *= ratio[1];
-      v[0] += offx;
-      v[1] += offy;
-    }
-
-    const olds = [];
-
-    for (const sarea of this.sareas) {
-      olds.push([sarea.size[0], sarea.size[1]]);
-
-      sarea.loadFromVerts();
-    }
-
-    this.size[0] = newsize[0];
-    this.size[1] = newsize[1];
-
-    this.snapScreenVerts();
-    this.solveAreaConstraints();
-    this._recalcAABB();
-
-    for (const sarea of this.sareas) {
-      sarea.on_resize(sarea.size); //, olds[i]);
-      sarea.setCSS();
-    }
-
-    this.regenBorders();
-    this.setCSS();
   }
 
   _fireResizeCB(oldsize = this.size) {
