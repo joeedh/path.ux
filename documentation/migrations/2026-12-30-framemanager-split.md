@@ -15,6 +15,7 @@
     "\\bmergeGlobalCSS\\b",
     "\\bfromJSON\\b",
     "\\bcompleteUpdate\\b",
+    "\\bpurgeUpdateStack\\b",
     "\\bgetHotKey\\b",
     "\\bsetKeyboardDom\\b"
   ],
@@ -79,6 +80,10 @@ others from getting theirs. Where the limits of several tiles conflict, the resu
 survive its `clear()`, which loading a file into that screen calls.
 
 **`Screen.fromJSON` and `screen.loadJSON` return the screen.** They returned `undefined`.
+
+**Two screens in one page no longer end each other's update passes.** A `completeUpdate()` on one used to cut
+short the paused pass of the other. The exported `purgeUpdateStack()` still ends the pass of every screen, and
+`screen.purgeUpdateStack()` now ends only its own.
 
 **`screen.moveBorderUnused` and `screen.moveBorderWithoutVerts` are gone.** Nothing in path.ux called the first,
 and only the first called the second. Use `screen.moveBorder(border, distance)`.

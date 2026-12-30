@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { leftRight, settle } from "./support";
 import type { AreaAny } from "../../scripts/screen/ScreenArea";
+import { purgeUpdateStack } from "../../scripts/screen/FrameManager";
 import { DataPathError } from "../../scripts/path-controller/controller/controller";
 
 // A widget whose update throws does not stop the updates of the others
@@ -20,23 +21,26 @@ function counted(area: AreaAny, error?: Error) {
 }
 
 describe("a widget that throws from update()", () => {
-  test.each(["left", "right"] as const)("in the %s tile leaves the other tile updating", (which) => {
-    const tiles = leftRight();
-    const { screen } = tiles;
-    const other = which === "left" ? tiles.right : tiles.left;
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    counted(tiles[which].area!, new Error("boom"));
-    const good = counted(other.area!);
-    // the tile updates its editor and the pass visits it again, so it is two a pass
-    for (let pass = 1; pass <= 3; pass++) {
-      do {
-        screen.update();
-      } while (screen._update_gen);
-      expect(good.updates).toBe(pass * 2);
+  test.each(["left", "right"] as const)(
+    "in the %s tile leaves the other tile updating",
+    (which) => {
+      const tiles = leftRight();
+      const { screen } = tiles;
+      const other = which === "left" ? tiles.right : tiles.left;
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      counted(tiles[which].area!, new Error("boom"));
+      const good = counted(other.area!);
+      // the tile updates its editor and the pass visits it again, so it is two a pass
+      for (let pass = 1; pass <= 3; pass++) {
+        do {
+          screen.update();
+        } while (screen._update_gen);
+        expect(good.updates).toBe(pass * 2);
+      }
+      expect(log.mock.calls.filter(([m]) => String(m).includes("boom")).length).toBeGreaterThan(0);
+      log.mockRestore();
     }
-    expect(log.mock.calls.filter(([m]) => String(m).includes("boom")).length).toBeGreaterThan(0);
-    log.mockRestore();
-  });
+  );
 
   test("makes completeUpdate throw once every widget has been updated", () => {
     const { screen, left, right } = leftRight();
@@ -63,5 +67,65 @@ describe("a widget that throws from update()", () => {
     delete (left.area as Partial<AreaAny>).update;
     delete (right.area as Partial<AreaAny>).update;
     settle(screen);
+  });
+});
+
+describe("two screens", () => {
+  /** Begins a pass on `screen` and steps it until it pauses in the first tile it reaches. */
+  function pauseFirst(tiles: ReturnType<typeof leftRight>) {
+    const { screen, left, right } = tiles;
+    // the pass visits the last tile first
+    const update = right.area!.update;
+    right.area!.update = function () {
+      const until = performance.now() + 25;
+      while (performance.now() < until) {
+        // wait
+      }
+      update.call(this);
+    };
+    const rest = counted(left.area!);
+    screen._update_gen = undefined;
+    while (!screen._update_gen) {
+      screen.update();
+    }
+    screen.update();
+    expect(screen._update_gen).toBeDefined();
+    expect(rest.updates).toBe(0);
+    return { screen, rest };
+  }
+
+  /** Runs the paused pass to its end. */
+  function resume(screen: ReturnType<typeof leftRight>["screen"]) {
+    while (screen._update_gen) {
+      screen.update();
+    }
+  }
+
+  test("do not end each other's passes", () => {
+    const { screen, rest } = pauseFirst(leftRight());
+    leftRight().screen.completeUpdate();
+    resume(screen);
+    expect(rest.updates).toBe(2);
+  });
+
+  test("both have their pass ended by purgeUpdateStack, and begin another after it", () => {
+    const a = pauseFirst(leftRight());
+    const b = pauseFirst(leftRight());
+    purgeUpdateStack();
+    for (const { screen, rest } of [a, b]) {
+      resume(screen);
+      expect(rest.updates).toBe(0);
+      settle(screen);
+      expect(rest.updates).toBeGreaterThan(0);
+    }
+  });
+
+  test("have only their own pass ended by the method of that name", () => {
+    const a = pauseFirst(leftRight());
+    const b = pauseFirst(leftRight());
+    a.screen.purgeUpdateStack();
+    expect(a.screen._update_gen).toBeUndefined();
+    resume(b.screen);
+    expect(b.rest.updates).toBe(2);
   });
 });

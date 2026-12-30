@@ -155,6 +155,7 @@ export class Screen<
   // holds the screen's height while an on-screen keyboard is up (D4)
   private _keyboard = new KeyboardViewport();
   _update_gen?: Generator<void>;
+  private _pass = new updatePass.UpdatePass(this);
   _last_scrollstyle_key?: string;
   _debug_overlay?: HTMLElement;
   uidata?: string;
@@ -816,9 +817,10 @@ export class Screen<
     }
   }
 
+  /** Ends the update pass in progress; the next `update()` begins another. */
   purgeUpdateStack() {
     this._update_gen = undefined;
-    updatePass.purgeUpdateStack();
+    this._pass.purge();
   }
 
   completeSetCSS() {
@@ -880,7 +882,7 @@ export class Screen<
       }
     }
 
-    return updatePass.updateSteps(this, popups, cssText, cssTextHash, onError);
+    return this._pass.steps(popups, cssText, cssTextHash, onError);
   }
 
   //load pos/size from screenverts
