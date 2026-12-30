@@ -25,7 +25,7 @@ import { keymap } from "../path-controller/util/simple_events";
 import { ScreenBorder, ScreenVert, ScreenHalfEdge, SnapLimit } from "./FrameManager_mesh";
 
 export { ScreenBorder, ScreenVert, ScreenHalfEdge } from "./FrameManager_mesh";
-import { PackFlags, UIBase, saveUIData, loadUIData, IUIBaseConstructor } from "../core/ui_base";
+import { PackFlags, UIBase, IUIBaseConstructor } from "../core/ui_base";
 import * as FrameManager_mesh from "./FrameManager_mesh";
 import { makePopupArea, type PopupAreaArgs, type PopupAreaClass } from "../widgets/ui_dialog";
 
@@ -56,8 +56,7 @@ import { reportRefusal } from "../path-controller/toolsys/refusal";
 import { ToolRefusedError } from "../path-controller/toolsys/toolop";
 import * as debugOverlay from "./frame/debug_overlay";
 import * as globalCSS from "./frame/global_css";
-
-const list = Array.from;
+import * as lifecycle from "./frame/lifecycle";
 
 startMenuEventWrangling();
 
@@ -433,49 +432,7 @@ export class Screen<
   }
 
   copy() {
-    const ret = UIBase.createElement(
-      (this.constructor as unknown as typeof Screen).define().tagname
-    ) as this;
-    ret.ctx = this.ctx;
-    ret.checkInit();
-
-    for (const sarea of this.sareas) {
-      const sarea2 = sarea.copy(ret);
-
-      sarea2._ctx = this.ctx;
-      sarea2.screen = ret;
-      sarea2.parentWidget = ret;
-
-      ret.appendChild(sarea2);
-    }
-
-    for (const sarea of ret.sareas) {
-      sarea.ctx = this.ctx;
-      if (sarea.area!.ctx === undefined) {
-        sarea.area!.ctx = this.ctx;
-      }
-
-      sarea.area!.push_ctx_active();
-      sarea.checkInit();
-      sarea.area!.checkInit();
-      sarea.area!.pop_ctx_active();
-
-      for (const area of sarea.editors) {
-        if (area.ctx === undefined) {
-          area.ctx = this.ctx;
-        }
-
-        area.push_ctx_active();
-        area.checkInit();
-        area.pop_ctx_active();
-      }
-    }
-
-    ret.update();
-    ret.regenBorders();
-    ret.setCSS();
-
-    return ret;
+    return lifecycle.copy(this);
   }
 
   findScreenArea(x: number, y: number) {
@@ -808,48 +765,7 @@ export class Screen<
   }
 
   _ondestroy() {
-    this.unlisten();
-
-    //unlike other ondestroy functions, this one physically dismantles the DOM tree
-    const recurse = (n: any, second_pass: number, parent?: any) => {
-      if (n.__pass === second_pass) {
-        console.warn("CYCLE IN DOM TREE!", n, parent);
-        return;
-      }
-
-      n.__pass = second_pass;
-
-      n._forEachChildWidget((n2: any) => {
-        if (n === n2) return;
-        recurse(n2, second_pass, n);
-
-        try {
-          if (!second_pass && !n2.__destroyed) {
-            n2.__destroyed = true;
-            n2._ondestroy();
-          }
-        } catch (error) {
-          print_stack(error);
-          console.log("failed to exectue an ondestroy callback");
-        }
-
-        n2.__destroyed = true;
-
-        try {
-          if (second_pass) {
-            n2.remove();
-          }
-        } catch (error) {
-          print_stack(error);
-          console.log("failed to remove element after ondestroy callback");
-        }
-      });
-    };
-
-    const id = ~~(Math.random() * 1024 * 1024);
-
-    recurse(this, id, undefined);
-    recurse(this, id + 1, undefined);
+    lifecycle.destroyWidgets(this);
   }
 
   destroy() {
@@ -857,20 +773,7 @@ export class Screen<
   }
 
   clear() {
-    this._ondestroy();
-
-    this.sareas = [];
-    this.sareas.active = undefined;
-
-    for (const child of list(this.childNodes)) {
-      child.remove();
-    }
-    for (const child of list(this.shadow.childNodes)) {
-      // the merged rules live in the tag's sheet, which taking the tag out would drop
-      if (child !== this.globalCSS) {
-        child.remove();
-      }
-    }
+    lifecycle.clear(this);
   }
 
   _test_save() {
@@ -884,26 +787,7 @@ export class Screen<
     this.clear();
     super.loadJSON(obj);
 
-    for (const sarea of obj.sareas) {
-      const sarea2 = UIBase.createElement("screenarea-x") as ScreenArea;
-
-      sarea2.ctx = this.ctx;
-      sarea2.screen = this as any;
-
-      this.appendChild(sarea2);
-
-      sarea2.loadJSON(sarea);
-    }
-
-    this.regenBorders();
-    this.setCSS();
-
-    if (schedule_resize) {
-      window.setTimeout(() => {
-        this.on_resize(this.size, [window.innerWidth, window.innerHeight]);
-      }, 50);
-    }
-
+    lifecycle.loadTilesJSON(this, obj, schedule_resize);
     return this;
   }
 
@@ -2554,50 +2438,15 @@ export class Screen<
   }
 
   loadSTRUCT(reader: StructReader<this>) {
-    this.clear();
-
-    reader(this);
-
-    //handle old files that might have saved as simple arrays
-    this.size = new Vector2(this.size);
-
-    const sareas = this.sareas;
-    this.sareas = [];
-
-    for (const sarea of sareas) {
-      sarea.screen = this;
-      sarea.parentWidget = this;
-
-      this.appendChild(sarea);
-    }
-
-    this.regenBorders();
-    this.setCSS();
-
-    this.doOnce(() => {
-      this.loadUIData(this.uidata);
-      this.uidata = undefined;
-    });
-
-    return this;
+    return lifecycle.loadSTRUCT(this, reader);
   }
 
   saveUIData() {
-    try {
-      return saveUIData(this, "screen");
-    } catch (error) {
-      util.print_stack(error as Error);
-      console.log("Failed to save UI state data");
-    }
+    return lifecycle.saveScreenUIData(this);
   }
 
   loadUIData(str: string | undefined) {
-    try {
-      loadUIData(this, str);
-    } catch (error) {
-      util.print_stack(error as Error);
-      console.log("Failed to load UI state data");
-    }
+    lifecycle.loadScreenUIData(this, str);
   }
 }
 
