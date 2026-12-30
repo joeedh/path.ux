@@ -10,7 +10,7 @@ import cconst from "../config/const";
 import { haveModal, _setScreenClass } from "../path-controller/util/simple_events";
 import * as util from "../path-controller/util/util";
 import "../widgets/ui_curvewidget";
-import { Vector2, Number2 } from "../path-controller/util/vectormath";
+import { Vector2 } from "../path-controller/util/vectormath";
 import { ScreenArea, Area, ScreenAreaAny, AreaAny } from "./ScreenArea";
 import * as FrameManager_ops from "./FrameManager_ops";
 import { ToolTipViewer, type HelpPickerWatcher } from "./tooltip_viewer";
@@ -22,7 +22,7 @@ import "../path-controller/util/struct";
 import { KeyMap } from "../path-controller/util/simple_events";
 import { keymap } from "../path-controller/util/simple_events";
 
-import { ScreenBorder, ScreenVert, ScreenHalfEdge, SnapLimit } from "./FrameManager_mesh";
+import { ScreenBorder, ScreenVert, SnapLimit } from "./FrameManager_mesh";
 
 export { ScreenBorder, ScreenVert, ScreenHalfEdge } from "./FrameManager_mesh";
 import { PackFlags, UIBase, IUIBaseConstructor } from "../core/ui_base";
@@ -55,6 +55,7 @@ import * as globalCSS from "./frame/global_css";
 import * as lifecycle from "./frame/lifecycle";
 import * as layoutOps from "./frame/layout_ops";
 import * as solver from "./frame/solver";
+import * as meshBuild from "./frame/mesh_build";
 
 startMenuEventWrangling();
 
@@ -1238,59 +1239,7 @@ export class Screen<
   }
 
   regenBorders_stage2() {
-    for (const b of this.screenborders) {
-      b.halfedges = [];
-    }
-
-    function has_he(border: ScreenBorder, border2: ScreenBorder, sarea: ScreenArea) {
-      for (const he of border.halfedges) {
-        if (border2 === he.border && sarea === he.sarea) {
-          return true;
-        }
-      }
-
-      return false;
-    }
-
-    for (const b1 of this.screenborders) {
-      for (const sarea of b1.sareas) {
-        const he = new ScreenHalfEdge(b1, sarea);
-        b1.halfedges.push(he);
-      }
-
-      const axis = b1.horiz ? 1 : 0;
-
-      const min = Math.min(b1.v1[axis], b1.v2[axis]);
-      const max = Math.max(b1.v1[axis], b1.v2[axis]);
-
-      for (const b2 of this.walkBorderLine(b1)) {
-        if (b1 === b2) {
-          continue;
-        }
-
-        let ok = b2.v1[axis] >= min && b2.v1[axis] <= max;
-        ok = ok || (b2.v2[axis] >= min && b2.v2[axis] <= max);
-
-        for (const sarea of b2.sareas) {
-          const ok2 = ok && !has_he(b2, b1, sarea);
-          if (ok2) {
-            const he2 = new ScreenHalfEdge(b2, sarea);
-            b1.halfedges.push(he2);
-          }
-        }
-      }
-    }
-
-    for (const b of this.screenborders) {
-      let movable = true;
-
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      for (const sarea of b.sareas) {
-        movable = movable && this.isBorderMovable(b);
-      }
-
-      b.movable = movable;
-    }
+    meshBuild.buildHalfEdges(this);
   }
 
   hasBorder(b: ScreenBorder) {
@@ -1298,114 +1247,21 @@ export class Screen<
   }
 
   killScreenVertex(v: ScreenVert) {
-    this.screenverts.remove(v);
-
-    // the vert may have moved since it was made, and another may hold the key by now
-    if (v._key !== undefined && this._vertmap[v._key] === v) {
-      delete this._vertmap[v._key];
-    }
-    delete this._idmap[v._id];
-
-    return this;
+    return meshBuild.killScreenVertex(this, v);
   }
 
   /** Takes `sarea` off a border and its verts, and removes the border if no tile is left on it. */
   freeBorder(b: FrameManager_mesh.ScreenBorderAny, sarea: ScreenAreaAny) {
-    if (b.sareas.includes(sarea)) {
-      b.sareas.remove(sarea);
-    }
-
-    for (const border of new Set([b, ...b.halfedges.map((he) => he.border)])) {
-      border.halfedges = border.halfedges.filter((he) => he.sarea !== sarea);
-    }
-
-    for (const v of [b.v1, b.v2]) {
-      if (v.sareas.includes(sarea) && !v.borders.some((b2) => b2.sareas.includes(sarea))) {
-        v.sareas.remove(sarea);
-      }
-    }
-
-    if (b.sareas.length === 0) {
-      this.killBorder(b);
-    }
+    meshBuild.freeBorder(this, b, sarea);
   }
 
   killBorder(b: ScreenBorder) {
-    if (!this.screenborders.includes(b)) {
-      b.remove();
-      return;
-    }
-
-    this.screenborders.remove(b);
-
-    const del = [] as [ScreenBorder, ScreenHalfEdge][];
-
-    for (const he of b.halfedges) {
-      if (he.border === b) continue;
-
-      for (const he2 of he.border.halfedges) {
-        if (he2.border === b) {
-          del.push([he.border, he2]);
-        }
-      }
-    }
-
-    for (const d of del) {
-      d[0].halfedges.remove(d[1]);
-    }
-
-    delete this._edgemap[ScreenBorder.hash(b.v1, b.v2)];
-    delete this._idmap[b._id];
-
-    b.v1.borders.remove(b);
-    b.v2.borders.remove(b);
-
-    if (b.v1.borders.length === 0) {
-      this.killScreenVertex(b.v1);
-    }
-    if (b.v2.borders.length === 0) {
-      this.killScreenVertex(b.v2);
-    }
-
-    b.remove();
-
-    return this;
+    return meshBuild.killBorder(this, b);
   }
 
   //XXX rename to regenScreenMesh
   regenBorders() {
-    for (const b of this.screenborders) {
-      b.remove();
-    }
-
-    this._idmap = {};
-    this.screenborders = [];
-    this._edgemap = {};
-    this._vertmap = {};
-    this.screenverts = [];
-
-    for (const sarea of this.sareas) {
-      if (sarea.hidden) continue;
-
-      sarea.makeBorders(this);
-    }
-
-    for (const key in this._edgemap) {
-      const b = this._edgemap[key];
-
-      b.setCSS();
-    }
-
-    this.regenBorders_stage2();
-    this._recalcAABB();
-
-    for (const b of this.screenborders) {
-      b.outer = this.isBorderOuter(b);
-      b.movable = this.isBorderMovable(b);
-      b.setCSS();
-    }
-
-    this.updateDebugBoxes();
+    meshBuild.regenBorders(this);
   }
 
   _get_debug_overlay() {
@@ -1432,33 +1288,7 @@ export class Screen<
   }
 
   walkBorderLine(b: ScreenBorder) {
-    const visit = new util.set();
-    let ret = [b];
-    visit.add(b);
-
-    const rec = (b: ScreenBorder, v: ScreenVert | undefined) => {
-      if (!v) return;
-      for (const b2 of v.borders) {
-        if (b2 === b) {
-          continue;
-        }
-
-        if (b2.horiz === b.horiz && !visit.has(b2)) {
-          visit.add(b2);
-          ret.push(b2);
-          rec(b2, b2.otherVertex(v));
-        }
-      }
-    };
-
-    rec(b, b.v1);
-    const ret2 = ret;
-    ret = [];
-
-    rec(b, b.v2);
-    ret2.reverse();
-
-    return ret2.concat(ret);
+    return meshBuild.walkBorderLine(b);
   }
 
   moveBorder(b: ScreenBorder, df: number, strict = true) {
@@ -1466,39 +1296,7 @@ export class Screen<
   }
 
   moveBorderSimple(b: ScreenBorder, df: number, strict = true) {
-    const axis = (b.horiz as unknown as number) & 1;
-    const axis2 = axis ^ 1;
-
-    const min = Math.min(b.v1![axis2 as Number2] as number, b.v2![axis2 as Number2] as number);
-    const max = Math.max(b.v1![axis2 as Number2] as number, b.v2![axis2 as Number2] as number);
-
-    const test = (v: ScreenVert) => {
-      return v[axis2 as Number2] >= min && v[axis2 as Number2] <= max;
-    };
-
-    const vs = new Set<ScreenVert>();
-
-    for (const b2 of this.walkBorderLine(b)) {
-      if (strict && !test(b2.v1) && !test(b2.v2)) {
-        return false;
-      }
-
-      vs.add(b2.v1);
-      vs.add(b2.v2);
-    }
-
-    for (const v of vs) {
-      v[axis as Number2] += df;
-    }
-
-    for (const v of vs) {
-      for (const b of v.borders) {
-        for (const sarea of b.sareas) {
-          sarea.loadFromVerts();
-        }
-      }
-    }
-    return true;
+    return meshBuild.moveBorder(this, b, df, strict);
   }
 
   solveAreaConstraints(snapArgument = true) {
@@ -1531,75 +1329,15 @@ export class Screen<
   }
 
   getScreenVert(pos: Vector2 | number[], added_id = "", floating = false) {
-    const key = ScreenVert.hash(pos, added_id, this.snapLimit);
-    const shared = floating ? undefined : this._vertmap[key];
-    if (shared) {
-      return shared;
-    }
-
-    const v = new ScreenVert(pos, this.idgen++, added_id);
-    this._idmap[v._id] = v;
-    this.screenverts.push(v);
-
-    // no other tile shares a floating tile's verts
-    if (!floating) {
-      v._key = key;
-      this._vertmap[key] = v;
-    }
-    return v;
+    return meshBuild.getScreenVert(this, pos, added_id, floating);
   }
 
   isBorderOuter(border: ScreenBorder) {
-    let sides = 0;
-
-    for (const he of border.halfedges) {
-      sides |= 1 << he.side;
-    }
-
-    let bits = 0;
-    for (let i = 0; i < 4; i++) {
-      bits += sides & (1 << i) ? 1 : 0;
-    }
-
-    let ret = bits < 2;
-    let floating = false;
-
-    for (const sarea of border.sareas) {
-      floating = floating || Boolean(sarea.floating);
-    }
-
-    if (floating) {
-      //check if border is on screen limits
-      const axis = border.horiz ? 1 : 0;
-
-      ret = Math.abs(border.v1[axis] - this.pos[axis]) < 4;
-      ret = ret || Math.abs(border.v1[axis] - this.pos[axis] - this.size[axis]) < 4;
-    }
-
-    border.outer = ret;
-    return ret;
+    return meshBuild.isBorderOuter(this, border);
   }
 
   isBorderMovable(b: ScreenBorder, limit = 5) {
-    if (this.fixedLayout) return false;
-    if (this.allBordersMovable) return true;
-
-    for (const he of b.halfedges) {
-      if (he.sarea.borderLock & (1 << he.side)) {
-        return false;
-      }
-    }
-
-    let ok = !this.isBorderOuter(b);
-
-    for (const sarea of b.sareas) {
-      if (sarea.floating) {
-        ok = true;
-        break;
-      }
-    }
-
-    return ok;
+    return meshBuild.isBorderMovable(this, b);
   }
 
   getScreenBorder(
@@ -1608,37 +1346,7 @@ export class Screen<
     co2: Vector2 | ScreenVert<any>,
     side: number
   ): ScreenBorder {
-    const suffix = sarea._get_v_suffix();
-    const v1 = co1 instanceof ScreenVert ? co1 : this.getScreenVert(co1, suffix, true);
-    const v2 = co2 instanceof ScreenVert ? co2 : this.getScreenVert(co2, suffix, true);
-    const hash = ScreenBorder.hash(v1, v2);
-
-    if (!(hash in this._edgemap)) {
-      const sb = (this._edgemap[hash] = UIBase.createElement(
-        "screenborder-x"
-      ) as unknown as ScreenBorder);
-
-      sb._hash = hash;
-      sb.screen = this;
-      sb.v1 = v1;
-      sb.v2 = v2;
-      sb._id = this.idgen++;
-
-      v1.borders.push(sb);
-      v2.borders.push(sb);
-
-      sb.ctx = this.ctx;
-
-      this.screenborders.push(sb);
-      this.appendChild(sb);
-
-      sb.setCSS();
-
-      this._edgemap[hash] = sb;
-      this._idmap[sb._id] = sb;
-    }
-
-    return this._edgemap[hash];
+    return meshBuild.getScreenBorder(this, sarea, co1, co2);
   }
 
   minmaxArea(sarea: ScreenAreaAny, mm?: any) {
@@ -1752,18 +1460,7 @@ export class Screen<
   }
 
   cleanupBorders() {
-    const del = new Set<ScreenBorder>();
-
-    for (const b of this.screenborders) {
-      if (b.halfedges.length === 0) {
-        del.add(b);
-      }
-    }
-
-    for (const b of del) {
-      delete this._edgemap[b._hash!];
-      HTMLElement.prototype.remove.call(b);
-    }
+    meshBuild.cleanupBorders(this);
   }
 
   mergeBlankAreas() {
