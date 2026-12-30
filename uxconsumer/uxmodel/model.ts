@@ -122,9 +122,9 @@ export function makeModel(): Model {
     model.addRoute({ command: id, via: "button", scope: EDITOR, node: `${EDITOR}/cmd:${id}` });
   }
   model.addNode({
-    scope: EDITOR,
-    key: "prop:doc.title",
-    roles: ["bound-control"],
+    scope : EDITOR,
+    key   : "prop:doc.title",
+    roles : ["bound-control"],
     writes: [T.title],
   });
   model.addNode({ scope: EDITOR, key: "prop:doc.count", roles: ["display"], writes: [] });
