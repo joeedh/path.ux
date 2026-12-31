@@ -1,6 +1,8 @@
 import { isMobileUI } from "../../config/const";
 import { theme, ThemeRecord } from "../ui_theme";
-import { UIBase } from "../ui_base";
+//fills in `theme`, which the lookups below read
+import "./ui_theme_key";
+import type { UIBase } from "../ui_base";
 import type { DefaultTypes } from "./ui_base_types";
 
 type AnyUIBase = UIBase<any, any, any>;
@@ -215,12 +217,12 @@ export function getDefault_intern(
   return elem.getClassDefault(key, checkForMobile, defaultval, inherit);
 }
 
-/** First `define().style` found walking up from `cls`, or undefined at the UIBase root. */
-function walkStyleChain(cls: any): string | undefined {
+/** First `define().style` found walking up from `cls`, or undefined at `root`, which is UIBase. */
+function walkStyleChain(cls: any, root: typeof UIBase): string | undefined {
   let p = cls;
   const lastp: any | undefined = undefined;
 
-  while (p && p !== lastp && p !== UIBase && p !== Object) {
+  while (p && p !== lastp && p !== root && p !== Object) {
     const def = (p as typeof UIBase).define();
 
     if (def?.style) {
@@ -234,12 +236,17 @@ function walkStyleChain(cls: any): string | undefined {
   return undefined;
 }
 
-export function getStyleClass(elem: AnyUIBase, ignoreOverride = false): string {
+/** `root` is UIBase, whose `define` throws. The search for a style ends there. */
+export function getStyleClass(
+  elem: AnyUIBase,
+  root: typeof UIBase,
+  ignoreOverride = false
+): string {
   if (!ignoreOverride && elem._override_class !== undefined) {
     return elem._override_class;
   }
 
-  return walkStyleChain(elem.constructor) ?? "base";
+  return walkStyleChain(elem.constructor, root) ?? "base";
 }
 
 //module scope rather than nested in getStyleRecord: with keepNames, a nested function

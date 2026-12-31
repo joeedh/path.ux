@@ -1280,7 +1280,7 @@ export class UIBase<
   }
 
   getStyleClass(ignoreOverride = false): string {
-    return themeLookup.getStyleClass(this, ignoreOverride);
+    return themeLookup.getStyleClass(this, UIBase, ignoreOverride);
   }
 
   hasClassDefault(key: string): boolean {
