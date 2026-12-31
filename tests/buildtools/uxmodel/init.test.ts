@@ -204,7 +204,8 @@ describe("what it writes", () => {
           path.join(dir, "app.ts"),
           "export function start() { return { ctx: {} }; }\n"
         );
-        const tsgo = path.resolve(import.meta.dirname, "../../../node_modules/.bin/tsgo.CMD");
+        // the shell runs tsgo.CMD for this name on Windows, and the script called tsgo elsewhere
+        const tsgo = path.resolve(import.meta.dirname, "../../../node_modules/.bin/tsgo");
         try {
           execFileSync(tsgo, ["--noEmit", "-p", path.join(dir, "tsconfig.json")], {
             encoding: "utf8",

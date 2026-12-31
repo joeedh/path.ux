@@ -108,6 +108,12 @@ const setTimeoutQueue = new Set<TimeoutQueueItem>();
 let haveTimeout = false;
 
 function timeout_cb(): void {
+  // a test runner can remove the window while this timer is pending; a page always has one
+  if (typeof window === "undefined") {
+    haveTimeout = false;
+    return;
+  }
+
   if (setTimeoutQueue.size === 0) {
     haveTimeout = false;
     return;
