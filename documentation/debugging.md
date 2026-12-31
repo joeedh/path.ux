@@ -806,3 +806,18 @@ Expected ID, not COMMA`.
 - **Cause.** `node_modules` holds an `mdast-util-to-markdown` older than the 2.2.6 in `package.json`.
 - **Fix.** Run `pnpm install`.
 - **How to check.** `grep '"version"' node_modules/mdast-util-to-markdown/package.json`.
+
+## Every test passes but vitest fails with `window is not defined`
+
+- **Symptom.** The run reports 1 unhandled error, a `ReferenceError` for `window` or `document`
+  below `listOnTimeout`. It comes and goes, mostly on a loaded CI machine.
+- **Cause.** Under vitest `window.setTimeout` and `window.setInterval` are Node's own, so removing
+  the happy-dom window at the end of a file does not clear them. A timer that is still pending
+  throws if it fires before the worker ends.
+- **Fix.** Stop what the test started. `startApp` in tests/fixedLayout/app.ts stops its screens after
+  each test. A file whose widgets start short timers calls `clearTimersAfterFile` from
+  tests/support/fileTimers.ts. A timer that runs for the whole page has no owner that could stop it,
+  so its callback stops it when there is no window.
+- **How to reproduce it.** Write a vitest environment that wraps
+  `builtinEnvironments["happy-dom"]` from `vitest/runtime` and waits a second at the end of its
+  `teardown`. Name it as `environment` in a temporary config. Every timer left behind then fires.
