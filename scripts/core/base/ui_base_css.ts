@@ -2,7 +2,8 @@ import { Vector2 } from "../../path-controller/util/vectormath";
 import * as units from "../units";
 import { PackFlags, type FormatNumberArgs, type TotalRect } from "./ui_base_types";
 import type { NumberFormat } from "./ui_base_numeric";
-import { BoxBorder, UIBase } from "../ui_base";
+import { BoxBorder } from "../ui_theme";
+import type { UIBase } from "../ui_base";
 
 type AnyUIBase = UIBase<any, any, any>;
 
