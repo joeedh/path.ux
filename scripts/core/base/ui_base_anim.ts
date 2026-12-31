@@ -2,12 +2,14 @@ import * as util from "../../path-controller/util/util";
 import { Vector3, Vector4 } from "../../path-controller/util/vectormath";
 import { Animator } from "../anim";
 import { color2css, css2color, parsepx } from "../ui_theme";
-import { UIBase } from "../ui_base";
+import type { UIBase } from "../ui_base";
 
 type AnyUIBase = UIBase<any, any, any>;
 
+/** `positionKey` is the css position of the flash, which `UIBase.flash` takes from `UIBase.PositionKey`. */
 export function flash(
   elem: AnyUIBase,
+  positionKey: string,
   colorIn: string | number[] | Vector3 | Vector4,
   rect_element: UIBase | HTMLElement = elem,
   timems = 355,
@@ -81,7 +83,7 @@ export function flash(
   div.tabIndex = -1;
   div.style["zIndex"] = "900";
   div.style["display"] = "float";
-  div.style["position"] = UIBase.PositionKey;
+  div.style["position"] = positionKey;
   div.style["margin"] = "0px";
   div.style["left"] = x + "px";
   div.style["top"] = y + "px";

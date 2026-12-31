@@ -902,7 +902,7 @@ export class UIBase<
     timems = 355,
     autoFocus = true
   ): void {
-    anims.flash(this, colorIn, rect_element, timems, autoFocus);
+    anims.flash(this, UIBase.PositionKey, colorIn, rect_element, timems, autoFocus);
   }
 
   destroy(): void {}
