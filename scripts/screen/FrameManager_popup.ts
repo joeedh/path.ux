@@ -13,9 +13,10 @@ import { pushBackEntry } from "./back_stack";
 import { ScreenArea } from "./ScreenArea";
 import { ScreenBorder } from "./FrameManager_mesh";
 import { ZIndexes } from "./constants";
+import { addPopup, removePopup } from "./popup_list";
 import type { Screen } from "./FrameManager";
 
-export { ZIndexes };
+export { ZIndexes, addPopup, removePopup };
 
 /**
  * Which pointer gestures outside a popup close it. `true` and `false` are the original setting:
@@ -31,18 +32,6 @@ function closeGestures(mode: PopupCloseMode): { click: boolean; move: boolean } 
   }
 
   return { click: mode !== "move", move: mode !== "click" };
-}
-
-/** Registers a floated element so `Screen.pickElement` checks it before the screen tree. */
-export function addPopup(screen: Screen, popup: UIBase) {
-  screen._popups.push(popup);
-}
-
-/** Unregisters an element `addPopup` registered; a second call is a no-op. */
-export function removePopup(screen: Screen, popup: UIBase) {
-  if (screen._popups.includes(popup)) {
-    screen._popups.remove(popup);
-  }
 }
 
 const CLIPPING = new Set(["hidden", "clip", "auto", "scroll"]);

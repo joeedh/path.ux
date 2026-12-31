@@ -1147,6 +1147,12 @@ export class Screen<
     tool.start(this.ctx, { elem, pointers });
   }
 
+  /** Starts dragging `border`, which a press at `mpos` took hold of. */
+  resizeBorderTool(border: FrameManager_mesh.ScreenBorderAny, mpos: Vector2 | number[]) {
+    const tool = new FrameManager_ops.AreaResizeTool<CTX>(this, border, mpos);
+    tool.start(this.ctx);
+  }
+
   splitTool() {
     const tool = new FrameManager_ops.SplitTool(this);
     tool.start(this.ctx);

@@ -902,7 +902,7 @@ export class UIBase<
     timems = 355,
     autoFocus = true
   ): void {
-    anims.flash(this, colorIn, rect_element, timems, autoFocus);
+    anims.flash(this, UIBase.PositionKey, colorIn, rect_element, timems, autoFocus);
   }
 
   destroy(): void {}
@@ -1280,7 +1280,7 @@ export class UIBase<
   }
 
   getStyleClass(ignoreOverride = false): string {
-    return themeLookup.getStyleClass(this, ignoreOverride);
+    return themeLookup.getStyleClass(this, UIBase, ignoreOverride);
   }
 
   hasClassDefault(key: string): boolean {

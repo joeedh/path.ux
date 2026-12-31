@@ -51,7 +51,7 @@ import "../util/ScreenOverdraw";
 import type { Overdraw } from "../util/ScreenOverdraw";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "./FrameManager";
-import { addPopup, removePopup } from "./FrameManager_popup";
+import { addPopup, removePopup } from "./popup_list";
 import { ZIndexes } from "./constants";
 import nstructjs from "../path-controller/util/struct";
 import type { StructReader } from "../util/nstructjs";
