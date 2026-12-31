@@ -4,9 +4,12 @@ import { UIBase } from "../scripts/core/ui_base";
 import "../scripts/core/ui_containers";
 import "../scripts/widgets/ui_button";
 import type { ButtonEventBase } from "../scripts/widgets/ui_button";
+import { clearTimersAfterFile } from "./support/fileTimers";
 
 // L7, a press arms and a release acts: a finger's press runs a button's `_onpress` at its
 // release, and a cancelled press runs nothing; a mouse's press runs it at once
+
+clearTimersAfterFile();
 
 beforeAll(() => {
   (globalThis as unknown as { window: unknown }).window ||= globalThis;

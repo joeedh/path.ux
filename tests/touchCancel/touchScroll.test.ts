@@ -8,9 +8,12 @@ import {
 import { UIBase } from "../../scripts/core/ui_base";
 import type { Button } from "../../scripts/widgets/ui_button";
 import "../../scripts/pathux";
+import { clearTimersAfterFile } from "../support/fileTimers";
 
 // A handler set with letTouchScroll leaves a finger free to scroll, and a Button's touch release
 // acts once, with the browser's click after it dropped
+
+clearTimersAfterFile();
 
 beforeAll(() => {
   _setModalAreaClass({ lock() {}, unlock() {} });

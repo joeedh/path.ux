@@ -7,7 +7,11 @@ beforeAll(() => {
   (globalThis as unknown as { window: unknown }).window ||= globalThis;
 });
 
+const open: Menu[] = [];
+
 afterEach(() => {
+  // closing a menu clears the timer of a hover that it holds back
+  open.splice(0).forEach((menu) => menu.close());
   vi.useRealTimers();
   if (window.DEBUG) {
     window.DEBUG.drawMenuTri = false;
@@ -52,6 +56,7 @@ describe("aimTriangle", () => {
 function buildMenus() {
   const parent = newMenu("parent") as Menu;
   const sub = newMenu("sub") as Menu;
+  open.push(parent, sub);
   sub.addItem("inner", "inner");
 
   parent.addItem(sub, "sub");

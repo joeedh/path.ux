@@ -2,6 +2,7 @@ import { test, expect, beforeAll, afterEach } from "vitest";
 import { iconmanager } from "../scripts/core/ui_base";
 import "../scripts/pathux";
 import { NumSlider, NumSliderSimpleBase } from "../scripts/widgets/ui_numsliders";
+import { clearTimersAfterFile } from "./support/fileTimers";
 
 /** Everything the model heard, oldest first. */
 let log: string[] = [];
@@ -63,6 +64,8 @@ function mount<T extends HTMLElement>(tag: string, model: Record<string, unknown
 function ev(fields: Record<string, unknown> = {}) {
   return { x: 0, y: 0, shiftKey: false, preventDefault() {}, stopPropagation() {}, ...fields };
 }
+
+clearTimersAfterFile();
 
 beforeAll(() => {
   (globalThis as unknown as { window: unknown }).window ||= globalThis;
