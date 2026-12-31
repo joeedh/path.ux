@@ -500,7 +500,7 @@ constraint flags, and implementation notes are documented in
 ## Popups and utilities
 
 The popup machinery lives in `scripts/screen/FrameManager_popup.ts`
-(`makePopup`, `clampPopup`, `addPopup`/`removePopup`, and the exported
+(`makePopup`, `clampPopup`, `addPopup`/`removePopup` from `popup_list.ts`, and the exported
 `PopupContainer` interface — a `Container` with an `end()` method, which
 is what `screen.popup` returns). Popup and menu z-order comes from the
 `ZIndexes` constants in `scripts/screen/constants.ts`. `screen.popup`
