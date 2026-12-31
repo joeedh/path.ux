@@ -446,8 +446,15 @@ export class MenuWrangler {
       this.stopTimer();
     }
 
+    debugmenu("start menu wrangler interval");
+
     this.timer = setInterval(() => {
-      debugmenu("start menu wrangler interval");
+      // a test runner can remove the window while this timer runs; a page always has one
+      if (typeof window === "undefined") {
+        clearInterval(this.timer);
+        this.timer = undefined;
+        return;
+      }
 
       this.update();
     }, 150);

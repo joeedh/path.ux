@@ -14,6 +14,13 @@ const CLIPBOARD_POLL_MS = 200;
 let _clipboardTimer: number | undefined = undefined;
 
 function readClipboard(): void {
+  // a test runner can remove the document while the timer runs; a page always has one
+  if (typeof document === "undefined") {
+    clearInterval(_clipboardTimer);
+    _clipboardTimer = undefined;
+    return;
+  }
+
   if (!document.hasFocus()) {
     return;
   }

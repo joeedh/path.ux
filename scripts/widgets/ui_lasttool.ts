@@ -34,7 +34,13 @@ interface ToolEventEntry {
 const last_tool_eventmap: ToolEventEntry[] = [];
 
 /* Try to avoid memory leaks when last tool panels are hidden. */
-window.setInterval(() => {
+const unlinkTimer = window.setInterval(() => {
+  // a test runner can remove the window while this timer runs; a page always has one
+  if (typeof window === "undefined") {
+    clearInterval(unlinkTimer);
+    return;
+  }
+
   for (const entry of last_tool_eventmap) {
     const panel = entry.panel;
     if (!panel.isConnected || panel.hidden) {
