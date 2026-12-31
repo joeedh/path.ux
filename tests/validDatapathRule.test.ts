@@ -29,7 +29,15 @@ async function lint(file: string, { typeAware = true } = {}): Promise<Finding[]>
         files          : ["**/*.ts"],
         languageOptions: {
           parser       : tseslint.parser,
-          parserOptions: typeAware ? { project: "./tsconfig.json", tsconfigRootDir: FIXTURES } : {},
+          parserOptions: typeAware
+            ? {
+                project                            : "./tsconfig.json",
+                tsconfigRootDir                    : FIXTURES,
+                // CI=true otherwise implies a single run, where linting a file a second time parses it
+                // without its project
+                disallowAutomaticSingleRunInference: true,
+              }
+            : {},
         },
         plugins        : { pathux: { rules: { "valid-datapath": validDatapath } } },
         rules          : { "pathux/valid-datapath": ["warn", { catalogPath: CATALOG }] },
