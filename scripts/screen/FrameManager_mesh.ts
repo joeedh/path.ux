@@ -1,6 +1,5 @@
 import nstructjs from "../path-controller/util/struct";
 import * as ui_base from "../core/ui_base";
-import * as FrameManager_ops from "./FrameManager_ops";
 import cconst from "../config/const";
 import { UIBase } from "../core/ui_base";
 
@@ -188,9 +187,7 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
           return;
         }
 
-        const tool = new FrameManager_ops.AreaResizeTool<CTX>(this.screen!, this, [e.x, e.y]);
-
-        tool.start(this.screen!.ctx);
+        this.screen!.resizeBorderTool(this, [e.x, e.y]);
 
         e.preventDefault();
         e.stopPropagation();

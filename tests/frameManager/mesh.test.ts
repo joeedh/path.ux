@@ -106,6 +106,22 @@ describe("a tile moved with loadFromPosSize", () => {
   });
 });
 
+describe("a press on a border", () => {
+  test("starts to resize the tiles beside it", () => {
+    const { screen, left, right } = leftRight();
+    const start = vi.spyOn(AreaResizeTool.prototype, "start");
+    borderBetween(left, right).dispatchEvent(pointer("pointerdown", 512, 100));
+
+    expect(start).toHaveBeenCalledExactlyOnceWith(screen.ctx);
+    const tool = start.mock.contexts[0] as AreaResizeTool;
+    start.mockRestore();
+    tool.on_pointermove(pointer("pointermove", 592, 100));
+    tool.end();
+    expect(box(left)).toEqual([0, 0, 592, 768]);
+    expect(box(right)).toEqual([592, 0, 432, 768]);
+  });
+});
+
 describe("a cancelled border drag", () => {
   test.each([false, true])("puts the layout back, with the mesh rebuilt: %s", (rebuild) => {
     const { screen, left, right } = leftRight();

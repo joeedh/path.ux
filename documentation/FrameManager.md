@@ -306,7 +306,8 @@ What dropping a dragged tile does:
 Interactive. Each is a `ScreenTool` (`FrameManager_ops.ts`), a `ToolHandler` with no op, which never
 reaches the toolstack:
 
-- **Drag a border** — resize the adjoining tiles (`AreaResizeTool`).
+- **Drag a border** — resize the adjoining tiles (`AreaResizeTool`, which the border starts through
+  `screen.resizeBorderTool()`).
 - **Double-click a border or header** — menu with _Split Area_ /
   _Collapse Area_ (`SplitTool`, `RemoveAreaTool`). The same tools are
   callable as `screen.splitTool()` / `screen.removeAreaTool()`.
