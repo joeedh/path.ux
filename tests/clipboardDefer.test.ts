@@ -125,3 +125,24 @@ test("granted permission polls without raising a prompt", async () => {
 
   expect(stubs.read.mock.calls.length).toBeGreaterThan(1);
 });
+
+test("polling stops when a test runner removes the document", async () => {
+  const stubs = installStubs("granted");
+
+  await importConst();
+  window.dispatchEvent(new Event("load"));
+  window.dispatchEvent(new Event("pointerdown"));
+  await flush();
+  const timers = vi.getTimerCount();
+  const reads = stubs.read.mock.calls.length;
+
+  vi.stubGlobal("window", undefined);
+  vi.stubGlobal("document", undefined);
+  try {
+    expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  expect(vi.getTimerCount()).toBe(timers - 1);
+  expect(stubs.read).toHaveBeenCalledTimes(reads);
+});

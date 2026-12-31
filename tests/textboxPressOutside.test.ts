@@ -12,6 +12,7 @@ import type { VectorPanel } from "../scripts/widgets/ui_widgets2";
 import { Vector3 } from "../scripts/path-controller/util/vectormath";
 // registers every widget the container builds
 import "../scripts/pathux";
+import { clearTimersAfterFile } from "./support/fileTimers";
 
 // J65: a primary press outside a focused bound text box ends its edit. The box blurs, and its
 // blur handler commits a valid value and resets an invalid one
@@ -49,6 +50,8 @@ async function typeIn(text: string, box: TextBox = field._textbox) {
   box.dom.dispatchEvent(new Event("input"));
   await settle();
 }
+
+clearTimersAfterFile();
 
 beforeAll(() => {
   _setModalAreaClass({ lock() {}, unlock() {} });

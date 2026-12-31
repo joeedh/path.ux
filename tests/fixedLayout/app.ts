@@ -43,11 +43,13 @@ class TestAppState extends AppState {
 }
 
 let started = false;
+const apps: AppState[] = [];
 
 /** Starts an app whose screen holds one `FirstEditor`, with or without the fixed layout. */
 export function startApp(fixedLayout: boolean): AppState {
   const state = new TestAppState(TestContext);
   state.defaultEditorClass = FirstEditor;
+  apps.push(state);
   const args = Object.assign(new StartArgs(), {
     fixedLayout,
     iconsheet: {} as HTMLImageElement,
@@ -62,6 +64,13 @@ export function startApp(fixedLayout: boolean): AppState {
     state.makeScreen();
   }
   return state;
+}
+
+/** Stops the update timer and the listeners of each screen `startApp` made. Runs after each test. */
+export function stopApps() {
+  for (const app of apps.splice(0)) {
+    app.screen?.unlisten();
+  }
 }
 
 /** Every element under `root`, through the shadow roots. */
@@ -116,5 +125,6 @@ afterEach(() => {
     popModalLight(modalstack[modalstack.length - 1]);
   }
   cconst.mobile = "auto";
+  stopApps();
   document.body.innerHTML = "";
 });

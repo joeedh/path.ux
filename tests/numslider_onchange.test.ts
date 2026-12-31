@@ -3,6 +3,7 @@ import { iconmanager } from "../scripts/core/ui_base";
 import "../scripts/pathux";
 import { NumSlider, NumSliderSimpleBase } from "../scripts/widgets/ui_numsliders";
 import type { TextBox } from "../scripts/widgets/ui_textbox";
+import { clearTimersAfterFile } from "./support/fileTimers";
 
 /** The value the model holds at `x`. */
 let value = 1;
@@ -49,6 +50,8 @@ function mount<T extends HTMLElement = NumSlider>(tag = "numslider-x") {
 function ev(fields: Record<string, unknown> = {}) {
   return { x: 0, y: 0, shiftKey: false, preventDefault() {}, stopPropagation() {}, ...fields };
 }
+
+clearTimersAfterFile();
 
 beforeAll(() => {
   (globalThis as unknown as { window: unknown }).window ||= globalThis;
