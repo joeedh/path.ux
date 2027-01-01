@@ -821,3 +821,19 @@ Expected ID, not COMMA`.
 - **How to reproduce it.** Write a vitest environment that wraps
   `builtinEnvironments["happy-dom"]` from `vitest/runtime` and waits a second at the end of its
   `teardown`. Name it as `environment` in a temporary config. Every timer left behind then fires.
+
+## `pnpm run format` marks hundreds of files as changed on Linux
+
+- **Symptom.** After a format run, `git status` lists some 700 files, and `git diff` shows every line of them.
+- **Cause.** `.editorconfig` sets `end_of_line = crlf`, which prettier follows. Most files are committed with LF.
+- **Fix.** Undo it, and format only the files you changed, with the line ends each of them has:
+  `pnpm exec prettier --write --end-of-line auto <files>`.
+
+## `barrelSurface.test.ts` fails and the migration check said "No change"
+
+- **Symptom.** A type added to a module that `pathux.ts` reaches passes `pnpm run lint:check`, then fails the unit
+  suite.
+- **Cause.** The migration check reads the barrel's names from `tests/fixtures/barrel-surface.json`. It sees a
+  new name only once the fixture has it, and the test is what compares the fixture with the code.
+- **Fix.** Run `tests/barrelSurface.test.ts` after moving exports between modules. A name that should not be
+  public is imported from its own module, which nothing in the barrel re-exports.

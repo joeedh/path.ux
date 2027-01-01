@@ -173,7 +173,8 @@ findings in the same order each time.
 
 ## Stage 10: dead code, and the record
 
-Status: not started
+Status: done. An export counts as unused when TypeScript finds no reference to it outside the unused ones.
+`seed` is unused too, and keeps no mark because `random`, which it seeds, is in use.
 
 - Delete the files in `scripts/` that nothing imports: `core/{ui_save,safeobservable}.ts`, `platforms/electron/icogen.ts`, `util/graphpack.ts`,
   `simple/setup.ts` and `widgets/ui_colorpicker.ts`.
