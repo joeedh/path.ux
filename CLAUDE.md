@@ -86,7 +86,7 @@ rather than `npm`.
 
 ```bash
 pnpm run build             # esbuild → dist/pathux.js, paint/dist/app.js
-pnpm run typecheck         # three passes: the library, paint/, then buildtools/uxmodel/
+pnpm run typecheck         # the library, path-controller alone, paint/, buildtools/uxmodel/, uxconsumer/, showcase/
 pnpm run test              # vitest
 pnpm run format            # prettier --write
 pnpm run format:check      # prettier --check
@@ -129,6 +129,11 @@ The flag reports an exported type that cannot be written to a `.d.ts` file, whic
 builds declarations from path.ux. The script also runs `tsgo --noEmit -p paint/tsconfig.json`. paint
 imports only `path.ux` and `path.ux/uxadapter`, the way a consumer does, so it is the only thing that
 type-checks the public surface — run the full script before calling a change green.
+
+The path-controller pass reads the submodule with its own `tsconfig.json`. Nothing under
+`scripts/path-controller/` may import a file outside it, and `tests/buildtools/pathControllerImports.test.ts`
+checks that. What path.ux adds to a submodule type is merged in from path.ux, as
+`scripts/core/context_base.ts` merges `screen` into `ContextLike`.
 
 Run `pnpm run test:tracked` before committing a change to `scripts/path-controller/toolsys/`,
 to `scripts/path-controller/controller/pathwatch.ts`, or to widget code that runs tools. It runs
