@@ -39,18 +39,14 @@ import { UIBase, Icons, loadUIData, saveUIData } from "../core/ui_base";
 //mode and tabbed stacks
 import "../widgets/ui_tabs";
 import type { TabBar, TabContainer } from "../widgets/ui_tabs";
-import {
-  pushModalLight,
-  popModalLight,
-  keymap as eventKeymap,
-  ModalState,
-} from "../path-controller/util/simple_events";
 import { PanelFrame } from "../widgets/ui_panel";
 //side-effect import: registers overdraw-x, used by the float tether
 import "../util/ScreenOverdraw";
 import type { Overdraw } from "../util/ScreenOverdraw";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "./FrameManager";
+import { FrameDrag, GripDrag, PanelDrag } from "./dock/drags";
+import { DropZones, type DropZone } from "./dock/drop_zones";
 import { addPopup, removePopup } from "./popup_list";
 import { ZIndexes } from "./constants";
 import nstructjs from "../path-controller/util/struct";
@@ -351,23 +347,6 @@ export class DockPanel<CTX extends IContextBase = IContextBase> extends PanelFra
 UIBase.internalRegister(DockPanel as unknown as typeof UIBase);
 
 let _dockpin_idgen = 0;
-
-/** A drag-drop target: an edge region ("edge") or an existing docked
- *  panel/tab group to merge into as tabs ("stack"). */
-interface DropZone<CTX extends IContextBase = IContextBase> {
-  kind: "edge" | "stack";
-  side: PanelSide;
-  pm: PanelManager<CTX>;
-  /** Stack zones: a panel id inside the stack to merge with. */
-  targetId?: string;
-  el: HTMLDivElement;
-  baseBg: string;
-  hitBg: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 /** Runtime (non-serialized) state of one stack of panels within a region. */
 export interface PanelStackRuntime<CTX extends IContextBase = IContextBase> {
@@ -1118,7 +1097,7 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
   /** Drop zones over the edges of the host editor, over docked panels
    *  (drop to group as tabs), and — for cross-editor transfer — the same
    *  zones of same-type peers.  Elements are appended to document.body. */
-  private _makeDropZones(panel: DockPanel<CTX>): DropZone<CTX>[] {
+  private _makeDropZones(panel: DockPanel<CTX>): DropZones<CTX> {
     const zones: DropZone<CTX>[] = [];
 
     const targets: PanelManager<CTX>[] = [this];
@@ -1214,7 +1193,7 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
     //hit-testing prefers the more specific tab-into zones
     zones.sort((a, b) => Number(a.kind === "edge") - Number(b.kind === "edge"));
 
-    return zones;
+    return new DropZones(zones);
   }
 
   /** Dock, tab-into, or transfer depending on the drop zone hit. */
@@ -1299,74 +1278,16 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
    *  docks, elsewhere floats (when allowed), Escape cancels. */
   _beginPanelDrag(panel: DockPanel<CTX>, e: PointerEvent): void {
     const id = panel.panelId;
-
-    const ghost = document.createElement("div");
-    ghost.style.cssText =
-      "position:fixed;width:180px;height:30px;z-index:300;pointer-events:none;" +
-      "background:rgba(128,128,128,0.6);border:1px solid rgba(0,0,0,0.5);" +
-      "border-radius:4px;padding:4px 8px;font:12px sans-serif;overflow:hidden;";
-    ghost.textContent = panel.def.title;
-    document.body.appendChild(ghost);
-
-    const zones = this._makeDropZones(panel);
-
-    const hitZone = (x: number, y: number) =>
-      zones.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
-
-    const place = (x: number, y: number) => {
-      ghost.style.left = x + 8 + "px";
-      ghost.style.top = y + 8 + "px";
-
-      const hit = hitZone(x, y);
-      for (const z of zones) {
-        z.el.style.background = z === hit ? z.hitBg : z.baseBg;
-      }
-    };
-    place(e.x, e.y);
-
-    let modal: ModalState | undefined;
-
-    const finish = (commit: boolean, e2?: MouseEvent) => {
-      if (modal) {
-        popModalLight(modal);
-        modal = undefined;
-      }
-      ghost.remove();
-      for (const z of zones) {
-        z.el.remove();
-      }
-
-      if (!commit || !e2) {
-        return;
-      }
-
-      const z = hitZone(e2.x, e2.y);
-
-      if (z) {
-        this._dropOnZone(id, z, e2.x, e2.y);
+    const drag = new PanelDrag(panel.def.title, this._makeDropZones(panel), (zone, x, y) => {
+      if (zone) {
+        this._dropOnZone(id, zone, x, y);
       } else if (panel.canFloat()) {
-        this.floatPanel(id, { pos: [e2.x - 24, e2.y - 12] });
+        this.floatPanel(id, { pos: [x - 24, y - 12] });
       }
-    };
+    });
 
-    //note: pointer (not mouse) handlers — preventDefault on the initiating
-    //pointerdown suppresses the compatibility mouse event stream
-    modal = pushModalLight({
-      on_pointermove(e2: PointerEvent) {
-        place(e2.x, e2.y);
-      },
-      on_pointerup(e2: PointerEvent) {
-        finish(true, e2);
-      },
-      on_keydown(e2: KeyboardEvent) {
-        if (e2.keyCode === eventKeymap["Escape"]) {
-          finish(false);
-        }
-      },
-      on_cancel() {
-        finish(false);
-      },
-    } as unknown as Record<string, unknown>);
+    drag.place(e.x, e.y);
+    drag.startFrom(panel, this.host.ctx);
   }
 
   /** Move a floating frame with the pointer; dropping on a dock zone
@@ -1376,70 +1297,13 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
       return;
     }
 
-    const zones = this._makeDropZones(panel);
-    let lastx = e.x;
-    let lasty = e.y;
-    let modal: ModalState | undefined;
-    // where Escape and a cancelled pointer put the frame back
-    const startLeft = frame.style.left;
-    const startTop = frame.style.top;
-
-    const hitZone = (x: number, y: number) =>
-      zones.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
-
-    const finish = (commit: boolean, e2?: MouseEvent) => {
-      if (modal) {
-        popModalLight(modal);
-        modal = undefined;
-      }
-      this._hideTether();
-      for (const z of zones) {
-        z.el.remove();
-      }
-
-      if (!commit) {
-        frame.style.left = startLeft;
-        frame.style.top = startTop;
-        return;
-      }
-      if (!e2) {
-        return;
-      }
-
-      const z = hitZone(e2.x, e2.y);
-      if (z) {
-        this._dropOnZone(panel.panelId, z, e2.x, e2.y);
-      }
-    };
-
-    //note: pointer (not mouse) handlers — preventDefault on the initiating
-    //pointerdown suppresses the compatibility mouse event stream
-    modal = pushModalLight({
-      on_pointermove: (e2: PointerEvent) => {
-        const rect = frame.getBoundingClientRect();
-        frame.style.left = rect.x + (e2.x - lastx) + "px";
-        frame.style.top = rect.y + (e2.y - lasty) + "px";
-        lastx = e2.x;
-        lasty = e2.y;
-
-        //keep the ownership link visible while dragging
-        this._showTether(frame);
-
-        const hit = hitZone(e2.x, e2.y);
-        for (const z of zones) {
-          z.el.style.background = z === hit ? z.hitBg : z.baseBg;
-        }
-      },
-      on_pointerup: (e2: PointerEvent) => {
-        finish(true, e2);
-      },
-      on_keydown: (e2: KeyboardEvent) => {
-        if (e2.keyCode === eventKeymap["Escape"]) {
-          finish(false);
-        }
-      },
-      on_cancel     : () => finish(false),
-    } as unknown as Record<string, unknown>);
+    const drag = new FrameDrag(frame, this._makeDropZones(panel), e.x, e.y, {
+      // keeps the ownership link visible
+      moved: () => this._showTether(frame),
+      ended: () => this._hideTether(),
+      drop : (zone, x, y) => this._dropOnZone(panel.panelId, zone, x, y),
+    });
+    drag.startFrom(frame, this.host.ctx);
   }
 
   /** Arm a docked panel's title bar for drag-to-dock/float. */
@@ -1800,55 +1664,11 @@ export class PanelManager<CTX extends IContextBase = IContextBase> {
       return;
     }
 
-    const startSize = r.size;
-    const sx = e.x;
-    const sy = e.y;
-
-    let modal: ModalState | undefined;
-
-    const finish = (commit: boolean) => {
-      if (modal) {
-        popModalLight(modal);
-        modal = undefined;
-      }
-      if (!commit) {
-        r.size = startSize;
-        this._updateRegion(r);
-      }
-    };
-
-    modal = pushModalLight({
-      on_pointermove: (e2: PointerEvent) => {
-        let delta = 0;
-
-        switch (r.side) {
-          case "left":
-            delta = e2.x - sx;
-            break;
-          case "right":
-            delta = sx - e2.x;
-            break;
-          case "top":
-            delta = e2.y - sy;
-            break;
-          case "bottom":
-            delta = sy - e2.y;
-            break;
-        }
-
-        r.size = Math.min(Math.max(startSize + delta, 80), 2000);
-        this._updateRegion(r);
-      },
-      on_pointerup: () => {
-        finish(true);
-      },
-      on_keydown: (e2: KeyboardEvent) => {
-        if (e2.keyCode === eventKeymap["Escape"]) {
-          finish(false);
-        }
-      },
-      on_cancel     : () => finish(false),
-    } as unknown as Record<string, unknown>);
+    const drag = new GripDrag<CTX>(r.side, r.size, e.x, e.y, (size) => {
+      r.size = size;
+      this._updateRegion(r);
+    });
+    drag.startFrom(r.grip!, this.host.ctx);
   }
 
   /** Build the rail presentation: an edge-aligned tab bar plus a wrap

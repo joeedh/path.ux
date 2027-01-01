@@ -181,8 +181,8 @@ corrupt restored widget state.
   keyed by `data-dockpin` attributes; region visibility is driven by a
   `data-dock-hidden` attribute.
 - `preventDefault()` on an initiating `pointerdown` suppresses the
-  compatibility mouse event stream, so `pushModalLight` drag handlers must
-  be `on_pointermove`/`on_pointerup`. Threshold detection before the modal
+  compatibility mouse event stream, so the drags in
+  `scripts/screen/dock/drags.ts` listen to `on_pointermove`/`on_pointerup`. Threshold detection before the modal
   uses `setPointerCapture` so the gesture survives leaving the title bar.
 - `RowFrame.connectedCallback` re-sets inline `display:flex` every time an
   element reconnects (e.g. tab switches reparenting a panel), so panel
