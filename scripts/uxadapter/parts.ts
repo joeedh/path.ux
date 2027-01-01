@@ -1,5 +1,5 @@
 import { shown, walkElements } from "./controls";
-import { areaDef, editors, type AdapterContext, type AreaLike } from "./read_app";
+import { areaDef, editors, type AdapterContext, type AreaLike } from "./editors";
 import { type PartDecl, type ShellDecl } from "./types";
 
 // the parts of the screen an app declares as scopes of their own: a bar inside or beside an

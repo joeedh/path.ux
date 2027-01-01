@@ -2,7 +2,8 @@ import cconst from "../../config/const";
 import { pathDebugEvent } from "../../path-controller/util/simple_events";
 import type { Area } from "../../screen/ScreenArea";
 import { EventCBSymbol, calcElemCBKey } from "./ui_element_registry";
-import { UIBase } from "../ui_base";
+import type { UIBase } from "../ui_base";
+import { uiBaseClass } from "./ui_base_class";
 
 type AnyUIBase = UIBase<any, any, any>;
 type EventCBHolder = { [EventCBSymbol]?: Map<string, EventListener> };
@@ -19,9 +20,9 @@ export function getElementById(elem: AnyUIBase, id: string): HTMLElement | undef
       ret = n;
     }
 
-    if (n instanceof UIBase && n.constructor.define().tagname === "panelframe-x") {
+    if (uiBaseClass.has(n) && n.constructor.define().tagname === "panelframe-x") {
       rec((n as unknown as { contents: HTMLElement }).contents);
-    } else if (n instanceof UIBase && n.constructor.define().tagname === "tabcontainer-x") {
+    } else if (uiBaseClass.has(n) && n.constructor.define().tagname === "tabcontainer-x") {
       for (const k in (n as unknown as { tabs: Record<string, HTMLElement> }).tabs) {
         const tab = (n as unknown as { tabs: Record<string, HTMLElement> }).tabs[k];
 
@@ -41,7 +42,7 @@ export function getElementById(elem: AnyUIBase, id: string): HTMLElement | undef
       }
     }
 
-    if (n instanceof UIBase && n.shadow) {
+    if (uiBaseClass.has(n) && n.shadow) {
       for (const n2 of n.shadow.childNodes) {
         if (n2 instanceof HTMLElement) {
           rec(n2);
@@ -309,7 +310,7 @@ export function traverse(
 }
 
 export function appendChild<T extends Node>(elem: AnyUIBase, child: T): T {
-  if (child instanceof UIBase) {
+  if (uiBaseClass.has(child)) {
     child.ctx = elem.ctx;
     child.parentWidget = elem;
 
@@ -345,16 +346,16 @@ export function removeChild<T extends Node>(
   trigger_on_destroy = true
 ): T {
   HTMLElement.prototype.removeChild.call(elem, child);
-  if (child instanceof UIBase) {
+  if (uiBaseClass.has(child)) {
     child.clearPathWatches();
   }
-  if (child instanceof UIBase && child.on_remove) {
+  if (uiBaseClass.has(child) && child.on_remove) {
     child.on_remove();
   }
-  if (trigger_on_destroy && child instanceof UIBase) {
+  if (trigger_on_destroy && uiBaseClass.has(child)) {
     child._ondestroy();
   }
-  if (child instanceof UIBase) {
+  if (uiBaseClass.has(child)) {
     child.parentWidget = undefined;
   }
   return child;

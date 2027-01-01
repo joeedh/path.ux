@@ -8,6 +8,7 @@ import type { PopupContainer } from "../screen/FrameManager_popup";
 import { SEP, type MenuItem } from "./menu_types";
 import type { Refusal } from "../path-controller/toolsys/toolop";
 import { menuWrangler } from "./wrangler";
+import { menuClass } from "./menu_classes";
 import type { DropBox } from "./dropbox";
 import { aimTriangle, drawAimTriangle, insideAimTriangle, type AimPoint } from "./menu_aim";
 import cconst, { isMobileUI } from "../config/const";
@@ -1062,4 +1063,5 @@ export function newMenu<CTX extends IContextBase = IContextBase>(
 }
 
 Menu.SEP = SEP;
+menuClass.set(Menu);
 UIBase.internalRegister(Menu);

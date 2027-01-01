@@ -1,4 +1,5 @@
-import { UIBase } from "../ui_base";
+import type { UIBase } from "../ui_base";
+import { uiBaseClass } from "./ui_base_class";
 import type { IContextBase } from "../context_base";
 
 const PTOT = 2;
@@ -36,7 +37,7 @@ export function saveUIData<CTX extends IContextBase = IContextBase>(
     path[pi] = ni;
     path[pi + 1] = is_shadow ? 1 : 0;
 
-    if (n instanceof UIBase) {
+    if (uiBaseClass.has(n)) {
       const path2 = path.slice(0, path.length);
       const data = n.saveData();
 
@@ -128,7 +129,7 @@ export function loadUIData<CTX extends IContextBase = IContextBase>(
       n = list[ni] as typeof n;
     }
 
-    if (n !== undefined && n instanceof UIBase) {
+    if (n !== undefined && uiBaseClass.has(n)) {
       n.checkInit(); //ensure init's been called, _init will check if it has
       n.loadData(data);
     }

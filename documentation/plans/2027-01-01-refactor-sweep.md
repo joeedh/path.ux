@@ -146,12 +146,17 @@ Each keeps what differs on purpose: when `on_change` fires, and a second press e
 
 ## Stage 8: the last import cycles
 
-Status: not started
+Status: done
 
 esbuild's metafile for `scripts/pathux.ts` shows two cycles that stay after type-only imports are dropped:
 `core/ui_base.ts` with five modules of `core/base/`, and `menu/{menu,dropbox,wrangler,menu_ops}.ts`.
 uxadapter has two more (`build_keys` with `build_screen_keys`, `read_app` with `parts`). Remove all four, and
 add a test that finds cycles in the metafile, so a new one fails.
+
+What landed: a module that only tests for a class asks a `LateClass` (`core/base/late_class.ts`), which the
+class's own module fills in. `internalSetTimeout` moved to `core/base/ui_timeout.ts`, and uxadapter's shared
+functions moved to `state_env.ts` and `editors.ts`. `tests/buildtools/importCycles.test.ts` bundles the
+barrel, both ux entries and paint, and lists any cycle it finds.
 
 ## Stage 9: `traceFindings`
 

@@ -29,7 +29,8 @@ import { controlElements, shown, walkElements } from "./controls";
 import { instanceAreas, instanceTermPath, isInstancedScope } from "./instances";
 import { controlKey } from "./merge";
 import { areaRoot, openParts, pressedThrough, readByPart } from "./parts";
-import { areaDef, editors, listKeys, settle, type AdapterContext, type AreaLike } from "./read_app";
+import { areaDef, editors, type AdapterContext, type AreaLike } from "./editors";
+import { listKeys, settle } from "./read_app";
 import { type FamilyDecl, type ShellDecl, type SurfaceDecl } from "./types";
 
 /** A snapshot of the running app, and what it measured and left out. */

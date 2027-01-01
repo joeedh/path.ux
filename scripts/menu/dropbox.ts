@@ -11,6 +11,7 @@ import type { PopupContainer } from "../screen/FrameManager_popup";
 import { newMenu, type Menu } from "./menu";
 import type { MenuTemplate } from "./menu_types";
 import { createMenu, openMenuPopup } from "./menu_ops";
+import { dropBoxClass } from "./menu_classes";
 import { EnumDef } from "../path-controller/toolsys/toolprop";
 
 export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<CTX, "DropBox"> {
@@ -695,4 +696,5 @@ export class DropBox<CTX extends IContextBase = IContextBase> extends OldButton<
   }
 }
 
+dropBoxClass.set(DropBox);
 UIBase.internalRegister(DropBox as unknown as IUIBaseConstructor);

@@ -1,7 +1,7 @@
 import { type Model } from "../uxmodel/model";
 import { setKeyDispatchProbe, type KeyDispatch } from "../screen/key_probe";
 import { instanceId, isInstancedScope } from "./instances";
-import { areaDef, editors, type AdapterContext, type AreaLike } from "./read_app";
+import { areaDef, editors, type AdapterContext, type AreaLike } from "./editors";
 import { deepContains } from "./snapshot";
 
 /** The area an element lies in, seen through every shadow root. */

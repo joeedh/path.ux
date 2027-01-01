@@ -2,7 +2,7 @@ import { type Model } from "../uxmodel/model";
 import { type Waiting } from "../uxmodel/trace_settle";
 import { type OpenTool, type SettleState } from "../path-controller/toolsys/activity";
 import { commandId } from "./commands";
-import { type AdapterContext } from "./read_app";
+import { type AdapterContext } from "./editors";
 
 /** The screen's update passes ended when a change first read as settled, and one in progress. */
 export interface PassMark {

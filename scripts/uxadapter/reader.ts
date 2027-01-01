@@ -6,7 +6,7 @@ import { traceToJSON } from "../uxmodel/json_trace";
 import { InUseTracker } from "./in_use";
 import { Recorder } from "./recorder";
 import { readLive, readSnapshot } from "./snapshot";
-import type { AdapterContext } from "./read_app";
+import type { AdapterContext } from "./editors";
 import type { SnapshotOptions } from "./snapshot";
 
 // The page half of a reader: the generic functions a test calls through the window, built on an

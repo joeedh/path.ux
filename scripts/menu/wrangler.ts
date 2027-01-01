@@ -5,8 +5,9 @@ import { DomEventTypes } from "../path-controller/util/events";
 import type { UIBase } from "../core/ui_base";
 import type { IContextBase } from "../core/context_base";
 import type { Screen } from "../screen/FrameManager";
-import { Menu } from "./menu";
-import { DropBox } from "./dropbox";
+import type { Menu } from "./menu";
+import type { DropBox } from "./dropbox";
+import { dropBoxClass, menuClass } from "./menu_classes";
 
 /** The keys an open menu acts on, and so the ones it must not let past. */
 const MENU_KEYS = [
@@ -183,7 +184,7 @@ export class MenuWrangler {
             dropbox = dropbox.nextElementSibling;
           }
 
-          if (dropbox !== null && dropbox instanceof DropBox) {
+          if (dropbox !== null && dropBoxClass.has(dropbox)) {
             this.endMenus();
             (dropbox as unknown as DropBox)._onpress(e);
           }
@@ -214,14 +215,14 @@ export class MenuWrangler {
     const { screen, x, y } = pick;
 
     // a press on a menu's own row is the row's to take; pickElement sees the screen under it
-    this.pressInMenu = e.composedPath().some((node) => node instanceof Menu);
+    this.pressInMenu = e.composedPath().some((node) => menuClass.has(node));
     if (this.pressInMenu) {
       return;
     }
 
     const element = screen.pickElement(x, y);
 
-    if (element !== undefined && (element instanceof DropBox || isMobileUI())) {
+    if (element !== undefined && (dropBoxClass.has(element) || isMobileUI())) {
       this.endMenus();
       e.preventDefault();
       e.stopPropagation();
@@ -297,14 +298,14 @@ export class MenuWrangler {
       return;
     }
 
-    if (element instanceof Menu) {
+    if (menuClass.has(element)) {
       return element;
     }
 
     let w = element as UIBase | undefined;
 
     while (w) {
-      if (w instanceof Menu) {
+      if (menuClass.has(w)) {
         return w;
       }
 
@@ -356,7 +357,7 @@ export class MenuWrangler {
       return;
     }
 
-    if (element instanceof Menu) {
+    if (menuClass.has(element)) {
       this._resetCloseTimer();
       return;
     }
@@ -389,7 +390,7 @@ export class MenuWrangler {
 
     let w: DropBoxLike | undefined = elem;
     while (w) {
-      if (w instanceof Menu) {
+      if (menuClass.has(w)) {
         ok = true;
         break;
       }

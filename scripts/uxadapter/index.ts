@@ -2,7 +2,8 @@
 // "path.ux/uxadapter"; the pathux barrel does not export it
 
 export { readApp, PATHUX_DISPATCH } from "./read_app";
-export type { AdapterContext, AdapterOutput, AppStateDef, ReadOptions } from "./read_app";
+export type { AdapterContext } from "./editors";
+export type { AdapterOutput, AppStateDef, ReadOptions } from "./read_app";
 export { buildModel } from "./build";
 // what every app on path.ux would otherwise repeat about the library's tools and the toolstack
 export {

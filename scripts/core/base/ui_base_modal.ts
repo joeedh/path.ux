@@ -8,7 +8,8 @@ import {
 import type { ModalHandlers } from "../../path-controller/util/modal_events";
 import cconst from "../../config/const";
 import { CSSFont } from "../cssfont";
-import { UIBase } from "../ui_base";
+import type { UIBase } from "../ui_base";
+import { uiBaseClass } from "./ui_base_class";
 
 type AnyUIBase = UIBase<any, any, any>;
 
@@ -151,7 +152,7 @@ export function updateDisable(elem: AnyUIBase, val: boolean): void {
   elem.__disabledState = !!val;
 
   const visit = (n: UIBase | HTMLElement | Node) => {
-    if (n instanceof UIBase) {
+    if (uiBaseClass.has(n)) {
       let changed = !!n.__disabledState;
 
       n.__updateDisable(n.disabled);

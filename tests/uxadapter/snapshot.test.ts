@@ -12,7 +12,7 @@ import { ToolRegistry } from "../../scripts/path-controller/toolsys/toolregistry
 import { KeyMap } from "../../scripts/path-controller/util/simple_events";
 import { buildModel } from "../../scripts/uxadapter/build";
 import { DeclarationCheck } from "../../scripts/uxadapter/declare";
-import { type AdapterContext } from "../../scripts/uxadapter/read_app";
+import { type AdapterContext } from "../../scripts/uxadapter/editors";
 import { readSnapshot, type SnapshotRead } from "../../scripts/uxadapter/snapshot";
 import { measuredSizes } from "../../scripts/uxadapter/sizes";
 import { schemaToJSON } from "../../scripts/uxmodel/json";
