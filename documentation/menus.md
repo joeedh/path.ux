@@ -162,9 +162,9 @@ first menu rather than stacking on it.
 Two knobs matter for pointer-driven menus. `menu.ignoreFirstClick = 2` swallows
 the clicks the opening gesture itself produces (`FrameManager_mesh`'s border menu
 opens on a double-click and sets this). `menu.closeOnMouseUp = false` keeps the
-menu open when the button that opened it is released, which is what a right-click
-menu wants; leaving it `true` makes the menu behave like a press-drag-release
-dropdown.
+menu open when the button that opened it is released over a row, which is what a
+right-click menu wants; leaving it `true` makes the menu behave like a
+press-drag-release dropdown. The root menu's setting covers its submenus.
 
 Also suppress the browser's own menu on the element that opens yours:
 
