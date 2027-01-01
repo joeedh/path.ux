@@ -1,5 +1,11 @@
 import { contextWrangler } from "../../screen/area_wrangler";
-import { keymap, pushModalLight, popModalLight } from "../../path-controller/util/simple_events";
+import {
+  keymap,
+  pushModalLight,
+  popModalLight,
+  type ModalState,
+} from "../../path-controller/util/simple_events";
+import type { ModalHandlers } from "../../path-controller/util/modal_events";
 import cconst from "../../config/const";
 import { CSSFont } from "../cssfont";
 import { UIBase } from "../ui_base";
@@ -15,9 +21,9 @@ export function _setTextboxClass(cls: new (...args: unknown[]) => HTMLElement): 
 
 export function pushModal(
   elem: AnyUIBase,
-  handlers: any = elem,
+  handlers: ModalHandlers = elem,
   autoStopPropagation = true
-): unknown {
+): ModalState {
   if (elem._modaldata !== undefined) {
     console.warn("UIBase.prototype.pushModal called when already in modal mode");
     elem.popModal();
@@ -40,13 +46,13 @@ export function pushModal(
     };
   }
 
-  const handlers2: Record<string, Function | boolean> = {};
+  const handlers2: Record<string, unknown> & ModalHandlers = {};
   // the one flag pushModalLight reads off a handler set, passed through with the handlers
   if (handlers.letTouchScroll === true) {
     handlers2.letTouchScroll = true;
   }
   for (const k in handlers) {
-    const func = handlers[k];
+    const func = (handlers as Record<string, unknown>)[k];
 
     if (typeof func !== "function") {
       continue;
@@ -65,9 +71,7 @@ export function pushModal(
     };
   }
 
-  elem._modaldata = pushModalLight(handlers2, autoStopPropagation);
-
-  return elem._modaldata;
+  return (elem._modaldata = pushModalLight(handlers2, autoStopPropagation));
 }
 
 export function popModal(elem: AnyUIBase): void {
@@ -76,7 +80,7 @@ export function popModal(elem: AnyUIBase): void {
     return;
   }
 
-  popModalLight(elem._modaldata!);
+  popModalLight(elem._modaldata);
   elem._modaldata = undefined;
 }
 

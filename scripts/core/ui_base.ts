@@ -27,6 +27,7 @@ import "./units";
 import * as util from "../path-controller/util/util";
 import { Vector2, Vector3, Vector4 } from "../path-controller/util/vectormath";
 import * as toolprop from "../path-controller/toolsys/toolprop";
+import type { ModalHandlers } from "../path-controller/util/modal_events";
 import { ModalState } from "../path-controller/util/simple_events";
 
 export * from "./ui_theme";
@@ -872,7 +873,10 @@ export class UIBase<
   on_enabled(): void {}
 
   /** Starts a modal that no pointer is captured for. A drag that needs capture is a `ToolHandler`. */
-  pushModal(handlers: any = this, autoStopPropagation = true): unknown {
+  pushModal<T extends ModalHandlers>(
+    handlers: T & ThisType<T> = this as unknown as T,
+    autoStopPropagation = true
+  ): ModalState {
     return modal.pushModal(this, handlers, autoStopPropagation);
   }
 
