@@ -83,7 +83,9 @@ Status: done. The modules are `path_lexer.ts`, `path_resolver.ts`, `data_struct.
 
 ## Stage 4: drags through ToolHandler
 
-Status: not started
+Status: done. The shared base is `ScreenDrag` (scripts/screen/screen_drag.ts). The dock's three drags are in
+scripts/screen/dock/drags.ts and the zones in drop_zones.ts beside it. `DragBox._modal` keeps its name, so
+the test that reads it did not change.
 
 - `PanelManager`'s panel drag, frame drag and grip drag (scripts/screen/dock_panels.ts), `DragBox`'s drag
   (scripts/widgets/dragbox.ts) and a dialog's title drag (scripts/widgets/ui_dialog.ts) become

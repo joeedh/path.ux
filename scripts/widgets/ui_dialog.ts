@@ -21,12 +21,8 @@ import type { Screen } from "../screen/FrameManager";
 import { ZIndexes } from "../screen/constants";
 import type { IContextBase } from "../core/context_base";
 import { makeSheetArea, themed, type SheetArgs } from "../screen/sheet_area";
-import {
-  keymap,
-  pushModalLight,
-  popModalLight,
-  ModalState,
-} from "../path-controller/util/simple_events";
+import { ScreenDrag } from "../screen/screen_drag";
+import { keymap } from "../path-controller/util/simple_events";
 
 /**
  * Height of a popup's titlebar, in pixels.
@@ -65,57 +61,47 @@ export interface AreaCloseDetail<CTX extends IContextBase = IContextBase> {
 }
 
 /**
- * Move `sarea` with the pointer until it is let go, keeping it inside the screen.
+ * Moves a popup area with the pointer until it is let go, keeping it inside the screen.
  *
- * The drag is a light modal rather than a pointer capture because a popup's titlebar sits inside
- * a shadow root, and the pointer leaves it the moment the popup falls behind the cursor.
+ * It captures no pointer because a popup's titlebar sits inside a shadow root, and the pointer leaves it
+ * the moment the popup falls behind the cursor.
  */
-function startTitleDrag<CTX extends IContextBase>(sarea: ScreenArea<CTX>, e: PointerEvent): void {
-  const screen = sarea.getScreen();
+class TitleDrag<CTX extends IContextBase> extends ScreenDrag<CTX> {
+  private readonly startPos: [number, number];
 
-  if (!screen) {
-    return;
+  constructor(
+    private readonly sarea: ScreenArea<CTX>,
+    private readonly screen: Screen<CTX>,
+    private readonly x: number,
+    private readonly y: number
+  ) {
+    super();
+    this.startPos = [sarea.pos[0], sarea.pos[1]];
   }
 
-  const startPos: [number, number] = [sarea.pos[0], sarea.pos[1]];
-  const startMouse: [number, number] = [e.x, e.y];
-  let modal: ModalState | undefined;
+  on_pointermove(e: PointerEvent): void {
+    this.moveBy(e.x - this.x, e.y - this.y);
+  }
 
-  const move = (x: number, y: number) => {
+  on_pointerup(): void {
+    this.end();
+  }
+
+  protected override onEnd(cancelled: boolean): void {
+    if (cancelled) {
+      this.moveBy(0, 0);
+    }
+  }
+
+  private moveBy(dx: number, dy: number): void {
+    const { sarea, screen, startPos } = this;
     const maxx = Math.max(screen.size[0] - sarea.size[0], 0);
     const maxy = Math.max(screen.size[1] - sarea.size[1], 0);
 
-    sarea.pos[0] = Math.min(Math.max(startPos[0] + x - startMouse[0], 0), maxx);
-    sarea.pos[1] = Math.min(Math.max(startPos[1] + y - startMouse[1], 0), maxy);
-
+    sarea.pos[0] = Math.min(Math.max(startPos[0] + dx, 0), maxx);
+    sarea.pos[1] = Math.min(Math.max(startPos[1] + dy, 0), maxy);
     sarea.loadFromPosSize();
-  };
-
-  const finish = (commit: boolean) => {
-    if (modal) {
-      popModalLight(modal);
-      modal = undefined;
-    }
-
-    if (!commit) {
-      move(startMouse[0], startMouse[1]);
-    }
-  };
-
-  modal = pushModalLight({
-    on_pointermove: (e2: PointerEvent) => {
-      move(e2.x, e2.y);
-    },
-    on_pointerup: () => {
-      finish(true);
-    },
-    on_keydown: (e2: KeyboardEvent) => {
-      if (e2.keyCode === keymap["Escape"]) {
-        finish(false);
-      }
-    },
-    on_cancel     : () => finish(false),
-  } as unknown as Record<string, unknown>);
+  }
 }
 
 /**
@@ -175,7 +161,10 @@ function makeTitleBar<CTX extends IContextBase>(
       return;
     }
 
-    startTitleDrag(sarea, pe);
+    const screen = sarea.getScreen();
+    if (screen) {
+      new TitleDrag(sarea, screen, pe.x, pe.y).startFrom(bar, sarea.ctx);
+    }
     pe.preventDefault();
   });
 

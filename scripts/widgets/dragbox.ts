@@ -1,104 +1,70 @@
 import { UIBase, Icons } from "../core/ui_base";
 import { Container } from "../core/ui";
 import { IContextBase } from "../core/context_base";
-import {
-  pushModalLight,
-  popModalLight,
-  keymap,
-  ModalState,
-} from "../path-controller/util/simple_events";
 import { parsepx } from "../core/ui_theme";
+import { keymap } from "../path-controller/util/simple_events";
+import { ScreenDrag } from "../screen/screen_drag";
 
-interface DragHandlers {
-  on_mousemove(e: MouseEvent): void;
-  end(): void;
-  on_mouseup(e: MouseEvent): void;
-  on_keydown(e: KeyboardEvent): void;
-  on_cancel(): void;
+class BoxDrag<CTX extends IContextBase> extends ScreenDrag<CTX> {
+  private last: { x: number; y: number } | undefined;
+  // what Escape and a cancelled pointer put back
+  private readonly startLeft: string;
+  private readonly startTop: string;
+
+  constructor(private readonly box: DragBox<CTX>) {
+    super();
+    this.startLeft = box.style.left;
+    this.startTop = box.style.top;
+  }
+
+  // the press prevents the default of its mousedown and not of its pointerdown, so mouse events come
+  on_mousemove({ x, y }: MouseEvent): void {
+    const { last, box } = this;
+    this.last = { x, y };
+    if (last !== undefined) {
+      box.style.left = parsepx(box.style.left) + x - last.x + "px";
+      box.style.top = parsepx(box.style.top) + y - last.y + "px";
+    }
+  }
+
+  on_mouseup(): void {
+    this.end();
+  }
+
+  override on_keydown(e: KeyboardEvent): unknown {
+    if (e.keyCode === keymap["Return"]) {
+      this.end();
+      return undefined;
+    }
+    return super.on_keydown(e);
+  }
+
+  protected override onEnd(cancelled: boolean): void {
+    this.box._modal = undefined;
+    if (cancelled) {
+      this.box.style.left = this.startLeft;
+      this.box.style.top = this.startTop;
+    }
+  }
 }
 
 function startDrag<CTX extends IContextBase>(box: DragBox<CTX>) {
   if (box._modal) {
-    popModalLight(box._modal);
-    box._modal = undefined;
+    box._modal.end();
     return;
   }
 
-  let first = true;
-  let lastx = 0;
-  let lasty = 0;
-  // what Escape and a cancelled pointer put back
-  const startLeft = box.style.left;
-  const startTop = box.style.top;
-
-  const handlers: DragHandlers = {
-    on_mousemove(e: MouseEvent) {
-      const x = e.x;
-      const y = e.y;
-
-      if (first) {
-        lastx = x;
-        lasty = y;
-        first = false;
-
-        return;
-      }
-
-      const dx = x - lastx;
-      const dy = y - lasty;
-
-      let hx = parsepx(box.style.left);
-      let hy = parsepx(box.style.top);
-
-      hx += dx;
-      hy += dy;
-
-      console.log(hx, hy);
-
-      box.style.left = hx + "px";
-      box.style.top = hy + "px";
-
-      lastx = x;
-      lasty = y;
-    },
-
-    end() {
-      if (box._modal) {
-        popModalLight(box._modal);
-        box._modal = undefined;
-      }
-    },
-
-    on_mouseup(e: MouseEvent) {
-      this.end();
-    },
-
-    on_keydown(e: KeyboardEvent) {
-      switch (e.keyCode) {
-        case keymap["Escape"]:
-          this.on_cancel();
-          break;
-        case keymap["Return"]:
-          this.end();
-          break;
-      }
-    },
-
-    on_cancel() {
-      box.style.left = startLeft;
-      box.style.top = startTop;
-      this.end();
-    },
-  };
-
-  box._modal = pushModalLight(handlers as unknown as Record<string, unknown>);
+  const drag = new BoxDrag(box);
+  box._modal = drag;
+  drag.startFrom(box, box.ctx);
 }
 
 export class DragBox<CTX extends IContextBase = IContextBase> extends Container<CTX, "DragBox"> {
   _done: boolean;
   header: Container<CTX>;
   contents: Container<CTX>;
-  _modal: ModalState | undefined;
+  /** The drag that is moving the box. */
+  _modal: ScreenDrag<CTX> | undefined;
   _onend: (() => void) | undefined;
   onend: (() => void) | undefined;
 
@@ -139,7 +105,6 @@ export class DragBox<CTX extends IContextBase = IContextBase> extends Container<
     this.addEventListener(
       "mousedown",
       (e) => {
-        console.log("start drag");
         startDrag(this);
 
         /* ensure browser doesn't spawn its own (incompatible)
