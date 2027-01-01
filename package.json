@@ -27,7 +27,7 @@
     "gen:themes": "node buildtools/gen-themes.mjs",
     "typecheck:themes": "npx tsgo --noEmit -p tsconfig.themes.json",
     "watch": "node buildtools/esbuild.mjs --watch",
-    "typecheck": "npx tsgo --noEmit --declaration && npx tsgo --noEmit -p paint/tsconfig.json && npx tsgo --noEmit -p buildtools/uxmodel/tsconfig.json && npx tsgo --noEmit -p uxconsumer/tsconfig.json && npx tsgo --noEmit -p showcase/tsconfig.json",
+    "typecheck": "npx tsgo --noEmit --declaration && npx tsgo --noEmit -p scripts/path-controller/tsconfig.json && npx tsgo --noEmit -p paint/tsconfig.json && npx tsgo --noEmit -p buildtools/uxmodel/tsconfig.json && npx tsgo --noEmit -p uxconsumer/tsconfig.json && npx tsgo --noEmit -p showcase/tsconfig.json",
     "uxmodel": "node buildtools/uxmodel/main.ts",
     "uxmodel:init": "node buildtools/uxmodel/main.ts init",
     "uxmodel:fixture": "node buildtools/uxmodel/main.ts --config uxconsumer/uxmodel.config.ts",

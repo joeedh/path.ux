@@ -4,7 +4,19 @@
   "plan"    : "documentation/plans/2027-01-01-refactor-sweep.md",
   "status"  : "open",
   "surfaces": ["modules", "behaviour", "dom"],
-  "searches": ["\\bpickElements?\\(", "\\bpushModal\\(", "\\bdrag-box-x\\b", "\\bDragBox\\b"],
+  "searches": [
+    "\\bpickElements?\\(",
+    "\\bpushModal\\(",
+    "\\bcloseOnMouseUp\\b",
+    "\\bContextLike\\b",
+    "path-controller/util/(genVectormath|matrix4Code|matrix4|matrix|jobs|expr|kdtree|image|cssutils)\\b",
+    "\\bcontextProxy\\b",
+    "core/(ui_save|safeobservable)\\b",
+    "electron/icogen\\b",
+    "scripts/util/graphpack\\b",
+    "simple/setup\\b",
+    "widgets/ui_colorpicker(\\.ts)?[\"']"
+  ],
   "shims"   : []
 }
 ```

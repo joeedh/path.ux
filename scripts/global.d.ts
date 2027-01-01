@@ -1,12 +1,14 @@
+// an import would make this file a module, and its declarations no longer global
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="./path-controller/global.d.ts" />
+
 /**
- * Global type augmentations for path.ux
+ * Global type augmentations for path.ux. What path-controller defines is declared in its own file.
  *
  * Window globals and Symbol extensions used throughout the codebase.
  * Many of these are debug/test helpers. Production-critical globals
  * are marked with comments.
  */
-
-/* eslint-disable no-var */
 
 declare interface ElementCSSInlineStyle {
   style: { [k: string]: string };
@@ -34,7 +36,6 @@ interface Window {
   /* ── Config & Theme (production) ────────────────────────── */
   __cconst: Record<string, unknown>;
   __theme: Record<string, unknown>;
-  DEBUG?: { [k: string]: boolean | undefined } & PathUXDebug;
 
   invertTheme: () => void;
   _exportTheme: () => string;
@@ -47,7 +48,6 @@ interface Window {
 
   /* ── Tool system (production) ────────────────────────────── */
   ToolPropertyBase: unknown;
-  parseToolPath: (path: string) => unknown;
   _testToolStackIO: () => unknown;
 
   /* ── UI system ─────────────────────────────────────────────── */
@@ -68,9 +68,6 @@ interface Window {
   _haveModal: () => boolean;
   _findScreen: () => unknown;
   testSingleMouseUpEvent: (type?: string) => void;
-  eventDebugModule: unknown;
-  debugEventLists: unknown;
-  debugEventList: unknown[];
 
   /* ── Math / Vectors ───────────────────────────────────────── */
   isMobile: boolean;
@@ -79,7 +76,6 @@ interface Window {
   makeCompiledVectormathCode: (mode?: string) => string;
 
   /* ── Polyfill / compatibility ──────────────────────────────── */
-  destroyAllCSS: () => void;
   list: (iter: Iterable<unknown>) => unknown[];
   _nGlobal: typeof globalThis;
   PATHUX_CONFIG: Record<string, unknown> | undefined;
@@ -93,7 +89,6 @@ interface Window {
   /* ── Serialization ─────────────────────────────────────────── */
   _debug__map_structs: Record<string, unknown>;
   mySafeJSONStringify: (value: unknown, replacer?: unknown, space?: unknown) => string;
-  _image_url: string;
 
   /* ── Curve system ──────────────────────────────────────────── */
   _bin_cache: Record<string, unknown>;
@@ -107,8 +102,6 @@ interface Window {
   tree: HTMLElement;
   test_aabb_intersect_2d: () => void;
   _test_hash2: () => void;
-  _testLoadFile: (exts?: string[]) => void;
-  _testSaveFile: () => void;
   _testToolStackIO: () => void;
   ta: unknown;
   rc: unknown;
@@ -120,69 +113,13 @@ interface Window {
 }
 
 /** Symbol augmentations used for metadata throughout path.ux */
-/* `readonly` on keystr is load-bearing: an interface property only keeps its
-   `unique symbol` type when it is readonly. Without it the symbol widens to
-   plain `symbol` and every `[Symbol.keystr]()` member becomes a symbol *index
-   signature* rather than a named property, so nothing satisfies a
-   `{[Symbol.keystr](): ...}` constraint. The other three are re-declared
-   non-readonly in path-controller, and controller.ts assigns to ToolID. */
+/* path-controller declares these three as well, without `unique`, and controller.ts assigns to ToolID. */
 interface SymbolConstructor {
   ToolID: unique symbol;
   ContextID: unique symbol;
   CachedDef: unique symbol;
-  readonly keystr: unique symbol;
-}
-
-/* ── Polyfill prototype augmentations (from polyfill.js) ───── */
-
-interface Array<T> {
-  /** Remove element at index, shifting remaining elements left */
-  pop_i(idx: number): void;
-  /** Remove first occurrence of item from array */
-  remove(item: T, suppressError?: boolean): void;
-  replace(existing: T, replacement: T): void;
-
-  /** Like TypedArray.set -- copy elements from source array */
-  set(array: ArrayLike<T>, srcOffset?: number, destOrCount?: number, count?: number): this;
-  /** Filter out elements matching predicate (inverse of filter) */
-  reject(func: (item: T) => boolean): T[];
-  /** Get keystr for use as map/set key */
-  // causes very weird type corruption errors
-  // [Symbol.keystr](): string;
-}
-
-interface Math {
-  /** Fractional part of a number */
-  fract(f: number): number;
-  /** Tent function */
-  tent(f: number): number;
-}
-
-/* `string | number` matches Keyable in path-controller/util/util.ts, and the
-   Number implementation really does return the number itself. */
-interface String {
-  contains(substr: string): boolean;
-  [Symbol.keystr](): string | number;
-}
-
-interface Number {
-  [Symbol.keystr](): string | number;
-}
-
-interface Boolean {
-  [Symbol.keystr](): string | number;
-}
-
-/** Augment Window for polyfill globals */
-interface Window {
-  _disable_all_listeners?: boolean;
 }
 
 interface SymbolConstructor {
   readonly Disposable: unique symbol;
 }
-
-/** globalThis extensions (from path-controller/util/util.js) */
-declare var get_callstack: (msg?: string) => string;
-declare var print_stack: (...args: unknown[]) => void;
-declare var _debug_event_listeners: boolean | undefined;
