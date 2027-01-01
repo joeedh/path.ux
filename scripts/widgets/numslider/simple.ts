@@ -4,14 +4,21 @@ import { widgetContext2D } from "../../core/base/ui_canvas";
 import { Vector2 } from "../../path-controller/util/vectormath";
 import * as util from "../../path-controller/util/util";
 import { eventWasTouch } from "../../path-controller/util/simple_events";
-import type { ModalHandlers } from "../../path-controller/util/modal_events";
 import { keymap } from "../../path-controller/util/simple_events";
 import { IContextBase } from "../../core/context_base";
 import type { Integer, ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import { Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
-import { roundInRange, shownStep, writePlaces } from "../slider_round";
-import { endRemovedDrag, hostListen, updateSliderFromDom } from "./shared";
+import { shownStep, writePlaces } from "../slider_round";
+import {
+  endRemovedDrag,
+  hostListen,
+  pushDragModal,
+  shownInRange,
+  updateSliderFromDom,
+  valueInRange,
+  writeDragEnd,
+} from "./shared";
 import { TouchPresenter } from "./touch_host";
 import { sliderEvent } from "./touch_mode";
 
@@ -28,7 +35,6 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   _value: number;
   ma: InstanceType<typeof util.MovingAvg> | undefined;
   _focus: boolean;
-  modal: unknown;
   _last_slider_key: string;
   /** Receives the slider, like NumSlider's on_change. */
   // @ts-expect-error narrows UIBase's (val: VALUE) parameter, which sliders never pass
@@ -56,8 +62,6 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this._value = 0.5;
     this.ma = undefined;
     this._focus = false;
-
-    this.modal = undefined;
 
     this._last_slider_key = "";
   }
@@ -92,16 +96,11 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
   }
 
   setValue(val: number, fire_onchange = true, setDataPath = true, force = false, round = true) {
-    const [min, max] = this.numeric.range;
-    val = Math.min(Math.max(val, min), max);
-
-    if (this.integer) {
-      val = Math.floor(val);
-    }
+    val = valueInRange(this, val);
 
     if (round && setDataPath && this.getAttribute("datapath")) {
-      // a slider writes the value it shows (J101), except the start value Escape puts back
-      val = roundInRange(val, writePlaces(this), this, min, max);
+      // the start value Escape puts back is written as it was
+      val = shownInRange(this, val);
     }
 
     if (force || this._value !== val) {
@@ -186,64 +185,48 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     // what Escape restores
     const startValue = this._value;
 
-    if (!this.modal) {
-      // before the drag's first write (the press sets the value), so the drag is a step of
-      // its own and the model can make it one step
-      this.beginUndoStep();
-      this.beginPathInteractive();
-    }
+    // before the drag's first write (the press sets the value), so the drag is a step of
+    // its own and the model can make it one step
+    this.beginUndoStep();
+    this.beginPathInteractive();
 
     if (e !== undefined) {
       this._setFromMouse(e);
     }
 
-    if (this.modal) {
-      console.warn("Double call to _startModal!");
-      return;
-    }
-
     this.ma = new util.MovingAvg(e && eventWasTouch(e) ? 4 : 2);
-    let handlers: unknown;
+    let ended = false;
 
     const end = (cancelled = false) => {
-      if (handlers === undefined) {
+      if (ended) {
         return;
       }
-
+      ended = true;
       this.popModal();
-      handlers = undefined;
 
       try {
-        if (cancelled) {
-          // inside the drag, like NumSlider's Escape
-          this.setValue(startValue, true, true, true, false);
-        } else if (!this.realtime && this._value !== startValue) {
-          this.setValue(this._value, true, true, true);
-        }
+        writeDragEnd(this, startValue, cancelled, true);
       } finally {
         this.endPathInteractive(cancelled);
       }
     };
 
-    handlers = {
-      pointermove: (e: PointerEvent) => {
-        this._setFromMouse(e, true);
-      },
+    // the modal blocks an event it has a handler for, so these keep the hover from other widgets
+    const block = () => {};
 
-      pointerover : (e: PointerEvent) => {},
-      pointerout  : (e: PointerEvent) => {},
-      pointerleave: (e: PointerEvent) => {},
-      pointerenter: (e: PointerEvent) => {},
-      blur        : (e: Event) => {},
-      focus       : (e: Event) => {},
+    pushDragModal(this, {
+      pointermove : (e) => this._setFromMouse(e, true),
+      pointerover : block,
+      pointerleave: block,
+      pointerenter: block,
 
-      pointerup: (e: PointerEvent) => {
+      pointerup: () => {
         // after end(), which makes a non-realtime drag's one write
         end();
         this.undoBreakPoint();
       },
 
-      keydown: (e: KeyboardEvent) => {
+      keydown: (e) => {
         switch (e.keyCode) {
           case keymap["Enter"]:
           case keymap["Space"]:
@@ -257,34 +240,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
 
       // a cancelled pointer ends the drag as Escape does
       on_cancel: () => end(true),
-    } as Record<string, (e: Event | KeyboardEvent | PointerEvent) => void>;
-
-    function makefunc(
-      f: (e: Event | KeyboardEvent | PointerEvent) => void
-    ): (e: Event | KeyboardEvent | PointerEvent) => void {
-      return (e: Event | KeyboardEvent | PointerEvent) => {
-        if (e instanceof Event) {
-          e.stopPropagation();
-          e.preventDefault();
-        }
-
-        return f(e);
-      };
-    }
-
-    for (const k in handlers as Record<string, unknown>) {
-      (handlers as Record<string, unknown>)[k] = makefunc(
-        (handlers as Record<string, (e: Event | KeyboardEvent | PointerEvent) => void>)[k]
-      );
-    }
-
-    try {
-      this.pushModal(handlers as ModalHandlers);
-    } catch (error) {
-      // no modal, so no exit will end the drag begun above
-      this.endPathInteractive(false);
-      throw error;
-    }
+    });
   }
 
   init() {
@@ -534,10 +490,9 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     this.style["minWidth"] = this.getDefault("width") + "px";
     this.style["width"] = this.getDefault("width") + "px";
 
-    this.canvas.style["width"] = "" + this.canvas.width / dpi + "px";
-    this.canvas.style["height"] = "" + this.canvas.height / dpi + "px`";
-
-    this.canvas.height = this.getDefault<number>("height") * UIBase.getDPI();
+    this.canvas.height = this.getDefault<number>("height") * dpi;
+    this.canvas.style["width"] = this.canvas.width / dpi + "px";
+    this.canvas.style["height"] = this.canvas.height / dpi + "px";
 
     this._redraw();
   }

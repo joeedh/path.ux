@@ -2,6 +2,9 @@
 
 import type { UIBase } from "../../core/ui_base";
 import type { IContextBase } from "../../core/context_base";
+import type { NumberWidget } from "../../core/base/ui_base_numeric";
+import type { ModalHandlers } from "../../path-controller/util/modal_events";
+import { roundInRange, writePlaces } from "../slider_round";
 import type { NumSlider } from "./roller";
 
 /** Reloads `slider`'s number constraints, with the attributes read from `dom`. */
@@ -73,6 +76,56 @@ export function hasProvenLayout(): boolean {
   }
 
   return layoutProven;
+}
+
+/** `value` inside `slider`'s range, and whole when the slider holds an integer. */
+export function valueInRange(slider: NumberWidget, value: number): number {
+  const [min, max] = slider.numeric.range;
+  value = Math.min(Math.max(value, min), max);
+  return slider.integer ? Math.floor(value) : value;
+}
+
+/** The number a bound slider writes for `value`, which is the one it shows (J101). */
+export function shownInRange(slider: UIBase & NumberWidget, value: number): number {
+  const [min, max] = slider.numeric.range;
+  return roundInRange(value, writePlaces(slider), slider, min, max);
+}
+
+/** What a drag needs of either slider. */
+interface DraggedSlider extends UIBase {
+  value: number;
+  setValue(value: number, fire: boolean, write: boolean, force: boolean, round?: boolean): void;
+}
+
+/**
+ * Pushes the modal of a drag that `beginPathInteractive` has begun. One that fails to start ends
+ * the drag, since no handler of its own will.
+ */
+export function pushDragModal(slider: UIBase, handlers: ModalHandlers) {
+  try {
+    slider.pushModal(handlers);
+  } catch (error) {
+    slider.endPathInteractive(false);
+    throw error;
+  }
+}
+
+/**
+ * Makes the last write of a drag that began at `startValue`, inside the drag. `restore` puts that
+ * value back unrounded. Otherwise only a slider that is not realtime still has its value to write,
+ * and one that moved nothing leaves the model and the undo stack as they were.
+ */
+export function writeDragEnd(
+  slider: DraggedSlider,
+  startValue: number,
+  restore: boolean,
+  fireOnChange: boolean
+) {
+  if (restore) {
+    slider.setValue(startValue, fireOnChange, true, true, false);
+  } else if (!slider.realtime && slider.value !== startValue) {
+    slider.setValue(slider.value, fireOnChange, true, true);
+  }
 }
 
 /** Ends a removed slider's drag. One the model was told of takes its modal down with it. */

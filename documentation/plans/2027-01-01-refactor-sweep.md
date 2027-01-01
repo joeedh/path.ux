@@ -133,7 +133,9 @@ modal under it, which tests/touchCancel/captureFallback.test.ts now covers. Two 
 
 ## Stage 7: the sliders
 
-Status: not started
+Status: done. `shared.ts` holds the clamp and floor, the rounding, the modal that fails to start and the
+last write. Two differences stay as they were: a roller pops its modal after the last write and the
+simple slider before it, and only the simple slider's last write fires `on_change` itself.
 
 `NumSlider` extends `ValueButtonBase` and `NumSliderSimpleBase` extends `UIBase`, so a common base class
 would change the class chain. They share by composition instead, in scripts/widgets/numslider/shared.ts
