@@ -4,6 +4,7 @@ import { widgetContext2D } from "../../core/base/ui_canvas";
 import { Vector2 } from "../../path-controller/util/vectormath";
 import * as util from "../../path-controller/util/util";
 import { eventWasTouch } from "../../path-controller/util/simple_events";
+import type { ModalHandlers } from "../../path-controller/util/modal_events";
 import { keymap } from "../../path-controller/util/simple_events";
 import { IContextBase } from "../../core/context_base";
 import type { Integer, ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
@@ -278,7 +279,7 @@ export class NumSliderSimpleBase<CTX extends IContextBase> extends UIBase<
     }
 
     try {
-      this.pushModal(handlers as unknown);
+      this.pushModal(handlers as ModalHandlers);
     } catch (error) {
       // no modal, so no exit will end the drag begun above
       this.endPathInteractive(false);

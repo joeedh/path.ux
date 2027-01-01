@@ -118,7 +118,9 @@ written by the code from before the split.
 
 ## Stage 6: `pushModalLight`
 
-Status: not started
+Status: done. The fallback for a pointer that cannot be captured used to release the area lock of the
+modal under it, which tests/touchCancel/captureFallback.test.ts now covers. Two casts stay in
+`pc/util/events.ts`, whose base class declares no handlers of its own.
 
 - A `ModalHandlers` interface types the handler set. Each event may be spelled `k`, `onk` or `on_k`, and the
   set may hold other methods of its own, so the parameter accepts an object type with no index
