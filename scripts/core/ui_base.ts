@@ -847,10 +847,7 @@ export class UIBase<
   pickElements<T extends UIBase<CTX> = UIBase<CTX>>(
     x: number,
     y: number,
-    args: PickArgs = {},
-    marginy = 0,
-    nodeclass: IUIBaseConstructor = UIBase,
-    excluded_classes?: IUIBaseConstructor[]
+    args: PickArgs = {}
   ): T[] {
     return pick.pickElements<T>(this, x, y, args);
   }
@@ -858,11 +855,7 @@ export class UIBase<
   pickElement<T extends UIBase<CTX> = UIBase<CTX>>(
     x: number,
     y: number,
-    args: PickArgs = {},
-    /** @deprecated */
-    marginy = 0,
-    nodeclass: IUIBaseConstructor = UIBase,
-    excluded_classes?: IUIBaseConstructor[]
+    args: PickArgs = {}
   ): T | undefined {
     return pick.pickElement<T>(x, y, args);
   }
@@ -878,13 +871,9 @@ export class UIBase<
 
   on_enabled(): void {}
 
-  pushModal(
-    handlers: any = this,
-    autoStopPropagation = true,
-    pointerId?: number,
-    pointerElem: UIBase = this
-  ): unknown {
-    return modal.pushModal(this, handlers, autoStopPropagation, pointerId, pointerElem);
+  /** Starts a modal that no pointer is captured for. A drag that needs capture is a `ToolHandler`. */
+  pushModal(handlers: any = this, autoStopPropagation = true): unknown {
+    return modal.pushModal(this, handlers, autoStopPropagation);
   }
 
   popModal(): void {

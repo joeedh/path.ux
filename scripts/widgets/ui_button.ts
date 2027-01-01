@@ -147,7 +147,7 @@ export class ButtonEventBase<
             depress(e);
           },
         };
-        this.pushModal(modalHandlers, undefined, e.pointerId);
+        this.pushModal(modalHandlers);
       }
 
       if (this.disabled) return;
