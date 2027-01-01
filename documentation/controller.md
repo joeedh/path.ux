@@ -26,8 +26,9 @@ icon, tooltips, numeric ranges, etc). Simple paths are used to look up data in t
 Blender's RNA was originally created to provide one wrapper API that could power Blender's UI,
 scripting, and animation systems.
 
-The core types live in `scripts/path-controller/controller/controller.ts`, re-exported through
-`scripts/controller/simple_controller.ts`:
+The core types live in `scripts/path-controller/controller/`, and `controller.ts` there exports them
+all. `scripts/controller/simple_controller.ts` re-exports that. `path_resolver.ts` beside it walks a path
+and returns what the path reaches:
 
 - **`DataAPI`** — the registry. Maps model classes to `DataStruct` definitions, and resolves
   string paths against a context object.

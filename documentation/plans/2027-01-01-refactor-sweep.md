@@ -63,7 +63,9 @@ Status: done
 
 ## Stage 3: the path resolver
 
-Status: not started
+Status: done. The modules are `path_lexer.ts`, `path_resolver.ts`, `data_struct.ts` and
+`tool_from_path.ts`, beside `controller.ts`. An unknown `[item]` no longer prints a warning, as an unknown
+`=item` never did; both leave the message in `lastResolveError`.
 
 1. Tests first, in tests/resolvePath.test.ts, against today's resolver: a plain path, a nested path, a
    dotted `dpath.path`, list items by number and by string, `.length`, `.active` with and without an
