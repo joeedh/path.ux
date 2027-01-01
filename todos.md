@@ -230,3 +230,6 @@ a `bin` that points at buildtools/uxmodel/main.ts fails there. Part of the plan 
 consumer config has no fields for them.
 [ ]: uxmodel: give paint a `reader` and a `rules` module so `export` and `check` run on it. Its rules live in
 its specs today, so a `check` there would run the house rules only.
+[x]: the refactor sweep (bugs, path-controller alone, the path resolver, drags, splits, import cycles and dead
+code), per documentation/plans/2027-01-01-refactor-sweep.md.
+[ ]: remove the exports of scripts/path-controller/util/util.ts marked `@deprecated`, under a migration record.
