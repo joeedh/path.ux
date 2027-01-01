@@ -21,7 +21,7 @@ import { areaOf, InUseTracker } from "./in_use";
 import { UpdatePasses, waitingOn, type PassMark, type Undrawn } from "./recorder_settle";
 import { setNoteSink } from "./notes";
 import { instanceId, instanceOfArea } from "./instances";
-import { areaDef, type AdapterContext } from "./read_app";
+import { areaDef, type AdapterContext } from "./editors";
 import { stateKey, traceStateOf } from "./recorder_state";
 import {
   eventChord,

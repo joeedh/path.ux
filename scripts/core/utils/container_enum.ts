@@ -5,6 +5,8 @@ import type { KnownDataPath } from "../datapath_registry";
 import { FlagProperty, EnumProperty, ToolPropertyBase } from "../../path-controller/toolsys";
 import { EnumDef, IconMap } from "../../path-controller/toolsys/toolprop";
 import type { DropBox } from "../../menu/dropbox";
+// registers dropbox-x, which the type import alone does not
+import "../../menu/dropbox";
 import type { Container } from "../ui";
 
 /** The tooltip of `key`'s button: the description the app gave, or else the item's UI name. */

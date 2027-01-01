@@ -12,7 +12,7 @@ import { hotkeyChord, keymapId } from "./keymaps";
 import { areaOf } from "./in_use";
 import { controlKey, writesValue } from "./merge";
 import { areaRoot, framedArea, openParts, pressedThrough, readByPart } from "./parts";
-import { areaDef, type AdapterContext, type AreaLike } from "./read_app";
+import { areaDef, type AdapterContext, type AreaLike } from "./editors";
 import { deepContains, menuRowKeys, openPopups } from "./snapshot";
 import { type FamilyDecl, type ShellDecl, type SurfaceDecl } from "./types";
 

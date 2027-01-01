@@ -24,7 +24,6 @@ export { _setTextboxClass } from "./base/ui_base_modal";
 
 import { Animator } from "./anim";
 import "./units";
-import * as util from "../path-controller/util/util";
 import { Vector2, Vector3, Vector4 } from "../path-controller/util/vectormath";
 import * as toolprop from "../path-controller/toolsys/toolprop";
 import type { ModalHandlers } from "../path-controller/util/modal_events";
@@ -61,6 +60,8 @@ import * as dom from "./base/ui_base_dom";
 import * as graph from "./base/ui_base_graph";
 import * as props from "./base/ui_base_props";
 import * as init from "./base/ui_base_init";
+import { uiBaseClass } from "./base/ui_base_class";
+export { internalSetTimeout } from "./base/ui_timeout";
 import { EventCBSymbol } from "./base/ui_element_registry";
 
 export { theme } from "./ui_theme";
@@ -98,66 +99,6 @@ import type { IContextBase } from "./context_base";
 export { CSSFont } from "./cssfont";
 import type { Screen } from "../screen/FrameManager";
 import { ensureMeta, getMeta, UXMetaTag, IUXMetaConstructor, setMeta } from "./base/ui_meta_tags";
-
-interface TimeoutQueueItem {
-  cb: () => void;
-  timeout: number;
-  time: number;
-}
-
-const setTimeoutQueue = new Set<TimeoutQueueItem>();
-let haveTimeout = false;
-
-function timeout_cb(): void {
-  // a test runner can remove the window while this timer is pending; a page always has one
-  if (typeof window === "undefined") {
-    haveTimeout = false;
-    return;
-  }
-
-  if (setTimeoutQueue.size === 0) {
-    haveTimeout = false;
-    return;
-  }
-
-  for (const item of new Set(setTimeoutQueue)) {
-    const { cb, timeout, time } = item;
-    if (util.time_ms() - time < timeout) {
-      continue;
-    }
-
-    setTimeoutQueue.delete(item);
-
-    try {
-      cb();
-    } catch (error) {
-      console.error((error as Error).stack);
-    }
-  }
-
-  window.setTimeout(timeout_cb, 0);
-}
-
-export function internalSetTimeout(cb: () => void, timeout = 0): void {
-  if (timeout !== undefined && timeout > 100) {
-    //call directly
-    window.setTimeout(cb, timeout);
-    return;
-  }
-
-  setTimeoutQueue.add({
-    cb,
-    timeout,
-    time: util.time_ms(),
-  });
-
-  if (!haveTimeout) {
-    haveTimeout = true;
-    window.setTimeout(timeout_cb, 0);
-  }
-}
-
-window.setTimeoutQueue = setTimeoutQueue as unknown as typeof window.setTimeoutQueue;
 
 /** Bookkeeping stamped onto a listener so the wrapper it was registered as can be found again. */
 type EventCBHolder = {
@@ -1374,3 +1315,4 @@ UIBase.PositionKey = "fixed";
 
 //avoid explicit circular references
 aspect._setUIBase(UIBase);
+uiBaseClass.set(UIBase);

@@ -1,6 +1,6 @@
 import { type Model } from "../uxmodel/model";
 import { evalPred, predText, termsOf, type Pred, type Term } from "../uxmodel/predicate";
-import { stateEnv } from "./build_keys";
+import { stateEnv } from "./state_env";
 import { type DeclarationCheck } from "./declare";
 import { type MergedControl } from "./merge";
 import { pathPreds } from "./path_preds";

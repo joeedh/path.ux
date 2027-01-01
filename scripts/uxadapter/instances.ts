@@ -1,6 +1,6 @@
 import { type Model } from "../uxmodel/model";
 import { type Term } from "../uxmodel/predicate";
-import { areaDef, editors, type AdapterContext, type AreaLike } from "./read_app";
+import { areaDef, editors, type AdapterContext, type AreaLike } from "./editors";
 
 /**
  * Instances of an editor shown in several areas at once. An instance is one area of an instanced

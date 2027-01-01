@@ -1,9 +1,8 @@
-import { type DataAPI } from "../path-controller/controller/controller";
-import { type KeyMap } from "../path-controller/util/simple_events";
 import { DropBox } from "../menu/dropbox";
 import { MenuBarEditor } from "../simple/menubar";
 import { schemaToJSON, type SchemaJSON } from "../uxmodel/json";
 import { keepingContext } from "./area_context";
+import { areaDef, editors, type AdapterContext } from "./editors";
 import { buildModel, type SideTables } from "./build";
 import { commandFacts, registeredTools } from "./commands";
 import {
@@ -29,24 +28,6 @@ import {
   type MenuRead,
   type StateRead,
 } from "./types";
-
-/** The parts of an area the adapter reads. */
-export interface AreaLike extends Element {
-  readonly _area_id: number;
-  getKeyMaps(): (KeyMap | undefined)[];
-  on_keydown?: unknown;
-}
-
-/** The parts of an app's context the adapter reads. */
-export interface AdapterContext {
-  readonly api: DataAPI;
-  readonly screen: {
-    readonly sareas: Iterable<{ readonly area?: AreaLike | null }>;
-    readonly keymap?: KeyMap;
-    readonly testAllKeyMaps: boolean;
-    completeUpdate?(): void;
-  };
-}
 
 /** A state of the app the caller puts it in before its controls are read. */
 export interface AppStateDef<CTX extends AdapterContext = AdapterContext> {
@@ -81,12 +62,6 @@ export const PATHUX_DISPATCH = [
   "keys: a key no keymap took goes to the active area's on_keydown (scripts/screen/frame/keys.ts, on_keydown)",
 ];
 
-export function areaDef(area: AreaLike): { areaname: string; uiname?: string } {
-  return (
-    area.constructor as unknown as { define(): { areaname: string; uiname?: string } }
-  ).define();
-}
-
 /**
  * Lets the screen rebuild what a state change asked for: an update pass, then two frames. Each
  * pass pushes every area's context in turn, so the wrangler is put back after it.
@@ -97,16 +72,6 @@ export async function settle(ctx: AdapterContext) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
   keepingContext(() => ctx.screen.completeUpdate?.());
-}
-
-export function editors(ctx: AdapterContext): AreaLike[] {
-  const out: AreaLike[] = [];
-  for (const sarea of ctx.screen.sareas) {
-    if (sarea.area && !(sarea.area instanceof MenuBarEditor)) {
-      out.push(sarea.area);
-    }
-  }
-  return out;
 }
 
 /** The keys of a list's members, in the order the list gives them. */

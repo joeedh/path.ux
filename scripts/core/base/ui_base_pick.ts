@@ -1,6 +1,7 @@
 import * as math from "../../path-controller/util/math";
-import type { IUIBaseConstructor, PickArgs } from "./ui_base_types";
-import { UIBase } from "../ui_base";
+import type { PickArgs } from "./ui_base_types";
+import type { UIBase } from "../ui_base";
+import { uiBaseClass } from "./ui_base_class";
 
 type AnyUIBase = UIBase<any, any, any>;
 
@@ -31,7 +32,7 @@ export function pickElements<T extends AnyUIBase>(
   y: number,
   args: PickArgs = {}
 ): T[] {
-  const nodeclass: IUIBaseConstructor = args.nodeclass || UIBase;
+  const nodeclass = args.nodeclass;
   const excluded_classes = args.excluded_classes;
 
   x -= window.scrollX;
@@ -46,7 +47,7 @@ export function pickElements<T extends AnyUIBase>(
   const result = new Set<T>();
   const recurse = (elems2: Element[]) => {
     for (const n of elems2) {
-      if (n instanceof UIBase) {
+      if (uiBaseClass.has(n)) {
         const ns = n.shadow.elementsFromPoint(x, y);
         if (!excluded(n) && (!nodeclass || n instanceof nodeclass)) {
           result.add(n as T);
@@ -66,7 +67,7 @@ export function pickElement<T extends AnyUIBase>(
   y: number,
   args: PickArgs = {}
 ): T | undefined {
-  const nodeclass: IUIBaseConstructor = args.nodeclass || UIBase;
+  const nodeclass = args.nodeclass;
   const excluded_classes = args.excluded_classes;
   const clip = args.clip;
 
@@ -83,7 +84,7 @@ export function pickElement<T extends AnyUIBase>(
   let lastelem: Element | null = elem;
   let i = 0;
 
-  while (elem instanceof UIBase) {
+  while (uiBaseClass.has(elem)) {
     if (i++ > 1000) {
       console.error("Infinite loop error");
       break;
@@ -106,7 +107,7 @@ export function pickElement<T extends AnyUIBase>(
 
   for (let i = 0; i < path.length; i++) {
     const node = path[i];
-    let ok = node instanceof nodeclass;
+    let ok = nodeclass ? node instanceof nodeclass : uiBaseClass.has(node);
 
     if (excluded_classes) {
       for (const cls of excluded_classes) {

@@ -1,7 +1,7 @@
 import { normalizeChord } from "../uxmodel/keys";
 import { type KeyBinding } from "../uxmodel/model";
 import { evalPred, type Pred } from "../uxmodel/predicate";
-import { stateEnv } from "./build_keys";
+import { stateEnv } from "./state_env";
 import { type DeclarationCheck } from "./declare";
 import { mergeOrder } from "./merge";
 import { type BindingRead, type Declarations, type StateRead, type TermRead } from "./types";

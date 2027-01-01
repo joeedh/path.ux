@@ -3,6 +3,8 @@ import type { IContextBase } from "../context_base";
 import { Menu } from "../../menu/menu";
 import { createMenu } from "../../menu/menu_ops";
 import type { DropBox } from "../../menu/dropbox";
+// registers dropbox-x, which the type import alone does not
+import "../../menu/dropbox";
 import type { MenuTemplate } from "../../menu/menu_types";
 import { InheritFlag, ToolOp } from "../../path-controller/toolsys/toolop";
 import { reportIfRefused } from "../../path-controller/toolsys/refusal";

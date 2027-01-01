@@ -3,7 +3,9 @@ import { EventNode } from "../../path-controller/dag/eventdag";
 import { copyEvent, haveModal } from "../../path-controller/util/simple_events";
 import * as util from "../../path-controller/util/util";
 import { initAspectClass } from "../aspect";
-import { UIBase, internalSetTimeout } from "../ui_base";
+import type { UIBase } from "../ui_base";
+import { uiBaseClass } from "./ui_base_class";
+import { internalSetTimeout } from "./ui_timeout";
 import { _getFont } from "./ui_draw";
 import { PackFlags } from "./ui_base_types";
 import { _themeUpdateKey } from "./ui_theme_key";
@@ -75,7 +77,7 @@ export function initUIBase(elem: AnyUIBase): void {
   )._appendChild = _origAppendChild;
 
   elem.shadow.appendChild = <T extends Node>(child: T): T => {
-    if (child && typeof child === "object" && child instanceof UIBase) {
+    if (child && typeof child === "object" && uiBaseClass.has(child)) {
       child.parentWidget = elem;
     }
 
@@ -225,7 +227,7 @@ export function forEachChildWidget(
   thisvar?: unknown
 ): void {
   const rec = (n: Node & { shadow?: ShadowRoot }) => {
-    if (n instanceof UIBase) {
+    if (uiBaseClass.has(n)) {
       if (thisvar !== undefined) {
         cb.call(thisvar, n);
       } else {
