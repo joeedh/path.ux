@@ -65,6 +65,11 @@ export class Menu<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
   items: MenuItem[];
   autoSearchMode: boolean;
   _ignoreFocusEvents: boolean;
+  /**
+   * Whether releasing a press that began outside the menu selects the row under it. Set false on a
+   * menu that opens at the pointer, so letting go of the button that opened it selects nothing.
+   * The root menu's setting covers its submenus.
+   */
   closeOnMouseUp?: boolean;
   _submenu: Menu | undefined;
   ignoreFirstClick: number | boolean;
@@ -817,6 +822,12 @@ export class Menu<CTX extends IContextBase = IContextBase> extends UIBase<CTX, u
       };
 
       const onclick = (e: Event) => {
+        // The release of the press that opened the menu. One that began on a submenu row still selects
+        const foreign = e.type === "pointerup" && !menuWrangler.pressInMenu;
+        if (foreign && menuWrangler.closeOnMouseUp === false) {
+          return;
+        }
+
         onfocus(e);
 
         e.stopPropagation();

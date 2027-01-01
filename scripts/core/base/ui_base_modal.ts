@@ -1,10 +1,5 @@
 import { contextWrangler } from "../../screen/area_wrangler";
-import {
-  keymap,
-  pushModalLight,
-  popModalLight,
-  pushPointerModal,
-} from "../../path-controller/util/simple_events";
+import { keymap, pushModalLight, popModalLight } from "../../path-controller/util/simple_events";
 import cconst from "../../config/const";
 import { CSSFont } from "../cssfont";
 import { UIBase } from "../ui_base";
@@ -21,9 +16,7 @@ export function _setTextboxClass(cls: new (...args: unknown[]) => HTMLElement): 
 export function pushModal(
   elem: AnyUIBase,
   handlers: any = elem,
-  autoStopPropagation = true,
-  pointerId?: number,
-  pointerElem: UIBase = elem
+  autoStopPropagation = true
 ): unknown {
   if (elem._modaldata !== undefined) {
     console.warn("UIBase.prototype.pushModal called when already in modal mode");
@@ -31,8 +24,6 @@ export function pushModal(
   }
 
   const _areaWrangler = contextWrangler.copy();
-
-  contextWrangler.copy();
 
   function bindFunc(func: Function): (...args: unknown[]) => unknown {
     return function (this: unknown, ...args: unknown[]) {
@@ -74,11 +65,7 @@ export function pushModal(
     };
   }
 
-  if (pointerId !== undefined && pointerElem) {
-    elem._modaldata = pushPointerModal(handlers2, undefined, undefined, autoStopPropagation);
-  } else {
-    elem._modaldata = pushModalLight(handlers2, autoStopPropagation);
-  }
+  elem._modaldata = pushModalLight(handlers2, autoStopPropagation);
 
   return elem._modaldata;
 }
@@ -238,20 +225,14 @@ export function clipboardHotkeyInit(elem: AnyUIBase): void {
         picked !== elem &&
         picked?.parentWidget
       ) {
-        console.log("  " + picked._id);
-
         picked = picked.parentWidget;
       }
-
-      console.warn("COLOR", elem._id, picked ? picked._id : "none");
 
       if (picked !== elem) {
         //remove global keyhandler
         elem._clipboard_keyend();
         return;
       }
-    } else {
-      console.warn("COLOR", elem._id);
     }
 
     elem._last_clipboard_keyevt = e;

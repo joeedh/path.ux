@@ -33,7 +33,10 @@ export class MenuWrangler {
   menustack: Menu[];
   lastPickElemTime: number;
   _closetimer: number;
+  /** The root menu's `closeOnMouseUp`, which its submenus' rows read as well. */
   closeOnMouseUp: boolean | undefined;
+  /** Whether the latest press began in an open menu. False for the press that opened the root menu. */
+  pressInMenu: boolean;
   closereq: Menu | undefined;
   timer: ReturnType<typeof setInterval> | undefined;
   spawnreq: unknown;
@@ -48,6 +51,7 @@ export class MenuWrangler {
 
     this._closetimer = 0;
     this.closeOnMouseUp = undefined;
+    this.pressInMenu = false;
     this.closereq = undefined;
 
     this.timer = undefined;
@@ -95,6 +99,7 @@ export class MenuWrangler {
     // menu that opts out does not inherit the previous root menu's opt-in.
     if (this.menustack.length === 0) {
       this.closeOnMouseUp = menu.closeOnMouseUp === true;
+      this.pressInMenu = false;
     }
 
     // `close` pops one entry, and a long menu's `start` reaches here again through `startSearch`
@@ -209,7 +214,8 @@ export class MenuWrangler {
     const { screen, x, y } = pick;
 
     // a press on a menu's own row is the row's to take; pickElement sees the screen under it
-    if (e.composedPath().some((node) => node instanceof Menu)) {
+    this.pressInMenu = e.composedPath().some((node) => node instanceof Menu);
+    if (this.pressInMenu) {
       return;
     }
 
@@ -279,27 +285,6 @@ export class MenuWrangler {
 
     window.addEventListener("pointerup", onUp, opts);
     window.addEventListener("pointercancel", onCancel, opts);
-  }
-
-  on_pointerup(e: PointerEvent) {
-    const pick = this._pickPreamble(e);
-    if (!pick) {
-      return;
-    }
-
-    const { screen, x, y } = pick;
-
-    let element = screen.pickElement(x, y, undefined, undefined, DropBox);
-    if (element !== undefined) {
-      this.closeOnMouseUp = false;
-    } else {
-      element = screen.pickElement(x, y, undefined, undefined, Menu);
-
-      //closeOnMouseUp
-      if (element && this.closeOnMouseUp) {
-        element.click();
-      }
-    }
   }
 
   findMenu(x: number, y: number) {

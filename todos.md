@@ -114,6 +114,8 @@ stage 4 of the paint app.
 [ ]: scripts/path-controller/controller/controller.ts is 56 KB, over the 35 KB rule, and was
 54 KB before the curve editor plan added the resolver's step into a property's struct.
 Split it.
+[ ]: scripts/path-controller/util/vectormath.ts is 87 KB, over the 35 KB rule. It was exempt
+as generated code until its generator was deleted. Split it by class.
 [ ]: `UXToolMeta.identity()` reads `toolPath`, which on a `container.tool` button
 is the class's path. Two buttons that differ only in their arguments (Move Up and
 Move Down) share a `widgetSegment`. Reading `fullPath` would change existing

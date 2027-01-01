@@ -792,7 +792,7 @@ export class IconButton<
           }
         },
       };
-      this.pushModal(handlers, undefined, e.pointerId);
+      this.pushModal(handlers);
 
       this._on_press(e);
     };

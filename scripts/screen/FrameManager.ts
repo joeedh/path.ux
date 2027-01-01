@@ -24,7 +24,8 @@ import { KeyMap } from "../path-controller/util/simple_events";
 import { ScreenBorder, ScreenVert, SnapLimit } from "./FrameManager_mesh";
 
 export { ScreenBorder, ScreenVert, ScreenHalfEdge } from "./FrameManager_mesh";
-import { PackFlags, UIBase, IUIBaseConstructor } from "../core/ui_base";
+import { PackFlags, UIBase } from "../core/ui_base";
+import type { PickArgs } from "../core/base/ui_base_types";
 import * as FrameManager_mesh from "./FrameManager_mesh";
 import { makePopupArea, type PopupAreaArgs, type PopupAreaClass } from "../widgets/ui_dialog";
 
@@ -381,21 +382,7 @@ export class Screen<
     }
   }
 
-  pickElement<T extends UIBase = UIBase>(
-    x: number,
-    y: number,
-    args: Parameters<UIBase["pickElement"]>[2] = {},
-    marginy = 0,
-    nodeclass?: IUIBaseConstructor<UIBase>,
-    excluded_classes?: IUIBaseConstructor[]
-  ): T | undefined {
-    if (typeof args !== "object") {
-      args = {
-        nodeclass,
-        excluded_classes,
-      };
-    }
-
+  pickElement<T extends UIBase = UIBase>(x: number, y: number, args: PickArgs = {}): T | undefined {
     if (!this.ctx) {
       console.warn("no ctx in screen");
       return;
