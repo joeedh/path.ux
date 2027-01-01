@@ -160,11 +160,16 @@ barrel, both ux entries and paint, and lists any cycle it finds.
 
 ## Stage 9: `traceFindings`
 
-Status: not started
+Status: done
 
 `traceFindings` (scripts/uxmodel/trace.ts, 510 lines) becomes one function for each check, over a shared
 state for the run. The findings, their order and their wording stay the same. The unit tests under
 tests/uxmodel compare them, and `pnpm run uxmodel` runs the specs.
+
+What landed: `trace.ts` keeps the types and a 50-line `traceFindings`. The checks are in
+`trace_{commands,declared,handlers,invariants,machines}.ts`, and what they share is in `trace_run.ts`. The
+old and new functions were run side by side on the 888 traces the unit tests check, and gave the same
+findings in the same order each time.
 
 ## Stage 10: dead code, and the record
 
