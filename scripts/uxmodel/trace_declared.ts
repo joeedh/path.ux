@@ -1,44 +1,137 @@
+import { type Finding } from "./check";
 import { commandWritesId, handlerWritesId } from "./check_frame";
-import { unsureWrites } from "./instances";
+import { definitionScopeProblems, unsureWrites } from "./instances";
 import { writesText, type Model } from "./model";
 import { type TraceEvent } from "./trace";
-import { type Tally } from "./trace_parts";
+import { otherInput, unknownTaker } from "./trace_forms";
+import { type HandlerRead } from "./trace_handlers";
+import { summarize, tally, type Tally } from "./trace_parts";
 import { type TraceHit } from "./trace_rules";
-import { machineRowText, rowHandler, unknownNodeText } from "./trace_writes";
+import { fault, noInstance, notCompared, type TraceInput, type TraceRun } from "./trace_run";
+import { openBefore } from "./trace_settle";
+import { compareStates } from "./trace_values";
+import { machineRowText, unknownNodeText } from "./trace_writes";
 
-// the parts of conformance.declared-change that hold an input with no command to what took it,
-// and that leave out an input another check judges
+/**
+ * Holds every change of state to something the model declares may make it: between two inputs, in
+ * an input nothing took, and in one a control, a field or a handler took without a command.
+ */
+export class DeclaredChange {
+  private readonly _tally = tally();
+  /** What is wrong with the scope of each defined term that has the wrong one, by its path. */
+  private readonly _misplaced: ReadonlyMap<string, string>;
 
-/** One recorded input, as `conformance.declared-change` reads it. */
-export interface DeclaredInput {
-  readonly at: string;
-  readonly event: TraceEvent;
-  readonly changed: readonly string[];
-  readonly missing: readonly string[];
-  readonly compared: number;
-  readonly open: string | undefined;
-}
+  constructor(private readonly _run: TraceRun) {
+    this._misplaced = new Map(
+      [...definitionScopeProblems(_run.model)].map(([term, problem]) => [term.path, problem])
+    );
+  }
 
-/** The words and the fault rule `traceFindings` shares with the input's check. */
-export interface DeclaredWords {
-  readonly derived: ReadonlySet<string>;
-  readonly fault: (into: Tally, message: string, open: string | undefined) => void;
-  readonly notCompared: (paths: readonly string[]) => string;
-  readonly noInstance: (paths: readonly string[]) => string;
+  /** `hit` is what the input's command changed outside its writes, which its own check reports. */
+  read(input: TraceInput, handler: HandlerRead, hit: TraceHit | undefined) {
+    // an input counts as a test only where a state was compared: with the state after the
+    // previous input, or across an input nothing declared took
+    const drift = this._drift(input);
+    const untaken = this._untaken(input);
+    const taken = takerChange(this._run, this._tally, input);
+
+    // a change outside a command's or a handler's writes is judged by that one's check, so this
+    // check does not count the input among those where nothing changed undeclared
+    const judged = judgedElsewhere(hit, handler);
+    if (judged === undefined) {
+      this._tally.checked += drift || untaken || taken ? 1 : 0;
+    } else {
+      this._tally.doubts.push(
+        `${input.at}: ${judged.paths.join(", ")} changed outside what ${judged.who} declares, which ${judged.by.join(" and ")} judge${judged.by.length === 1 ? "s" : ""}, so this check does not count the input`
+      );
+    }
+  }
+
+  /** Reads what changed since the input before. Returns whether the two states were compared. */
+  private _drift({ at, event, previous }: TraceInput): boolean {
+    if (previous === undefined) {
+      return false;
+    }
+    const { changed, missing, compared } = compareStates(previous.after, event.before);
+    const gap = openBefore(event);
+    // a defined term in the wrong place may change with the instance in use
+    const moved = changed.filter((path) => this._misplaced.has(path));
+    const drifted = changed.filter((path) => !this._misplaced.has(path));
+    if (drifted.length > 0) {
+      fault(this._tally, `before ${at}: ${drifted.join(", ")} changed outside any input`, gap);
+    } else if (compared > 0 && gap !== undefined) {
+      this._tally.doubts.push(`before ${at}: not compared, because ${gap}`);
+    }
+    for (const path of moved) {
+      this._tally.doubts.push(
+        `before ${at}: ${path} changed outside any input, and ${this._misplaced.get(path)}, so a change of the instance in use may have changed it`
+      );
+    }
+    if (missing.length > 0) {
+      this._tally.doubts.push(`before ${at}: ${notCompared(missing)}`);
+    }
+    return compared > 0 && gap === undefined;
+  }
+
+  /** Reads an input nothing declared took. Returns whether it was compared. */
+  private _untaken({ at, event, changed, missing, compared, open }: TraceInput): boolean {
+    const { doubts } = this._tally;
+    // an input the language has no word for is held to no declaration of what takes it
+    const other = otherInput(event);
+    const raw = event.takenBy.startsWith("raw ");
+    const undeclared = !other && (event.takenBy === "nothing" || raw);
+    // a spelling the language does not have is reported as a problem of the trace, and only an
+    // explicit unknown leaves the change unattributed
+    const unknown = unknownTaker(event);
+    const what = `${at}: ${changed.join(", ")} changed`;
+    if (changed.length > 0 && other && event.command === undefined) {
+      doubts.push(
+        `${what} in an input the language has no word for, so no declaration of the model could have covered it`
+      );
+    } else if (changed.length > 0 && undeclared && !raw) {
+      fault(this._tally, `${what} though nothing declared took it`, open);
+    } else if (changed.length > 0 && raw) {
+      doubts.push(`${what} in code the model cannot read`);
+    } else if (changed.length > 0 && unknown !== undefined && event.command === undefined) {
+      doubts.push(`${what}, and ${unknown}`);
+    } else if (changed.length === 0 && undeclared && compared > 0 && open !== undefined) {
+      doubts.push(`${at}: not compared, because ${open}`);
+    }
+    if (missing.length > 0 && undeclared) {
+      doubts.push(`${at}: ${notCompared(missing)}`);
+    }
+    return undeclared && compared > 0 && open === undefined;
+  }
+
+  findings(): Finding[] {
+    const { checked, faults, doubts } = this._tally;
+    if (this._run.trace.length > 0 && checked + faults.length + doubts.length === 0) {
+      return [
+        {
+          rule   : "conformance.declared-change",
+          status : "unverified",
+          tier   : "trace",
+          subject: "state",
+          message:
+            "no recorded input was compared: an input a keymap, a command or a machine took is not tested for change, and the first input has no earlier state to compare with",
+        },
+      ];
+    }
+    return summarize(
+      "conformance.declared-change",
+      "state",
+      this._tally,
+      "no state changed undeclared"
+    );
+  }
 }
 
 /**
  * Holds an input with no command to what took it: a control or field to its node's writes, and
  * any other taker that declares nothing to a doubt. Returns whether the input was compared.
  */
-export function takerChange(
-  model: Model,
-  declared: Tally,
-  input: DeclaredInput,
-  words: DeclaredWords
-): boolean {
+function takerChange({ model, derived }: TraceRun, declared: Tally, input: TraceInput): boolean {
   const { at, event, changed, missing, compared, open } = input;
-  const { derived, fault, notCompared, noInstance } = words;
   // a bound control or field writes its own term, and the state derived from it, and nothing else
   const taker = boundTaker(event);
   const written = taker === undefined ? undefined : model.nodes.get(taker.id)?.writes;
@@ -59,7 +152,7 @@ export function takerChange(
     } else if (unseen.length > 0) {
       declared.doubts.push(`${at}: ${notCompared(unseen)}`);
     } else if (untold.length > 0) {
-      declared.doubts.push(`${at}: ${noInstance(untold)}`);
+      declared.doubts.push(`${at}: ${noInstance(event, untold)}`);
     } else if (compared > 0 && open !== undefined) {
       declared.doubts.push(`${at}: not compared, because ${open}`);
     }
@@ -80,10 +173,9 @@ export function takerChange(
  * Names the check that judges a change outside a command's or a handler's writes at this input,
  * with the paths and whose writes they are outside, or undefined where no other check does.
  */
-export function judgedElsewhere(
+function judgedElsewhere(
   hit: TraceHit | undefined,
-  own: ReturnType<typeof rowHandler>,
-  handlerStray: readonly string[]
+  { own, stray }: HandlerRead
 ):
   | { readonly paths: readonly string[]; readonly who: string; readonly by: readonly string[] }
   | undefined {
@@ -98,9 +190,9 @@ export function judgedElsewhere(
       ],
     };
   }
-  return own !== undefined && handlerStray.length > 0
+  return own !== undefined && stray.length > 0
     ? {
-        paths: handlerStray,
+        paths: stray,
         who  : `the handler ${own.name} of ${own.machine}`,
         by   : [handlerWritesId(own.machine, own.name)],
       }
