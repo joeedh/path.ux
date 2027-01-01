@@ -106,7 +106,9 @@ the test that reads it did not change.
 
 ## Stage 5: split the two largest screen files
 
-Status: not started
+Status: done. Tests spy on `_startMenu`, `_openNodeMenu`, `_redrawLinks` and `_linkRefs`, so the view keeps
+those, and the new modules do the work behind them. tests/fixtures/saved-dock-layout.json is a layout
+written by the code from before the split.
 
 - scripts/screen/dock_panels.ts (63 KB) → scripts/screen/dock/: layout state (the STRUCT classes and the
   flag enums), `DockPanel`, drop zones, the drag handlers, the rail and tab building, and the manager.
