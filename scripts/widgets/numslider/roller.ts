@@ -19,14 +19,18 @@ import type { ToolPropertyBase } from "../../path-controller/toolsys/toolprop";
 import { Integer, Numeric, UnitSpec } from "../../path-controller/toolsys/toolprop";
 import { copyNumber, integerAttr } from "../../core/base/ui_base_numeric";
 import type { PathWatchInfo } from "../../path-controller/controller/pathwatch";
-import { roundInRange, shownStep, writePlaces } from "../slider_round";
+import { shownStep, writePlaces } from "../slider_round";
 import {
   endRemovedDrag,
   hasProvenLayout,
   hostListen,
+  pushDragModal,
+  shownInRange,
   unwatchSliderCanvas,
   updateSliderFromDom,
+  valueInRange,
   watchSliderCanvas,
+  writeDragEnd,
 } from "./shared";
 import { drawRoller } from "./roller_draw";
 import { TouchPresenter } from "./touch_host";
@@ -529,26 +533,19 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
     checkConstraints = true,
     round = true
   ) {
-    const [min, max] = this.numeric.range;
-    this._value = Math.min(Math.max(value, min), max);
-
     if (integerAttr(this)) {
       this.integer ??= new Integer();
     }
-
-    if (this.integer) {
-      this._value = Math.floor(this._value);
-    }
+    this._value = valueInRange(this, value);
 
     if (checkConstraints) {
       this.loadNumConstraints();
     }
 
     if (setDataPath && this.ctx && this.hasAttribute("datapath")) {
-      // a slider writes the value it shows (J101), except the start value Escape puts back
+      // the start value Escape puts back is written as it was
       if (round) {
-        const [min, max] = this.numeric.range;
-        this._value = roundInRange(this._value, writePlaces(this), this, min, max);
+        this._value = shownInRange(this, this._value);
       }
       this.setPathValue(this.ctx, this.getAttribute("datapath")!, this._value);
     }
@@ -673,12 +670,12 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       // every exit fires on_change once below, realtime sliders included, so a realtime
       // Enter now fires once with the last move's value; a realtime release already did
       try {
-        if (restore_value) {
-          this.setValue(pressValue ?? startvalue, false, true, true, false);
-        } else if (!this.realtime && this.value !== startvalue) {
-          // a press that moved nothing leaves the model, and the undo stack, as they were
-          this.setValue(this.value, false, true, true);
-        }
+        writeDragEnd(
+          this,
+          restore_value ? (pressValue ?? startvalue) : startvalue,
+          restore_value,
+          false
+        );
 
         if (!this.realtime || restore_value) {
           this.updateWidth();
@@ -802,14 +799,7 @@ export class NumSlider<CTX extends IContextBase = IContextBase> extends ValueBut
       on_cancel: () => cancel(true),
     };
 
-    //events.pushModal(this.getScreen(), handlers);
-    try {
-      this.pushModal(handlers);
-    } catch (error) {
-      // no modal, so no exit will end the drag begun above
-      this.endPathInteractive(false);
-      throw error;
-    }
+    pushDragModal(this, handlers);
   }
 
   get _pressed() {
