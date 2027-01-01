@@ -8,145 +8,49 @@ import { IContextBase } from "../../core/context_base";
 import "../../widgets/ui_panzoom";
 import "./linkcanvas";
 import type { PanZoomContainer } from "../../widgets/ui_panzoom";
-import {
-  PackNode,
-  PackNodeVertex,
-  graphGetIslands,
-  graphPack,
-} from "../../path-controller/util/graphpack";
 import { Graph } from "../../graph/graph";
 import { GroupInputNode, GroupNode, GroupOutputNode } from "../../graph/group";
-import { proxyEditRefused } from "../../graph/proxies";
-import type { ProxyEditKind } from "../../graph/proxies";
-import type { GroupDef } from "../../graph/group";
 import { Node as GraphNode } from "../../graph/node";
 import type { NodePropName } from "../../graph/node";
 import type { GraphId, SocketDir } from "../../graph/graph_types";
 import { HotKey } from "../../path-controller/util/simple_events";
-import type { CSSFont } from "../../core/cssfont";
-import { NodeFrame, socketAnchor, socketRow } from "./nodeframe";
-import { BUILD_NOW_FRAMES, EditorLoader, PLACEHOLDER_CLASS } from "./editorloader";
-import type { FrameMetrics, FrameMove } from "./nodeframe";
-import { linkDistance } from "./linkcanvas";
-import type { LinkCanvas, LinkSegment } from "./linkcanvas";
+import "./nodeframe";
+import type { NodeFrame } from "./nodeframe";
+import { BUILD_NOW_FRAMES, EditorLoader } from "./editorloader";
+import type { LinkCanvas } from "./linkcanvas";
 import { AsyncGateHandler, ToolOpDelegate } from "./delegate";
-import type { GraphContext, GraphEdit, NodeGraphDelegate, NodeMove } from "./delegate";
+import type { GraphEdit, NodeGraphDelegate } from "./delegate";
 import { LinkDrag } from "./linkdrag";
-import {
-  BoxSelectModalHandler,
-  BoxSelectModalOp,
-  LinkDragModalHandler,
-  LinkDragModalOp,
-  NodeMoveModalHandler,
-  NodeMoveModalOp,
-} from "./gesture_ops";
+import { BoxSelectModalHandler, BoxSelectModalOp } from "./gesture_ops";
 import { addMenuItems, buildAddNodeMenu } from "./addmenu";
 import type { AddMenuItem } from "./addmenu";
 import { Menu } from "../../menu/menu";
-import type { MenuTemplate } from "../../menu/menu_types";
 import { createMenu, startMenu } from "../../menu/menu_ops";
 import { t } from "../../core/theme_schema";
 import { buildAddSocketRow, buildForwardedUI, forwardedSignature } from "./groupui";
+import { buildCrumbs } from "./crumbs";
+import { LevelPasses, levelOf, walkDescent } from "./levels";
+import type { DescentEntry, Level, NodeGraphViewState } from "./levels";
+import { layoutLinks, linkKey, pickLink } from "./viewlinks";
+import type { LinkRef, ScreenLink } from "./viewlinks";
+import { FrameGestures } from "./framegestures";
+import { nodeMenuTemplate, propRowKey } from "./nodemenu";
+import { packNodes } from "./arrange";
+import { wrapGraphContext } from "./graphcontext";
+import type { ViewGraphContext } from "./graphcontext";
 
-/** One step of the view's descent: a group node, and which of its two graphs it leads into. */
-export interface DescentEntry {
-  nodeId: GraphId;
-  into: "instance" | "definition";
-}
-
-/** The view state an embedding editor persists: camera plus descent stack. */
-export interface NodeGraphViewState {
-  pan: [number, number];
-  zoom: number;
-  descent: DescentEntry[];
-}
-
-/**
- * What the view is showing: the root graph, a definition whose edits reach every
- * instance, or one instance shown for its values only. An instance nested inside
- * another instance's copy carries no definition of its own.
- */
-export type Level =
-  | { kind: "root" }
-  | { kind: "definition"; node: GroupNode; ref: string; def: GroupDef }
-  | { kind: "instance"; node: GroupNode; ref: string; def: GroupDef | undefined };
-
-/** Two title-bar presses on one frame within this window enter the group. */
-export const DOUBLE_PRESS_MS = 350;
-
-/** The text of the pill after the crumb trail, per level kind. */
-export const LEVEL_PILL_TEXT = {
-  definition: "definition · edits reach every instance",
-  instance  : "instance · values only",
-} as const;
-
-/**
- * What a definition edit must change for its instances to need reconciling: node
- * identity, sockets and links, plus the exposed rows. Positions are left out, so a
- * drag inside a definition is carried by the exit pass rather than saved per frame.
- */
-function definitionSignature(def: GroupDef): string {
-  const parts: unknown[] = [];
-  for (const n of def.subgraph.nodes) {
-    parts.push(n.id, n.def.typeName, n.label ?? "");
-    parts.push(Object.keys(n.inputs).join(","), Object.keys(n.outputs).join(","));
-    for (const key in n.inputs) {
-      for (const e of n.inputs[key].edges) {
-        parts.push(`${String(e.owningNode?.id)}:${e.name}>${String(n.id)}:${key}`);
-      }
-    }
-  }
-  for (const e of def.exposed) {
-    parts.push(e.kind, e.nodeId, e.propKey, e.label);
-  }
-  return JSON.stringify(parts);
-}
-
-/** One resolved step of a descent: the entry, its group node, and the graph it leads into. */
-interface DescentStep {
-  entry: DescentEntry;
-  node: GroupNode;
-  graph: Graph;
-}
-
-/** One link, named by its two endpoints. */
-export interface LinkRef {
-  srcNode: GraphId;
-  srcSocket: string;
-  dstNode: GraphId;
-  dstSocket: string;
-}
-
-/** Screen-pixel radius within which a press picks a link. */
-export const LINK_PICK_PX = 18;
-
-/** Identifies a link across a rebuild, for the view's link selection. */
-/** The prop key of the frame's prop row under a pointer event, if it sits on one. */
-function propRowKey(e: Event): NodePropName | undefined {
-  for (const el of e.composedPath()) {
-    if (
-      el instanceof HTMLElement &&
-      (el.classList.contains("nodeeditor-prop-row") || el.classList.contains(PLACEHOLDER_CLASS))
-    ) {
-      const key = el.dataset.propKey;
-      return key === undefined ? undefined : (key as unknown as NodePropName);
-    }
-  }
-  return undefined;
-}
+export { LEVEL_PILL_TEXT } from "./levels";
+export type { DescentEntry, Level, NodeGraphViewState } from "./levels";
+export { LINK_PICK_PX, linkKey } from "./viewlinks";
+export type { LinkRef } from "./viewlinks";
+export { DOUBLE_PRESS_MS } from "./framegestures";
 
 function isProxy(node: GraphNode): node is GroupInputNode | GroupOutputNode {
   return node instanceof GroupInputNode || node instanceof GroupOutputNode;
 }
 
-export function linkKey(ref: LinkRef): string {
-  return JSON.stringify([ref.srcNode, ref.srcSocket, ref.dstNode, ref.dstSocket]);
-}
-
-type ViewGraphContext<CTX extends IContextBase> = CTX & GraphContext;
-
 /**
- * Main node node graph widget. It is a plain internally-registered widget, so any
+ * Main node graph widget. It is a plain internally-registered widget, so any
  * host — an Area subclass, a dialog, a dock panel — can create and embed one.
  * Drag gestures (node move, box select, link drag) run as modal ToolOps the
  * view spawns on pointerdown; see gesture_ops.ts. Every mutating gesture
@@ -212,22 +116,12 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
   private _pendingView: NodeGraphViewState | undefined = undefined;
 
   /** The links on screen, kept for picking; rebuilt with every repaint. */
-  private _linkRefs: { ref: LinkRef; seg: LinkSegment }[] = [];
+  private _linkRefs: ScreenLink[] = [];
 
   private _linksPending = false;
 
-  /** A selection change a press on an already-selected node put off, in case
-   *  the press turns into a drag; a click without a drag applies it. */
-  private _pendingSelect: { id: GraphId; shift: boolean } | undefined = undefined;
-
-  /** The last title-bar click, for the double press that enters a group. */
-  private _lastPress: { id: GraphId; at: number } | undefined = undefined;
-
-  /** The definition signature the current level was last reconciled at. */
-  private _defSig = "";
-
-  /** Instances a root-level resolve was already attempted for, so a failed load does not retry per notification. */
-  private _resolveTried = new WeakSet<GroupNode>();
+  private _passes = new LevelPasses<CTX>(this);
+  private _gestures = new FrameGestures<CTX>(this);
 
   /** The forwarded-UI signature each group frame was built with. */
   private _forwardedSigs = new WeakMap<NodeFrame<CTX>, string>();
@@ -251,75 +145,12 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     };
   }
 
-  private wrapGraphContext(ctx: any) {
-    const handlers = {
-      toLocked:
-        this.ctx.toLocked !== undefined
-          ? () => {
-              return this.wrapGraphContext(this.ctx.toLocked!());
-            }
-          : undefined,
-      selectNodes: (ids: GraphId[]) => {
-        for (const id of ids) {
-          this.selection.add(id);
-        }
-      },
-      deselectNodes: (ids: GraphId[]) => {
-        for (const id of ids) {
-          this.selection.delete(id);
-        }
-      },
-      selectLinks: (ids: string[]) => {
-        for (const id of ids) {
-          this.linkSelection.add(id as string);
-        }
-      },
-      deselectLinks: (ids: string[]) => {
-        for (const id of ids) {
-          this.linkSelection.delete(id as string);
-        }
-      },
-      clearSelection: () => {
-        this.selection.clear();
-        this.linkSelection.clear();
-      },
-      selectAll: () => {
-        // TODO: links? not sure
-
-        const currentGraph = this.currentGraph;
-        if (currentGraph === undefined) {
-          return;
-        }
-        this.selection.clear();
-        for (const node of currentGraph.nodes) {
-          this.selection.add(node.id);
-        }
-      },
-    };
-
-    return new Proxy(ctx, {
-      get: (target: any, prop: string | symbol) => {
-        if (prop in handlers) {
-          return (handlers as any)[prop];
-        }
-        return target[prop];
-      },
-      set: (target: any, prop: string | symbol, value: any) => {
-        if (prop in handlers) {
-          return false;
-        }
-        target[prop] = value;
-        return true;
-      },
-    }) as unknown as ViewGraphContext<CTX>;
-  }
-
   private checkGraphContext() {
     if (this.graphContext) {
       return;
     }
 
-    this.graphContext = this.wrapGraphContext(this.ctx);
+    this.graphContext = wrapGraphContext(this, this.ctx);
   }
 
   init() {
@@ -368,7 +199,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       const v = this._pendingView;
       this._pendingView = undefined;
       this.descent = [...v.descent];
-      this._defSig = this._levelSignature();
+      this._passes.entered();
       this.panzoom.setTransform(v.zoom, v.pan);
     }
 
@@ -404,29 +235,8 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     this._refresh();
   }
 
-  /**
-   * Resolves the descent step by step. Stops short where an entry names no group
-   * node in its graph, or a definition entry whose instance has not resolved.
-   */
-  private _walk(descent: readonly DescentEntry[] = this.descent): {
-    steps: DescentStep[];
-    complete: boolean;
-  } {
-    const steps: DescentStep[] = [];
-    let g = this.rootGraph;
-    for (const entry of descent) {
-      const node = g?.nodeIdMap.get(entry.nodeId);
-      if (!(node instanceof GroupNode)) {
-        return { steps, complete: false };
-      }
-      const into = entry.into === "definition" ? node.definition?.subgraph : node.subgraph;
-      if (into === undefined) {
-        return { steps, complete: false };
-      }
-      steps.push({ entry, node, graph: into });
-      g = into;
-    }
-    return { steps, complete: true };
+  private _walk() {
+    return walkDescent(this.rootGraph, this.descent);
   }
 
   /** The graph on screen; undefined while a descent entry no longer resolves. */
@@ -450,16 +260,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
 
   /** What the view is showing. A descent that no longer resolves reads as the root until it is repaired. */
   currentLevel(): Level {
-    const walk = this._walk();
-    const tail = walk.steps[walk.steps.length - 1];
-    if (!walk.complete || tail === undefined) {
-      return { kind: "root" };
-    }
-    const node = tail.node;
-    if (tail.entry.into === "definition") {
-      return { kind: "definition", node, ref: node.ref, def: node.definition! };
-    }
-    return { kind: "instance", node, ref: node.ref, def: node.definition };
+    return levelOf(this._walk());
   }
 
   /**
@@ -471,15 +272,15 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
    */
   enterDefinition(node: GraphNode): Promise<void> {
     if (!(node instanceof GroupNode) || node.definition === undefined) {
-      return this._settled();
+      return this._passes.settled();
     }
     const level = this.currentLevel();
     const replacing = level.kind === "instance" && level.node === node;
     if (!replacing && this.currentGraph?.nodeIdMap.get(node.id) !== node) {
-      return this._settled();
+      return this._passes.settled();
     }
 
-    const pass = this._leavePass();
+    const pass = this._passes.leave();
     const next = replacing ? this.descent.slice(0, -1) : [...this.descent];
     next.push({ nodeId: node.id, into: "definition" });
     this._setDescent(next);
@@ -489,9 +290,9 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
   /** Shows a group instance's own subgraph, for the values it overrides; structural edits are refused there. */
   enterInstance(node: GraphNode): Promise<void> {
     if (!(node instanceof GroupNode) || this.currentGraph?.nodeIdMap.get(node.id) !== node) {
-      return this._settled();
+      return this._passes.settled();
     }
-    const pass = this._leavePass();
+    const pass = this._passes.leave();
     this._setDescent([...this.descent, { nodeId: node.id, into: "instance" }]);
     return pass;
   }
@@ -505,9 +306,9 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
   popTo(depth: number): Promise<void> {
     depth = Math.min(Math.max(depth, 0), this.descent.length);
     if (depth === this.descent.length) {
-      return this._settled();
+      return this._passes.settled();
     }
-    const pass = this._leavePass();
+    const pass = this._passes.leave();
     this._setDescent(this.descent.slice(0, depth));
     return pass;
   }
@@ -531,57 +332,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     if (groups.length === 0) {
       return this.exitLevel();
     }
-    return this._settled();
-  }
-
-  /** The pass in flight, or an already-settled promise. */
-  private _settled(): Promise<void> {
-    return this.pendingResolve ?? Promise.resolve();
-  }
-
-  /** The pass a level being left owes: a definition saves and propagates, anything else owes nothing. */
-  private _leavePass(): Promise<void> {
-    const level = this.currentLevel();
-    return level.kind === "definition" ? this._runPass(level) : this._settled();
-  }
-
-  /**
-   * Saves def through the root graph's groupSaver (when the level is a definition),
-   * reconciles every instance through resolveGroups, then repaints and notifies the
-   * root path so another view of the same graph redraws too. Passes queue behind one
-   * another, so two never interleave; a failure is reported, not thrown.
-   */
-  private _runPass(def?: { ref: string; def: GroupDef }): Promise<void> {
-    const root = this.rootGraph;
-    const ctx = this.ctx;
-    if (root === undefined || ctx === undefined) {
-      return this._settled();
-    }
-
-    const run = async () => {
-      try {
-        if (def !== undefined && root.groupSaver !== undefined) {
-          await root.groupSaver(def.ref, def.def);
-        }
-        await root.resolveGroups();
-      } catch (err) {
-        console.warn(err instanceof Error ? err.message : String(err));
-      }
-      if (this.rootGraph === root) {
-        this.syncGraph();
-      }
-      ctx.api.notifyChange(this.graphPath);
-    };
-
-    const pass = this._settled().then(run);
-    this.pendingResolve = pass;
-    const clear = () => {
-      if (this.pendingResolve === pass) {
-        this.pendingResolve = undefined;
-      }
-    };
-    void pass.then(clear, clear);
-    return pass;
+    return this._passes.settled();
   }
 
   /** Replaces the descent, drops the selection, repaints and announces the level. */
@@ -589,8 +340,8 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     this.descent = descent;
     this.selection.clear();
     this.linkSelection.clear();
-    this._lastPress = undefined;
-    this._defSig = this._levelSignature();
+    this._gestures.forgetPress();
+    this._passes.entered();
 
     // Node ids repeat across levels, and a frame's extra UI is built once, so
     // every frame is rebuilt for the level rather than reused by id.
@@ -601,12 +352,6 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
 
     this._refresh();
     this.dispatchEvent(new CustomEvent("levelchange", { detail: this.currentLevel() }));
-  }
-
-  /** The definition signature of the level on screen; empty off a definition. */
-  private _levelSignature(): string {
-    const level = this.currentLevel();
-    return level.kind === "definition" ? definitionSignature(level.def) : "";
   }
 
   /**
@@ -631,43 +376,8 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     if (this._repairDescent()) {
       return;
     }
-    this._checkLevel();
+    this._passes.check();
     this.syncGraph();
-  }
-
-  private _checkLevel() {
-    const level = this.currentLevel();
-    if (level.kind === "definition") {
-      const sig = definitionSignature(level.def);
-      if (sig !== this._defSig) {
-        this._defSig = sig;
-        void this._runPass(level);
-      }
-    } else if (level.kind === "root") {
-      this._resolveNewInstances();
-    }
-  }
-
-  private _resolveNewInstances() {
-    const root = this.rootGraph;
-    if (root === undefined) {
-      return;
-    }
-    let found = false;
-    for (const node of root.nodes) {
-      if (
-        node instanceof GroupNode &&
-        node.ref !== "" &&
-        node.definition === undefined &&
-        !this._resolveTried.has(node)
-      ) {
-        this._resolveTried.add(node);
-        found = true;
-      }
-    }
-    if (found) {
-      void this._runPass();
-    }
   }
 
   getViewState(): NodeGraphViewState {
@@ -708,7 +418,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     super.on_remove();
     const level = this.currentLevel();
     if (level.kind === "definition") {
-      void this._runPass(level);
+      void this._passes.run(level);
     }
   }
 
@@ -722,80 +432,8 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     this.syncGraph();
   }
 
-  /**
-   * The crumb trail — Graph ▸ group ▸ group, each a text button back to that
-   * level — followed by a pill naming the level, and the level band on the canvas.
-   */
   private _rebuildCrumbs() {
-    const row = this._crumbs;
-    row.textContent = "";
-    row.style.background = this.getDefault("CrumbBG") as string;
-
-    const font = this.getDefault("CrumbFont") as CSSFont;
-    const activeFont = this.getDefault("CrumbActiveFont") as CSSFont;
-    const walk = this._walk();
-    const names = ["Graph", ...walk.steps.map((s) => s.node.getUIName())];
-
-    names.forEach((name, depth) => {
-      if (depth > 0) {
-        const sep = document.createElement("span");
-        sep.textContent = "▸";
-        sep.style.cssText = `font: ${font.genCSS()}; color: ${font.color}; opacity: 0.5; padding: 0 2px;`;
-        row.appendChild(sep);
-      }
-
-      const last = depth === names.length - 1;
-      const btn = document.createElement("button");
-      btn.className = "nodeeditor-crumb";
-      btn.textContent = name;
-      btn.title = depth === 0 ? "Show the root graph" : `Go back to ${name}`;
-      btn.style.cssText = "background: none; border: none; padding: 0 2px; cursor: pointer;";
-      btn.style.font = (last ? activeFont : font).genCSS();
-      btn.style.color = (last ? activeFont : font).color;
-      btn.addEventListener("click", () => void this.popTo(depth));
-      row.appendChild(btn);
-    });
-
-    const level = this.currentLevel();
-    if (level.kind === "root") {
-      this.panzoom.style.outline = "";
-      return;
-    }
-
-    const color = this.getDefault(
-      level.kind === "definition" ? "LevelDefinitionColor" : "LevelInstanceColor"
-    ) as string;
-
-    const pill = document.createElement("span");
-    pill.className = "nodeeditor-level-pill";
-    pill.textContent = LEVEL_PILL_TEXT[level.kind];
-    pill.style.cssText =
-      `margin-left: 8px; padding: 0 8px; border-radius: 9px; border: 1px solid ${color}; ` +
-      `font: ${font.genCSS()}; color: ${color}; white-space: nowrap;`;
-    row.appendChild(pill);
-
-    if (level.kind === "definition") {
-      pill.title =
-        "Changes here are saved to the group's definition and reach every instance of it";
-    } else if (level.def !== undefined) {
-      pill.title = "This instance's own values; its structure belongs to the definition";
-      const edit = document.createElement("button");
-      edit.className = "nodeeditor-crumb";
-      edit.textContent = "edit the definition";
-      edit.title = "Open this group's definition, where its structure is edited";
-      edit.style.cssText =
-        `background: none; border: none; padding: 0 6px; cursor: pointer; ` +
-        `font: ${font.genCSS()}; color: ${color}; text-decoration: underline;`;
-      edit.addEventListener("click", () => void this.enterDefinition(level.node));
-      row.appendChild(edit);
-    } else {
-      pill.title =
-        "The definition is not loaded at this depth; edit it from the graph that holds this group";
-    }
-
-    // The level band: an inset outline on the canvas, at the edges where it does not compete with the frames.
-    this.panzoom.style.outline = `2px solid ${color}`;
-    this.panzoom.style.outlineOffset = "-2px";
+    buildCrumbs(this, this._crumbs, this._walk());
   }
 
   /**
@@ -844,15 +482,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       const frame = UIBase.createElement("nodeframe-x") as NodeFrame<CTX>;
       frame.setNode(node);
       frame.getScale = () => this.panzoom.transform.scale;
-      frame.onSelect = (f, e) => this._selectFrame(f, e);
-      frame.onMoveStart = (f, e) =>
-        this.ctx.toolstack.execTool(this.ctx, new NodeMoveModalOp(), e, {
-          handler: new NodeMoveModalHandler(this._dragSet(f, e.shiftKey), e, this),
-        });
-      frame.onMoveClick = (f) => this._clickFrame(f);
-      frame.onMovePreview = (fs) => this._previewMove(fs);
-      frame.onMoveCommit = (moves) => this._commitMove(moves);
-      frame.onSocketDown = (f, key, dir, e) => this._socketDown(f, key, dir, e);
+      this._gestures.attach(frame);
       frame.addEventListener("contextmenu", (e: MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -982,133 +612,11 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     this._redrawLinks();
   }
 
-  /**
-   * Selects on press. A press on an already-selected node leaves the selection
-   * alone so a drag can move the whole group, and defers what the press would
-   * otherwise have done to _clickFrame.
-   */
-  private _selectFrame(frame: NodeFrame<CTX>, e: PointerEvent) {
-    const id = frame.node.id;
-    this._pendingSelect = undefined;
-
-    if (this.selection.has(id)) {
-      this._pendingSelect = { id, shift: e.shiftKey };
-      return;
-    }
-
-    if (!e.shiftKey) {
-      this.selection.clear();
-      this.linkSelection.clear();
-    }
-    this.selection.add(id);
-    this._applySelection();
-  }
-
-  /**
-   * A press that released without moving. Two on one frame's title bar within
-   * DOUBLE_PRESS_MS enter the group; otherwise it applies the selection change
-   * _selectFrame deferred for a press on an already-selected node.
-   */
-  private _clickFrame(frame: NodeFrame<CTX>) {
-    const pending = this._pendingSelect;
-    this._pendingSelect = undefined;
-
-    const now = Date.now();
-    const last = this._lastPress;
-    this._lastPress = frame.headerPressed ? { id: frame.node.id, at: now } : undefined;
-    if (
-      last?.id === frame.node.id &&
-      now - last.at <= DOUBLE_PRESS_MS &&
-      frame.headerPressed &&
-      frame.node instanceof GroupNode
-    ) {
-      this._lastPress = undefined;
-      void this.enterDefinition(frame.node);
-      return;
-    }
-
-    if (pending?.id !== frame.node.id) {
-      return;
-    }
-
-    if (pending.shift) {
-      this.selection.delete(pending.id);
-    } else {
-      this.selection.clear();
-      this.linkSelection.clear();
-      this.selection.add(pending.id);
-    }
-    this._applySelection();
-  }
-
-  /** The frames a drag led by lead moves; shift takes the rest of the selection. */
-  private _dragSet(lead: NodeFrame<CTX>, withSelection: boolean): NodeFrame<CTX>[] {
-    const frames = [lead];
-    if (!withSelection) {
-      return frames;
-    }
-    for (const [nid, frame] of this.frames) {
-      if (frame !== lead && this.selection.has(nid)) {
-        frames.push(frame);
-      }
-    }
-    return frames;
-  }
-
-  private _applySelection() {
+  _applySelection() {
     for (const [nid, frame] of this.frames) {
       frame.setSelected(this.selection.has(nid));
     }
     this._redrawLinks();
-  }
-
-  private _moveEdit(frame: NodeFrame<CTX>, x: number, y: number): GraphEdit {
-    return {
-      kind     : "moveNode",
-      graphPath: this.currentGraphPath,
-      nodeId   : frame.node.id,
-      x,
-      y,
-    };
-  }
-
-  private _previewMove(frames: readonly NodeFrame<CTX>[]) {
-    for (const frame of frames) {
-      const pos = frame.previewPos ?? frame.node.pos;
-      const verdict = this.delegate.check(this.graphContext, this._moveEdit(frame, pos[0], pos[1]));
-      frame.style.opacity = verdict.ok ? "" : "0.5";
-    }
-    this._redrawLinks();
-  }
-
-  /** Commits a finished drag; a group move goes as one moveNodes edit, so the
-   *  gesture leaves a single undo entry. */
-  private async _commitMove(moves: readonly FrameMove<CTX>[]): Promise<void> {
-    for (const move of moves) {
-      move.frame.style.opacity = "";
-    }
-
-    if (moves.length === 1) {
-      const edit = this._moveEdit(moves[0].frame, moves[0].x, moves[0].y);
-      await this._dispatch(edit);
-    } else if (moves.length > 1) {
-      const accepted: NodeMove[] = [];
-      for (const move of moves) {
-        if (this.delegate.check(this.graphContext, this._moveEdit(move.frame, move.x, move.y)).ok) {
-          accepted.push({ nodeId: move.frame.node.id, x: move.x, y: move.y });
-        }
-      }
-      if (accepted.length > 0) {
-        await this._dispatch({
-          kind     : "moveNodes",
-          graphPath: this.currentGraphPath,
-          moves    : accepted,
-        });
-      }
-    }
-
-    // A refused drop snaps back here: the frame re-reads node.pos, which perform never changed.
-    this.syncGraph();
   }
 
   /**
@@ -1117,7 +625,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
    * repaint from the model straight after awaiting it. The level check runs here
    * as well as from the watch, so the pass starts without waiting a frame.
    */
-  private async _dispatch(edit: GraphEdit): Promise<boolean> {
+  async _dispatch(edit: GraphEdit): Promise<boolean> {
     this.checkGraphContext();
     const verdict = this.delegate.check(this.graphContext, edit);
     if (!verdict.ok) {
@@ -1126,25 +634,14 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     }
     this.lastRefusal = undefined;
     await this.delegate.perform(this.graphContext, edit);
-    this._checkLevel();
+    this._passes.check();
     return true;
   }
 
   /** The pan/zoom-widget-local point of a mouse event. */
-  private _localPoint(e: MouseEvent): [number, number] {
+  _localPoint(e: MouseEvent): [number, number] {
     const r = this.panzoom.getBoundingClientRect();
     return [e.clientX - r.x, e.clientY - r.y];
-  }
-
-  private _socketDown(frame: NodeFrame<CTX>, key: string, dir: SocketDir, e: PointerEvent) {
-    if (!this.linkDrag.begin(frame, key, dir)) {
-      return;
-    }
-
-    this.linkDrag.update(this._localPoint(e));
-    this.ctx.toolstack.execTool(this.ctx, new LinkDragModalOp(), e, {
-      handler: new LinkDragModalHandler(this, e),
-    });
   }
 
   /**
@@ -1368,9 +865,8 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
   }
 
   /**
-   * Repacks the graph with graphpack, one island at a time, then lays the
-   * islands out left to right so they stay disjoint (the solver itself is
-   * randomized). The result commits as one arrange edit — one undo entry.
+   * Repacks the graph on screen. The result commits as one arrange edit, so it leaves
+   * one undo entry.
    */
   async arrangeNodes(): Promise<void> {
     const graph = this.currentGraph;
@@ -1378,81 +874,11 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       return;
     }
 
-    const packs = new Map<GraphId, PackNode>();
-    for (const node of graph.nodes) {
-      const frame = this.frames.get(node.id);
-      const r = frame?.rect() ?? { x: node.pos[0], y: node.pos[1], width: 140, height: 64 };
-      const pn = new PackNode();
-      pn.pos.loadXY(r.x, r.y);
-      pn.oldpos.load(pn.pos);
-      pn.size.loadXY(r.width, r.height);
-      packs.set(node.id, pn);
-    }
-
-    const relAnchor = (frame: NodeFrame<CTX>, dir: SocketDir, row: number): [number, number] => {
-      const m = frame.metrics();
-      const a = socketAnchor(m, dir, row);
-      return [a[0] - m.x, a[1] - m.y];
-    };
-
-    for (const node of graph.nodes) {
-      const dstPn = packs.get(node.id)!;
-      const dstFrame = this.frames.get(node.id);
-
-      for (const key of Object.keys(node.inputs)) {
-        for (const edge of node.inputs[key].edges) {
-          const srcNode = edge.owningNode as GraphNode | undefined;
-          const srcPn = srcNode !== undefined ? packs.get(srcNode.id) : undefined;
-          if (srcNode === undefined || srcPn === undefined) {
-            continue;
-          }
-          const srcFrame = this.frames.get(srcNode.id);
-
-          const srcOff =
-            srcFrame !== undefined
-              ? relAnchor(srcFrame, "out", socketRow(srcNode, "out", edge.name))
-              : ([0, 0] as [number, number]);
-          const dstOff =
-            dstFrame !== undefined
-              ? relAnchor(dstFrame, "in", socketRow(node, "in", key))
-              : ([0, 0] as [number, number]);
-
-          const v1 = new PackNodeVertex(srcPn, srcOff);
-          const v2 = new PackNodeVertex(dstPn, dstOff);
-          srcPn.verts.push(v1);
-          dstPn.verts.push(v2);
-          v1.edges.push(v2);
-          v2.edges.push(v1);
-        }
-      }
-    }
-
-    const islands = graphGetIslands([...packs.values()]);
-    let cursorX = 0;
-    for (const island of islands) {
-      graphPack(island, { margin: 20, steps: 8 });
-      // graphPack normalizes the island's min corner to the origin.
-      let maxX = cursorX;
-      for (const pn of island) {
-        pn.pos[0] += cursorX;
-        maxX = Math.max(maxX, pn.pos[0] + pn.size[0]);
-      }
-      cursorX = maxX + 40;
-    }
-
-    const moves: NodeMove[] = [];
-    for (const [nid, pn] of packs) {
-      moves.push({ nodeId: nid, x: pn.pos[0], y: pn.pos[1] });
-    }
+    const moves = packNodes(graph, this.frames);
     await this._dispatch({ kind: "arrange", graphPath: this.currentGraphPath, moves });
     this.syncGraph();
   }
 
-  /**
-   * The context menu for one node: delete, duplicate, replace; a group adds Edit
-   * Group, Show Instance and Ungroup, and any node adds Group Selected while
-   * something is selected.
-   */
   /**
    * The menu a prop row opens inside a definition: "Expose on group" (id
    * "expose") forwards that property to every instance. Returned so a caller
@@ -1473,24 +899,6 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     return menu;
   }
 
-  /** Deletes one node, named by the node menu rather than the selection. */
-  private async _deleteNode(nodeId: GraphId): Promise<void> {
-    await this._dispatch({ kind: "deleteNode", graphPath: this.currentGraphPath, nodeId });
-    this.syncGraph();
-  }
-
-  /** Duplicates one node, offset from the frame the node menu opened on. */
-  private async _duplicateNode(nodeId: GraphId, frame: NodeFrame<CTX>): Promise<void> {
-    await this._dispatch({
-      kind     : "duplicateNode",
-      graphPath: this.currentGraphPath,
-      nodeId,
-      x: frame.node.pos[0] + 20,
-      y: frame.node.pos[1] + 20,
-    });
-    this.syncGraph();
-  }
-
   /** Forwards one property of a node in the definition on screen; false when refused. */
   async exposeProp(nodeId: GraphId, propKey: NodePropName): Promise<boolean> {
     return await this._dispatch({
@@ -1501,76 +909,16 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
   }
 
   private _openNodeMenu(frame: NodeFrame<CTX>, local: [number, number]) {
-    const nid = frame.node.id;
-    const node = frame.node;
-    const template: MenuTemplate = [];
-
-    if (node instanceof GroupNode) {
-      template.push(
-        {
-          name    : "Edit Group",
-          tooltip:
-            node.definition !== undefined
-              ? "Open this group's definition; edits there reach every instance"
-              : "This group's definition has not loaded, so it cannot be edited here",
-          callback: () => void this.enterDefinition(node),
-        },
-        {
-          name    : "Show Instance",
-          tooltip : "Look inside this one instance; it takes value edits only",
-          callback: () => void this.enterInstance(node),
-        },
-        {
-          name    : "Ungroup",
-          tooltip : "Replace this group with a copy of what it contains",
-          callback: () => void this.ungroupNode(nid),
-        }
-      );
+    const template = nodeMenuTemplate(this, frame, () => {
+      const onPick = (typeName: string) => {
+        void this.replaceNode(frame.node.id, typeName);
+      };
+      const picker = buildAddNodeMenu(this.ctx, onPick, this.nodeItems());
+      this._startMenu(picker, local, true);
+    });
+    if (template.length > 0) {
+      this._startMenu(createMenu(this.ctx, "", template), local);
     }
-    if (this.selection.size > 0) {
-      template.push({
-        name    : "Group Selected",
-        tooltip : "Move the selected nodes into a new group",
-        callback: () => void this.groupSelected(),
-      });
-    }
-
-    const graph = this.currentGraph;
-    const allowed = (kind: ProxyEditKind) =>
-      graph === undefined || proxyEditRefused(graph, nid, kind) === undefined;
-    if (allowed("deleteNode")) {
-      template.push({
-        name    : "Delete",
-        tooltip : "Delete this node",
-        callback: () => void this._deleteNode(nid),
-      });
-    }
-    if (allowed("duplicateNode")) {
-      template.push({
-        name    : "Duplicate",
-        tooltip : "Duplicate this node, keeping its overridden values",
-        callback: () => void this._duplicateNode(nid, frame),
-      });
-    }
-    if (allowed("replaceNode")) {
-      template.push({
-        name    : "Replace…",
-        id      : "replace",
-        tooltip : "Swap this node's type, keeping links where sockets match",
-        callback: () => {
-          const onPick = (typeName: string) => {
-            void this.replaceNode(nid, typeName);
-          };
-          const picker = buildAddNodeMenu(this.ctx, onPick, this.nodeItems());
-          this._startMenu(picker, local, true);
-        },
-      });
-    }
-    if (template.length === 0) {
-      return;
-    }
-    const menu = createMenu(this.ctx, "", template);
-    this._startMenu(menu, local);
   }
 
   /** Redraws the links in the next animation frame, once for any number of calls. */
@@ -1586,7 +934,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
     });
   }
 
-  private _redrawLinks() {
+  _redrawLinks() {
     this._linksPending = false;
     if (this.links === undefined) {
       return;
@@ -1595,65 +943,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
       this._loader.cull();
     }
 
-    // metrics() measures every row, so each frame is asked once
-    const measured = new Map<NodeFrame<CTX>, FrameMetrics>();
-    const metricsOf = (frame: NodeFrame<CTX>) => {
-      let m = measured.get(frame);
-      if (m === undefined) {
-        m = frame.metrics();
-        measured.set(frame, m);
-      }
-      return m;
-    };
-
-    const graph = this.currentGraph;
-    const links: { ref: LinkRef; seg: LinkSegment }[] = [];
-    const tf = this.panzoom.transform;
-
-    if (graph !== undefined) {
-      for (const node of graph.nodes) {
-        const dstFrame = this.frames.get(node.id);
-        if (dstFrame === undefined) {
-          continue;
-        }
-
-        for (const key of Object.keys(node.inputs)) {
-          const sock = node.inputs[key];
-          const dstRow = socketRow(node, "in", key);
-
-          for (const edge of sock.edges) {
-            const srcNode = edge.owningNode as GraphNode | undefined;
-            if (srcNode === undefined) {
-              continue;
-            }
-            const srcFrame = this.frames.get(srcNode.id);
-            const srcRow = socketRow(srcNode, "out", edge.name);
-            if (srcFrame === undefined || srcRow < 0 || dstRow < 0) {
-              continue;
-            }
-
-            const ref: LinkRef = {
-              srcNode  : srcNode.id,
-              srcSocket: edge.name,
-              dstNode  : node.id,
-              dstSocket: key,
-            };
-            const a = tf.project(socketAnchor(metricsOf(srcFrame), "out", srcRow));
-            const b = tf.project(socketAnchor(metricsOf(dstFrame), "in", dstRow));
-            links.push({
-              ref,
-              seg: {
-                x1      : a[0],
-                y1      : a[1],
-                x2      : b[0],
-                y2      : b[1],
-                selected: this.linkSelection.has(linkKey(ref)),
-              },
-            });
-          }
-        }
-      }
-    }
+    const links = layoutLinks(this);
 
     // A link the graph no longer holds drops out of the selection with it.
     const live = new Set(links.map((l) => linkKey(l.ref)));
@@ -1676,17 +966,7 @@ export class NodeGraphView<CTX extends IContextBase = IContextBase> extends Cont
 
   /** The link nearest to a widget-local point, within LINK_PICK_PX. */
   private _pickLink(local: readonly [number, number]): LinkRef | undefined {
-    let best: LinkRef | undefined;
-    let bestDist = LINK_PICK_PX;
-
-    for (const link of this._linkRefs) {
-      const dist = linkDistance(link.seg, local[0], local[1]);
-      if (dist <= bestDist) {
-        bestDist = dist;
-        best = link.ref;
-      }
-    }
-    return best;
+    return pickLink(this._linkRefs, local);
   }
 
   /** Selects one link; shift toggles it and keeps whatever else is selected. */

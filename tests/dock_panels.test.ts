@@ -13,6 +13,7 @@ import {
 import type { IContextBase } from "../scripts/core/context_base";
 //registers tabbar-x for rail mode (dock_panels only type-imports it)
 import "../scripts/widgets/ui_tabs";
+import { readerOf, readFixture } from "./support/oldPropertyFiles";
 
 beforeAll(() => {
   // resolvePath / theme lookups touch window in node.
@@ -165,6 +166,31 @@ test("saveLayout / loadLayout round-trips layout and closed state", () => {
   expect(pm2.regions.top.order).toEqual(["extra"]);
 });
 
+test("a layout saved before dock_panels.ts was split still loads", () => {
+  const saved = readFixture<{ schema: string; binary: string }>("saved-dock-layout.json");
+  const bytes = new DataView(Uint8Array.from(Buffer.from(saved.binary, "base64")).buffer);
+  const state = readerOf(saved.schema).readObject(bytes, PanelLayoutState);
+
+  const { root, host } = makeHost();
+  const pm = new PanelManager(host);
+  for (const id of ["tools", "props", "extra", "swatches"]) {
+    pm.panel(def(id, "left"));
+  }
+  pm.build(root);
+  pm.loadLayout(state);
+
+  const { left, right, top, bottom } = pm.regions;
+  expect(left).toMatchObject({ size: 310, mode: RegionMode.RAIL, railCollapsed: true });
+  expect(left.order).toEqual(["tools"]);
+  expect(right.stacks).toMatchObject([
+    { mode: StackMode.TABS, ids: ["props", "extra"], active: "extra" },
+  ]);
+  expect([right.size, top.size, bottom.size]).toEqual([260, 90, 140]);
+  expect(pm.isEdgeHidden("top")).toBe(true);
+  expect(pm.isPanelClosed("props")).toBe(true);
+  expect(pm.floating.get("swatches")!.frame.style.left).toBe("40px");
+});
+
 test("floatPanel / closePanel / layout round-trip for floating panels", () => {
   const pm = makeManager();
 
@@ -266,8 +292,11 @@ test("rail mode: expand/switch/collapse and toggleEdge keep the rail visible", (
   pm.setEdgeMode("left", RegionMode.RAIL);
 
   const r = pm.regions.left;
-  const clickTab = (id: string) =>
-    (pm as unknown as { _onRailTabClick(r: unknown, id: string): void })._onRailTabClick(r, id);
+  // what a press on a tab of the rail does
+  const clickTab = (id: string) => {
+    r.rail!.tabs.highlight = r.rail!.tabs.find((tab) => tab.id === id);
+    r.rail!._fireOnSelect();
+  };
 
   expect(r.rail).toBeTruthy();
   expect(r.activeRail).toBe("tools");

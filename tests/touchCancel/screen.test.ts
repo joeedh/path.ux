@@ -219,7 +219,6 @@ function makeManager() {
 
 type Private = {
   _startFrameDrag(frame: Container, panel: unknown, e: PointerEvent): void;
-  _startGripDrag(r: unknown, e: PointerEvent): void;
 };
 
 describe("dock panels", () => {
@@ -261,7 +260,7 @@ describe("dock panels", () => {
     const r = pm.regions.left;
     const size = r.size;
 
-    (pm as unknown as Private)._startGripDrag(r, pointer("pointerdown", 0));
+    r.grip!.dispatchEvent(pointer("pointerdown", 0));
     window.dispatchEvent(pointer("pointermove", 50));
     expect(r.size).not.toBe(size);
 

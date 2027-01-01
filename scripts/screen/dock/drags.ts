@@ -1,5 +1,5 @@
 import type { IContextBase } from "../../core/context_base";
-import type { PanelSide } from "../dock_panels";
+import type { PanelSide } from "./layout_state";
 import { ScreenDrag } from "../screen_drag";
 import type { DropZone, DropZones } from "./drop_zones";
 
@@ -126,4 +126,63 @@ export class GripDrag<CTX extends IContextBase = IContextBase> extends ScreenDra
       this.resize(this.startSize);
     }
   }
+}
+
+// How far a press moves before it is a drag, squared
+const DRAG_START_SQ = 49;
+
+/** Calls `start` once a press on a panel's title bar has moved far enough to be a drag. */
+export function watchTitlePress(
+  title: HTMLElement,
+  e: PointerEvent,
+  start: (e: PointerEvent) => void
+): void {
+  // keeps the move and up events coming here while the press is not yet a drag
+  try {
+    title.setPointerCapture(e.pointerId);
+  } catch {
+    // the pointer may be gone already
+  }
+
+  const onmove = (e2: PointerEvent) => {
+    if ((e2.x - e.x) ** 2 + (e2.y - e.y) ** 2 > DRAG_START_SQ) {
+      cleanup(e2);
+      start(e2);
+    }
+  };
+  const cleanup = (e2: PointerEvent) => {
+    title.removeEventListener("pointermove", onmove);
+    title.removeEventListener("pointerup", cleanup);
+    title.removeEventListener("pointercancel", cleanup);
+    title.removeEventListener("lostpointercapture", cleanup);
+    try {
+      title.releasePointerCapture(e2.pointerId);
+    } catch {
+      // already released
+    }
+  };
+
+  title.addEventListener("pointermove", onmove);
+  title.addEventListener("pointerup", cleanup);
+  // a cancelled press disarms the title, as a release does
+  title.addEventListener("pointercancel", cleanup);
+  title.addEventListener("lostpointercapture", cleanup);
+}
+
+/** Calls `start` once a press on a tab has moved far enough to be a drag. */
+export function watchTabPress(e: PointerEvent, start: (e: PointerEvent) => void): void {
+  const onmove = (e2: PointerEvent) => {
+    if ((e2.x - e.x) ** 2 + (e2.y - e.y) ** 2 > DRAG_START_SQ) {
+      cleanup();
+      start(e2);
+    }
+  };
+  const cleanup = () => {
+    document.removeEventListener("pointermove", onmove, true);
+    document.removeEventListener("pointerup", cleanup, true);
+  };
+
+  // in the capture phase, because the tab bar's canvas stops its moves from propagating
+  document.addEventListener("pointermove", onmove, true);
+  document.addEventListener("pointerup", cleanup, true);
 }
