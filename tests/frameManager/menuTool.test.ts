@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { box, leftRight, pointer } from "./support";
 import { createMenu } from "../../scripts/menu/menu_ops";
 import { menuWrangler } from "../../scripts/menu/wrangler";
+import { AreaDragTool } from "../../scripts/screen/FrameManager_ops";
 import { modalstack } from "../../scripts/path-controller/util/simple_events";
 
 // A menu row acts on its press, so the tool it starts also hears the release of that press
@@ -9,11 +10,13 @@ import { modalstack } from "../../scripts/path-controller/util/simple_events";
 afterEach(() => {
   menuWrangler.menustack = [];
   menuWrangler.screen = undefined;
+  vi.restoreAllMocks();
 });
 
 /** Two tiles, and the press of a menu row that runs `tool`. The button is still down. */
-function pressRow(tool: "splitTool" | "removeAreaTool") {
+function pressRow(tool: "splitTool" | "removeAreaTool" | "hintPickerTool" | "areaDragTool") {
   const { screen, left, right } = leftRight();
+  screen.sareas.active = left;
   const menu = createMenu(screen.ctx, "", [["Run", () => screen[tool]()]]);
   document.body.appendChild(menu);
   menuWrangler.pushMenu(menu);
@@ -55,5 +58,75 @@ describe.each([
     send("pointerup", 20, 20);
     send("pointerdown", 100, 380);
     expect(screen.sareas).toHaveLength(tiles);
+  });
+});
+
+describe("the help picker started from a menu row", () => {
+  test("outlives the release of the row, and ends with a press on empty space", () => {
+    document.elementFromPoint = () => null;
+    pressRow("hintPickerTool");
+    send("pointermove", 22, 20);
+    send("pointerup", 22, 20);
+    expect(modalstack).toHaveLength(1);
+    send("pointerdown", 100, 380);
+    send("pointerup", 100, 380);
+    expect(modalstack).toHaveLength(0);
+  });
+});
+
+describe("areaDragTool started from a menu row", () => {
+  /** Stands in for the layout happy-dom lacks: every point past x = 500 is on one drop box. */
+  function dropBoxes() {
+    const ends: unknown[] = [];
+    vi.spyOn(AreaDragTool.prototype, "getActiveBox").mockImplementation(function (
+      this: AreaDragTool,
+      x
+    ) {
+      return x > 500 ? this.boxes[0] : undefined;
+    });
+    vi.spyOn(AreaDragTool.prototype, "doSplit").mockImplementation((box) => void ends.push(box));
+    return ends;
+  }
+
+  test("outlives the release of the row, even on a drop box", () => {
+    const drops = dropBoxes();
+    pressRow("areaDragTool");
+    send("pointermove", 600, 20);
+    send("pointermove", 602, 20);
+    send("pointerup", 602, 20);
+    expect(modalstack).toHaveLength(1);
+    expect(drops).toHaveLength(0);
+
+    send("pointermove", 800, 380);
+    send("pointerdown", 800, 380);
+    send("pointerup", 800, 380);
+    expect(modalstack).toHaveLength(0);
+    expect(drops).toHaveLength(1);
+  });
+
+  test("ends with a tap on empty space, which sends no move", () => {
+    const drops = dropBoxes();
+    pressRow("areaDragTool");
+    send("pointerup", 20, 20);
+    send("pointerdown", 20, 20);
+    expect(modalstack).toHaveLength(1);
+    send("pointerup", 20, 20);
+    expect(modalstack).toHaveLength(0);
+    expect(drops).toHaveLength(0);
+  });
+
+  test("still ends with the release of a drag", () => {
+    const drops = dropBoxes();
+    for (const [x, count] of [
+      [300, 0],
+      [800, 1],
+    ]) {
+      pressRow("areaDragTool");
+      send("pointermove", 30, 20);
+      send("pointermove", x, 380);
+      send("pointerup", x, 380);
+      expect(modalstack).toHaveLength(0);
+      expect(drops).toHaveLength(count);
+    }
   });
 });

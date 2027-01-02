@@ -204,9 +204,13 @@ export class ToolTipViewer<CTX extends IContextBase = IContextBase> extends Scre
    * close it under the rule above. When the last of two or more fingers comes up, the tool ends and
    * passes the tooltip to {@link lingerTooltip}, which keeps it up for `LINGER_MS`. The tool stops
    * being modal instead of holding the tooltip, so the press that dismisses it is not blocked.
+   *
+   * A release does nothing when its press came before the tool began. A menu row starts it that way.
    */
   override on_pointerup(e: PointerEvent) {
-    this.down.delete(e.pointerId);
+    if (!this.down.delete(e.pointerId)) {
+      return;
+    }
 
     if (this.multitouch && this.tooltip !== undefined) {
       // The gesture ends when the last finger lifts; while one is still down, nothing changes.

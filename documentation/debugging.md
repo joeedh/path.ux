@@ -845,7 +845,17 @@ Expected ID, not COMMA`.
 - **Cause.** A menu row acts on `pointerdown`, so the tool is running when the release of that press arrives.
   `ScreenTool.on_pointerup` ends the tool.
 - **Fix.** A tool that picks with a later press overrides `on_pointerup` to do nothing, as `SplitTool` does. One
-  that needs the release starts after it, as the help picker does in paint/editors/help_guide.ts.
+  that needs releases ignores that of a press it did not hear, as `ToolTipViewer` does. One that may
+  also start in a drag, as `AreaDragTool` may, takes the release once `ScreenTool.dragged` is set.
 - **How to check.** Send the row's `pointerdown` and then `pointerup` to the window, as
   `tests/frameManager/menuTool.test.ts` does. The border menu hides the fault from a mouse, since its
   `ignoreFirstClick` makes the row act on the release.
+
+## A widget hears `pointerdown` and `pointerup` but no `click` or `dblclick`
+
+- **Symptom.** In Chromium a double click on a widget does nothing. The window hears both presses and releases.
+- **Cause.** The element pressed left the document before its `click` was due. `regenBorders` replaces every border,
+  and each screen tool that commits the layout on its release calls it.
+- **Fix.** Commit only when something changed. `AreaResizeTool` commits once `dragged` is set.
+- **How to check.** Keep a reference to the element before the press, and see whether it is still connected after
+  the release.

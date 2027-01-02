@@ -28,6 +28,9 @@ import { refuseLayoutChange } from "./fixed_layout";
 import { commitLayout } from "./frame/commit";
 import { applyDrop, planDrop } from "./frame/drop";
 
+/** How far the pointer moves, in CSS pixels, before a press is a drag and not a click. */
+const DRAG_START = 4;
+
 /**
  * The base of the screen's tools. They run no op and never reach the toolstack; `start(ctx, how)`
  * begins one, and the pointer's release ends it unless the tool overrides `on_pointerup`.
@@ -40,10 +43,22 @@ export class ScreenTool<CTX extends IContextBase = IContextBase> extends ToolHan
   overdraw?: Overdraw<CTX>;
   /** Whether the tool changes the layout, so that a fixed layout refuses it. */
   changesLayout = true;
+  /** Where the press began, or else the first place a move was heard. */
+  protected dragFrom?: Vector2;
+  /** Set for good once the pointer has moved further than a click does. */
+  protected dragged = false;
 
   constructor(screen: Screen<CTX>) {
     super();
     this.screen = screen;
+  }
+
+  /** Notes a move, and returns `dragged`. */
+  protected noteMove(e: PointerEvent) {
+    const at = new Vector2([e.x, e.y]);
+    this.dragFrom ??= at;
+    this.dragged ||= at.vectorDistance(this.dragFrom) >= DRAG_START;
+    return this.dragged;
   }
 
   override start(ctx: CTX, how: GestureStart = {}) {
@@ -103,6 +118,7 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
     super(screen);
 
     this.start_mpos = new Vector2(mpos);
+    this.dragFrom = new Vector2(mpos);
 
     this.sarea = border.sareas[0];
     if (!this.sarea || border.dead) {
@@ -179,10 +195,18 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
   }
 
   protected override finish() {
-    commitLayout(this.screen, false);
+    // A commit builds the borders again, and a border replaced between its press and its release
+    // hears no click or dblclick
+    if (this.dragged) {
+      commitLayout(this.screen, false);
+    }
   }
 
   on_pointermove(e: PointerEvent) {
+    if (!this.noteMove(e)) {
+      return;
+    }
+
     const mpos = new Vector2([e.x, e.y]);
 
     mpos.sub(this.start_mpos);
@@ -414,6 +438,8 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
   color: string;
   hcolor: string;
   curbox: DragBoxRect<CTX> | undefined;
+  /** Whether a press has been heard. */
+  private pressed = false;
 
   constructor(screen: Screen<CTX>, sarea: ScreenArea<CTX> | undefined, mpos: Vector2 | number[]) {
     super(screen);
@@ -633,6 +659,8 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
   }
 
   on_pointermove(e: PointerEvent) {
+    this.noteMove(e);
+
     let wid = 55;
     const color = "rgb(200, 200, 200, 0.7)";
 
@@ -668,7 +696,18 @@ export class AreaDragTool<CTX extends IContextBase = IContextBase> extends Scree
     }
   }
 
+  /** Drops on the box that is pressed. The release of a press anywhere else ends the tool. */
+  on_pointerdown(e: PointerEvent) {
+    this.pressed = true;
+    this.getActiveBox(e.x, e.y)?.onclick(e);
+  }
+
+  /** Does nothing for a press from before the tool began, such as a menu row's, unless it dragged. */
   override on_pointerup(e: PointerEvent) {
+    if (!this.pressed && !this.dragged) {
+      return;
+    }
+
     if (e.button) {
       e.stopPropagation();
       e.preventDefault();
@@ -728,6 +767,7 @@ export class AreaMoveAttachTool<CTX extends IContextBase = IContextBase> extends
     this.excludeAreas = new Set([sarea]);
 
     this.dropArea = true;
+    this.dragged = true; // it starts in the middle of a drag
     this.first = true;
     this.sarea = sarea;
     this.mpos = new Vector2(mpos);

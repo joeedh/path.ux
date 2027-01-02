@@ -1,14 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FirstEditor, SecondEditor } from "../fixedLayout/app";
-import {
-  borderBetween,
-  box,
-  leftAndStack,
-  leftRight,
-  oneTile,
-  pointer,
-  settle,
-} from "./support";
+import { borderBetween, box, leftAndStack, leftRight, oneTile, pointer, settle } from "./support";
 import { Screen } from "../../scripts/screen/FrameManager";
 import { AreaDragTool, AreaResizeTool } from "../../scripts/screen/FrameManager_ops";
 import { setRefusalReporter } from "../../scripts/path-controller/toolsys/refusal";
@@ -269,6 +261,22 @@ describe("the active tile", () => {
     right.switchEditor(FirstEditor);
     expect(screen.floatArea(right.area!)).toBe(screen.sareas.active);
   });
+});
+
+test("a press of a border that is no drag keeps the border, so that it hears a double click", () => {
+  const { screen, left, right } = leftRight();
+  const border = borderBetween(left, right);
+  const before = box(left);
+  for (const [x, same] of [
+    [514, true],
+    [540, false],
+  ] as const) {
+    border.dispatchEvent(pointer("pointerdown", 512, 100));
+    window.dispatchEvent(pointer("pointermove", x, 100));
+    window.dispatchEvent(pointer("pointerup", x, 100));
+    expect(screen.screenborders.includes(border)).toBe(same);
+    expect(box(left)[2]).toBe(same ? before[2] : before[2] + 28);
+  }
 });
 
 test("areaDragTool drags the tile it is given", () => {

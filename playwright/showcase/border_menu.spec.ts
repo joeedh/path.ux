@@ -8,6 +8,7 @@ import { openSection, type ShowcaseWindow } from "./app";
 
 type Tile = { pos: number[]; size: number[]; area?: { tagName: string } };
 type MenuLike = { ignoreFirstClick: number };
+type ToolScreen = Record<"splitTool" | "hintPickerTool" | "areaDragTool", () => void>;
 type Tiles = { sareas: Tile[]; splitArea(tile: Tile, t: number, horiz: boolean): Tile };
 
 /** The boxes of the tiles that show a section, left to right. */
@@ -74,4 +75,84 @@ test.describe("the border menu", () => {
       });
     }
   }
+
+  for (const shake of [0, 2]) {
+    test(`a double click opens it, the mouse moving ${shake}px in each press`, async ({ page }) => {
+      const before = await tiles(page);
+      const [x, y] = [before[1].x, before[1].y + before[1].h / 2];
+      for (const clickCount of [1, 2]) {
+        await page.mouse.move(x, y);
+        await page.mouse.down({ clickCount });
+        await page.mouse.move(x + shake, y);
+        await page.mouse.up({ clickCount });
+      }
+      await expect(page.locator("menu-x li", { hasText: "Split Area" })).toBeVisible();
+      expect(await tiles(page)).toEqual(before);
+
+      await page.locator("menu-x li", { hasText: "Collapse Area" }).click();
+      await page.mouse.click(before[0].x + 100, before[0].y + 500);
+      await expect.poll(async () => (await tiles(page)).length).toBe(1);
+    });
+  }
+
+  test("a drag of the border moves it and opens no menu", async ({ page }) => {
+    const [left, right] = await tiles(page);
+    await page.mouse.move(right.x, right.y + right.h / 2);
+    await page.mouse.down();
+    await page.mouse.move(right.x + 60, right.y + right.h / 2, { steps: 6 });
+    await page.mouse.up();
+    expect((await tiles(page))[0].w).toBeCloseTo(left.w + 60, -1);
+    await expect(page.locator("menu-x li")).toHaveCount(0);
+  });
+
+  for (const tool of ["hintPickerTool", "areaDragTool"] as const) {
+    test(`a row that starts ${tool} on its press leaves it running`, async ({ page }) => {
+      const [left, right] = await tiles(page);
+      await page.mouse.click(right.x, right.y + right.h / 2, { button: "right" });
+      const item = page.locator("menu-x li", { hasText: "Split Area" });
+      await item.evaluate((li, name) => {
+        ((li.getRootNode() as ShadowRoot).host as unknown as MenuLike).ignoreFirstClick = 0;
+        const screen = (window as unknown as ShowcaseWindow).C.screen as unknown as ToolScreen;
+        screen.splitTool = () => screen[name]();
+      }, tool);
+      await item.click();
+      const running = () =>
+        page.evaluate(() => (window as unknown as { _haveModal(): boolean })._haveModal());
+      expect(await running()).toBe(true);
+
+      if (tool === "areaDragTool") {
+        // the box at the centre of a tile puts the dragged tile in its place
+        await page.mouse.move(left.x + left.w / 2, left.y + left.h / 2, { steps: 5 });
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect.poll(async () => (await tiles(page)).length).toBe(1);
+      } else {
+        await page.keyboard.press("Escape");
+      }
+      expect(await running()).toBe(false);
+    });
+  }
+
+  test("a tap on a drop box drops, and a tap beside them ends the area drag", async ({ page }) => {
+    const [left, right] = await tiles(page);
+    const start = () =>
+      page.evaluate(() => {
+        const screen = (window as unknown as ShowcaseWindow).C.screen as unknown as ToolScreen;
+        screen.areaDragTool();
+        return (window as unknown as { _haveModal(): boolean })._haveModal();
+      });
+    const running = () =>
+      page.evaluate(() => (window as unknown as { _haveModal(): boolean })._haveModal());
+
+    expect(await start()).toBe(true);
+    await page.touchscreen.tap(left.x + 30, left.y + left.h - 30);
+    expect(await running()).toBe(false);
+    expect(await tiles(page)).toHaveLength(2);
+
+    await page.mouse.move(right.x + right.w / 2, right.y + right.h / 2);
+    expect(await start()).toBe(true);
+    await page.touchscreen.tap(left.x + left.w / 2, left.y + left.h / 2);
+    await expect.poll(async () => (await tiles(page)).length).toBe(1);
+    expect(await running()).toBe(false);
+  });
 });
