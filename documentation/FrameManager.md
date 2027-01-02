@@ -308,7 +308,7 @@ reaches the toolstack:
 
 - **Drag a border** — resize the adjoining tiles (`AreaResizeTool`, which the border starts through
   `screen.resizeBorderTool()`).
-- **Double-click a border or header** — menu with _Split Area_ /
+- **Double-click or double-tap a border or header** — menu with _Split Area_ /
   _Collapse Area_ (`SplitTool`, `RemoveAreaTool`). The same tools are
   callable as `screen.splitTool()` / `screen.removeAreaTool()`. Each acts on
   the tile of the next press and ignores a release, so a menu row can start it.

@@ -279,6 +279,50 @@ test("a press of a border that is no drag keeps the border, so that it hears a d
   }
 });
 
+describe("two taps on a border", () => {
+  /** Taps the border at (512, `y`), the finger moving `shake` in between. */
+  function tap(border: HTMLElement, y: number, shake = 0) {
+    for (const [type, x] of [
+      ["pointerdown", 512],
+      ["pointermove", 512 + shake],
+      ["pointerup", 512 + shake],
+    ] as const) {
+      const e = pointer(type, x, y);
+      Object.defineProperty(e, "pointerType", { value: "touch" });
+      (type === "pointerdown" ? border : window).dispatchEvent(e);
+    }
+  }
+
+  function setup() {
+    const { screen, left, right } = leftRight();
+    const border = borderBetween(left, right);
+    const open = vi.spyOn(screen, "popupMenu").mockImplementation((menu) => menu);
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    return { border, open, clock };
+  }
+
+  afterEach(() => void vi.restoreAllMocks());
+
+  test("open its menu once, though the finger shakes", () => {
+    const { border, open } = setup();
+    tap(border, 100, 6);
+    expect(open).not.toHaveBeenCalled();
+    tap(border, 110, 6);
+    expect(open).toHaveBeenCalledOnce();
+    tap(border, 110);
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  test("open nothing when they are far apart, or slow", () => {
+    const { border, open, clock } = setup();
+    tap(border, 100);
+    tap(border, 400);
+    clock.mockReturnValue(2000);
+    tap(border, 400);
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
 test("areaDragTool drags the tile it is given", () => {
   const { screen, left, right } = leftRight();
   screen.sareas.active = left;

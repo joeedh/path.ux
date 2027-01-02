@@ -95,6 +95,25 @@ test.describe("the border menu", () => {
     });
   }
 
+  test("a double tap opens it, and its rows take a tap", async ({ page }) => {
+    const before = await tiles(page);
+    const at = [before[1].x, before[1].y + before[1].h / 2] as const;
+    await page.touchscreen.tap(...at);
+    await expect(page.locator("menu-x li")).toHaveCount(0);
+    await page.touchscreen.tap(...at);
+    const row = page.locator("menu-x li", { hasText: "Split Area" });
+    await expect(row).toBeVisible();
+
+    // it stays open once the rest of the second tap has arrived
+    await page.waitForTimeout(600);
+    await expect(row).toBeVisible();
+    expect(await tiles(page)).toEqual(before);
+
+    await row.tap();
+    await page.touchscreen.tap(before[0].x + 100, before[0].y + 500);
+    await expect.poll(async () => (await tiles(page)).length).toBe(3);
+  });
+
   test("a drag of the border moves it and opens no menu", async ({ page }) => {
     const [left, right] = await tiles(page);
     await page.mouse.move(right.x, right.y + right.h / 2);

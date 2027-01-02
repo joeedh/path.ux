@@ -16,6 +16,9 @@ export const SnapLimit = 1;
 
 export const BORDER_ZINDEX_BASE = 25;
 
+/** How far apart two taps may land, in CSS pixels, and still be a double tap. */
+const DOUBLE_TAP_REACH = 30;
+
 export function snap(c: number, snap_limit?: number): number;
 export function snap(c: number[], snap_limit?: number): number[];
 export function snap(c: number | number[], snap_limit = SnapLimit): number | number[] {
@@ -143,6 +146,8 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
   _style: HTMLStyleElement | undefined;
   inner: HTMLDivElement;
   movable: boolean;
+  private openMenu: (e: MouseEvent) => void;
+  private lastTap?: { time: number; x: number; y: number };
 
   constructor() {
     super();
@@ -171,7 +176,7 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
 
     this.movable = false;
 
-    const call_menu = ScreenBorder.bindBorderMenu(this);
+    const call_menu = (this.openMenu = ScreenBorder.bindBorderMenu(this));
 
     this.addEventListener(
       "pointerdown",
@@ -194,6 +199,21 @@ export class ScreenBorder<CTX extends IContextBase = IContextBase> extends ui_ba
       },
       { capture: true }
     );
+  }
+
+  /** Hears a tap that the resize tool took, and opens the menu on the second of two. */
+  onTap(e: PointerEvent) {
+    const { lastTap: last } = this;
+    const time = performance.now();
+    const again =
+      last !== undefined &&
+      time - last.time < cconst.doubleClickTime &&
+      Math.hypot(e.x - last.x, e.y - last.y) < DOUBLE_TAP_REACH;
+
+    this.lastTap = again ? undefined : { time, x: e.x, y: e.y };
+    if (again) {
+      this.openMenu(e);
+    }
   }
 
   static bindBorderMenu(elem: ScreenBorder | UIBase, usePickElement = false) {

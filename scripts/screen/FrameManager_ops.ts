@@ -28,8 +28,10 @@ import { refuseLayoutChange } from "./fixed_layout";
 import { commitLayout } from "./frame/commit";
 import { applyDrop, planDrop } from "./frame/drop";
 
-/** How far the pointer moves, in CSS pixels, before a press is a drag and not a click. */
+/** How far a pointer moves, in CSS pixels, before a press is a drag and not a click. */
 const DRAG_START = 4;
+/** The same for a finger, which is less steady. */
+const TOUCH_DRAG_START = 10;
 
 /**
  * The base of the screen's tools. They run no op and never reach the toolstack; `start(ctx, how)`
@@ -57,7 +59,8 @@ export class ScreenTool<CTX extends IContextBase = IContextBase> extends ToolHan
   protected noteMove(e: PointerEvent) {
     const at = new Vector2([e.x, e.y]);
     this.dragFrom ??= at;
-    this.dragged ||= at.vectorDistance(this.dragFrom) >= DRAG_START;
+    const far = e.pointerType === "touch" ? TOUCH_DRAG_START : DRAG_START;
+    this.dragged ||= at.vectorDistance(this.dragFrom) >= far;
     return this.dragged;
   }
 
@@ -114,8 +117,13 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
   /** The same layout as boxes, for when the mesh was rebuilt and `startVerts` are gone. */
   startBoxes: [ScreenAreaAny, Vector2, Vector2][];
 
-  constructor(screen: Screen<CTX>, border: ScreenBorderAny, mpos: Vector2 | number[]) {
+  constructor(
+    screen: Screen<CTX>,
+    private pressedBorder: ScreenBorderAny,
+    mpos: Vector2 | number[]
+  ) {
     super(screen);
+    const border = pressedBorder;
 
     this.start_mpos = new Vector2(mpos);
     this.dragFrom = new Vector2(mpos);
@@ -132,6 +140,14 @@ export class AreaResizeTool<CTX extends IContextBase = any> extends ScreenTool<C
     this.startSize = new Vector2(screen.size);
     this.startPos = new Vector2(screen.pos);
     this.startBoxes = screen.sareas.map((s) => [s, new Vector2(s.pos), new Vector2(s.size)]);
+  }
+
+  override on_pointerup(e: PointerEvent) {
+    super.on_pointerup(e);
+    // The modal takes the touch events, so the browser makes no dblclick of two taps
+    if (!this.dragged && e.pointerType === "touch") {
+      this.pressedBorder.onTap(e);
+    }
   }
 
   /** Puts the borders back where the drag found them. */
