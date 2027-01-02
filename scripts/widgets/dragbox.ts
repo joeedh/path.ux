@@ -119,6 +119,11 @@ export class DragBox<CTX extends IContextBase = IContextBase> extends Container<
     this.setCSS();
   }
 
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._modal?.end();
+  }
+
   override add(...args: any[]) {
     return (this.contents as any).add(...args);
   }

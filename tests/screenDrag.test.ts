@@ -153,4 +153,14 @@ describe("DragBox", () => {
       expect(box.style.left).toBe("50px");
     }
   });
+
+  test("removing the box ends its drag", async () => {
+    const box = await mount<DragBox<never>>(ctx, "drag-box-x");
+    box.dispatchEvent(new MouseEvent("mousedown"));
+    expect(modalstack.length).toBe(1);
+
+    box.remove();
+    expect(box._modal).toBeUndefined();
+    expect(modalstack.length).toBe(0);
+  });
 });
