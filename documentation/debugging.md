@@ -837,3 +837,15 @@ Expected ID, not COMMA`.
   new name only once the fixture has it, and the test is what compares the fixture with the code.
 - **Fix.** Run `tests/barrelSurface.test.ts` after moving exports between modules. A name that should not be
   public is imported from its own module, which nothing in the barrel re-exports.
+
+## A tool started from a menu row ends at once
+
+- **Symptom.** A row that starts a screen tool closes the menu and nothing else happens. The same call works
+  from a button or a hotkey.
+- **Cause.** A menu row acts on `pointerdown`, so the tool is running when the release of that press arrives.
+  `ScreenTool.on_pointerup` ends the tool.
+- **Fix.** A tool that picks with a later press overrides `on_pointerup` to do nothing, as `SplitTool` does. One
+  that needs the release starts after it, as the help picker does in paint/editors/help_guide.ts.
+- **How to check.** Send the row's `pointerdown` and then `pointerup` to the window, as
+  `tests/frameManager/menuTool.test.ts` does. The border menu hides the fault from a mouse, since its
+  `ignoreFirstClick` makes the row act on the release.

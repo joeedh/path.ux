@@ -30,7 +30,7 @@ import { applyDrop, planDrop } from "./frame/drop";
 
 /**
  * The base of the screen's tools. They run no op and never reach the toolstack; `start(ctx, how)`
- * begins one, and the pointer's release ends it.
+ * begins one, and the pointer's release ends it unless the tool overrides `on_pointerup`.
  */
 export class ScreenTool<CTX extends IContextBase = IContextBase> extends ToolHandler<
   undefined,
@@ -318,6 +318,8 @@ export class SplitTool<CTX extends IContextBase = IContextBase> extends ScreenTo
   }
 
   on_pointerdown(e: PointerEvent) {
+    // A touch sends no move before its press
+    this.on_pointermove(e);
     this.end();
 
     if (e.button) {
@@ -325,6 +327,9 @@ export class SplitTool<CTX extends IContextBase = IContextBase> extends ScreenTo
       e.preventDefault();
     }
   }
+
+  /** Does nothing: a press picks the tile, and a menu row starts the tool before its own release. */
+  override on_pointerup(_e: PointerEvent) {}
 }
 
 export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends ScreenTool<CTX> {
@@ -369,6 +374,8 @@ export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends Scr
   }
 
   on_pointerdown(e: PointerEvent) {
+    // A touch sends no move before its press
+    this.on_pointermove(e);
     this.end();
 
     if (e.button) {
@@ -376,6 +383,9 @@ export class RemoveAreaTool<CTX extends IContextBase = IContextBase> extends Scr
       e.preventDefault();
     }
   }
+
+  /** Does nothing: a press picks the tile, and a menu row starts the tool before its own release. */
+  override on_pointerup(_e: PointerEvent) {}
 }
 
 interface DragBoxRect<CTX extends IContextBase = IContextBase> extends SVGRectWithColor {
